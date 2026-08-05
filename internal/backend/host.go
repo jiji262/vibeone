@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"strings"
 	"sync"
 	"time"
@@ -23,7 +24,15 @@ import (
 
 const healthPath = "/healthz"
 
-const tabServerBaseURL = "https://tab.leokun.cn"
+// tabServerEnv 指定自建 Cursor Tab 服务地址（例如 https://tab.example.com）。
+// 留空则 Tab 补全请求按常规上游转发，不经任何第三方服务。
+// 自建服务端见仓库内 cursor-tab-server/。
+const tabServerEnv = "CURSORHUB_TAB_SERVER_URL"
+
+// tabServerBaseURL 返回用户配置的自建 Tab 服务地址，未配置时返回空串。
+func tabServerBaseURL() string {
+	return strings.TrimSpace(os.Getenv(tabServerEnv))
+}
 
 type Host struct {
 	store            *serverconfig.Store
@@ -946,11 +955,15 @@ func uploadServiceProcedure(pattern string, name string, protocol server.RouteOp
 	)
 }
 
+// tabServerUpstreamProcedure 处理 Cursor Tab（行内补全）请求。
+// 默认不做任何重定向，请求按常规上游转发；只有用户显式设置 tabServerBaseURL()
+// 指向自建 Tab 服务时才改写目标地址，避免把代码上下文静默发往第三方。
 func tabServerUpstreamProcedure(pattern string, name string, protocol server.RouteOption, deps upstream.Dependencies) server.Option {
 	direct := upstream.DirectAction(deps, upstream.CompatRouteConfig{Name: name})
 	action := func(ctx *server.Context) error {
-		if ctx != nil && ctx.Request != nil && ctx.Request.URL != nil {
-			baseURL, err := url.Parse(tabServerBaseURL)
+		base := tabServerBaseURL()
+		if base != "" && ctx != nil && ctx.Request != nil && ctx.Request.URL != nil {
+			baseURL, err := url.Parse(base)
 			if err != nil {
 				return fmt.Errorf("解析 tab server 地址失败: %w", err)
 			}

@@ -3,7 +3,6 @@ dist
 .task
 bin
 logs/
-gen/
 logs.zip
 frontend/bindings
 dist
