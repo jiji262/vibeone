@@ -101,6 +101,14 @@ func NewProxyService(proxy *mitm.ProxyServer, certManager *certs.Manager, caCert
 		netproxy.NewHTTPClient(publicAPITimeout),
 		buildinfo.CurrentVersion(),
 	)
+	// 授权在运行期失效（撤销 / 封禁 / 到期）时立刻停掉本地代理，
+	// 否则常驻托盘的应用会一直保持已启动状态直到用户重启。
+	service.license.SetRevokeHook(func() {
+		logger.Infof("license revoked at runtime, stopping proxy")
+		if _, err := service.StopProxy(); err != nil {
+			logger.Errorf("stop proxy after license revoke failed: %v", err)
+		}
+	})
 	service.license.StartHeartbeat()
 	service.store = serverconfig.NewStore(service.configPath, service.logsRoot)
 	host, err := backend.NewHost(service.store, service.cursorAccount)

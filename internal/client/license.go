@@ -119,12 +119,17 @@ func (s *ProxyService) DeactivateLicense() (LicenseStatus, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), licenseRPCTimeout)
 	defer cancel()
 
+	// Deactivate 无论服务端是否成功都会清空本地凭据（用户意图就是释放本机），
+	// 因此这里不把服务端错误当成失败往上抛——否则界面会显示「解绑失败」
+	// 却停在主控台，而本地其实已经解绑，状态与提示相反。
 	status, err := s.license.Deactivate(ctx)
-	// 解绑后本地代理不应继续运行。
+	if err != nil {
+		logger.Errorf("deactivate remote call failed (local credentials cleared anyway): %v", err)
+	}
 	if _, stopErr := s.StopProxy(); stopErr != nil {
 		logger.Errorf("stop proxy after deactivate failed: %v", stopErr)
 	}
-	return status, err
+	return status, nil
 }
 
 // ReleaseLicenseDevice 解绑指定设备，用于设备数超限时腾出名额。

@@ -8,6 +8,7 @@ import {
   appViewState,
   checkForAppUpdates,
   openConfigWindow,
+  syncLicenseStatus,
   syncServiceState,
   toUserError,
   updateViewState,
@@ -116,6 +117,15 @@ async function handleCheckForUpdates() {
 onMounted(() => {
   proxyStateTimer = window.setInterval(() => {
     void syncServiceState().catch(() => {});
+    // 后台心跳可能在运行期把授权作废（撤销 / 封禁 / 到期）。
+    // 不主动同步的话，界面会停在「已激活」而服务其实已被停掉。
+    void syncLicenseStatus()
+      .then(() => {
+        if (appState.licenseState !== "active") {
+          router.replace("/activate");
+        }
+      })
+      .catch(() => {});
   }, proxyStatePollIntervalMs);
 });
 

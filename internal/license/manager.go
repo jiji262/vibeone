@@ -81,10 +81,35 @@ type Manager struct {
 	lastError string
 	// serverExpired 记录服务端明确判定的授权到期，本地凭据未过期时也要引导续期。
 	serverExpired bool
+	// sealBroken 表示本地凭据的本机封装校验失败（异机拷贝或手工改写）。
+	sealBroken bool
 
 	heartbeatOnce sync.Once
 	stopCh        chan struct{}
 	stopOnce      sync.Once
+
+	// revokeHook 在授权于运行期失效（撤销 / 封禁 / 到期）时被调用，
+	// 由上层停掉本地代理服务。只在闸门处判一次是不够的：
+	// 应用常驻托盘，用户不重启就会一直保持已启动状态。
+	revokeHook func()
+}
+
+// SetRevokeHook 注册授权运行期失效时的回调。
+func (m *Manager) SetRevokeHook(hook func()) {
+	m.mu.Lock()
+	m.revokeHook = hook
+	m.mu.Unlock()
+}
+
+// fireRevoke 在授权失效时通知上层停服；回调放到独立 goroutine 里执行，
+// 避免上层停服逻辑回头调用本管理器造成死锁。
+func (m *Manager) fireRevoke() {
+	m.mu.RLock()
+	hook := m.revokeHook
+	m.mu.RUnlock()
+	if hook != nil {
+		go hook()
+	}
 }
 
 // NewManager 构造授权管理器并载入本地凭据；凭据损坏时按未激活处理，不阻断启动。
@@ -101,6 +126,11 @@ func NewManager(path string, client *http.Client, appVersion string) *Manager {
 	stored, err := loadStored(path)
 	if err != nil {
 		manager.lastError = "本地授权凭据读取失败，请重新激活"
+	}
+	if stored != nil && !verifySeal(stored) {
+		// 凭据来自另一台机器，或高水位等未签名字段被手工改写。
+		manager.lastError = "授权凭据与本机不匹配，请重新激活"
+		manager.sealBroken = true
 	}
 	manager.stored = stored
 	return manager
@@ -137,6 +167,9 @@ func (m *Manager) evaluate() Status {
 		return Status{State: StateUnactivated, Error: m.lastError}
 	}
 
+	if m.sealBroken {
+		return Status{State: StateBlocked, Error: "授权凭据与本机不匹配，请重新激活"}
+	}
 	expiredByServer := m.serverExpired
 
 	long, err := VerifyLong(stored.LongLicense)
@@ -286,6 +319,7 @@ func (m *Manager) Activate(ctx context.Context, rawKey string) (ActivateResult, 
 	m.mu.Lock()
 	m.stored = stored
 	m.serverExpired = false
+	m.sealBroken = false
 	m.lastError = ""
 	saveErr := saveStored(m.path, stored)
 	if saveErr != nil {
@@ -309,6 +343,8 @@ func (m *Manager) Heartbeat(ctx context.Context) (Status, error) {
 	body := map[string]any{
 		"longLicense": stored.LongLicense,
 		"appVersion":  m.appVersion,
+		// 一并上送指纹，便于服务端校验续期请求确实来自当初激活的那台机器。
+		"device": map[string]any{"fingerprint": Fingerprint()},
 	}
 	var response struct {
 		ShortToken   TokenEnvelope `json:"shortToken"`
@@ -340,6 +376,7 @@ func (m *Manager) Heartbeat(ctx context.Context) (Status, error) {
 
 	m.mu.Lock()
 	m.serverExpired = false
+	m.sealBroken = false
 	if m.stored != nil {
 		m.stored.ShortToken = response.ShortToken
 		m.stored.Policy = response.Policy
@@ -355,6 +392,9 @@ func (m *Manager) Heartbeat(ctx context.Context) (Status, error) {
 		status.AnnouncementLevel = response.Announcement.Level
 	}
 	m.mu.Unlock()
+	if status.State != StateActive {
+		m.fireRevoke()
+	}
 	return status, nil
 }
 
@@ -368,21 +408,19 @@ func (m *Manager) applyHeartbeatFailure(apiErr *APIError) {
 		_ = clearStored(m.path)
 		m.lastError = apiErr.Error()
 		m.mu.Unlock()
+		m.fireRevoke()
 	case apiErr.Code == "license_expired":
+		// 保留凭据但立刻判定为到期，引导用户续期；续期后下次心跳自动恢复，
+		// 用户无需重新输入激活码。
+		//
+		// 这里刻意**不**去推高防回拨高水位：高水位一旦被顶到旧短 token 的到期时刻，
+		// 续期后拿到的新 token 若签发时间早于该高水位，会被 effectiveNow 立刻判成过期，
+		// 用户明明续了费却仍被挡在门外。到期状态由 serverExpired 单独承载即可。
 		m.mu.Lock()
 		m.serverExpired = true
-		m.mu.Unlock()
-		// 保留凭据但立刻判定为过期；管理端续期后下次心跳会自动恢复。
-		// 凭据不清空，用户续期后无需重新输入激活码。
-		m.mu.Lock()
-		if m.stored != nil {
-			if short, err := VerifyShort(m.stored.ShortToken); err == nil {
-				m.stored.MaxObservedTime = short.ExpiresAt
-				_ = saveStored(m.path, m.stored)
-			}
-		}
 		m.lastError = apiErr.Error()
 		m.mu.Unlock()
+		m.fireRevoke()
 	default:
 		m.setError(apiErr.Error())
 	}

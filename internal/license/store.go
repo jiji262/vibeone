@@ -25,6 +25,10 @@ type storedLicense struct {
 	MaxObservedTime int64 `json:"maxObservedTime"`
 	// LastAnnouncementID 用于让同一条公告只提示一次。
 	LastAnnouncementID string `json:"lastAnnouncementId,omitempty"`
+	// Seal 是与本机指纹绑定的 HMAC，覆盖那些不在 Ed25519 签名范围内、
+	// 却会影响授权判定的字段（尤其是防回拨高水位）。
+	// 把凭据文件拷到别的机器、或手工改写这些字段，都会导致校验失败。
+	Seal string `json:"seal"`
 }
 
 // loadStored 读取凭据文件；文件不存在时返回 nil 而非错误。
@@ -45,6 +49,7 @@ func loadStored(path string) (*storedLicense, error) {
 
 // saveStored 以 0600 权限原子写入凭据文件。
 func saveStored(path string, stored *storedLicense) error {
+	stored.Seal = computeSeal(stored)
 	data, err := json.MarshalIndent(stored, "", "  ")
 	if err != nil {
 		return err

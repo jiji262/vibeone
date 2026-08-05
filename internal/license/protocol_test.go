@@ -88,3 +88,54 @@ func TestMaskKeyHidesMiddle(t *testing.T) {
 		t.Fatalf("maskKey = %q, want %q", got, want)
 	}
 }
+
+func TestSealRejectsForeignOrEditedCredentials(t *testing.T) {
+	stored := &storedLicense{
+		LicenseKey:            "CRHB-CAH9-F015-CB1G-8XQ9",
+		LongLicense:           TokenEnvelope{Payload: "p", Signature: "s"},
+		ShortToken:            TokenEnvelope{Payload: "p2", Signature: "s2"},
+		LastTrustedServerTime: 1000,
+		MaxObservedTime:       1000,
+	}
+	stored.Seal = computeSeal(stored)
+	if !verifySeal(stored) {
+		t.Fatal("本机自算的封装应校验通过")
+	}
+
+	// 手工改写防回拨高水位（这是绕过离线校验最直接的路径）应被拒。
+	tampered := *stored
+	tampered.MaxObservedTime = 0
+	if verifySeal(&tampered) {
+		t.Fatal("改写 maxObservedTime 后封装仍通过，防回拨形同虚设")
+	}
+
+	// 缺少封装值（例如老版本文件或手工删除）也应被拒。
+	missing := *stored
+	missing.Seal = ""
+	if verifySeal(&missing) {
+		t.Fatal("缺少封装值时不应通过")
+	}
+
+	// 模拟拷贝到另一台机器：封装密钥不同。
+	foreign := *stored
+	foreign.Seal = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+	if verifySeal(&foreign) {
+		t.Fatal("异机封装值不应通过")
+	}
+}
+
+func TestSaveStoredWritesSeal(t *testing.T) {
+	dir := t.TempDir()
+	path := dir + "/license.json"
+	stored := &storedLicense{LicenseKey: "CRHB-TEST", MaxObservedTime: 42}
+	if err := saveStored(path, stored); err != nil {
+		t.Fatalf("saveStored 失败: %v", err)
+	}
+	loaded, err := loadStored(path)
+	if err != nil {
+		t.Fatalf("loadStored 失败: %v", err)
+	}
+	if !verifySeal(loaded) {
+		t.Fatal("落盘后读回的凭据封装校验应通过")
+	}
+}

@@ -6,6 +6,7 @@ import {
   openLicenseRenewalPage,
   refreshLicense,
   releaseLicenseDevice,
+  startService,
 } from "@/state/appState";
 import { currentTheme, toggleTheme } from "@/state/theme";
 import { computed, ref } from "vue";
@@ -51,6 +52,9 @@ async function handleActivate() {
     const result = await activateLicense(code.value);
     if (result.ok) {
       devices.value = [];
+      // 开机自启在未激活时已被闸门拦掉且不会重试，
+      // 这里补一次启动，避免用户激活完还要自己去点「启动服务」。
+      await startService().catch(() => {});
       router.replace("/");
       return;
     }
@@ -91,6 +95,7 @@ async function handleRetryOnline() {
   try {
     const result = await refreshLicense();
     if (result.ok && appState.licenseState === "active") {
+      await startService().catch(() => {});
       router.replace("/");
       return;
     }
