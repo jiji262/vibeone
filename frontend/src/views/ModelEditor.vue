@@ -246,7 +246,7 @@ onMounted(loadContext);
 
 <template>
   <div class="h-full min-h-0 overflow-y-auto">
-    <div class="mx-auto max-w-[960px] px-[30px] pb-12 pt-[26px]">
+    <div class="mx-auto max-w-[1180px] px-[30px] pb-12 pt-[26px]">
       <!-- 页头 -->
       <div class="mb-4 flex flex-wrap items-end justify-between gap-4">
         <div>
@@ -333,8 +333,8 @@ onMounted(loadContext);
               <div v-if="discoveryError" class="mt-3 border border-danger-edge bg-danger-tint px-3 py-2 text-xs leading-5 text-danger-soft">{{ discoveryError }}</div>
             </div>
 
-            <div class="grid min-h-[320px] grid-cols-1 lg:grid-cols-[minmax(280px,0.85fr)_minmax(340px,1.15fr)]">
-              <div class="flex min-h-0 min-w-0 flex-col border-b border-edge-soft lg:border-b-0 lg:border-r">
+            <div class="grid min-h-[320px] grid-cols-1 xl:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
+              <div class="flex min-h-0 min-w-0 flex-col border-b border-edge-soft xl:border-b-0 xl:border-r">
                 <div class="flex flex-col gap-2 border-b border-edge-soft p-3">
                   <div class="flex gap-2">
                     <div class="relative min-w-0 flex-1">
@@ -373,12 +373,12 @@ onMounted(loadContext);
                 </div>
               </div>
 
-              <div class="min-h-0 min-w-0 bg-surface-base/50">
+              <div class="min-h-0 min-w-0 bg-surface-base">
                 <div class="border-b border-edge-soft p-3">
                   <div class="font-num text-[10px] font-bold tracking-[0.16em] text-ink-faint">手工添加</div>
                   <div class="mt-2 flex min-w-0 gap-2">
-                    <input v-model="manualModelID" class="h-10 min-w-0 flex-1 border border-dashed border-edge-strong bg-surface-base px-3 font-num text-[13px] outline-none transition-colors focus:border-brand" placeholder="输入 provider 真实 model ID" @keydown.enter.prevent="addManualModel" />
-                    <Button variant="default" @click="addManualModel">添加并选择</Button>
+                    <input v-model="manualModelID" class="h-10 w-0 min-w-0 flex-1 border border-dashed border-edge-strong bg-surface-base px-3 font-num text-[12.5px] outline-none transition-colors focus:border-brand" placeholder="输入真实 model ID" @keydown.enter.prevent="addManualModel" />
+                    <Button variant="default" class="shrink-0" @click="addManualModel">添加</Button>
                   </div>
                 </div>
 
@@ -403,7 +403,7 @@ onMounted(loadContext);
                       </button>
                     </div>
 
-                    <div v-if="expandedModelID === model.modelID" class="border-t border-edge-soft bg-brand-tint/40 p-3">
+                    <div v-if="expandedModelID === model.modelID" class="border-t border-edge-soft bg-brand-tint p-3">
                       <div class="grid grid-cols-1 gap-3 xl:grid-cols-2">
                         <label class="flex flex-col gap-1"><span class="text-xs text-ink-mute">Cursor 显示名称</span><input v-model="model.displayName" class="h-9 border border-edge-strong bg-surface px-3 text-xs outline-none transition-colors focus:border-brand" /></label>
                         <label class="flex flex-col gap-1"><span class="text-xs text-ink-mute">悬停说明</span><input v-model="model.tooltipData" class="h-9 border border-edge-strong bg-surface px-3 text-xs outline-none transition-colors focus:border-brand" /></label>

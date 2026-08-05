@@ -65,6 +65,18 @@
         }
       ]
     },
+    "0239a93b56dd77cb": {
+      "source": "输入真实 model ID",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/ModelEditor.vue",
+          "line": 380,
+          "column": 218
+        }
+      ]
+    },
     "04f632dd4f034d5e": {
       "source": "{0} 的上下文窗口必须为正整数",
       "kind": "template",
@@ -658,18 +670,6 @@
         }
       ]
     },
-    "36556bac99a7d0a0": {
-      "source": "输入 provider 真实 model ID",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/ModelEditor.vue",
-          "line": 380,
-          "column": 212
-        }
-      ]
-    },
     "37d23612f78a2e63": {
       "source": "立即重启更新",
       "kind": "text",
@@ -702,18 +702,6 @@
         {
           "file": "src/views/ModelEditor.vue",
           "line": 40,
-          "column": 12
-        }
-      ]
-    },
-    "393df9bb13ea4900": {
-      "source": "命中",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/charts/CacheHitRateChart.vue",
-          "line": 76,
           "column": 12
         }
       ]
@@ -1412,18 +1400,6 @@
         }
       ]
     },
-    "71039c2c272135bd": {
-      "source": "添加并选择",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/ModelEditor.vue",
-          "line": 381,
-          "column": 71
-        }
-      ]
-    },
     "712581c34aea09d5": {
       "source": "已复制代理地址",
       "kind": "text",
@@ -1517,6 +1493,18 @@
           "file": "src/layouts/MainLayout.vue",
           "line": 144,
           "column": 17
+        }
+      ]
+    },
+    "7a8a11ead50742a2": {
+      "source": "添加",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/ModelEditor.vue",
+          "line": 381,
+          "column": 88
         }
       ]
     },
@@ -2629,18 +2617,6 @@
         }
       ]
     },
-    "d0325067fed88e5a": {
-      "source": "缓存命中率 {0}",
-      "kind": "template",
-      "placeholders": 1,
-      "refs": [
-        {
-          "file": "src/components/charts/CacheHitRateChart.vue",
-          "line": 116,
-          "column": 20
-        }
-      ]
-    },
     "d08fd4224abcd69d": {
       "source": "切换失败",
       "kind": "text",
@@ -3115,18 +3091,6 @@
           "file": "src/views/ModelEditor.vue",
           "line": 408,
           "column": 96
-        }
-      ]
-    },
-    "f3a76d896853c1df": {
-      "source": "未命中",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/charts/CacheHitRateChart.vue",
-          "line": 76,
-          "column": 18
         }
       ]
     },
