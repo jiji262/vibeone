@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "cursorhub-dev",
+      "runtimeExecutable": "task",
+      "runtimeArgs": ["dev"],
+      "port": 9245
+    }
+  ]
+}

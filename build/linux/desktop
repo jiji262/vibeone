@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Name=CursorHub
+Comment=CursorHub
+# The Exec line includes %u to pass the URL to the application
+Exec=/usr/local/bin/CursorHub %u
+Terminal=false
+Type=Application
+Icon=CursorHub
+Categories=Utility;
+StartupWMClass=CursorHub
+
+ 

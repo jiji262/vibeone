@@ -1,0 +1,15 @@
+{
+	"fixed": {
+		"file_version": "0.0.45"
+	},
+	"info": {
+		"0000": {
+			"ProductVersion": "0.0.45",
+			"CompanyName": "CursorHub",
+			"FileDescription": "CursorHub",
+			"LegalCopyright": "© 2026, CursorHub",
+			"ProductName": "CursorHub",
+			"Comments": "CursorHub"
+		}
+	}
+}

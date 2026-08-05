@@ -1,0 +1,268 @@
+@font-face {
+  font-family: "PingFang-Medium";
+  src: url("./fonts/PingFang-Medium.ttf") format("truetype");
+  font-weight: 500;
+  font-style: normal;
+}
+
+/* ── 纸墨双主题变量（v6 工程图纸风）───────────────────────────
+   paper = 暖纸浅色（默认），ink = 暖炭深色。
+   除主题变量外一律经 tailwind token 取值，模板禁止裸 hex。 */
+:root,
+[data-theme="paper"] {
+  --v-bg: #f5f2eb;
+  --v-bg2: #ede9de;
+  --v-bg3: #e6e1d3;
+  --v-card: #fdfcf8;
+  --v-ink: #1a1913;
+  --v-mut: rgba(26, 25, 19, 0.62);
+  --v-fnt: rgba(26, 25, 19, 0.4);
+  --v-ln: rgba(26, 25, 19, 0.22);
+  --v-lnp: rgba(26, 25, 19, 0.14);
+  --v-lns: rgba(26, 25, 19, 0.1);
+  --v-ac: #f04a00;
+  --v-acDeep: #c53d01;
+  --v-acSoft: #b23a02;
+  --v-acTint: rgba(240, 74, 0, 0.07);
+  --v-acEdge: rgba(240, 74, 0, 0.35);
+  --v-onAc: #fff8f2;
+  --v-ok: #17784b;
+  --v-okTint: rgba(23, 120, 75, 0.1);
+  --v-okEdge: rgba(23, 120, 75, 0.3);
+  --v-warn: #9c6a02;
+  --v-warnTint: rgba(156, 106, 2, 0.1);
+  --v-warnEdge: rgba(156, 106, 2, 0.3);
+  --v-bad: #bd3527;
+  --v-badSoft: #a92f22;
+  --v-badTint: rgba(189, 53, 39, 0.09);
+  --v-badEdge: rgba(189, 53, 39, 0.3);
+  --v-shadow: rgba(26, 25, 19, 0.12);
+  --v-scroll: rgba(26, 25, 19, 0.3);
+  color-scheme: light;
+}
+
+[data-theme="ink"] {
+  --v-bg: #171610;
+  --v-bg2: #12110b;
+  --v-bg3: #0d0c08;
+  --v-card: #1e1d15;
+  --v-ink: #f0ede1;
+  --v-mut: rgba(240, 237, 225, 0.62);
+  --v-fnt: rgba(240, 237, 225, 0.38);
+  --v-ln: rgba(240, 237, 225, 0.26);
+  --v-lnp: rgba(240, 237, 225, 0.18);
+  --v-lns: rgba(240, 237, 225, 0.11);
+  --v-ac: #ff5a14;
+  --v-acDeep: #e64d0a;
+  --v-acSoft: #ff8a52;
+  --v-acTint: rgba(255, 90, 20, 0.1);
+  --v-acEdge: rgba(255, 90, 20, 0.4);
+  --v-onAc: #1a0d05;
+  --v-ok: #4fc98a;
+  --v-okTint: rgba(79, 201, 138, 0.12);
+  --v-okEdge: rgba(79, 201, 138, 0.32);
+  --v-warn: #e0b25a;
+  --v-warnTint: rgba(224, 178, 90, 0.12);
+  --v-warnEdge: rgba(224, 178, 90, 0.32);
+  --v-bad: #ff8a7d;
+  --v-badSoft: #ff8a7d;
+  --v-badTint: rgba(255, 138, 125, 0.12);
+  --v-badEdge: rgba(255, 138, 125, 0.32);
+  --v-shadow: rgba(0, 0, 0, 0.45);
+  --v-scroll: rgba(240, 237, 225, 0.28);
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
+  background: var(--v-bg);
+  font-family: "PingFang-Medium", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  color: var(--v-ink);
+  font-size: 13.5px;
+  transition: background 240ms ease, color 240ms ease;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* 链路图光流虚线 */
+@keyframes v-dashflow {
+  to {
+    background-position: -28px 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .v-wire-live {
+    animation: none !important;
+  }
+}
+
+/* Global native scrollbar style: thin thumb, transparent track */
+/* Firefox */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--v-scroll) transparent;
+}
+
+/* WebKit/Blink (Chrome, Safari, Edge, Opera) */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-track-piece,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  border-radius: 0;
+  background: var(--v-scroll);
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--v-mut);
+}
+
+/* macOS overlay scrollbar style */
+@supports (scrollbar-width: thin) {
+  :root {
+    scrollbar-width: thin;
+  }
+}
+
+/* Prevent layout shift when scrollbar appears */
+.overflow-auto,
+.overflow-scroll {
+  scrollbar-gutter: stable;
+}
+
+.no-flex-gap .flex.gap-1:not(.flex-col) > * + *,
+.no-flex-gap .inline-flex.gap-1:not(.flex-col) > * + *,
+.no-flex-gap .center-row.gap-1 > * + * {
+  margin-left: 0.25rem;
+}
+
+.no-flex-gap .flex.flex-col.gap-1 > * + *,
+.no-flex-gap .center-col.gap-1 > * + * {
+  margin-top: 0.25rem;
+}
+
+.no-flex-gap .flex.gap-1\.5:not(.flex-col) > * + *,
+.no-flex-gap .inline-flex.gap-1\.5:not(.flex-col) > * + *,
+.no-flex-gap .center-row.gap-1\.5 > * + * {
+  margin-left: 0.375rem;
+}
+
+.no-flex-gap .flex.flex-col.gap-1\.5 > * + *,
+.no-flex-gap .center-col.gap-1\.5 > * + * {
+  margin-top: 0.375rem;
+}
+
+.no-flex-gap .flex.gap-2:not(.flex-col) > * + *,
+.no-flex-gap .inline-flex.gap-2:not(.flex-col) > * + *,
+.no-flex-gap .center-row.gap-2 > * + * {
+  margin-left: 0.5rem;
+}
+
+.no-flex-gap .flex.flex-col.gap-2 > * + *,
+.no-flex-gap .center-col.gap-2 > * + * {
+  margin-top: 0.5rem;
+}
+
+.no-flex-gap .flex.gap-2\.5:not(.flex-col) > * + *,
+.no-flex-gap .inline-flex.gap-2\.5:not(.flex-col) > * + *,
+.no-flex-gap .center-row.gap-2\.5 > * + * {
+  margin-left: 0.625rem;
+}
+
+.no-flex-gap .flex.flex-col.gap-2\.5 > * + *,
+.no-flex-gap .center-col.gap-2\.5 > * + * {
+  margin-top: 0.625rem;
+}
+
+.no-flex-gap .flex.gap-3:not(.flex-col) > * + *,
+.no-flex-gap .inline-flex.gap-3:not(.flex-col) > * + *,
+.no-flex-gap .center-row.gap-3 > * + * {
+  margin-left: 0.75rem;
+}
+
+.no-flex-gap .flex.flex-col.gap-3 > * + *,
+.no-flex-gap .center-col.gap-3 > * + * {
+  margin-top: 0.75rem;
+}
+
+.no-flex-gap .flex.gap-4:not(.flex-col) > * + *,
+.no-flex-gap .inline-flex.gap-4:not(.flex-col) > * + *,
+.no-flex-gap .center-row.gap-4 > * + * {
+  margin-left: 1rem;
+}
+
+.no-flex-gap .flex.flex-col.gap-4 > * + *,
+.no-flex-gap .center-col.gap-4 > * + * {
+  margin-top: 1rem;
+}
+
+.no-flex-gap .flex.gap-\[1px\]:not(.flex-col) > * + *,
+.no-flex-gap .inline-flex.gap-\[1px\]:not(.flex-col) > * + *,
+.no-flex-gap .center-row.gap-\[1px\] > * + * {
+  margin-left: 1px;
+}
+
+.no-flex-gap .flex.flex-col.gap-\[1px\] > * + *,
+.no-flex-gap .center-col.gap-\[1px\] > * + * {
+  margin-top: 1px;
+}
+
+.no-flex-gap .flex.gap-\[2px\]:not(.flex-col) > * + *,
+.no-flex-gap .inline-flex.gap-\[2px\]:not(.flex-col) > * + *,
+.no-flex-gap .center-row.gap-\[2px\] > * + * {
+  margin-left: 2px;
+}
+
+.no-flex-gap .flex.flex-col.gap-\[2px\] > * + *,
+.no-flex-gap .center-col.gap-\[2px\] > * + * {
+  margin-top: 2px;
+}
+
+.no-flex-gap .flex.gap-\[6px\]:not(.flex-col) > * + *,
+.no-flex-gap .inline-flex.gap-\[6px\]:not(.flex-col) > * + *,
+.no-flex-gap .center-row.gap-\[6px\] > * + * {
+  margin-left: 6px;
+}
+
+.no-flex-gap .flex.flex-col.gap-\[6px\] > * + *,
+.no-flex-gap .center-col.gap-\[6px\] > * + * {
+  margin-top: 6px;
+}
+
+.no-flex-gap .flex.gap-\[8px\]:not(.flex-col) > * + *,
+.no-flex-gap .inline-flex.gap-\[8px\]:not(.flex-col) > * + *,
+.no-flex-gap .center-row.gap-\[8px\] > * + * {
+  margin-left: 8px;
+}
+
+.no-flex-gap .flex.flex-col.gap-\[8px\] > * + *,
+.no-flex-gap .center-col.gap-\[8px\] > * + * {
+  margin-top: 8px;
+}
+
+.no-flex-gap .flex.gap-\[10px\]:not(.flex-col) > * + *,
+.no-flex-gap .inline-flex.gap-\[10px\]:not(.flex-col) > * + *,
+.no-flex-gap .center-row.gap-\[10px\] > * + * {
+  margin-left: 10px;
+}
+
+.no-flex-gap .flex.flex-col.gap-\[10px\] > * + *,
+.no-flex-gap .center-col.gap-\[10px\] > * + * {
+  margin-top: 10px;
+}
