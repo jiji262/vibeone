@@ -4,6 +4,7 @@ import LocaleSelect from "@/components/LocaleSelect.vue";
 import { useMessage } from "@/composables/useMessage";
 import {
   appState,
+  deactivateLicense,
   appViewState,
   checkForAppUpdates,
   openConfigWindow,
@@ -50,6 +51,30 @@ function isNavActive(item) {
 function goNav(item) {
   if (route.path === item.path) return;
   router.push(item.path);
+}
+
+// 授权状态徽章：有效 / 待校验 / 失效。
+const licenseBadge = computed(() => {
+  if (appState.licenseState !== "active") return { text: "未激活", cls: "text-danger" };
+  if (appState.licenseVerifySoon) return { text: "待校验", cls: "text-warn" };
+  return { text: "已激活", cls: "text-ok" };
+});
+
+async function handleDeactivate() {
+  const confirmed = await showModal({
+    title: "解绑本机",
+    content: "解绑后本机将停止中继服务并回到激活页，激活码名额会归还。是否继续？",
+    confirmText: "解绑",
+    cancelText: "取消",
+    showCancel: true,
+  });
+  if (!confirmed) return;
+  const result = await deactivateLicense();
+  if (!result.ok) {
+    await showModal({ title: "解绑失败", content: result.error, showCancel: false });
+    return;
+  }
+  router.replace("/activate");
 }
 
 async function handleOpenSettingsDir() {
@@ -135,6 +160,16 @@ onUnmounted(() => {
 
         <div class="flex-1"></div>
 
+        <button
+          type="button"
+          class="flex h-[34px] w-full items-center justify-between px-[10px] text-[12.5px] font-semibold text-ink-mute transition-colors hover:bg-surface-hover hover:text-ink"
+          style="--wails-draggable: no-drag"
+          :title="appState.licenseMaskedKey ? `激活码 ${appState.licenseMaskedKey} · 点击解绑本机` : '解绑本机'"
+          @click="handleDeactivate"
+        >
+          <span>授权</span>
+          <span class="font-num text-[9px] font-bold tracking-[0.12em]" :class="licenseBadge.cls">{{ licenseBadge.text }}</span>
+        </button>
         <button
           type="button"
           class="flex h-[34px] w-full items-center justify-between px-[10px] text-[12.5px] font-semibold text-ink-mute transition-colors hover:bg-surface-hover hover:text-ink"

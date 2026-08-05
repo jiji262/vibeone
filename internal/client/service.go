@@ -11,8 +11,10 @@ import (
 	"cursor/internal/appdata"
 	backend "cursor/internal/backend"
 	serverconfig "cursor/internal/backend/server/config"
+	"cursor/internal/buildinfo"
 	"cursor/internal/certs"
 	"cursor/internal/cursoraccount"
+	"cursor/internal/license"
 	"cursor/internal/logger"
 	"cursor/internal/mitm"
 	"cursor/internal/netproxy"
@@ -39,6 +41,8 @@ type ProxyService struct {
 	backendHost *backend.Host
 	// cursorAccount 持有仅供插件、Skills 和 MCP 控制面使用的真实 Cursor 身份。
 	cursorAccount *cursoraccount.Manager
+	// license 持有本机激活凭据，决定本地代理服务是否允许启动。
+	license *license.Manager
 
 	// mu 表示当前声明中的 mu。
 	mu sync.RWMutex
@@ -92,6 +96,12 @@ func NewProxyService(proxy *mitm.ProxyServer, certManager *certs.Manager, caCert
 		filepath.Join(appdata.DataRootPath(), "cursor-account.json"),
 		netproxy.NewHTTPClient(publicAPITimeout),
 	)
+	service.license = license.NewManager(
+		appdata.LicenseFilePath(),
+		netproxy.NewHTTPClient(publicAPITimeout),
+		buildinfo.CurrentVersion(),
+	)
+	service.license.StartHeartbeat()
 	service.store = serverconfig.NewStore(service.configPath, service.logsRoot)
 	host, err := backend.NewHost(service.store, service.cursorAccount)
 	if err != nil {

@@ -61,6 +61,10 @@ func (s *ProxyService) StartProxy() (ProxyState, error) {
 		s.emitState()
 		return s.GetState(), err
 	}
+	// 授权闸门：自启动、托盘、界面三个入口都汇聚到这里，只需拦这一处。
+	if s.license != nil && !s.license.Activated() {
+		return fail("license_gate", errors.New("尚未激活，请先输入激活码"))
+	}
 	cfg, err := s.LoadUserConfig()
 	if err != nil {
 		return fail("load_user_config", err)

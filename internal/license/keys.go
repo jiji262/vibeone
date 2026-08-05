@@ -1,0 +1,46 @@
+package license
+
+import (
+	"crypto/ed25519"
+	"encoding/base64"
+	"os"
+	"strings"
+)
+
+// 接入参数由 License Hub 控制台的「接入」页给出（产品 CursorHub）。
+const (
+	// defaultAPIBase 是激活服务的基础地址，客户端在其后拼接 /activate、/heartbeat 等路径。
+	defaultAPIBase = "https://dy.navs.dpdns.org/api/v1/cursorhub"
+	// KeyPrefix 是本产品激活码的固定前缀，用于本地预校验。
+	KeyPrefix = "CRHB"
+	// apiBaseEnv 允许自建 Hub 或测试环境覆盖服务地址。
+	apiBaseEnv = "CURSORHUB_LICENSE_API"
+)
+
+// trustedPublicKeysB64 是签发方的 Ed25519 公钥（标准 base64、32 字节裸公钥）。
+// 密钥轮转期必须同时内置 active 与 rotated 两把，等所有客户端升级后才能移除旧的；
+// 只留新公钥会让存量用户的 token 全部验签失败。
+var trustedPublicKeysB64 = []string{
+	"GukLCPY1kE0smvKVZkDtG6SU024eYkz7XcniN1hPlLg=", // v1 · active
+}
+
+// APIBase 返回激活服务基础地址，末尾不带斜杠。
+func APIBase() string {
+	if custom := strings.TrimSpace(os.Getenv(apiBaseEnv)); custom != "" {
+		return strings.TrimRight(custom, "/")
+	}
+	return defaultAPIBase
+}
+
+// trustedKeys 解析内置公钥；格式非法的条目直接跳过，不影响其余公钥。
+func trustedKeys() []ed25519.PublicKey {
+	keys := make([]ed25519.PublicKey, 0, len(trustedPublicKeysB64))
+	for _, encoded := range trustedPublicKeysB64 {
+		raw, err := base64.StdEncoding.DecodeString(strings.TrimSpace(encoded))
+		if err != nil || len(raw) != ed25519.PublicKeySize {
+			continue
+		}
+		keys = append(keys, ed25519.PublicKey(raw))
+	}
+	return keys
+}

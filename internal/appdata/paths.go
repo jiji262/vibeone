@@ -62,6 +62,12 @@ func LogsRootPath() string {
 	return filepath.Join(RootDir(), "logs")
 }
 
+// LicenseFilePath 返回激活凭据文件路径。凭据独立存放，不混入 config.yaml，
+// 因为配置加载时会做归一化回写，未知字段会在往返中丢失。
+func LicenseFilePath() string {
+	return filepath.Join(DataRootPath(), "license.json")
+}
+
 // CACertFilePath 返回注入给宿主的 CA 文件路径。
 func CACertFilePath() string {
 	return filepath.Join(DataRootPath(), "ca.crt")

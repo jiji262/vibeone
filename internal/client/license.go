@@ -1,145 +1,126 @@
 package client
 
 import (
-	"encoding/json"
+	"context"
 	"errors"
+	"time"
+
+	"cursor/internal/license"
+	"cursor/internal/logger"
 )
 
-// LicenseActionRequest 定义了当前模块中的 LicenseActionRequest 类型。
-type LicenseActionRequest struct {
-	// Host 表示当前声明中的 Host。
-	Host string `json:"host"`
-	// Code 表示当前声明中的 Code。
+// licenseRPCTimeout 是单次激活相关请求的超时。
+const licenseRPCTimeout = 20 * time.Second
+
+// LicenseStatus 是暴露给界面的授权状态。
+type LicenseStatus = license.Status
+
+// LicenseDeviceInfo 描述一台已绑定设备。
+type LicenseDeviceInfo = license.DeviceInfo
+
+// LicenseActivateRequest 是激活请求。
+type LicenseActivateRequest struct {
+	// Code 是用户输入的激活码，允许带连字符、大小写不敏感。
 	Code string `json:"code"`
-	// DeviceID 表示当前声明中的 DeviceID。
+}
+
+// LicenseReleaseRequest 是设备解绑请求，用于设备数超限时腾出名额。
+type LicenseReleaseRequest struct {
+	// Code 是激活码，服务端以它作为解绑鉴权。
+	Code string `json:"code"`
+	// DeviceID 是待解绑的设备标识。
 	DeviceID string `json:"deviceId"`
-	// DeviceMeta 表示当前声明中的 DeviceMeta。
-	DeviceMeta string `json:"deviceMeta"`
 }
 
-// LicenseSwitchDeviceRequest 定义了当前模块中的 LicenseSwitchDeviceRequest 类型。
-type LicenseSwitchDeviceRequest struct {
-	// Host 表示当前声明中的 Host。
-	Host string `json:"host"`
-	// Code 表示当前声明中的 Code。
-	Code string `json:"code"`
-	// FromDeviceID 表示当前声明中的 FromDeviceID。
-	FromDeviceID string `json:"fromDeviceId"`
-	// ToDeviceID 表示当前声明中的 ToDeviceID。
-	ToDeviceID string `json:"toDeviceId"`
-	// Remark 表示当前声明中的 Remark。
-	Remark string `json:"remark"`
+// LicenseActivateResult 是激活结果；设备数超限时 Devices 非空。
+type LicenseActivateResult struct {
+	// Status 是激活后的授权状态。
+	Status LicenseStatus `json:"status"`
+	// Devices 是已绑定设备列表，仅在设备数超限时返回。
+	Devices []LicenseDeviceInfo `json:"devices"`
+	// Error 是失败原因，成功时为空。
+	Error string `json:"error"`
+	// DeviceLimitReached 表示需要用户先解绑设备再重试。
+	DeviceLimitReached bool `json:"deviceLimitReached"`
 }
 
-// LicenseAPIResult 定义了当前模块中的 LicenseAPIResult 类型。
-type LicenseAPIResult struct {
-	// Code 表示当前声明中的 Code。
-	Code string `json:"code"`
-	// Message 表示当前声明中的 Message。
-	Message string `json:"message"`
-	// Data 表示当前声明中的 Data。
-	Data map[string]any `json:"data,omitempty"`
-}
-
-// UsageRecordsRequest 定义了当前模块中的 UsageRecordsRequest 类型。
-type UsageRecordsRequest struct {
-	// Host 表示当前声明中的 Host。
-	Host string `json:"host"`
-	// Code 表示当前声明中的 Code。
-	Code string `json:"code"`
-	// Page 表示当前声明中的 Page。
-	Page int `json:"page"`
-	// PageSize 表示当前声明中的 PageSize。
-	PageSize int `json:"pageSize"`
-	// StartTime 表示当前声明中的 StartTime。
-	StartTime string `json:"startTime"`
-	// EndTime 表示当前声明中的 EndTime。
-	EndTime string `json:"endTime"`
-	// RequestID 表示当前声明中的 RequestID。
-	RequestID string `json:"requestId"`
-	// ConversationID 表示当前声明中的 ConversationID。
-	ConversationID string `json:"conversationId"`
-	// RuntimeModelID 表示当前声明中的 RuntimeModelID。
-	RuntimeModelID string `json:"runtimeModelId"`
-}
-
-// UsageRecord 定义了当前模块中的 UsageRecord 类型。
-type UsageRecord struct {
-	// CreatedAt 表示当前声明中的 CreatedAt。
-	CreatedAt string `json:"createdAt"`
-	// RuntimeModelID 表示当前声明中的 RuntimeModelID。
-	RuntimeModelID string `json:"runtimeModelId"`
-	// RequestID 表示当前声明中的 RequestID。
-	RequestID string `json:"requestId"`
-	// ConversationID 表示当前声明中的 ConversationID。
-	ConversationID string `json:"conversationId"`
-}
-
-// UsageRecordsData 定义了当前模块中的 UsageRecordsData 类型。
-type UsageRecordsData struct {
-	// Items 表示当前声明中的 Items。
-	Items []UsageRecord `json:"items"`
-	// Total 表示当前声明中的 Total。
-	Total int `json:"total"`
-	// Page 表示当前声明中的 Page。
-	Page int `json:"page"`
-	// PageSize 表示当前声明中的 PageSize。
-	PageSize int `json:"pageSize"`
-}
-
-// UsageRecordsResult 定义了当前模块中的 UsageRecordsResult 类型。
-type UsageRecordsResult struct {
-	// Code 表示当前声明中的 Code。
-	Code string `json:"code"`
-	// Message 表示当前声明中的 Message。
-	Message string `json:"message"`
-	// Data 表示当前声明中的 Data。
-	Data UsageRecordsData `json:"data"`
-}
-
-// ActivateLicense 用于处理与 ActivateLicense 相关的逻辑。
-func (s *ProxyService) ActivateLicense(LicenseActionRequest) (LicenseAPIResult, error) {
-	return LicenseAPIResult{}, errors.New("activation has been removed from the local client")
-}
-
-// BindLicenseDevice 用于处理与 BindLicenseDevice 相关的逻辑。
-func (s *ProxyService) BindLicenseDevice(LicenseActionRequest) (LicenseAPIResult, error) {
-	return LicenseAPIResult{}, errors.New("device binding has been removed from the local client")
-}
-
-// SwitchLicenseDevice 用于处理与 SwitchLicenseDevice 相关的逻辑。
-func (s *ProxyService) SwitchLicenseDevice(LicenseSwitchDeviceRequest) (LicenseAPIResult, error) {
-	return LicenseAPIResult{}, errors.New("device switching has been removed from the local client")
-}
-
-// QueryUsageRecords 用于处理与 QueryUsageRecords 相关的逻辑。
-func (s *ProxyService) QueryUsageRecords(req UsageRecordsRequest) (UsageRecordsResult, error) {
-	page := req.Page
-	if page <= 0 {
-		page = 1
+// GetLicenseStatus 返回当前授权状态。
+func (s *ProxyService) GetLicenseStatus() (LicenseStatus, error) {
+	if s.license == nil {
+		return LicenseStatus{}, errors.New("授权模块未初始化")
 	}
-	pageSize := req.PageSize
-	if pageSize <= 0 {
-		pageSize = 20
-	}
-	return UsageRecordsResult{
-		Code:    "UNSUPPORTED",
-		Message: "usage records UI has been removed from the local client",
-		Data: UsageRecordsData{
-			Items:    []UsageRecord{},
-			Total:    0,
-			Page:     page,
-			PageSize: pageSize,
-		},
-	}, nil
+	return s.license.Status(), nil
 }
 
-// MarshalJSON 用于处理与 MarshalJSON 相关的逻辑。
-func (result LicenseAPIResult) MarshalJSON() ([]byte, error) {
-	type alias LicenseAPIResult
-	output := alias(result)
-	if output.Data == nil {
-		output.Data = map[string]any{}
+// ActivateLicense 用激活码激活本机。
+func (s *ProxyService) ActivateLicense(req LicenseActivateRequest) (LicenseActivateResult, error) {
+	if s.license == nil {
+		return LicenseActivateResult{Devices: []LicenseDeviceInfo{}}, errors.New("授权模块未初始化")
 	}
-	return json.Marshal(output)
+	ctx, cancel := context.WithTimeout(context.Background(), licenseRPCTimeout)
+	defer cancel()
+
+	result, err := s.license.Activate(ctx, req.Code)
+	output := LicenseActivateResult{Status: result.Status, Devices: result.Devices}
+	if output.Devices == nil {
+		output.Devices = []LicenseDeviceInfo{}
+	}
+	if err != nil {
+		output.Error = err.Error()
+		var apiErr *license.APIError
+		if errors.As(err, &apiErr) && apiErr.Code == "device_limit_reached" {
+			output.DeviceLimitReached = true
+		}
+		// 激活失败属于可预期的用户态结果，通过 Error 字段回传而不是抛错，
+		// 这样前端能一次拿到设备列表并直接渲染解绑界面。
+		return output, nil
+	}
+	s.emitState()
+	return output, nil
+}
+
+// RefreshLicense 主动发起一次联网校验，用于短 token 过期后的恢复。
+func (s *ProxyService) RefreshLicense() (LicenseStatus, error) {
+	if s.license == nil {
+		return LicenseStatus{}, errors.New("授权模块未初始化")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), licenseRPCTimeout)
+	defer cancel()
+
+	status, err := s.license.Heartbeat(ctx)
+	if err != nil {
+		return status, err
+	}
+	s.emitState()
+	return status, nil
+}
+
+// DeactivateLicense 解绑本机并清空本地凭据。
+func (s *ProxyService) DeactivateLicense() (LicenseStatus, error) {
+	if s.license == nil {
+		return LicenseStatus{}, errors.New("授权模块未初始化")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), licenseRPCTimeout)
+	defer cancel()
+
+	status, err := s.license.Deactivate(ctx)
+	// 解绑后本地代理不应继续运行。
+	if _, stopErr := s.StopProxy(); stopErr != nil {
+		logger.Errorf("stop proxy after deactivate failed: %v", stopErr)
+	}
+	return status, err
+}
+
+// ReleaseLicenseDevice 解绑指定设备，用于设备数超限时腾出名额。
+func (s *ProxyService) ReleaseLicenseDevice(req LicenseReleaseRequest) (LicenseStatus, error) {
+	if s.license == nil {
+		return LicenseStatus{}, errors.New("授权模块未初始化")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), licenseRPCTimeout)
+	defer cancel()
+
+	if err := s.license.ReleaseDevice(ctx, req.Code, req.DeviceID); err != nil {
+		return s.license.Status(), err
+	}
+	return s.license.Status(), nil
 }

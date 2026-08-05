@@ -33,26 +33,20 @@ type ModelAdapterTestResultsPayload = client.ModelAdapterTestResultsPayload
 // CursorAccountStatus 是可安全展示给桌面前端的独立 Cursor 账号状态。
 type CursorAccountStatus = client.CursorAccountStatus
 
-// LicenseActionRequest 定义了当前模块中的 LicenseActionRequest 类型。
-type LicenseActionRequest = client.LicenseActionRequest
+// LicenseStatus 是暴露给界面的授权状态。
+type LicenseStatus = client.LicenseStatus
 
-// LicenseSwitchDeviceRequest 定义了当前模块中的 LicenseSwitchDeviceRequest 类型。
-type LicenseSwitchDeviceRequest = client.LicenseSwitchDeviceRequest
+// LicenseDeviceInfo 描述一台已绑定设备。
+type LicenseDeviceInfo = client.LicenseDeviceInfo
 
-// LicenseAPIResult 定义了当前模块中的 LicenseAPIResult 类型。
-type LicenseAPIResult = client.LicenseAPIResult
+// LicenseActivateRequest 是激活请求。
+type LicenseActivateRequest = client.LicenseActivateRequest
 
-// UsageRecordsRequest 定义了当前模块中的 UsageRecordsRequest 类型。
-type UsageRecordsRequest = client.UsageRecordsRequest
+// LicenseReleaseRequest 是设备解绑请求。
+type LicenseReleaseRequest = client.LicenseReleaseRequest
 
-// UsageRecord 定义了当前模块中的 UsageRecord 类型。
-type UsageRecord = client.UsageRecord
-
-// UsageRecordsData 定义了当前模块中的 UsageRecordsData 类型。
-type UsageRecordsData = client.UsageRecordsData
-
-// UsageRecordsResult 定义了当前模块中的 UsageRecordsResult 类型。
-type UsageRecordsResult = client.UsageRecordsResult
+// LicenseActivateResult 是激活结果。
+type LicenseActivateResult = client.LicenseActivateResult
 
 // ProxyService 定义了当前模块中的 ProxyService 类型。
 type ProxyService struct {
@@ -135,24 +129,29 @@ func (s *ProxyService) GetDeviceID() (string, error) {
 	return s.core.GetDeviceID()
 }
 
-// ActivateLicense 用于处理与 ActivateLicense 相关的逻辑。
-func (s *ProxyService) ActivateLicense(req LicenseActionRequest) (LicenseAPIResult, error) {
+// GetLicenseStatus 返回当前授权状态。
+func (s *ProxyService) GetLicenseStatus() (LicenseStatus, error) {
+	return s.core.GetLicenseStatus()
+}
+
+// ActivateLicense 用激活码激活本机。
+func (s *ProxyService) ActivateLicense(req LicenseActivateRequest) (LicenseActivateResult, error) {
 	return s.core.ActivateLicense(req)
 }
 
-// BindLicenseDevice 用于处理与 BindLicenseDevice 相关的逻辑。
-func (s *ProxyService) BindLicenseDevice(req LicenseActionRequest) (LicenseAPIResult, error) {
-	return s.core.BindLicenseDevice(req)
+// RefreshLicense 主动发起一次联网校验。
+func (s *ProxyService) RefreshLicense() (LicenseStatus, error) {
+	return s.core.RefreshLicense()
 }
 
-// SwitchLicenseDevice 用于处理与 SwitchLicenseDevice 相关的逻辑。
-func (s *ProxyService) SwitchLicenseDevice(req LicenseSwitchDeviceRequest) (LicenseAPIResult, error) {
-	return s.core.SwitchLicenseDevice(req)
+// DeactivateLicense 解绑本机并清空本地凭据。
+func (s *ProxyService) DeactivateLicense() (LicenseStatus, error) {
+	return s.core.DeactivateLicense()
 }
 
-// QueryUsageRecords 用于处理与 QueryUsageRecords 相关的逻辑。
-func (s *ProxyService) QueryUsageRecords(req UsageRecordsRequest) (UsageRecordsResult, error) {
-	return s.core.QueryUsageRecords(req)
+// ReleaseLicenseDevice 解绑指定设备。
+func (s *ProxyService) ReleaseLicenseDevice(req LicenseReleaseRequest) (LicenseStatus, error) {
+	return s.core.ReleaseLicenseDevice(req)
 }
 
 // ApplyCursorSettings 用于处理与 ApplyCursorSettings 相关的逻辑。

@@ -2,16 +2,21 @@ import { computed, reactive, watchSyncEffect } from "vue";
 import { Events } from "@wailsio/runtime";
 import dayjs from "dayjs";
 import {
+  activateLicense as activateLicenseApi,
   checkForUpdates,
+  deactivateLicense as deactivateLicenseApi,
   discoverProviderModels as discoverProviderModelsRequest,
   getAppVersion,
   getHomeMetricsSummary,
+  getLicenseStatus as getLicenseStatusApi,
   getModelAdapterTestResults,
   installReadyUpdate,
   getProxyState,
   openConfigWindow as openConfig,
   loadUserConfig,
   openLogsDirectory,
+  refreshLicense as refreshLicenseApi,
+  releaseLicenseDevice as releaseLicenseDeviceApi,
   openModelConfig,
   openModelEditor,
   saveUserConfig,
@@ -1056,6 +1061,16 @@ const cachedState = loadCachedState();
 const cachedConfig = normalizeConfig(cachedState);
 
 export const appState = reactive({
+  // license* 是激活授权状态；激活码原文不入 state，只保留服务端返回的脱敏串。
+  licenseChecked: false,
+  licenseState: "unactivated",
+  licenseMaskedKey: "",
+  licenseVerifiedUntil: 0,
+  licenseEntitlementExpiresAt: 0,
+  licenseVerifySoon: false,
+  licenseError: "",
+  licenseAnnouncement: "",
+  licenseAnnouncementLevel: "",
   appVersion: "",
   providers: cachedConfig.providers,
   modelAdapters: cachedConfig.modelAdapters,
@@ -1746,6 +1761,7 @@ export function toUserError(error) {
 }
 
 export async function bootstrapAppState() {
+  await ensureLicenseChecked();
   try {
     await reloadUserConfig();
   } catch (_error) {
@@ -1759,4 +1775,98 @@ export async function bootstrapAppState() {
   }
   await syncServiceState().catch(() => {});
   await syncHomeMetrics().catch(() => {});
+}
+
+
+// applyLicenseStatus 把后端返回的授权状态写入全局 state。
+function applyLicenseStatus(status) {
+  const next = status && typeof status === "object" ? status : {};
+  appState.licenseState = next.state || "unactivated";
+  appState.licenseMaskedKey = next.licenseKey || "";
+  appState.licenseVerifiedUntil = Number(next.verifiedUntil) || 0;
+  appState.licenseEntitlementExpiresAt = Number(next.entitlementExpiresAt) || 0;
+  appState.licenseVerifySoon = Boolean(next.verifySoon);
+  appState.licenseError = next.error || "";
+  if (next.announcement) {
+    appState.licenseAnnouncement = next.announcement;
+    appState.licenseAnnouncementLevel = next.announcementLevel || "info";
+  }
+  appState.licenseChecked = true;
+  return appState.licenseState;
+}
+
+// licenseCheckPromise 让路由守卫与启动流程共用同一次探测，避免重复请求。
+let licenseCheckPromise = null;
+
+export function ensureLicenseChecked() {
+  if (appState.licenseChecked) {
+    return Promise.resolve(appState.licenseState);
+  }
+  if (!licenseCheckPromise) {
+    licenseCheckPromise = getLicenseStatusApi()
+      .then(applyLicenseStatus)
+      .catch(() => {
+        appState.licenseChecked = true;
+        return appState.licenseState;
+      })
+      .finally(() => {
+        licenseCheckPromise = null;
+      });
+  }
+  return licenseCheckPromise;
+}
+
+export async function syncLicenseStatus() {
+  try {
+    applyLicenseStatus(await getLicenseStatusApi());
+  } catch (_error) {
+    appState.licenseChecked = true;
+  }
+  return appState.licenseState;
+}
+
+export async function activateLicense(code) {
+  try {
+    const result = await activateLicenseApi(code);
+    applyLicenseStatus(result?.status);
+    if (result?.error) {
+      return {
+        ok: false,
+        error: result.error,
+        devices: result.devices || [],
+        deviceLimitReached: Boolean(result.deviceLimitReached),
+      };
+    }
+    return { ok: true, devices: [], deviceLimitReached: false };
+  } catch (error) {
+    return { ok: false, error: toUserError(error), devices: [], deviceLimitReached: false };
+  }
+}
+
+export async function refreshLicense() {
+  try {
+    applyLicenseStatus(await refreshLicenseApi());
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, error: toUserError(error) };
+  }
+}
+
+export async function deactivateLicense() {
+  try {
+    applyLicenseStatus(await deactivateLicenseApi());
+    return { ok: true };
+  } catch (error) {
+    await syncLicenseStatus();
+    return { ok: false, error: toUserError(error) };
+  }
+}
+
+export async function releaseLicenseDevice(code, deviceId) {
+  try {
+    await releaseLicenseDeviceApi(code, deviceId);
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, error: toUserError(error) };
+  }
 }
