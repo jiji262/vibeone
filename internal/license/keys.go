@@ -15,7 +15,20 @@ const (
 	KeyPrefix = "CRHB"
 	// apiBaseEnv 允许自建 Hub 或测试环境覆盖服务地址。
 	apiBaseEnv = "CURSORHUB_LICENSE_API"
+	// defaultRenewalURL 是授权到期后引导用户续期的产品页。
+	// 该页面尚未上线，此处先预留地址，上线后无需改客户端代码。
+	defaultRenewalURL = "https://dy.navs.dpdns.org/p/cursorhub"
+	// renewalURLEnv 允许覆盖续期页地址。
+	renewalURLEnv = "CURSORHUB_RENEWAL_URL"
 )
+
+// RenewalURL 返回续期引导页地址。
+func RenewalURL() string {
+	if custom := strings.TrimSpace(os.Getenv(renewalURLEnv)); custom != "" {
+		return custom
+	}
+	return defaultRenewalURL
+}
 
 // trustedPublicKeysB64 是签发方的 Ed25519 公钥（标准 base64、32 字节裸公钥）。
 // 密钥轮转期必须同时内置 active 与 rotated 两把，等所有客户端升级后才能移除旧的；

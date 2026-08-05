@@ -8,6 +8,7 @@ import {
   GetModelAdapterTestResults,
   GetState,
   LoadUserConfig,
+  OpenLicenseRenewalPage,
   RefreshLicense,
   ReleaseLicenseDevice,
   SaveUserConfig,
@@ -175,4 +176,8 @@ export function releaseLicenseDevice(code, deviceId) {
   return withApiLogging("ReleaseLicenseDevice", { code: "***", deviceId }, () =>
     ReleaseLicenseDevice({ code, deviceId }),
   );
+}
+
+export function openLicenseRenewalPage() {
+  return withApiLogging("OpenLicenseRenewalPage", undefined, () => OpenLicenseRenewalPage());
 }

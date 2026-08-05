@@ -46,6 +46,10 @@ type Status struct {
 	VerifySoon bool `json:"verifySoon"`
 	// Error 是最近一次操作的错误提示。
 	Error string `json:"error"`
+	// Expired 表示授权已到期，需要引导用户续期。
+	Expired bool `json:"expired"`
+	// RenewalURL 是续期引导页地址，仅在需要续期时非空。
+	RenewalURL string `json:"renewalUrl"`
 	// Announcement 是服务端下发的应用内公告文案，无公告时为空。
 	Announcement string `json:"announcement"`
 	// AnnouncementLevel 是公告级别：info 或 warn。
@@ -75,6 +79,8 @@ type Manager struct {
 	mu        sync.RWMutex
 	stored    *storedLicense
 	lastError string
+	// serverExpired 记录服务端明确判定的授权到期，本地凭据未过期时也要引导续期。
+	serverExpired bool
 
 	heartbeatOnce sync.Once
 	stopCh        chan struct{}
@@ -131,6 +137,8 @@ func (m *Manager) evaluate() Status {
 		return Status{State: StateUnactivated, Error: m.lastError}
 	}
 
+	expiredByServer := m.serverExpired
+
 	long, err := VerifyLong(stored.LongLicense)
 	if err != nil {
 		return Status{State: StateBlocked, Error: "授权凭据校验失败，请重新输入激活码"}
@@ -153,6 +161,16 @@ func (m *Manager) evaluate() Status {
 	}
 
 	now := effectiveNow(stored, short.IssuedAt)
+	// 授权本身到期（区别于短 token 到期）：再心跳也拿不到新 token，只能续期。
+	if expiredByServer || (status.EntitlementExpiresAt > 0 && now >= status.EntitlementExpiresAt) {
+		status.State = StateUnactivated
+		status.Expired = true
+		status.RenewalURL = RenewalURL()
+		if status.Error == "" {
+			status.Error = "授权已到期，请续期后继续使用"
+		}
+		return status
+	}
 	if now >= short.ExpiresAt {
 		// 短 token 过期按未激活呈现，但**不清空本地凭据**：
 		// 之后任意一次成功心跳即可自动恢复，用户无需重新输入激活码。
@@ -267,6 +285,7 @@ func (m *Manager) Activate(ctx context.Context, rawKey string) (ActivateResult, 
 
 	m.mu.Lock()
 	m.stored = stored
+	m.serverExpired = false
 	m.lastError = ""
 	saveErr := saveStored(m.path, stored)
 	if saveErr != nil {
@@ -320,6 +339,7 @@ func (m *Manager) Heartbeat(ctx context.Context) (Status, error) {
 	}
 
 	m.mu.Lock()
+	m.serverExpired = false
 	if m.stored != nil {
 		m.stored.ShortToken = response.ShortToken
 		m.stored.Policy = response.Policy
@@ -349,7 +369,11 @@ func (m *Manager) applyHeartbeatFailure(apiErr *APIError) {
 		m.lastError = apiErr.Error()
 		m.mu.Unlock()
 	case apiErr.Code == "license_expired":
+		m.mu.Lock()
+		m.serverExpired = true
+		m.mu.Unlock()
 		// 保留凭据但立刻判定为过期；管理端续期后下次心跳会自动恢复。
+		// 凭据不清空，用户续期后无需重新输入激活码。
 		m.mu.Lock()
 		if m.stored != nil {
 			if short, err := VerifyShort(m.stored.ShortToken); err == nil {

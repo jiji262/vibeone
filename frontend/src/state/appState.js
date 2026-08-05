@@ -14,6 +14,7 @@ import {
   getProxyState,
   openConfigWindow as openConfig,
   loadUserConfig,
+  openLicenseRenewalPage as openLicenseRenewalPageApi,
   openLogsDirectory,
   refreshLicense as refreshLicenseApi,
   releaseLicenseDevice as releaseLicenseDeviceApi,
@@ -1068,6 +1069,8 @@ export const appState = reactive({
   licenseVerifiedUntil: 0,
   licenseEntitlementExpiresAt: 0,
   licenseVerifySoon: false,
+  licenseExpired: false,
+  licenseRenewalURL: "",
   licenseError: "",
   licenseAnnouncement: "",
   licenseAnnouncementLevel: "",
@@ -1786,6 +1789,8 @@ function applyLicenseStatus(status) {
   appState.licenseVerifiedUntil = Number(next.verifiedUntil) || 0;
   appState.licenseEntitlementExpiresAt = Number(next.entitlementExpiresAt) || 0;
   appState.licenseVerifySoon = Boolean(next.verifySoon);
+  appState.licenseExpired = Boolean(next.expired);
+  appState.licenseRenewalURL = next.renewalUrl || "";
   appState.licenseError = next.error || "";
   if (next.announcement) {
     appState.licenseAnnouncement = next.announcement;
@@ -1865,6 +1870,15 @@ export async function deactivateLicense() {
 export async function releaseLicenseDevice(code, deviceId) {
   try {
     await releaseLicenseDeviceApi(code, deviceId);
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, error: toUserError(error) };
+  }
+}
+
+export async function openLicenseRenewalPage() {
+  try {
+    await openLicenseRenewalPageApi();
     return { ok: true };
   } catch (error) {
     return { ok: false, error: toUserError(error) };

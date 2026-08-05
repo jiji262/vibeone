@@ -129,6 +129,11 @@ func (s *ProxyService) GetDeviceID() (string, error) {
 	return s.core.GetDeviceID()
 }
 
+// OpenLicenseRenewalPage 在系统浏览器中打开续期引导页。
+func (s *ProxyService) OpenLicenseRenewalPage() error {
+	return s.core.OpenLicenseRenewalPage()
+}
+
 // GetLicenseStatus 返回当前授权状态。
 func (s *ProxyService) GetLicenseStatus() (LicenseStatus, error) {
 	return s.core.GetLicenseStatus()

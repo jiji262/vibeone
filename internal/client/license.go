@@ -3,10 +3,13 @@ package client
 import (
 	"context"
 	"errors"
+	"strings"
 	"time"
 
 	"cursor/internal/license"
 	"cursor/internal/logger"
+
+	"github.com/pkg/browser"
 )
 
 // licenseRPCTimeout 是单次激活相关请求的超时。
@@ -42,6 +45,19 @@ type LicenseActivateResult struct {
 	Error string `json:"error"`
 	// DeviceLimitReached 表示需要用户先解绑设备再重试。
 	DeviceLimitReached bool `json:"deviceLimitReached"`
+}
+
+// OpenLicenseRenewalPage 在系统浏览器中打开续期引导页。
+func (s *ProxyService) OpenLicenseRenewalPage() error {
+	url := license.RenewalURL()
+	if strings.TrimSpace(url) == "" {
+		return errors.New("续期页地址未配置")
+	}
+	if err := browser.OpenURL(url); err != nil {
+		logger.Errorf("open renewal page failed: %v", err)
+		return err
+	}
+	return nil
 }
 
 // GetLicenseStatus 返回当前授权状态。

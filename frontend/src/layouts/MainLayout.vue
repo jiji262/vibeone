@@ -55,6 +55,7 @@ function goNav(item) {
 
 // 授权状态徽章：有效 / 待校验 / 失效。
 const licenseBadge = computed(() => {
+  if (appState.licenseExpired) return { text: "已到期", cls: "text-danger" };
   if (appState.licenseState !== "active") return { text: "未激活", cls: "text-danger" };
   if (appState.licenseVerifySoon) return { text: "待校验", cls: "text-warn" };
   return { text: "已激活", cls: "text-ok" };

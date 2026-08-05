@@ -3,6 +3,7 @@ import Button from "@/components/ui/Button.vue";
 import {
   activateLicense,
   appState,
+  openLicenseRenewalPage,
   refreshLicense,
   releaseLicenseDevice,
 } from "@/state/appState";
@@ -77,6 +78,13 @@ async function handleRelease(device) {
   }
 }
 
+async function handleOpenRenewal() {
+  const result = await openLicenseRenewalPage();
+  if (!result.ok) {
+    errorText.value = result.error;
+  }
+}
+
 async function handleRetryOnline() {
   busy.value = true;
   errorText.value = "";
@@ -115,8 +123,17 @@ async function handleRetryOnline() {
           输入激活码解锁本地中继服务，激活后可离线运行。
         </p>
 
+        <!-- 授权到期：只能续期，重新校验或重输同一张码都无济于事 -->
+        <div v-if="appState.licenseExpired" class="mt-4 border border-danger-edge bg-danger-tint px-3 py-3">
+          <div class="text-[12.5px] font-semibold text-danger-soft">授权已到期</div>
+          <div class="mt-1 text-[12px] leading-5 text-ink-mute">
+            续期后无需重新输入激活码，本机会在下次校验时自动恢复。
+          </div>
+          <Button class="mt-2.5" variant="primary" @click="handleOpenRenewal">前往续期 →</Button>
+        </div>
+
         <!-- 凭据被篡改：必须重新输码 -->
-        <div v-if="blocked" class="mt-4 border border-danger-edge bg-danger-tint px-3 py-2 text-[12px] text-danger-soft">
+        <div v-else-if="blocked" class="mt-4 border border-danger-edge bg-danger-tint px-3 py-2 text-[12px] text-danger-soft">
           本地授权凭据校验失败，请重新输入激活码。
         </div>
 

@@ -19,7 +19,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 190,
+          "line": 191,
           "column": 17
         },
         {
@@ -48,7 +48,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1271,
+          "line": 1274,
           "column": 14
         }
       ]
@@ -84,7 +84,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 42,
+          "line": 43,
           "column": 15
         }
       ]
@@ -96,7 +96,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 681,
+          "line": 682,
           "column": 14
         }
       ]
@@ -120,7 +120,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 58,
+          "line": 59,
           "column": 12
         }
       ]
@@ -144,7 +144,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 35,
+          "line": 36,
           "column": 10
         }
       ]
@@ -156,7 +156,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 648,
+          "line": 649,
           "column": 14
         }
       ]
@@ -168,7 +168,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 34,
+          "line": 35,
           "column": 26
         }
       ]
@@ -216,7 +216,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 605,
+          "line": 606,
           "column": 16
         }
       ]
@@ -264,7 +264,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1581,
+          "line": 1584,
           "column": 46
         }
       ]
@@ -312,7 +312,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 317,
+          "line": 318,
           "column": 14
         }
       ]
@@ -324,7 +324,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1248,
+          "line": 1251,
           "column": 47
         }
       ]
@@ -348,7 +348,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 127,
+          "line": 144,
           "column": 1
         }
       ]
@@ -372,7 +372,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 164,
+          "line": 181,
           "column": 43
         }
       ]
@@ -384,7 +384,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 703,
+          "line": 704,
           "column": 12
         }
       ]
@@ -473,7 +473,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 343,
+          "line": 344,
           "column": 36
         }
       ]
@@ -497,7 +497,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 85,
+          "line": 86,
           "column": 14
         },
         {
@@ -555,7 +555,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1232,
+          "line": 1235,
           "column": 12
         }
       ]
@@ -567,7 +567,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 690,
+          "line": 691,
           "column": 14
         }
       ]
@@ -591,7 +591,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 136,
+          "line": 153,
           "column": 81
         }
       ]
@@ -605,6 +605,18 @@
           "file": "src/views/ModelEditor.vue",
           "line": 345,
           "column": 26
+        }
+      ]
+    },
+    "29317e52918d2d64": {
+      "source": "授权已到期",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Activation.vue",
+          "line": 128,
+          "column": 69
         }
       ]
     },
@@ -640,12 +652,12 @@
         },
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 68,
+          "line": 69,
           "column": 17
         },
         {
           "file": "src/state/appState.js",
-          "line": 1313,
+          "line": 1316,
           "column": 12
         },
         {
@@ -679,22 +691,22 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 586,
+          "line": 587,
           "column": 16
         },
         {
           "file": "src/state/appState.js",
-          "line": 662,
+          "line": 663,
           "column": 16
         },
         {
           "file": "src/state/appState.js",
-          "line": 668,
+          "line": 669,
           "column": 16
         },
         {
           "file": "src/state/appState.js",
-          "line": 674,
+          "line": 675,
           "column": 16
         }
       ]
@@ -754,7 +766,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 59,
+          "line": 60,
           "column": 50
         }
       ]
@@ -766,7 +778,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1305,
+          "line": 1308,
           "column": 14
         }
       ]
@@ -802,7 +814,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 173,
+          "line": 190,
           "column": 18
         }
       ]
@@ -836,12 +848,12 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 67,
+          "line": 68,
           "column": 18
         },
         {
           "file": "src/views/Activation.vue",
-          "line": 173,
+          "line": 190,
           "column": 18
         }
       ]
@@ -853,7 +865,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 57,
+          "line": 58,
           "column": 12
         }
       ]
@@ -865,12 +877,12 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 575,
+          "line": 576,
           "column": 14
         },
         {
           "file": "src/state/appState.js",
-          "line": 639,
+          "line": 640,
           "column": 14
         }
       ]
@@ -911,7 +923,7 @@
         },
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 255,
+          "line": 256,
           "column": 9
         }
       ]
@@ -935,7 +947,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1269,
+          "line": 1272,
           "column": 5
         }
       ]
@@ -1007,7 +1019,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 233,
+          "line": 234,
           "column": 1
         }
       ]
@@ -1055,7 +1067,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 651,
+          "line": 652,
           "column": 14
         }
       ]
@@ -1091,7 +1103,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 130,
+          "line": 147,
           "column": 16
         }
       ]
@@ -1151,12 +1163,12 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 126,
+          "line": 127,
           "column": 12
         },
         {
           "file": "src/views/Activation.vue",
-          "line": 31,
+          "line": 32,
           "column": 26
         }
       ]
@@ -1204,7 +1216,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1480,
+          "line": 1483,
           "column": 32
         }
       ]
@@ -1228,7 +1240,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 320,
+          "line": 321,
           "column": 12
         }
       ]
@@ -1264,7 +1276,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 251,
+          "line": 252,
           "column": 79
         }
       ]
@@ -1300,7 +1312,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 74,
+          "line": 75,
           "column": 30
         }
       ]
@@ -1329,7 +1341,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 634,
+          "line": 635,
           "column": 20
         }
       ]
@@ -1353,7 +1365,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 336,
+          "line": 337,
           "column": 14
         }
       ]
@@ -1377,7 +1389,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1230,
+          "line": 1233,
           "column": 14
         }
       ]
@@ -1389,12 +1401,12 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 581,
+          "line": 582,
           "column": 14
         },
         {
           "file": "src/state/appState.js",
-          "line": 645,
+          "line": 646,
           "column": 14
         }
       ]
@@ -1474,7 +1486,7 @@
         },
         {
           "file": "src/state/appState.js",
-          "line": 29,
+          "line": 30,
           "column": 31
         },
         {
@@ -1530,7 +1542,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 170,
+          "line": 171,
           "column": 17
         }
       ]
@@ -1650,7 +1662,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 179,
+          "line": 180,
           "column": 17
         }
       ]
@@ -1662,12 +1674,12 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 65,
+          "line": 66,
           "column": 12
         },
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 167,
+          "line": 168,
           "column": 19
         }
       ]
@@ -1739,7 +1751,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 222,
+          "line": 223,
           "column": 12
         },
         {
@@ -1756,7 +1768,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 125,
+          "line": 142,
           "column": 62
         }
       ]
@@ -1814,7 +1826,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 597,
+          "line": 598,
           "column": 14
         }
       ]
@@ -1826,7 +1838,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1290,
+          "line": 1293,
           "column": 16
         }
       ]
@@ -1898,7 +1910,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1227,
+          "line": 1230,
           "column": 14
         }
       ]
@@ -1946,7 +1958,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 164,
+          "line": 181,
           "column": 20
         }
       ]
@@ -1958,7 +1970,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 42,
+          "line": 43,
           "column": 40
         }
       ]
@@ -1975,6 +1987,18 @@
         }
       ]
     },
+    "8e3de492c1ffade9": {
+      "source": "前往续期 →",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Activation.vue",
+          "line": 132,
+          "column": 79
+        }
+      ]
+    },
     "8f3c822f08add583": {
       "source": "已激活",
       "kind": "text",
@@ -1982,7 +2006,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 60,
+          "line": 61,
           "column": 18
         }
       ]
@@ -2006,7 +2030,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 657,
+          "line": 658,
           "column": 14
         }
       ]
@@ -2066,7 +2090,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 127,
+          "line": 144,
           "column": 81
         }
       ]
@@ -2090,7 +2114,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 105,
+          "line": 106,
           "column": 44
         }
       ]
@@ -2114,7 +2138,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 115,
+          "line": 123,
           "column": 1
         }
       ]
@@ -2160,12 +2184,12 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1665,
+          "line": 1668,
           "column": 32
         },
         {
           "file": "src/state/appState.js",
-          "line": 1686,
+          "line": 1689,
           "column": 32
         }
       ]
@@ -2189,7 +2213,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 66,
+          "line": 67,
           "column": 14
         }
       ]
@@ -2254,7 +2278,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 590,
+          "line": 591,
           "column": 14
         }
       ]
@@ -2266,7 +2290,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1311,
+          "line": 1314,
           "column": 14
         }
       ]
@@ -2290,7 +2314,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 694,
+          "line": 695,
           "column": 14
         }
       ]
@@ -2314,7 +2338,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 678,
+          "line": 679,
           "column": 14
         }
       ]
@@ -2326,12 +2350,12 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1257,
+          "line": 1260,
           "column": 12
         },
         {
           "file": "src/state/appState.js",
-          "line": 1300,
+          "line": 1303,
           "column": 87
         }
       ]
@@ -2343,7 +2367,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1608,
+          "line": 1611,
           "column": 14
         }
       ]
@@ -2408,7 +2432,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 153,
+          "line": 170,
           "column": 63
         }
       ]
@@ -2444,7 +2468,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1286,
+          "line": 1289,
           "column": 16
         }
       ]
@@ -2528,7 +2552,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 183,
+          "line": 200,
           "column": 17
         }
       ]
@@ -2624,7 +2648,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 130,
+          "line": 147,
           "column": 16
         }
       ]
@@ -2638,6 +2662,18 @@
           "file": "src/components/LocaleSelect.vue",
           "line": 11,
           "column": 41
+        }
+      ]
+    },
+    "b9d8853e0ce7e6ea": {
+      "source": "已到期",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/layouts/MainLayout.vue",
+          "line": 58,
+          "column": 47
         }
       ]
     },
@@ -2708,7 +2744,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 154,
+          "line": 171,
           "column": 61
         }
       ]
@@ -2756,7 +2792,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 602,
+          "line": 603,
           "column": 16
         }
       ]
@@ -2768,7 +2804,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1463,
+          "line": 1466,
           "column": 32
         }
       ]
@@ -2804,7 +2840,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 167,
+          "line": 168,
           "column": 19
         }
       ]
@@ -2816,27 +2852,27 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1487,
+          "line": 1490,
           "column": 94
         },
         {
           "file": "src/state/appState.js",
-          "line": 1487,
+          "line": 1490,
           "column": 100
         },
         {
           "file": "src/state/appState.js",
-          "line": 1596,
+          "line": 1599,
           "column": 19
         },
         {
           "file": "src/state/appState.js",
-          "line": 1597,
+          "line": 1600,
           "column": 5
         },
         {
           "file": "src/state/appState.js",
-          "line": 1616,
+          "line": 1619,
           "column": 93
         }
       ]
@@ -2860,7 +2896,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1246,
+          "line": 1249,
           "column": 51
         }
       ]
@@ -2896,7 +2932,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 113,
+          "line": 121,
           "column": 94
         }
       ]
@@ -2908,7 +2944,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 312,
+          "line": 313,
           "column": 12
         }
       ]
@@ -2968,12 +3004,12 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 572,
+          "line": 573,
           "column": 14
         },
         {
           "file": "src/state/appState.js",
-          "line": 636,
+          "line": 637,
           "column": 14
         }
       ]
@@ -2985,7 +3021,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1551,
+          "line": 1554,
           "column": 14
         }
       ]
@@ -3021,12 +3057,12 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 225,
+          "line": 226,
           "column": 38
         },
         {
           "file": "src/state/appState.js",
-          "line": 255,
+          "line": 256,
           "column": 50
         }
       ]
@@ -3050,7 +3086,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 326,
+          "line": 327,
           "column": 49
         }
       ]
@@ -3062,7 +3098,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 89,
+          "line": 97,
           "column": 64
         }
       ]
@@ -3074,7 +3110,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 33,
+          "line": 34,
           "column": 25
         }
       ]
@@ -3127,7 +3163,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 347,
+          "line": 348,
           "column": 36
         },
         {
@@ -3173,12 +3209,12 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 276,
+          "line": 277,
           "column": 18
         },
         {
           "file": "src/state/appState.js",
-          "line": 421,
+          "line": 422,
           "column": 49
         }
       ]
@@ -3190,7 +3226,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 654,
+          "line": 655,
           "column": 14
         }
       ]
@@ -3202,12 +3238,12 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 578,
+          "line": 579,
           "column": 14
         },
         {
           "file": "src/state/appState.js",
-          "line": 642,
+          "line": 643,
           "column": 14
         }
       ]
@@ -3236,7 +3272,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1268,
+          "line": 1271,
           "column": 5
         }
       ]
@@ -3248,7 +3284,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 179,
+          "line": 196,
           "column": 14
         }
       ]
@@ -3260,7 +3296,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 179,
+          "line": 196,
           "column": 14
         }
       ]
@@ -3337,7 +3373,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 120,
+          "line": 137,
           "column": 1
         }
       ]
@@ -3397,7 +3433,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 231,
+          "line": 232,
           "column": 10
         }
       ]
@@ -3421,7 +3457,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1288,
+          "line": 1291,
           "column": 16
         }
       ]
@@ -3505,7 +3541,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 333,
+          "line": 334,
           "column": 14
         }
       ]
@@ -3517,7 +3553,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1248,
+          "line": 1251,
           "column": 38
         }
       ]
@@ -3576,6 +3612,18 @@
         }
       ]
     },
+    "f5d55fc2b0752101": {
+      "source": "续期后无需重新输入激活码，本机会在下次校验时自动恢复。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Activation.vue",
+          "line": 130,
+          "column": 1
+        }
+      ]
+    },
     "f61e03f047b786d5": {
       "source": "{0} 的最大输出 Token 必须为正整数",
       "kind": "template",
@@ -3583,12 +3631,12 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 684,
+          "line": 685,
           "column": 14
         },
         {
           "file": "src/state/appState.js",
-          "line": 687,
+          "line": 688,
           "column": 14
         }
       ]
@@ -3620,7 +3668,7 @@
         },
         {
           "file": "src/state/appState.js",
-          "line": 1307,
+          "line": 1310,
           "column": 12
         }
       ]
@@ -3632,7 +3680,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1246,
+          "line": 1249,
           "column": 40
         }
       ]
@@ -3644,7 +3692,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 58,
+          "line": 59,
           "column": 58
         }
       ]
