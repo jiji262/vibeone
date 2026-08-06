@@ -96,11 +96,11 @@ internal/backend/
 
 助手目录固定为：
 
-- `~/.cursor-local-assistant-v2/config.yaml`
-- `~/.cursor-local-assistant-v2/data/ca.crt`
-- `~/.cursor-local-assistant-v2/data/ads/`
-- `~/.cursor-local-assistant-v2/history/`
-- `~/.cursor-local-assistant-v2/logs/`
+- `~/.cursorhub/config.yaml`
+- `~/.cursorhub/data/ca.crt`
+- `~/.cursorhub/data/ads/`
+- `~/.cursorhub/history/`
+- `~/.cursorhub/logs/`
 
 约定：
 

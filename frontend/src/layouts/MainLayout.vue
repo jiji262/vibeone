@@ -4,9 +4,11 @@ import LocaleSelect from "@/components/LocaleSelect.vue";
 import { useMessage } from "@/composables/useMessage";
 import {
   appState,
+  deactivateLicense,
   appViewState,
   checkForAppUpdates,
   openConfigWindow,
+  syncLicenseStatus,
   syncServiceState,
   toUserError,
   updateViewState,
@@ -52,6 +54,31 @@ function goNav(item) {
   router.push(item.path);
 }
 
+// 授权状态徽章：有效 / 待校验 / 失效。
+const licenseBadge = computed(() => {
+  if (appState.licenseExpired) return { text: "已到期", cls: "text-danger" };
+  if (appState.licenseState !== "active") return { text: "未激活", cls: "text-danger" };
+  if (appState.licenseVerifySoon) return { text: "待校验", cls: "text-warn" };
+  return { text: "已激活", cls: "text-ok" };
+});
+
+async function handleDeactivate() {
+  const confirmed = await showModal({
+    title: "解绑本机",
+    content: "解绑后本机将停止中继服务并回到激活页，激活码名额会归还。是否继续？",
+    confirmText: "解绑",
+    cancelText: "取消",
+    showCancel: true,
+  });
+  if (!confirmed) return;
+  const result = await deactivateLicense();
+  if (!result.ok) {
+    await showModal({ title: "解绑失败", content: result.error, showCancel: false });
+    return;
+  }
+  router.replace("/activate");
+}
+
 async function handleOpenSettingsDir() {
   try {
     await openConfigWindow();
@@ -90,6 +117,15 @@ async function handleCheckForUpdates() {
 onMounted(() => {
   proxyStateTimer = window.setInterval(() => {
     void syncServiceState().catch(() => {});
+    // 后台心跳可能在运行期把授权作废（撤销 / 封禁 / 到期）。
+    // 不主动同步的话，界面会停在「已激活」而服务其实已被停掉。
+    void syncLicenseStatus()
+      .then(() => {
+        if (appState.licenseState !== "active") {
+          router.replace("/activate");
+        }
+      })
+      .catch(() => {});
   }, proxyStatePollIntervalMs);
 });
 
@@ -135,6 +171,16 @@ onUnmounted(() => {
 
         <div class="flex-1"></div>
 
+        <button
+          type="button"
+          class="flex h-[34px] w-full items-center justify-between px-[10px] text-[12.5px] font-semibold text-ink-mute transition-colors hover:bg-surface-hover hover:text-ink"
+          style="--wails-draggable: no-drag"
+          :title="appState.licenseMaskedKey ? `激活码 ${appState.licenseMaskedKey} · 点击解绑本机` : '解绑本机'"
+          @click="handleDeactivate"
+        >
+          <span>授权</span>
+          <span class="font-num text-[9px] font-bold tracking-[0.12em]" :class="licenseBadge.cls">{{ licenseBadge.text }}</span>
+        </button>
         <button
           type="button"
           class="flex h-[34px] w-full items-center justify-between px-[10px] text-[12.5px] font-semibold text-ink-mute transition-colors hover:bg-surface-hover hover:text-ink"

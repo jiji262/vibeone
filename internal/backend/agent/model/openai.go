@@ -1826,8 +1826,17 @@ func normalizeOpenAIProviderMessages(messages []Message, thinkingEnabled bool) (
 		if err != nil {
 			return nil, err
 		}
+		role := strings.TrimSpace(message.Role)
+		// assistant 消息若 content 与 tool_calls 均为空（例如推理输出被截断、
+		// 或本轮仅产生了空文本），上游 OpenAI 兼容 schema 会拒绝该消息
+		// （"Invalid assistant message: content or tool_calls must be set"）。
+		// 该消息本身也不携带任何可复用的上下文信息，直接丢弃，
+		// 与 normalizeAnthropicProviderMessages 侧的空消息过滤逻辑保持一致。
+		if role == "assistant" && openAIAssistantMessageIsEmpty(content, message.ToolCalls) {
+			continue
+		}
 		item := map[string]any{
-			"role":    strings.TrimSpace(message.Role),
+			"role":    role,
 			"content": content,
 		}
 		// 开启 thinking 时，tool_calls 对应的 assistant message 也要显式携带空 reasoning_content。
@@ -1846,6 +1855,21 @@ func normalizeOpenAIProviderMessages(messages []Message, thinkingEnabled bool) (
 		items = append(items, item)
 	}
 	return items, nil
+}
+
+// openAIAssistantMessageIsEmpty 判断一条 assistant 消息是否 content 与
+// tool_calls 皆为空。content 可能是字符串（纯文本）或结构化 parts 数组
+// （携带图片时由 openAIContentValue 产出），因此仅当其为字符串形态且
+// trim 后为空时才视为空文本；parts 数组形态一定非空，直接判定为非空。
+func openAIAssistantMessageIsEmpty(content any, toolCalls []ToolCallDescriptor) bool {
+	if len(toolCalls) > 0 {
+		return false
+	}
+	text, ok := content.(string)
+	if !ok {
+		return false
+	}
+	return strings.TrimSpace(text) == ""
 }
 
 func shouldSendOpenAIMaxOutputTokens(modelID string) bool {

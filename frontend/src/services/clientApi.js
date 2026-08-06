@@ -1,10 +1,16 @@
 import {
+  ActivateLicense,
+  DeactivateLicense,
   DisconnectCursorAccount,
   DiscoverProviderModels,
   GetCursorAccountStatus,
+  GetLicenseStatus,
   GetModelAdapterTestResults,
   GetState,
   LoadUserConfig,
+  OpenLicenseRenewalPage,
+  RefreshLicense,
+  ReleaseLicenseDevice,
   SaveUserConfig,
   StartCursorAccountLogin,
   StartProxy,
@@ -147,4 +153,31 @@ export function discoverProviderModels(provider) {
     apiKey: provider?.apiKey ? "***" : "",
     customHeadersJSON: provider?.customHeadersJSON ? "***" : "",
   }, () => DiscoverProviderModels(provider));
+}
+
+export function getLicenseStatus() {
+  return withApiLogging("GetLicenseStatus", undefined, () => GetLicenseStatus());
+}
+
+export function activateLicense(code) {
+  // 激活码本身不写进日志，避免明文外泄。
+  return withApiLogging("ActivateLicense", { code: "***" }, () => ActivateLicense({ code }));
+}
+
+export function refreshLicense() {
+  return withApiLogging("RefreshLicense", undefined, () => RefreshLicense());
+}
+
+export function deactivateLicense() {
+  return withApiLogging("DeactivateLicense", undefined, () => DeactivateLicense());
+}
+
+export function releaseLicenseDevice(code, deviceId) {
+  return withApiLogging("ReleaseLicenseDevice", { code: "***", deviceId }, () =>
+    ReleaseLicenseDevice({ code, deviceId }),
+  );
+}
+
+export function openLicenseRenewalPage() {
+  return withApiLogging("OpenLicenseRenewalPage", undefined, () => OpenLicenseRenewalPage());
 }
