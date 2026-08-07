@@ -662,6 +662,11 @@ func (adapter *AnthropicAdapter) Stream(ctx context.Context, req StreamRequest, 
 		case "content_block_stop":
 			accumulator := toolBlocks[event.Index]
 			if accumulator != nil {
+				// 同 openai.go completeTool：脏渠道流产生的无名 tool_use 块无法派发，直接丢弃。
+				if strings.TrimSpace(accumulator.Name) == "" {
+					delete(toolBlocks, event.Index)
+					return nil
+				}
 				argsJSON, err := completedAnthropicToolArgsJSON(accumulator)
 				if err != nil {
 					delete(toolBlocks, event.Index)

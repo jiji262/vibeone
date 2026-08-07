@@ -847,6 +847,10 @@ func (adapter *OpenAIAdapter) streamChatCompletions(ctx context.Context, req Str
 				return fail(err)
 			}
 			for _, accumulator := range tools {
+				// 同 Responses 路径：从未收到 name 的孤儿 tool_call delta 直接丢弃。
+				if strings.TrimSpace(accumulator.Name) == "" {
+					continue
+				}
 				if err := sink(ModelEvent{
 					Kind:       ModelEventKindToolLikeCompleted,
 					OccurredAt: time.Now().UTC(),
@@ -868,6 +872,10 @@ func (adapter *OpenAIAdapter) streamChatCompletions(ctx context.Context, req Str
 		}
 	}
 	for _, accumulator := range tools {
+		// 同 Responses 路径：从未收到 name 的孤儿 tool_call delta 直接丢弃。
+		if strings.TrimSpace(accumulator.Name) == "" {
+			continue
+		}
 		if err := sink(ModelEvent{
 			Kind:       ModelEventKindToolLikeCompleted,
 			OccurredAt: time.Now().UTC(),
@@ -1226,6 +1234,11 @@ func (adapter *OpenAIAdapter) streamResponses(ctx context.Context, req StreamReq
 	}
 	completeTool := func(key string, accumulator *openAIToolAccumulator) error {
 		if accumulator == nil {
+			return nil
+		}
+		// 渠道流的 function_call 事件 item_id 错位/缺失时会积累出只有 args、
+		// 无名字的孤儿 accumulator；发给 forwarder 只会致命终止会话，直接丢弃。
+		if strings.TrimSpace(accumulator.Name) == "" {
 			return nil
 		}
 		completionKey := firstNonEmptyString(key, accumulator.CallID)

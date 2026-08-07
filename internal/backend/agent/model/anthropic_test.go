@@ -121,6 +121,51 @@ func TestAnthropicAdapterOmitsSyntheticSystemForCompatibleRelay(t *testing.T) {
 	}
 }
 
+// 回归：脏渠道流发出无 name 的 tool_use 块时，content_block_stop 不得把它
+// 当成真实工具调用发出（与 openai.go completeTool 的空名防护对称）。
+func TestAnthropicDropsUnnamedToolUseBlock(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		writer.Header().Set("Content-Type", "text/event-stream")
+		fmt.Fprint(writer, "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"model\":\"claude-sonnet-5\",\"usage\":{\"input_tokens\":1}}}\n\n")
+		fmt.Fprint(writer, "event: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"tool_use\",\"id\":\"toolu_named\",\"name\":\"Ls\"}}\n\n")
+		fmt.Fprint(writer, "event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"{\\\"path\\\":\\\".\\\"}\"}}\n\n")
+		fmt.Fprint(writer, "event: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0}\n\n")
+		fmt.Fprint(writer, "event: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":1,\"content_block\":{\"type\":\"tool_use\",\"id\":\"toolu_orphan\",\"name\":\"\"}}\n\n")
+		fmt.Fprint(writer, "event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"{\\\"path\\\":\\\".\\\"}\"}}\n\n")
+		fmt.Fprint(writer, "event: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":1}\n\n")
+		fmt.Fprint(writer, "event: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"tool_use\"},\"usage\":{\"output_tokens\":1}}\n\n")
+		fmt.Fprint(writer, "event: message_stop\ndata: {\"type\":\"message_stop\"}\n\n")
+	}))
+	defer server.Close()
+
+	adapter := NewAnthropicAdapter()
+	adapter.client = server.Client()
+	var toolCompleted []ModelEvent
+	err := adapter.Stream(context.Background(), StreamRequest{
+		BaseURL:         server.URL + "/api",
+		APIKey:          "test-key",
+		ModelCallID:     "mc-test",
+		ProviderModelID: "claude-sonnet-5",
+		Messages:        []Message{{Role: "user", Content: "list files"}},
+		MaxTokens:       32,
+	}, func(event ModelEvent) error {
+		if event.Kind == ModelEventKindToolLikeCompleted {
+			toolCompleted = append(toolCompleted, event)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("stream failed: %v", err)
+	}
+	if len(toolCompleted) != 1 {
+		t.Fatalf("expected exactly 1 tool invocation, got %d: %+v", len(toolCompleted), toolCompleted)
+	}
+	invocation := toolCompleted[0].ToolInvocation
+	if invocation == nil || invocation.ToolName != "Ls" {
+		t.Fatalf("expected the named Ls invocation to survive, got %+v", invocation)
+	}
+}
+
 func TestAnthropicMessageCacheBreakpointsPreserveAppendOnlyHistory(t *testing.T) {
 	for size := 1; size <= 32; size++ {
 		t.Run(fmt.Sprintf("size_%02d", size), func(t *testing.T) {

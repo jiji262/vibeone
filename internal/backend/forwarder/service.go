@@ -1636,6 +1636,15 @@ func (service *Service) handleToolInvocation(stream *ActiveStream, invocation ru
 	invocation = service.rewriteDirectMCPToolInvocation(stream, invocation)
 	invocation = service.normalizeCallMCPToolInvocation(stream, invocation)
 	trimmedToolName := strings.TrimSpace(invocation.ToolName)
+	// 纵深防御：无名字且无 call id 的 invocation（渠道脏流产生的孤儿）无法派发
+	// 也无法作为可恢复错误回喂模型，记录后忽略，避免致命终止整个会话。
+	if trimmedToolName == "" && strings.TrimSpace(invocation.CallID) == "" {
+		service.debug.LogRuntime(context.Background(), stream.RequestID, stream.ConversationID, "tool_invocation_dropped_empty", map[string]any{
+			"model_call_id": strings.TrimSpace(invocation.ModelCallID),
+			"args_bytes":    len(invocation.ArgsJSON),
+		})
+		return nil
+	}
 	stream.mu.Lock()
 	mode := stream.Mode
 	subagentTypeName := ""
