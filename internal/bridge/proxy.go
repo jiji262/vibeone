@@ -48,6 +48,15 @@ type LicenseReleaseRequest = client.LicenseReleaseRequest
 // LicenseActivateResult 是激活结果。
 type LicenseActivateResult = client.LicenseActivateResult
 
+// ClientTakeoverState 是客户端接管状态 DTO。
+type ClientTakeoverState = client.ClientTakeoverState
+
+// ClientProviderDraft 是客户端现有配置收录草稿 DTO。
+type ClientProviderDraft = client.ClientProviderDraft
+
+// LocalAccountStatus 是本机 Codex/Claude 账号状态 DTO(不含任何令牌原文)。
+type LocalAccountStatus = client.LocalAccountStatus
+
 // ProxyService 定义了当前模块中的 ProxyService 类型。
 type ProxyService struct {
 	// core 表示当前声明中的 core。
@@ -177,4 +186,34 @@ func (s *ProxyService) ShutdownForQuit() {
 // IsWindows 用于处理与 IsWindows 相关的逻辑。
 func (s *ProxyService) IsWindows() bool {
 	return runtime.GOOS == "windows"
+}
+
+// ListClientStates 返回全部受管客户端的接管状态。
+func (s *ProxyService) ListClientStates() ([]ClientTakeoverState, error) {
+	return s.core.ListClientStates()
+}
+
+// ApplyClientTakeover 对指定客户端执行接管写盘。
+func (s *ProxyService) ApplyClientTakeover(clientID string) (ClientTakeoverState, error) {
+	return s.core.ApplyClientTakeover(clientID)
+}
+
+// RestoreClientTakeover 恢复原始配置并停用接管。
+func (s *ProxyService) RestoreClientTakeover(clientID string) (ClientTakeoverState, error) {
+	return s.core.RestoreClientTakeover(clientID)
+}
+
+// DetectClientDrift 重新探测指定客户端的接管/漂移状态。
+func (s *ProxyService) DetectClientDrift(clientID string) (ClientTakeoverState, error) {
+	return s.core.DetectClientDrift(clientID)
+}
+
+// ImportClientProviderDraft 读取客户端现有第三方配置草稿(只读)。
+func (s *ProxyService) ImportClientProviderDraft(clientID string) (ClientProviderDraft, error) {
+	return s.core.ImportClientProviderDraft(clientID)
+}
+
+// GetLocalAccountStatus 探测本机 Codex/Claude 账号状态(只读元数据,不含令牌)。
+func (s *ProxyService) GetLocalAccountStatus() LocalAccountStatus {
+	return s.core.GetLocalAccountStatus()
 }
