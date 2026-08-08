@@ -36,6 +36,16 @@ const expiresText = computed(() => {
   const unix = Number(codex.value?.expiresAtUnix || 0);
   return unix > 0 ? dayjs(unix * 1000).format("YYYY-MM-DD") : "";
 });
+// 「已启用」态展示最近调用时间(设计 spec §6.1);无记录时展示「暂无调用」。
+const lastCallText = computed(() => {
+  const last = Number(account.value?.codexLastRequestUnix || 0);
+  if (!last) return "暂无调用";
+  const seconds = Math.max(0, Math.floor(Date.now() / 1000) - last);
+  if (seconds < 60) return `最近调用:${seconds} 秒前`;
+  if (seconds < 3600) return `最近调用:${Math.floor(seconds / 60)} 分钟前`;
+  if (seconds < 86400) return `最近调用:${Math.floor(seconds / 3600)} 小时前`;
+  return `最近调用:${Math.floor(seconds / 86400)} 天前`;
+});
 // 检测到的 Claude 账号标签:邮箱 + 组织名/组织类型,均缺失时兜底「未知账号」(B2)。
 const claudeAccountLabel = computed(() => {
   const email = claude.value?.email || "";
@@ -127,6 +137,7 @@ onMounted(refresh);
         <div v-if="cardState === 'not-logged-in'" class="mt-px text-[11px] text-ink-faint">未检测到本机 Codex 登录;在终端执行 codex login 后点「重新检测」。</div>
         <div v-else-if="cardState === 'invalid'" class="mt-px text-[11px] text-danger-soft">登录态已失效;在终端重新执行 codex login 后点「重新检测」。</div>
         <div v-else-if="cardState === 'enabled-invalid'" class="mt-px text-[11px] text-danger-soft">该渠道已启用,但本机登录态已失效;在终端重新执行 codex login 后点「重新检测」,失效期间的请求会返回 401。</div>
+        <div v-else-if="cardState === 'enabled'" class="mt-px truncate font-num text-[10.5px] text-ink-faint">{{ lastCallText }}</div>
         <div v-else class="mt-px truncate font-num text-[10.5px] text-ink-faint">
           {{ codex?.planType || "unknown" }}<template v-if="expiresText"> · 令牌至 {{ expiresText }}</template>
         </div>

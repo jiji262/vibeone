@@ -38,6 +38,8 @@ func (host *Host) forwardCodexConverted(w http.ResponseWriter, r *http.Request, 
 // forwardConverted 发出 chat 请求并把响应转回 responses 形态。
 // 流式路径逐帧转译逐帧 Flush,绝不整体缓冲;空闲兜底复用 providerStreamIdleTimeout。
 func (host *Host) forwardConverted(w http.ResponseWriter, r *http.Request, upstreamURL string, body []byte, provider serverconfig.ProviderConfig, streaming bool) {
+	// 即将真正转发给上游,登记渠道活跃度(见 agent/model/activity.go 键选型说明)。
+	modeladapter.MarkProviderActivity(provider.CredentialSource)
 	idleCtx, watchdog := modeladapter.NewProviderStreamIdleWatchdog(r.Context(), host.idleTimeout(r.Context()))
 	defer watchdog.Stop()
 	upstreamReq, err := http.NewRequestWithContext(idleCtx, r.Method, upstreamURL, bytes.NewReader(body))

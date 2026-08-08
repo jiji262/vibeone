@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"os"
 
+	modeladapter "cursor/internal/backend/agent/model"
+	serverconfig "cursor/internal/backend/server/config"
 	"cursor/internal/clients"
 	"cursor/internal/codexauth"
 )
@@ -25,6 +27,9 @@ type LocalClaudeAccountInfo struct {
 type LocalAccountStatus struct {
 	Codex  LocalCodexAccountState `json:"codex"`
 	Claude LocalClaudeAccountInfo `json:"claude"`
+	// CodexLastRequestUnix 表示本机 Codex 渠道最近一次经中继或 Cursor 直连
+	// 被实际使用的时间(Unix 秒);0 表示尚无记录(设计 spec §6.1「已启用」态)。
+	CodexLastRequestUnix int64 `json:"codexLastRequestUnix"`
 }
 
 // GetLocalAccountStatus 每次调用重新探测本机账号:Codex 半边 = codexauth.Load()
@@ -32,8 +37,9 @@ type LocalAccountStatus struct {
 // 任何失败降级零值——探测失败不该打断前端页面。
 func (s *ProxyService) GetLocalAccountStatus() LocalAccountStatus {
 	return LocalAccountStatus{
-		Codex:  codexauth.Load(),
-		Claude: detectLocalClaudeAccount(),
+		Codex:                codexauth.Load(),
+		Claude:               detectLocalClaudeAccount(),
+		CodexLastRequestUnix: modeladapter.ProviderActivityUnix(serverconfig.CredentialSourceLocalCodex),
 	}
 }
 

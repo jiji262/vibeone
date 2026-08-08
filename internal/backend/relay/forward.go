@@ -83,6 +83,8 @@ func applyCustomHeaders(req *http.Request, provider serverconfig.ProviderConfig)
 // forward 发起上游请求并流式回写:每读一块立即 Flush,SSE 零缓冲;
 // 空闲兜底复用 providerStreamIdleTimeout,长时间无字节到达时切断上游连接。
 func (host *Host) forward(w http.ResponseWriter, r *http.Request, upstreamURL string, body []byte, provider serverconfig.ProviderConfig, writeError errorWriterFunc, applyAuth func(*http.Request)) {
+	// 即将真正转发给上游,登记渠道活跃度(见 agent/model/activity.go 键选型说明)。
+	modeladapter.MarkProviderActivity(provider.CredentialSource)
 	idleCtx, watchdog := modeladapter.NewProviderStreamIdleWatchdog(r.Context(), host.idleTimeout(r.Context()))
 	defer watchdog.Stop()
 	upstreamReq, err := http.NewRequestWithContext(idleCtx, r.Method, upstreamURL, bytes.NewReader(body))

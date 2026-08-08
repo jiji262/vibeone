@@ -134,6 +134,9 @@ func (router *Router) Stream(ctx context.Context, req StreamRequest, sink func(M
 		}
 	}
 
+	// 即将真正转发给上游适配器,登记渠道活跃度(见 activity.go 键选型说明)。
+	MarkProviderActivity(resolved.CredentialSource)
+
 	switch resolved.Provider {
 	case "anthropic":
 		return router.anthropic.Stream(ctx, resolved, sink)
