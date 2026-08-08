@@ -22,6 +22,7 @@ import {
   toUserError,
   validateProviders,
 } from "@/state/appState";
+import { findPresetByBaseURL, presetHasPlaceholder, PROVIDER_PRESETS } from "@/data/providerPresets";
 import { computed, onMounted, reactive, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
@@ -58,6 +59,38 @@ const showSelectedOnly = ref(false);
 const expandedModelID = ref("");
 const manualModelID = ref("");
 const saveError = ref("");
+
+const selectedPresetId = ref("");
+
+const presetRegionLabels = { global: "国际", cn: "国内", relay: "中转" };
+
+const presetOptions = computed(() =>
+  PROVIDER_PRESETS.map((preset) => ({
+    label: `${preset.name} · ${presetRegionLabels[preset.region]}`,
+    value: preset.id,
+  })),
+);
+
+const presetPlaceholderHint = computed(() => {
+  const preset = PROVIDER_PRESETS.find((item) => item.id === selectedPresetId.value);
+  return presetHasPlaceholder(preset)
+    ? "该预设地址含 {} 占位符，请替换为厂商分配的值再保存。"
+    : "";
+});
+
+// applyPreset：预设自动填类型与 BaseURL，用户只需填 Key（spec §3.6）。
+function applyPreset(presetId) {
+  selectedPresetId.value = presetId;
+  const preset = PROVIDER_PRESETS.find((item) => item.id === presetId);
+  if (!preset) return;
+  if (draft.type !== preset.type) {
+    handleProviderTypeChange(preset.type);
+  }
+  draft.baseURL = preset.baseURL;
+  if (!draft.displayName) {
+    draft.displayName = preset.name;
+  }
+}
 
 const title = computed(() => editorIndex.value >= 0 ? (draft.displayName || "管理 Provider") : "新增 Provider");
 const selectedModels = computed(() => draft.models.filter((model) => model.enabled));
@@ -263,6 +296,17 @@ onMounted(loadContext);
         <section class="flex flex-col gap-[18px] border border-edge-strong bg-surface p-5 shadow-print lg:sticky lg:top-0">
           <div class="flex flex-col gap-3.5">
             <div class="font-num text-[10px] font-bold tracking-[0.16em] text-brand">① 连接</div>
+            <label v-if="editorIndex < 0" class="flex flex-col gap-1.5">
+              <span class="text-[12.5px] font-semibold text-ink-mute">从预设开始 <span class="font-normal text-ink-faint">可选</span></span>
+              <Select
+                :model-value="selectedPresetId"
+                :options="presetOptions"
+                placeholder="选择常用厂商 / 中转站…"
+                aria-label="Provider 预设"
+                @update:model-value="applyPreset"
+              />
+              <span v-if="presetPlaceholderHint" class="text-[11px] text-warn">{{ presetPlaceholderHint }}</span>
+            </label>
             <div class="flex flex-col gap-1.5">
               <span class="text-[12.5px] font-semibold text-ink-mute">Provider 类型</span>
               <SegmentedControl
