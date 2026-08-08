@@ -219,6 +219,61 @@ func TestAnnotateLocalCodexHTTPErrorFlagsSporadic400(t *testing.T) {
 	}
 }
 
+func TestAnnotateLocalCodexHTTPError429WithParsableResetTime(t *testing.T) {
+	upstreamErr := errors.New(`openai adapter status=429 body={"resets_at":"2026-08-15T10:00:00Z"}`)
+	annotated := annotateLocalCodexHTTPError(429, upstreamErr)
+	if !strings.Contains(annotated.Error(), "额度已用尽") {
+		t.Fatalf("429 应给出额度耗尽文案: %v", annotated)
+	}
+	// 不依赖测试机时区,只校验解析成功走了「于…恢复」分支而非通用兜底文案。
+	if !strings.Contains(annotated.Error(), "于") || !strings.Contains(annotated.Error(), "恢复") || strings.Contains(annotated.Error(), "请稍后重试") {
+		t.Fatalf("应包含解析出的恢复时间提示而非通用兜底: %v", annotated)
+	}
+	if !strings.Contains(annotated.Error(), "resets_at") {
+		t.Fatalf("原始错误体不应丢失: %v", annotated)
+	}
+	if !errors.Is(annotated, upstreamErr) {
+		t.Fatalf("应通过 %%w 保留原始错误: %v", annotated)
+	}
+}
+
+func TestAnnotateLocalCodexHTTPError429WithParsableRetryAfterSeconds(t *testing.T) {
+	upstreamErr := errors.New(`openai adapter status=429 body={"retry_after":120}`)
+	annotated := annotateLocalCodexHTTPError(429, upstreamErr)
+	if !strings.Contains(annotated.Error(), "额度已用尽") || !strings.Contains(annotated.Error(), "后恢复") {
+		t.Fatalf("应给出相对时长恢复文案: %v", annotated)
+	}
+}
+
+func TestAnnotateLocalCodexHTTPError429FallsBackWhenUnparsable(t *testing.T) {
+	upstreamErr := errors.New("openai adapter status=429 body=internal rate limit error")
+	annotated := annotateLocalCodexHTTPError(429, upstreamErr)
+	if !strings.Contains(annotated.Error(), "额度已用尽") || !strings.Contains(annotated.Error(), "请稍后重试") {
+		t.Fatalf("无法解析字段时应退化为通用文案: %v", annotated)
+	}
+	if !strings.Contains(annotated.Error(), "internal rate limit error") {
+		t.Fatalf("原始错误信息不应丢失: %v", annotated)
+	}
+	if !errors.Is(annotated, upstreamErr) {
+		t.Fatalf("应通过 %%w 保留原始错误: %v", annotated)
+	}
+}
+
+func TestBuildLocalCodexUpstreamErrorMirrorsAnnotate(t *testing.T) {
+	annotated := BuildLocalCodexUpstreamError(429, []byte(`{"retry_after":60}`))
+	if !strings.Contains(annotated.Error(), "额度已用尽") || !strings.Contains(annotated.Error(), "后恢复") {
+		t.Fatalf("relay 路径应复用同一套 429 annotate 逻辑: %v", annotated)
+	}
+	sporadic := BuildLocalCodexUpstreamError(400, []byte("internal error"))
+	if !strings.Contains(sporadic.Error(), "可稍后重试") {
+		t.Fatalf("relay 路径应复用同一套 400 偶发限流判定: %v", sporadic)
+	}
+	fieldLevel := BuildLocalCodexUpstreamError(400, []byte(`{"detail":"Field required: input"}`))
+	if strings.Contains(fieldLevel.Error(), "可稍后重试") {
+		t.Fatalf("字段级 400 不应被标注偶发限流: %v", fieldLevel)
+	}
+}
+
 func TestAcquireLocalCodexSlotLimitsConcurrency(t *testing.T) {
 	releaseFirst, err := AcquireLocalCodexSlot(context.Background())
 	if err != nil {
