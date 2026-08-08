@@ -25,6 +25,12 @@ import {
   stopProxyService,
   testModelAdapter,
 } from "@/services/clientApi";
+import {
+  CLIENT_IDS,
+  normalizeClientBinding,
+  normalizeClients,
+  validateClients,
+} from "@/state/clientBindings";
 
 const APP_STATE_STORAGE_KEY = "cursor-client:runtime-state:v2";
 const GENERIC_SERVICE_ERROR = "服务错误";
@@ -755,11 +761,9 @@ function normalizeConfig(source) {
   const homeMetrics = raw.homeMetrics && typeof raw.homeMetrics === "object" ? raw.homeMetrics : {};
   const modelAdapters = normalizeModelAdapters(raw.modelAdapters);
   const providers = normalizeProviders(raw.providers);
-  // clients / relayListenAddr 是 Plan 1 引入的客户端绑定权威状态，前端尚未提供编辑
-  // 界面（Plan 3 的范围），此处只原样透传后端读回的值，避免保存时把它们置空。
-  const clients = raw.clients && typeof raw.clients === "object" && !Array.isArray(raw.clients)
-    ? raw.clients
-    : {};
+  // clients 是客户端绑定权威状态,此处镜像 Go 侧归一化(clientBindings.js 与
+  // types.go normalizeClients 一一对应),保证 UI 可安全读取两个固定客户端的完整结构。
+  const clients = normalizeClients(raw.clients);
   return {
     log: asBoolean(raw.log),
     providerStreamIdleTimeout: asPositiveInteger(raw.providerStreamIdleTimeout),
@@ -838,6 +842,7 @@ function applyConfigToState(config, { modelAdaptersOnly = false } = {}) {
   appState.modelAdapters = normalized.modelAdapters;
   appState.configBackendListenAddr = normalized.backendListenAddr;
   appState.configProxyListenAddr = normalized.proxyListenAddr;
+  appState.clients = normalized.clients;
   appState.routingMode = normalized.routing.mode;
   appState.includeCacheWriteInHitRate = normalized.homeMetrics.includeCacheWriteInHitRate;
   return normalized;
@@ -861,6 +866,13 @@ async function persistConfigPayload(config, { modelAdaptersOnly = false } = {}) 
     return {
       ok: false,
       error: providerValidationError,
+    };
+  }
+  const clientsValidationError = validateClients(payload.clients, payload.providers);
+  if (clientsValidationError) {
+    return {
+      ok: false,
+      error: clientsValidationError,
     };
   }
   const validationError = validateModelAdapters(payload.modelAdapters);
@@ -900,6 +912,8 @@ function applyProxyState(raw) {
   appState.proxyListenAddr = asString(state.proxyListenAddr || state.listenAddr);
   appState.serviceListenAddr = appState.proxyListenAddr;
   appState.cursorSettingsApplied = asBoolean(state.cursorSettingsApplied);
+  appState.relayListenAddr = asString(state.relayListenAddr);
+  appState.relayRunning = asBoolean(state.relayRunning);
   appState.netProxySource = asString(state.netProxySource);
   appState.netProxyActive = asBoolean(state.netProxyActive);
   appState.netProxyUsingSystem = asBoolean(state.netProxyUsingSystem);
@@ -1086,6 +1100,7 @@ export const appState = reactive({
   appVersion: "",
   providers: cachedConfig.providers,
   modelAdapters: cachedConfig.modelAdapters,
+  clients: cachedConfig.clients,
   modelAdapterTestResults: {},
   configBackendListenAddr: cachedConfig.backendListenAddr,
   configProxyListenAddr: cachedConfig.proxyListenAddr,
@@ -1100,6 +1115,10 @@ export const appState = reactive({
   serviceListenAddr: asString(cachedState.serviceListenAddr),
   backendListenAddr: asString(cachedState.backendListenAddr),
   proxyListenAddr: asString(cachedState.proxyListenAddr),
+  // relay 运行态刻意不进 localStorage:键名与 config 的 relayListenAddr 冲突,
+  // 且首个 syncServiceState 心跳即可回填,冷启动短暂空白可接受。
+  relayListenAddr: "",
+  relayRunning: false,
   cursorSettingsApplied: asBoolean(cachedState.cursorSettingsApplied),
   netProxySource: asString(cachedState.netProxySource),
   netProxyActive: asBoolean(cachedState.netProxyActive),
@@ -1390,6 +1409,7 @@ export async function persistUserConfig() {
     ...currentConfig,
     providers: normalizeProviders(appState.providers),
     modelAdapters: flattenProvidersToModelAdapters(appState.providers),
+    clients: normalizeClients(appState.clients),
     routing: {
       mode: appState.routingMode,
     },
@@ -1892,4 +1912,19 @@ export async function openLicenseRenewalPage() {
   } catch (error) {
     return { ok: false, error: toUserError(error) };
   }
+}
+
+// saveClientBinding 整体覆盖单个客户端绑定并持久化。
+// 必须走非 modelAdaptersOnly 路径:applyConfigToState 只在该路径回写 appState.clients。
+export async function saveClientBinding(clientID, binding) {
+  if (!CLIENT_IDS.includes(clientID)) {
+    return { ok: false, error: "不支持的客户端" };
+  }
+  const currentConfig = await loadPersistedUserConfig();
+  const nextClients = normalizeClients(currentConfig.clients);
+  nextClients[clientID] = normalizeClientBinding(clientID, binding);
+  return persistConfigPayload({
+    ...currentConfig,
+    clients: nextClients,
+  });
 }

@@ -168,6 +168,7 @@
   "942ff2d88baca0c6": "Checking for updates...",
   "946a35950e1ce7fa": "Base address for model requests. Official endpoint or a compatible relay address.",
   "94a97e7f08c7302a": "Enter your license key to unlock the local relay. Works offline once activated.",
+  "95ba60bbbca8db64": "",
   "95e1edbd5f545147": "Provider type",
   "970388573a3c88c9": "Cache Read: {0} × ${1}/1M = {2}",
   "986678eccf56dc28": "Service status is being updated. Please try again later.",
