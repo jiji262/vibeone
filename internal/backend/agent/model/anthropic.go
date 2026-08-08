@@ -208,6 +208,12 @@ func ApplyAnthropicCompatibleAuthHeaders(httpReq *http.Request, apiKey string) {
 	httpReq.Header.Set("Authorization", "Bearer "+token)
 }
 
+// AnthropicEndpointURL 导出给 relay 复用同一套 /v1/messages 端点拼接规则,
+// 保证中继与 Cursor 路径对同一 BaseURL 打到同一上游端点。
+func AnthropicEndpointURL(baseURL string) string {
+	return anthropicEndpointURL(baseURL)
+}
+
 func anthropicCompatibleAuthToken(apiKey string) string {
 	token := strings.TrimSpace(apiKey)
 	if len(token) >= len("Bearer ") && strings.EqualFold(token[:len("Bearer ")], "Bearer ") {

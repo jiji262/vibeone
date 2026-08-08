@@ -56,6 +56,7 @@ func NewHost(configs *serverconfig.Manager) (*Host, error) {
 
 // registerRoutes 挂载客户端路由;Task 4/5 在此追加 /claude/ 与 /codex/。
 func (host *Host) registerRoutes(mux *http.ServeMux) {
+	mux.HandleFunc("/claude/", host.handleClaude)
 }
 
 func (host *Host) ListenAddr() string {
