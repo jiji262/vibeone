@@ -122,6 +122,9 @@ func (s *ProxyService) StartProxy() (ProxyState, error) {
 		if s.proxy != nil {
 			_ = s.proxy.Stop(stopCtx)
 		}
+		if s.relayHost != nil {
+			_ = s.relayHost.Stop(stopCtx)
+		}
 		_ = s.backendHost.Stop(stopCtx)
 		startErr := fmt.Errorf("服务已启动，但注入 Cursor 配置失败: %w", err)
 		logger.Errorf("start service failed step=apply_cursor_settings err=%v", startErr)
