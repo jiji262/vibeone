@@ -2,6 +2,7 @@ import { createRouter, createWebHashHistory } from "vue-router";
 import Home from "@/views/Home.vue";
 import ModelConfig from "@/views/ModelConfig.vue";
 import ModelEditor from "@/views/ModelEditor.vue";
+import ClientConfig from "@/views/ClientConfig.vue";
 import Activation from "@/views/Activation.vue";
 import { appState, ensureLicenseChecked } from "@/state/appState";
 
@@ -12,6 +13,7 @@ const router = createRouter({
     { path: "/", component: Home },
     { path: "/model-config", component: ModelConfig },
     { path: "/model-editor", component: ModelEditor },
+    { path: "/client-config", component: ClientConfig },
   ],
 });
 

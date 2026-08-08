@@ -28,6 +28,7 @@ const proxyStatePollIntervalMs = 10000;
 const navItems = [
   { n: "01", label: "总览", path: "/", match: ["/"] },
   { n: "02", label: "模型接入", path: "/model-config", match: ["/model-config", "/model-editor"] },
+  { n: "03", label: "客户端接入", path: "/client-config", match: ["/client-config", "/client-editor"] },
 ];
 
 const proxyBadgeText = computed(() => {
@@ -259,6 +260,7 @@ onUnmounted(() => {
         <span class="truncate">{{ proxyBadgeText }}</span>
       </div>
       <span class="flex-1"></span>
+      <span v-if="appState.serviceRunning && appState.relayRunning" class="shrink-0 whitespace-nowrap">中继 {{ appState.relayListenAddr }}</span>
       <span v-if="appState.serviceRunning" class="shrink-0 whitespace-nowrap">代理 {{ appState.proxyListenAddr }}</span>
       <span class="shrink-0 whitespace-nowrap tracking-[0.22em]">LOCAL RELAY</span>
       <LocaleSelect

@@ -12,6 +12,18 @@
         }
       ]
     },
+    "006e985d76f8787e": {
+      "source": "最近请求 {0} 分钟前",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/views/ClientConfig.vue",
+          "line": 73,
+          "column": 30
+        }
+      ]
+    },
     "00e39820c993a36a": {
       "source": "设置目录",
       "kind": "text",
@@ -19,7 +31,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 201,
+          "line": 202,
           "column": 17
         },
         {
@@ -89,6 +101,30 @@
         }
       ]
     },
+    "0401f3b543756f14": {
+      "source": "接管前会自动快照客户端原始配置;停用接管或退出应用时恢复,客户端即回到官方直连。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/ClientConfig.vue",
+          "line": 248,
+          "column": 1
+        }
+      ]
+    },
+    "045f3a640bc4ff44": {
+      "source": "最近请求 {0} 小时前",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/views/ClientConfig.vue",
+          "line": 74,
+          "column": 10
+        }
+      ]
+    },
     "04f632dd4f034d5e": {
       "source": "{0} 的上下文窗口必须为正整数",
       "kind": "template",
@@ -98,6 +134,18 @@
           "file": "src/state/appState.js",
           "line": 688,
           "column": 14
+        }
+      ]
+    },
+    "0511e456711586dd": {
+      "source": "开启接管失败",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/ClientConfig.vue",
+          "line": 115,
+          "column": 51
         }
       ]
     },
@@ -122,6 +170,18 @@
           "file": "src/state/appState.js",
           "line": 65,
           "column": 12
+        }
+      ]
+    },
+    "068eff9664606668": {
+      "source": "向导即将可用",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/ClientConfig.vue",
+          "line": 112,
+          "column": 32
         }
       ]
     },
@@ -266,6 +326,18 @@
           "file": "src/state/appState.js",
           "line": 1613,
           "column": 46
+        }
+      ]
+    },
+    "154839832f75e915": {
+      "source": "停用接管失败",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/ClientConfig.vue",
+          "line": 125,
+          "column": 50
         }
       ]
     },
@@ -533,8 +605,13 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 87,
+          "line": 88,
           "column": 14
+        },
+        {
+          "file": "src/views/ClientConfig.vue",
+          "line": 144,
+          "column": 30
         },
         {
           "file": "src/views/Home.vue",
@@ -688,13 +765,18 @@
         },
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 70,
+          "line": 71,
           "column": 17
         },
         {
           "file": "src/state/appState.js",
           "line": 1344,
           "column": 12
+        },
+        {
+          "file": "src/views/ClientConfig.vue",
+          "line": 122,
+          "column": 17
         },
         {
           "file": "src/views/Home.vue",
@@ -705,6 +787,18 @@
           "file": "src/views/ModelEditor.vue",
           "line": 486,
           "column": 61
+        }
+      ]
+    },
+    "2e36b78e6ad3acf2": {
+      "source": "官方安装指引 ↗",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/ClientConfig.vue",
+          "line": 240,
+          "column": 1
         }
       ]
     },
@@ -783,6 +877,18 @@
         }
       ]
     },
+    "34e3c087ce216e73": {
+      "source": "本机未检测到该客户端。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/ClientConfig.vue",
+          "line": 238,
+          "column": 21
+        }
+      ]
+    },
     "364884d5a3571722": {
       "source": "保存 {0} 个模型",
       "kind": "template",
@@ -802,8 +908,20 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 61,
+          "line": 62,
           "column": 50
+        }
+      ]
+    },
+    "374555c3724d01cb": {
+      "source": "未绑定主 Provider",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/ClientConfig.vue",
+          "line": 193,
+          "column": 20
         }
       ]
     },
@@ -836,6 +954,11 @@
       "kind": "text",
       "placeholders": 0,
       "refs": [
+        {
+          "file": "src/components/clients/clientMeta.js",
+          "line": 24,
+          "column": 12
+        },
         {
           "file": "src/views/ModelEditor.vue",
           "line": 41,
@@ -884,7 +1007,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 69,
+          "line": 70,
           "column": 18
         },
         {
@@ -959,7 +1082,7 @@
         },
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 266,
+          "line": 268,
           "column": 9
         }
       ]
@@ -997,6 +1120,18 @@
           "file": "src/views/ModelEditor.vue",
           "line": 370,
           "column": 74
+        }
+      ]
+    },
+    "3f95dc0321c8381f": {
+      "source": "停用接管",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/ClientConfig.vue",
+          "line": 119,
+          "column": 12
         }
       ]
     },
@@ -1067,7 +1202,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 244,
+          "line": 245,
           "column": 1
         }
       ]
@@ -1233,6 +1368,18 @@
         }
       ]
     },
+    "4e6fd0e28c55860b": {
+      "source": "停用",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/ClientConfig.vue",
+          "line": 121,
+          "column": 18
+        }
+      ]
+    },
     "52df450c1b01decc": {
       "source": "添加连接信息后，可以直接拉取模型并批量选择，不再逐个重复填写 URL 和 API Key。",
       "kind": "text",
@@ -1259,6 +1406,18 @@
           "file": "src/views/ModelEditor.vue",
           "line": 337,
           "column": 187
+        }
+      ]
+    },
+    "54051ca60950ef90": {
+      "source": "接管中 · 服务未运行",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/ClientConfig.vue",
+          "line": 88,
+          "column": 42
         }
       ]
     },
@@ -1329,7 +1488,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 262,
+          "line": 264,
           "column": 79
         }
       ]
@@ -1365,7 +1524,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 76,
+          "line": 77,
           "column": 30
         }
       ]
@@ -1396,6 +1555,18 @@
           "file": "src/state/appState.js",
           "line": 641,
           "column": 20
+        }
+      ]
+    },
+    "6402761190f5b6b5": {
+      "source": "停用后 {0} 将不再经过本地中继。",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/views/ClientConfig.vue",
+          "line": 120,
+          "column": 14
         }
       ]
     },
@@ -1505,6 +1676,18 @@
         }
       ]
     },
+    "697f23018ec4a6db": {
+      "source": "检测到本机安装,可接管",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/ClientConfig.vue",
+          "line": 87,
+          "column": 57
+        }
+      ]
+    },
     "699fe7ade5407687": {
       "source": "直连模式",
       "kind": "text",
@@ -1595,7 +1778,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 181,
+          "line": 182,
           "column": 17
         }
       ]
@@ -1633,6 +1816,30 @@
           "file": "src/views/Home.vue",
           "line": 55,
           "column": 19
+        }
+      ]
+    },
+    "715ce81251a45319": {
+      "source": "中继",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/layouts/MainLayout.vue",
+          "line": 263,
+          "column": 104
+        }
+      ]
+    },
+    "72a1472dc1f364e9": {
+      "source": "未检测到本机安装",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/ClientConfig.vue",
+          "line": 87,
+          "column": 73
         }
       ]
     },
@@ -1715,7 +1922,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 190,
+          "line": 191,
           "column": 17
         }
       ]
@@ -1727,12 +1934,12 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 67,
+          "line": 68,
           "column": 12
         },
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 178,
+          "line": 179,
           "column": 19
         }
       ]
@@ -1920,6 +2127,18 @@
         }
       ]
     },
+    "837d0622f89f4b21": {
+      "source": "未解析",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/ClientConfig.vue",
+          "line": 58,
+          "column": 49
+        }
+      ]
+    },
     "839bc19d740bce73": {
       "source": "客户端 {0} 档位 {1} 覆写指向的 Provider 不存在",
       "kind": "template",
@@ -1985,6 +2204,11 @@
       "kind": "text",
       "placeholders": 0,
       "refs": [
+        {
+          "file": "src/components/clients/clientMeta.js",
+          "line": 25,
+          "column": 12
+        },
         {
           "file": "src/views/ModelEditor.vue",
           "line": 42,
@@ -2107,7 +2331,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 62,
+          "line": 63,
           "column": 18
         }
       ]
@@ -2157,6 +2381,18 @@
           "file": "src/views/ModelConfig.vue",
           "line": 341,
           "column": 14
+        }
+      ]
+    },
+    "919e9f7a7aefd345": {
+      "source": "详情页与首次接管向导在后续任务交付。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/ClientConfig.vue",
+          "line": 112,
+          "column": 51
         }
       ]
     },
@@ -2215,7 +2451,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 107,
+          "line": 108,
           "column": 44
         }
       ]
@@ -2290,6 +2526,18 @@
         }
       ]
     },
+    "979a332955c855bf": {
+      "source": "详情",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/ClientConfig.vue",
+          "line": 215,
+          "column": 99
+        }
+      ]
+    },
     "986678eccf56dc28": {
       "source": "服务状态更新中，请稍后再试",
       "kind": "text",
@@ -2326,7 +2574,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 68,
+          "line": 69,
           "column": 14
         }
       ]
@@ -2520,6 +2768,11 @@
       "placeholders": 0,
       "refs": [
         {
+          "file": "src/components/clients/clientMeta.js",
+          "line": 22,
+          "column": 12
+        },
+        {
           "file": "src/views/ModelEditor.vue",
           "line": 39,
           "column": 12
@@ -2567,6 +2820,11 @@
       "kind": "text",
       "placeholders": 0,
       "refs": [
+        {
+          "file": "src/components/clients/clientMeta.js",
+          "line": 21,
+          "column": 12
+        },
         {
           "file": "src/views/ModelEditor.vue",
           "line": 38,
@@ -2700,6 +2958,11 @@
       "placeholders": 0,
       "refs": [
         {
+          "file": "src/components/clients/clientMeta.js",
+          "line": 23,
+          "column": 12
+        },
+        {
           "file": "src/views/ModelEditor.vue",
           "line": 40,
           "column": 12
@@ -2718,6 +2981,23 @@
         }
       ]
     },
+    "b39eff720478fcc8": {
+      "source": "客户端接入",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/layouts/MainLayout.vue",
+          "line": 31,
+          "column": 21
+        },
+        {
+          "file": "src/views/ClientConfig.vue",
+          "line": 171,
+          "column": 96
+        }
+      ]
+    },
     "b42049dcf8a05ef7": {
       "source": "已切换到本地服务模式",
       "kind": "text",
@@ -2727,6 +3007,18 @@
           "file": "src/views/Home.vue",
           "line": 100,
           "column": 50
+        }
+      ]
+    },
+    "b4ce808b4be965f5": {
+      "source": "把 Claude Code / Codex 接到本地中继,共享统一 Provider 池,切换免重启热生效。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/ClientConfig.vue",
+          "line": 172,
+          "column": 55
         }
       ]
     },
@@ -2785,7 +3077,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 59,
+          "line": 60,
           "column": 47
         }
       ]
@@ -2797,7 +3089,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 35,
+          "line": 36,
           "column": 12
         }
       ]
@@ -2823,6 +3115,18 @@
           "file": "src/views/ModelEditor.vue",
           "line": 433,
           "column": 86
+        }
+      ]
+    },
+    "bcc4481f487021a9": {
+      "source": "详情页在下一任务交付",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/ClientConfig.vue",
+          "line": 215,
+          "column": 50
         }
       ]
     },
@@ -2898,6 +3202,18 @@
         }
       ]
     },
+    "c021f8ea3ecc1852": {
+      "source": "接管中",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/ClientConfig.vue",
+          "line": 88,
+          "column": 34
+        }
+      ]
+    },
     "c228558cf257fc49": {
       "source": "删除失败",
       "kind": "text",
@@ -2919,6 +3235,18 @@
           "file": "src/state/appState.js",
           "line": 609,
           "column": 16
+        }
+      ]
+    },
+    "c34fabbd0ccc3281": {
+      "source": "接管 {0}",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/views/ClientConfig.vue",
+          "line": 204,
+          "column": 30
         }
       ]
     },
@@ -2965,7 +3293,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 178,
+          "line": 179,
           "column": 19
         }
       ]
@@ -3172,6 +3500,18 @@
           "file": "src/state/appState.js",
           "line": 1583,
           "column": 14
+        }
+      ]
+    },
+    "d33aac2561001e57": {
+      "source": "暂无请求",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/ClientConfig.vue",
+          "line": 70,
+          "column": 21
         }
       ]
     },
@@ -3491,6 +3831,18 @@
         }
       ]
     },
+    "e3abf1ef71dcbfa3": {
+      "source": "已检测到本机安装,开启右上开关即可进入首次接管向导。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/ClientConfig.vue",
+          "line": 235,
+          "column": 1
+        }
+      ]
+    },
     "e4343921c928a856": {
       "source": "登录失败",
       "kind": "text",
@@ -3500,6 +3852,18 @@
           "file": "src/components/CursorAccountCard.vue",
           "line": 49,
           "column": 27
+        }
+      ]
+    },
+    "e52db1e6b59b7d9a": {
+      "source": "最近请求 {0} 秒前",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/views/ClientConfig.vue",
+          "line": 72,
+          "column": 28
         }
       ]
     },
@@ -3853,7 +4217,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 60,
+          "line": 61,
           "column": 58
         }
       ]
