@@ -1,6 +1,8 @@
 import {
   ActivateLicense,
+  ApplyClientTakeover,
   DeactivateLicense,
+  DetectClientDrift,
   DisconnectCursorAccount,
   DiscoverProviderModels,
   GetClientUIStatus,
@@ -8,10 +10,13 @@ import {
   GetLicenseStatus,
   GetModelAdapterTestResults,
   GetState,
+  ImportClientProviderDraft,
+  ListClientStates,
   LoadUserConfig,
   OpenLicenseRenewalPage,
   RefreshLicense,
   ReleaseLicenseDevice,
+  RestoreClientTakeover,
   SaveUserConfig,
   StartCursorAccountLogin,
   StartProxy,
@@ -85,6 +90,44 @@ export function getProxyState() {
 
 export function getClientUIStatus() {
   return withApiLogging("GetClientUIStatus", undefined, () => GetClientUIStatus());
+}
+
+export function applyClientTakeover(clientID) {
+  return withApiLogging("ApplyClientTakeover", { clientID }, () => ApplyClientTakeover(clientID));
+}
+
+export function restoreClientTakeover(clientID) {
+  return withApiLogging("RestoreClientTakeover", { clientID }, () => RestoreClientTakeover(clientID));
+}
+
+export function detectClientDrift(clientID) {
+  return withApiLogging("DetectClientDrift", { clientID }, () => DetectClientDrift(clientID));
+}
+
+// getClientTakeoverStates：桥接返回 ClientTakeoverState 数组，这里转 map[clientId]，
+// UI 层按客户端取态而不感知数组形状（适配点内消化，契约变动只改本文件）。
+export function getClientTakeoverStates() {
+  return withApiLogging("ListClientStates", undefined, () => ListClientStates()).then((states) => {
+    const byId = {};
+    for (const state of Array.isArray(states) ? states : []) {
+      if (state?.clientId) byId[state.clientId] = state;
+    }
+    return byId;
+  });
+}
+
+export function importClientProviderDraft(clientID) {
+  // 不走 withApiLogging：草稿含客户端现有密钥明文，console 只记录是否存在。
+  return Promise.resolve()
+    .then(() => ImportClientProviderDraft(clientID))
+    .then((draft) => {
+      logSuccess("ImportClientProviderDraft", { clientID }, { ...draft, apiKey: draft?.apiKey ? "***" : "" });
+      return draft;
+    })
+    .catch((error) => {
+      logError("ImportClientProviderDraft", { clientID }, error);
+      throw error;
+    });
 }
 
 export function getHomeMetricsSummary() {

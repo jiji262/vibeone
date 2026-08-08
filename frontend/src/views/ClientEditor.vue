@@ -3,10 +3,13 @@ import Button from "@/components/ui/Button.vue";
 import Select from "@/components/ui/Select.vue";
 import Switch from "@/components/ui/Switch.vue";
 import { CLIENT_META, REASONING_EFFORT_OPTIONS } from "@/components/clients/clientMeta";
+import TakeoverControls from "@/components/clients/TakeoverControls.vue";
+import TakeoverWizard from "@/components/clients/TakeoverWizard.vue";
 import TierMappingTable from "@/components/clients/TierMappingTable.vue";
 import { useMessage } from "@/composables/useMessage";
 import { showModal } from "@/composables/useModal";
-import { appState, reloadUserConfig, saveClientBinding, syncServiceState } from "@/state/appState";
+import { applyClientTakeover, restoreClientTakeover } from "@/services/clientApi";
+import { appState, reloadUserConfig, saveClientBinding, syncServiceState, toUserError } from "@/state/appState";
 import {
   CLIENT_CLAUDE_CODE,
   CLIENT_CODEX,
@@ -31,6 +34,7 @@ const providerTypeLabel = computed(() => (CLIENT_PROVIDER_TYPE[clientId.value] =
 
 const binding = reactive(normalizeClientBinding(CLIENT_CLAUDE_CODE, null));
 const saving = ref(false);
+const wizardVisible = ref(false);
 
 // syncFromState:后端权威值 → 本地编辑对象。保存失败/外部变更都回到这条路径。
 function syncFromState() {
@@ -81,11 +85,38 @@ async function persist(successText = "") {
 
 async function handleToggleEnabled(next) {
   if (next && !binding.primaryProviderId) {
-    await showModal({ title: "尚未选择主 Provider", content: "请先在右侧选择一个主 Provider,再开启接管。", showCancel: false });
+    // 从未配置过 → 走三步向导而不是裸开开关。
+    wizardVisible.value = true;
     return;
   }
-  binding.enabled = next;
-  await persist(next ? "已开启接管" : "已停用接管");
+  if (!next) {
+    // 停用走引擎单入口:RestoreClientTakeover 引擎内「先关持久化开关,再恢复 live」
+    // (Plan 2 契约第 6 条),前端不预先保存 enabled=false,避免双写;
+    // 完成后重载权威配置,把引擎写回的开关状态同步进 appState.clients。
+    if (saving.value) return;
+    saving.value = true;
+    try {
+      await restoreClientTakeover(clientId.value);
+      message.success("已停用接管并恢复原始配置");
+    } catch (error) {
+      await showModal({ title: "恢复失败", content: toUserError(error), showCancel: false });
+    } finally {
+      await reloadUserConfig().catch(() => {});
+      syncFromState();
+      saving.value = false;
+    }
+    return;
+  }
+  binding.enabled = true;
+  if (!(await persist())) return;
+  try {
+    await applyClientTakeover(clientId.value);
+    message.success("已开启接管并写入客户端配置");
+  } catch (error) {
+    // Plan 2 契约第 5 条:apply 失败开关保持开、状态以 drift 呈现,
+    // 前端不回滚开关;漂移横幅(TakeoverControls)提供「重新应用 / 停用接管」。
+    await showModal({ title: "接管写入失败", content: toUserError(error), showCancel: false });
+  }
 }
 
 async function handleSelectPrimary(providerId) {
@@ -145,6 +176,9 @@ onMounted(async () => {
   await reloadUserConfig().catch(() => {});
   await syncServiceState().catch(() => {});
   syncFromState();
+  if (String(route.query.wizard || "") === "1" && !binding.enabled) {
+    wizardVisible.value = true;
+  }
 });
 </script>
 
@@ -174,6 +208,7 @@ onMounted(async () => {
               description="流量经本地中继,切换 Provider 免重启热生效。"
               @change="handleToggleEnabled"
             />
+            <Button v-if="!binding.enabled" variant="primary" :disabled="saving" @click="wizardVisible = true">首次接管向导</Button>
           </div>
 
           <div class="flex flex-col gap-2 border-t border-edge-soft pt-4">
@@ -201,6 +236,11 @@ onMounted(async () => {
           <div v-if="clientId === CLIENT_CODEX" class="flex flex-col gap-1.5 border-t border-edge-soft pt-4">
             <div class="font-num text-[10px] font-bold tracking-[0.16em] text-brand">③ 推理强度</div>
             <Select :model-value="binding.reasoningEffort" :options="REASONING_EFFORT_OPTIONS" aria-label="推理强度" @update:model-value="handleReasoningEffortChange" />
+          </div>
+
+          <div class="flex flex-col gap-2 border-t border-edge-soft pt-4">
+            <div class="font-num text-[10px] font-bold tracking-[0.16em] text-brand">④ 恢复与修复</div>
+            <TakeoverControls :client-id="clientId" />
           </div>
         </section>
 
@@ -243,5 +283,6 @@ onMounted(async () => {
         </div>
       </div>
     </div>
+    <TakeoverWizard v-model:visible="wizardVisible" :client-id="clientId" @done="syncFromState" />
   </div>
 </template>

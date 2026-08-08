@@ -12,6 +12,18 @@
         }
       ]
     },
+    "00432640d778afe3": {
+      "source": "应用并验证",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/TakeoverWizard.vue",
+          "line": 312,
+          "column": 102
+        }
+      ]
+    },
     "006e985d76f8787e": {
       "source": "最近请求 {0} 分钟前",
       "kind": "template",
@@ -19,7 +31,7 @@
       "refs": [
         {
           "file": "src/views/ClientConfig.vue",
-          "line": 73,
+          "line": 83,
           "column": 30
         }
       ]
@@ -38,6 +50,18 @@
           "file": "src/views/Home.vue",
           "line": 233,
           "column": 21
+        }
+      ]
+    },
+    "013bb5a0024e9727": {
+      "source": "默认档位未能解析到模型,请检查主 Provider 的启用模型。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/TakeoverWizard.vue",
+          "line": 181,
+          "column": 25
         }
       ]
     },
@@ -108,7 +132,7 @@
       "refs": [
         {
           "file": "src/views/ClientConfig.vue",
-          "line": 251,
+          "line": 283,
           "column": 1
         }
       ]
@@ -120,7 +144,7 @@
       "refs": [
         {
           "file": "src/views/ClientConfig.vue",
-          "line": 74,
+          "line": 84,
           "column": 10
         }
       ]
@@ -144,7 +168,7 @@
       "refs": [
         {
           "file": "src/views/ClientConfig.vue",
-          "line": 118,
+          "line": 129,
           "column": 51
         }
       ]
@@ -170,18 +194,6 @@
           "file": "src/state/appState.js",
           "line": 65,
           "column": 12
-        }
-      ]
-    },
-    "071c93a3c83eaee6": {
-      "source": "已开启接管",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/ClientEditor.vue",
-          "line": 88,
-          "column": 24
         }
       ]
     },
@@ -221,6 +233,18 @@
         }
       ]
     },
+    "0b68ca0650b6d836": {
+      "source": "接管写入失败",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/ClientEditor.vue",
+          "line": 118,
+          "column": 30
+        }
+      ]
+    },
     "0c184871f658375a": {
       "source": "昨天",
       "kind": "text",
@@ -230,6 +254,18 @@
           "file": "src/views/Activation.vue",
           "line": 36,
           "column": 26
+        }
+      ]
+    },
+    "0d7675391786f447": {
+      "source": "未发现可用模型;请到「模型接入」手工添加模型后再回到本向导。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/TakeoverWizard.vue",
+          "line": 147,
+          "column": 27
         }
       ]
     },
@@ -245,6 +281,18 @@
         }
       ]
     },
+    "0f7828e9dbb0ef02": {
+      "source": "重试验证",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/TakeoverWizard.vue",
+          "line": 313,
+          "column": 105
+        }
+      ]
+    },
     "0fa0e711aab7911b": {
       "source": "接管后写入客户端配置的地址(只读)。客户端状态栏显示的模型名是 cursorhub- 前缀稳定别名,真实指向见右侧档位映射。",
       "kind": "text",
@@ -252,7 +300,7 @@
       "refs": [
         {
           "file": "src/views/ClientEditor.vue",
-          "line": 189,
+          "line": 224,
           "column": 64
         }
       ]
@@ -305,6 +353,18 @@
         }
       ]
     },
+    "12ec3f1409742470": {
+      "source": "④ 恢复与修复",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/ClientEditor.vue",
+          "line": 242,
+          "column": 86
+        }
+      ]
+    },
     "13b61c5f697b6700": {
       "source": "缓存命中率",
       "kind": "text",
@@ -314,6 +374,18 @@
           "file": "src/components/HomeMetricsCard.vue",
           "line": 221,
           "column": 17
+        }
+      ]
+    },
+    "13c0520e108ca96a": {
+      "source": "已重新应用接管配置",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/TakeoverControls.vue",
+          "line": 60,
+          "column": 55
         }
       ]
     },
@@ -347,8 +419,13 @@
       "placeholders": 0,
       "refs": [
         {
+          "file": "src/components/clients/TakeoverControls.vue",
+          "line": 80,
+          "column": 16
+        },
+        {
           "file": "src/views/ClientConfig.vue",
-          "line": 128,
+          "line": 139,
           "column": 50
         }
       ]
@@ -384,7 +461,7 @@
       "refs": [
         {
           "file": "src/views/ClientEditor.vue",
-          "line": 197,
+          "line": 232,
           "column": 92
         }
       ]
@@ -521,7 +598,7 @@
       "refs": [
         {
           "file": "src/views/ClientEditor.vue",
-          "line": 196,
+          "line": 231,
           "column": 87
         }
       ]
@@ -586,6 +663,30 @@
         }
       ]
     },
+    "1f7dd30871dcf53c": {
+      "source": "未能读取客户端现有配置(",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/TakeoverWizard.vue",
+          "line": 243,
+          "column": 1
+        }
+      ]
+    },
+    "2082f5ee433d74da": {
+      "source": "例如:某中转站",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/TakeoverWizard.vue",
+          "line": 254,
+          "column": 254
+        }
+      ]
+    },
     "20863ba66fa1aa8a": {
       "source": "个 Provider",
       "kind": "text",
@@ -605,7 +706,7 @@
       "refs": [
         {
           "file": "src/views/ClientEditor.vue",
-          "line": 30,
+          "line": 33,
           "column": 112
         },
         {
@@ -617,6 +718,18 @@
           "file": "src/views/ModelEditor.vue",
           "line": 33,
           "column": 12
+        }
+      ]
+    },
+    "210f587ebcdabfd9": {
+      "source": "拉取模型并收录",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/TakeoverWizard.vue",
+          "line": 260,
+          "column": 18
         }
       ]
     },
@@ -639,7 +752,7 @@
       "refs": [
         {
           "file": "src/views/ClientEditor.vue",
-          "line": 197,
+          "line": 232,
           "column": 111
         }
       ]
@@ -651,7 +764,7 @@
       "refs": [
         {
           "file": "src/views/ClientEditor.vue",
-          "line": 211,
+          "line": 251,
           "column": 99
         }
       ]
@@ -680,7 +793,7 @@
         },
         {
           "file": "src/views/ClientConfig.vue",
-          "line": 147,
+          "line": 179,
           "column": 30
         },
         {
@@ -719,6 +832,23 @@
         }
       ]
     },
+    "259550ef7665e674": {
+      "source": "快照记录已损坏",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/TakeoverControls.vue",
+          "line": 91,
+          "column": 59
+        },
+        {
+          "file": "src/components/clients/TakeoverControls.vue",
+          "line": 119,
+          "column": 145
+        }
+      ]
+    },
     "263a7c04fd91255d": {
       "source": "复制 Provider",
       "kind": "text",
@@ -750,7 +880,7 @@
       "refs": [
         {
           "file": "src/views/ClientEditor.vue",
-          "line": 211,
+          "line": 251,
           "column": 68
         }
       ]
@@ -803,6 +933,18 @@
         }
       ]
     },
+    "28e142b665102257": {
+      "source": "收录的 Provider",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/TakeoverWizard.vue",
+          "line": 138,
+          "column": 54
+        }
+      ]
+    },
     "29317e52918d2d64": {
       "source": "授权已到期",
       "kind": "text",
@@ -834,8 +976,20 @@
       "refs": [
         {
           "file": "src/views/ClientEditor.vue",
-          "line": 105,
+          "line": 136,
           "column": 38
+        }
+      ]
+    },
+    "2c9b82b53a69b9cd": {
+      "source": "将写入接管配置(接管前配置已快照,可随时恢复),并自动发送一条真实流式请求验证链路。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/TakeoverWizard.vue",
+          "line": 298,
+          "column": 1
         }
       ]
     },
@@ -844,6 +998,16 @@
       "kind": "text",
       "placeholders": 0,
       "refs": [
+        {
+          "file": "src/components/clients/TakeoverControls.vue",
+          "line": 71,
+          "column": 17
+        },
+        {
+          "file": "src/components/clients/TakeoverWizard.vue",
+          "line": 267,
+          "column": 56
+        },
         {
           "file": "src/components/CursorAccountCard.vue",
           "line": 61,
@@ -881,7 +1045,7 @@
         },
         {
           "file": "src/views/ClientConfig.vue",
-          "line": 125,
+          "line": 136,
           "column": 17
         },
         {
@@ -903,7 +1067,7 @@
       "refs": [
         {
           "file": "src/views/ClientEditor.vue",
-          "line": 195,
+          "line": 230,
           "column": 91
         }
       ]
@@ -915,7 +1079,7 @@
       "refs": [
         {
           "file": "src/views/ClientConfig.vue",
-          "line": 243,
+          "line": 275,
           "column": 1
         }
       ]
@@ -941,6 +1105,30 @@
           "file": "src/components/clients/TierMappingTable.vue",
           "line": 98,
           "column": 165
+        }
+      ]
+    },
+    "309cd9a9c2438b4e": {
+      "source": "重新应用失败",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/TakeoverControls.vue",
+          "line": 60,
+          "column": 68
+        }
+      ]
+    },
+    "30c5f94399866e1c": {
+      "source": "链路验证通过",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/TakeoverWizard.vue",
+          "line": 302,
+          "column": 56
         }
       ]
     },
@@ -1014,7 +1202,7 @@
       "refs": [
         {
           "file": "src/views/ClientConfig.vue",
-          "line": 241,
+          "line": 273,
           "column": 21
         }
       ]
@@ -1026,8 +1214,20 @@
       "refs": [
         {
           "file": "src/views/ClientEditor.vue",
-          "line": 162,
+          "line": 196,
           "column": 51
+        }
+      ]
+    },
+    "3548a3301cbb34de": {
+      "source": "回包摘要:",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/TakeoverWizard.vue",
+          "line": 304,
+          "column": 53
         }
       ]
     },
@@ -1067,6 +1267,18 @@
         }
       ]
     },
+    "36bf072bb9ce35aa": {
+      "source": "正在拉取模型...",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/TakeoverWizard.vue",
+          "line": 260,
+          "column": 18
+        }
+      ]
+    },
     "374555c3724d01cb": {
       "source": "未绑定主 Provider",
       "kind": "text",
@@ -1074,7 +1286,7 @@
       "refs": [
         {
           "file": "src/views/ClientConfig.vue",
-          "line": 196,
+          "line": 228,
           "column": 20
         }
       ]
@@ -1088,6 +1300,18 @@
           "file": "src/state/appState.js",
           "line": 1336,
           "column": 14
+        }
+      ]
+    },
+    "3810eecf1040a077": {
+      "source": "原始快照:",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/TakeoverControls.vue",
+          "line": 131,
+          "column": 79
         }
       ]
     },
@@ -1154,14 +1378,43 @@
         }
       ]
     },
+    "3b030116db3e18e1": {
+      "source": "重新应用",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/TakeoverControls.vue",
+          "line": 124,
+          "column": 75
+        }
+      ]
+    },
+    "3b30253c2a2dad59": {
+      "source": "验证失败:",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/TakeoverWizard.vue",
+          "line": 307,
+          "column": 1
+        }
+      ]
+    },
     "3b54839d54a77a90": {
       "source": "主 Provider",
       "kind": "text",
       "placeholders": 0,
       "refs": [
         {
+          "file": "src/components/clients/TakeoverWizard.vue",
+          "line": 275,
+          "column": 69
+        },
+        {
           "file": "src/views/ClientEditor.vue",
-          "line": 210,
+          "line": 250,
           "column": 58
         }
       ]
@@ -1265,15 +1518,15 @@
         }
       ]
     },
-    "3e72588b5507a64b": {
-      "source": "已停用接管",
+    "3e9431594133a59e": {
+      "source": "检测到现有第三方配置,一键收录为新 Provider",
       "kind": "text",
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/ClientEditor.vue",
-          "line": 88,
-          "column": 34
+          "file": "src/components/clients/TakeoverWizard.vue",
+          "line": 252,
+          "column": 61
         }
       ]
     },
@@ -1307,8 +1560,13 @@
       "placeholders": 0,
       "refs": [
         {
+          "file": "src/components/clients/TakeoverControls.vue",
+          "line": 125,
+          "column": 75
+        },
+        {
           "file": "src/views/ClientConfig.vue",
-          "line": 122,
+          "line": 133,
           "column": 12
         }
       ]
@@ -1322,6 +1580,18 @@
           "file": "src/views/ModelConfig.vue",
           "line": 184,
           "column": 24
+        }
+      ]
+    },
+    "408873b0b19c86b0": {
+      "source": "客户端没有现成的第三方配置,直接进入下一步选择主 Provider。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/TakeoverWizard.vue",
+          "line": 264,
+          "column": 1
         }
       ]
     },
@@ -1344,7 +1614,7 @@
       "refs": [
         {
           "file": "src/views/ClientEditor.vue",
-          "line": 198,
+          "line": 233,
           "column": 106
         }
       ]
@@ -1433,6 +1703,18 @@
         }
       ]
     },
+    "47b0b77a8b25fd7d": {
+      "source": "(接管配置已写入,可稍后在详情页排查后重试)",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/TakeoverWizard.vue",
+          "line": 307,
+          "column": 33
+        }
+      ]
+    },
     "48572e5559ca5951": {
       "source": "已复制中继地址",
       "kind": "text",
@@ -1440,7 +1722,7 @@
       "refs": [
         {
           "file": "src/views/ClientEditor.vue",
-          "line": 120,
+          "line": 151,
           "column": 19
         }
       ]
@@ -1577,7 +1859,7 @@
       "refs": [
         {
           "file": "src/views/ClientConfig.vue",
-          "line": 124,
+          "line": 135,
           "column": 18
         }
       ]
@@ -1618,7 +1900,7 @@
       "refs": [
         {
           "file": "src/views/ClientConfig.vue",
-          "line": 88,
+          "line": 99,
           "column": 42
         }
       ]
@@ -1680,18 +1962,6 @@
           "file": "src/views/ModelConfig.vue",
           "line": 22,
           "column": 12
-        }
-      ]
-    },
-    "5dea752ddd9d475b": {
-      "source": "尚未选择主 Provider",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/ClientEditor.vue",
-          "line": 84,
-          "column": 30
         }
       ]
     },
@@ -1760,7 +2030,7 @@
         },
         {
           "file": "src/views/ClientEditor.vue",
-          "line": 70,
+          "line": 74,
           "column": 32
         }
       ]
@@ -1784,7 +2054,7 @@
       "refs": [
         {
           "file": "src/views/ClientEditor.vue",
-          "line": 238,
+          "line": 278,
           "column": 68
         }
       ]
@@ -1796,7 +2066,7 @@
       "refs": [
         {
           "file": "src/views/ClientConfig.vue",
-          "line": 123,
+          "line": 134,
           "column": 14
         }
       ]
@@ -1914,7 +2184,7 @@
       "refs": [
         {
           "file": "src/views/ClientConfig.vue",
-          "line": 87,
+          "line": 97,
           "column": 57
         }
       ]
@@ -2045,7 +2315,7 @@
       "refs": [
         {
           "file": "src/views/ClientEditor.vue",
-          "line": 213,
+          "line": 253,
           "column": 87
         }
       ]
@@ -2081,7 +2351,7 @@
       "refs": [
         {
           "file": "src/views/ClientConfig.vue",
-          "line": 87,
+          "line": 97,
           "column": 73
         }
       ]
@@ -2110,6 +2380,18 @@
         }
       ]
     },
+    "7465267f47b84e8d": {
+      "source": "检测并修复",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/TakeoverControls.vue",
+          "line": 130,
+          "column": 72
+        }
+      ]
+    },
     "753d8bb0da9913ce": {
       "source": "复制失败",
       "kind": "text",
@@ -2119,18 +2401,6 @@
           "file": "src/views/ModelConfig.vue",
           "line": 247,
           "column": 27
-        }
-      ]
-    },
-    "75947b787982a909": {
-      "source": "请先在右侧选择一个主 Provider,再开启接管。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/ClientEditor.vue",
-          "line": 84,
-          "column": 57
         }
       ]
     },
@@ -2179,6 +2449,18 @@
           "file": "src/layouts/MainLayout.vue",
           "line": 191,
           "column": 17
+        }
+      ]
+    },
+    "790d588b7bb66dae": {
+      "source": "无法自动修复:请从备份目录 ~/.cursorhub/clients/backups/ 手工取回配置,删除损坏的 manifest.json 后重新接管。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/TakeoverControls.vue",
+          "line": 91,
+          "column": 79
         }
       ]
     },
@@ -2254,7 +2536,7 @@
       "refs": [
         {
           "file": "src/views/ClientEditor.vue",
-          "line": 198,
+          "line": 233,
           "column": 91
         }
       ]
@@ -2400,8 +2682,13 @@
       "placeholders": 0,
       "refs": [
         {
+          "file": "src/components/clients/TakeoverWizard.vue",
+          "line": 72,
+          "column": 42
+        },
+        {
           "file": "src/views/ClientConfig.vue",
-          "line": 58,
+          "line": 64,
           "column": 49
         }
       ]
@@ -2483,6 +2770,35 @@
         }
       ]
     },
+    "86b2feeacee49879": {
+      "source": "检测到接管残留,已恢复原始快照",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/TakeoverControls.vue",
+          "line": 100,
+          "column": 23
+        }
+      ]
+    },
+    "86d24e4da7d69684": {
+      "source": "首次接管向导",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/TakeoverWizard.vue",
+          "line": 232,
+          "column": 63
+        },
+        {
+          "file": "src/views/ClientEditor.vue",
+          "line": 211,
+          "column": 112
+        }
+      ]
+    },
     "86df7ec743047234": {
       "source": "服务运行中",
       "kind": "text",
@@ -2502,8 +2818,20 @@
       "refs": [
         {
           "file": "src/views/ClientEditor.vue",
-          "line": 184,
+          "line": 219,
           "column": 15
+        }
+      ]
+    },
+    "87c876a713a87912": {
+      "source": "客户端配置与接管预期不一致(可能被外部配置管理工具或手工编辑改动)。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/TakeoverControls.vue",
+          "line": 122,
+          "column": 66
         }
       ]
     },
@@ -2519,6 +2847,30 @@
         }
       ]
     },
+    "884803429c796f0e": {
+      "source": "将恢复接管前的原始配置快照,客户端回到官方直连。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/TakeoverControls.vue",
+          "line": 69,
+          "column": 14
+        }
+      ]
+    },
+    "89281a45e04f3407": {
+      "source": "恢复失败",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/ClientEditor.vue",
+          "line": 102,
+          "column": 32
+        }
+      ]
+    },
     "89c9469c3bbf2c96": {
       "source": "② 中继地址",
       "kind": "text",
@@ -2526,7 +2878,7 @@
       "refs": [
         {
           "file": "src/views/ClientEditor.vue",
-          "line": 180,
+          "line": 215,
           "column": 86
         }
       ]
@@ -2627,6 +2979,18 @@
         }
       ]
     },
+    "8f57a69bbee909df": {
+      "source": "」一致,已预选为主 Provider。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/TakeoverWizard.vue",
+          "line": 249,
+          "column": 56
+        }
+      ]
+    },
     "8f6f8d979c981ced": {
       "source": "已复制",
       "kind": "text",
@@ -2660,6 +3024,18 @@
           "file": "src/state/appState.js",
           "line": 664,
           "column": 14
+        }
+      ]
+    },
+    "907b53d92395aa3c": {
+      "source": "统一池里还没有协议兼容的 Provider,请先回上一步收录,或到「模型接入」新增。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/TakeoverWizard.vue",
+          "line": 279,
+          "column": 1
         }
       ]
     },
@@ -2706,7 +3082,7 @@
       "refs": [
         {
           "file": "src/views/ClientEditor.vue",
-          "line": 237,
+          "line": 277,
           "column": 58
         }
       ]
@@ -2718,7 +3094,7 @@
       "refs": [
         {
           "file": "src/views/ClientEditor.vue",
-          "line": 196,
+          "line": 231,
           "column": 109
         }
       ]
@@ -2829,6 +3205,18 @@
         }
       ]
     },
+    "95f6aa948c01403b": {
+      "source": "自动恢复不可用。请从 ~/.cursorhub/clients/backups/ 手工取回配置文件,删除 ~/.cursorhub/clients/original/manifest.json 后重新接管。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/TakeoverControls.vue",
+          "line": 119,
+          "column": 217
+        }
+      ]
+    },
     "970388573a3c88c9": {
       "source": "缓存读取：{0} × ${1}/1M = {2}",
       "kind": "template",
@@ -2848,7 +3236,7 @@
       "refs": [
         {
           "file": "src/views/ClientConfig.vue",
-          "line": 218,
+          "line": 250,
           "column": 71
         }
       ]
@@ -2978,7 +3366,7 @@
       "refs": [
         {
           "file": "src/views/ClientEditor.vue",
-          "line": 169,
+          "line": 203,
           "column": 86
         }
       ]
@@ -3007,6 +3395,18 @@
         }
       ]
     },
+    "9fea71ef83360724": {
+      "source": "应用中...",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/TakeoverWizard.vue",
+          "line": 312,
+          "column": 102
+        }
+      ]
+    },
     "a0052d765dc38d9e": {
       "source": "取消当前",
       "kind": "text",
@@ -3016,6 +3416,23 @@
           "file": "src/views/ModelEditor.vue",
           "line": 389,
           "column": 26
+        }
+      ]
+    },
+    "a03958d8bef574c9": {
+      "source": "配置被外部修改",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/TakeoverControls.vue",
+          "line": 121,
+          "column": 59
+        },
+        {
+          "file": "src/views/ClientConfig.vue",
+          "line": 98,
+          "column": 35
         }
       ]
     },
@@ -3136,6 +3553,11 @@
       "placeholders": 0,
       "refs": [
         {
+          "file": "src/components/clients/TakeoverWizard.vue",
+          "line": 254,
+          "column": 90
+        },
+        {
           "file": "src/views/ModelEditor.vue",
           "line": 320,
           "column": 142
@@ -3171,6 +3593,18 @@
         }
       ]
     },
+    "aca9d53c963812c1": {
+      "source": "选择主 Provider",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/TakeoverWizard.vue",
+          "line": 276,
+          "column": 76
+        }
+      ]
+    },
     "acd6203f14f77748": {
       "source": "② 鉴权与地址",
       "kind": "text",
@@ -3180,6 +3614,23 @@
           "file": "src/views/ModelEditor.vue",
           "line": 326,
           "column": 86
+        }
+      ]
+    },
+    "acfc4e74a650e7df": {
+      "source": "下一步",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/TakeoverWizard.vue",
+          "line": 268,
+          "column": 57
+        },
+        {
+          "file": "src/components/clients/TakeoverWizard.vue",
+          "line": 291,
+          "column": 88
         }
       ]
     },
@@ -3226,7 +3677,7 @@
       "refs": [
         {
           "file": "src/views/ClientEditor.vue",
-          "line": 105,
+          "line": 136,
           "column": 26
         }
       ]
@@ -3349,8 +3800,20 @@
         },
         {
           "file": "src/views/ClientConfig.vue",
-          "line": 174,
+          "line": 206,
           "column": 96
+        }
+      ]
+    },
+    "b3b905c08a55932e": {
+      "source": "未检测到需要修复的问题",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/TakeoverControls.vue",
+          "line": 103,
+          "column": 21
         }
       ]
     },
@@ -3373,7 +3836,7 @@
       "refs": [
         {
           "file": "src/views/ClientConfig.vue",
-          "line": 175,
+          "line": 207,
           "column": 55
         }
       ]
@@ -3399,6 +3862,18 @@
           "file": "src/components/HomeMetricsCard.vue",
           "line": 162,
           "column": 5
+        }
+      ]
+    },
+    "b577f6fe1acbdc3d": {
+      "source": "档位映射预览",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/TakeoverWizard.vue",
+          "line": 282,
+          "column": 90
         }
       ]
     },
@@ -3493,7 +3968,7 @@
       "refs": [
         {
           "file": "src/views/ClientEditor.vue",
-          "line": 94,
+          "line": 125,
           "column": 17
         }
       ]
@@ -3534,6 +4009,18 @@
         }
       ]
     },
+    "befad5f3a0ab1ae1": {
+      "source": "停用并恢复",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/TakeoverControls.vue",
+          "line": 70,
+          "column": 18
+        }
+      ]
+    },
     "bf52e26ed4283caf": {
       "source": "选择常用厂商 / 中转站…",
       "kind": "text",
@@ -3565,8 +4052,32 @@
       "refs": [
         {
           "file": "src/views/ClientConfig.vue",
-          "line": 88,
+          "line": 99,
           "column": 34
+        }
+      ]
+    },
+    "c02a300d0d6705cd": {
+      "source": "恢复官方配置",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/TakeoverControls.vue",
+          "line": 129,
+          "column": 73
+        }
+      ]
+    },
+    "c0b3fbff51ccc40b": {
+      "source": "完成",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/TakeoverWizard.vue",
+          "line": 314,
+          "column": 98
         }
       ]
     },
@@ -3579,6 +4090,18 @@
           "file": "src/views/ModelConfig.vue",
           "line": 238,
           "column": 27
+        }
+      ]
+    },
+    "c2475c7d1eee8409": {
+      "source": "已恢复至接管前配置(快照于 {0})",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/components/clients/TakeoverControls.vue",
+          "line": 75,
+          "column": 7
         }
       ]
     },
@@ -3601,7 +4124,7 @@
       "refs": [
         {
           "file": "src/views/ClientConfig.vue",
-          "line": 207,
+          "line": 239,
           "column": 30
         }
       ]
@@ -3649,8 +4172,20 @@
       "refs": [
         {
           "file": "src/views/ClientEditor.vue",
-          "line": 213,
+          "line": 253,
           "column": 57
+        }
+      ]
+    },
+    "c5e809deca033142": {
+      "source": "已恢复至接管前配置",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/TakeoverControls.vue",
+          "line": 76,
+          "column": 7
         }
       ]
     },
@@ -3673,7 +4208,7 @@
       "refs": [
         {
           "file": "src/views/ClientEditor.vue",
-          "line": 203,
+          "line": 238,
           "column": 96
         }
       ]
@@ -3729,7 +4264,7 @@
       "refs": [
         {
           "file": "src/views/ClientEditor.vue",
-          "line": 173,
+          "line": 207,
           "column": 15
         }
       ]
@@ -3813,7 +4348,7 @@
       "refs": [
         {
           "file": "src/views/ClientEditor.vue",
-          "line": 157,
+          "line": 191,
           "column": 91
         }
       ]
@@ -3878,6 +4413,18 @@
         }
       ]
     },
+    "cff9ddaaec85cf8e": {
+      "source": "检测到官方 OAuth 登录材料:登录态将随原始快照保存,停用接管时可完整找回。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/TakeoverWizard.vue",
+          "line": 240,
+          "column": 1
+        }
+      ]
+    },
     "d08fd4224abcd69d": {
       "source": "切换失败",
       "kind": "text",
@@ -3926,7 +4473,7 @@
       "refs": [
         {
           "file": "src/views/ClientConfig.vue",
-          "line": 70,
+          "line": 80,
           "column": 21
         }
       ]
@@ -3969,6 +4516,18 @@
           "file": "src/state/appState.js",
           "line": 262,
           "column": 50
+        }
+      ]
+    },
+    "d3c0b4e14f456927": {
+      "source": "现有配置与统一池中「",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/TakeoverWizard.vue",
+          "line": 249,
+          "column": 1
         }
       ]
     },
@@ -4095,6 +4654,35 @@
         }
       ]
     },
+    "da336fdc0dbd1818": {
+      "source": "上一步",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/TakeoverWizard.vue",
+          "line": 290,
+          "column": 57
+        },
+        {
+          "file": "src/components/clients/TakeoverWizard.vue",
+          "line": 310,
+          "column": 78
+        }
+      ]
+    },
+    "da5441880b6ea69c": {
+      "source": "检测到漂移,已重新应用接管配置",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/TakeoverControls.vue",
+          "line": 94,
+          "column": 23
+        }
+      ]
+    },
     "da590a8fe3ce4de0": {
       "source": "请选择",
       "kind": "text",
@@ -4114,7 +4702,7 @@
       "refs": [
         {
           "file": "src/views/ClientEditor.vue",
-          "line": 202,
+          "line": 237,
           "column": 86
         }
       ]
@@ -4242,6 +4830,18 @@
         }
       ]
     },
+    "ddab0426977ce948": {
+      "source": "首字",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/TakeoverWizard.vue",
+          "line": 303,
+          "column": 60
+        }
+      ]
+    },
     "df31805bd8f6fa23": {
       "source": "管理模型",
       "kind": "text",
@@ -4278,7 +4878,7 @@
       "refs": [
         {
           "file": "src/views/ClientEditor.vue",
-          "line": 174,
+          "line": 208,
           "column": 15
         }
       ]
@@ -4302,7 +4902,7 @@
       "refs": [
         {
           "file": "src/views/ClientConfig.vue",
-          "line": 238,
+          "line": 270,
           "column": 1
         }
       ]
@@ -4326,7 +4926,7 @@
       "refs": [
         {
           "file": "src/views/ClientConfig.vue",
-          "line": 72,
+          "line": 82,
           "column": 28
         }
       ]
@@ -4339,6 +4939,18 @@
         {
           "file": "src/components/CursorAccountCard.vue",
           "line": 113,
+          "column": 1
+        }
+      ]
+    },
+    "e5372314ceac8388": {
+      "source": "客户端当前已指向本地地址(可能是此前接管残留),无需收录,直接进入下一步。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/TakeoverWizard.vue",
+          "line": 246,
           "column": 1
         }
       ]
@@ -4398,7 +5010,7 @@
       "refs": [
         {
           "file": "src/views/ClientEditor.vue",
-          "line": 214,
+          "line": 254,
           "column": 67
         }
       ]
@@ -4463,6 +5075,18 @@
         }
       ]
     },
+    "ed52d5751c295b3c": {
+      "source": "),可直接进入下一步。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/TakeoverWizard.vue",
+          "line": 243,
+          "column": 40
+        }
+      ]
+    },
     "edf72812a3a9ef0a": {
       "source": "上游没有返回更多错误详情。",
       "kind": "text",
@@ -4499,6 +5123,18 @@
         }
       ]
     },
+    "f33e47d9cc2979d0": {
+      "source": "已开启接管并写入客户端配置",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/ClientEditor.vue",
+          "line": 114,
+          "column": 21
+        }
+      ]
+    },
     "f340e2a57c596ab7": {
       "source": "Cursor 显示名称",
       "kind": "text",
@@ -4532,6 +5168,18 @@
           "file": "src/state/appState.js",
           "line": 340,
           "column": 14
+        }
+      ]
+    },
+    "f41f9988b0ab25f0": {
+      "source": "已停用接管并恢复原始配置",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/ClientEditor.vue",
+          "line": 100,
+          "column": 23
         }
       ]
     },
@@ -4601,6 +5249,18 @@
         }
       ]
     },
+    "f57b1d4ded09d629": {
+      "source": "停用接管并恢复官方配置",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/TakeoverControls.vue",
+          "line": 68,
+          "column": 12
+        }
+      ]
+    },
     "f5d55fc2b0752101": {
       "source": "续期后无需重新输入激活码，本机会在下次校验时自动恢复。",
       "kind": "text",
@@ -4627,6 +5287,18 @@
           "file": "src/state/appState.js",
           "line": 694,
           "column": 14
+        }
+      ]
+    },
+    "f637d6fd1e3e36a1": {
+      "source": "验证请求未成功",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/TakeoverWizard.vue",
+          "line": 196,
+          "column": 42
         }
       ]
     },
@@ -4695,6 +5367,18 @@
           "file": "src/state/appState.js",
           "line": 1277,
           "column": 40
+        }
+      ]
+    },
+    "fd828bff71af5512": {
+      "source": "修复失败",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/TakeoverControls.vue",
+          "line": 104,
+          "column": 10
         }
       ]
     },

@@ -2,7 +2,7 @@
 import Button from "@/components/ui/Button.vue";
 import { CLIENT_META } from "@/components/clients/clientMeta";
 import { showModal } from "@/composables/useModal";
-import { getClientUIStatus } from "@/services/clientApi";
+import { applyClientTakeover, getClientTakeoverStates, getClientUIStatus, restoreClientTakeover } from "@/services/clientApi";
 import {
   appState,
   reloadUserConfig,
@@ -18,6 +18,7 @@ import { useRouter } from "vue-router";
 const router = useRouter();
 
 const uiStatus = ref({});
+const takeoverStatus = ref({});
 const nowUnix = ref(Math.floor(Date.now() / 1000));
 const togglingClientID = ref("");
 let pollTimer = null;
@@ -33,6 +34,11 @@ async function refreshUIStatus() {
     uiStatus.value = next;
   } catch (_error) {
     // 探测失败不阻塞页面,保持上一次状态。
+  }
+  try {
+    takeoverStatus.value = await getClientTakeoverStates();
+  } catch (_error) {
+    // 引擎状态失败保持上次值。
   }
 }
 
@@ -65,6 +71,10 @@ function installedOf(clientID) {
   return Boolean(uiStatus.value[clientID]?.installed);
 }
 
+function driftedOf(clientID) {
+  return Boolean(bindingOf(clientID)?.enabled && takeoverStatus.value[clientID]?.drift);
+}
+
 function activityText(clientID) {
   const last = Number(uiStatus.value[clientID]?.lastRelayRequestUnix || 0);
   if (!last) return "暂无请求";
@@ -74,24 +84,25 @@ function activityText(clientID) {
   return `最近请求 ${Math.floor(seconds / 3600)} 小时前`;
 }
 
-// 脊线三色:绿 = 接管中且中继在跑;红 = 接管中但中继未运行;灰 = 未接管。
-// 外部漂移转红由 Task 8 叠加接管引擎状态。
+// 脊线三色:绿 = 接管中且中继在跑;红 = 接管中但中继未运行或外部漂移;灰 = 未接管。
 function spineClass(clientID) {
   const binding = bindingOf(clientID);
   if (!binding?.enabled) return "bg-edge-strong";
-  return appState.relayRunning ? "bg-ok" : "bg-danger";
+  if (driftedOf(clientID) || !appState.relayRunning) return "bg-danger";
+  return "bg-ok";
 }
 
 function statusText(clientID) {
   const binding = bindingOf(clientID);
   if (!binding?.enabled) return installedOf(clientID) ? "检测到本机安装,可接管" : "未检测到本机安装";
+  if (driftedOf(clientID)) return "配置被外部修改";
   return appState.relayRunning ? "接管中" : "接管中 · 服务未运行";
 }
 
 function statusClass(clientID) {
   const binding = bindingOf(clientID);
   if (!binding?.enabled) return "text-ink-faint";
-  return appState.relayRunning ? "text-ok" : "text-danger-soft";
+  return driftedOf(clientID) || !appState.relayRunning ? "text-danger-soft" : "text-ok";
 }
 
 function formatIndex(index) {
@@ -131,10 +142,31 @@ async function handleToggle(clientID) {
 async function persistEnabled(clientID, binding, enabled, failTitle) {
   togglingClientID.value = clientID;
   try {
-    const result = await saveClientBinding(clientID, { ...binding, enabled });
+    if (!enabled) {
+      // RestoreClientTakeover 引擎内「先关持久化开关,再恢复 live」(Plan 2 契约第 6 条),
+      // 前端不预先保存 enabled=false;完成后重载权威配置同步开关状态。
+      try {
+        await restoreClientTakeover(clientID);
+      } catch (error) {
+        await showModal({ title: failTitle, content: toUserError(error), showCancel: false });
+      }
+      await reloadUserConfig().catch(() => {});
+      await refreshUIStatus();
+      return;
+    }
+    const result = await saveClientBinding(clientID, { ...binding, enabled: true });
     if (!result.ok) {
       await showModal({ title: failTitle, content: result.error, showCancel: false });
+      return;
     }
+    try {
+      await applyClientTakeover(clientID);
+    } catch (error) {
+      // Plan 2 契约第 5 条:apply 失败开关保持开、状态以 drift 呈现,不回滚;
+      // 卡片随即显示「配置被外部修改」,详情页漂移横幅提供「重新应用 / 停用接管」。
+      await showModal({ title: failTitle, content: toUserError(error), showCancel: false });
+    }
+    await refreshUIStatus();
   } finally {
     togglingClientID.value = "";
   }
