@@ -755,13 +755,20 @@ function normalizeConfig(source) {
   const homeMetrics = raw.homeMetrics && typeof raw.homeMetrics === "object" ? raw.homeMetrics : {};
   const modelAdapters = normalizeModelAdapters(raw.modelAdapters);
   const providers = normalizeProviders(raw.providers);
+  // clients / relayListenAddr 是 Plan 1 引入的客户端绑定权威状态，前端尚未提供编辑
+  // 界面（Plan 3 的范围），此处只原样透传后端读回的值，避免保存时把它们置空。
+  const clients = raw.clients && typeof raw.clients === "object" && !Array.isArray(raw.clients)
+    ? raw.clients
+    : {};
   return {
     log: asBoolean(raw.log),
     providerStreamIdleTimeout: asPositiveInteger(raw.providerStreamIdleTimeout),
     backendListenAddr: asString(raw.configBackendListenAddr) || asString(raw.backendListenAddr),
     proxyListenAddr: asString(raw.configProxyListenAddr) || asString(raw.proxyListenAddr),
+    relayListenAddr: asString(raw.relayListenAddr),
     providers: providers.length > 0 ? providers : providersFromModelAdapters(modelAdapters),
     modelAdapters,
+    clients,
     routing: {
       mode: normalizeRouteMode(routing.mode),
     },
@@ -807,11 +814,13 @@ function buildConfigPayload(source = appState) {
     providerStreamIdleTimeout: normalized.providerStreamIdleTimeout,
     backendListenAddr: normalized.backendListenAddr,
     proxyListenAddr: normalized.proxyListenAddr,
+    relayListenAddr: normalized.relayListenAddr,
     providers: normalized.providers.map((provider) => ({
       ...provider,
       models: provider.models.map((model) => ({ ...model })),
     })),
     modelAdapters: effectiveAdapters.map(({ id, ...adapter }) => adapter),
+    clients: normalized.clients,
     routing: normalized.routing,
     homeMetrics: normalized.homeMetrics,
     lastAgentModelHash: normalized.lastAgentModelHash,

@@ -22,7 +22,7 @@ func (host *Host) handleCodex(w http.ResponseWriter, r *http.Request) {
 	cfg := host.configs.Current()
 	rawBody, tooLarge, err := readLimitedBody(r)
 	if err != nil {
-		writeOpenAIError(w, http.StatusBadGateway, "读取请求体失败: "+err.Error())
+		writeOpenAIError(w, http.StatusBadRequest, "读取请求体失败: "+err.Error())
 		return
 	}
 	if tooLarge {

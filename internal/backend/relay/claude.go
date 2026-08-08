@@ -23,7 +23,7 @@ func (host *Host) handleClaude(w http.ResponseWriter, r *http.Request) {
 	cfg := host.configs.Current()
 	rawBody, tooLarge, err := readLimitedBody(r)
 	if err != nil {
-		writeAnthropicError(w, http.StatusBadGateway, "读取请求体失败: "+err.Error())
+		writeAnthropicError(w, http.StatusBadRequest, "读取请求体失败: "+err.Error())
 		return
 	}
 	if tooLarge {

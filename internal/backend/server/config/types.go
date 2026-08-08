@@ -121,17 +121,17 @@ type HomeMetricsConfig struct {
 }
 
 type Config struct {
-	Log                       bool                 `json:"log" yaml:"log"`
-	ProviderStreamIdleTimeout int                  `json:"providerStreamIdleTimeout" yaml:"providerStreamIdleTimeout"`
-	BackendListenAddr         string               `json:"backendListenAddr" yaml:"backendListenAddr"`
-	ProxyListenAddr           string               `json:"proxyListenAddr" yaml:"proxyListenAddr"`
-	RelayListenAddr           string               `json:"relayListenAddr" yaml:"relayListenAddr"`
+	Log                       bool                           `json:"log" yaml:"log"`
+	ProviderStreamIdleTimeout int                            `json:"providerStreamIdleTimeout" yaml:"providerStreamIdleTimeout"`
+	BackendListenAddr         string                         `json:"backendListenAddr" yaml:"backendListenAddr"`
+	ProxyListenAddr           string                         `json:"proxyListenAddr" yaml:"proxyListenAddr"`
+	RelayListenAddr           string                         `json:"relayListenAddr" yaml:"relayListenAddr"`
 	Clients                   map[string]ClientBindingConfig `json:"clients" yaml:"clients"`
-	Providers                 []ProviderConfig     `json:"providers" yaml:"providers"`
-	ModelAdapters             []ModelAdapterConfig `json:"modelAdapters" yaml:"modelAdapters"`
-	Routing                   RoutingConfig        `json:"routing" yaml:"routing"`
-	HomeMetrics               HomeMetricsConfig    `json:"homeMetrics" yaml:"homeMetrics"`
-	LastAgentModelHash        string               `json:"lastAgentModelHash" yaml:"lastAgentModelHash"`
+	Providers                 []ProviderConfig               `json:"providers" yaml:"providers"`
+	ModelAdapters             []ModelAdapterConfig           `json:"modelAdapters" yaml:"modelAdapters"`
+	Routing                   RoutingConfig                  `json:"routing" yaml:"routing"`
+	HomeMetrics               HomeMetricsConfig              `json:"homeMetrics" yaml:"homeMetrics"`
+	LastAgentModelHash        string                         `json:"lastAgentModelHash" yaml:"lastAgentModelHash"`
 }
 
 func DefaultConfig() Config {

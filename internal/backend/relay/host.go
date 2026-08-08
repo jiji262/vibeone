@@ -40,7 +40,8 @@ func NewHost(configs *serverconfig.Manager) (*Host, error) {
 	}
 	host := &Host{
 		configs: configs,
-		// 与 anthropic 出口适配器一致:无总超时,长流由空闲超时兜底。
+		// 无总超时;流空闲兜底(接入 providerStreamIdleTimeout)留待 Plan 2,
+		// 当前依赖客户端侧超时与请求 context 取消。
 		upstream:   netproxy.NewHTTPClient(0),
 		listenAddr: configs.Current().RelayListenAddr,
 	}
