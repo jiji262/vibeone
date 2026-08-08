@@ -187,6 +187,78 @@ func TestCodexLocalAccount401MarksInvalidated(t *testing.T) {
 	}
 }
 
+func TestCodexLocalAccount429AnnotatesQuotaExhausted(t *testing.T) {
+	loginLocalCodexFixture(t)
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusTooManyRequests)
+		_, _ = w.Write([]byte(`{"retry_after":120}`))
+	}))
+	defer upstream.Close()
+
+	host := bindLocalCodexFixture(t, upstream.URL)
+	request := httptest.NewRequest(http.MethodPost, "/codex/responses",
+		strings.NewReader(`{"model":"cursorhub-main","input":[]}`))
+	recorder := httptest.NewRecorder()
+	host.mux.ServeHTTP(recorder, request)
+
+	if recorder.Code != http.StatusTooManyRequests {
+		t.Fatalf("429 应原状态码转发,得到 %d", recorder.Code)
+	}
+	if !strings.Contains(recorder.Body.String(), "额度已用尽") || !strings.Contains(recorder.Body.String(), "后恢复") {
+		t.Fatalf("应给出中文额度耗尽 + 恢复时长提示: %s", recorder.Body.String())
+	}
+}
+
+func TestCodexLocalAccount400AnnotatesSporadicRetry(t *testing.T) {
+	loginLocalCodexFixture(t)
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusBadRequest)
+		_, _ = w.Write([]byte(`{"detail":"internal error"}`))
+	}))
+	defer upstream.Close()
+
+	host := bindLocalCodexFixture(t, upstream.URL)
+	request := httptest.NewRequest(http.MethodPost, "/codex/responses",
+		strings.NewReader(`{"model":"cursorhub-main","input":[]}`))
+	recorder := httptest.NewRecorder()
+	host.mux.ServeHTTP(recorder, request)
+
+	if recorder.Code != http.StatusBadRequest {
+		t.Fatalf("400 应原状态码转发,得到 %d", recorder.Code)
+	}
+	if !strings.Contains(recorder.Body.String(), "可稍后重试") {
+		t.Fatalf("偶发 400 应标注可稍后重试: %s", recorder.Body.String())
+	}
+}
+
+func TestCodexLocalAccount400KeepsFieldLevelWithoutRetryHint(t *testing.T) {
+	loginLocalCodexFixture(t)
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusBadRequest)
+		_, _ = w.Write([]byte(`{"detail":"Field required: input"}`))
+	}))
+	defer upstream.Close()
+
+	host := bindLocalCodexFixture(t, upstream.URL)
+	request := httptest.NewRequest(http.MethodPost, "/codex/responses",
+		strings.NewReader(`{"model":"cursorhub-main","input":[]}`))
+	recorder := httptest.NewRecorder()
+	host.mux.ServeHTTP(recorder, request)
+
+	if recorder.Code != http.StatusBadRequest {
+		t.Fatalf("400 应原状态码转发,得到 %d", recorder.Code)
+	}
+	if strings.Contains(recorder.Body.String(), "可稍后重试") {
+		t.Fatalf("字段级 400 不应标注偶发限流: %s", recorder.Body.String())
+	}
+	if !strings.Contains(recorder.Body.String(), "Field required") {
+		t.Fatalf("原始错误信息不应丢失: %s", recorder.Body.String())
+	}
+}
+
 func TestCodexLocalAccountRejectsChatCompletionsShape(t *testing.T) {
 	loginLocalCodexFixture(t)
 	host := bindLocalCodexFixture(t, "http://127.0.0.1:0")

@@ -89,3 +89,12 @@ func interceptLocalCodexUnauthorized(w http.ResponseWriter, response *http.Respo
 	w.WriteHeader(http.StatusUnauthorized)
 	_, _ = w.Write(body)
 }
+
+// interceptLocalCodexAnnotatedError 在 WriteHeader 之前拦截 429/400:把上游原始
+// 响应体交给 modeladapter 统一的 annotate 逻辑(与直连路径共用),把裸错误改写
+// 为中文提示后按客户端期望的错误结构写回,原状态码不变(C2 对等性要求)。
+func interceptLocalCodexAnnotatedError(w http.ResponseWriter, response *http.Response, writeError errorWriterFunc) {
+	body, _ := io.ReadAll(io.LimitReader(response.Body, maxLocalCodexErrorBodyBytes))
+	annotated := modeladapter.BuildLocalCodexUpstreamError(response.StatusCode, body)
+	writeError(w, response.StatusCode, annotated.Error())
+}

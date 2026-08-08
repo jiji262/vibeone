@@ -105,10 +105,18 @@ func (host *Host) forward(w http.ResponseWriter, r *http.Request, upstreamURL st
 	}
 	watchdog.AttachBody(response.Body)
 	defer response.Body.Close()
-	if provider.CredentialSource == serverconfig.CredentialSourceLocalCodex && response.StatusCode == http.StatusUnauthorized {
-		// 401 判定必须早于 WriteHeader:响应头一旦发出便不可改写(设计 spec §4.6)。
-		interceptLocalCodexUnauthorized(w, response)
-		return
+	if provider.CredentialSource == serverconfig.CredentialSourceLocalCodex {
+		switch response.StatusCode {
+		case http.StatusUnauthorized:
+			// 401 判定必须早于 WriteHeader:响应头一旦发出便不可改写(设计 spec §4.6)。
+			interceptLocalCodexUnauthorized(w, response)
+			return
+		case http.StatusTooManyRequests, http.StatusBadRequest:
+			// 429/400 复用与直连路径相同的 annotate 逻辑(C2 对等性要求),
+			// 同样必须早于 WriteHeader 判定。
+			interceptLocalCodexAnnotatedError(w, response, writeError)
+			return
+		}
 	}
 	copyResponseHeaders(w.Header(), response.Header)
 	w.WriteHeader(response.StatusCode)
