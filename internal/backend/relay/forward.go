@@ -103,6 +103,11 @@ func (host *Host) forward(w http.ResponseWriter, r *http.Request, upstreamURL st
 	}
 	watchdog.AttachBody(response.Body)
 	defer response.Body.Close()
+	if provider.CredentialSource == serverconfig.CredentialSourceLocalCodex && response.StatusCode == http.StatusUnauthorized {
+		// 401 判定必须早于 WriteHeader:响应头一旦发出便不可改写(设计 spec §4.6)。
+		interceptLocalCodexUnauthorized(w, response)
+		return
+	}
 	copyResponseHeaders(w.Header(), response.Header)
 	w.WriteHeader(response.StatusCode)
 	streamCopy(w, response.Body, watchdog)

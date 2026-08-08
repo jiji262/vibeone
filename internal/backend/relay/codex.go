@@ -43,6 +43,10 @@ func (host *Host) handleCodex(w http.ResponseWriter, r *http.Request) {
 	}
 	rest := strings.TrimPrefix(r.URL.Path, "/codex")
 	shape := incomingOpenAIShape(rest)
+	if provider.CredentialSource == serverconfig.CredentialSourceLocalCodex {
+		host.forwardLocalCodex(w, r, provider, target, payload, hasJSONBody, rawBody, shape)
+		return
+	}
 	if shape == "/v1/chat/completions" && target.OpenAIEndpoint == "/v1/responses" {
 		// 反向(chat 客户端→responses 渠道)V1 不做:Codex 客户端 wire_api
 		// 固定为 responses(spec §4.1),chat 入口无真实流量,成本留给 V2。
