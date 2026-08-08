@@ -133,7 +133,14 @@ func (s *ProxyService) StartProxy() (ProxyState, error) {
 		return s.GetState(), startErr
 	}
 
-	s.setLastError(nil)
+	// 服务链路全部就绪后再接管 CLI 客户端:幂等重放,兼作崩溃残留自愈(spec §4.5-1)。
+	// 单个客户端文件损坏不拉垮整个服务启动(Cursor 主链路无辜),只降级为 lastError。
+	if takeoverErr := s.applyEnabledClients(cfg); takeoverErr != nil {
+		logger.Errorf("apply client takeover failed err=%v", takeoverErr)
+		s.setLastError(fmt.Errorf("服务已启动，但客户端接管未完全生效: %w", takeoverErr))
+	} else {
+		s.setLastError(nil)
+	}
 	s.emitState()
 	state := s.GetState()
 	logger.Infof(
@@ -163,6 +170,23 @@ func (s *ProxyService) StopProxy() (ProxyState, error) {
 		}
 	}
 
+	// 先把被接管客户端恢复原始快照,再停 relay:恢复期间 relay 仍在,
+	// 客户端最后的在途请求不至于打到已关闭端口。不翻 Enabled 开关,
+	// 下次启动按开关重新接管(「停用接管」走 RestoreClientTakeover)。
+	// 恢复失败(含 manifest 损坏)刻意不走 fail():与 ShutdownForQuit 相同的
+	// 降级语义——继续停机流程,错误收进 restoreErr 最后落 lastError。
+	// 否则会卡死在「MITM 已停、relay 未停、Cursor 设置未清」的半停机状态,
+	// 且 manifest 损坏时重试永远失败,用户连停止服务都做不到。
+	var restoreErr error
+	if cfgForRestore, cfgErr := s.LoadUserConfig(); cfgErr != nil {
+		restoreErr = fmt.Errorf("读取配置失败，跳过客户端恢复: %w", cfgErr)
+	} else if err := s.restoreCapturedClients(cfgForRestore); err != nil {
+		restoreErr = err
+	}
+	if restoreErr != nil {
+		logger.Errorf("restore clients on stop failed err=%v", restoreErr)
+	}
+
 	if s.relayHost != nil && s.relayHost.IsRunning() {
 		logger.Infof("stopping relay listen_addr=%s", s.relayHost.ListenAddr())
 		if err := s.relayHost.Stop(ctx); err != nil {
@@ -180,7 +204,12 @@ func (s *ProxyService) StopProxy() (ProxyState, error) {
 		}
 	}
 
-	s.setLastError(nil)
+	if restoreErr != nil {
+		restoreErr = fmt.Errorf("服务已停止，但客户端配置恢复失败: %w", restoreErr)
+		s.setLastError(restoreErr)
+	} else {
+		s.setLastError(nil)
+	}
 	s.emitState()
 	state := s.GetState()
 	logger.Infof(
@@ -189,7 +218,7 @@ func (s *ProxyService) StopProxy() (ProxyState, error) {
 		state.ProxyRunning,
 		state.CursorSettingsApplied,
 	)
-	return state, nil
+	return state, restoreErr
 }
 
 // GetState 用于处理与 GetState 相关的逻辑。
@@ -294,6 +323,12 @@ func (s *ProxyService) ShutdownForQuit() {
 	}
 	if err := s.ClearCursorSettings(); err != nil {
 		finalErr = errors.Join(finalErr, err)
+	}
+	// 退出前尽力恢复被接管客户端;失败并入 finalErr,不阻断退出流程。
+	if cfg, err := s.LoadUserConfig(); err == nil {
+		if err := s.restoreCapturedClients(cfg); err != nil {
+			finalErr = errors.Join(finalErr, err)
+		}
 	}
 	if s.relayHost != nil {
 		if err := s.relayHost.Stop(ctx); err != nil && !errors.Is(err, context.Canceled) {
