@@ -184,6 +184,10 @@ func Run(resources EmbeddedResources) error {
 		updateManager.CheckNow(true)
 	})
 	menu.AddSeparator()
+	// 客户端子菜单标题是产品名,不随 locale 变化。
+	claudeSubmenu := menu.AddSubmenu("Claude Code")
+	codexSubmenu := menu.AddSubmenu("Codex")
+	menu.AddSeparator()
 	showItem := menu.Add("显示窗口").OnClick(func(ctx *application.Context) {
 		showMainWindow()
 	})
@@ -254,6 +258,16 @@ func Run(resources EmbeddedResources) error {
 		}
 	}
 
+	clientSubmenus := map[string]*application.Menu{
+		serverconfig.ClientClaudeCode: claudeSubmenu,
+		serverconfig.ClientCodex:      codexSubmenu,
+	}
+	rebuildClientSubmenus := func() {
+		rebuildTrayClientSubmenus(proxyService, clientSubmenus, currentLocale)
+		// SetMenu 是本仓库已验证的原生菜单刷新路径(见 systray.OnClick 一行)。
+		systray.SetMenu(menu)
+	}
+
 	refreshTray := func() {
 		state := proxyService.GetState()
 		if state.Running {
@@ -269,10 +283,15 @@ func Run(resources EmbeddedResources) error {
 	app.Event.On("locale:changed", func(e *application.CustomEvent) {
 		if locale, ok := e.Data.(string); ok {
 			updateTrayLabels(locale)
+			rebuildClientSubmenus()
 		}
 	})
 	app.Event.On("proxy:state", func(event *application.CustomEvent) {
 		refreshTray()
+	})
+	app.Event.On("user-config:changed", func(event *application.CustomEvent) {
+		// Provider 增删、界面/托盘切换主 Provider 都汇到这里,勾选态跟着配置走。
+		rebuildClientSubmenus()
 	})
 	app.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(event *application.ApplicationEvent) {
 		logger.Infof("应用版本：v%s", buildinfo.CurrentVersion())
@@ -314,6 +333,7 @@ func Run(resources EmbeddedResources) error {
 	systray.SetTooltip(appName)
 	systray.OnClick(toggleMainWindow).SetMenu(menu)
 	refreshTray()
+	rebuildClientSubmenus()
 
 	return app.Run()
 }
