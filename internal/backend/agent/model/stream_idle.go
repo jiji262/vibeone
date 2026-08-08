@@ -131,3 +131,28 @@ func providerStreamIdleTimeoutError(timeout time.Duration) error {
 	}
 	return fmt.Errorf("provider stream idle timeout after %s without effective content", timeout)
 }
+
+// ProviderStreamIdleWatchdog 是流空闲兜底的导出别名,供 relay 中继复用
+// 与 Cursor 出口适配器完全相同的超时语义(spec §4.2)。
+type ProviderStreamIdleWatchdog = providerStreamIdleWatchdog
+
+// NewProviderStreamIdleWatchdog 是导出构造。与包内 newProviderStreamIdleWatchdog
+// 的唯一差别是不做 30s 下限收紧:生产调用方传入 Manager.ProviderStreamIdleTimeout
+// 的归一化结果(本就 ≥30s),而测试需要注入亚秒级超时来验证切断行为。
+func NewProviderStreamIdleWatchdog(parent context.Context, timeout time.Duration) (context.Context, *ProviderStreamIdleWatchdog) {
+	if parent == nil {
+		parent = context.Background()
+	}
+	if timeout <= 0 {
+		timeout = defaultProviderStreamIdleTimeout
+	}
+	ctx, cancel := context.WithCancelCause(parent)
+	watchdog := &providerStreamIdleWatchdog{
+		ctx:     ctx,
+		cancel:  cancel,
+		timeout: timeout,
+		err:     providerStreamIdleTimeoutError(timeout),
+	}
+	watchdog.timer = time.AfterFunc(watchdog.timeout, watchdog.expire)
+	return ctx, watchdog
+}

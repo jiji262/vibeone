@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 
+	modeladapter "cursor/internal/backend/agent/model"
 	serverconfig "cursor/internal/backend/server/config"
 )
 
@@ -79,9 +80,12 @@ func applyCustomHeaders(req *http.Request, provider serverconfig.ProviderConfig)
 	}
 }
 
-// forward 发起上游请求并流式回写:每读一块立即 Flush,SSE 零缓冲。
+// forward 发起上游请求并流式回写:每读一块立即 Flush,SSE 零缓冲;
+// 空闲兜底复用 providerStreamIdleTimeout,长时间无字节到达时切断上游连接。
 func (host *Host) forward(w http.ResponseWriter, r *http.Request, upstreamURL string, body []byte, provider serverconfig.ProviderConfig, writeError errorWriterFunc, applyAuth func(*http.Request)) {
-	upstreamReq, err := http.NewRequestWithContext(r.Context(), r.Method, upstreamURL, bytes.NewReader(body))
+	idleCtx, watchdog := modeladapter.NewProviderStreamIdleWatchdog(r.Context(), host.idleTimeout(r.Context()))
+	defer watchdog.Stop()
+	upstreamReq, err := http.NewRequestWithContext(idleCtx, r.Method, upstreamURL, bytes.NewReader(body))
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "构造上游请求失败: "+err.Error())
 		return
@@ -91,16 +95,21 @@ func (host *Host) forward(w http.ResponseWriter, r *http.Request, upstreamURL st
 	applyCustomHeaders(upstreamReq, provider)
 	response, err := host.upstream.Do(upstreamReq)
 	if err != nil {
+		if idleErr := watchdog.Err(); idleErr != nil {
+			err = idleErr
+		}
 		writeError(w, http.StatusBadGateway, "请求上游失败: "+err.Error())
 		return
 	}
+	watchdog.AttachBody(response.Body)
 	defer response.Body.Close()
 	copyResponseHeaders(w.Header(), response.Header)
 	w.WriteHeader(response.StatusCode)
-	streamCopy(w, response.Body)
+	streamCopy(w, response.Body, watchdog)
 }
 
-func streamCopy(w http.ResponseWriter, body io.Reader) {
+// streamCopy 纯字节直通;每转发一块即视为有效内容,重置空闲计时。
+func streamCopy(w http.ResponseWriter, body io.Reader, watchdog *modeladapter.ProviderStreamIdleWatchdog) {
 	flusher, _ := w.(http.Flusher)
 	buffer := make([]byte, 32*1024)
 	for {
@@ -109,6 +118,7 @@ func streamCopy(w http.ResponseWriter, body io.Reader) {
 			if _, writeErr := w.Write(buffer[:n]); writeErr != nil {
 				return
 			}
+			watchdog.MarkEffectiveContent()
 			if flusher != nil {
 				flusher.Flush()
 			}

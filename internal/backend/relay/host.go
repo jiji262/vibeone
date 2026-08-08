@@ -32,6 +32,9 @@ type Host struct {
 
 	// startAddrOverride 仅供测试注入 127.0.0.1:0,绕过配置层端口校验。
 	startAddrOverride string
+
+	// idleTimeoutOverride 仅供测试注入亚秒级空闲超时,生产恒为 0。
+	idleTimeoutOverride time.Duration
 }
 
 func NewHost(configs *serverconfig.Manager) (*Host, error) {
@@ -40,8 +43,8 @@ func NewHost(configs *serverconfig.Manager) (*Host, error) {
 	}
 	host := &Host{
 		configs: configs,
-		// 无总超时;流空闲兜底(接入 providerStreamIdleTimeout)留待 Plan 2,
-		// 当前依赖客户端侧超时与请求 context 取消。
+		// 无总超时;流空闲兜底在 forward 路径接入 providerStreamIdleTimeout,
+		// 与 anthropic 出口适配器同一套语义。
 		upstream:   netproxy.NewHTTPClient(0),
 		listenAddr: configs.Current().RelayListenAddr,
 	}
@@ -133,6 +136,14 @@ func (host *Host) Stop(ctx context.Context) error {
 		return nil
 	}
 	return serverInstance.Shutdown(ctx)
+}
+
+// idleTimeout 返回流空闲超时:测试 override 优先,否则读配置热加载值。
+func (host *Host) idleTimeout(ctx context.Context) time.Duration {
+	if host.idleTimeoutOverride > 0 {
+		return host.idleTimeoutOverride
+	}
+	return host.configs.ProviderStreamIdleTimeout(ctx)
 }
 
 func (host *Host) InProcessHealthCheck() error {
