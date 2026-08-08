@@ -62,6 +62,7 @@ Provider(统一池,「模型接入」页维护,权威状态)
 
 - **Cursor 不进 ClientBinding 体系**:保持现状(MITM 接入,模型清单 = 全部渠道投影)。V2 再评估统一。
 - **官方账号语义**:中继模式下「切回官方」=「停用接管」——恢复原始快照,客户端直连官方。不引入 z-switch 的官方账号卡片实体。开启接管前若检测到 Codex `auth.json` 含 OAuth 登录材料(tokens / access_token / refresh_token / id_token,或 auth_mode 非 apikey),提示用户"登录态将被快照保存,停用接管时找回"。
+  - **限定(2026-08-08 补,见[本机账号渠道设计](2026-08-08-local-account-provider-design.md) §2.3)**:本条约束的是 ClientBinding 层——客户端侧不做「官方账号」卡片。官方账号额度另可作为**上游 Provider** 被 relay 消费(Plan 4),二者正交、不互斥;但同一时刻 `~/.codex/auth.json` 的权威持有者唯一。因此「官方 ⇔ 停用接管」不是全局二分,仅在客户端配置层成立。
 - 协议兼容约束:Claude Code 只能绑定 anthropic 型 Provider,Codex 只能绑定 openai 型 Provider(V1 无协议互转)。
 
 ## 3. 界面与交互
@@ -148,6 +149,13 @@ z-switch 热切的最大限制:模型名已落盘进客户端配置,切到模型
 |---|---|---|
 | Relay ingress | `internal/backend/relay`(新) | 监听 18081;按路径前缀识别客户端;解析 body 将别名替换为渠道真实模型 ID;注入渠道鉴权头(anthropic 按 x-api-key / authorization,openai 恒 Bearer);应用渠道级调参(extra params 合并、token 上限),与 Cursor 路径行为一致;SSE 流式直通不缓冲;复用 `config.Manager` 热加载与 `providerStreamIdleTimeout`;剔除逐跳头与客户端鉴权头 |
 | Client takeover | `internal/clients`(新) | 表驱动客户端适配器(仿 `internal/cursor/settings.go` 的 Apply/Clear 模式):apply / restore;首次接管前原始快照存 `~/.cursorhub/clients/original/`;每次写盘前备份到 `~/.cursorhub/backups/`;全部走原子写;Claude 只合并 env 段;Codex 双文件写 + 失败回滚;live 文件非法 JSON 时拒绝写入绝不覆盖 |
+
+**Plan 2 前置约束(2026-08-08 补,Plan 4 依赖)**:Codex 接管会把 live `~/.codex/auth.json` 写成占位 key,真实 OAuth 登录材料仅存在于 `~/.cursorhub/clients/original/` 快照中。Plan 4(本机账号渠道)要把该登录态用作上游凭据,因此 Plan 2 的快照实现必须满足两条:
+
+1. Codex 快照**完整保留 `tokens` 段**(`id_token` / `access_token` / `refresh_token` / `account_id`),不得像 z-switch 那样只留可还原的最小子集;
+2. 快照对 Plan 4 的 `internal/codexauth` **可读**,且约定 `internal/codexauth` 是该文件的唯一权威读取方——接管与本机账号渠道同时开启时,不得出现两条链路各自解析、各自刷新的竞态。
+
+不满足这两条,Plan 4 落地时 Plan 2 的快照/回滚设计需返工。
 | ClientBinding 配置 | `internal/backend/server/config/types.go` 扩展 | `Config.Clients`(map,key = 客户端 id)+ `Config.RelayListenAddr`;**必须进 Config struct**(归一化回写会静默丢弃未知字段);前端 `frontend/src/state/appState.js` 同步镜像 + 校验 |
 
 ### 4.3 Codex wire_api 处理
@@ -197,6 +205,7 @@ clients:
 ## 7. 分期
 
 - **V1**:第 1–6 节全部(Claude Code + Codex 接管、relay ingress、档位映射与覆写、首次接管向导与现有配置收录、验证测试与活跃度信号、外部漂移检测、Provider 预设目录、托盘切换、三个 Claude 联动开关、快照/备份/修复)。
+- **Plan 4(V1 之后)**:本机 Codex 官方账号作为上游 Provider 接入,详见[本机账号渠道设计](2026-08-08-local-account-provider-design.md)。硬依赖 Plan 1 合入主干;界面部分建议与 Plan 3 同期实现,避免 Provider 编辑界面改两遍。Claude 官方订阅经实测与条款双重否决,不做凭据复用。
 - **V2**:anthropic↔openai 协议互转(Claude Code 接任意 OpenAI 渠道)、Grok 接入、Cursor 纳入按客户端分配体系。
 
 ## 8. 风险清单
