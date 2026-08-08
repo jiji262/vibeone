@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestCodexConvertNonStreaming(t *testing.T) {
@@ -110,6 +111,60 @@ func TestCodexConvertStreaming(t *testing.T) {
 	}
 	if strings.Contains(body, "[DONE]") {
 		t.Fatal("responses SSE 不应透传 [DONE] 哨兵")
+	}
+}
+
+// TestCodexConvertStreamHeartbeatsResetIdleTimeout 复现 finding #4:转换转发
+// 路径此前只在真正产出文本/工具参数时才重置空闲计时,SSE 心跳注释行与空
+// delta 帧不会重置,导致仍存活、只是长时间静默思考的上游被误判超时切断。
+// 修复后,任意被扫到的行(含心跳)都应重置计时,上游最终仍能正常收口。
+func TestCodexConvertStreamHeartbeatsResetIdleTimeout(t *testing.T) {
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/event-stream")
+		flusher := w.(http.Flusher)
+		// 心跳注释行 + 空 delta 帧持续发送,总耗时超过空闲超时阈值,
+		// 之后才真正产出内容;若心跳不重置计时,连接会在此之前被 watchdog 切断。
+		for i := 0; i < 6; i++ {
+			_, _ = w.Write([]byte(": ping\n\n"))
+			flusher.Flush()
+			_, _ = w.Write([]byte(`data: {"choices":[{"delta":{}}]}` + "\n\n"))
+			flusher.Flush()
+			time.Sleep(60 * time.Millisecond)
+		}
+		frames := []string{
+			`data: {"id":"chatcmpl-hb","model":"gpt-5.3","created":1,"choices":[{"delta":{"content":"Hi"}}]}`,
+			`data: {"choices":[{"delta":{},"finish_reason":"stop"}]}`,
+			`data: [DONE]`,
+		}
+		for _, frame := range frames {
+			_, _ = w.Write([]byte(frame + "\n\n"))
+			flusher.Flush()
+		}
+	}))
+	defer upstream.Close()
+
+	host := bindCodexFixture(t, upstream.URL, "/v1/chat/completions")
+	host.idleTimeoutOverride = 200 * time.Millisecond
+	request := httptest.NewRequest(http.MethodPost, "/codex/v1/responses",
+		strings.NewReader(`{"model":"cursorhub-main","input":"hi","stream":true}`))
+	recorder := httptest.NewRecorder()
+	done := make(chan struct{})
+	go func() {
+		host.mux.ServeHTTP(recorder, request)
+		close(done)
+	}()
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("请求悬挂未结束")
+	}
+
+	body := recorder.Body.String()
+	if strings.Contains(body, "response.failed") {
+		t.Fatalf("心跳保活期间不应被空闲兜底误判超时: %s", body)
+	}
+	if !strings.Contains(body, "event: response.completed") {
+		t.Fatalf("上游最终应正常收口: %s", body)
 	}
 }
 

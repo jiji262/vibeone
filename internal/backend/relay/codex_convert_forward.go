@@ -84,6 +84,10 @@ func transcodeChatStreamToResponses(w http.ResponseWriter, body io.Reader, watch
 	scanner.Buffer(make([]byte, 0, 64*1024), maxRelayBodyBytes)
 	sawDone := false
 	for scanner.Scan() {
+		// 只要从上游实际扫到一行(含 SSE 心跳注释行 `: ping`、空行),就视为有效
+		// 内容并重置空闲计时,与直通转发路径 streamCopy「任意字节即有效」保持
+		// 一致语义,避免长思考阶段仅靠心跳保活的上游被误判为死连接(finding #4)。
+		watchdog.MarkEffectiveContent()
 		line := strings.TrimSpace(scanner.Text())
 		if !strings.HasPrefix(line, "data:") {
 			continue
