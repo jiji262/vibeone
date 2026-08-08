@@ -170,7 +170,7 @@ function buildModelAdapterIdentityKey(adapter) {
   return [
     normalizeBaseURL(adapter.baseURL),
     asString(adapter.modelID),
-    asString(adapter.apiKey),
+    adapter.credentialSource === "local-codex" ? "local-codex" : asString(adapter.apiKey),
     asString(adapter.displayName),
     adapter.type === "openai" ? normalizeOpenAIEndpoint(adapter.openAIEndpoint) : "",
   ].join("\n");
@@ -191,7 +191,7 @@ export function buildModelAdapterTestRequestHash(source) {
   return hashStringFNV32a([
     asString(adapter.type),
     normalizeBaseURL(adapter.baseURL),
-    asString(adapter.apiKey),
+    adapter.credentialSource === "local-codex" ? "local-codex" : asString(adapter.apiKey),
     asString(adapter.modelID),
     asString(adapter.displayName),
     adapter.type === "openai" ? asString(adapter.reasoningEffort || "medium") : "",
@@ -280,6 +280,8 @@ export function createEmptyModelAdapter() {
     type: "openai",
     baseURL: "",
     apiKey: "",
+    // credentialSource 白名单:"" = 普通渠道;"local-codex" = 本机 Codex 账号(Plan 4)。
+    credentialSource: "",
     tooltipData: "备注",
     modelID: "",
     reasoningEffort: "medium",
@@ -387,6 +389,8 @@ export function normalizeModelAdapter(source) {
     type: SUPPORTED_MODEL_ADAPTER_TYPES.has(normalizedType) ? normalizedType : "",
     baseURL: normalizeBaseURL(raw.baseURL || raw.url),
     apiKey: asString(raw.apiKey || raw.key),
+    // credentialSource 白名单:"" = 普通渠道;"local-codex" = 本机 Codex 账号(Plan 4)。
+    credentialSource: asString(raw.credentialSource) === "local-codex" ? "local-codex" : "",
     tooltipData: asString(raw.tooltipData),
     modelID: asString(raw.modelID),
     reasoningEffort: SUPPORTED_REASONING_EFFORTS.has(normalizedReasoningEffort)
@@ -449,6 +453,8 @@ export function createEmptyProvider() {
     baseURL: "",
     modelsURL: "",
     apiKey: "",
+    // credentialSource 白名单:"" = 普通渠道;"local-codex" = 本机 Codex 账号(Plan 4)。
+    credentialSource: "",
     customHeadersEnabled: false,
     customHeadersJSON: CUSTOM_HEADERS_DEFAULT_JSON,
     models: [],
@@ -501,6 +507,8 @@ export function normalizeProvider(source) {
     baseURL: normalizeBaseURL(raw.baseURL || raw.url),
     modelsURL: normalizeBaseURL(raw.modelsURL || raw.modelsUrl),
     apiKey: asString(raw.apiKey || raw.key),
+    // credentialSource 白名单:"" = 普通渠道;"local-codex" = 本机 Codex 账号(Plan 4)。
+    credentialSource: asString(raw.credentialSource) === "local-codex" ? "local-codex" : "",
     customHeadersEnabled: asBoolean(raw.customHeadersEnabled),
     customHeadersJSON: asString(raw.customHeadersJSON) || CUSTOM_HEADERS_DEFAULT_JSON,
     models: asArray(raw.models).map((model) => normalizeProviderModel(model, normalizedType || "openai")),
@@ -562,6 +570,7 @@ export function flattenProvidersToModelAdapters(source) {
         type: provider.type,
         baseURL: provider.baseURL,
         apiKey: provider.apiKey,
+        credentialSource: provider.credentialSource,
         customHeadersEnabled: provider.customHeadersEnabled,
         customHeadersJSON: provider.customHeadersJSON,
       }));
@@ -584,7 +593,7 @@ export function validateProviders(source) {
     if (!provider.baseURL) {
       return `${prefix} 的接口地址不能为空`;
     }
-    if (!provider.apiKey) {
+    if (provider.credentialSource !== "local-codex" && !provider.apiKey) {
       return `${prefix} 的访问密钥不能为空`;
     }
     if (provider.customHeadersEnabled) {
@@ -625,6 +634,7 @@ export async function discoverProviderModels(provider) {
     baseURL: normalized.baseURL,
     modelsURL: normalized.modelsURL,
     apiKey: normalized.apiKey,
+    credentialSource: normalized.credentialSource,
     customHeadersEnabled: normalized.customHeadersEnabled,
     customHeadersJSON: normalized.customHeadersJSON,
   });
@@ -648,7 +658,7 @@ export function validateModelAdapters(source) {
     if (!adapter.baseURL) {
       return `${prefix} 的接口地址不能为空`;
     }
-    if (!adapter.apiKey) {
+    if (adapter.credentialSource !== "local-codex" && !adapter.apiKey) {
       return `${prefix} 的访问密钥不能为空`;
     }
     if (!adapter.tooltipData) {

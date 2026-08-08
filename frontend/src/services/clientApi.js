@@ -8,6 +8,7 @@ import {
   GetClientUIStatus,
   GetCursorAccountStatus,
   GetLicenseStatus,
+  GetLocalAccountStatus,
   GetModelAdapterTestResults,
   GetState,
   ImportClientProviderDraft,
@@ -90,6 +91,11 @@ export function getProxyState() {
 
 export function getClientUIStatus() {
   return withApiLogging("GetClientUIStatus", undefined, () => GetClientUIStatus());
+}
+
+export function getLocalAccountStatus() {
+  // AccountState 不含任何 token 原文（契约保证），可走常规日志。
+  return withApiLogging("GetLocalAccountStatus", undefined, () => GetLocalAccountStatus());
 }
 
 export function applyClientTakeover(clientID) {

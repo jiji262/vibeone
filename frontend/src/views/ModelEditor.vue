@@ -23,7 +23,9 @@ import {
   validateProviders,
 } from "@/state/appState";
 import { findPresetByBaseURL, presetHasPlaceholder, PROVIDER_PRESETS } from "@/data/providerPresets";
-import { computed, onMounted, reactive, ref } from "vue";
+import { getLocalAccountStatus } from "@/services/clientApi";
+import dayjs from "dayjs";
+import { computed, onMounted, reactive, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 const route = useRoute();
@@ -91,6 +93,23 @@ function applyPreset(presetId) {
     draft.displayName = preset.name;
   }
 }
+
+// 本机账号变体:draft.credentialSource 由 normalizeProvider 镜像带入(appState.js)。
+const isLocalAccount = computed(() => draft.credentialSource === "local-codex");
+const localAccount = ref(null);
+const localAccountExpiresText = computed(() => {
+  const unix = Number(localAccount.value?.codex?.expiresAtUnix || 0);
+  return unix > 0 ? dayjs(unix * 1000).format("YYYY-MM-DD") : "";
+});
+
+watch(isLocalAccount, async (isLocal) => {
+  if (!isLocal || localAccount.value) return;
+  try {
+    localAccount.value = await getLocalAccountStatus();
+  } catch (_error) {
+    // 只读信息区拉取失败保持空,不阻塞编辑。
+  }
+}, { immediate: true });
 
 const title = computed(() => editorIndex.value >= 0 ? (draft.displayName || "管理 Provider") : "新增 Provider");
 const selectedModels = computed(() => draft.models.filter((model) => model.enabled));
@@ -324,11 +343,20 @@ onMounted(loadContext);
 
           <div class="flex flex-col gap-3.5 border-t border-edge-soft pt-4">
             <div class="font-num text-[10px] font-bold tracking-[0.16em] text-brand">② 鉴权与地址</div>
-            <label class="flex flex-col gap-1.5">
+            <div v-if="isLocalAccount" class="flex flex-col gap-2 border border-edge bg-surface-base p-3">
+              <div class="text-[12.5px] font-bold text-white">本机 Codex 账号(只读)</div>
+              <div class="font-num text-[11px] text-ink-mute">
+                订阅 {{ localAccount?.codex?.planType || "unknown" }}
+                <template v-if="localAccountExpiresText"> · 令牌至 {{ localAccountExpiresText }}</template>
+                <template v-if="localAccount?.codex?.source"> · 来源 {{ localAccount.codex.source }}</template>
+              </div>
+              <div class="text-[11px] leading-5 text-ink-faint">凭据由本机 Codex 登录提供,无需填写 API Key 与 Base URL。该渠道不支持采样参数(temperature/max_tokens 由中继自动剥除)。</div>
+            </div>
+            <label v-if="!isLocalAccount" class="flex flex-col gap-1.5">
               <span class="flex items-center gap-1.5 text-[12.5px] font-semibold text-ink-mute"><Tooltip :content="fieldTips.apiKey" />API Key</span>
               <Input v-model="draft.apiKey" type="password" allow-visibility-toggle autocomplete="off" placeholder="sk-..." />
             </label>
-            <label class="flex flex-col gap-1.5">
+            <label v-if="!isLocalAccount" class="flex flex-col gap-1.5">
               <span class="flex items-center gap-1.5 text-[12.5px] font-semibold text-ink-mute"><Tooltip :content="fieldTips.baseURL" />请求端点 Base URL</span>
               <input v-model="draft.baseURL" class="h-10 border border-edge-strong bg-surface-base px-3 font-num text-[13px] outline-none transition-colors focus:border-brand" :placeholder="providerPlaceholder" />
               <span class="text-[11px] text-ink-faint">可填写官方地址或兼容中转站地址</span>

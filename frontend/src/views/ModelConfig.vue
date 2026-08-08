@@ -1,4 +1,5 @@
 <script setup>
+import LocalAccountCard from "@/components/providers/LocalAccountCard.vue";
 import Button from "@/components/ui/Button.vue";
 import SegmentedControl from "@/components/ui/SegmentedControl.vue";
 import { showModal } from "@/composables/useModal";
@@ -25,6 +26,7 @@ const typeTabs = [
 ];
 
 const activeType = ref("all");
+const localAccountState = ref("not-logged-in");
 const batchTesting = ref(false);
 const batchCompleted = ref(0);
 const batchTotal = ref(0);
@@ -329,6 +331,9 @@ onMounted(async () => {
         </Button>
       </div>
 
+      <!-- 本机账号置顶卡片:独立于 Provider v-for(spec §6.1),状态回传供空态判定 -->
+      <LocalAccountCard @state="(state) => (localAccountState = state)" />
+
       <!-- 工具行 -->
       <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
         <SegmentedControl v-model="activeType" :options="typeSegments" aria-label="Provider 类型" />
@@ -344,7 +349,7 @@ onMounted(async () => {
 
       <!-- 空态 -->
       <div
-        v-if="filteredProviders.length === 0"
+        v-if="filteredProviders.length === 0 && localAccountState !== 'ok' && localAccountState !== 'enabled'"
         class="flex min-h-[300px] flex-col items-center justify-center border border-dashed border-edge-strong bg-surface px-6 text-center"
       >
         <div class="flex size-12 items-center justify-center border border-brand-edge bg-brand-tint text-brand">
@@ -374,7 +379,7 @@ onMounted(async () => {
               <div class="mt-px truncate font-num text-[10.5px] text-ink-faint" :title="provider.baseURL">{{ formatHost(provider.baseURL) }}</div>
             </div>
             <div class="v-pmeta ml-auto flex shrink-0 items-center gap-4">
-              <span class="whitespace-nowrap font-num text-[10.5px] text-ink-faint">{{ maskSecret(provider.apiKey) }}</span>
+              <span class="whitespace-nowrap font-num text-[10.5px] text-ink-faint">{{ provider.credentialSource === "local-codex" ? "本机账号" : maskSecret(provider.apiKey) }}</span>
               <span class="whitespace-nowrap font-num text-[10.5px] font-bold tracking-[0.06em]" :class="providerTestSummaryClass(provider)">
                 {{ isProviderTesting(provider) && providerBatchProgress(provider) ? `测试中 ${providerBatchProgress(provider)}` : providerTestSummary(provider) }}
               </span>
