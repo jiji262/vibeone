@@ -40,6 +40,10 @@ type ProxyState struct {
 	NetProxyUsingSystem bool `json:"netProxyUsingSystem"`
 	// NetProxyUsingEnv 表示当前出站网络代理是否来自环境变量。
 	NetProxyUsingEnv bool `json:"netProxyUsingEnv"`
+	// RelayListenAddr 表示 CLI 客户端中继监听地址。
+	RelayListenAddr string `json:"relayListenAddr"`
+	// RelayRunning 表示 CLI 客户端中继是否已启动。
+	RelayRunning bool `json:"relayRunning"`
 	// NetProxyHTTP 表示当前 HTTP 代理地址，已移除凭据。
 	NetProxyHTTP string `json:"netProxyHttp"`
 	// NetProxyHTTPS 表示当前 HTTPS 代理地址，已移除凭据。
@@ -86,6 +90,15 @@ func (s *ProxyService) StartProxy() (ProxyState, error) {
 		return fail("wait_backend_ready", err)
 	}
 	logger.Infof("embedded backend ready listen_addr=%s", s.backendHost.ListenAddr())
+	if err := s.ensureRelayHost(); err != nil {
+		return fail("ensure_relay_host", err)
+	}
+	if s.relayHost != nil && !s.relayHost.IsRunning() {
+		logger.Infof("starting relay listen_addr=%s", s.relayHost.ListenAddr())
+		if err := s.relayHost.Start(); err != nil {
+			return fail("start_relay", err)
+		}
+	}
 	if err := s.ensureProxy(cfg); err != nil {
 		return fail("ensure_proxy", err)
 	}
@@ -147,6 +160,13 @@ func (s *ProxyService) StopProxy() (ProxyState, error) {
 		}
 	}
 
+	if s.relayHost != nil && s.relayHost.IsRunning() {
+		logger.Infof("stopping relay listen_addr=%s", s.relayHost.ListenAddr())
+		if err := s.relayHost.Stop(ctx); err != nil {
+			return fail("stop_relay", err)
+		}
+	}
+
 	if err := s.ClearCursorSettings(); err != nil {
 		return fail("clear_cursor_settings", err)
 	}
@@ -185,6 +205,12 @@ func (s *ProxyService) GetState() ProxyState {
 		backendListenAddr = s.backendHost.ListenAddr()
 		backendRunning = s.backendHost.IsRunning()
 	}
+	relayListenAddr := ""
+	relayRunning := false
+	if s.relayHost != nil {
+		relayListenAddr = s.relayHost.ListenAddr()
+		relayRunning = s.relayHost.IsRunning()
+	}
 	netProxy := netproxy.CurrentStatus()
 	return ProxyState{
 		ListenAddr:            proxySnap.ListenAddr,
@@ -198,6 +224,8 @@ func (s *ProxyService) GetState() ProxyState {
 		NetProxyActive:        netProxy.Active,
 		NetProxyUsingSystem:   netProxy.UsingSystemProxy,
 		NetProxyUsingEnv:      netProxy.UsingEnvProxy,
+		RelayListenAddr:       relayListenAddr,
+		RelayRunning:          relayRunning,
 		NetProxyHTTP:          netProxy.HTTPProxy,
 		NetProxyHTTPS:         netProxy.HTTPSProxy,
 		NetProxyPACIgnored:    netProxy.PACIgnored,
@@ -263,6 +291,11 @@ func (s *ProxyService) ShutdownForQuit() {
 	}
 	if err := s.ClearCursorSettings(); err != nil {
 		finalErr = errors.Join(finalErr, err)
+	}
+	if s.relayHost != nil {
+		if err := s.relayHost.Stop(ctx); err != nil && !errors.Is(err, context.Canceled) {
+			finalErr = errors.Join(finalErr, err)
+		}
 	}
 	if s.backendHost != nil {
 		if err := s.backendHost.Stop(ctx); err != nil && !errors.Is(err, context.Canceled) {

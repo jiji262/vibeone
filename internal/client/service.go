@@ -10,6 +10,7 @@ import (
 
 	"cursor/internal/appdata"
 	backend "cursor/internal/backend"
+	"cursor/internal/backend/relay"
 	serverconfig "cursor/internal/backend/server/config"
 	"cursor/internal/buildinfo"
 	"cursor/internal/certs"
@@ -39,6 +40,8 @@ type ProxyService struct {
 	certManager *certs.Manager
 	// backendHost 表示当前嵌入式 backend 服务。
 	backendHost *backend.Host
+	// relayHost 表示 CLI 客户端中继服务(Claude Code / Codex 入口)。
+	relayHost *relay.Host
 	// cursorAccount 持有仅供插件、Skills 和 MCP 控制面使用的真实 Cursor 身份。
 	cursorAccount *cursoraccount.Manager
 	// license 持有本机激活凭据，决定本地代理服务是否允许启动。
@@ -190,4 +193,19 @@ func (s *ProxyService) waitForBackend(ctx context.Context) error {
 		case <-ticker.C:
 		}
 	}
+}
+
+func (s *ProxyService) ensureRelayHost() error {
+	if s == nil || s.relayHost != nil {
+		return nil
+	}
+	if err := s.ensureBackendHost(); err != nil {
+		return err
+	}
+	host, err := relay.NewHost(s.backendHost.ConfigManager())
+	if err != nil {
+		return err
+	}
+	s.relayHost = host
+	return nil
 }
