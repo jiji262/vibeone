@@ -102,14 +102,17 @@ function openEditor(clientID) {
   router.push({ path: "/client-editor", query: { id: clientID } });
 }
 
+function openWizard(clientID) {
+  router.push({ path: "/client-editor", query: { id: clientID, wizard: "1" } });
+}
+
 async function handleToggle(clientID) {
   const binding = bindingOf(clientID);
   if (!binding || togglingClientID.value) return;
   if (!binding.enabled) {
-    // 从未配置过主 Provider → 需要首次接管向导。/client-editor 路由到 Task 7 才注册,
-    // 本任务阶段先弹提示,Task 7 Step 4 恢复为 openWizard 跳转(与「详情」按钮同批)。
+    // 从未配置过主 Provider → 走首次接管向导,而不是裸开开关。
     if (!binding.primaryProviderId) {
-      await showModal({ title: "向导即将可用", content: "详情页与首次接管向导在后续任务交付。", showCancel: false });
+      openWizard(clientID);
       return;
     }
     await persistEnabled(clientID, binding, true, "开启接管失败");
@@ -212,7 +215,7 @@ onUnmounted(() => {
                   :class="bindingOf(clientID)?.enabled ? 'left-[20px] !border-brand !bg-brand' : 'left-[2px]'"
                 />
               </button>
-              <Button variant="default" disabled title="详情页在下一任务交付" @click="openEditor(clientID)">详情</Button>
+              <Button variant="default" @click="openEditor(clientID)">详情</Button>
             </div>
           </div>
 
