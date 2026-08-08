@@ -83,6 +83,42 @@ func TestConvertResponsesRequestToolHistory(t *testing.T) {
 	}
 }
 
+func TestConvertResponsesRequestParallelToolCalls(t *testing.T) {
+	input := map[string]any{
+		"input": []any{
+			map[string]any{"role": "user", "content": "查两地天气"},
+			map[string]any{"type": "function_call", "call_id": "call_a", "name": "get_weather", "arguments": `{"city":"sf"}`},
+			map[string]any{"type": "function_call", "call_id": "call_b", "name": "get_weather", "arguments": `{"city":"la"}`},
+			map[string]any{"type": "function_call_output", "call_id": "call_a", "output": "sunny"},
+			map[string]any{"type": "function_call_output", "call_id": "call_b", "output": "cloudy"},
+		},
+	}
+	output, err := convertResponsesRequestToChat(input)
+	if err != nil {
+		t.Fatalf("convert: %v", err)
+	}
+	messages, _ := output["messages"].([]any)
+	if len(messages) != 4 {
+		t.Fatalf("并行工具调用应合并为 user+assistant+tool+tool 四条消息: %#v", messages)
+	}
+	assistant := messages[1].(map[string]any)
+	toolCalls, _ := assistant["tool_calls"].([]any)
+	if assistant["role"] != "assistant" || len(toolCalls) != 2 {
+		t.Fatalf("连续 function_call 应合并进同一条 assistant 消息: %#v", assistant)
+	}
+	first := toolCalls[0].(map[string]any)
+	second := toolCalls[1].(map[string]any)
+	if first["id"] != "call_a" || second["id"] != "call_b" {
+		t.Fatalf("tool_calls 顺序与 call_id 必须保留: %#v", toolCalls)
+	}
+	for i, want := range []string{"call_a", "call_b"} {
+		toolMessage := messages[2+i].(map[string]any)
+		if toolMessage["role"] != "tool" || toolMessage["tool_call_id"] != want {
+			t.Fatalf("tool 应答消息缺失或顺序错误: %#v", toolMessage)
+		}
+	}
+}
+
 func TestConvertResponsesRequestToolsAndChoice(t *testing.T) {
 	input := map[string]any{
 		"input": "hi",

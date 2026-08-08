@@ -107,12 +107,57 @@ func chatMessagesFromResponsesInput(instructions any, input any) ([]any, error) 
 			if err != nil {
 				return nil, err
 			}
-			messages = append(messages, converted...)
+			messages = appendChatMessages(messages, converted)
 		}
 	default:
 		return nil, fmt.Errorf("input 字段必须是字符串或数组")
 	}
 	return messages, nil
+}
+
+// appendChatMessages 追加转换结果;连续 function_call 产生的 assistant
+// tool_calls 消息合并进前一条,满足 chat 协议「带 tool_calls 的 assistant
+// 消息必须紧跟应答全部 call_id 的 tool 消息」的校验(并行工具调用场景)。
+func appendChatMessages(messages []any, converted []any) []any {
+	for _, message := range converted {
+		if mergeToolCallsIntoPrevious(messages, message) {
+			continue
+		}
+		messages = append(messages, message)
+	}
+	return messages
+}
+
+// mergeToolCallsIntoPrevious:当前与前一条都是「仅含 tool_calls 的 assistant
+// 消息」时,把当前的 tool_calls 并入前一条并返回 true。
+func mergeToolCallsIntoPrevious(messages []any, message any) bool {
+	if len(messages) == 0 {
+		return false
+	}
+	current, ok := toolCallsOnlyMessage(message)
+	if !ok {
+		return false
+	}
+	previous, ok := toolCallsOnlyMessage(messages[len(messages)-1])
+	if !ok {
+		return false
+	}
+	previous["tool_calls"] = append(previous["tool_calls"].([]any), current["tool_calls"].([]any)...)
+	return true
+}
+
+// toolCallsOnlyMessage 判断消息是否为不带 content、仅含 tool_calls 的
+// assistant 消息(即 function_call item 的转换产物)。
+func toolCallsOnlyMessage(message any) (map[string]any, bool) {
+	entry, ok := message.(map[string]any)
+	if !ok || entry["role"] != "assistant" {
+		return nil, false
+	}
+	if _, hasContent := entry["content"]; hasContent {
+		return nil, false
+	}
+	calls, ok := entry["tool_calls"].([]any)
+	return entry, ok && len(calls) > 0
 }
 
 // chatMessageFromResponsesItem 转换单个 input item。function_call /
