@@ -76,7 +76,10 @@ func applyCodex(binding serverconfig.ClientBindingConfig, relayBaseURL string) e
 	}
 	configBody := []byte(codexConfigForRelay(relayBaseURL, binding.ReasoningEffort))
 	if err := atomicWrite(configPath, configBody); err != nil {
-		rollbackFile(authPath, oldAuth, authExisted)
+		if rollbackErr := rollbackFile(authPath, oldAuth, authExisted); rollbackErr != nil {
+			return fmt.Errorf("写入 config.toml 失败,auth.json 回滚亦失败,请从 %s 或 %s 手工恢复: %w; 回滚错误: %v",
+				originalDirPath(), backupsDirPath(), err, rollbackErr)
+		}
 		return fmt.Errorf("写入 config.toml 失败,auth.json 已回滚: %w", err)
 	}
 	return nil

@@ -6,10 +6,17 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sync"
 	"time"
 
 	serverconfig "cursor/internal/backend/server/config"
 )
+
+// manifestMu 串行化 manifest.json 的「读→改→整体写回」临界区。
+// CaptureOriginal/Restore 可能对不同 clientID 并发调用(如启动时自动接管
+// claude-code 与 codex 两个客户端),若不加锁,后写入的一方会用自己内存里
+// 不含对方新条目的 manifest 整体覆盖磁盘,导致先完成的条目被静默丢失。
+var manifestMu sync.Mutex
 
 // manifestFileState 记录捕获时某文件是否存在。existed=false 是有意义的状态:
 // 恢复时据此删除目标文件(恢复成「不存在」),而不是跳过不处理。
@@ -67,6 +74,8 @@ func CaptureOriginal(clientID string) error {
 	if files == nil {
 		return fmt.Errorf("未知客户端 %s", clientID)
 	}
+	manifestMu.Lock()
+	defer manifestMu.Unlock()
 	manifest, err := loadManifest()
 	if err != nil {
 		return err
@@ -244,18 +253,25 @@ func restoreCodex(files []managedFile, entry manifestClientState) error {
 		return err
 	}
 	if err := restoreFile(files[1], entry); err != nil {
-		rollbackFile(authPath, oldAuth, authExisted)
+		if rollbackErr := rollbackFile(authPath, oldAuth, authExisted); rollbackErr != nil {
+			return fmt.Errorf("恢复 config.toml 失败,auth.json 回滚亦失败,请从 %s 或 %s 手工恢复: %w; 回滚错误: %v",
+				originalDirPath(), backupsDirPath(), err, rollbackErr)
+		}
 		return fmt.Errorf("恢复 config.toml 失败,auth.json 已回滚: %w", err)
 	}
 	return nil
 }
 
 // rollbackFile 把文件回滚到给定原始字节(不经 JSON 重序列化,逐字节精确);
-// 原来不存在则删除刚写的新文件。
-func rollbackFile(path string, previous []byte, existed bool) {
+// 原来不存在则删除刚写的新文件。回滚本身也可能失败(如磁盘满,往往与触发
+// 回滚的原始写入失败同源),调用方必须据实际结果拼接错误文案,不能无条件
+// 断言回滚成功(finding #2)。
+func rollbackFile(path string, previous []byte, existed bool) error {
 	if existed {
-		_ = atomicWrite(path, previous)
-		return
+		return atomicWrite(path, previous)
 	}
-	_ = os.Remove(path)
+	if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	return nil
 }

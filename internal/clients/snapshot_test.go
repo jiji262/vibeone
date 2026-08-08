@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 
 	serverconfig "cursor/internal/backend/server/config"
@@ -166,6 +167,88 @@ func TestRestoreWithoutSnapshotFails(t *testing.T) {
 	if err := Restore(serverconfig.ClientClaudeCode); err == nil {
 		t.Fatal("无快照应报错")
 	}
+}
+
+// TestCaptureOriginalConcurrentDifferentClientsNoLostUpdate 复现 finding #6:
+// 两个不同 clientID 并发首次 CaptureOriginal 时,manifest.json 的 read-modify-write
+// 必须串行化,否则后写入的一方会用不含对方新条目的 manifest 整体覆盖磁盘。
+func TestCaptureOriginalConcurrentDifferentClientsNoLostUpdate(t *testing.T) {
+	setTempHome(t)
+	var wg sync.WaitGroup
+	errs := make(chan error, 2)
+	for _, clientID := range []string{serverconfig.ClientClaudeCode, serverconfig.ClientCodex} {
+		wg.Add(1)
+		go func(id string) {
+			defer wg.Done()
+			errs <- CaptureOriginal(id)
+		}(clientID)
+	}
+	wg.Wait()
+	close(errs)
+	for err := range errs {
+		if err != nil {
+			t.Fatalf("CaptureOriginal: %v", err)
+		}
+	}
+	claudeCaptured, _, err := SnapshotInfo(serverconfig.ClientClaudeCode)
+	if err != nil {
+		t.Fatalf("SnapshotInfo claude-code: %v", err)
+	}
+	codexCaptured, _, err := SnapshotInfo(serverconfig.ClientCodex)
+	if err != nil {
+		t.Fatalf("SnapshotInfo codex: %v", err)
+	}
+	if !claudeCaptured || !codexCaptured {
+		t.Fatalf("并发捕获后两个客户端的 manifest 条目都应保留: claude=%v codex=%v", claudeCaptured, codexCaptured)
+	}
+}
+
+// TestRollbackFileReturnsErrorOnFailure 复现 finding #2:rollbackFile 曾用 `_ =`
+// 吞掉回滚失败,调用方无条件宣称"已回滚"。修复后 rollbackFile 必须如实返回
+// 回滚是否成功,不能在真失败时静默返回 nil。
+func TestRollbackFileReturnsErrorOnFailure(t *testing.T) {
+	home := setTempHome(t)
+
+	t.Run("existed_write_failure", func(t *testing.T) {
+		// 目标是目录时 atomicWrite 的 rename 必然失败。
+		target := filepath.Join(home, "rollback-dir-target")
+		if err := os.MkdirAll(target, 0o755); err != nil {
+			t.Fatalf("mkdir: %v", err)
+		}
+		if err := rollbackFile(target, []byte("previous"), true); err == nil {
+			t.Fatal("回滚到目录路径应报错,不能静默返回成功")
+		}
+	})
+
+	t.Run("existed_write_success", func(t *testing.T) {
+		target := filepath.Join(home, "rollback-ok.json")
+		writeFileT(t, target, `{"stale":true}`)
+		if err := rollbackFile(target, []byte(`{"restored":true}`), true); err != nil {
+			t.Fatalf("正常回滚不应报错: %v", err)
+		}
+		data, _ := os.ReadFile(target)
+		if string(data) != `{"restored":true}` {
+			t.Fatalf("回滚内容不对: %q", data)
+		}
+	})
+
+	t.Run("not_existed_removes_file", func(t *testing.T) {
+		target := filepath.Join(home, "rollback-remove.json")
+		writeFileT(t, target, `{"leftover":true}`)
+		if err := rollbackFile(target, nil, false); err != nil {
+			t.Fatalf("删除应成功: %v", err)
+		}
+		if _, err := os.Stat(target); !os.IsNotExist(err) {
+			t.Fatal("existed=false 时应删除刚写入的新文件")
+		}
+	})
+
+	t.Run("not_existed_target_missing_is_not_error", func(t *testing.T) {
+		target := filepath.Join(home, "never-existed.json")
+		if err := rollbackFile(target, nil, false); err != nil {
+			t.Fatalf("目标本就不存在时不应报错: %v", err)
+		}
+	})
 }
 
 func TestManifestCorruptFailureModes(t *testing.T) {
