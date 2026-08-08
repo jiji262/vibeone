@@ -425,6 +425,7 @@ func ProvidersFromModelAdapters(adapters []ModelAdapterConfig) []ProviderConfig 
 			strings.TrimSpace(adapter.APIKey),
 			strconv.FormatBool(adapter.CustomHeadersEnabled),
 			strings.TrimSpace(adapter.CustomHeadersJSON),
+			strings.TrimSpace(adapter.CredentialSource),
 		}, "\n")
 		providerIndex, exists := indexes[key]
 		if exists {
@@ -444,6 +445,7 @@ func ProvidersFromModelAdapters(adapters []ModelAdapterConfig) []ProviderConfig 
 				Type:                 adapter.Type,
 				BaseURL:              adapter.BaseURL,
 				APIKey:               adapter.APIKey,
+				CredentialSource:     adapter.CredentialSource,
 				CustomHeadersEnabled: adapter.CustomHeadersEnabled,
 				CustomHeadersJSON:    adapter.CustomHeadersJSON,
 				Models:               []ProviderModelConfig{},

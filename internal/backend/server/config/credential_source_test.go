@@ -138,6 +138,36 @@ func TestResolveModelAdapterChannelCarriesCredentialSource(t *testing.T) {
 	}
 }
 
+// TestProvidersFromModelAdaptersPreservesCredentialSource 复现 finding #5:
+// 仅剩 modelAdapters 一节(providers 节缺失/清空)时的兼容重建路径必须保留
+// credentialSource,否则本机 Codex 账号渠道被兼容路径重建成 apiKey 恒空、
+// credentialSource 恒空的 Provider,NormalizeConfig 会因 apiKey 为空而整体报错。
+func TestProvidersFromModelAdaptersPreservesCredentialSource(t *testing.T) {
+	cfg, err := NormalizeConfig(Config{Providers: []ProviderConfig{localCodexProviderFixture()}})
+	if err != nil {
+		t.Fatalf("normalize: %v", err)
+	}
+
+	rebuilt := ProvidersFromModelAdapters(cfg.ModelAdapters)
+	if len(rebuilt) != 1 {
+		t.Fatalf("重建 Provider 数 = %d, want 1: %#v", len(rebuilt), rebuilt)
+	}
+	if rebuilt[0].CredentialSource != CredentialSourceLocalCodex {
+		t.Fatalf("兼容重建路径丢失 credentialSource: %#v", rebuilt[0])
+	}
+
+	// 模拟 config.yaml 只剩 modelAdapters 节(providers 节缺失)的真实加载路径:
+	// 此前会因 CredentialSource 丢失,在 EffectiveModelAdapters→NormalizeProviderConfigs
+	// 报「apiKey 不能为空」这种与真实根因完全不符的错误。
+	reloaded, err := NormalizeConfig(Config{ModelAdapters: cfg.ModelAdapters})
+	if err != nil {
+		t.Fatalf("仅 modelAdapters 节的配置应能正常加载,得到: %v", err)
+	}
+	if len(reloaded.Providers) != 1 || reloaded.Providers[0].CredentialSource != CredentialSourceLocalCodex {
+		t.Fatalf("重建后的 Provider 应保留 credentialSource: %#v", reloaded.Providers)
+	}
+}
+
 func TestLegacyRuntimeSnapshotsCarryCredentialSource(t *testing.T) {
 	dir := t.TempDir()
 	store := NewStore(filepath.Join(dir, "config.yaml"), dir)
