@@ -331,6 +331,7 @@ onMounted(loadContext);
               <SegmentedControl
                 :model-value="draft.type"
                 :options="providerTypes"
+                :disabled="isLocalAccount"
                 aria-label="Provider 类型"
                 @update:model-value="handleProviderTypeChange"
               />
