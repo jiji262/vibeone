@@ -45,7 +45,7 @@ func collectToolCompletedEvents(t *testing.T, endpoint string, sseLines []string
 
 // 回归：Responses 流中 function_call_arguments 事件 item_id 与 output_item 不一致时，
 // 只有 args、无名字无 call_id 的孤儿 accumulator 不得被当成真实工具调用发出
-//（否则 forwarder 会以 "tool invocation is not enabled in mode ..." 致命终止整个会话）。
+// （否则 forwarder 会以 "tool invocation is not enabled in mode ..." 致命终止整个会话）。
 func TestOpenAIResponsesDropsOrphanToolAccumulator(t *testing.T) {
 	toolCompleted := collectToolCompletedEvents(t, "/v1/responses", []string{
 		`data: {"type":"response.output_item.added","output_index":0,"item":{"type":"function_call","id":"call_abc","call_id":"call_abc","name":"Ls","status":"in_progress"}}`,
