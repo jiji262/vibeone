@@ -23,7 +23,8 @@ z-switch(`~/codes/z-switch`,Tauri 2)为 Claude Code / Codex / Grok 三个 CLI �
 | 4 | V1 客户端范围 | Claude Code、Codex,及 Claude 桌面 App / VS Code 扩展 / 跳过引导三个联动开关;Grok 不进 V1 |
 | 5 | 切换范式 | 每客户端一个主 Provider 一键切换 + 逐档位可覆写 |
 | 6 | 商业策略 | 全部功能在现有激活闸门内 |
-| 7 | 迁移策略 | 不做 ~/.z-switch 数据迁移,用户手动重建配置 |
+| 7 | 迁移策略 | 不做 ~/.z-switch 数据迁移,用户手动重建配置(冷启动摩擦由 3.6 的「现有配置收录」缓解) |
+| 8 | 基座评估 | 评估过以 EasyAIConfig(Rust/Tauri)为基座反向合并,否决:其网关无流式/无 TLS 拦截/无模型映射,Go MITM 内核不可复用,前端为 42K 行单文件 vanilla JS;改为选择性吸收其三块资产(见 §9) |
 
 ## 1. 端口与服务形态
 
@@ -73,9 +74,11 @@ Provider(统一池,「模型接入」页维护,权威状态)
 
 每客户端一行卡片,风格对齐 `ModelConfig.vue` 的 Provider 行:
 
-- 状态脊线:绿 = 接管中,灰 = 未接管;
-- 客户端图标、名称、当前主 Provider 名、已映射档位 chip;
+- 状态脊线:绿 = 接管中,灰 = 未接管,红 = 接管异常(外部漂移/服务未运行);
+- 客户端图标、名称、当前主 Provider 名、已映射档位 chip、中继活跃度("最近请求 N 秒前");
 - 接管开关(Switch)、进入详情按钮。
+
+**空态设计**:首次进入不显示空表,而是本机检测结果——已安装客户端(探测 `~/.claude`、`~/.codex` 存在性)显示"检测到,可接管";未安装的显示灰卡 + 官方安装链接。
 
 ### 3.3 客户端详情页(`/client-editor?id=claude-code`)
 
@@ -87,7 +90,16 @@ Provider(统一池,「模型接入」页维护,权威状态)
   - Claude Code:haiku / sonnet / opus / fable 四档;
   - Codex:单档 + reasoning effort;
   - 每档默认「跟随主 Provider」(切主时按模型名启发式自动匹配预填,可改);
-  - 可展开覆写为任意兼容渠道模型;覆写档显示「已覆写」徽标,切主 Provider 时覆写保持不变。徽标保证覆写可见性,防止"切了没生效"的困惑。
+  - 可展开覆写为任意兼容渠道模型;覆写档显示「已覆写」徽标,切主 Provider 时覆写保持不变。徽标保证覆写可见性,防止"切了没生效"的困惑;
+  - **别名对照展示**:每档同时显示写入客户端的稳定别名与当前真实指向,如 `cursorhub-sonnet → code.sora.locker / claude-sonnet-4-6`,消除用户在客户端里看到别名时的困惑。
+
+**首次接管流程(向导式,三步)**:
+
+1. **收录现有配置**:读取客户端 live 配置(如 `~/.claude/settings.json` 的 `ANTHROPIC_BASE_URL/KEY`);若与统一池中某 Provider 匹配则预选其为主 Provider;不匹配则提示"检测到现有第三方配置,一键收录为新 Provider"(预填 URL/Key,用户确认后入池)。这是决策 7(不做 z-switch 数据迁移)下的冷启动缓解:最常用的 Provider 天然从客户端配置里来。
+2. **选主 Provider + 确认档位映射**(默认预填,通常直接下一步)。
+3. **应用并验证**:写入接管配置后自动发一条真实流式测试请求(复用现有 Provider 测试能力),显示首字延迟与回包片段——打通即证明生效,用户无需去客户端里手动验证。
+
+**外部漂移检测**:接管期间每次写盘前(及定期轮询时)校验 live 文件是否仍与预期一致;发现被外部工具(z-switch 残留、手工编辑)改动时,列表页脊线转红,详情页给出"配置被外部修改"提示与二选一动作:重新应用 / 停用接管。
 
 ### 3.4 总览页与状态条
 
@@ -97,6 +109,23 @@ Provider(统一池,「模型接入」页维护,权威状态)
 ### 3.5 托盘
 
 增加每客户端子菜单:列出该客户端可用的 Provider,CheckMenuItem 勾选当前主 Provider,点击即热切(z-switch 托盘切换的移植)。
+
+### 3.6 「02 模型接入」增强:Provider 预设目录
+
+新增 Provider 时提供预设下拉(数据来自 EasyAIConfig 的 62 条 Provider 目录,含 BaseURL/协议/区域/兼容性元数据,纯静态数据搬运),选中预设自动填 BaseURL 与类型,用户只需填 Key。降低统一池的录入成本,亦服务 3.3 的收录流程(按 BaseURL 反查预设命名)。
+
+### 3.7 关键用户旅程(设计依据)
+
+Persona:已激活用户,同时用 Cursor + Claude Code + Codex,持 2-3 个中转站 Key。JTBD:所有 AI 编码工具用上自己的渠道,切换不打断工作流。
+
+| 阶段 | 关键时刻 | 情绪风险 | 对应设计 |
+|---|---|---|---|
+| 发现 | 打开「客户端接入」页 | 空表困惑 | 3.2 空态安装检测 |
+| 首次接管 | 录入成本 / "会不会弄坏我的配置" | 畏惧 | 3.3 收录现有配置 + 快照提示("接管前配置已快照,可随时恢复") |
+| Aha | 首次切换后确认生效 | 不信任("真切了吗?") | 3.3 验证测试 + 3.2 活跃度信号 |
+| 日常 | 一键切/托盘切 | — | 3.3 主 Provider 卡片、3.5 托盘 |
+| 异常 | 客户端突然报错 | 恼怒、归因困难 | 3.3 漂移检测、4.5 启动自愈、「检测并修复」 |
+| 退出 | 停用接管 | 担心回不去 | 恢复后明示"已恢复至接管前配置(快照于 <日期>)" |
 
 ## 4. 技术架构
 
@@ -123,7 +152,7 @@ z-switch 热切的最大限制:模型名已落盘进客户端配置,切到模型
 
 ### 4.3 Codex wire_api 处理
 
-客户端侧固定写 `wire_api="responses"`;绑定渠道为 chat 形态(`OpenAIEndpoint=/v1/chat/completions`)时,relay 做 responses→chat 定向转换(OpenAI 家族内互转,边界已知)。这样切换不同形态渠道也无需重启 Codex。实现计划阶段需对照 `internal/backend/agent/model` 现有转换代码确认可复用面。
+客户端侧固定写 `wire_api="responses"`;绑定渠道为 chat 形态(`OpenAIEndpoint=/v1/chat/completions`)时,relay 做 responses→chat 定向转换(OpenAI 家族内互转,边界已知)。这样切换不同形态渠道也无需重启 Codex。实现计划阶段需对照 `internal/backend/agent/model` 现有转换代码确认可复用面,并参考 EasyAIConfig 的转换矩阵实现(§9,含 SSE 与错误体翻译,有 22 个单测可对照移植)。
 
 ### 4.4 路由解析
 
@@ -167,15 +196,27 @@ clients:
 
 ## 7. 分期
 
-- **V1**:第 1–6 节全部(Claude Code + Codex 接管、relay ingress、档位映射与覆写、托盘切换、三个 Claude 联动开关、快照/备份/修复)。
+- **V1**:第 1–6 节全部(Claude Code + Codex 接管、relay ingress、档位映射与覆写、首次接管向导与现有配置收录、验证测试与活跃度信号、外部漂移检测、Provider 预设目录、托盘切换、三个 Claude 联动开关、快照/备份/修复)。
 - **V2**:anthropic↔openai 协议互转(Claude Code 接任意 OpenAI 渠道)、Grok 接入、Cursor 纳入按客户端分配体系。
 
 ## 8. 风险清单
 
 | 风险 | 缓解 |
 |---|---|
-| 客户端 UI 显示别名模型名 | 产品上接受;文档与界面说明别名含义 |
+| 客户端 UI 显示别名模型名 | 产品上接受;3.3 档位映射表提供别名→真实模型对照展示 |
 | responses→chat 转换是 V1 最重的新代码 | 流式(SSE)测试覆盖先行;对照现有 `agent/model` 转换代码复用 |
 | 写用户 `~/.claude` / `~/.codex` 配置是高敏感操作 | 快照 + 备份 + 原子写三件套先于流量接入落地;非法 JSON 拒写 |
 | Config 归一化回写丢未知字段 | 新字段必须同步进 Go struct 与 appState.js,作为 PR 检查项 |
-| 与 z-switch 并存互踩(两者都写客户端配置) | 文档明确提示用户停用 z-switch;修复按钮可恢复 |
+| 与 z-switch 并存互踩(两者都写客户端配置) | 3.3 外部漂移检测主动发现;文档明确提示用户停用 z-switch;修复按钮可恢复 |
+
+## 9. 吸收 EasyAIConfig 的资产清单
+
+评估结论(决策 8)详见会话记录;以下三块以「参考/搬运」方式进入本方案,不改变基座:
+
+| 资产 | 来源(`~/codes/EasyAIConfig`) | 用途 | 成本 |
+|---|---|---|---|
+| 四向协议转换矩阵(anthropic↔openai-chat↔responses↔gemini,含请求/响应/SSE/错误体) | `src-tauri/src/provider_router.rs:2873-4172`(约 1400 行 Rust,22 个单测) | V1 responses↔chat 转换照抄逻辑翻成 Go;V2 anthropic↔openai 互转蓝本 | 1-2 周(V1 只需其子集) |
+| 62 条 Provider 预设目录(BaseURL/协议/区域/兼容性元数据) | `src/lib/provider-catalog.js`(604 行纯数据) | 3.6 预设下拉 | 1 天 |
+| 客户端配置写入规则与回归测试选题(同 URL 多 Key、非破坏合并、config-editor 保存行为等) | `src-tauri/src/codex.rs` / `config.rs`、`tests/*.test.js` | V1 takeover 实现对照;V2 扩 OpenCode/Gemini CLI 时直接抄格式 | 按需参考 |
+
+注意:EasyAIConfig 的网关本体(无流式、blocking 模型)与前端(单文件 vanilla JS)**不搬**。
