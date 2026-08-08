@@ -103,6 +103,61 @@ func TestNormalizeClientsValidRoundTrip(t *testing.T) {
 	}
 }
 
+// TestNormalizeClientsRejectsLocalCodexPrimaryProvider 覆盖 C4:手改
+// config.yaml 让 claude-code(anthropic 型)绑到 local-codex Provider
+// (强制 type=openai)必须在配置归一化阶段就报错,错误文案需指出协议
+// 类型不匹配这一真实原因,而不是留到 relay 层才以「空 apiKey」的形式炸掉。
+func TestNormalizeClientsRejectsLocalCodexPrimaryProvider(t *testing.T) {
+	localCodex := localCodexProviderFixture()
+	normalizedProviders, err := NormalizeProviderConfigs([]ProviderConfig{localCodex})
+	if err != nil {
+		t.Fatalf("provider fixture: %v", err)
+	}
+	input := Config{
+		Providers: []ProviderConfig{localCodex},
+		Clients: map[string]ClientBindingConfig{
+			ClientClaudeCode: {Enabled: true, PrimaryProviderID: normalizedProviders[0].ID},
+		},
+	}
+	_, err = NormalizeConfig(input)
+	if err == nil {
+		t.Fatal("claude-code 绑定 local-codex(openai 型)Provider 应报错")
+	}
+	if !strings.Contains(err.Error(), "型 Provider") {
+		t.Fatalf("错误文案应指出协议类型不匹配这一真实原因,得到 %v", err)
+	}
+}
+
+// TestNormalizeClientsRejectsLocalCodexTierOverride 覆盖 C4 的档位覆写路径:
+// 覆写指向 local-codex Provider 时同样必须命中类型交叉校验。
+func TestNormalizeClientsRejectsLocalCodexTierOverride(t *testing.T) {
+	claudeProvider := testProviderFixture()
+	localCodex := localCodexProviderFixture()
+	normalizedProviders, err := NormalizeProviderConfigs([]ProviderConfig{claudeProvider, localCodex})
+	if err != nil {
+		t.Fatalf("provider fixture: %v", err)
+	}
+	input := Config{
+		Providers: []ProviderConfig{claudeProvider, localCodex},
+		Clients: map[string]ClientBindingConfig{
+			ClientClaudeCode: {
+				Enabled:           true,
+				PrimaryProviderID: normalizedProviders[0].ID,
+				TierOverrides: map[string]TierTargetConfig{
+					"haiku": {ProviderID: normalizedProviders[1].ID, ModelID: "gpt-5.6-luna"},
+				},
+			},
+		},
+	}
+	_, err = NormalizeConfig(input)
+	if err == nil {
+		t.Fatal("claude-code 档位覆写指向 local-codex(openai 型)Provider 应报错")
+	}
+	if !strings.Contains(err.Error(), "型 Provider") {
+		t.Fatalf("错误文案应指出协议类型不匹配这一真实原因,得到 %v", err)
+	}
+}
+
 func TestNormalizeClientsInvalidTierRejected(t *testing.T) {
 	provider := testProviderFixture()
 	normalizedProviders, _ := NormalizeProviderConfigs([]ProviderConfig{provider})
