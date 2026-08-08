@@ -48,7 +48,7 @@
         },
         {
           "file": "src/views/Home.vue",
-          "line": 233,
+          "line": 239,
           "column": 21
         }
       ]
@@ -646,7 +646,7 @@
       "refs": [
         {
           "file": "src/views/Home.vue",
-          "line": 145,
+          "line": 151,
           "column": 75
         }
       ]
@@ -670,7 +670,7 @@
       "refs": [
         {
           "file": "src/views/Home.vue",
-          "line": 88,
+          "line": 94,
           "column": 20
         }
       ]
@@ -706,7 +706,7 @@
       "refs": [
         {
           "file": "src/views/Home.vue",
-          "line": 165,
+          "line": 171,
           "column": 88
         }
       ]
@@ -815,12 +815,12 @@
         },
         {
           "file": "src/views/Home.vue",
-          "line": 66,
+          "line": 72,
           "column": 27
         },
         {
           "file": "src/views/Home.vue",
-          "line": 74,
+          "line": 80,
           "column": 27
         }
       ]
@@ -1079,7 +1079,7 @@
         },
         {
           "file": "src/views/Home.vue",
-          "line": 89,
+          "line": 95,
           "column": 19
         },
         {
@@ -1195,8 +1195,20 @@
       "refs": [
         {
           "file": "src/views/Home.vue",
-          "line": 116,
+          "line": 122,
           "column": 14
+        }
+      ]
+    },
+    "32d8e542d57ce8ae": {
+      "source": "{0} 个客户端",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/views/Home.vue",
+          "line": 34,
+          "column": 39
         }
       ]
     },
@@ -1356,7 +1368,7 @@
       "refs": [
         {
           "file": "src/views/Home.vue",
-          "line": 87,
+          "line": 93,
           "column": 16
         }
       ]
@@ -1375,6 +1387,18 @@
           "file": "src/views/ModelEditor.vue",
           "line": 43,
           "column": 12
+        }
+      ]
+    },
+    "39d95fc5bacac444": {
+      "source": "Cursor · 客户端",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Home.vue",
+          "line": 35,
+          "column": 110
         }
       ]
     },
@@ -1684,7 +1708,7 @@
       "refs": [
         {
           "file": "src/views/Home.vue",
-          "line": 179,
+          "line": 185,
           "column": 97
         }
       ]
@@ -1744,20 +1768,8 @@
       "refs": [
         {
           "file": "src/views/Home.vue",
-          "line": 116,
+          "line": 122,
           "column": 14
-        }
-      ]
-    },
-    "477581b84e505d10": {
-      "source": "客户端",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Home.vue",
-          "line": 132,
-          "column": 109
         }
       ]
     },
@@ -1852,7 +1864,7 @@
       "refs": [
         {
           "file": "src/views/Home.vue",
-          "line": 181,
+          "line": 187,
           "column": 60
         }
       ]
@@ -2334,12 +2346,12 @@
       "refs": [
         {
           "file": "src/views/Home.vue",
-          "line": 178,
+          "line": 184,
           "column": 1
         },
         {
           "file": "src/views/Home.vue",
-          "line": 187,
+          "line": 193,
           "column": 13
         }
       ]
@@ -2366,12 +2378,12 @@
         },
         {
           "file": "src/views/Home.vue",
-          "line": 39,
+          "line": 45,
           "column": 30
         },
         {
           "file": "src/views/Home.vue",
-          "line": 39,
+          "line": 45,
           "column": 48
         },
         {
@@ -2477,7 +2489,7 @@
       "refs": [
         {
           "file": "src/views/Home.vue",
-          "line": 55,
+          "line": 61,
           "column": 19
         }
       ]
@@ -2698,7 +2710,7 @@
       "refs": [
         {
           "file": "src/views/Home.vue",
-          "line": 166,
+          "line": 172,
           "column": 133
         }
       ]
@@ -2768,7 +2780,7 @@
         },
         {
           "file": "src/views/Home.vue",
-          "line": 225,
+          "line": 231,
           "column": 58
         },
         {
@@ -2797,7 +2809,7 @@
       "refs": [
         {
           "file": "src/views/Home.vue",
-          "line": 46,
+          "line": 52,
           "column": 27
         }
       ]
@@ -3016,7 +3028,7 @@
       "refs": [
         {
           "file": "src/views/Home.vue",
-          "line": 151,
+          "line": 157,
           "column": 17
         }
       ]
@@ -3504,7 +3516,7 @@
       "refs": [
         {
           "file": "src/views/Home.vue",
-          "line": 100,
+          "line": 106,
           "column": 29
         }
       ]
@@ -3687,7 +3699,7 @@
         },
         {
           "file": "src/views/Home.vue",
-          "line": 109,
+          "line": 115,
           "column": 87
         }
       ]
@@ -3728,7 +3740,7 @@
       "refs": [
         {
           "file": "src/views/Home.vue",
-          "line": 229,
+          "line": 235,
           "column": 16
         }
       ]
@@ -3875,7 +3887,7 @@
       "refs": [
         {
           "file": "src/views/Home.vue",
-          "line": 210,
+          "line": 216,
           "column": 97
         }
       ]
@@ -3993,7 +4005,7 @@
       "refs": [
         {
           "file": "src/views/Home.vue",
-          "line": 203,
+          "line": 209,
           "column": 90
         }
       ]
@@ -4034,7 +4046,7 @@
       "refs": [
         {
           "file": "src/views/Home.vue",
-          "line": 100,
+          "line": 106,
           "column": 50
         }
       ]
@@ -4190,7 +4202,7 @@
       "refs": [
         {
           "file": "src/views/Home.vue",
-          "line": 123,
+          "line": 129,
           "column": 92
         }
       ]
@@ -4623,6 +4635,18 @@
         }
       ]
     },
+    "cf160293c7606dee": {
+      "source": "Cursor + {0} CLI 接管中",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/views/Home.vue",
+          "line": 35,
+          "column": 65
+        }
+      ]
+    },
     "cf8efc450f718fbf": {
       "source": "订阅",
       "kind": "text",
@@ -4671,7 +4695,7 @@
       "refs": [
         {
           "file": "src/views/Home.vue",
-          "line": 97,
+          "line": 103,
           "column": 27
         }
       ]
@@ -4777,7 +4801,7 @@
       "refs": [
         {
           "file": "src/views/Home.vue",
-          "line": 229,
+          "line": 235,
           "column": 16
         }
       ]
@@ -5088,7 +5112,7 @@
       "refs": [
         {
           "file": "src/views/Home.vue",
-          "line": 226,
+          "line": 232,
           "column": 70
         },
         {
@@ -5225,7 +5249,7 @@
       "refs": [
         {
           "file": "src/views/Home.vue",
-          "line": 156,
+          "line": 162,
           "column": 94
         }
       ]
@@ -5309,7 +5333,7 @@
       "refs": [
         {
           "file": "src/views/Home.vue",
-          "line": 86,
+          "line": 92,
           "column": 14
         }
       ]
@@ -5345,7 +5369,7 @@
       "refs": [
         {
           "file": "src/views/Home.vue",
-          "line": 237,
+          "line": 243,
           "column": 21
         }
       ]

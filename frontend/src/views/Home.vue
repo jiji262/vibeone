@@ -14,6 +14,7 @@ import {
   toUserError,
   toggleService,
 } from "@/state/appState";
+import { CLIENT_IDS } from "@/state/clientBindings";
 import copyTextToClipboard from "copy-text-to-clipboard";
 import { computed } from "vue";
 import { useRouter } from "vue-router";
@@ -27,6 +28,11 @@ const proxyAddr = computed(() => (appState.serviceRunning ? appState.proxyListen
 
 const providerCount = computed(() => appState.providers.length);
 const enabledModelCount = computed(() => appState.modelAdapters.length);
+
+// 已接管 CLI 客户端数：Cursor 走 MITM 恒在，CLI 按 ClientBinding.enabled 聚合。
+const takenOverCount = computed(() => CLIENT_IDS.filter((clientID) => appState.clients?.[clientID]?.enabled).length);
+const clientBoxTitle = computed(() => `${1 + takenOverCount.value} 个客户端`);
+const clientBoxSub = computed(() => (takenOverCount.value > 0 ? `Cursor + ${takenOverCount.value} CLI 接管中` : "Cursor · 客户端"));
 
 const hubDotClass = computed(() => {
   if (directModeEnabled.value) return "bg-warn";
@@ -128,8 +134,8 @@ async function handleDirectModeChange() {
           <div class="shrink-0 text-center">
             <div class="mb-[7px] font-num text-[8.5px] font-bold tracking-[0.18em] text-ink-faint">A · CLIENT</div>
             <div class="min-w-[92px] border border-edge-strong bg-surface-base px-5 py-[11px]">
-              <div class="whitespace-nowrap text-[13px] font-bold">Cursor</div>
-              <div class="mt-[3px] whitespace-nowrap font-num text-[9.5px] tracking-[0.1em] text-ink-faint">客户端</div>
+              <div class="whitespace-nowrap text-[13px] font-bold">{{ clientBoxTitle }}</div>
+              <div class="mt-[3px] whitespace-nowrap font-num text-[9.5px] tracking-[0.1em] text-ink-faint">{{ clientBoxSub }}</div>
             </div>
           </div>
 
