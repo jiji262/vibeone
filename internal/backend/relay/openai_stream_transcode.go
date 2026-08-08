@@ -3,6 +3,7 @@ package relay
 import (
 	"encoding/json"
 	"fmt"
+	"sort"
 	"strings"
 )
 
@@ -13,19 +14,30 @@ type chatToResponsesTranscoder struct {
 	write         func(eventType string, payload map[string]any) error
 	markEffective func()
 
-	started      bool
-	finished     bool
-	responseID   string
-	model        string
-	createdAt    any
-	nextIndex    int
-	textIndex    int // 文本 item 的 output_index;-1 表示未开
-	textClosed   bool
-	textBuilder  strings.Builder
+	started    bool
+	finished   bool
+	responseID string
+	model      string
+	createdAt  any
+	nextIndex  int
+	// currentText 是当前打开的文本 item;nil 表示未开或已被工具调用收口。
+	// 文本-工具-文本交错时,收口后的旧 item 不得复用(item.done 是终态),
+	// 必须在再次出现文本 delta 时开一个新 item(finding #3)。
+	currentText *textSegmentState
+	// textSegments 记录全部文本 item(含已收口的),按出现顺序追加,
+	// 供 aggregatedOutput/aggregatedText 做最终聚合快照。
+	textSegments []*textSegmentState
 	toolOrder    []int
 	tools        map[int]*toolCallState
 	usage        map[string]any
 	finishReason string
+}
+
+// textSegmentState 是一段连续文本对应的 responses message item。
+type textSegmentState struct {
+	outputIndex int
+	builder     strings.Builder
+	closed      bool
 }
 
 // toolCallState 按 chat delta.tool_calls[].index 分桶累积参数片段。
@@ -44,7 +56,6 @@ func newChatToResponsesTranscoder(write func(eventType string, payload map[strin
 	return &chatToResponsesTranscoder{
 		write:         write,
 		markEffective: markEffective,
-		textIndex:     -1,
 		tools:         map[int]*toolCallState{},
 	}
 }
@@ -118,37 +129,42 @@ func (transcoder *chatToResponsesTranscoder) responseSnapshot(status string, out
 	return snapshot
 }
 
-func (transcoder *chatToResponsesTranscoder) textItemID() string {
-	return fmt.Sprintf("msg_%d", transcoder.textIndex)
+func textItemID(outputIndex int) string {
+	return fmt.Sprintf("msg_%d", outputIndex)
 }
 
-// emitTextDelta:首个文本增量先开 item + content part,之后逐帧转发 delta。
+// emitTextDelta:文本-工具-文本交错时,已收口的旧 item(currentText==nil)
+// 不得复用,每次重新出现文本 delta 都要开一个新 item(新 output_index/新
+// item_id),否则会对一个已发过 output_item.done 的 item 继续发 delta,
+// 违反 responses API「item 一旦 done 即终态」的协议(finding #3)。
 func (transcoder *chatToResponsesTranscoder) emitTextDelta(text string) error {
-	if transcoder.textIndex < 0 {
-		transcoder.textIndex = transcoder.nextIndex
+	if transcoder.currentText == nil {
+		segment := &textSegmentState{outputIndex: transcoder.nextIndex}
 		transcoder.nextIndex++
+		transcoder.currentText = segment
+		transcoder.textSegments = append(transcoder.textSegments, segment)
 		if err := transcoder.write("response.output_item.added", map[string]any{
-			"type": "response.output_item.added", "output_index": transcoder.textIndex,
+			"type": "response.output_item.added", "output_index": segment.outputIndex,
 			"item": map[string]any{
-				"id": transcoder.textItemID(), "type": "message", "status": "in_progress",
+				"id": textItemID(segment.outputIndex), "type": "message", "status": "in_progress",
 				"role": "assistant", "content": []any{},
 			},
 		}); err != nil {
 			return err
 		}
 		if err := transcoder.write("response.content_part.added", map[string]any{
-			"type": "response.content_part.added", "item_id": transcoder.textItemID(),
-			"output_index": transcoder.textIndex, "content_index": 0,
+			"type": "response.content_part.added", "item_id": textItemID(segment.outputIndex),
+			"output_index": segment.outputIndex, "content_index": 0,
 			"part": map[string]any{"type": "output_text", "text": "", "annotations": []any{}},
 		}); err != nil {
 			return err
 		}
 	}
-	transcoder.textBuilder.WriteString(text)
+	transcoder.currentText.builder.WriteString(text)
 	transcoder.markEffective()
 	return transcoder.write("response.output_text.delta", map[string]any{
-		"type": "response.output_text.delta", "item_id": transcoder.textItemID(),
-		"output_index": transcoder.textIndex, "content_index": 0, "delta": text,
+		"type": "response.output_text.delta", "item_id": textItemID(transcoder.currentText.outputIndex),
+		"output_index": transcoder.currentText.outputIndex, "content_index": 0, "delta": text,
 	})
 }
 
@@ -220,35 +236,38 @@ func (transcoder *chatToResponsesTranscoder) openToolCall(index int, entry map[s
 	})
 }
 
-// closeTextItem 收口文本 item:done 三连(text/part/item)。
+// closeTextItem 收口当前打开的文本 item:done 三连(text/part/item)。
+// 收口后 currentText 归零,后续文本 delta 会开一个全新 item(见 emitTextDelta)。
 func (transcoder *chatToResponsesTranscoder) closeTextItem() error {
-	if transcoder.textIndex < 0 || transcoder.textClosed {
+	segment := transcoder.currentText
+	if segment == nil {
 		return nil
 	}
-	transcoder.textClosed = true
-	fullText := transcoder.textBuilder.String()
+	transcoder.currentText = nil
+	segment.closed = true
+	fullText := segment.builder.String()
 	if err := transcoder.write("response.output_text.done", map[string]any{
-		"type": "response.output_text.done", "item_id": transcoder.textItemID(),
-		"output_index": transcoder.textIndex, "content_index": 0, "text": fullText,
+		"type": "response.output_text.done", "item_id": textItemID(segment.outputIndex),
+		"output_index": segment.outputIndex, "content_index": 0, "text": fullText,
 	}); err != nil {
 		return err
 	}
 	if err := transcoder.write("response.content_part.done", map[string]any{
-		"type": "response.content_part.done", "item_id": transcoder.textItemID(),
-		"output_index": transcoder.textIndex, "content_index": 0,
+		"type": "response.content_part.done", "item_id": textItemID(segment.outputIndex),
+		"output_index": segment.outputIndex, "content_index": 0,
 		"part": map[string]any{"type": "output_text", "text": fullText, "annotations": []any{}},
 	}); err != nil {
 		return err
 	}
 	return transcoder.write("response.output_item.done", map[string]any{
-		"type": "response.output_item.done", "output_index": transcoder.textIndex,
-		"item": transcoder.textItemSnapshot(fullText),
+		"type": "response.output_item.done", "output_index": segment.outputIndex,
+		"item": textItemSnapshot(segment.outputIndex, fullText),
 	})
 }
 
-func (transcoder *chatToResponsesTranscoder) textItemSnapshot(text string) map[string]any {
+func textItemSnapshot(outputIndex int, text string) map[string]any {
 	return map[string]any{
-		"id": transcoder.textItemID(), "type": "message", "status": "completed",
+		"id": textItemID(outputIndex), "type": "message", "status": "completed",
 		"role":    "assistant",
 		"content": []any{map[string]any{"type": "output_text", "text": text, "annotations": []any{}}},
 	}
@@ -287,17 +306,41 @@ func (state *toolCallState) snapshot() map[string]any {
 	}
 }
 
+// aggregatedOutput 按 output_index 升序聚合全部文本 item 与工具调用 item,
+// 还原文本-工具-文本交错场景下的真实先后顺序(finding #3)。
 func (transcoder *chatToResponsesTranscoder) aggregatedOutput() []any {
-	output := make([]any, 0, 1+len(transcoder.toolOrder))
-	if transcoder.textIndex >= 0 {
-		output = append(output, transcoder.textItemSnapshot(transcoder.textBuilder.String()))
+	type indexedItem struct {
+		index    int
+		snapshot map[string]any
+	}
+	items := make([]indexedItem, 0, len(transcoder.textSegments)+len(transcoder.toolOrder))
+	for _, segment := range transcoder.textSegments {
+		items = append(items, indexedItem{
+			index:    segment.outputIndex,
+			snapshot: textItemSnapshot(segment.outputIndex, segment.builder.String()),
+		})
 	}
 	for _, index := range transcoder.toolOrder {
 		if state := transcoder.tools[index]; state != nil {
-			output = append(output, state.snapshot())
+			items = append(items, indexedItem{index: state.outputIndex, snapshot: state.snapshot()})
 		}
 	}
+	sort.Slice(items, func(i, j int) bool { return items[i].index < items[j].index })
+	output := make([]any, 0, len(items))
+	for _, item := range items {
+		output = append(output, item.snapshot)
+	}
 	return output
+}
+
+// aggregatedText 拼接全部文本 item 的内容,供 response.completed 快照的
+// output_text 便捷字段使用。
+func (transcoder *chatToResponsesTranscoder) aggregatedText() string {
+	var builder strings.Builder
+	for _, segment := range transcoder.textSegments {
+		builder.WriteString(segment.builder.String())
+	}
+	return builder.String()
 }
 
 // finish 收口整条流:正常结束发 completed/incomplete;异常中断发 failed。
@@ -329,7 +372,7 @@ func (transcoder *chatToResponsesTranscoder) finish(streamErr error) {
 		snapshot["status"] = "incomplete"
 		snapshot["incomplete_details"] = map[string]any{"reason": "max_output_tokens"}
 	}
-	snapshot["output_text"] = transcoder.textBuilder.String()
+	snapshot["output_text"] = transcoder.aggregatedText()
 	_ = transcoder.write(eventType, map[string]any{"type": eventType, "response": snapshot})
 }
 

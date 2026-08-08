@@ -149,6 +149,94 @@ func TestTranscodeUpstreamErrorFrame(t *testing.T) {
 	}
 }
 
+// TestTranscodeTextToolTextInterleaving 复现 finding #3:文本-工具调用-文本
+// 交错时,后段文本必须开一个全新 item,不能对已发过 output_item.done 的旧
+// item_id 继续发 response.output_text.delta。
+func TestTranscodeTextToolTextInterleaving(t *testing.T) {
+	transcoder, events := collectTranscoder()
+	feedAll(t, transcoder, []string{
+		`{"id":"chatcmpl-5","model":"gpt-5.3","choices":[{"delta":{"content":"before "}}]}`,
+		`{"choices":[{"delta":{"tool_calls":[{"index":0,"id":"call_1","type":"function","function":{"name":"noop","arguments":""}}]}}]}`,
+		`{"choices":[{"delta":{"tool_calls":[{"index":0,"function":{"arguments":"{}"}}]}}]}`,
+		`{"choices":[{"delta":{"content":"after"}}]}`,
+		`{"choices":[{"delta":{},"finish_reason":"stop"}]}`,
+	})
+	transcoder.finish(nil)
+	got := *events
+
+	// 第一段文本必须先正常收口(output_item.done),证明它先于第二段被终结。
+	firstDoneIdx := -1
+	for i, e := range got {
+		if e.eventType == "response.output_item.done" {
+			item := e.payload["item"].(map[string]any)
+			if item["type"] == "message" && item["id"] == "msg_0" {
+				firstDoneIdx = i
+				if item["content"].([]any)[0].(map[string]any)["text"] != "before " {
+					t.Fatalf("msg_0 收口文本不对: %#v", item)
+				}
+				break
+			}
+		}
+	}
+	if firstDoneIdx < 0 {
+		t.Fatalf("msg_0 应被正常收口: %v", eventTypes(got))
+	}
+
+	// 第二段文本("after")之后,不允许再出现引用 msg_0 的 output_text.delta——
+	// 该 item 已经终态,继续对它发 delta 就是非法状态转移(修复前的 bug)。
+	for i := firstDoneIdx + 1; i < len(got); i++ {
+		e := got[i]
+		if e.eventType == "response.output_text.delta" && e.payload["item_id"] == "msg_0" {
+			t.Fatalf("事件[%d] 对已 done 的 msg_0 复用发送 delta: %#v", i, e.payload)
+		}
+	}
+
+	// "after" 必须落在一个新开的 item(output_item.added→...→output_item.done)上,
+	// 且该 item 的 output_index 必须晚于工具调用的 output_index(时序正确)。
+	var secondAdded, secondDone map[string]any
+	for _, e := range got {
+		if e.eventType == "response.output_item.added" {
+			item := e.payload["item"].(map[string]any)
+			if item["type"] == "message" && item["id"] != "msg_0" {
+				secondAdded = e.payload
+			}
+		}
+		if e.eventType == "response.output_item.done" {
+			item := e.payload["item"].(map[string]any)
+			if item["type"] == "message" && item["id"] != "msg_0" {
+				secondDone = e.payload
+				if item["content"].([]any)[0].(map[string]any)["text"] != "after" {
+					t.Fatalf("第二段文本内容不对: %#v", item)
+				}
+			}
+		}
+	}
+	if secondAdded == nil || secondDone == nil {
+		t.Fatalf("after 应作为独立 item 完整 added/done: %v", eventTypes(got))
+	}
+	if int(secondAdded["output_index"].(int)) <= 0 {
+		t.Fatalf("第二段文本的 output_index 应晚于工具调用: %#v", secondAdded)
+	}
+
+	// response.completed 的最终快照必须按时间顺序还原三段内容(文本/工具/文本)。
+	completed := got[len(got)-1]
+	if completed.eventType != "response.completed" {
+		t.Fatalf("末尾应是 response.completed: %s", completed.eventType)
+	}
+	response := completed.payload["response"].(map[string]any)
+	if response["output_text"] != "before after" {
+		t.Fatalf("output_text 便捷字段应拼接全部文本段: %#v", response["output_text"])
+	}
+	output := response["output"].([]any)
+	if len(output) != 3 {
+		t.Fatalf("聚合输出应含 3 个 item(文本/工具/文本): %#v", output)
+	}
+	if output[0].(map[string]any)["type"] != "message" || output[1].(map[string]any)["type"] != "function_call" ||
+		output[2].(map[string]any)["type"] != "message" {
+		t.Fatalf("聚合输出顺序不对: %#v", output)
+	}
+}
+
 func TestTranscodeAbruptEOF(t *testing.T) {
 	transcoder, events := collectTranscoder()
 	feedAll(t, transcoder, []string{
