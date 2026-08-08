@@ -15,6 +15,7 @@
 - **双侧镜像铁律**:`clients` / `relayListenAddr` 的前端归一化与校验必须与 Go 侧 `internal/backend/server/config/types.go`(`normalizeClientBinding`,736 行起)、`clients_resolve.go` 语义一致;改一侧必须对照另一侧。`Config.Providers` 是权威状态,`ModelAdapters` 是派生投影,永远不是写入源。
 - 客户端 ID 固定 `claude-code` / `codex`(`serverconfig.ClientClaudeCode/ClientCodex`);档位 claude-code = `haiku/sonnet/opus/fable`、codex = `main`;别名前缀 `cursorhub-`(`serverconfig.TierAliasPrefix`);默认档 claude-code=`sonnet`、codex=`main`(`serverconfig.DefaultTier`);codex 的 `reasoningEffort` 空值归一为 `medium`(Go `normalizeReasoningEffort`)。
 - **前端测试策略**:仓库无前端测试框架;纯函数层放 `frontend/src/state/` 与 `frontend/src/data/` 的零依赖模块,测试放 `frontend/tests/*.test.mjs`(**不在 `src/` 内**,避免被 i18n 扫描器收录),用 `node --test` 跑(Node 22 内置)。Vue 装配层任务以 `npm run build` + 手动 smoke 清单验证(与 Plan 1 Task 6「纯装配」同一豁免逻辑)。
+- **GUI smoke 验证豁免政策**:本计划各任务的「手动 smoke」清单均要求交互式 `wails3 dev` 桌面 GUI,在无头 agent 沙箱(无显示环境、不能操作真实桌面窗口)中**不可执行**。执行者在该类环境下允许降级为「静态验证」——`npm run build` 构建通过 + 对照 Interfaces 段声明的依赖签名逐一核对调用点/字段名——并须在对应 Step 的清单下方如实记录「验证豁免记录」与未跑清单项,不得虚构已执行的 GUI 操作或截图。降级后的静态验证**不能替代**真机验证:所有此类任务在合并主分支前,必须由具备 GUI 环境的人工(或后续专门的真机验证任务)按清单补跑一次,并将截图/终端输出作为证据归档;补跑前该任务在 Change Delivery Gate 中只计入「静态验证通过」,不计入「smoke 验证通过」。
 - **i18n**:新增界面文案直接写中文字面量,不手写 `$ls()`;任何跑过 `cd frontend && npm run build` 的任务,必须把再生成的 `src/i18n/generated/catalog.json` 与 `src/i18n/locales/*.json` 一并提交(catalog 是纯生成物,禁止手改);en-US/ja-JP/ru-RU 空翻译在 Task 10 统一补齐(当前基线:三个文件 `grep -c '": ""'` 均为 0,收尾必须回到 0)。托盘文案不走前端 i18n,在 Go 侧按 `en-US → ja-JP → ru-RU → 默认 zh-CN` 的 if/else 链写(对照 `internal/app/runner.go:201-255`)。
 - **样式**:新界面全部走 CSS 变量 token;方角(不写 `rounded-*`)、卡片 `border border-edge-strong bg-surface shadow-print`、状态脊线 `bg-ok/bg-danger/bg-edge-strong`、等宽展示字 `font-num`(序号/地址/模型 ID/别名,中文不用)。
 - 注释简体中文(解释"为什么");函数 ≤50 行;新文件 ≤300 行(对既有超限文件如 `runner.go`/`appState.js` 只做外科手术式插入,不顺手重构);嵌套 ≤3;gofmt 干净(`gofmt -l internal/` 输出为空)。
@@ -1564,6 +1565,9 @@ Expected: 构建通过,无未解析 import。
 3. 启动服务后状态条出现「中继 127.0.0.1:18081」;
 4. 手工在 `~/.cursorhub/config.yaml` 给 claude-code 配 `enabled: true` + 有效 `primaryProviderId` 并重载 → 卡片脊线转绿、状态"接管中"、档位 chip 展示 `cursorhub-haiku → <真实模型>` 等四条;
 5. `curl -s -X POST http://127.0.0.1:18081/claude/v1/messages -d '{}'` 后 10 秒内卡片活跃度变为"最近请求 N 秒前"。
+
+> **验证豁免记录**:无头 agent 沙箱无法启动 `wails3 dev` 交互式桌面 GUI,上述 5 项不可执行,已按 Global Constraints「GUI smoke 验证豁免政策」降级为静态验证(`npm run build` 通过 + 依赖签名核对:`getClientUIStatus`/`appState.relayListenAddr`/`saveClientBinding`/`CLIENT_IDS` 调用点逐一核对)。**真机验证跟踪项(合并前必须由具备 GUI 环境的人工或后续任务补跑,截图/终端输出留存)**:
+> - [ ] Task 6 Step 5 五项手动 smoke 真机补跑
 
 - [ ] **Step 6: 全量验证 + Commit**
 
