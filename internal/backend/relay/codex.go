@@ -43,9 +43,19 @@ func (host *Host) handleCodex(w http.ResponseWriter, r *http.Request) {
 	}
 	rest := strings.TrimPrefix(r.URL.Path, "/codex")
 	shape := incomingOpenAIShape(rest)
-	if shape != "" && target.OpenAIEndpoint != "/custom" && target.OpenAIEndpoint != shape {
+	if shape == "/v1/chat/completions" && target.OpenAIEndpoint == "/v1/responses" {
+		// 反向(chat 客户端→responses 渠道)V1 不做:Codex 客户端 wire_api
+		// 固定为 responses(spec §4.1),chat 入口无真实流量,成本留给 V2。
 		writeOpenAIError(w, http.StatusServiceUnavailable,
-			"渠道端点形态("+target.OpenAIEndpoint+")与请求("+shape+")不一致,responses↔chat 转换将在后续版本支持")
+			"渠道端点形态(/v1/responses)与请求(/v1/chat/completions)不一致,chat→responses 反向转换暂不支持")
+		return
+	}
+	if shape == "/v1/responses" && target.OpenAIEndpoint == "/v1/chat/completions" {
+		if !hasJSONBody {
+			writeOpenAIError(w, http.StatusBadRequest, "responses→chat 转换要求请求体为 JSON")
+			return
+		}
+		host.forwardCodexConverted(w, r, provider, target, payload)
 		return
 	}
 	outBody := rawBody

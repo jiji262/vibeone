@@ -76,9 +76,10 @@ func TestCodexResponsesPassthrough(t *testing.T) {
 }
 
 func TestCodexShapeMismatchReturns503(t *testing.T) {
-	// 渠道是 chat 形态,请求是 responses 形态 → Plan 2 之前直接 503。
-	host := bindCodexFixture(t, "https://example.invalid", "/v1/chat/completions")
-	request := httptest.NewRequest(http.MethodPost, "/codex/v1/responses",
+	// 渠道 chat 形态 + 请求 responses 形态自 Plan 3 起走转换,不再 503;
+	// 本用例仅守住反向(chat 请求→responses 渠道)的显式降级。
+	host := bindCodexFixture(t, "https://example.invalid", "/v1/responses")
+	request := httptest.NewRequest(http.MethodPost, "/codex/v1/chat/completions",
 		strings.NewReader(`{"model":"cursorhub-main"}`))
 	recorder := httptest.NewRecorder()
 	host.mux.ServeHTTP(recorder, request)
