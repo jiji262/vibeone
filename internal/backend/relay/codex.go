@@ -43,7 +43,6 @@ func (host *Host) handleCodex(w http.ResponseWriter, r *http.Request) {
 	}
 	rest := strings.TrimPrefix(r.URL.Path, "/codex")
 	shape := incomingOpenAIShape(rest)
-	// V1 仅同形态直转;responses↔chat 转换由 Plan 2 在此分支接入。
 	if shape != "" && target.OpenAIEndpoint != "/custom" && target.OpenAIEndpoint != shape {
 		writeOpenAIError(w, http.StatusServiceUnavailable,
 			"渠道端点形态("+target.OpenAIEndpoint+")与请求("+shape+")不一致,responses↔chat 转换将在后续版本支持")
@@ -52,14 +51,7 @@ func (host *Host) handleCodex(w http.ResponseWriter, r *http.Request) {
 	outBody := rawBody
 	if hasJSONBody && modelValue != "" {
 		payload["model"] = target.ModelID
-		if shape != "" && target.OpenAIExtraParamsEnabled {
-			var extras map[string]any
-			if err := json.Unmarshal([]byte(target.OpenAIExtraParamsJSON), &extras); err == nil {
-				for key, value := range extras {
-					payload[key] = value
-				}
-			}
-		}
+		applyOpenAIExtraParams(payload, shape, target)
 		encoded, encodeErr := json.Marshal(payload)
 		if encodeErr != nil {
 			writeOpenAIError(w, http.StatusInternalServerError, "重写请求体失败: "+encodeErr.Error())
@@ -67,21 +59,37 @@ func (host *Host) handleCodex(w http.ResponseWriter, r *http.Request) {
 		}
 		outBody = encoded
 	}
-	// 补全类请求按渠道 endpoint 拼接,其余路径原样追加到 BaseURL。
-	targetURL := ""
-	if shape != "" {
-		// 补全类请求:使用 OpenAI 适配器的 endpoint 拼接逻辑
-		targetURL = modeladapter.OpenAIEndpointURL(provider.BaseURL, target.OpenAIEndpoint)
-	} else {
-		// 非补全类路径:原样透传
-		targetURL = strings.TrimRight(provider.BaseURL, "/") + rest
-	}
-	if r.URL.RawQuery != "" {
-		targetURL += "?" + r.URL.RawQuery
-	}
-	host.forward(w, r, targetURL, outBody, provider, writeOpenAIError, func(req *http.Request) {
+	host.forward(w, r, codexUpstreamURL(provider.BaseURL, target.OpenAIEndpoint, rest, r.URL.RawQuery, shape), outBody, provider, writeOpenAIError, func(req *http.Request) {
 		req.Header.Set("Authorization", "Bearer "+provider.APIKey)
 	})
+}
+
+// applyOpenAIExtraParams 应用渠道级调参:对于补全类请求,将 extra params 注入 payload。
+func applyOpenAIExtraParams(payload map[string]any, shape string, target serverconfig.ProviderModelConfig) {
+	if shape != "" && target.OpenAIExtraParamsEnabled {
+		var extras map[string]any
+		if err := json.Unmarshal([]byte(target.OpenAIExtraParamsJSON), &extras); err == nil {
+			for key, value := range extras {
+				payload[key] = value
+			}
+		}
+	}
+}
+
+// codexUpstreamURL 拼接上游地址:补全类请求按 endpoint 拼接,其余路径原样追加到 BaseURL。
+func codexUpstreamURL(baseURL string, endpoint string, rest string, rawQuery string, shape string) string {
+	target := ""
+	if shape != "" {
+		// 补全类请求:使用 OpenAI 适配器的 endpoint 拼接逻辑
+		target = modeladapter.OpenAIEndpointURL(baseURL, endpoint)
+	} else {
+		// 非补全类路径:原样透传
+		target = strings.TrimRight(baseURL, "/") + rest
+	}
+	if rawQuery != "" {
+		target += "?" + rawQuery
+	}
+	return target
 }
 
 // incomingOpenAIShape 判断请求路径的端点形态;非补全类路径返回空串走透传。
