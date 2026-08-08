@@ -19,6 +19,7 @@ func writeOpenAIError(w http.ResponseWriter, status int, message string) {
 }
 
 func (host *Host) handleCodex(w http.ResponseWriter, r *http.Request) {
+	host.markClientRequest(serverconfig.ClientCodex)
 	cfg := host.configs.Current()
 	rawBody, tooLarge, err := readLimitedBody(r)
 	if err != nil {

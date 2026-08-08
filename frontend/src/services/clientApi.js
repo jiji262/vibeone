@@ -3,6 +3,7 @@ import {
   DeactivateLicense,
   DisconnectCursorAccount,
   DiscoverProviderModels,
+  GetClientUIStatus,
   GetCursorAccountStatus,
   GetLicenseStatus,
   GetModelAdapterTestResults,
@@ -80,6 +81,10 @@ export function disconnectCursorAccount() {
 
 export function getProxyState() {
   return withApiLogging("GetState", undefined, () => GetState());
+}
+
+export function getClientUIStatus() {
+  return withApiLogging("GetClientUIStatus", undefined, () => GetClientUIStatus());
 }
 
 export function getHomeMetricsSummary() {

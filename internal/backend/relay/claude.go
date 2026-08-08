@@ -20,6 +20,7 @@ func writeAnthropicError(w http.ResponseWriter, status int, message string) {
 }
 
 func (host *Host) handleClaude(w http.ResponseWriter, r *http.Request) {
+	host.markClientRequest(serverconfig.ClientClaudeCode)
 	cfg := host.configs.Current()
 	rawBody, tooLarge, err := readLimitedBody(r)
 	if err != nil {

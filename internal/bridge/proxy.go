@@ -33,6 +33,9 @@ type ModelAdapterTestResultsPayload = client.ModelAdapterTestResultsPayload
 // CursorAccountStatus 是可安全展示给桌面前端的独立 Cursor 账号状态。
 type CursorAccountStatus = client.CursorAccountStatus
 
+// ClientUIStatus 是客户端接入界面的安装探测与中继活跃度状态。
+type ClientUIStatus = client.ClientUIStatus
+
 // LicenseStatus 是暴露给界面的授权状态。
 type LicenseStatus = client.LicenseStatus
 
@@ -131,6 +134,11 @@ func (s *ProxyService) GetModelAdapterTestResults() []ModelAdapterTestResult {
 // DiscoverProviderModels 拉取 Provider 当前可用的模型列表。
 func (s *ProxyService) DiscoverProviderModels(req ProviderModelDiscoveryRequest) (ProviderModelDiscoveryResult, error) {
 	return s.core.DiscoverProviderModels(req)
+}
+
+// GetClientUIStatus 返回客户端接入界面所需的安装探测与中继活跃度。
+func (s *ProxyService) GetClientUIStatus() []ClientUIStatus {
+	return s.core.GetClientUIStatus()
 }
 
 // GetDeviceID 用于处理与 GetDeviceID 相关的逻辑。

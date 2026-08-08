@@ -30,6 +30,11 @@ type Host struct {
 	listenAddr string
 	lastRunErr error
 
+	// activityMu/lastRequestUnix 记录每客户端最近一次请求时间(Unix 秒),
+	// 供「客户端接入」界面展示中继活跃度;与 runMu 分锁,避免请求路径争用启停锁。
+	activityMu      sync.RWMutex
+	lastRequestUnix map[string]int64
+
 	// startAddrOverride 仅供测试注入 127.0.0.1:0,绕过配置层端口校验。
 	startAddrOverride string
 
@@ -45,8 +50,9 @@ func NewHost(configs *serverconfig.Manager) (*Host, error) {
 		configs: configs,
 		// 无总超时;流空闲兜底在 forward 路径接入 providerStreamIdleTimeout,
 		// 与 anthropic 出口适配器同一套语义。
-		upstream:   netproxy.NewHTTPClient(0),
-		listenAddr: configs.Current().RelayListenAddr,
+		upstream:        netproxy.NewHTTPClient(0),
+		listenAddr:      configs.Current().RelayListenAddr,
+		lastRequestUnix: map[string]int64{},
 	}
 	mux := http.NewServeMux()
 	mux.HandleFunc(healthPath, func(w http.ResponseWriter, _ *http.Request) {
@@ -144,6 +150,23 @@ func (host *Host) idleTimeout(ctx context.Context) time.Duration {
 		return host.idleTimeoutOverride
 	}
 	return host.configs.ProviderStreamIdleTimeout(ctx)
+}
+
+// markClientRequest 记录客户端最近一次经过中继的请求时间。
+func (host *Host) markClientRequest(clientID string) {
+	host.activityMu.Lock()
+	host.lastRequestUnix[clientID] = time.Now().Unix()
+	host.activityMu.Unlock()
+}
+
+// LastRequestUnix 返回客户端最近一次请求的 Unix 秒;0 表示尚无请求。
+func (host *Host) LastRequestUnix(clientID string) int64 {
+	if host == nil {
+		return 0
+	}
+	host.activityMu.RLock()
+	defer host.activityMu.RUnlock()
+	return host.lastRequestUnix[clientID]
 }
 
 func (host *Host) InProcessHealthCheck() error {
