@@ -82,6 +82,9 @@ type StreamRequest struct {
 	BaseURL string
 	// APIKey 表示 provider 鉴权凭据。
 	APIKey string
+	// CredentialSource 标记渠道凭据来源:"" = 静态 APIKey;"local-codex" = 本机
+	// Codex 账号,APIKey 由 router 从 codexauth 运行时注入。
+	CredentialSource string
 	// ProviderModelID 表示 provider 侧真实模型标识。
 	ProviderModelID string
 	// ResolvedChannelID 表示本次请求实际命中的 adapter 渠道 ID。

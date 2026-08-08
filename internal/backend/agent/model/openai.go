@@ -971,9 +971,12 @@ func (adapter *OpenAIAdapter) streamResponses(ctx context.Context, req StreamReq
 		recordLLMSummaryArtifact(req, buildLLMSummaryPayload(req, "openai", modelID, startedAt, time.Time{}, finishedAt, "", 0, 0, 0, 0, err))
 		return err
 	}
+	if isLocalCodexRequest(req) {
+		SanitizeCodexResponsesBody(bodyMap)
+	}
 	body = bodyMap
 
-	requestURL := OpenAIEndpointURL(baseURL, req.OpenAIEndpoint)
+	requestURL := resolveResponsesRequestURL(req, baseURL)
 	recordLLMRequestArtifact(req, "openai", modelID, "POST", requestURL, body)
 
 	payload, err := json.Marshal(body)
