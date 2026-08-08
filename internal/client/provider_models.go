@@ -33,6 +33,7 @@ type ProviderModelDiscoveryRequest struct {
 	APIKey               string `json:"apiKey"`
 	CustomHeadersEnabled bool   `json:"customHeadersEnabled"`
 	CustomHeadersJSON    string `json:"customHeadersJSON"`
+	CredentialSource     string `json:"credentialSource"`
 }
 
 // ProviderModelOption is a provider model that can be selected in the UI.
@@ -77,6 +78,13 @@ func (s *ProxyService) DiscoverProviderModels(input ProviderModelDiscoveryReques
 	providerType := strings.ToLower(strings.TrimSpace(input.Type))
 	if providerType != "openai" && providerType != "anthropic" {
 		return ProviderModelDiscoveryResult{}, errors.New("Provider 类型仅支持 openai 或 anthropic")
+	}
+	if strings.TrimSpace(input.CredentialSource) == localCodexCredentialSource {
+		// 本机账号渠道无静态密钥,绕开 apiKey 非空校验,走私有端点独立分支。
+		if providerType != "openai" {
+			return ProviderModelDiscoveryResult{}, errors.New("本机 Codex 账号渠道仅支持 openai 类型")
+		}
+		return discoverLocalCodexModels()
 	}
 	apiKey := strings.TrimSpace(input.APIKey)
 	if apiKey == "" {
