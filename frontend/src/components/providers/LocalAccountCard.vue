@@ -22,10 +22,13 @@ const localProviderIndex = computed(() =>
 );
 const codex = computed(() => account.value?.codex ?? null);
 const claude = computed(() => account.value?.claude ?? null);
-// 卡片四态:已启用 > 失效(expired/invalidated 同呈现)> 可用 > 未登录。
+// 卡片五态:已启用+健康 > 已启用+失效(渠道已入池但本机登录态失效,需保留恢复入口)
+// > 失效(expired/invalidated 同呈现)> 可用 > 未登录。
 const cardState = computed(() => {
-  if (localProviderIndex.value >= 0) return "enabled";
   const status = codex.value?.status || "not-logged-in";
+  if (localProviderIndex.value >= 0) {
+    return status === "ok" ? "enabled" : "enabled-invalid";
+  }
   if (status === "expired" || status === "invalidated") return "invalid";
   return status === "ok" ? "ok" : "not-logged-in";
 });
@@ -33,9 +36,16 @@ const expiresText = computed(() => {
   const unix = Number(codex.value?.expiresAtUnix || 0);
   return unix > 0 ? dayjs(unix * 1000).format("YYYY-MM-DD") : "";
 });
+// 检测到的 Claude 账号标签:邮箱 + 组织名/组织类型,均缺失时兜底「未知账号」(B2)。
+const claudeAccountLabel = computed(() => {
+  const email = claude.value?.email || "";
+  const org = claude.value?.organizationName || claude.value?.organizationType || "";
+  if (email && org) return `${email} · ${org}`;
+  return email || org || "未知账号";
+});
 const spineClass = computed(() => {
   if (cardState.value === "enabled") return "bg-ok";
-  if (cardState.value === "invalid") return "bg-danger";
+  if (cardState.value === "invalid" || cardState.value === "enabled-invalid") return "bg-danger";
   return "bg-edge-strong";
 });
 
@@ -97,6 +107,11 @@ async function handleOpenConsole() {
   }
 }
 
+// 拿到 Console API Key 后直接跳到新增 Anthropic Provider 的编辑器,免去用户自己回列表页找预设。
+function handleAddAnthropicProvider() {
+  router.push({ path: "/model-editor", query: { index: "-1", type: "anthropic" } });
+}
+
 onMounted(refresh);
 </script>
 
@@ -111,19 +126,24 @@ onMounted(refresh);
         <div class="truncate text-[14px] font-bold">本机 Codex 账号</div>
         <div v-if="cardState === 'not-logged-in'" class="mt-px text-[11px] text-ink-faint">未检测到本机 Codex 登录;在终端执行 codex login 后点「重新检测」。</div>
         <div v-else-if="cardState === 'invalid'" class="mt-px text-[11px] text-danger-soft">登录态已失效;在终端重新执行 codex login 后点「重新检测」。</div>
+        <div v-else-if="cardState === 'enabled-invalid'" class="mt-px text-[11px] text-danger-soft">该渠道已启用,但本机登录态已失效;在终端重新执行 codex login 后点「重新检测」,失效期间的请求会返回 401。</div>
         <div v-else class="mt-px truncate font-num text-[10.5px] text-ink-faint">
           {{ codex?.planType || "unknown" }}<template v-if="expiresText"> · 令牌至 {{ expiresText }}</template>
         </div>
       </div>
       <div class="ml-auto flex shrink-0 items-center gap-2">
         <Button v-if="cardState === 'ok'" variant="primary" :disabled="enabling" @click="handleEnable">{{ enabling ? "正在拉取模型..." : "启用为渠道" }}</Button>
-        <Button v-else-if="cardState === 'enabled'" variant="default" @click="openEditor">进入编辑器</Button>
+        <Button v-else-if="cardState === 'enabled' || cardState === 'enabled-invalid'" variant="default" @click="openEditor">进入编辑器</Button>
         <Button v-if="cardState !== 'enabled'" variant="default" :disabled="checking" @click="refresh">重新检测</Button>
       </div>
     </div>
     <div v-if="claude?.detected" class="mt-2.5 border-t border-edge-soft pt-2.5 text-[11.5px] leading-5 text-ink-mute">
-      检测到本机 Claude Code 登录({{ claude.organizationType || "订阅" }}):Claude 订阅额度不支持第三方中继,请使用 Console API Key。
-      <button type="button" class="ml-1 border border-edge px-1.5 py-[1px] text-[11px] font-semibold text-ink-mute transition-colors hover:border-edge-ink hover:text-ink" @click="handleOpenConsole">前往控制台 ↗</button>
+      <div>已登录 Claude Code:{{ claudeAccountLabel }}。Claude 订阅额度不支持第三方中继,请使用 Console API Key。</div>
+      <div class="mt-1 text-[10.5px] text-ink-faint">以上仅表示本机曾登录 Claude Code,不代表登录态当前仍有效;若已登出,请忽略本提示。</div>
+      <div class="mt-1.5 flex flex-wrap items-center gap-2">
+        <button type="button" class="border border-edge px-1.5 py-[1px] text-[11px] font-semibold text-ink-mute transition-colors hover:border-edge-ink hover:text-ink" @click="handleOpenConsole">前往控制台 ↗</button>
+        <button type="button" class="border border-edge px-1.5 py-[1px] text-[11px] font-semibold text-ink-mute transition-colors hover:border-edge-ink hover:text-ink" @click="handleAddAnthropicProvider">去添加 Anthropic 渠道</button>
+      </div>
     </div>
   </div>
 </template>

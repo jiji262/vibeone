@@ -349,7 +349,7 @@ onMounted(async () => {
 
       <!-- 空态 -->
       <div
-        v-if="filteredProviders.length === 0 && localAccountState !== 'ok' && localAccountState !== 'enabled'"
+        v-if="filteredProviders.length === 0 && localAccountState !== 'ok' && localAccountState !== 'enabled' && localAccountState !== 'enabled-invalid'"
         class="flex min-h-[300px] flex-col items-center justify-center border border-dashed border-edge-strong bg-surface px-6 text-center"
       >
         <div class="flex size-12 items-center justify-center border border-brand-edge bg-brand-tint text-brand">

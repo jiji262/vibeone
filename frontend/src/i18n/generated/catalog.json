@@ -7,7 +7,7 @@
       "refs": [
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 305,
+          "line": 308,
           "column": 105
         }
       ]
@@ -96,7 +96,7 @@
       "refs": [
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 367,
+          "line": 378,
           "column": 179
         }
       ]
@@ -108,7 +108,7 @@
       "refs": [
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 453,
+          "line": 464,
           "column": 218
         }
       ]
@@ -180,7 +180,7 @@
       "refs": [
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 305,
+          "line": 308,
           "column": 105
         }
       ]
@@ -276,7 +276,7 @@
       "refs": [
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 444,
+          "line": 455,
           "column": 24
         }
       ]
@@ -396,8 +396,20 @@
       "refs": [
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 317,
+          "line": 320,
           "column": 86
+        }
+      ]
+    },
+    "1452b5efca742644": {
+      "source": "已登录 Claude Code:",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/providers/LocalAccountCard.vue",
+          "line": 141,
+          "column": 12
         }
       ]
     },
@@ -430,6 +442,18 @@
         }
       ]
     },
+    "1559a0a78fce230c": {
+      "source": "失效",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/ModelEditor.vue",
+          "line": 106,
+          "column": 84
+        }
+      ]
+    },
     "159f627ed124d9fe": {
       "source": "{0}/{1} 已通过",
       "kind": "template",
@@ -449,7 +473,7 @@
       "refs": [
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 372,
+          "line": 383,
           "column": 86
         }
       ]
@@ -473,7 +497,7 @@
       "refs": [
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 361,
+          "line": 372,
           "column": 137
         }
       ]
@@ -485,8 +509,8 @@
       "refs": [
         {
           "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 126,
-          "column": 199
+          "line": 144,
+          "column": 196
         }
       ]
     },
@@ -521,7 +545,7 @@
       "refs": [
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 114,
+          "line": 117,
           "column": 77
         }
       ]
@@ -545,7 +569,7 @@
       "refs": [
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 363,
+          "line": 374,
           "column": 56
         }
       ]
@@ -598,7 +622,7 @@
         },
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 398,
+          "line": 409,
           "column": 64
         }
       ]
@@ -634,7 +658,7 @@
       "refs": [
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 402,
+          "line": 413,
           "column": 24
         }
       ]
@@ -648,6 +672,18 @@
           "file": "src/views/Home.vue",
           "line": 151,
           "column": 75
+        }
+      ]
+    },
+    "1cf69da7e6e664d3": {
+      "source": "该渠道已启用,但本机登录态已失效;在终端重新执行 codex login 后点「重新检测」,失效期间的请求会返回 401。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/providers/LocalAccountCard.vue",
+          "line": 129,
+          "column": 101
         }
       ]
     },
@@ -788,7 +824,7 @@
       "refs": [
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 402,
+          "line": 413,
           "column": 24
         }
       ]
@@ -800,7 +836,7 @@
       "refs": [
         {
           "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 96,
+          "line": 106,
           "column": 30
         },
         {
@@ -945,7 +981,7 @@
       "refs": [
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 418,
+          "line": 429,
           "column": 26
         }
       ]
@@ -998,6 +1034,18 @@
         }
       ]
     },
+    "2b1d580ec3f0794f": {
+      "source": "未知账号",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/providers/LocalAccountCard.vue",
+          "line": 44,
+          "column": 26
+        }
+      ]
+    },
     "2b8542d51b8aecb4": {
       "source": "私有端点未返回可用模型,请稍后重试。",
       "kind": "text",
@@ -1005,7 +1053,7 @@
       "refs": [
         {
           "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 73,
+          "line": 83,
           "column": 49
         }
       ]
@@ -1084,7 +1132,7 @@
         },
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 515,
+          "line": 526,
           "column": 61
         }
       ]
@@ -1134,6 +1182,18 @@
           "file": "src/components/clients/TierMappingTable.vue",
           "line": 98,
           "column": 165
+        }
+      ]
+    },
+    "30147884cc48cdce": {
+      "source": "去添加 Anthropic 渠道",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/providers/LocalAccountCard.vue",
+          "line": 145,
+          "column": 205
         }
       ]
     },
@@ -1291,7 +1351,7 @@
       "refs": [
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 517,
+          "line": 528,
           "column": 18
         }
       ]
@@ -1320,7 +1380,7 @@
         },
         {
           "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 119,
+          "line": 135,
           "column": 107
         }
       ]
@@ -1530,7 +1590,7 @@
       "refs": [
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 512,
+          "line": 523,
           "column": 1
         }
       ]
@@ -1542,7 +1602,7 @@
       "refs": [
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 422,
+          "line": 433,
           "column": 101
         }
       ]
@@ -1607,7 +1667,7 @@
       "refs": [
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 399,
+          "line": 410,
           "column": 74
         }
       ]
@@ -1684,7 +1744,7 @@
       "refs": [
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 354,
+          "line": 365,
           "column": 65
         }
       ]
@@ -1744,8 +1804,8 @@
       "refs": [
         {
           "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 120,
-          "column": 91
+          "line": 136,
+          "column": 126
         }
       ]
     },
@@ -1828,7 +1888,7 @@
       "refs": [
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 485,
+          "line": 496,
           "column": 96
         }
       ]
@@ -1852,7 +1912,7 @@
       "refs": [
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 444,
+          "line": 455,
           "column": 24
         }
       ]
@@ -1953,12 +2013,12 @@
       "refs": [
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 319,
+          "line": 322,
           "column": 118
         },
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 366,
+          "line": 377,
           "column": 187
         }
       ]
@@ -1994,7 +2054,7 @@
       "refs": [
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 486,
+          "line": 497,
           "column": 96
         }
       ]
@@ -2006,12 +2066,12 @@
       "refs": [
         {
           "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 63,
+          "line": 73,
           "column": 20
         },
         {
           "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 111,
+          "line": 126,
           "column": 53
         }
       ]
@@ -2035,12 +2095,12 @@
       "refs": [
         {
           "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 115,
+          "line": 131,
           "column": 75
         },
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 351,
+          "line": 361,
           "column": 59
         }
       ]
@@ -2088,7 +2148,7 @@
       "refs": [
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 482,
+          "line": 493,
           "column": 96
         }
       ]
@@ -2100,7 +2160,7 @@
       "refs": [
         {
           "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 112,
+          "line": 127,
           "column": 92
         }
       ]
@@ -2112,7 +2172,7 @@
       "refs": [
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 491,
+          "line": 502,
           "column": 36
         }
       ]
@@ -2136,17 +2196,17 @@
       "refs": [
         {
           "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 73,
+          "line": 83,
           "column": 32
         },
         {
           "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 78,
+          "line": 88,
           "column": 32
         },
         {
           "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 81,
+          "line": 91,
           "column": 30
         }
       ]
@@ -2240,20 +2300,8 @@
       "refs": [
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 366,
+          "line": 377,
           "column": 139
-        }
-      ]
-    },
-    "65c37cedebe23b75": {
-      "source": "):Claude 订阅额度不支持第三方中继,请使用 Console API Key。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 125,
-          "column": 65
         }
       ]
     },
@@ -2453,7 +2501,7 @@
       "refs": [
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 352,
+          "line": 362,
           "column": 63
         }
       ]
@@ -2549,7 +2597,7 @@
       "refs": [
         {
           "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 119,
+          "line": 135,
           "column": 107
         }
       ]
@@ -2621,7 +2669,7 @@
       "refs": [
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 376,
+          "line": 387,
           "column": 74
         }
       ]
@@ -2674,7 +2722,7 @@
       "refs": [
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 454,
+          "line": 465,
           "column": 88
         }
       ]
@@ -2686,7 +2734,7 @@
       "refs": [
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 114,
+          "line": 117,
           "column": 94
         }
       ]
@@ -2698,7 +2746,7 @@
       "refs": [
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 399,
+          "line": 410,
           "column": 133
         }
       ]
@@ -2922,7 +2970,7 @@
       "refs": [
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 461,
+          "line": 472,
           "column": 73
         }
       ]
@@ -3088,7 +3136,7 @@
       "refs": [
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 136,
+          "line": 139,
           "column": 11
         }
       ]
@@ -3232,7 +3280,7 @@
       "refs": [
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 517,
+          "line": 528,
           "column": 18
         }
       ]
@@ -3316,7 +3364,7 @@
       "refs": [
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 415,
+          "line": 426,
           "column": 182
         }
       ]
@@ -3340,7 +3388,7 @@
       "refs": [
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 134,
+          "line": 137,
           "column": 12
         }
       ]
@@ -3381,12 +3429,12 @@
         },
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 330,
+          "line": 333,
           "column": 71
         },
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 335,
+          "line": 338,
           "column": 17
         }
       ]
@@ -3451,7 +3499,7 @@
       "refs": [
         {
           "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 113,
+          "line": 128,
           "column": 93
         }
       ]
@@ -3528,7 +3576,7 @@
       "refs": [
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 484,
+          "line": 495,
           "column": 96
         }
       ]
@@ -3576,7 +3624,7 @@
       "refs": [
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 311,
+          "line": 314,
           "column": 104
         }
       ]
@@ -3612,7 +3660,7 @@
       "refs": [
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 418,
+          "line": 429,
           "column": 26
         }
       ]
@@ -3653,7 +3701,7 @@
       "refs": [
         {
           "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 121,
+          "line": 137,
           "column": 104
         }
       ]
@@ -3757,6 +3805,18 @@
         }
       ]
     },
+    "a8e61ae6e4629e95": {
+      "source": "以上仅表示本机曾登录 Claude Code,不代表登录态当前仍有效;若已登出,请忽略本提示。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/providers/LocalAccountCard.vue",
+          "line": 142,
+          "column": 54
+        }
+      ]
+    },
     "a98585871c5313ff": {
       "source": "显示名称",
       "kind": "text",
@@ -3769,8 +3829,20 @@
         },
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 340,
+          "line": 343,
           "column": 142
+        }
+      ]
+    },
+    "aa18b6dcd893d426": {
+      "source": "健康",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/ModelEditor.vue",
+          "line": 106,
+          "column": 77
         }
       ]
     },
@@ -3798,8 +3870,8 @@
       "refs": [
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 348,
-          "column": 63
+          "line": 352,
+          "column": 1
         }
       ]
     },
@@ -3834,7 +3906,7 @@
       "refs": [
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 346,
+          "line": 349,
           "column": 86
         }
       ]
@@ -3928,7 +4000,7 @@
         },
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 472,
+          "line": 483,
           "column": 28
         }
       ]
@@ -3940,7 +4012,7 @@
       "refs": [
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 133,
+          "line": 136,
           "column": 17
         }
       ]
@@ -3976,7 +4048,7 @@
       "refs": [
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 341,
+          "line": 344,
           "column": 168
         }
       ]
@@ -4154,7 +4226,7 @@
       "refs": [
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 402,
+          "line": 413,
           "column": 24
         }
       ]
@@ -4166,7 +4238,7 @@
       "refs": [
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 462,
+          "line": 473,
           "column": 86
         }
       ]
@@ -4250,7 +4322,7 @@
       "refs": [
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 323,
+          "line": 326,
           "column": 17
         }
       ]
@@ -4327,18 +4399,6 @@
         }
       ]
     },
-    "c2897765ba1b8fc8": {
-      "source": "检测到本机 Claude Code 登录(",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 125,
-          "column": 1
-        }
-      ]
-    },
     "c2bbe1a141e2ef6b": {
       "source": "{0} 中存在空的模型标识",
       "kind": "template",
@@ -4382,7 +4442,7 @@
       "refs": [
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 483,
+          "line": 494,
           "column": 127
         }
       ]
@@ -4546,7 +4606,7 @@
       "refs": [
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 451,
+          "line": 462,
           "column": 96
         }
       ]
@@ -4594,7 +4654,7 @@
       "refs": [
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 472,
+          "line": 483,
           "column": 28
         }
       ]
@@ -4606,7 +4666,7 @@
       "refs": [
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 308,
+          "line": 311,
           "column": 140
         }
       ]
@@ -4630,7 +4690,7 @@
       "refs": [
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 324,
+          "line": 327,
           "column": 17
         }
       ]
@@ -4653,13 +4713,8 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 125,
-          "column": 31
-        },
-        {
           "file": "src/views/ModelEditor.vue",
-          "line": 350,
+          "line": 360,
           "column": 1
         }
       ]
@@ -4697,6 +4752,18 @@
           "file": "src/views/Home.vue",
           "line": 103,
           "column": 27
+        }
+      ]
+    },
+    "d0911100a5563e30": {
+      "source": "。Claude 订阅额度不支持第三方中继,请使用 Console API Key。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/providers/LocalAccountCard.vue",
+          "line": 141,
+          "column": 52
         }
       ]
     },
@@ -4794,6 +4861,18 @@
         }
       ]
     },
+    "d4038b4572672ee7": {
+      "source": "登录态已失效或未登录;在终端重新执行 codex login 后回列表页点「重新检测」。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/ModelEditor.vue",
+          "line": 364,
+          "column": 112
+        }
+      ]
+    },
     "d5389267230b9145": {
       "source": "还没有配置任何模型，先添加一个 Provider",
       "kind": "text",
@@ -4849,12 +4928,12 @@
       "refs": [
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 485,
+          "line": 496,
           "column": 313
         },
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 486,
+          "line": 497,
           "column": 364
         }
       ]
@@ -4895,7 +4974,7 @@
         },
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 491,
+          "line": 502,
           "column": 36
         }
       ]
@@ -5153,7 +5232,7 @@
       "refs": [
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 474,
+          "line": 485,
           "column": 170
         }
       ]
@@ -5309,7 +5388,7 @@
       "refs": [
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 219,
+          "line": 222,
           "column": 30
         }
       ]
@@ -5381,7 +5460,7 @@
       "refs": [
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 135,
+          "line": 138,
           "column": 14
         }
       ]
@@ -5405,7 +5484,7 @@
       "refs": [
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 481,
+          "line": 492,
           "column": 96
         }
       ]
@@ -5417,7 +5496,7 @@
       "refs": [
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 375,
+          "line": 386,
           "column": 67
         }
       ]
@@ -5465,12 +5544,12 @@
       "refs": [
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 379,
+          "line": 390,
           "column": 107
         },
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 492,
+          "line": 503,
           "column": 383
         }
       ]
@@ -5572,7 +5651,7 @@
       "refs": [
         {
           "file": "src/views/ModelEditor.vue",
-          "line": 319,
+          "line": 322,
           "column": 71
         }
       ]

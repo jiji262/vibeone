@@ -101,6 +101,9 @@ const localAccountExpiresText = computed(() => {
   const unix = Number(localAccount.value?.codex?.expiresAtUnix || 0);
   return unix > 0 ? dayjs(unix * 1000).format("YYYY-MM-DD") : "";
 });
+// 只读信息区同步展示 codex.status(B1):健康态与失效态需要不同的脊线/告警呈现。
+const localAccountStatusOk = computed(() => localAccount.value?.codex?.status === "ok");
+const localAccountStatusText = computed(() => (localAccountStatusOk.value ? "健康" : "失效"));
 
 watch(isLocalAccount, async (isLocal) => {
   if (!isLocal || localAccount.value) return;
@@ -345,12 +348,20 @@ onMounted(loadContext);
           <div class="flex flex-col gap-3.5 border-t border-edge-soft pt-4">
             <div class="font-num text-[10px] font-bold tracking-[0.16em] text-brand">② 鉴权与地址</div>
             <div v-if="isLocalAccount" class="flex flex-col gap-2 border border-edge bg-surface-base p-3">
-              <div class="text-[12.5px] font-bold text-white">本机 Codex 账号(只读)</div>
+              <div class="flex items-center gap-1.5 text-[12.5px] font-bold text-white">
+                本机 Codex 账号(只读)
+                <span
+                  v-if="localAccount"
+                  class="border px-1.5 py-[1px] text-[10px] font-semibold"
+                  :class="localAccountStatusOk ? 'border-ok text-ok' : 'border-danger text-danger-soft'"
+                >{{ localAccountStatusText }}</span>
+              </div>
               <div class="font-num text-[11px] text-ink-mute">
                 订阅 {{ localAccount?.codex?.planType || "unknown" }}
                 <template v-if="localAccountExpiresText"> · 令牌至 {{ localAccountExpiresText }}</template>
                 <template v-if="localAccount?.codex?.source"> · 来源 {{ localAccount.codex.source }}</template>
               </div>
+              <div v-if="localAccount && !localAccountStatusOk" class="text-[11px] leading-5 text-danger-soft">登录态已失效或未登录;在终端重新执行 codex login 后回列表页点「重新检测」。</div>
               <div class="text-[11px] leading-5 text-ink-faint">凭据由本机 Codex 登录提供,无需填写 API Key 与 Base URL。该渠道不支持采样参数(temperature/max_tokens 由中继自动剥除)。</div>
             </div>
             <label v-if="!isLocalAccount" class="flex flex-col gap-1.5">
