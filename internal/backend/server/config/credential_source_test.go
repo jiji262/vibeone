@@ -105,6 +105,31 @@ func TestNormalizeProvidersRejectsBadCredentialSource(t *testing.T) {
 	}
 }
 
+// TestNormalizeProvidersRejectsMultipleLocalCodex 覆盖 C3:本机只有一份
+// ~/.codex/auth.json,credentialSource=local-codex 的 Provider 至多一个,
+// 手改 config.yaml 或未来批量导入路径造出第二个必须显式报错。
+func TestNormalizeProvidersRejectsMultipleLocalCodex(t *testing.T) {
+	first := localCodexProviderFixture()
+	second := localCodexProviderFixture()
+	second.DisplayName = "本机 Codex 账号(第二份)"
+	if _, err := NormalizeProviderConfigs([]ProviderConfig{first, second}); err == nil ||
+		!strings.Contains(err.Error(), "本机 Codex 账号渠道最多只能配置一个") {
+		t.Fatalf("第二个 local-codex Provider 应显式报错,得到 %v", err)
+	}
+}
+
+func TestNormalizeProvidersAllowsSingleLocalCodexAlongsideRegular(t *testing.T) {
+	localCodex := localCodexProviderFixture()
+	regular := testProviderFixture()
+	normalized, err := NormalizeProviderConfigs([]ProviderConfig{localCodex, regular})
+	if err != nil {
+		t.Fatalf("单个 local-codex + 普通 Provider 应通过校验: %v", err)
+	}
+	if len(normalized) != 2 {
+		t.Fatalf("期望保留 2 个 Provider,得到 %d", len(normalized))
+	}
+}
+
 func TestLocalCodexProviderForcesEmptyAPIKey(t *testing.T) {
 	provider := localCodexProviderFixture()
 	provider.APIKey = "sk-user-mistake"

@@ -53,6 +53,7 @@ func NormalizeProviderConfigs(input []ProviderConfig) ([]ProviderConfig, error) 
 
 	output := make([]ProviderConfig, 0, len(input))
 	seenProviderIDs := make(map[string]struct{}, len(input))
+	seenLocalCodexProvider := false
 	for providerIndex, item := range input {
 		providerType := normalizeModelAdapterType(item.Type)
 		baseURL, err := modelchannel.NormalizeBaseURL(item.BaseURL)
@@ -91,12 +92,19 @@ func NormalizeProviderConfigs(input []ProviderConfig) ([]ProviderConfig, error) 
 			return nil, fmt.Errorf("Provider %d 的 type 仅支持 openai 或 anthropic", providerIndex+1)
 		case next.CredentialSource == CredentialSourceLocalCodex && next.Type != "openai":
 			return nil, fmt.Errorf("Provider %d 使用本机 Codex 账号时 type 必须为 openai", providerIndex+1)
+		case next.CredentialSource == CredentialSourceLocalCodex && seenLocalCodexProvider:
+			// 本机只有一份 ~/.codex/auth.json,多个 local-codex Provider 会共享
+			// 同一个全局并发槽位,造成语义混乱,故硬性只允许一个。
+			return nil, fmt.Errorf("Provider %d: 本机 Codex 账号渠道最多只能配置一个", providerIndex+1)
 		case next.APIKey == "" && next.CredentialSource != CredentialSourceLocalCodex:
 			return nil, fmt.Errorf("Provider %d 的 apiKey 不能为空", providerIndex+1)
 		case next.CustomHeadersEnabled:
 			if err := validateHeadersJSON(next.CustomHeadersJSON); err != nil {
 				return nil, err
 			}
+		}
+		if next.CredentialSource == CredentialSourceLocalCodex {
+			seenLocalCodexProvider = true
 		}
 		if next.ID == "" {
 			next.ID = buildProviderConfigID(next.Type, next.BaseURL, next.DisplayName, next.APIKey, next.ModelsURL, next.CustomHeadersJSON, next.CredentialSource)
