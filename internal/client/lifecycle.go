@@ -133,6 +133,8 @@ func (s *ProxyService) StartProxy() (ProxyState, error) {
 		return s.GetState(), startErr
 	}
 
+	s.syncClaudeIntegrations()
+
 	// 服务链路全部就绪后再接管 CLI 客户端:幂等重放,兼作崩溃残留自愈(spec §4.5-1)。
 	// 单个客户端文件损坏不拉垮整个服务启动(Cursor 主链路无辜),只降级为 lastError。
 	if takeoverErr := s.applyEnabledClients(cfg); takeoverErr != nil {
@@ -193,6 +195,8 @@ func (s *ProxyService) StopProxy() (ProxyState, error) {
 			return fail("stop_relay", err)
 		}
 	}
+
+	s.syncClaudeIntegrations()
 
 	if err := s.ClearCursorSettings(); err != nil {
 		return fail("clear_cursor_settings", err)
@@ -335,6 +339,7 @@ func (s *ProxyService) ShutdownForQuit() {
 			finalErr = errors.Join(finalErr, err)
 		}
 	}
+	s.syncClaudeIntegrations()
 	if s.backendHost != nil {
 		if err := s.backendHost.Stop(ctx); err != nil && !errors.Is(err, context.Canceled) {
 			finalErr = errors.Join(finalErr, err)

@@ -56,6 +56,7 @@ func (s *ProxyService) SaveUserConfig(cfg UserConfig) error {
 		return err
 	}
 	s.emitUserConfigChanged(normalized)
+	s.syncClaudeIntegrations()
 	return nil
 }
 
