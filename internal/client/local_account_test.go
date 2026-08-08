@@ -21,8 +21,8 @@ func TestDetectLocalClaudeAccount(t *testing.T) {
 	if info := detectLocalClaudeAccount(); info.Detected {
 		t.Fatal("非法 JSON 应降级未检测到")
 	}
-	// 含 oauthAccount → 检测到,带 organizationType 元数据
-	body := `{"oauthAccount":{"organizationType":"claude_pro","emailAddress":"x@example.com"}}`
+	// 含 oauthAccount → 检测到,带 organizationType/emailAddress/organizationName 元数据
+	body := `{"oauthAccount":{"organizationType":"claude_pro","emailAddress":"x@example.com","organizationName":"Acme Inc"}}`
 	if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
 		t.Fatalf("write: %v", err)
 	}
@@ -30,12 +30,18 @@ func TestDetectLocalClaudeAccount(t *testing.T) {
 	if !info.Detected || info.OrganizationType != "claude_pro" {
 		t.Fatalf("应检测到 claude_pro: %+v", info)
 	}
-	// oauthAccount 缺 organizationType → Detected=true 但类型为空
+	if info.Email != "x@example.com" {
+		t.Fatalf("应读取 emailAddress: %+v", info)
+	}
+	if info.OrganizationName != "Acme Inc" {
+		t.Fatalf("应读取 organizationName: %+v", info)
+	}
+	// oauthAccount 缺 organizationType/emailAddress/organizationName → Detected=true 但均为空
 	if err := os.WriteFile(path, []byte(`{"oauthAccount":{}}`), 0o600); err != nil {
 		t.Fatalf("write: %v", err)
 	}
 	info = detectLocalClaudeAccount()
-	if !info.Detected || info.OrganizationType != "" {
-		t.Fatalf("缺 organizationType 应为空: %+v", info)
+	if !info.Detected || info.OrganizationType != "" || info.Email != "" || info.OrganizationName != "" {
+		t.Fatalf("缺字段应为空: %+v", info)
 	}
 }

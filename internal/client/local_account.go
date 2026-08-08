@@ -3,8 +3,8 @@ package client
 import (
 	"encoding/json"
 	"os"
-	"path/filepath"
 
+	"cursor/internal/clients"
 	"cursor/internal/codexauth"
 )
 
@@ -17,6 +17,8 @@ type LocalCodexAccountState = codexauth.AccountState
 type LocalClaudeAccountInfo struct {
 	Detected         bool   `json:"detected"`         // ~/.claude.json 存在且含 oauthAccount 对象
 	OrganizationType string `json:"organizationType"` // oauthAccount.organizationType(如 claude_pro / claude_max);缺失为空
+	Email            string `json:"email"`            // oauthAccount.emailAddress 元数据;缺失为空
+	OrganizationName string `json:"organizationName"` // oauthAccount.organizationName 元数据;缺失为空
 }
 
 // LocalAccountStatus 是「模型接入」页本机账号卡片的数据源。
@@ -36,13 +38,15 @@ func (s *ProxyService) GetLocalAccountStatus() LocalAccountStatus {
 }
 
 // detectLocalClaudeAccount 宽松读取 ~/.claude.json 顶层 oauthAccount 对象的
-// organizationType 元数据。任何失败降级 Detected=false;绝不读 Keychain、绝不含令牌。
+// organizationType/emailAddress/organizationName 元数据。任何失败降级
+// Detected=false;绝不读 Keychain、绝不含令牌。路径复用 clients.ClaudeOnboardingPath,
+// 避免与 internal/clients 包重复手写同一路径(C1)。
 func detectLocalClaudeAccount() LocalClaudeAccountInfo {
-	home, err := os.UserHomeDir()
+	path, err := clients.ClaudeOnboardingPath()
 	if err != nil {
 		return LocalClaudeAccountInfo{}
 	}
-	data, err := os.ReadFile(filepath.Join(home, ".claude.json"))
+	data, err := os.ReadFile(path)
 	if err != nil {
 		return LocalClaudeAccountInfo{}
 	}
@@ -55,5 +59,12 @@ func detectLocalClaudeAccount() LocalClaudeAccountInfo {
 		return LocalClaudeAccountInfo{}
 	}
 	organizationType, _ := account["organizationType"].(string)
-	return LocalClaudeAccountInfo{Detected: true, OrganizationType: organizationType}
+	email, _ := account["emailAddress"].(string)
+	organizationName, _ := account["organizationName"].(string)
+	return LocalClaudeAccountInfo{
+		Detected:         true,
+		OrganizationType: organizationType,
+		Email:            email,
+		OrganizationName: organizationName,
+	}
 }
