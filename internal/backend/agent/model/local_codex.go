@@ -3,7 +3,15 @@
 // 本文件,上游变化时只改这里。
 package modeladapter
 
-import "strings"
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"strings"
+	"sync"
+
+	"cursor/internal/codexauth"
+)
 
 const (
 	// LocalCodexCredentialSource 与 serverconfig.CredentialSourceLocalCodex 同值;
@@ -62,4 +70,54 @@ func resolveResponsesRequestURL(req StreamRequest, baseURL string) string {
 		return LocalCodexResponsesURL
 	}
 	return OpenAIEndpointURL(baseURL, req.OpenAIEndpoint)
+}
+
+// localCodexMaxConcurrentRequests 限制该渠道并发:实测快速连发会偶发 400
+// (设计 spec §3.4)。容量 2 兼顾 Cursor 常见的双流并行。
+const localCodexMaxConcurrentRequests = 2
+
+var localCodexSlots = make(chan struct{}, localCodexMaxConcurrentRequests)
+
+// AcquireLocalCodexSlot 获取本机账号渠道的并发槽位,持有期覆盖整个上游请求
+// (含流式响应),relay 与 agent 两条路径共用同一限制。返回幂等的释放函数。
+func AcquireLocalCodexSlot(ctx context.Context) (func(), error) {
+	select {
+	case localCodexSlots <- struct{}{}:
+		var once sync.Once
+		return func() { once.Do(func() { <-localCodexSlots }) }, nil
+	case <-ctx.Done():
+		return nil, fmt.Errorf("等待本机 Codex 渠道并发槽位被中断: %w", ctx.Err())
+	}
+}
+
+// annotateLocalCodexHTTPError 对私有端点错误做两类处理:
+// 401 → 标记本机凭据失效(命中 token_invalidated 时置状态;不重试、不刷新,
+// 设计 spec §3.3)并引导重新登录;400 且无字段级错误特征 → 标注可能为偶发
+// 限流(spec §3.4 要求区分两类 400)。其余原样返回。
+func annotateLocalCodexHTTPError(statusCode int, err error) error {
+	if err == nil {
+		return nil
+	}
+	if statusCode == http.StatusUnauthorized {
+		if strings.Contains(strings.ToLower(err.Error()), "token_invalidated") {
+			codexauth.MarkInvalid()
+		}
+		return fmt.Errorf("本机 Codex 登录态已失效，请重新运行 codex login 后重新检测: %w", err)
+	}
+	if statusCode == http.StatusBadRequest && !looksLikeFieldLevelBadRequest(err.Error()) {
+		return fmt.Errorf("本机 Codex 渠道偶发 400（快速连发所致），可稍后重试: %w", err)
+	}
+	return err
+}
+
+// looksLikeFieldLevelBadRequest 依实测特征判断 400 是否为字段级参数错误:
+// 该类响应体含明确的字段信息(如 Field required / unsupported parameter)。
+func looksLikeFieldLevelBadRequest(message string) bool {
+	lowered := strings.ToLower(message)
+	for _, marker := range []string{"field", "param", "invalid type", "unsupported"} {
+		if strings.Contains(lowered, marker) {
+			return true
+		}
+	}
+	return false
 }

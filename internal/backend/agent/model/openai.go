@@ -989,6 +989,16 @@ func (adapter *OpenAIAdapter) streamResponses(ctx context.Context, req StreamReq
 	streamCtx, streamIdle := newProviderStreamIdleWatchdog(ctx, req.ProviderStreamIdleTimeout)
 	defer streamIdle.Stop()
 
+	if isLocalCodexRequest(req) {
+		release, slotErr := AcquireLocalCodexSlot(streamCtx)
+		if slotErr != nil {
+			finishedAt = time.Now().UTC()
+			recordLLMSummaryArtifact(req, buildLLMSummaryPayload(req, "openai", modelID, startedAt, time.Time{}, finishedAt, "", 0, 0, 0, 0, slotErr))
+			return slotErr
+		}
+		defer release()
+	}
+
 	buildHTTPRequest := func(requestContext context.Context) (*http.Request, error) {
 		httpReq, err := http.NewRequestWithContext(requestContext, http.MethodPost, requestURL, bytes.NewReader(payload))
 		if err != nil {
@@ -1017,6 +1027,9 @@ func (adapter *OpenAIAdapter) streamResponses(ctx context.Context, req StreamReq
 
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		err = buildHTTPStatusError("openai adapter", resp)
+		if isLocalCodexRequest(req) {
+			err = annotateLocalCodexHTTPError(resp.StatusCode, err)
+		}
 		finishedAt = time.Now().UTC()
 		recordLLMSummaryArtifact(req, buildLLMSummaryPayload(req, "openai", modelID, startedAt, time.Time{}, finishedAt, "", 0, 0, 0, 0, err))
 		return err
