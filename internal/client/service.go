@@ -76,6 +76,9 @@ type ProxyService struct {
 	modelTestMu sync.RWMutex
 	// modelTestResults 保存当前进程内的模型测速结果。
 	modelTestResults map[string]ModelAdapterTestResult
+
+	// clientTakeoverLocks 按 clientID 串行化客户端接管的 Apply/Restore/Sync 调用。
+	clientTakeoverLocks *clientTakeoverLocks
 }
 
 // NewProxyService 用于处理与 NewProxyService 相关的逻辑。
@@ -87,13 +90,14 @@ func NewProxyService(proxy *mitm.ProxyServer, certManager *certs.Manager, caCert
 	copy(copiedCert, caCertPEM)
 
 	service := &ProxyService{
-		proxy:            proxy,
-		certManager:      certManager,
-		configPath:       resolveUserConfigPath(),
-		logsRoot:         resolveLogsRootPath(),
-		caCertPEM:        copiedCert,
-		publicClient:     netproxy.NewHTTPClient(publicAPITimeout),
-		modelTestResults: make(map[string]ModelAdapterTestResult),
+		proxy:               proxy,
+		certManager:         certManager,
+		configPath:          resolveUserConfigPath(),
+		logsRoot:            resolveLogsRootPath(),
+		caCertPEM:           copiedCert,
+		publicClient:        netproxy.NewHTTPClient(publicAPITimeout),
+		modelTestResults:    make(map[string]ModelAdapterTestResult),
+		clientTakeoverLocks: newClientTakeoverLocks(),
 	}
 	service.cursorAccount = cursoraccount.NewManager(
 		filepath.Join(appdata.DataRootPath(), "cursor-account.json"),

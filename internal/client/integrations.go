@@ -4,6 +4,7 @@ import (
 	"path/filepath"
 
 	"cursor/internal/appdata"
+	serverconfig "cursor/internal/backend/server/config"
 	"cursor/internal/clients"
 	"cursor/internal/logger"
 )
@@ -36,6 +37,11 @@ func (s *ProxyService) syncClaudeIntegrations() {
 		relayBaseURL = s.relayHost.BaseURL()
 		relayRunning = s.relayHost.IsRunning()
 	}
+	// 与 claude-code 的 Apply/Restore 共用同一把锁串行化(finding #1):三个联动
+	// 开关虽是独立文件,但都挂在 Claude 生态下,与接管写盘交错执行同样可能导致
+	// 后写覆盖先写的最新意图。
+	unlock := s.clientTakeoverLocks.lock(serverconfig.ClientClaudeCode)
+	defer unlock()
 	if err := clients.SyncClaudeIntegrations(cfg, targets, relayBaseURL, relayRunning); err != nil {
 		logger.Errorf("sync claude integrations failed: %v", err)
 	}
