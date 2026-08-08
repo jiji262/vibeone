@@ -44,6 +44,9 @@ type ModelAdapterConfig struct {
 	BaseURL string `json:"baseURL"`
 	// APIKey 表示当前声明中的 APIKey。
 	APIKey string `json:"apiKey"`
+	// CredentialSource 标记凭据来源:"" = 静态 apiKey;"local-codex" = 本机 Codex 账号,
+	// 凭据由 internal/codexauth 运行时注入,APIKey 恒空。
+	CredentialSource string `json:"credentialSource,omitempty"`
 	// TooltipData 表示当前声明中的 TooltipData。
 	TooltipData string `json:"tooltipData"`
 	// ModelID 表示当前声明中的 ModelID。
@@ -105,11 +108,16 @@ func NormalizeModelAdapterConfigs(input []ModelAdapterConfig) ([]ModelAdapterCon
 		if err != nil {
 			return nil, err
 		}
+		credentialSource, err := normalizeCredentialSource(item.CredentialSource)
+		if err != nil {
+			return nil, err
+		}
 		next := ModelAdapterConfig{
 			DisplayName:          strings.TrimSpace(item.DisplayName),
 			Type:                 normalizeModelAdapterType(item.Type),
 			BaseURL:              baseURL,
 			APIKey:               strings.TrimSpace(item.APIKey),
+			CredentialSource:     credentialSource,
 			TooltipData:          strings.TrimSpace(item.TooltipData),
 			ModelID:              strings.TrimSpace(item.ModelID),
 			ReasoningEffort:      normalizeReasoningEffort(item.ReasoningEffort),
@@ -118,6 +126,10 @@ func NormalizeModelAdapterConfigs(input []ModelAdapterConfig) ([]ModelAdapterCon
 			MaxCompletionTokens:  normalizeMaxCompletionTokens(item.MaxCompletionTokens),
 			AnthropicMaxTokens:   normalizeMaxCompletionTokens(item.AnthropicMaxTokens),
 			ThinkingBudgetTokens: normalizeMaxCompletionTokens(item.ThinkingBudgetTokens),
+		}
+		if next.CredentialSource == "local-codex" {
+			next.APIKey = ""
+			next.OpenAIEndpoint = modelchannel.OpenAIEndpointResponses
 		}
 		if next.Type == "openai" {
 			next.OpenAIExtraParamsEnabled = item.OpenAIExtraParamsEnabled
@@ -134,7 +146,7 @@ func NormalizeModelAdapterConfigs(input []ModelAdapterConfig) ([]ModelAdapterCon
 			return nil, errors.New("模型适配器 displayName 不能为空")
 		case next.Type == "":
 			return nil, errors.New("模型适配器 type 仅支持 openai 或 anthropic")
-		case next.APIKey == "":
+		case next.APIKey == "" && next.CredentialSource != "local-codex":
 			return nil, errors.New("模型适配器 apiKey 不能为空")
 		case next.TooltipData == "":
 			return nil, errors.New("模型适配器 tooltipData 不能为空")
@@ -230,6 +242,17 @@ func normalizeMaxCompletionTokens(value int) int {
 	return value
 }
 
+// normalizeCredentialSource 与 config 包同语义:未知取值显式报错,不静默抹除。
+func normalizeCredentialSource(value string) (string, error) {
+	normalized := strings.ToLower(strings.TrimSpace(value))
+	switch normalized {
+	case "", "local-codex":
+		return normalized, nil
+	default:
+		return "", fmt.Errorf("credentialSource 仅支持留空或 local-codex")
+	}
+}
+
 // normalizeModelAdapterType 用于处理与 normalizeModelAdapterType 相关的逻辑。
 func normalizeModelAdapterType(value string) string {
 	switch strings.ToLower(strings.TrimSpace(value)) {
@@ -258,6 +281,8 @@ type ResolvedChannel struct {
 	BaseURL string
 	// APIKey 表示当前声明中的 APIKey。
 	APIKey string
+	// CredentialSource 透传渠道凭据来源,router 据此决定是否运行时注入凭据。
+	CredentialSource string
 	// Model 表示当前声明中的 Model。
 	Model string
 	// TimeoutMS 表示当前声明中的 TimeoutMS。
@@ -411,6 +436,7 @@ func (s *FixedChannelService) SelectChannelForModel(ctx context.Context, modelID
 			Provider:                    strings.TrimSpace(adapter.Type),
 			BaseURL:                     strings.TrimSpace(adapter.BaseURL),
 			APIKey:                      strings.TrimSpace(adapter.APIKey),
+			CredentialSource:            strings.TrimSpace(adapter.CredentialSource),
 			Model:                       strings.TrimSpace(adapter.ModelID),
 			TimeoutMS:                   configurableChannelTimeoutMS,
 			ContextWindowTokens:         configurableChannelContextWindowTokens,

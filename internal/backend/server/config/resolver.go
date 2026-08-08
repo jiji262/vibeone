@@ -50,6 +50,7 @@ func resolveModelAdapterChannel(adapters []ModelAdapterConfig, requestedModel st
 		Provider:                    strings.TrimSpace(matched.Type),
 		BaseURL:                     strings.TrimSpace(matched.BaseURL),
 		APIKey:                      strings.TrimSpace(matched.APIKey),
+		CredentialSource:            strings.TrimSpace(matched.CredentialSource),
 		Model:                       strings.TrimSpace(matched.ModelID),
 		OpenAIEndpoint:              strings.TrimSpace(matched.OpenAIEndpoint),
 		OpenAIExtraParamsEnabled:    matched.OpenAIExtraParamsEnabled,

@@ -28,6 +28,9 @@ const (
 	ClientCodex      = "codex"
 	// RelayPlaceholderKey 写进被接管客户端配置的占位密钥,兼作「检测并修复」的识别标记。
 	RelayPlaceholderKey = "cursorhub-relay"
+	// CredentialSourceLocalCodex 标记本机 Codex 账号渠道:凭据由 internal/codexauth
+	// 运行时注入,配置里 apiKey 恒空。空串 = 普通 Provider(静态 apiKey)。
+	CredentialSourceLocalCodex = "local-codex"
 )
 
 type ModelAdapterConfig struct {
@@ -36,6 +39,7 @@ type ModelAdapterConfig struct {
 	Type                        string `json:"type" yaml:"type"`
 	BaseURL                     string `json:"baseURL" yaml:"baseURL"`
 	APIKey                      string `json:"apiKey" yaml:"apiKey"`
+	CredentialSource            string `json:"credentialSource,omitempty" yaml:"credentialSource,omitempty"`
 	TooltipData                 string `json:"tooltipData" yaml:"tooltipData"`
 	ModelID                     string `json:"modelID" yaml:"modelID"`
 	ReasoningEffort             string `json:"reasoningEffort" yaml:"reasoningEffort"`
@@ -84,6 +88,7 @@ type ProviderConfig struct {
 	BaseURL              string                `json:"baseURL" yaml:"baseURL"`
 	ModelsURL            string                `json:"modelsURL,omitempty" yaml:"modelsURL,omitempty"`
 	APIKey               string                `json:"apiKey" yaml:"apiKey"`
+	CredentialSource     string                `json:"credentialSource,omitempty" yaml:"credentialSource,omitempty"`
 	CustomHeadersEnabled bool                  `json:"customHeadersEnabled" yaml:"customHeadersEnabled"`
 	CustomHeadersJSON    string                `json:"customHeadersJSON" yaml:"customHeadersJSON"`
 	Models               []ProviderModelConfig `json:"models" yaml:"models"`
@@ -218,6 +223,10 @@ func NormalizeProviderConfigs(input []ProviderConfig) ([]ProviderConfig, error) 
 		if err != nil {
 			return nil, fmt.Errorf("Provider %d 的 modelsURL 不是合法 http/https URL", providerIndex+1)
 		}
+		credentialSource, err := normalizeCredentialSource(item.CredentialSource)
+		if err != nil {
+			return nil, fmt.Errorf("Provider %d: %w", providerIndex+1, err)
+		}
 		next := ProviderConfig{
 			ID:                   strings.TrimSpace(item.ID),
 			DisplayName:          strings.TrimSpace(item.DisplayName),
@@ -225,16 +234,24 @@ func NormalizeProviderConfigs(input []ProviderConfig) ([]ProviderConfig, error) 
 			BaseURL:              baseURL,
 			ModelsURL:            modelsURL,
 			APIKey:               strings.TrimSpace(item.APIKey),
+			CredentialSource:     credentialSource,
 			CustomHeadersEnabled: item.CustomHeadersEnabled,
 			CustomHeadersJSON:    strings.TrimSpace(item.CustomHeadersJSON),
 			Models:               make([]ProviderModelConfig, 0, len(item.Models)),
+		}
+		if next.CredentialSource == CredentialSourceLocalCodex {
+			// 凭据铁律:本机账号渠道 apiKey 恒空。误填的静态 key(乃至误贴的 token)
+			// 在进入校验与 ID hash 之前清空,保证既不落盘也不影响 ID 稳定。
+			next.APIKey = ""
 		}
 		switch {
 		case next.DisplayName == "":
 			return nil, fmt.Errorf("Provider %d 的 displayName 不能为空", providerIndex+1)
 		case next.Type == "":
 			return nil, fmt.Errorf("Provider %d 的 type 仅支持 openai 或 anthropic", providerIndex+1)
-		case next.APIKey == "":
+		case next.CredentialSource == CredentialSourceLocalCodex && next.Type != "openai":
+			return nil, fmt.Errorf("Provider %d 使用本机 Codex 账号时 type 必须为 openai", providerIndex+1)
+		case next.APIKey == "" && next.CredentialSource != CredentialSourceLocalCodex:
 			return nil, fmt.Errorf("Provider %d 的 apiKey 不能为空", providerIndex+1)
 		case next.CustomHeadersEnabled:
 			if err := validateHeadersJSON(next.CustomHeadersJSON); err != nil {
@@ -242,7 +259,7 @@ func NormalizeProviderConfigs(input []ProviderConfig) ([]ProviderConfig, error) 
 			}
 		}
 		if next.ID == "" {
-			next.ID = buildProviderConfigID(next.Type, next.BaseURL, next.DisplayName, next.APIKey, next.ModelsURL, next.CustomHeadersJSON)
+			next.ID = buildProviderConfigID(next.Type, next.BaseURL, next.DisplayName, next.APIKey, next.ModelsURL, next.CustomHeadersJSON, next.CredentialSource)
 		}
 		if _, exists := seenProviderIDs[next.ID]; exists {
 			return nil, errors.New("Provider ID 不能重复")
@@ -256,6 +273,11 @@ func NormalizeProviderConfigs(input []ProviderConfig) ([]ProviderConfig, error) 
 			normalizedModel, err := normalizeProviderModelConfig(next.Type, model)
 			if err != nil {
 				return nil, fmt.Errorf("Provider %d 的模型 %d: %w", providerIndex+1, modelIndex+1, err)
+			}
+			if next.CredentialSource == CredentialSourceLocalCodex {
+				// 私有端点只有 responses 形态,强制归一,杜绝 /custom 或
+				// chat/completions 误配导致请求打到不存在的路径。
+				normalizedModel.OpenAIEndpoint = modelchannel.OpenAIEndpointResponses
 			}
 			if _, exists := seenModelIDs[normalizedModel.ModelID]; exists {
 				return nil, fmt.Errorf("Provider %d 中的 modelID %q 不能重复", providerIndex+1, normalizedModel.ModelID)
@@ -368,6 +390,7 @@ func EffectiveModelAdapters(providers []ProviderConfig) ([]ModelAdapterConfig, e
 				Type:                        provider.Type,
 				BaseURL:                     provider.BaseURL,
 				APIKey:                      provider.APIKey,
+				CredentialSource:            provider.CredentialSource,
 				TooltipData:                 model.TooltipData,
 				ModelID:                     model.ModelID,
 				ReasoningEffort:             model.ReasoningEffort,
@@ -505,11 +528,16 @@ func NormalizeModelAdapterConfigs(input []ModelAdapterConfig) ([]ModelAdapterCon
 			return nil, err
 		}
 		nextType := normalizeModelAdapterType(item.Type)
+		credentialSource, err := normalizeCredentialSource(item.CredentialSource)
+		if err != nil {
+			return nil, err
+		}
 		next := ModelAdapterConfig{
 			DisplayName:          strings.TrimSpace(item.DisplayName),
 			Type:                 nextType,
 			BaseURL:              baseURL,
 			APIKey:               strings.TrimSpace(item.APIKey),
+			CredentialSource:     credentialSource,
 			TooltipData:          strings.TrimSpace(item.TooltipData),
 			ModelID:              strings.TrimSpace(item.ModelID),
 			ReasoningEffort:      normalizeReasoningEffort(item.ReasoningEffort),
@@ -518,6 +546,10 @@ func NormalizeModelAdapterConfigs(input []ModelAdapterConfig) ([]ModelAdapterCon
 			MaxCompletionTokens:  normalizeMaxCompletionTokens(item.MaxCompletionTokens),
 			AnthropicMaxTokens:   normalizeMaxCompletionTokens(item.AnthropicMaxTokens),
 			ThinkingBudgetTokens: normalizeMaxCompletionTokens(item.ThinkingBudgetTokens),
+		}
+		if next.CredentialSource == CredentialSourceLocalCodex {
+			next.APIKey = ""
+			next.OpenAIEndpoint = modelchannel.OpenAIEndpointResponses
 		}
 		if next.Type == "openai" {
 			next.OpenAIExtraParamsEnabled = item.OpenAIExtraParamsEnabled
@@ -534,7 +566,7 @@ func NormalizeModelAdapterConfigs(input []ModelAdapterConfig) ([]ModelAdapterCon
 			return nil, errors.New("模型适配器 displayName 不能为空")
 		case next.Type == "":
 			return nil, errors.New("模型适配器 type 仅支持 openai 或 anthropic")
-		case next.APIKey == "":
+		case next.APIKey == "" && next.CredentialSource != CredentialSourceLocalCodex:
 			return nil, errors.New("模型适配器 apiKey 不能为空")
 		case next.TooltipData == "":
 			return nil, errors.New("模型适配器 tooltipData 不能为空")
@@ -567,6 +599,19 @@ func NormalizeModelAdapterConfigs(input []ModelAdapterConfig) ([]ModelAdapterCon
 		normalized = append(normalized, next)
 	}
 	return normalized, nil
+}
+
+// normalizeCredentialSource 归一化凭据来源。未知取值显式报错而非静默抹除:
+// 静默抹除会让渠道悄悄退化成「apiKey 为空的普通 Provider」,报错信息与真实
+// 原因不符,极难排查(设计 spec §4.1 的教训)。
+func normalizeCredentialSource(value string) (string, error) {
+	normalized := strings.ToLower(strings.TrimSpace(value))
+	switch normalized {
+	case "", CredentialSourceLocalCodex:
+		return normalized, nil
+	default:
+		return "", fmt.Errorf("credentialSource 仅支持留空或 %s", CredentialSourceLocalCodex)
+	}
 }
 
 func validateJSONMap(value string, fieldName string) error {
