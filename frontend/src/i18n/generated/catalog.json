@@ -62,6 +62,11 @@
           "file": "src/components/clients/TakeoverWizard.vue",
           "line": 181,
           "column": 25
+        },
+        {
+          "file": "src/composables/useClientVerification.js",
+          "line": 32,
+          "column": 27
         }
       ]
     },
@@ -228,7 +233,7 @@
       "refs": [
         {
           "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 122,
+          "line": 127,
           "column": 30
         }
       ]
@@ -653,8 +658,8 @@
       "refs": [
         {
           "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 225,
-          "column": 54
+          "line": 233,
+          "column": 56
         }
       ]
     },
@@ -725,7 +730,7 @@
       "refs": [
         {
           "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 35,
+          "line": 36,
           "column": 112
         },
         {
@@ -783,7 +788,7 @@
       "refs": [
         {
           "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 226,
+          "line": 243,
           "column": 95
         }
       ]
@@ -807,7 +812,7 @@
       "refs": [
         {
           "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 166,
+          "line": 173,
           "column": 30
         },
         {
@@ -839,7 +844,7 @@
       "refs": [
         {
           "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 214,
+          "line": 221,
           "column": 56
         }
       ]
@@ -921,7 +926,7 @@
       "refs": [
         {
           "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 226,
+          "line": 243,
           "column": 64
         }
       ]
@@ -1017,7 +1022,7 @@
       "refs": [
         {
           "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 140,
+          "line": 147,
           "column": 38
         }
       ]
@@ -1127,7 +1132,7 @@
       "refs": [
         {
           "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 54,
+          "line": 58,
           "column": 23
         }
       ]
@@ -1151,7 +1156,7 @@
       "refs": [
         {
           "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 218,
+          "line": 225,
           "column": 1
         }
       ]
@@ -1209,6 +1214,11 @@
       "kind": "text",
       "placeholders": 0,
       "refs": [
+        {
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 267,
+          "column": 54
+        },
         {
           "file": "src/components/clients/TakeoverWizard.vue",
           "line": 302,
@@ -1473,6 +1483,11 @@
       "placeholders": 0,
       "refs": [
         {
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 271,
+          "column": 1
+        },
+        {
           "file": "src/components/clients/TakeoverWizard.vue",
           "line": 307,
           "column": 1
@@ -1556,7 +1571,7 @@
       "refs": [
         {
           "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 216,
+          "line": 223,
           "column": 112
         }
       ]
@@ -1800,6 +1815,11 @@
       "placeholders": 0,
       "refs": [
         {
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 271,
+          "column": 52
+        },
+        {
           "file": "src/components/clients/TakeoverWizard.vue",
           "line": 307,
           "column": 33
@@ -1813,7 +1833,7 @@
       "refs": [
         {
           "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 155,
+          "line": 162,
           "column": 19
         }
       ]
@@ -1974,7 +1994,7 @@
       "refs": [
         {
           "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 203,
+          "line": 210,
           "column": 78
         }
       ]
@@ -2191,7 +2211,7 @@
       "refs": [
         {
           "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 84,
+          "line": 88,
           "column": 32
         },
         {
@@ -2225,7 +2245,7 @@
       "refs": [
         {
           "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 253,
+          "line": 277,
           "column": 64
         }
       ]
@@ -2407,6 +2427,18 @@
         }
       ]
     },
+    "6c128e0ad3533ae6": {
+      "source": "验证中...",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 240,
+          "column": 16
+        }
+      ]
+    },
     "6cdce6b39e41f745": {
       "source": "测试该 Provider 全部模型",
       "kind": "text",
@@ -2486,7 +2518,7 @@
       "refs": [
         {
           "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 228,
+          "line": 245,
           "column": 83
         }
       ]
@@ -2608,6 +2640,18 @@
           "file": "src/views/ModelConfig.vue",
           "line": 249,
           "column": 27
+        }
+      ]
+    },
+    "757d683a3deded37": {
+      "source": "测试连通",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 240,
+          "column": 16
         }
       ]
     },
@@ -3075,7 +3119,7 @@
       "refs": [
         {
           "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 108,
+          "line": 113,
           "column": 32
         }
       ]
@@ -3291,7 +3335,7 @@
       "refs": [
         {
           "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 252,
+          "line": 276,
           "column": 54
         }
       ]
@@ -3315,7 +3359,7 @@
       "refs": [
         {
           "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 203,
+          "line": 210,
           "column": 97
         }
       ]
@@ -3717,7 +3761,19 @@
       "refs": [
         {
           "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 206,
+          "line": 213,
+          "column": 12
+        }
+      ]
+    },
+    "a289f5736961b966": {
+      "source": "首字 {0} · {1} t/s",
+      "kind": "template",
+      "placeholders": 2,
+      "refs": [
+        {
+          "file": "src/composables/useClientVerification.js",
+          "line": 57,
           "column": 12
         }
       ]
@@ -3787,7 +3843,7 @@
       "refs": [
         {
           "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 206,
+          "line": 213,
           "column": 12
         }
       ]
@@ -3982,7 +4038,7 @@
       "refs": [
         {
           "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 140,
+          "line": 147,
           "column": 26
         }
       ]
@@ -4285,7 +4341,7 @@
       "refs": [
         {
           "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 129,
+          "line": 135,
           "column": 17
         }
       ]
@@ -4465,7 +4521,7 @@
       "refs": [
         {
           "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 228,
+          "line": 245,
           "column": 53
         }
       ]
@@ -5200,7 +5256,7 @@
       "refs": [
         {
           "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 215,
+          "line": 222,
           "column": 83
         }
       ]
@@ -5224,7 +5280,7 @@
       "refs": [
         {
           "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 214,
+          "line": 221,
           "column": 56
         }
       ]
@@ -5320,7 +5376,7 @@
       "refs": [
         {
           "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 55,
+          "line": 59,
           "column": 10
         }
       ]
@@ -5344,7 +5400,7 @@
       "refs": [
         {
           "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 229,
+          "line": 246,
           "column": 63
         }
       ]
@@ -5356,7 +5412,7 @@
       "refs": [
         {
           "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 203,
+          "line": 210,
           "column": 67
         }
       ]
@@ -5488,7 +5544,7 @@
       "refs": [
         {
           "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 120,
+          "line": 125,
           "column": 21
         }
       ]
@@ -5536,7 +5592,7 @@
       "refs": [
         {
           "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 106,
+          "line": 111,
           "column": 23
         }
       ]
@@ -5657,6 +5713,11 @@
           "file": "src/components/clients/TakeoverWizard.vue",
           "line": 196,
           "column": 42
+        },
+        {
+          "file": "src/composables/useClientVerification.js",
+          "line": 41,
+          "column": 78
         }
       ]
     },

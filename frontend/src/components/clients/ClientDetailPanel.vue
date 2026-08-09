@@ -7,6 +7,7 @@ import ClientSecondarySettings from "@/components/clients/ClientSecondarySetting
 import TakeoverControls from "@/components/clients/TakeoverControls.vue";
 import TakeoverWizard from "@/components/clients/TakeoverWizard.vue";
 import TierMappingTable from "@/components/clients/TierMappingTable.vue";
+import { useClientVerification } from "@/composables/useClientVerification";
 import { useMessage } from "@/composables/useMessage";
 import { showModal } from "@/composables/useModal";
 import { applyClientTakeover, restoreClientTakeover } from "@/services/clientApi";
@@ -37,6 +38,9 @@ const providerTypeLabel = computed(() => (CLIENT_PROVIDER_TYPE[props.clientId] =
 const binding = reactive(normalizeClientBinding(props.clientId, null));
 const saving = ref(false);
 const wizardVisible = ref(false);
+
+// verification:换渠道后的显式连通性验证(不复用「最近一次中继请求时间戳」字段,理由见任务说明)。
+const verification = useClientVerification(props.clientId, binding);
 
 // syncFromState:后端权威值 → 本地编辑对象。保存失败/外部变更都回到这条路径。
 function syncFromState() {
@@ -101,6 +105,7 @@ async function handleToggleEnabled(next) {
   if (!next) {
     if (saving.value) return;
     saving.value = true;
+    verification.reset();
     try {
       await restoreClientTakeover(props.clientId);
       message.success("已停用接管并恢复原始配置");
@@ -126,10 +131,12 @@ async function handleToggleEnabled(next) {
 async function handleSelectPrimary(providerId) {
   if (binding.primaryProviderId === providerId) return;
   binding.primaryProviderId = providerId;
+  verification.reset();
   await persist("主 Provider 已切换,立即生效");
 }
 
 async function handleOverrideChange({ tier, target }) {
+  verification.reset();
   if (target) {
     binding.tierOverrides = { ...binding.tierOverrides, [tier]: target };
   } else {
@@ -222,7 +229,17 @@ onMounted(async () => {
     <!-- 已接管:主 Provider 快切 + 档位映射 + 次要设置 -->
     <template v-else>
       <section class="border border-edge-strong bg-surface p-5 shadow-print">
-        <h3 class="text-[14px] font-bold text-white">主 Provider · 点卡即切</h3>
+        <div class="flex items-center justify-between gap-3">
+          <h3 class="text-[14px] font-bold text-white">主 Provider · 点卡即切</h3>
+          <button
+            type="button"
+            class="border border-edge px-2.5 py-1 text-[11px] font-semibold text-ink-mute transition-colors hover:border-edge-ink hover:text-ink disabled:opacity-45"
+            :disabled="verification.verifying.value || compatibleProviders.length === 0"
+            @click="verification.verify"
+          >
+            {{ verification.verifying.value ? "验证中..." : "测试连通" }}
+          </button>
+        </div>
         <p class="mt-1 text-[11.5px] leading-5 text-ink-faint">只列出协议兼容({{ providerTypeLabel }})的 Provider;点卡即切,热生效无需重启客户端。</p>
         <div v-if="compatibleProviders.length === 0" class="mt-4 flex flex-col items-start gap-3 border border-dashed border-edge-strong bg-surface-base p-4">
           <span class="text-[12.5px] text-ink-mute">统一池里还没有{{ providerTypeLabel }}型 Provider。</span>
@@ -245,6 +262,13 @@ onMounted(async () => {
             </span>
             <span v-if="provider.id === binding.primaryProviderId" class="icon-[mdi--check-circle] shrink-0 text-[15px] text-brand"></span>
           </button>
+        </div>
+        <div v-if="verification.successSummary.value" class="mt-3 border border-ok-edge bg-ok-tint px-3 py-2.5">
+          <div class="text-[12px] font-bold text-ok">链路验证通过</div>
+          <div class="mt-1 font-num text-[11px] text-ok">{{ verification.successSummary.value }}</div>
+        </div>
+        <div v-else-if="verification.verifyError.value" class="mt-3 border border-danger-edge bg-danger-tint px-3 py-2.5 text-[11.5px] leading-5 text-danger-soft">
+          验证失败:{{ verification.verifyError.value }}(接管配置已写入,可稍后在详情页排查后重试)
         </div>
       </section>
 
