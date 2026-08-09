@@ -30,6 +30,11 @@
       "placeholders": 1,
       "refs": [
         {
+          "file": "src/state/clientUiSelectors.js",
+          "line": 40,
+          "column": 30
+        },
+        {
           "file": "src/views/ClientConfig.vue",
           "line": 83,
           "column": 30
@@ -143,6 +148,11 @@
       "placeholders": 1,
       "refs": [
         {
+          "file": "src/state/clientUiSelectors.js",
+          "line": 41,
+          "column": 10
+        },
+        {
           "file": "src/views/ClientConfig.vue",
           "line": 84,
           "column": 10
@@ -238,6 +248,11 @@
       "kind": "text",
       "placeholders": 0,
       "refs": [
+        {
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 122,
+          "column": 30
+        },
         {
           "file": "src/views/ClientEditor.vue",
           "line": 118,
@@ -484,6 +499,11 @@
       "placeholders": 0,
       "refs": [
         {
+          "file": "src/components/clients/ClientSecondarySettings.vue",
+          "line": 34,
+          "column": 78
+        },
+        {
           "file": "src/views/ClientEditor.vue",
           "line": 232,
           "column": 92
@@ -633,6 +653,11 @@
       "placeholders": 0,
       "refs": [
         {
+          "file": "src/components/clients/ClientSecondarySettings.vue",
+          "line": 33,
+          "column": 73
+        },
+        {
           "file": "src/views/ClientEditor.vue",
           "line": 231,
           "column": 87
@@ -684,6 +709,18 @@
           "file": "src/components/providers/LocalAccountCard.vue",
           "line": 139,
           "column": 101
+        }
+      ]
+    },
+    "1d2d833e4ca12c06": {
+      "source": "主 Provider · 点卡即切",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 225,
+          "column": 54
         }
       ]
     },
@@ -753,6 +790,11 @@
       "placeholders": 0,
       "refs": [
         {
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 35,
+          "column": 112
+        },
+        {
           "file": "src/views/ClientEditor.vue",
           "line": 33,
           "column": 112
@@ -799,6 +841,11 @@
       "placeholders": 0,
       "refs": [
         {
+          "file": "src/components/clients/ClientSecondarySettings.vue",
+          "line": 34,
+          "column": 97
+        },
+        {
           "file": "src/views/ClientEditor.vue",
           "line": 232,
           "column": 111
@@ -810,6 +857,11 @@
       "kind": "text",
       "placeholders": 0,
       "refs": [
+        {
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 226,
+          "column": 95
+        },
         {
           "file": "src/views/ClientEditor.vue",
           "line": 251,
@@ -835,6 +887,11 @@
       "placeholders": 0,
       "refs": [
         {
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 166,
+          "column": 30
+        },
+        {
           "file": "src/components/providers/LocalAccountCard.vue",
           "line": 116,
           "column": 30
@@ -858,6 +915,18 @@
           "file": "src/views/Home.vue",
           "line": 80,
           "column": 27
+        }
+      ]
+    },
+    "24b32751acf8e5c8": {
+      "source": "本机未检测到 {0}",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 214,
+          "column": 56
         }
       ]
     },
@@ -897,8 +966,13 @@
         },
         {
           "file": "src/components/clients/TakeoverControls.vue",
-          "line": 119,
-          "column": 145
+          "line": 120,
+          "column": 59
+        },
+        {
+          "file": "src/state/clientUiSelectors.js",
+          "line": 29,
+          "column": 51
         }
       ]
     },
@@ -931,6 +1005,11 @@
       "kind": "text",
       "placeholders": 0,
       "refs": [
+        {
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 226,
+          "column": 64
+        },
         {
           "file": "src/views/ClientEditor.vue",
           "line": 251,
@@ -1027,6 +1106,11 @@
       "kind": "text",
       "placeholders": 0,
       "refs": [
+        {
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 140,
+          "column": 38
+        },
         {
           "file": "src/views/ClientEditor.vue",
           "line": 136,
@@ -1149,11 +1233,40 @@
         }
       ]
     },
+    "2d8143e0daf2c8d7": {
+      "source": "已接管 · 未能解析当前生效渠道",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 54,
+          "column": 23
+        }
+      ]
+    },
+    "2d999c0df04a87b2": {
+      "source": "— 未绑定 —",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/ClientRail.vue",
+          "line": 38,
+          "column": 44
+        }
+      ]
+    },
     "2e36b78e6ad3acf2": {
       "source": "官方安装指引 ↗",
       "kind": "text",
       "placeholders": 0,
       "refs": [
+        {
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 218,
+          "column": 1
+        },
         {
           "file": "src/views/ClientConfig.vue",
           "line": 275,
@@ -1416,7 +1529,7 @@
       "refs": [
         {
           "file": "src/components/clients/TakeoverControls.vue",
-          "line": 131,
+          "line": 141,
           "column": 79
         }
       ]
@@ -1503,7 +1616,7 @@
       "refs": [
         {
           "file": "src/components/clients/TakeoverControls.vue",
-          "line": 124,
+          "line": 127,
           "column": 75
         }
       ]
@@ -1595,6 +1708,18 @@
         }
       ]
     },
+    "3ce94e64fe9ed5e4": {
+      "source": "开始接管 → 打开向导",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 216,
+          "column": 112
+        }
+      ]
+    },
     "3cf880aa93392dc2": {
       "source": "只看已选择",
       "kind": "text",
@@ -1679,7 +1804,7 @@
       "refs": [
         {
           "file": "src/components/clients/TakeoverControls.vue",
-          "line": 125,
+          "line": 128,
           "column": 75
         },
         {
@@ -1730,6 +1855,11 @@
       "kind": "text",
       "placeholders": 0,
       "refs": [
+        {
+          "file": "src/components/clients/ClientSecondarySettings.vue",
+          "line": 35,
+          "column": 92
+        },
         {
           "file": "src/views/ClientEditor.vue",
           "line": 233,
@@ -1850,6 +1980,11 @@
       "kind": "text",
       "placeholders": 0,
       "refs": [
+        {
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 155,
+          "column": 19
+        },
         {
           "file": "src/views/ClientEditor.vue",
           "line": 151,
@@ -2003,6 +2138,18 @@
           "file": "src/views/ModelConfig.vue",
           "line": 359,
           "column": 79
+        }
+      ]
+    },
+    "5319e7374f78fb38": {
+      "source": "已接管",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 203,
+          "column": 78
         }
       ]
     },
@@ -2177,6 +2324,18 @@
         }
       ]
     },
+    "61a697f8625a83c2": {
+      "source": "可接管",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/clientUiSelectors.js",
+          "line": 28,
+          "column": 45
+        }
+      ]
+    },
     "61dbace466445d4f": {
       "source": "解绑失败",
       "kind": "text",
@@ -2217,6 +2376,11 @@
       "placeholders": 0,
       "refs": [
         {
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 84,
+          "column": 32
+        },
+        {
           "file": "src/components/HomeMetricsCard.vue",
           "line": 204,
           "column": 55
@@ -2250,6 +2414,11 @@
       "kind": "text",
       "placeholders": 0,
       "refs": [
+        {
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 253,
+          "column": 64
+        },
         {
           "file": "src/views/ClientEditor.vue",
           "line": 278,
@@ -2518,11 +2687,28 @@
         }
       ]
     },
+    "6f24351d9f52af86": {
+      "source": "联动",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/ClientSecondarySettings.vue",
+          "line": 32,
+          "column": 88
+        }
+      ]
+    },
     "70b0d37204b6a022": {
       "source": "型 Provider。",
       "kind": "text",
       "placeholders": 0,
       "refs": [
+        {
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 228,
+          "column": 83
+        },
         {
           "file": "src/views/ClientEditor.vue",
           "line": 253,
@@ -2571,6 +2757,11 @@
       "kind": "text",
       "placeholders": 0,
       "refs": [
+        {
+          "file": "src/state/clientUiSelectors.js",
+          "line": 28,
+          "column": 53
+        },
         {
           "file": "src/views/ClientConfig.vue",
           "line": 97,
@@ -2633,8 +2824,8 @@
       "refs": [
         {
           "file": "src/components/clients/TakeoverControls.vue",
-          "line": 130,
-          "column": 72
+          "line": 135,
+          "column": 9
         }
       ]
     },
@@ -2792,6 +2983,11 @@
       "kind": "text",
       "placeholders": 0,
       "refs": [
+        {
+          "file": "src/components/clients/ClientSecondarySettings.vue",
+          "line": 35,
+          "column": 77
+        },
         {
           "file": "src/views/ClientEditor.vue",
           "line": 233,
@@ -3075,6 +3271,11 @@
       "placeholders": 0,
       "refs": [
         {
+          "file": "src/components/clients/ClientSecondarySettings.vue",
+          "line": 24,
+          "column": 9
+        },
+        {
           "file": "src/views/ClientEditor.vue",
           "line": 219,
           "column": 15
@@ -3088,8 +3289,8 @@
       "refs": [
         {
           "file": "src/components/clients/TakeoverControls.vue",
-          "line": 122,
-          "column": 66
+          "line": 125,
+          "column": 59
         }
       ]
     },
@@ -3122,6 +3323,11 @@
       "kind": "text",
       "placeholders": 0,
       "refs": [
+        {
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 108,
+          "column": 32
+        },
         {
           "file": "src/views/ClientEditor.vue",
           "line": 102,
@@ -3351,6 +3557,11 @@
       "placeholders": 0,
       "refs": [
         {
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 252,
+          "column": 54
+        },
+        {
           "file": "src/views/ClientEditor.vue",
           "line": 277,
           "column": 58
@@ -3363,9 +3574,26 @@
       "placeholders": 0,
       "refs": [
         {
+          "file": "src/components/clients/ClientSecondarySettings.vue",
+          "line": 33,
+          "column": 95
+        },
+        {
           "file": "src/views/ClientEditor.vue",
           "line": 231,
           "column": 109
+        }
+      ]
+    },
+    "9305c0e13642cab4": {
+      "source": "未接管",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 203,
+          "column": 97
         }
       ]
     },
@@ -3402,6 +3630,18 @@
           "file": "src/views/ModelEditor.vue",
           "line": 426,
           "column": 182
+        }
+      ]
+    },
+    "93bdd3d8ea18fd1e": {
+      "source": "选择客户端",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/ClientRail.vue",
+          "line": 77,
+          "column": 5
         }
       ]
     },
@@ -3482,8 +3722,8 @@
       "refs": [
         {
           "file": "src/components/clients/TakeoverControls.vue",
-          "line": 119,
-          "column": 217
+          "line": 121,
+          "column": 66
         }
       ]
     },
@@ -3708,8 +3948,13 @@
       "refs": [
         {
           "file": "src/components/clients/TakeoverControls.vue",
-          "line": 121,
-          "column": 59
+          "line": 124,
+          "column": 52
+        },
+        {
+          "file": "src/state/clientUiSelectors.js",
+          "line": 30,
+          "column": 53
         },
         {
           "file": "src/views/ClientConfig.vue",
@@ -3742,6 +3987,18 @@
         }
       ]
     },
+    "a15d88d5b564acd8": {
+      "source": "中继地址",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/ClientSecondarySettings.vue",
+          "line": 20,
+          "column": 83
+        }
+      ]
+    },
     "a1a038dfa16c3ede": {
       "source": "当前已是最新版本（v{0}）。",
       "kind": "template",
@@ -3756,6 +4013,18 @@
           "file": "src/state/appState.js",
           "line": 1341,
           "column": 87
+        }
+      ]
+    },
+    "a27da726852051b5": {
+      "source": "未接管 · 本机未检测到安装",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 206,
+          "column": 12
         }
       ]
     },
@@ -3813,6 +4082,18 @@
         {
           "file": "src/views/ModelEditor.vue",
           "line": 41,
+          "column": 12
+        }
+      ]
+    },
+    "a6f4714ee5fab13a": {
+      "source": "未接管 · 本机已检测到安装",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 206,
           "column": 12
         }
       ]
@@ -4005,6 +4286,11 @@
       "kind": "text",
       "placeholders": 0,
       "refs": [
+        {
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 140,
+          "column": 26
+        },
         {
           "file": "src/views/ClientEditor.vue",
           "line": 136,
@@ -4309,6 +4595,11 @@
       "placeholders": 0,
       "refs": [
         {
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 129,
+          "column": 17
+        },
+        {
           "file": "src/views/ClientEditor.vue",
           "line": 125,
           "column": 17
@@ -4393,21 +4684,14 @@
       "placeholders": 0,
       "refs": [
         {
+          "file": "src/state/clientUiSelectors.js",
+          "line": 31,
+          "column": 10
+        },
+        {
           "file": "src/views/ClientConfig.vue",
           "line": 99,
           "column": 34
-        }
-      ]
-    },
-    "c02a300d0d6705cd": {
-      "source": "恢复官方配置",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/clients/TakeoverControls.vue",
-          "line": 129,
-          "column": 73
         }
       ]
     },
@@ -4513,6 +4797,11 @@
       "placeholders": 0,
       "refs": [
         {
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 228,
+          "column": 53
+        },
+        {
           "file": "src/views/ClientEditor.vue",
           "line": 253,
           "column": 57
@@ -4548,6 +4837,16 @@
       "kind": "text",
       "placeholders": 0,
       "refs": [
+        {
+          "file": "src/components/clients/ClientSecondarySettings.vue",
+          "line": 39,
+          "column": 83
+        },
+        {
+          "file": "src/components/clients/ClientSecondarySettings.vue",
+          "line": 40,
+          "column": 82
+        },
         {
           "file": "src/views/ClientEditor.vue",
           "line": 238,
@@ -4849,6 +5148,11 @@
       "kind": "text",
       "placeholders": 0,
       "refs": [
+        {
+          "file": "src/state/clientUiSelectors.js",
+          "line": 37,
+          "column": 21
+        },
         {
           "file": "src/views/ClientConfig.vue",
           "line": 80,
@@ -5267,6 +5571,11 @@
       "placeholders": 0,
       "refs": [
         {
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 215,
+          "column": 83
+        },
+        {
           "file": "src/views/ClientEditor.vue",
           "line": 208,
           "column": 15
@@ -5282,6 +5591,18 @@
           "file": "src/views/ModelEditor.vue",
           "line": 485,
           "column": 170
+        }
+      ]
+    },
+    "e37c658f0e5cf3f9": {
+      "source": "检测到本机安装 {0}",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 214,
+          "column": 56
         }
       ]
     },
@@ -5314,6 +5635,11 @@
       "kind": "template",
       "placeholders": 1,
       "refs": [
+        {
+          "file": "src/state/clientUiSelectors.js",
+          "line": 39,
+          "column": 28
+        },
         {
           "file": "src/views/ClientConfig.vue",
           "line": 82,
@@ -5381,6 +5707,18 @@
         }
       ]
     },
+    "e74758e0b2eb4134": {
+      "source": "当前生效 · {0} / {1}",
+      "kind": "template",
+      "placeholders": 2,
+      "refs": [
+        {
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 55,
+          "column": 10
+        }
+      ]
+    },
     "e8a0a6053998ebfa": {
       "source": "已经登录",
       "kind": "text",
@@ -5399,8 +5737,25 @@
       "placeholders": 0,
       "refs": [
         {
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 229,
+          "column": 63
+        },
+        {
           "file": "src/views/ClientEditor.vue",
           "line": 254,
+          "column": 67
+        }
+      ]
+    },
+    "ea878d5d090510da": {
+      "source": "接管",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 203,
           "column": 67
         }
       ]
@@ -5531,6 +5886,11 @@
       "placeholders": 0,
       "refs": [
         {
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 120,
+          "column": 21
+        },
+        {
           "file": "src/views/ClientEditor.vue",
           "line": 114,
           "column": 21
@@ -5578,6 +5938,11 @@
       "kind": "text",
       "placeholders": 0,
       "refs": [
+        {
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 106,
+          "column": 23
+        },
         {
           "file": "src/views/ClientEditor.vue",
           "line": 100,
