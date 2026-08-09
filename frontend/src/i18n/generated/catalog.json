@@ -230,11 +230,6 @@
           "file": "src/components/clients/ClientDetailPanel.vue",
           "line": 122,
           "column": 30
-        },
-        {
-          "file": "src/views/ClientEditor.vue",
-          "line": 118,
-          "column": 30
         }
       ]
     },
@@ -286,18 +281,6 @@
         }
       ]
     },
-    "0fa0e711aab7911b": {
-      "source": "接管后写入客户端配置的地址(只读)。客户端状态栏显示的模型名是 cursorhub- 前缀稳定别名,真实指向见右侧档位映射。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/ClientEditor.vue",
-          "line": 224,
-          "column": 64
-        }
-      ]
-    },
     "1117a2f86030d03b": {
       "source": "缓存读写已计入 Prompt 侧统计。",
       "kind": "text",
@@ -343,18 +326,6 @@
           "file": "src/components/HomeMetricsCard.vue",
           "line": 266,
           "column": 17
-        }
-      ]
-    },
-    "12ec3f1409742470": {
-      "source": "④ 恢复与修复",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/ClientEditor.vue",
-          "line": 242,
-          "column": 86
         }
       ]
     },
@@ -475,11 +446,6 @@
           "file": "src/components/clients/ClientSecondarySettings.vue",
           "line": 34,
           "column": 78
-        },
-        {
-          "file": "src/views/ClientEditor.vue",
-          "line": 232,
-          "column": 92
         }
       ]
     },
@@ -629,11 +595,6 @@
           "file": "src/components/clients/ClientSecondarySettings.vue",
           "line": 33,
           "column": 73
-        },
-        {
-          "file": "src/views/ClientEditor.vue",
-          "line": 231,
-          "column": 87
         }
       ]
     },
@@ -768,11 +729,6 @@
           "column": 112
         },
         {
-          "file": "src/views/ClientEditor.vue",
-          "line": 33,
-          "column": 112
-        },
-        {
           "file": "src/views/ModelConfig.vue",
           "line": 24,
           "column": 12
@@ -817,11 +773,6 @@
           "file": "src/components/clients/ClientSecondarySettings.vue",
           "line": 34,
           "column": 97
-        },
-        {
-          "file": "src/views/ClientEditor.vue",
-          "line": 232,
-          "column": 111
         }
       ]
     },
@@ -834,11 +785,6 @@
           "file": "src/components/clients/ClientDetailPanel.vue",
           "line": 226,
           "column": 95
-        },
-        {
-          "file": "src/views/ClientEditor.vue",
-          "line": 251,
-          "column": 99
         }
       ]
     },
@@ -977,11 +923,6 @@
           "file": "src/components/clients/ClientDetailPanel.vue",
           "line": 226,
           "column": 64
-        },
-        {
-          "file": "src/views/ClientEditor.vue",
-          "line": 251,
-          "column": 68
         }
       ]
     },
@@ -1077,11 +1018,6 @@
         {
           "file": "src/components/clients/ClientDetailPanel.vue",
           "line": 140,
-          "column": 38
-        },
-        {
-          "file": "src/views/ClientEditor.vue",
-          "line": 136,
           "column": 38
         }
       ]
@@ -1181,18 +1117,6 @@
           "file": "src/views/ModelEditor.vue",
           "line": 526,
           "column": 61
-        }
-      ]
-    },
-    "2d175a15d335f266": {
-      "source": "③ 联动",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/ClientEditor.vue",
-          "line": 230,
-          "column": 91
         }
       ]
     },
@@ -1364,18 +1288,6 @@
           "file": "src/components/HomeMetricsCard.vue",
           "line": 151,
           "column": 5
-        }
-      ]
-    },
-    "3534cbca34dc1af0": {
-      "source": "← 返回列表",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/ClientEditor.vue",
-          "line": 196,
-          "column": 51
         }
       ]
     },
@@ -1576,11 +1488,6 @@
           "file": "src/components/clients/TakeoverWizard.vue",
           "line": 275,
           "column": 69
-        },
-        {
-          "file": "src/views/ClientEditor.vue",
-          "line": 250,
-          "column": 58
         }
       ]
     },
@@ -1788,11 +1695,6 @@
           "file": "src/components/clients/ClientSecondarySettings.vue",
           "line": 35,
           "column": 92
-        },
-        {
-          "file": "src/views/ClientEditor.vue",
-          "line": 233,
-          "column": 106
         }
       ]
     },
@@ -1912,11 +1814,6 @@
         {
           "file": "src/components/clients/ClientDetailPanel.vue",
           "line": 155,
-          "column": 19
-        },
-        {
-          "file": "src/views/ClientEditor.vue",
-          "line": 151,
           "column": 19
         }
       ]
@@ -2306,11 +2203,6 @@
           "file": "src/components/HomeMetricsCard.vue",
           "line": 207,
           "column": 54
-        },
-        {
-          "file": "src/views/ClientEditor.vue",
-          "line": 74,
-          "column": 32
         }
       ]
     },
@@ -2335,11 +2227,6 @@
           "file": "src/components/clients/ClientDetailPanel.vue",
           "line": 253,
           "column": 64
-        },
-        {
-          "file": "src/views/ClientEditor.vue",
-          "line": 278,
-          "column": 68
         }
       ]
     },
@@ -2601,11 +2488,6 @@
           "file": "src/components/clients/ClientDetailPanel.vue",
           "line": 228,
           "column": 83
-        },
-        {
-          "file": "src/views/ClientEditor.vue",
-          "line": 253,
-          "column": 87
         }
       ]
     },
@@ -2875,11 +2757,6 @@
           "file": "src/components/clients/ClientSecondarySettings.vue",
           "line": 35,
           "column": 77
-        },
-        {
-          "file": "src/views/ClientEditor.vue",
-          "line": 233,
-          "column": 91
         }
       ]
     },
@@ -3128,11 +3005,6 @@
           "file": "src/components/clients/TakeoverWizard.vue",
           "line": 232,
           "column": 63
-        },
-        {
-          "file": "src/views/ClientEditor.vue",
-          "line": 211,
-          "column": 112
         }
       ]
     },
@@ -3157,11 +3029,6 @@
           "file": "src/components/clients/ClientSecondarySettings.vue",
           "line": 24,
           "column": 9
-        },
-        {
-          "file": "src/views/ClientEditor.vue",
-          "line": 219,
-          "column": 15
         }
       ]
     },
@@ -3210,23 +3077,6 @@
           "file": "src/components/clients/ClientDetailPanel.vue",
           "line": 108,
           "column": 32
-        },
-        {
-          "file": "src/views/ClientEditor.vue",
-          "line": 102,
-          "column": 32
-        }
-      ]
-    },
-    "89c9469c3bbf2c96": {
-      "source": "② 中继地址",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/ClientEditor.vue",
-          "line": 215,
-          "column": 86
         }
       ]
     },
@@ -3443,11 +3293,6 @@
           "file": "src/components/clients/ClientDetailPanel.vue",
           "line": 252,
           "column": 54
-        },
-        {
-          "file": "src/views/ClientEditor.vue",
-          "line": 277,
-          "column": 58
         }
       ]
     },
@@ -3460,11 +3305,6 @@
           "file": "src/components/clients/ClientSecondarySettings.vue",
           "line": 33,
           "column": 95
-        },
-        {
-          "file": "src/views/ClientEditor.vue",
-          "line": 231,
-          "column": 109
         }
       ]
     },
@@ -3749,18 +3589,6 @@
           "file": "src/state/appState.js",
           "line": 1352,
           "column": 14
-        }
-      ]
-    },
-    "9d494f869d633f85": {
-      "source": "① 接管",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/ClientEditor.vue",
-          "line": 203,
-          "column": 86
         }
       ]
     },
@@ -4156,11 +3984,6 @@
           "file": "src/components/clients/ClientDetailPanel.vue",
           "line": 140,
           "column": 26
-        },
-        {
-          "file": "src/views/ClientEditor.vue",
-          "line": 136,
-          "column": 26
         }
       ]
     },
@@ -4464,11 +4287,6 @@
           "file": "src/components/clients/ClientDetailPanel.vue",
           "line": 129,
           "column": 17
-        },
-        {
-          "file": "src/views/ClientEditor.vue",
-          "line": 125,
-          "column": 17
         }
       ]
     },
@@ -4649,11 +4467,6 @@
           "file": "src/components/clients/ClientDetailPanel.vue",
           "line": 228,
           "column": 53
-        },
-        {
-          "file": "src/views/ClientEditor.vue",
-          "line": 253,
-          "column": 57
         }
       ]
     },
@@ -4695,11 +4508,6 @@
           "file": "src/components/clients/ClientSecondarySettings.vue",
           "line": 40,
           "column": 82
-        },
-        {
-          "file": "src/views/ClientEditor.vue",
-          "line": 238,
-          "column": 96
         }
       ]
     },
@@ -4744,18 +4552,6 @@
           "file": "src/state/appState.js",
           "line": 1658,
           "column": 93
-        }
-      ]
-    },
-    "c9a20b63e1440b6c": {
-      "source": "接管该客户端",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/ClientEditor.vue",
-          "line": 207,
-          "column": 15
         }
       ]
     },
@@ -4828,18 +4624,6 @@
           "file": "src/state/appState.js",
           "line": 321,
           "column": 12
-        }
-      ]
-    },
-    "ce42161c94d596a1": {
-      "source": "CLIENT · 详情",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/ClientEditor.vue",
-          "line": 191,
-          "column": 91
         }
       ]
     },
@@ -5245,18 +5029,6 @@
         }
       ]
     },
-    "dad630356de7b566": {
-      "source": "③ 推理强度",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/ClientEditor.vue",
-          "line": 237,
-          "column": 86
-        }
-      ]
-    },
     "daede9881787abe7": {
       "source": "备注",
       "kind": "text",
@@ -5430,11 +5202,6 @@
           "file": "src/components/clients/ClientDetailPanel.vue",
           "line": 215,
           "column": 83
-        },
-        {
-          "file": "src/views/ClientEditor.vue",
-          "line": 208,
-          "column": 15
         }
       ]
     },
@@ -5579,11 +5346,6 @@
           "file": "src/components/clients/ClientDetailPanel.vue",
           "line": 229,
           "column": 63
-        },
-        {
-          "file": "src/views/ClientEditor.vue",
-          "line": 254,
-          "column": 67
         }
       ]
     },
@@ -5728,11 +5490,6 @@
           "file": "src/components/clients/ClientDetailPanel.vue",
           "line": 120,
           "column": 21
-        },
-        {
-          "file": "src/views/ClientEditor.vue",
-          "line": 114,
-          "column": 21
         }
       ]
     },
@@ -5780,11 +5537,6 @@
         {
           "file": "src/components/clients/ClientDetailPanel.vue",
           "line": 106,
-          "column": 23
-        },
-        {
-          "file": "src/views/ClientEditor.vue",
-          "line": 100,
           "column": 23
         }
       ]

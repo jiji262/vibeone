@@ -3,8 +3,8 @@ import Home from "@/views/Home.vue";
 import ModelConfig from "@/views/ModelConfig.vue";
 import ModelEditor from "@/views/ModelEditor.vue";
 import ClientConfig from "@/views/ClientConfig.vue";
-import ClientEditor from "@/views/ClientEditor.vue";
 import Activation from "@/views/Activation.vue";
+import { resolveLegacyClientEditorRedirect } from "@/router/clientRedirect";
 import { appState, ensureLicenseChecked } from "@/state/appState";
 
 const router = createRouter({
@@ -15,7 +15,9 @@ const router = createRouter({
     { path: "/model-config", component: ModelConfig },
     { path: "/model-editor", component: ModelEditor },
     { path: "/client-config", component: ClientConfig },
-    { path: "/client-editor", component: ClientEditor },
+    // /client-editor 已并入 /client-config 的主从分栏,保留兼容重定向,
+    // 避免托盘菜单/历史书签等既有跳转失效。
+    { path: "/client-editor", redirect: (to) => resolveLegacyClientEditorRedirect(to.query) },
   ],
 });
 

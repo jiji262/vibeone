@@ -28,7 +28,7 @@ const proxyStatePollIntervalMs = 10000;
 const navItems = [
   { n: "01", label: "总览", path: "/", match: ["/"] },
   { n: "02", label: "模型接入", path: "/model-config", match: ["/model-config", "/model-editor"] },
-  { n: "03", label: "客户端接入", path: "/client-config", match: ["/client-config", "/client-editor"] },
+  { n: "03", label: "客户端接入", path: "/client-config", match: ["/client-config"] },
 ];
 
 const proxyBadgeText = computed(() => {
