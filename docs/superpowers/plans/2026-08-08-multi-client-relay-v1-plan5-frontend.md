@@ -1566,8 +1566,16 @@ Expected: 构建通过,无未解析 import。
 4. 手工在 `~/.cursorhub/config.yaml` 给 claude-code 配 `enabled: true` + 有效 `primaryProviderId` 并重载 → 卡片脊线转绿、状态"接管中"、档位 chip 展示 `cursorhub-haiku → <真实模型>` 等四条;
 5. `curl -s -X POST http://127.0.0.1:18081/claude/v1/messages -d '{}'` 后 10 秒内卡片活跃度变为"最近请求 N 秒前"。
 
-> **验证豁免记录**:无头 agent 沙箱无法启动 `wails3 dev` 交互式桌面 GUI,上述 5 项不可执行,已按 Global Constraints「GUI smoke 验证豁免政策」降级为静态验证(`npm run build` 通过 + 依赖签名核对:`getClientUIStatus`/`appState.relayListenAddr`/`saveClientBinding`/`CLIENT_IDS` 调用点逐一核对)。**真机验证跟踪项(合并前必须由具备 GUI 环境的人工或后续任务补跑,截图/终端输出留存)**:
-> - [ ] Task 6 Step 5 五项手动 smoke 真机补跑
+> **验证豁免记录(已于 2026-08-09 真机补跑,豁免解除)**:首轮在无头 agent 沙箱中不可执行,曾降级为静态验证。2026-08-09 在真实 macOS 桌面用本分支代码构建并启动应用(三监听 18080/18081/18090 全部就位、授权已激活)完成补跑,证据为逐屏截图:
+>
+> - [x] 1. 侧栏出现「客户端接入」,进入列表页,两张固定卡片(Claude Code / Codex)
+> - [x] 2. Claude Code 与 Codex 均显示「检测到本机安装,可接管」(只读探测,全程未写客户端文件)
+> - [x] 3. 状态条显示「中继 127.0.0.1:18081」
+> - [x] 4a. 档位 chip 的别名→真实模型对照渲染正确:Codex 行显示 `cursorhub-main → gpt-5.6-sol`
+> - [ ] 4b. **未验证**:`enabled: true` 下的脊线转绿与「接管中」态。刻意跳过——该步会改写验证者本机真实的 `~/.claude/settings.json` 与 `~/.codex/*`;快照/恢复链路已由 `internal/client` 的 StopProxy/ShutdownForQuit 测试覆盖,但**接管态的界面渲染仍缺真机证据**,留待下次有可牺牲环境时补
+> - [x] 5. `curl -X POST http://127.0.0.1:18081/codex/v1/responses` 后卡片活跃度变为「Last request 10 sec ago」,且 Claude Code 行仍为「No requests yet」,证明活跃度按客户端隔离且界面实时轮询
+>
+> 补跑期间三个真实配置文件(`~/.claude/settings.json`、`~/.codex/auth.json`、`~/.codex/config.toml`)的 sha1 与补跑前完全一致,确认只读探测未产生任何写入。
 
 - [ ] **Step 6: 全量验证 + Commit**
 
