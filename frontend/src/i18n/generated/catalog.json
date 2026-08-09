@@ -837,18 +837,6 @@
         }
       ]
     },
-    "24b32751acf8e5c8": {
-      "source": "本机未检测到 {0}",
-      "kind": "template",
-      "placeholders": 1,
-      "refs": [
-        {
-          "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 221,
-          "column": 56
-        }
-      ]
-    },
     "253d4a3428c648fb": {
       "source": "缓存写入：{0}",
       "kind": "template",
@@ -1746,6 +1734,18 @@
           "file": "src/views/Home.vue",
           "line": 185,
           "column": 97
+        }
+      ]
+    },
+    "448539a962e3d309": {
+      "source": "把 {0} 接入本地中继",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 221,
+          "column": 56
         }
       ]
     },
@@ -4322,6 +4322,18 @@
         }
       ]
     },
+    "bc8a2d83f6aa8d44": {
+      "source": "请先安装 {0}",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 221,
+          "column": 56
+        }
+      ]
+    },
     "bd4464ea88d3f24a": {
       "source": "总轮次：{0}",
       "kind": "template",
@@ -5270,18 +5282,6 @@
           "file": "src/views/ModelEditor.vue",
           "line": 485,
           "column": 170
-        }
-      ]
-    },
-    "e37c658f0e5cf3f9": {
-      "source": "检测到本机安装 {0}",
-      "kind": "template",
-      "placeholders": 1,
-      "refs": [
-        {
-          "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 221,
-          "column": 56
         }
       ]
     },

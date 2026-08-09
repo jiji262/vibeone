@@ -218,7 +218,7 @@ onMounted(async () => {
 
     <!-- 未接管:单一 CTA,不重复展示接管说明(spec Phase0 §4 文案去重) -->
     <section v-if="!binding.enabled" class="border border-dashed border-edge-strong bg-surface-base p-6 text-center">
-      <div class="text-[13px] font-bold text-white">{{ installed ? `检测到本机安装 ${meta.name}` : `本机未检测到 ${meta.name}` }}</div>
+      <div class="text-[13px] font-bold text-white">{{ installed ? `把 ${meta.name} 接入本地中继` : `请先安装 ${meta.name}` }}</div>
       <p class="mx-auto mt-1.5 max-w-[380px] text-[12px] leading-5 text-ink-mute">流量经本地中继,切换 Provider 免重启热生效。</p>
       <Button v-if="installed" class="mt-4" variant="primary" :disabled="saving" @click="wizardVisible = true">开始接管 → 打开向导</Button>
       <button v-else type="button" class="mt-4 border border-edge px-3 py-2 text-[11.5px] font-semibold text-ink-mute transition-colors hover:border-edge-ink hover:text-ink" @click="handleOpenInstallURL">
