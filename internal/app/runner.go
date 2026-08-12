@@ -29,9 +29,15 @@ import (
 )
 
 const (
-	appName                      = "CursorHub"
-	disableWebViewSandboxEnv     = "CURSORHUB_DISABLE_WEBVIEW_SANDBOX"
-	desktopUsageReconcileTimeout = 10 * time.Second
+	appName                  = "CursorHub"
+	disableWebViewSandboxEnv = "CURSORHUB_DISABLE_WEBVIEW_SANDBOX"
+	// The first reconcile registers the LaunchAgent, and launchctl kickstart only
+	// returns after launchd execs the agent binary. On a cold, quarantined start
+	// that took longer than 10s here (the embedded backend needed 12s just to
+	// bind), so exec.CommandContext SIGKILLed kickstart, repair rolled the
+	// registration back, and usage stayed dead for the whole session. Later
+	// starts hit the already-installed fast path and cost one launchctl print.
+	desktopUsageReconcileTimeout = 60 * time.Second
 	desktopUsageShutdownTimeout  = 10 * time.Second
 )
 

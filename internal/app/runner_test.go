@@ -72,3 +72,14 @@ func TestPrepareDesktopUsageServicesReconcilesBeforeProxyAndContinuesOnFailure(t
 		t.Fatalf("bootstrap order = %v", calls)
 	}
 }
+
+// A 10s budget SIGKILLed launchctl kickstart mid-registration on a cold start,
+// and repair then rolled the LaunchAgent back, so usage collection stayed dead
+// for the whole session. Only the first reconcile pays this cost; afterwards
+// applyInstall takes the already-installed fast path.
+func TestDesktopUsageReconcileBudgetCoversColdLaunchdRegistration(t *testing.T) {
+	if desktopUsageReconcileTimeout < 60*time.Second {
+		t.Fatalf("reconcile budget = %v, too tight for a cold launchd registration",
+			desktopUsageReconcileTimeout)
+	}
+}
