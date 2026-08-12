@@ -68,7 +68,9 @@ func (s *ProxyService) ApplyClientTakeover(clientID string) (ClientTakeoverState
 	}
 	base := s.relayClientBaseURL()
 	unlock := s.clientTakeoverLocks.lock(clientID)
-	err = clientsengine.Apply(clientID, binding, base)
+	err = s.composeClientMutation(clientID, func() error {
+		return clientsengine.Apply(clientID, binding, base)
+	})
 	unlock()
 	if err != nil {
 		return ClientTakeoverState{}, err
@@ -93,7 +95,9 @@ func (s *ProxyService) RestoreClientTakeover(clientID string) (ClientTakeoverSta
 		}
 	}
 	unlock := s.clientTakeoverLocks.lock(clientID)
-	err = clientsengine.Restore(clientID)
+	err = s.composeClientMutation(clientID, func() error {
+		return clientsengine.Restore(clientID)
+	})
 	unlock()
 	if err != nil {
 		return ClientTakeoverState{}, err
@@ -127,7 +131,9 @@ func (s *ProxyService) applyEnabledClients(cfg serverconfig.Config) error {
 			continue
 		}
 		unlock := s.clientTakeoverLocks.lock(clientID)
-		err := clientsengine.Apply(clientID, binding, base)
+		err := s.composeClientMutation(clientID, func() error {
+			return clientsengine.Apply(clientID, binding, base)
+		})
 		unlock()
 		if err != nil {
 			finalErr = errors.Join(finalErr, fmt.Errorf("接管 %s 失败: %w", clientID, err))
@@ -155,7 +161,9 @@ func (s *ProxyService) restoreCapturedClients(cfg serverconfig.Config) error {
 			continue
 		}
 		unlock := s.clientTakeoverLocks.lock(clientID)
-		err = clientsengine.Restore(clientID)
+		err = s.composeClientMutation(clientID, func() error {
+			return clientsengine.Restore(clientID)
+		})
 		unlock()
 		if err != nil {
 			finalErr = errors.Join(finalErr, fmt.Errorf("恢复 %s 失败: %w", clientID, err))

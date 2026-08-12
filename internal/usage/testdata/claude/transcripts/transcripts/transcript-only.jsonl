@@ -1,0 +1,2 @@
+{"type":"user","timestamp":"2026-07-22T01:00:00.000Z","cwd":"C:\\work\\solo","deviceId":"dev-flat","hostname":"desktop","platform":"windows","terminalId":"term-flat","terminalName":"Windows Terminal","terminalType":"terminal"}
+{"type":"assistant","timestamp":"2026-07-22T01:00:05.000Z","cwd":"C:\\work\\solo","message":{"model":"claude-sonnet-4-5","content":[{"type":"text","text":"hello"}]}}

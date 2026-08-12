@@ -1,8 +1,6 @@
 package client
 
 import (
-	"path/filepath"
-
 	"cursor/internal/appdata"
 	serverconfig "cursor/internal/backend/server/config"
 	"cursor/internal/clients"
@@ -22,10 +20,10 @@ func (s *ProxyService) syncClaudeIntegrations() {
 		return
 	}
 	// integration_state.json 是我方私有接管记录(VS Code 标记删除的证据),
-	// 与接管快照/备份同落 ~/.cursorhub/clients/ 子树,与用户的 ~/.claude
+	// 与接管快照/备份同落 usage/clients 私有子树,与用户的 ~/.claude
 	// 完全隔离;备份目录由 DefaultClaudeIntegrationTargets 用同包
-	// backupsDirPath() 填充(~/.cursorhub/clients/backups/),装配层不自拼。
-	statePath := filepath.Join(appdata.RootDir(), "clients", "integration_state.json")
+	// backupsDirPath() 填充,装配层不自拼。
+	statePath := appdata.UsageClientIntegrationStatePath()
 	targets, err := clients.DefaultClaudeIntegrationTargets(statePath)
 	if err != nil {
 		logger.Errorf("resolve claude integration targets failed: %v", err)

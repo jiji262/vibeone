@@ -3,7 +3,6 @@ package clients
 import (
 	"encoding/json"
 	"fmt"
-	"os"
 	"strings"
 
 	serverconfig "cursor/internal/backend/server/config"
@@ -65,7 +64,7 @@ func applyCodex(binding serverconfig.ClientBindingConfig, relayBaseURL string) e
 	}
 	backupFile(authPath, "codex-auth")
 	backupFile(configPath, "codex-config")
-	oldAuth, readErr := os.ReadFile(authPath)
+	oldAuth, readErr := readFileNoFollow(authPath)
 	authExisted := readErr == nil
 	authBody, err := encodeJSONFile(map[string]string{"OPENAI_API_KEY": serverconfig.RelayPlaceholderKey})
 	if err != nil {

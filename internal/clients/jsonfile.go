@@ -11,12 +11,14 @@ import (
 	"os"
 	"path/filepath"
 	"time"
+
+	serverconfig "cursor/internal/backend/server/config"
 )
 
 // readJSONObjectLenient 读 JSON 对象;不存在/非对象时兜底空对象。
 // 用于 Claude 桌面 App 配置(容错优先,对齐外部配置管理工具的宽松策略)。
 func readJSONObjectLenient(path string) map[string]any {
-	data, err := os.ReadFile(path)
+	data, err := readFileNoFollow(path)
 	if err != nil {
 		return map[string]any{}
 	}
@@ -31,7 +33,7 @@ func readJSONObjectLenient(path string) map[string]any {
 // 绝不覆盖疑似损坏或手改的 Claude Code 自身配置(严格策略,r2 §5.4)。
 // 第二个返回值表示文件是否存在。
 func readJSONObjectStrict(path string) (map[string]any, bool, error) {
-	data, err := os.ReadFile(path)
+	data, err := readFileNoFollow(path)
 	if os.IsNotExist(err) {
 		return map[string]any{}, false, nil
 	}
@@ -62,22 +64,25 @@ type fileSnapshot struct {
 	content []byte
 }
 
-func snapshotFiles(paths []string) []fileSnapshot {
+func snapshotFiles(paths []string) ([]fileSnapshot, error) {
 	snapshots := make([]fileSnapshot, 0, len(paths))
 	for _, path := range paths {
-		data, err := os.ReadFile(path)
-		if err != nil {
+		data, err := readFileNoFollow(path)
+		if os.IsNotExist(err) {
 			snapshots = append(snapshots, fileSnapshot{path: path})
 			continue
 		}
+		if err != nil {
+			return nil, err
+		}
 		snapshots = append(snapshots, fileSnapshot{path: path, content: data})
 	}
-	return snapshots
+	return snapshots, nil
 }
 
 // backupSnapshots 把已存在的文件备份到 backupDir(时间戳+序号+原名),
 // 备份失败即中止——没有备份就不允许动用户文件。生产调用一律传接管引擎的
-// backupsDirPath()(Plan 2 Task 1,~/.cursorhub/clients/backups/),与 Plan 2
+// backupsDirPath()(usage/clients/backups),与 Plan 2
 // 的 backupFile 共用同一个备份目录,绝不另设第二套;此处不复用尽力而为的
 // backupFile 本体,因为伪事务需要「多文件成组 + 失败中止」语义。
 func backupSnapshots(snapshots []fileSnapshot, backupDir string) error {
@@ -86,11 +91,8 @@ func backupSnapshots(snapshots []fileSnapshot, backupDir string) error {
 		if snapshot.content == nil {
 			continue
 		}
-		if err := os.MkdirAll(backupDir, 0o755); err != nil {
-			return err
-		}
 		name := fmt.Sprintf("%s-%d-%s", stamp, index, filepath.Base(snapshot.path))
-		if err := os.WriteFile(filepath.Join(backupDir, name), snapshot.content, 0o600); err != nil {
+		if err := atomicWrite(filepath.Join(backupDir, name), snapshot.content); err != nil {
 			return err
 		}
 	}
@@ -101,16 +103,12 @@ func restoreSnapshots(snapshots []fileSnapshot) error {
 	var finalErr error
 	for _, snapshot := range snapshots {
 		if snapshot.content == nil {
-			if err := os.Remove(snapshot.path); err != nil && !os.IsNotExist(err) {
+			if err := removeFileNoFollow(snapshot.path); err != nil && !os.IsNotExist(err) {
 				finalErr = errors.Join(finalErr, err)
 			}
 			continue
 		}
-		if err := os.MkdirAll(filepath.Dir(snapshot.path), 0o755); err != nil {
-			finalErr = errors.Join(finalErr, err)
-			continue
-		}
-		if err := os.WriteFile(snapshot.path, snapshot.content, 0o600); err != nil {
+		if err := atomicWrite(snapshot.path, snapshot.content); err != nil {
 			finalErr = errors.Join(finalErr, err)
 		}
 	}
@@ -120,7 +118,10 @@ func restoreSnapshots(snapshots []fileSnapshot) error {
 // withRollback 把多文件写入包成伪事务:快照→备份→执行→失败按快照整体回滚,
 // 杜绝「根配置已改而 profile 写失败」的半写状态(r2 §1.7)。
 func withRollback(paths []string, backupDir string, op func() error) error {
-	snapshots := snapshotFiles(paths)
+	snapshots, err := snapshotFiles(paths)
+	if err != nil {
+		return fmt.Errorf("读取写前快照失败: %w", err)
+	}
 	if err := backupSnapshots(snapshots, backupDir); err != nil {
 		return fmt.Errorf("写前备份失败: %w", err)
 	}
@@ -133,9 +134,35 @@ func withRollback(paths []string, backupDir string, op func() error) error {
 	return nil
 }
 
+// PrepareOverlaySidecarRollback captures files outside the composed config.
+// The overlay manager restores the config itself; this closure restores sidecars.
+func PrepareOverlaySidecarRollback(clientID string) (func() error, error) {
+	var files []managedFile
+	switch clientID {
+	case serverconfig.ClientClaudeCode:
+		return func() error { return nil }, nil
+	case serverconfig.ClientCodex:
+		files = clientFiles(clientID)[:1]
+	default:
+		return nil, fmt.Errorf("未知客户端 %s", clientID)
+	}
+	paths := make([]string, 0, len(files))
+	for _, file := range files {
+		path, err := file.path()
+		if err != nil {
+			return nil, err
+		}
+		paths = append(paths, path)
+	}
+	snapshots, err := snapshotFiles(paths)
+	if err != nil {
+		return nil, err
+	}
+	return func() error { return restoreSnapshots(snapshots) }, nil
+}
+
 func fileExists(path string) bool {
-	info, err := os.Stat(path)
-	return err == nil && !info.IsDir()
+	return regularFileExistsNoFollow(path)
 }
 
 // jsonObjectEquals 语义比较两个 JSON 对象:encoding/json 序列化时对 map 键

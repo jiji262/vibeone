@@ -14,6 +14,7 @@ func setTempHome(t *testing.T) string {
 	t.Helper()
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("CLAUDE_CONFIG_DIR", "")
 	return home
 }
 
@@ -41,7 +42,7 @@ func TestPathsFollowHome(t *testing.T) {
 	if err != nil || authPath != filepath.Join(home, ".codex", "auth.json") {
 		t.Fatalf("codex auth 路径 = %q err=%v", authPath, err)
 	}
-	wantPrefix := filepath.Join(home, ".cursorhub", "clients")
+	wantPrefix := filepath.Join(home, ".cursorhub", "data", "usage", "clients")
 	if !strings.HasPrefix(originalDirPath(), wantPrefix) || !strings.HasPrefix(backupsDirPath(), wantPrefix) {
 		t.Fatalf("快照/备份目录未落在 %s: %q %q", wantPrefix, originalDirPath(), backupsDirPath())
 	}
@@ -50,6 +51,22 @@ func TestPathsFollowHome(t *testing.T) {
 	}
 	if clientFiles("grok") != nil {
 		t.Fatal("未知客户端应返回 nil")
+	}
+}
+
+func TestClaudePathsHonorConfiguredDirectory(t *testing.T) {
+	home := setTempHome(t)
+	configured := filepath.Join(home, "claude-profile")
+	t.Setenv("CLAUDE_CONFIG_DIR", configured)
+	claudeSettings, codexConfig, err := OverlayConfigPaths()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := filepath.Join(configured, "settings.json"); claudeSettings != want {
+		t.Fatalf("Claude settings = %q, want %q", claudeSettings, want)
+	}
+	if want := filepath.Join(home, ".codex", "config.toml"); codexConfig != want {
+		t.Fatalf("Codex config = %q, want %q", codexConfig, want)
 	}
 }
 

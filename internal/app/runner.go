@@ -1,344 +1,235 @@
 package app
 
 import (
+	"context"
 	"crypto/sha256"
 	"crypto/x509"
 	"encoding/hex"
 	"encoding/pem"
+	"fmt"
 	"io/fs"
 	"os"
-	goruntime "runtime"
+	"runtime"
 	"strconv"
 	"strings"
 	"time"
 
 	serverconfig "cursor/internal/backend/server/config"
-	"cursor/internal/buildinfo"
-
-	"github.com/leaanthony/u"
-
-	bridge "cursor/internal/bridge"
+	"cursor/internal/bridge"
 	"cursor/internal/certs"
 	"cursor/internal/logger"
 	"cursor/internal/mitm"
 	"cursor/internal/netproxy"
 	"cursor/internal/updater"
+	"cursor/internal/usage/agent"
 
+	"github.com/leaanthony/u"
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
 )
 
-// appName 表示当前模块中的 appName 状态值。
-const appName = "CursorHub"
+const (
+	appName                      = "CursorHub"
+	disableWebViewSandboxEnv     = "CURSORHUB_DISABLE_WEBVIEW_SANDBOX"
+	desktopUsageReconcileTimeout = 10 * time.Second
+	desktopUsageShutdownTimeout  = 10 * time.Second
+)
 
-// disableWebViewSandboxEnv 允许受影响的 VDI 用户（如 VMware Horizon）显式关闭 WebView2 沙箱以规避白屏。
-const disableWebViewSandboxEnv = "CURSORHUB_DISABLE_WEBVIEW_SANDBOX"
-
-// EmbeddedResources 定义了当前模块中的 EmbeddedResources 类型。
+// EmbeddedResources contains the desktop assets owned by the executable.
 type EmbeddedResources struct {
-	// Assets 表示当前声明中的 Assets。
-	Assets fs.FS
-	// AppIcon 表示当前声明中的 AppIcon。
-	AppIcon []byte
-	// TrayIcon 表示当前声明中的 TrayIcon。
+	Assets   fs.FS
+	AppIcon  []byte
 	TrayIcon []byte
 }
 
-// init 用于处理与 init 相关的逻辑。
 func init() {
 	application.RegisterEvent[bridge.ProxyState]("proxy:state")
 	application.RegisterEvent[bridge.UserConfig]("user-config:changed")
 	application.RegisterEvent[bridge.ModelAdapterTestResultsPayload]("model-adapter-test:updated")
+	application.RegisterEvent[bridge.UsageUpdatedPayload](agent.EventUsageUpdated)
+	application.RegisterEvent[bridge.UsageScanProgressPayload](agent.EventScanProgress)
 	application.RegisterEvent[updater.StatePayload](updater.EventState)
 	application.RegisterEvent[updater.ProgressPayload](updater.EventProgress)
 	application.RegisterEvent[updater.ReadyPayload](updater.EventReady)
 	application.RegisterEvent[updater.ErrorPayload](updater.EventError)
 }
 
-// Run 用于处理与 Run 相关的逻辑。
+type desktopApplication struct {
+	usage         *DesktopUsage
+	proxy         *bridge.ProxyService
+	windowService *bridge.WindowService
+	updater       *updater.Manager
+	window        *application.WebviewWindow
+	ctx           context.Context
+	cancel        context.CancelFunc
+}
+
+// Run starts the Wails desktop process. Headless usage modes are dispatched by main first.
 func Run(resources EmbeddedResources) error {
 	logger.Init()
 	netproxy.InstallDefaultTransport()
 
-	embeddedCACertPEM := certs.EmbeddedCACertPEM()
-	logEmbeddedCAInfo(embeddedCACertPEM)
-
+	certPEM := certs.EmbeddedCACertPEM()
+	logEmbeddedCAInfo(certPEM)
 	certManager, err := certs.NewEmbeddedManager()
 	if err != nil {
 		return err
 	}
-
-	defaultBackendBaseURL := "http://" + serverconfig.DefaultBackendListenAddr
-	proxyServer, err := mitm.NewProxyServer(serverconfig.DefaultProxyListenAddr, defaultBackendBaseURL, "", "", certManager)
+	backendURL := "http://" + serverconfig.DefaultBackendListenAddr
+	proxyServer, err := mitm.NewProxyServer(serverconfig.DefaultProxyListenAddr, backendURL, "", "", certManager)
 	if err != nil {
 		return err
 	}
-	proxyService := bridge.NewProxyService(proxyServer, certManager, embeddedCACertPEM)
-	metricsService := bridge.NewMetricsService()
-	windowService := bridge.NewWindowService()
-	var updateManager *updater.Manager
+	usage, proxy, err := prepareDesktopUsageServices(desktopUsageBootstrap{
+		newUsage: func() (*DesktopUsage, error) { return NewDesktopUsage(DesktopUsageConfig{}) },
+		newProxy: func(option bridge.ProxyServiceOption) *bridge.ProxyService {
+			return bridge.NewProxyService(proxyServer, certManager, certPEM, option)
+		},
+		onPrepareFailure:   func() { logger.Error(desktopUsagePrepareFailureMessage) },
+		onReconcileFailure: func() { logger.Error(desktopUsageReconcileFailureMessage) },
+	})
+	if err != nil {
+		return err
+	}
+	desktopCtx, cancel := context.WithCancel(context.Background())
+	desktop := &desktopApplication{
+		usage: usage, proxy: proxy, windowService: bridge.NewWindowService(),
+		ctx: desktopCtx, cancel: cancel,
+	}
+	app := newWailsApplication(resources, desktop)
 
-	var mainWindow *application.WebviewWindow
+	if err := bindDesktopUsageService(desktopCtx, app, usage); err != nil {
+		logger.Error(desktopUsageBindFailureMessage)
+	}
+	desktop.updater = updater.NewManagerWithUsageLifecycle(app, desktopUsageLifecycle(usage))
+	configureDesktopWindow(app, desktop, resources)
+	return app.Run()
+}
 
+type desktopUsageBootstrap struct {
+	newUsage           func() (*DesktopUsage, error)
+	newProxy           func(bridge.ProxyServiceOption) *bridge.ProxyService
+	onPrepareFailure   func()
+	onReconcileFailure func()
+}
+
+func prepareDesktopUsageServices(config desktopUsageBootstrap) (*DesktopUsage, *bridge.ProxyService, error) {
+	if config.newUsage == nil || config.newProxy == nil {
+		return nil, nil, fmt.Errorf("desktop usage bootstrap is not configured")
+	}
+	usage, err := config.newUsage()
+	if err != nil {
+		if config.onPrepareFailure != nil {
+			config.onPrepareFailure()
+		}
+		if usage == nil {
+			return nil, config.newProxy(nil), nil
+		}
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), desktopUsageReconcileTimeout)
+	err = usage.ReconcileAgent(ctx)
+	cancel()
+	if err != nil && config.onReconcileFailure != nil {
+		config.onReconcileFailure()
+	}
+	return usage, config.newProxy(usage.ProxyOption()), nil
+}
+
+func newWailsApplication(resources EmbeddedResources, desktop *desktopApplication) *application.App {
+	metrics := bridge.NewMetricsService()
 	app := application.New(application.Options{
-		Name:        appName,
-		Description: appName,
+		Name: appName, Description: appName,
 		Services: []application.Service{
-			application.NewService(proxyService),
-			application.NewService(metricsService),
-			application.NewService(windowService),
+			application.NewService(desktop.proxy), application.NewService(metrics),
+			application.NewService(desktop.windowService),
 		},
-		Assets: application.AssetOptions{
-			Handler: application.AssetFileServerFS(resources.Assets),
-		},
-		Windows: application.WindowsOptions{
-			AdditionalBrowserArgs: windowsAdditionalBrowserArgs(),
-		},
+		Assets:  application.AssetOptions{Handler: application.AssetFileServerFS(resources.Assets)},
+		Windows: application.WindowsOptions{AdditionalBrowserArgs: windowsAdditionalBrowserArgs()},
 		Mac: application.MacOptions{
 			ActivationPolicy: application.ActivationPolicyRegular,
 			ApplicationShouldTerminateAfterLastWindowClosed: false,
 		},
-		OnShutdown: func() {
-			if updateManager != nil {
-				updateManager.Shutdown()
-			}
-			proxyService.ShutdownForQuit()
-		},
+		OnShutdown: desktop.shutdown,
 		SingleInstance: &application.SingleInstanceOptions{
 			UniqueID: "com.cursorhub.single-instance",
-			OnSecondInstanceLaunch: func(data application.SecondInstanceData) {
+			OnSecondInstanceLaunch: func(application.SecondInstanceData) {
 				logger.Infof("检测到重复启动请求，已激活主窗口")
-				if mainWindow != nil {
-					mainWindow.Show().Focus()
+				if desktop.window != nil {
+					desktop.window.Show().Focus()
 				}
 			},
 		},
 	})
+	return app
+}
 
-	updateManager = updater.NewManager(app)
+func configureDesktopWindow(app *application.App, desktop *desktopApplication, resources EmbeddedResources) {
+	desktop.windowService.SetApp(app)
+	desktop.windowService.SetUpdater(desktop.updater)
+	desktop.window = newMainWindow(app)
+	configureDesktopTray(desktopTrayConfig{
+		app: app, window: desktop.window, proxy: desktop.proxy,
+		updater: desktop.updater, resources: resources,
+		startProxy: desktop.startProxy,
+	})
+}
 
-	windowService.SetApp(app)
-	windowService.SetUpdater(updateManager)
+func (desktop *desktopApplication) startProxy() {
+	config := desktopProxyStartConfig{
+		startProxy:        func() error { _, err := desktop.proxy.StartProxy(); return err },
+		logCaptureFailure: func(message string) { logger.Error(message) },
+	}
+	if desktop.usage != nil {
+		config.startCapture = desktop.usage.Start
+	}
+	if err := startDesktopModelProxy(desktop.ctx, config); err != nil {
+		logger.Errorf("启动服务失败: %v", err)
+	}
+}
 
-	mainWindow = app.Window.NewWithOptions(application.WebviewWindowOptions{
-		Title:               appName,
-		Width:               1120,
-		Height:              760,
-		MinWidth:            800,
-		MinHeight:           600,
-		DisableResize:       false,
-		Frameless:           goruntime.GOOS == "windows",
-		URL:                 "/",
-		Hidden:              false,
-		HideOnEscape:        false,
-		MinimiseButtonState: application.ButtonEnabled,
-		MaximiseButtonState: application.ButtonEnabled,
-		CloseButtonState:    application.ButtonEnabled,
-		BackgroundColour:    application.RGBA{Red: 245, Green: 242, Blue: 235, Alpha: 255},
+func (desktop *desktopApplication) shutdown() {
+	if desktop.updater != nil {
+		desktop.updater.Shutdown()
+	}
+	desktop.proxy.ShutdownForQuit()
+	ctx, cancel := context.WithTimeout(context.Background(), desktopUsageShutdownTimeout)
+	defer cancel()
+	if desktop.usage != nil {
+		if err := desktop.usage.Shutdown(ctx); err != nil {
+			logger.Error(desktopUsageShutdownFailureMessage)
+		}
+	}
+	desktop.cancel()
+}
+
+func newMainWindow(app *application.App) *application.WebviewWindow {
+	window := app.Window.NewWithOptions(application.WebviewWindowOptions{
+		Title: appName, Width: 1120, Height: 760, MinWidth: 800, MinHeight: 600,
+		Frameless: runtime.GOOS == "windows", URL: "/", BackgroundColour: application.RGBA{
+			Red: 245, Green: 242, Blue: 235, Alpha: 255,
+		},
+		MinimiseButtonState: application.ButtonEnabled, MaximiseButtonState: application.ButtonEnabled,
+		CloseButtonState: application.ButtonEnabled,
 		Mac: application.MacWindow{
-			Backdrop:      application.MacBackdropLiquidGlass,
-			DisableShadow: false,
+			Backdrop: application.MacBackdropLiquidGlass, DisableShadow: false,
 			TitleBar: application.MacTitleBar{
-				AppearsTransparent:   true,
-				Hide:                 false,
-				HideTitle:            true,
-				FullSizeContent:      true,
-				UseToolbar:           false,
-				HideToolbarSeparator: true,
+				AppearsTransparent: true, HideTitle: true, FullSizeContent: true,
+				UseToolbar: false, HideToolbarSeparator: true,
 			},
 			WebviewPreferences: application.MacWebviewPreferences{
-				FullscreenEnabled:                   u.True,
-				TextInteractionEnabled:              u.True,
+				FullscreenEnabled: u.True, TextInteractionEnabled: u.True,
 				AllowsBackForwardNavigationGestures: u.False,
 			},
 		},
-		Windows: application.WindowsWindow{
-			HiddenOnTaskbar: false,
-		},
+		Windows: application.WindowsWindow{HiddenOnTaskbar: false},
 	})
-
-	window := mainWindow
-	window.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
+	window.RegisterHook(events.Common.WindowClosing, func(event *application.WindowEvent) {
 		window.Hide()
-		e.Cancel()
+		event.Cancel()
 	})
-
-	showMainWindow := func() {
-		window.Show().Focus()
-	}
-	toggleMainWindow := func() {
-		if window.IsVisible() {
-			window.Hide()
-			return
-		}
-		showMainWindow()
-	}
-
-	systray := app.SystemTray.New()
-	menu := app.Menu.New()
-	statusItem := menu.Add("状态：未启动").SetEnabled(false)
-	menu.AddSeparator()
-	startItem := menu.Add("启动服务")
-	stopItem := menu.Add("停止服务")
-	updateItem := menu.Add("检查更新").OnClick(func(ctx *application.Context) {
-		updateManager.CheckNow(true)
-	})
-	menu.AddSeparator()
-	// 客户端子菜单标题是产品名,不随 locale 变化。
-	claudeSubmenu := menu.AddSubmenu("Claude Code")
-	codexSubmenu := menu.AddSubmenu("Codex")
-	menu.AddSeparator()
-	showItem := menu.Add("显示窗口").OnClick(func(ctx *application.Context) {
-		showMainWindow()
-	})
-	hideItem := menu.Add("隐藏窗口").OnClick(func(ctx *application.Context) {
-		window.Hide()
-	})
-	menu.AddSeparator()
-	quitItem := menu.Add("退出").OnClick(func(ctx *application.Context) {
-		proxyService.ShutdownForQuit()
-		app.Quit()
-	})
-
-	var currentLocale = "zh-CN"
-
-	updateTrayLabels := func(locale string) {
-		currentLocale = locale
-		state := proxyService.GetState()
-		if state.Running {
-			if locale == "en-US" {
-				statusItem.SetLabel("Status: Running")
-			} else if locale == "ja-JP" {
-				statusItem.SetLabel("状態：実行中")
-			} else if locale == "ru-RU" {
-				statusItem.SetLabel("Статус: запущено")
-			} else {
-				statusItem.SetLabel("状态：运行中")
-			}
-		} else {
-			if locale == "en-US" {
-				statusItem.SetLabel("Status: Not Started")
-			} else if locale == "ja-JP" {
-				statusItem.SetLabel("状態：未起動")
-			} else if locale == "ru-RU" {
-				statusItem.SetLabel("Статус: не запущено")
-			} else {
-				statusItem.SetLabel("状态：未启动")
-			}
-		}
-
-		if locale == "en-US" {
-			startItem.SetLabel("Start Service")
-			stopItem.SetLabel("Stop Service")
-			updateItem.SetLabel("Check for Updates")
-			showItem.SetLabel("Show Window")
-			hideItem.SetLabel("Hide Window")
-			quitItem.SetLabel("Exit")
-		} else if locale == "ja-JP" {
-			startItem.SetLabel("サービス起動")
-			stopItem.SetLabel("サービス停止")
-			updateItem.SetLabel("アップデートを確認")
-			showItem.SetLabel("ウィンドウを表示")
-			hideItem.SetLabel("ウィンドウを非表示")
-			quitItem.SetLabel("終了")
-		} else if locale == "ru-RU" {
-			startItem.SetLabel("Запустить сервис")
-			stopItem.SetLabel("Остановить сервис")
-			updateItem.SetLabel("Проверить обновления")
-			showItem.SetLabel("Показать окно")
-			hideItem.SetLabel("Скрыть окно")
-			quitItem.SetLabel("Выход")
-		} else {
-			startItem.SetLabel("启动服务")
-			stopItem.SetLabel("停止服务")
-			updateItem.SetLabel("检查更新")
-			showItem.SetLabel("显示窗口")
-			hideItem.SetLabel("隐藏窗口")
-			quitItem.SetLabel("退出")
-		}
-	}
-
-	clientSubmenus := map[string]*application.Menu{
-		serverconfig.ClientClaudeCode: claudeSubmenu,
-		serverconfig.ClientCodex:      codexSubmenu,
-	}
-	rebuildClientSubmenus := func() {
-		rebuildTrayClientSubmenus(proxyService, clientSubmenus, currentLocale)
-		// SetMenu 是本仓库已验证的原生菜单刷新路径(见 systray.OnClick 一行)。
-		systray.SetMenu(menu)
-	}
-
-	refreshTray := func() {
-		state := proxyService.GetState()
-		if state.Running {
-			startItem.SetEnabled(false)
-			stopItem.SetEnabled(true)
-		} else {
-			startItem.SetEnabled(true)
-			stopItem.SetEnabled(false)
-		}
-		updateTrayLabels(currentLocale)
-	}
-
-	app.Event.On("locale:changed", func(e *application.CustomEvent) {
-		if locale, ok := e.Data.(string); ok {
-			updateTrayLabels(locale)
-			rebuildClientSubmenus()
-		}
-	})
-	app.Event.On("proxy:state", func(event *application.CustomEvent) {
-		refreshTray()
-	})
-	app.Event.On("user-config:changed", func(event *application.CustomEvent) {
-		// Provider 增删、界面/托盘切换主 Provider 都汇到这里,勾选态跟着配置走。
-		rebuildClientSubmenus()
-	})
-	app.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(event *application.ApplicationEvent) {
-		logger.Infof("应用版本：v%s", buildinfo.CurrentVersion())
-		updateManager.Start()
-		go func() {
-			logger.Infof("application started, begin auto start service in background")
-			if _, err := proxyService.StartProxy(); err != nil {
-				logger.Errorf("自动启动服务失败: %v", err)
-			} else {
-				state := proxyService.GetState()
-				logger.Infof("代理已自动启动: %s", state.ProxyListenAddr)
-			}
-		}()
-	})
-
-	startItem.OnClick(func(ctx *application.Context) {
-		if _, err := proxyService.StartProxy(); err != nil {
-			logger.Errorf("启动服务失败: %v", err)
-		}
-		refreshTray()
-	})
-	stopItem.OnClick(func(ctx *application.Context) {
-		if _, err := proxyService.StopProxy(); err != nil {
-			logger.Errorf("停止服务失败: %v", err)
-		}
-		refreshTray()
-	})
-
-	if len(resources.AppIcon) > 0 {
-		switch goruntime.GOOS {
-		case "darwin":
-			systray.SetTemplateIcon(resources.TrayIcon)
-		case "windows":
-			systray.SetIcon(resources.AppIcon)
-		default:
-			systray.SetIcon(resources.TrayIcon)
-		}
-	}
-	systray.SetTooltip(appName)
-	systray.OnClick(toggleMainWindow).SetMenu(menu)
-	refreshTray()
-	rebuildClientSubmenus()
-
-	return app.Run()
+	return window
 }
 
-// logEmbeddedCAInfo 用于处理与 logEmbeddedCAInfo 相关的逻辑。
 func logEmbeddedCAInfo(certPEM []byte) {
 	if len(certPEM) == 0 {
 		logger.Errorf("embedded CA is empty")
@@ -350,16 +241,11 @@ func logEmbeddedCAInfo(certPEM []byte) {
 		return
 	}
 	sum := sha256.Sum256(cert.Raw)
-	logger.Infof(
-		"embedded CA loaded: sha256=%s subject=%s valid=%s~%s",
-		strings.ToUpper(hex.EncodeToString(sum[:])),
-		cert.Subject.String(),
-		cert.NotBefore.Format(time.RFC3339),
-		cert.NotAfter.Format(time.RFC3339),
-	)
+	logger.Infof("embedded CA loaded: sha256=%s subject=%s valid=%s~%s",
+		strings.ToUpper(hex.EncodeToString(sum[:])), cert.Subject.String(),
+		cert.NotBefore.Format(time.RFC3339), cert.NotAfter.Format(time.RFC3339))
 }
 
-// parseEmbeddedCert 用于处理与 parseEmbeddedCert 相关的逻辑。
 func parseEmbeddedCert(data []byte) (*x509.Certificate, error) {
 	if block, _ := pem.Decode(data); block != nil {
 		return x509.ParseCertificate(block.Bytes)
@@ -367,7 +253,6 @@ func parseEmbeddedCert(data []byte) (*x509.Certificate, error) {
 	return x509.ParseCertificate(data)
 }
 
-// windowsAdditionalBrowserArgs 仅在用户显式设置环境变量时关闭 WebView2 沙箱。
 func windowsAdditionalBrowserArgs() []string {
 	disableSandbox, err := strconv.ParseBool(strings.TrimSpace(os.Getenv(disableWebViewSandboxEnv)))
 	if err != nil || !disableSandbox {

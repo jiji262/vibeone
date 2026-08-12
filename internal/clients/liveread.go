@@ -3,7 +3,6 @@ package clients
 import (
 	"bytes"
 	"encoding/json"
-	"os"
 	"strings"
 
 	serverconfig "cursor/internal/backend/server/config"
@@ -26,7 +25,7 @@ var claudeManagedEnvKeys = []string{
 // readJSONObjectLoose 尽力读取 JSON 对象:任何失败都返回空 map。
 // 只用于探测/收录类只读路径;写盘路径必须用严格版本(解析失败即中止)。
 func readJSONObjectLoose(path string) map[string]any {
-	data, err := os.ReadFile(path)
+	data, err := readFileNoFollow(path)
 	if err != nil || len(bytes.TrimSpace(data)) == 0 {
 		return map[string]any{}
 	}

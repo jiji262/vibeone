@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"cursor/internal/appdata"
 	serverconfig "cursor/internal/backend/server/config"
@@ -18,7 +19,14 @@ func homeDir() (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("获取用户主目录失败: %w", err)
 	}
-	return home, nil
+	if strings.TrimSpace(home) == "" {
+		return "", fmt.Errorf("用户主目录为空")
+	}
+	absolute, err := filepath.Abs(filepath.Clean(home))
+	if err != nil {
+		return "", fmt.Errorf("解析用户主目录失败: %w", err)
+	}
+	return absolute, nil
 }
 
 func claudeDirPath() (string, error) {
@@ -26,7 +34,20 @@ func claudeDirPath() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(home, ".claude"), nil
+	directory := strings.TrimSpace(os.Getenv("CLAUDE_CONFIG_DIR"))
+	if directory == "" {
+		return filepath.Join(home, ".claude"), nil
+	}
+	if directory == "~" {
+		directory = home
+	} else if strings.HasPrefix(directory, "~"+string(filepath.Separator)) {
+		directory = filepath.Join(home, strings.TrimPrefix(directory, "~"+string(filepath.Separator)))
+	}
+	absolute, err := filepath.Abs(filepath.Clean(directory))
+	if err != nil {
+		return "", fmt.Errorf("解析 CLAUDE_CONFIG_DIR 失败: %w", err)
+	}
+	return absolute, nil
 }
 
 func claudeSettingsPath() (string, error) {
@@ -74,11 +95,11 @@ func clientDirPath(clientID string) (string, error) {
 
 // originalDirPath / backupsDirPath 挂在应用数据目录下,跟随 appdata 目录迁移。
 func originalDirPath() string {
-	return filepath.Join(appdata.RootDir(), "clients", "original")
+	return appdata.UsageClientOriginalRootPath()
 }
 
 func backupsDirPath() string {
-	return filepath.Join(appdata.RootDir(), "clients", "backups")
+	return appdata.UsageClientBackupsRootPath()
 }
 
 func manifestPath() string {
@@ -91,6 +112,16 @@ type managedFile struct {
 	tag          string
 	snapshotName string
 	path         func() (string, error)
+}
+
+// OverlayConfigPaths returns the two live files composed with usage telemetry.
+func OverlayConfigPaths() (claudeSettings string, codexConfig string, err error) {
+	claudeSettings, err = claudeSettingsPath()
+	if err != nil {
+		return "", "", err
+	}
+	codexConfig, err = codexConfigPath()
+	return claudeSettings, codexConfig, err
 }
 
 // clientFiles 是接管引擎的表驱动核心:每客户端一组受管文件,顺序即写入/恢复顺序。

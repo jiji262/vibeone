@@ -179,7 +179,7 @@ func RestoreClaudeDesktopOfficial(paths ClaudeDesktopPaths, backupDir string) er
 		if err := removeEnterpriseConfigKeys(paths.ThreePConfig); err != nil {
 			return err
 		}
-		if err := os.Remove(paths.profilePath()); err != nil && !os.IsNotExist(err) {
+		if err := removeFileNoFollow(paths.profilePath()); err != nil && !os.IsNotExist(err) {
 			return err
 		}
 		return writeClaudeDesktopMeta(paths.metaPath(), false)

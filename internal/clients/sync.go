@@ -19,7 +19,7 @@ type ClaudeIntegrationTargets struct {
 
 // DefaultClaudeIntegrationTargets 解析真实用户目录下的落盘位置。
 // BackupDir 直接取同包接管引擎的 backupsDirPath()(Plan 2 Task 1),
-// 与接管快照/备份统一落在 ~/.cursorhub/clients/ 子树,不另设第二套备份目录;
+// 与接管快照/备份统一落在 usage/clients 私有子树,不另设第二套备份目录;
 // 装配层因此无需自拼备份路径。
 func DefaultClaudeIntegrationTargets(statePath string) (ClaudeIntegrationTargets, error) {
 	vscodePath, err := ClaudeVSCodeConfigPath()

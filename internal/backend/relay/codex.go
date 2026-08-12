@@ -9,6 +9,18 @@ import (
 	serverconfig "cursor/internal/backend/server/config"
 )
 
+type codexUpstreamRoute struct {
+	baseURL, endpoint, rest, rawQuery, shape string
+}
+
+type codexBodyRewrite struct {
+	payload    map[string]any
+	rawBody    []byte
+	modelValue string
+	target     serverconfig.ProviderModelConfig
+	shape      string
+}
+
 // writeOpenAIError 按 OpenAI 错误结构返回,Codex CLI 可解析展示 message。
 func writeOpenAIError(w http.ResponseWriter, status int, message string) {
 	w.Header().Set("Content-Type", "application/json")
@@ -20,7 +32,12 @@ func writeOpenAIError(w http.ResponseWriter, status int, message string) {
 
 func (host *Host) handleCodex(w http.ResponseWriter, r *http.Request) {
 	host.markClientRequest(serverconfig.ClientCodex)
-	cfg := host.configs.Current()
+	if isWebSocketUpgrade(r) {
+		capture := host.beginUsage(w, r, nil)
+		defer capture.Finish()
+		host.handleCodexWebSocket(capture.writer, capture.request)
+		return
+	}
 	rawBody, tooLarge, err := readLimitedBody(r)
 	if err != nil {
 		writeOpenAIError(w, http.StatusBadRequest, "读取请求体失败: "+err.Error())
@@ -30,6 +47,13 @@ func (host *Host) handleCodex(w http.ResponseWriter, r *http.Request) {
 		writeOpenAIError(w, http.StatusRequestEntityTooLarge, "请求体超过 64MB 上限")
 		return
 	}
+	capture := host.beginUsage(w, r, rawBody)
+	w, r = capture.writer, capture.request
+	defer capture.Finish()
+	host.forwardCodexRequest(w, r, rawBody)
+}
+
+func (host *Host) forwardCodexRequest(w http.ResponseWriter, r *http.Request, rawBody []byte) {
 	var payload map[string]any
 	hasJSONBody := len(rawBody) > 0 && json.Unmarshal(rawBody, &payload) == nil && payload != nil
 	modelValue := ""
@@ -37,7 +61,7 @@ func (host *Host) handleCodex(w http.ResponseWriter, r *http.Request) {
 		modelValue, _ = payload["model"].(string)
 	}
 	tier := serverconfig.TierFromAlias(serverconfig.ClientCodex, modelValue)
-	provider, target, err := serverconfig.ResolveClientTierTarget(cfg, serverconfig.ClientCodex, tier)
+	provider, target, err := serverconfig.ResolveClientTierTarget(host.configs.Current(), serverconfig.ClientCodex, tier)
 	if err != nil {
 		writeOpenAIError(w, http.StatusServiceUnavailable, err.Error())
 		return
@@ -45,12 +69,11 @@ func (host *Host) handleCodex(w http.ResponseWriter, r *http.Request) {
 	rest := strings.TrimPrefix(r.URL.Path, "/codex")
 	shape := incomingOpenAIShape(rest)
 	if provider.CredentialSource == serverconfig.CredentialSourceLocalCodex {
-		host.forwardLocalCodex(w, r, provider, target, payload, hasJSONBody, rawBody, shape)
+		host.forwardLocalCodex(localCodexForwardRequest{writer: w, request: r, provider: provider, target: target,
+			payload: payload, hasJSONBody: hasJSONBody, rawBody: rawBody, shape: shape})
 		return
 	}
 	if shape == "/v1/chat/completions" && target.OpenAIEndpoint == "/v1/responses" {
-		// 反向(chat 客户端→responses 渠道)V1 不做:Codex 客户端 wire_api
-		// 固定为 responses(spec §4.1),chat 入口无真实流量,成本留给 V2。
 		writeOpenAIError(w, http.StatusServiceUnavailable,
 			"渠道端点形态(/v1/responses)与请求(/v1/chat/completions)不一致,chat→responses 反向转换暂不支持")
 		return
@@ -60,23 +83,30 @@ func (host *Host) handleCodex(w http.ResponseWriter, r *http.Request) {
 			writeOpenAIError(w, http.StatusBadRequest, "responses→chat 转换要求请求体为 JSON")
 			return
 		}
-		host.forwardCodexConverted(w, r, provider, target, payload)
+		host.forwardCodexConverted(codexConversionRequest{writer: w, request: r, provider: provider, target: target, payload: payload})
 		return
 	}
-	outBody := rawBody
-	if hasJSONBody && modelValue != "" {
-		payload["model"] = target.ModelID
-		applyOpenAIExtraParams(payload, shape, target)
-		encoded, encodeErr := json.Marshal(payload)
-		if encodeErr != nil {
-			writeOpenAIError(w, http.StatusInternalServerError, "重写请求体失败: "+encodeErr.Error())
-			return
-		}
-		outBody = encoded
+	outBody, err := rewriteCodexBody(codexBodyRewrite{payload: payload, rawBody: rawBody,
+		modelValue: modelValue, target: target, shape: shape})
+	if err != nil {
+		writeOpenAIError(w, http.StatusInternalServerError, "重写请求体失败: "+err.Error())
+		return
 	}
-	host.forward(w, r, codexUpstreamURL(provider.BaseURL, target.OpenAIEndpoint, rest, r.URL.RawQuery, shape), outBody, provider, writeOpenAIError, func(req *http.Request) {
-		req.Header.Set("Authorization", "Bearer "+provider.APIKey)
+	host.forward(forwardRequest{
+		writer: w, request: r, upstreamURL: codexUpstreamURL(codexUpstreamRoute{
+			baseURL: provider.BaseURL, endpoint: target.OpenAIEndpoint, rest: rest, rawQuery: r.URL.RawQuery, shape: shape}),
+		body: outBody, provider: provider, writeError: writeOpenAIError,
+		applyAuth: func(req *http.Request) { req.Header.Set("Authorization", "Bearer "+provider.APIKey) },
 	})
+}
+
+func rewriteCodexBody(options codexBodyRewrite) ([]byte, error) {
+	if options.payload == nil || options.modelValue == "" {
+		return options.rawBody, nil
+	}
+	options.payload["model"] = options.target.ModelID
+	applyOpenAIExtraParams(options.payload, options.shape, options.target)
+	return json.Marshal(options.payload)
 }
 
 // applyOpenAIExtraParams 应用渠道级调参:对于补全类请求,将 extra params 注入 payload。
@@ -92,17 +122,17 @@ func applyOpenAIExtraParams(payload map[string]any, shape string, target serverc
 }
 
 // codexUpstreamURL 拼接上游地址:补全类请求按 endpoint 拼接,其余路径原样追加到 BaseURL。
-func codexUpstreamURL(baseURL string, endpoint string, rest string, rawQuery string, shape string) string {
+func codexUpstreamURL(route codexUpstreamRoute) string {
 	target := ""
-	if shape != "" {
+	if route.shape != "" {
 		// 补全类请求:使用 OpenAI 适配器的 endpoint 拼接逻辑
-		target = modeladapter.OpenAIEndpointURL(baseURL, endpoint)
+		target = modeladapter.OpenAIEndpointURL(route.baseURL, route.endpoint)
 	} else {
 		// 非补全类路径:原样透传
-		target = strings.TrimRight(baseURL, "/") + rest
+		target = strings.TrimRight(route.baseURL, "/") + route.rest
 	}
-	if rawQuery != "" {
-		target += "?" + rawQuery
+	if route.rawQuery != "" {
+		target += "?" + route.rawQuery
 	}
 	return target
 }

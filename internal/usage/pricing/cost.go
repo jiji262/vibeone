@@ -1,0 +1,294 @@
+package pricing
+
+import (
+	"fmt"
+	"math/big"
+	"strconv"
+)
+
+type priceFactors struct {
+	input  *big.Rat
+	output *big.Rat
+}
+
+type pricedAttempt struct {
+	result  Result
+	entry   Entry
+	attempt Attempt
+	factors priceFactors
+}
+
+type pricedComponent struct {
+	total   *big.Rat
+	tokens  *int64
+	rawRate *string
+	factor  *big.Rat
+}
+
+// Estimate computes one attempt without mutating the catalog or older results.
+func Estimate(catalog Catalog, attempt Attempt) Result {
+	result := Result{CatalogVersion: catalog.Version, Confidence: ConfidenceUnknown, Rule: "model_unpriced"}
+	entry, found := catalog.Lookup(LookupInput{
+		Provider: attempt.Provider, BillingSurface: attempt.BillingSurface, Model: attempt.Model,
+		Region: attempt.Region, Tier: attempt.Tier, At: attempt.At,
+	})
+	if !found {
+		return result
+	}
+	setProvenance(&result, catalog, entry)
+	if !hasOfficialRate(entry.Rates) {
+		result.Rule = "rate_unavailable"
+		return result
+	}
+	if !validUsage(attempt) {
+		result.Rule = "invalid_token_usage"
+		return result
+	}
+	if !validLongContextDimensions(attempt.Context) {
+		result.Rule = "invalid_long_context_dimension"
+		return result
+	}
+	if !requiredUsageKnown(entry, attempt) {
+		result.Rule = "canonical_usage_unknown"
+		return result
+	}
+	if !toolUsagePriced(entry.Rates.Tool, attempt.ToolCalls) {
+		result.Rule = "rate_unavailable"
+		return result
+	}
+	factors, rule, known := multipliers(entry, attempt.Context)
+	result.Rule = rule
+	if !known {
+		return result
+	}
+	return priceKnownAttempt(pricedAttempt{result: result, entry: entry, attempt: attempt, factors: factors})
+}
+
+func priceKnownAttempt(input pricedAttempt) Result {
+	if useCacheWriteRange(input.entry, input.attempt) {
+		input.result.CostRange = cacheWriteRange(input.entry, input.attempt, input.factors)
+		if input.result.CostRange != nil {
+			input.result.Confidence = ConfidenceLower
+			input.result.Rule = "cache_write_ttl_unknown"
+		}
+		return input.result
+	}
+	nano, priced := calculateNano(input.entry, input.attempt.Usage, input.factors)
+	if priced {
+		nano, priced = addToolFeeNano(nano, input.attempt.ToolCalls, input.entry.Rates.Tool)
+	}
+	if !priced {
+		input.result.Rule = "rate_unavailable"
+		return input.result
+	}
+	input.result.CostNanoUSD = &nano
+	micro := roundNanoToMicro(nano)
+	input.result.CostMicroUSD = &micro
+	input.result.Coverage = true
+	input.result.Confidence = ConfidenceExact
+	return input.result
+}
+
+func setProvenance(result *Result, catalog Catalog, entry Entry) {
+	result.PricingSnapshotID = catalog.snapshotID(entry)
+	result.CanonicalModel = entry.CanonicalModel
+	result.Family = entry.Family
+	result.SourceURL = entry.SourceURL
+	result.Rule = "base"
+}
+
+func hasOfficialRate(rates Rates) bool {
+	for _, rate := range ratePointers(rates) {
+		if rate != nil {
+			return true
+		}
+	}
+	return rates.Tool != nil
+}
+
+func validUsage(attempt Attempt) bool {
+	if attempt.ToolCalls < 0 {
+		return false
+	}
+	for _, value := range tokenPointers(attempt.Usage) {
+		if value != nil && *value < 0 {
+			return false
+		}
+	}
+	if attempt.UnclassifiedCacheWriteTokens != nil && *attempt.UnclassifiedCacheWriteTokens < 0 {
+		return false
+	}
+	return !overlapsCacheWrites(attempt.Usage)
+}
+
+func overlapsCacheWrites(usage TokenBreakdown) bool {
+	if usage.CacheWrite == nil || *usage.CacheWrite == 0 {
+		return false
+	}
+	return positive(usage.CacheWrite5m) || positive(usage.CacheWrite1h)
+}
+
+func requiredUsageKnown(entry Entry, attempt Attempt) bool {
+	usage := attempt.Usage
+	pairs := []struct {
+		rate   *string
+		tokens *int64
+	}{
+		{entry.Rates.Input, usage.InputNonCached},
+		{entry.Rates.CacheRead, usage.CacheRead},
+		{entry.Rates.CacheWrite, usage.CacheWrite},
+		{entry.Rates.CacheWrite5m, usage.CacheWrite5m},
+		{entry.Rates.CacheWrite1h, usage.CacheWrite1h},
+		{entry.Rates.Output, usage.OutputNonReasoning},
+		{entry.Rates.Output, usage.OutputReasoning},
+	}
+	for _, pair := range pairs {
+		if pair.rate != nil && pair.tokens == nil {
+			return false
+		}
+		if pair.rate == nil && positive(pair.tokens) {
+			return false
+		}
+	}
+	return unclassifiedKnown(entry, attempt.UnclassifiedCacheWriteTokens)
+}
+
+func unclassifiedKnown(entry Entry, tokens *int64) bool {
+	if entry.Provider == "anthropic" {
+		return tokens != nil
+	}
+	return tokens == nil || *tokens == 0
+}
+
+func tokenPointers(usage TokenBreakdown) []*int64 {
+	return []*int64{
+		usage.InputNonCached, usage.CacheRead, usage.CacheWrite,
+		usage.CacheWrite5m, usage.CacheWrite1h,
+		usage.OutputNonReasoning, usage.OutputReasoning,
+	}
+}
+
+func positive(value *int64) bool {
+	return value != nil && *value > 0
+}
+
+func multipliers(entry Entry, dimensions LongContextDimensions) (priceFactors, string, bool) {
+	one := big.NewRat(1, 1)
+	if entry.LongContext == nil {
+		return priceFactors{input: one, output: one}, "base", true
+	}
+	rule := entry.LongContext
+	observed := dimensions.RequestInputTokens
+	if rule.Scope == "session" {
+		observed = dimensions.SessionInputTokens
+	}
+	if observed == nil {
+		return priceFactors{}, "long_context_dimension_missing", false
+	}
+	if *observed <= rule.ThresholdTokens {
+		return priceFactors{input: one, output: one}, "base", true
+	}
+	if rule.Status != "active" && rule.Status != "published" {
+		return priceFactors{}, "long_context_rule_inactive", false
+	}
+	input, inputErr := parseMultiplier(rule.InputMultiplier)
+	output, outputErr := parseMultiplier(rule.OutputMultiplier)
+	if inputErr != nil || outputErr != nil {
+		return priceFactors{}, "invalid_long_context_rule", false
+	}
+	name := rule.Scope + "_input_gt_" + strconv.FormatInt(rule.ThresholdTokens, 10)
+	return priceFactors{input: input, output: output}, name, true
+}
+
+func calculateNano(entry Entry, usage TokenBreakdown, factors priceFactors) (int64, bool) {
+	total, ok := calculateNanoRat(entry, usage, factors)
+	if !ok {
+		return 0, false
+	}
+	return roundedRatInt64(total)
+}
+
+func calculateNanoRat(entry Entry, usage TokenBreakdown, factors priceFactors) (*big.Rat, bool) {
+	total := new(big.Rat)
+	components := []struct {
+		tokens *int64
+		rate   *string
+		factor *big.Rat
+	}{
+		{usage.InputNonCached, entry.Rates.Input, factors.input},
+		{usage.CacheRead, entry.Rates.CacheRead, factors.input},
+		{usage.CacheWrite, entry.Rates.CacheWrite, factors.input},
+		{usage.CacheWrite5m, entry.Rates.CacheWrite5m, factors.input},
+		{usage.CacheWrite1h, entry.Rates.CacheWrite1h, factors.input},
+		{usage.OutputNonReasoning, entry.Rates.Output, factors.output},
+		{usage.OutputReasoning, entry.Rates.Output, factors.output},
+	}
+	for _, component := range components {
+		if !addComponent(pricedComponent{
+			total: total, tokens: component.tokens, rawRate: component.rate, factor: component.factor,
+		}) {
+			return nil, false
+		}
+	}
+	return total, true
+}
+
+func addComponent(input pricedComponent) bool {
+	if input.tokens == nil || *input.tokens == 0 {
+		return input.tokens == nil && input.rawRate == nil || input.tokens != nil
+	}
+	if input.rawRate == nil {
+		return false
+	}
+	rate, err := parseNanoRate(*input.rawRate)
+	if err != nil {
+		return false
+	}
+	component := new(big.Rat).SetInt64(*input.tokens)
+	component.Mul(component, new(big.Rat).SetInt64(rate))
+	component.Mul(component, input.factor)
+	input.total.Add(input.total, component)
+	return true
+}
+
+func parseNanoRate(value string) (int64, error) {
+	rate, ok := new(big.Rat).SetString(value)
+	if !ok || rate.Sign() < 0 {
+		return 0, fmt.Errorf("invalid USD/MTok rate %q", value)
+	}
+	rate.Mul(rate, big.NewRat(1_000, 1))
+	if rate.Denom().Cmp(big.NewInt(1)) != 0 || !rate.Num().IsInt64() {
+		return 0, fmt.Errorf("rate %q exceeds nano-USD precision", value)
+	}
+	return rate.Num().Int64(), nil
+}
+
+func parseMultiplier(value string) (*big.Rat, error) {
+	multiplier, ok := new(big.Rat).SetString(value)
+	if !ok || multiplier.Sign() <= 0 {
+		return nil, fmt.Errorf("invalid price multiplier %q", value)
+	}
+	return multiplier, nil
+}
+
+func roundedRatInt64(value *big.Rat) (int64, bool) {
+	quotient := new(big.Int)
+	remainder := new(big.Int)
+	quotient.QuoRem(value.Num(), value.Denom(), remainder)
+	doubledRemainder := new(big.Int).Lsh(remainder, 1)
+	if doubledRemainder.Cmp(value.Denom()) >= 0 {
+		quotient.Add(quotient, big.NewInt(1))
+	}
+	if !quotient.IsInt64() {
+		return 0, false
+	}
+	return quotient.Int64(), true
+}
+
+func roundNanoToMicro(nano int64) int64 {
+	micro := nano / 1_000
+	if nano%1_000 >= 500 {
+		micro++
+	}
+	return micro
+}

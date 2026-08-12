@@ -1,0 +1,112 @@
+import * as generatedUsageBindings from "../../bindings/cursor/internal/bridge/usageservice.js";
+
+const DEFAULT_ARTIFACT_PAGE_BYTES = 256 << 10;
+
+function record(value) {
+  return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+}
+
+function listResult(value) {
+  const result = record(value);
+  return { ...result, items: Array.isArray(result.items) ? result.items : [], nextCursor: typeof result.nextCursor === "string" ? result.nextCursor : "" };
+}
+
+function dashboardResult(value) {
+  const result = record(value);
+  return {
+    ...result,
+    kpis: Array.isArray(result.kpis) ? result.kpis : [],
+    dailyBuckets: Array.isArray(result.dailyBuckets) ? result.dailyBuckets : [],
+    heatmap: Array.isArray(result.heatmap) ? result.heatmap : [],
+    thirtyMinuteBuckets: Array.isArray(result.thirtyMinuteBuckets) ? result.thirtyMinuteBuckets : [],
+    rankings: Array.isArray(result.rankings) ? result.rankings : [],
+  };
+}
+
+function healthResult(value) {
+  const result = record(value);
+  return { ...result, sources: Array.isArray(result.sources) ? result.sources : [], gaps: Array.isArray(result.gaps) ? result.gaps : [] };
+}
+
+function settingsResult(value) {
+  const result = record(value);
+  return { ...result, sources: record(result.sources) };
+}
+
+function requiredRecord(value, field) {
+  const result = record(value);
+  if (result !== value) throw new TypeError(`${field} must be an object`);
+  return result;
+}
+
+function listQuery(value, allowsSessionID = false) {
+  const query = requiredRecord(value, "query");
+  const filter = requiredRecord(query.filter, "filter");
+  if (query.cursor != null && typeof query.cursor !== "string") throw new TypeError("cursor must be a string");
+  if (query.limit != null && (!Number.isInteger(query.limit) || query.limit < 1)) throw new TypeError("limit must be a positive integer");
+  if (query.aggregationVersion != null && typeof query.aggregationVersion !== "string") throw new TypeError("aggregationVersion must be a string");
+  if (allowsSessionID && query.sessionId != null && typeof query.sessionId !== "string") throw new TypeError("sessionId must be a string");
+  return {
+    filter,
+    ...(query.cursor == null ? {} : { cursor: query.cursor }),
+    ...(query.limit == null ? {} : { limit: query.limit }),
+    ...(query.aggregationVersion == null ? {} : { aggregationVersion: query.aggregationVersion }),
+    ...(allowsSessionID && query.sessionId != null ? { sessionId: query.sessionId } : {}),
+  };
+}
+
+function scanRequest(value) {
+  const request = requiredRecord(value, "scan request");
+  if (!Array.isArray(request.sourceIDs) || request.sourceIDs.some((id) => typeof id !== "string" || !id)) throw new TypeError("sourceIDs must be string[]");
+  if (!["scan", "rebuild_index"].includes(request.mode)) throw new TypeError("mode must be scan or rebuild_index");
+  return { sourceIDs: [...request.sourceIDs], mode: request.mode };
+}
+
+function exportRequest(value) {
+  const request = requiredRecord(value, "export request");
+  const filter = requiredRecord(request.filter, "filter");
+  if (typeof request.format !== "string" || !request.format.trim()) throw new TypeError("format must be a string");
+  return { filter, format: request.format };
+}
+
+function artifactQuery(value) {
+  const query = requiredRecord(value, "artifact query");
+  if (typeof query.id !== "string" || !query.id.trim()) throw new TypeError("artifact id must be a string");
+  const offset = query.offset ?? 0;
+  const limit = query.limit ?? DEFAULT_ARTIFACT_PAGE_BYTES;
+  if (!Number.isSafeInteger(offset) || offset < 0) throw new TypeError("artifact offset must be a non-negative integer");
+  if (!Number.isSafeInteger(limit) || limit < 0) throw new TypeError("artifact limit must be a non-negative integer");
+  return { id: query.id, offset, limit };
+}
+
+function createInvoker(bindings) {
+  return (name, ...args) => {
+    const method = bindings?.[name];
+    if (typeof method !== "function") throw new Error(`UsageService bindings unavailable: ${name}`);
+    return method(...args);
+  };
+}
+
+export function createUsageApi(bindings = generatedUsageBindings) {
+  const invoke = createInvoker(bindings);
+  return {
+    dashboard: async (filter) => dashboardResult(await invoke("GetUsageDashboard", filter)),
+    sessions: (query) => invoke("ListUsageSessions", listQuery(query)).then(listResult),
+    session: (id) => invoke("GetUsageSession", id),
+    requests: (query) => invoke("ListUsageRequests", listQuery(query, true)).then(listResult),
+    request: (id) => invoke("GetUsageRequest", id),
+    artifact: (query) => invoke("GetUsageArtifact", artifactQuery(query)),
+    search: async (query) => listResult(await invoke("SearchUsage", query)),
+    settings: async () => settingsResult(await invoke("GetUsageSettings")),
+    saveSettings: (payload) => invoke("UpdateUsageSettings", payload),
+    scan: (request) => invoke("RunUsageScan", scanRequest(request)),
+    exportData: (request) => invoke("ExportUsage", exportRequest(request)),
+    remove: (scope) => invoke("DeleteUsage", scope),
+    health: async () => healthResult(await invoke("GetUsageHealth")),
+    setAgentEnabled: (enabled) => invoke("SetUsageAgentEnabled", enabled),
+    setOTelEnabled: (enabled) => invoke("SetUsageOTelEnabled", enabled),
+    checkPriceCatalogUpdate: () => invoke("CheckUsagePriceCatalogUpdate"),
+  };
+}
+
+export const usageApi = createUsageApi();

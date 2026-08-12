@@ -11,6 +11,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	serverconfig "cursor/internal/backend/server/config"
@@ -21,9 +22,10 @@ import (
 const healthPath = "/healthz"
 
 type Host struct {
-	configs  *serverconfig.Manager
-	upstream *http.Client
-	mux      http.Handler
+	configs       *serverconfig.Manager
+	upstream      *http.Client
+	mux           http.Handler
+	usageObserver atomic.Pointer[UsageObserver]
 
 	runMu      sync.RWMutex
 	httpServer *http.Server
@@ -54,6 +56,9 @@ func NewHost(configs *serverconfig.Manager) (*Host, error) {
 		listenAddr:      configs.Current().RelayListenAddr,
 		lastRequestUnix: map[string]int64{},
 	}
+	if transport, ok := host.upstream.Transport.(*http.Transport); ok {
+		transport.DisableCompression = true
+	}
 	mux := http.NewServeMux()
 	mux.HandleFunc(healthPath, func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusOK)
@@ -62,6 +67,13 @@ func NewHost(configs *serverconfig.Manager) (*Host, error) {
 	host.registerRoutes(mux)
 	host.mux = mux
 	return host, nil
+}
+
+// SetUsageObserver swaps the process-local nonblocking capture boundary.
+func (host *Host) SetUsageObserver(observer *UsageObserver) {
+	if host != nil {
+		host.usageObserver.Store(observer)
+	}
 }
 
 // registerRoutes 挂载客户端路由;Task 4/5 在此追加 /claude/ 与 /codex/。

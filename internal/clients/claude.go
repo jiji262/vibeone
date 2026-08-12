@@ -19,7 +19,7 @@ func readClaudeSettings() (map[string]any, error) {
 	if err != nil {
 		return nil, err
 	}
-	data, err := os.ReadFile(path)
+	data, err := readFileNoFollow(path)
 	if errors.Is(err, os.ErrNotExist) {
 		return map[string]any{}, nil
 	}

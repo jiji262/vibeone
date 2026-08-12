@@ -1,0 +1,180 @@
+package bridge
+
+import (
+	"context"
+	"errors"
+	"reflect"
+	"sort"
+	"testing"
+	"time"
+
+	"cursor/internal/usage"
+	"cursor/internal/usage/agent"
+	usageService "cursor/internal/usage/service"
+)
+
+type bridgeClientStub struct {
+	dashboardContext chan context.Context
+	healthError      error
+	setAgentCalls    int
+	watch            func(context.Context, string, time.Duration) (agent.EventBatch, error)
+	artifactQuery    usage.ArtifactQuery
+}
+
+func (stub *bridgeClientStub) GetDashboard(ctx context.Context, _ usage.DashboardFilter) (usage.Dashboard, error) {
+	if stub.dashboardContext != nil {
+		stub.dashboardContext <- ctx
+	}
+	return usage.Dashboard{}, nil
+}
+func (*bridgeClientStub) ListSessions(context.Context, usage.ListSessionsQuery) (usage.ListSessionsResult, error) {
+	return usage.ListSessionsResult{}, nil
+}
+func (*bridgeClientStub) GetSession(context.Context, string) (usage.SessionDetail, error) {
+	return usage.SessionDetail{}, nil
+}
+func (*bridgeClientStub) ListRequests(context.Context, usage.ListRequestsQuery) (usage.ListRequestsResult, error) {
+	return usage.ListRequestsResult{}, nil
+}
+func (*bridgeClientStub) GetRequest(context.Context, string) (usage.RequestDetail, error) {
+	return usage.RequestDetail{}, nil
+}
+func (stub *bridgeClientStub) GetArtifact(_ context.Context, query usage.ArtifactQuery) (usage.ArtifactContent, error) {
+	stub.artifactQuery = query
+	return usage.ArtifactContent{Offset: query.Offset}, nil
+}
+
+func TestUsageBridgeForwardsTypedArtifactQuery(t *testing.T) {
+	client := &bridgeClientStub{}
+	service := newBridgeForTest(t, client, &agentControlStub{}, UsageServiceConfig{})
+	query := usage.ArtifactQuery{ID: "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", Offset: 8, Limit: 1024}
+	page, err := service.GetUsageArtifact(query)
+	if err != nil || client.artifactQuery != query || page.Offset != query.Offset {
+		t.Fatalf("artifact page/query = %#v/%#v err=%v", page, client.artifactQuery, err)
+	}
+}
+func (*bridgeClientStub) Search(context.Context, usage.SearchQuery) (usage.SearchResults, error) {
+	return usage.SearchResults{}, nil
+}
+func (*bridgeClientStub) GetSettings(context.Context) (usage.Settings, error) {
+	return usage.Settings{}, nil
+}
+func (*bridgeClientStub) UpdateSettings(context.Context, usage.SettingsUpdate) (usage.Settings, error) {
+	return usage.Settings{}, nil
+}
+func (*bridgeClientStub) RunScan(context.Context, usage.ScanRequest) (usageService.ScanSubmission, error) {
+	return usageService.ScanSubmission{}, nil
+}
+func (*bridgeClientStub) Export(context.Context, usage.ExportRequest) (usage.ExportResult, error) {
+	return usage.ExportResult{}, nil
+}
+func (*bridgeClientStub) Delete(context.Context, usage.DeleteScope) (usage.DeleteResult, error) {
+	return usage.DeleteResult{}, nil
+}
+func (stub *bridgeClientStub) GetHealth(context.Context) (usage.Health, error) {
+	return usage.Health{}, stub.healthError
+}
+func (stub *bridgeClientStub) SetAgentEnabled(context.Context, bool) (usage.AgentControlResult, error) {
+	stub.setAgentCalls++
+	return usage.AgentControlResult{}, nil
+}
+func (*bridgeClientStub) SetOTelEnabled(_ context.Context, enabled bool) (usage.AgentControlResult, error) {
+	return usage.AgentControlResult{Enabled: enabled}, nil
+}
+func (*bridgeClientStub) CheckPriceCatalogUpdate(context.Context) (usage.CatalogUpdateResult, error) {
+	return usage.CatalogUpdateResult{}, nil
+}
+func (stub *bridgeClientStub) WatchUsageEvents(ctx context.Context, after string, wait time.Duration) (agent.EventBatch, error) {
+	if stub.watch != nil {
+		return stub.watch(ctx, after, wait)
+	}
+	<-ctx.Done()
+	return agent.EventBatch{}, ctx.Err()
+}
+
+type agentControlStub struct {
+	calls    []bool
+	deadline bool
+	err      error
+}
+
+func (stub *agentControlStub) SetEnabled(ctx context.Context, enabled bool) error {
+	_, stub.deadline = ctx.Deadline()
+	stub.calls = append(stub.calls, enabled)
+	return stub.err
+}
+
+func newBridgeForTest(t *testing.T, client UsageAgentClient, control UsageAgentControl, options UsageServiceConfig) *UsageService {
+	t.Helper()
+	options.Client, options.AgentControl = client, control
+	service, err := NewUsageService(options)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return service
+}
+
+func TestUsageServiceExportsExactlySixteenMethods(t *testing.T) {
+	typeOf := reflect.TypeOf((*UsageService)(nil))
+	methods := make([]string, 0, typeOf.NumMethod())
+	for index := 0; index < typeOf.NumMethod(); index++ {
+		methods = append(methods, typeOf.Method(index).Name)
+	}
+	sort.Strings(methods)
+	want := []string{
+		"CheckUsagePriceCatalogUpdate", "DeleteUsage", "ExportUsage", "GetUsageArtifact",
+		"GetUsageDashboard", "GetUsageHealth", "GetUsageRequest", "GetUsageSession",
+		"GetUsageSettings", "ListUsageRequests", "ListUsageSessions", "RunUsageScan",
+		"SearchUsage", "SetUsageAgentEnabled", "SetUsageOTelEnabled", "UpdateUsageSettings",
+	}
+	sort.Strings(want)
+	if !reflect.DeepEqual(methods, want) {
+		t.Fatalf("public methods = %v, want %v", methods, want)
+	}
+}
+
+func TestUsageBridgeUsesBoundedContextsAndLocalAgentControl(t *testing.T) {
+	client := &bridgeClientStub{dashboardContext: make(chan context.Context, 1)}
+	control := &agentControlStub{}
+	service := newBridgeForTest(t, client, control, UsageServiceConfig{QueryTimeout: 100 * time.Millisecond})
+	if _, err := service.GetUsageDashboard(usage.DashboardFilter{}); err != nil {
+		t.Fatal(err)
+	}
+	ctx := <-client.dashboardContext
+	deadline, ok := ctx.Deadline()
+	if !ok || time.Until(deadline) <= 0 || time.Until(deadline) > 100*time.Millisecond {
+		t.Fatalf("query context deadline = %v, ok=%v", deadline, ok)
+	}
+	result, err := service.SetUsageAgentEnabled(true)
+	if err != nil || !result.Enabled || len(control.calls) != 1 || !control.deadline {
+		t.Fatalf("local install result=%#v calls=%v deadline=%v err=%v", result, control.calls, control.deadline, err)
+	}
+	if client.setAgentCalls != 0 {
+		t.Fatalf("agent IPC SetAgentEnabled called %d times", client.setAgentCalls)
+	}
+}
+
+func TestUsageBridgeReturnsDisconnectedHealth(t *testing.T) {
+	now := time.Date(2026, 8, 9, 12, 0, 0, 0, time.FixedZone("local", 8*60*60))
+	client := &bridgeClientStub{healthError: agent.ErrUnavailable}
+	service := newBridgeForTest(t, client, &agentControlStub{}, UsageServiceConfig{Now: func() time.Time { return now }})
+	health, err := service.GetUsageHealth()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if health.Agent.IPCConnected || health.Agent.Running || !health.Agent.Recoverable {
+		t.Fatalf("disconnected health = %#v", health.Agent)
+	}
+	if health.GeneratedAt != now.UTC() || !errors.Is(client.healthError, agent.ErrUnavailable) {
+		t.Fatalf("generatedAt = %v, want %v", health.GeneratedAt, now.UTC())
+	}
+}
+
+func TestUsageBridgeMapsActiveIPCTimeoutToDisconnectedHealth(t *testing.T) {
+	client := &bridgeClientStub{healthError: context.DeadlineExceeded}
+	service := newBridgeForTest(t, client, &agentControlStub{}, UsageServiceConfig{})
+	health, err := service.GetUsageHealth()
+	if err != nil || health.Agent.IPCConnected || health.Agent.Running {
+		t.Fatalf("timed-out health = %#v, err=%v", health.Agent, err)
+	}
+}

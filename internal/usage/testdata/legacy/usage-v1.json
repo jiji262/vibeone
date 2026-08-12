@@ -1,0 +1,40 @@
+{
+  "updated_at": "2026-08-01T05:00:00Z",
+  "totals": {
+    "provider_calls": 1,
+    "turns_total": 0,
+    "valid_turns_total": 0,
+    "invalid_turns_total": 0,
+    "input_tokens": 7,
+    "output_tokens": 3,
+    "cache_read_tokens": 2,
+    "cache_write_tokens": 1,
+    "total_tokens": 13
+  },
+  "daily": [
+    {
+      "date": "2026-08-01",
+      "provider_calls": 1,
+      "turns_total": 0,
+      "valid_turns_total": 0,
+      "invalid_turns_total": 0,
+      "input_tokens": 7,
+      "output_tokens": 3,
+      "cache_read_tokens": 2,
+      "cache_write_tokens": 1,
+      "total_tokens": 13
+    }
+  ],
+  "recent_events": [
+    {
+      "event_id": "v1-call",
+      "at": "2026-08-01T05:00:00Z",
+      "input_tokens": 7,
+      "output_tokens": 3,
+      "cache_read_tokens": 2,
+      "cache_write_tokens": 1,
+      "total_tokens": 13,
+      "usage_present": true
+    }
+  ]
+}

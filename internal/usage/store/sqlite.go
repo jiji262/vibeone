@@ -1,0 +1,135 @@
+// Package store persists local usage facts in an owner-only SQLite database.
+package store
+
+import (
+	"context"
+	"database/sql"
+	"embed"
+	"fmt"
+	"io/fs"
+	"net/url"
+	"path/filepath"
+	"runtime"
+	"strings"
+
+	_ "modernc.org/sqlite"
+)
+
+const sqliteBusyTimeoutMS = 5000
+
+//go:embed migrations/*.sql
+var migrationFiles embed.FS
+
+// Store owns the local usage database connection pool.
+type Store struct {
+	db        *sql.DB
+	path      string
+	publisher artifactPublisher
+	reconcile func(context.Context, *sql.DB) (ReconcileReport, error)
+}
+
+// Open prepares a private SQLite WAL database and applies all migrations.
+func Open(ctx context.Context, path string) (*Store, error) {
+	path = strings.TrimSpace(path)
+	if path == "" {
+		return nil, fmt.Errorf("usage database path is empty")
+	}
+	absolute, err := filepath.Abs(path)
+	if err != nil {
+		return nil, fmt.Errorf("resolve usage database path: %w", err)
+	}
+	absolute = canonicalDatabasePath(absolute)
+	if err := prepareSQLitePath(absolute); err != nil {
+		return nil, err
+	}
+	db, err := sql.Open("sqlite", sqliteDSN(absolute))
+	if err != nil {
+		return nil, fmt.Errorf("open usage database: %w", err)
+	}
+	blobs := NewBlobStore()
+	store := &Store{db: db, path: absolute, publisher: blobs, reconcile: blobs.Reconcile}
+	if err := store.initialize(ctx); err != nil {
+		_ = db.Close()
+		return nil, err
+	}
+	if err := store.loadShreddedArtifactRegistry(ctx); err != nil {
+		_ = db.Close()
+		return nil, err
+	}
+	store.recoverMaintenanceOnOpen(ctx)
+	return store, nil
+}
+
+func canonicalDatabasePath(path string) string {
+	if runtime.GOOS != "darwin" {
+		return path
+	}
+	for _, root := range []string{"/var", "/tmp", "/etc"} {
+		if path == root || strings.HasPrefix(path, root+"/") {
+			return "/private" + path
+		}
+	}
+	return path
+}
+
+func (store *Store) initialize(ctx context.Context) error {
+	if err := store.db.PingContext(ctx); err != nil {
+		return fmt.Errorf("ping usage database: %w", err)
+	}
+	var mode string
+	if err := store.db.QueryRowContext(ctx, "PRAGMA journal_mode=WAL").Scan(&mode); err != nil {
+		return fmt.Errorf("enable usage WAL: %w", err)
+	}
+	if strings.ToLower(mode) != "wal" {
+		return fmt.Errorf("enable usage WAL: got %q", mode)
+	}
+	if err := store.migrate(ctx); err != nil {
+		return err
+	}
+	return secureSQLiteFiles(store.path)
+}
+
+func (store *Store) migrate(ctx context.Context) error {
+	tx, err := store.db.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("begin usage migration: %w", err)
+	}
+	paths, err := fs.Glob(migrationFiles, "migrations/*.sql")
+	if err != nil {
+		_ = tx.Rollback()
+		return fmt.Errorf("list usage migrations: %w", err)
+	}
+	for _, path := range paths {
+		schema, readErr := migrationFiles.ReadFile(path)
+		if readErr != nil {
+			_ = tx.Rollback()
+			return fmt.Errorf("read usage migration %s: %w", path, readErr)
+		}
+		if _, execErr := tx.ExecContext(ctx, string(schema)); execErr != nil {
+			_ = tx.Rollback()
+			return fmt.Errorf("apply usage migration %s: %w", path, execErr)
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("commit usage migration: %w", err)
+	}
+	return nil
+}
+
+func sqliteDSN(path string) string {
+	dsn := &url.URL{Scheme: "file", Path: filepath.ToSlash(path)}
+	query := dsn.Query()
+	query.Add("_pragma", "foreign_keys(1)")
+	query.Add("_pragma", fmt.Sprintf("busy_timeout(%d)", sqliteBusyTimeoutMS))
+	query.Add("_pragma", "synchronous(NORMAL)")
+	dsn.RawQuery = query.Encode()
+	return dsn.String()
+}
+
+// Close releases the database connection pool.
+func (store *Store) Close() error {
+	if store == nil || store.db == nil {
+		return nil
+	}
+	return store.db.Close()
+}

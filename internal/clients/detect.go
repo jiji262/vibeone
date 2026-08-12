@@ -80,7 +80,7 @@ func codexLiveMatches(binding serverconfig.ClientBindingConfig, relayBaseURL str
 	if err != nil {
 		return false
 	}
-	data, err := os.ReadFile(configPath)
+	data, err := readFileNoFollow(configPath)
 	if err != nil {
 		return false
 	}

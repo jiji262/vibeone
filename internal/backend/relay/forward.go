@@ -15,6 +15,16 @@ const maxRelayBodyBytes = 64 << 20
 
 type errorWriterFunc func(http.ResponseWriter, int, string)
 
+type forwardRequest struct {
+	writer      http.ResponseWriter
+	request     *http.Request
+	upstreamURL string
+	body        []byte
+	provider    serverconfig.ProviderConfig
+	writeError  errorWriterFunc
+	applyAuth   func(*http.Request)
+}
+
 // hopByHopHeaders 逐跳头不转发;strippedAuthHeaders 剥离客户端占位鉴权。
 var hopByHopHeaders = []string{
 	"Connection", "Keep-Alive", "Proxy-Authenticate", "Proxy-Authorization",
@@ -51,8 +61,6 @@ func copyForwardHeaders(dst http.Header, src http.Header) {
 	}
 	dst.Del("Host")
 	dst.Del("Content-Length")
-	// 交给 Go transport 自协商压缩,响应侧自动解压后透传,语义最稳。
-	dst.Del("Accept-Encoding")
 }
 
 func copyResponseHeaders(dst http.Header, src http.Header) {
@@ -82,45 +90,48 @@ func applyCustomHeaders(req *http.Request, provider serverconfig.ProviderConfig)
 
 // forward 发起上游请求并流式回写:每读一块立即 Flush,SSE 零缓冲;
 // 空闲兜底复用 providerStreamIdleTimeout,长时间无字节到达时切断上游连接。
-func (host *Host) forward(w http.ResponseWriter, r *http.Request, upstreamURL string, body []byte, provider serverconfig.ProviderConfig, writeError errorWriterFunc, applyAuth func(*http.Request)) {
+func (host *Host) forward(options forwardRequest) {
 	// 即将真正转发给上游,登记渠道活跃度(见 agent/model/activity.go 键选型说明)。
-	modeladapter.MarkProviderActivity(provider.CredentialSource)
-	idleCtx, watchdog := modeladapter.NewProviderStreamIdleWatchdog(r.Context(), host.idleTimeout(r.Context()))
+	modeladapter.MarkProviderActivity(options.provider.CredentialSource)
+	idleCtx, watchdog := modeladapter.NewProviderStreamIdleWatchdog(options.request.Context(), host.idleTimeout(options.request.Context()))
 	defer watchdog.Stop()
-	upstreamReq, err := http.NewRequestWithContext(idleCtx, r.Method, upstreamURL, bytes.NewReader(body))
+	upstreamReq, err := http.NewRequestWithContext(idleCtx, options.request.Method, options.upstreamURL, bytes.NewReader(options.body))
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "构造上游请求失败: "+err.Error())
+		options.writeError(options.writer, http.StatusInternalServerError, "构造上游请求失败: "+err.Error())
 		return
 	}
-	copyForwardHeaders(upstreamReq.Header, r.Header)
-	applyAuth(upstreamReq)
-	applyCustomHeaders(upstreamReq, provider)
+	copyForwardHeaders(upstreamReq.Header, options.request.Header)
+	options.applyAuth(upstreamReq)
+	applyCustomHeaders(upstreamReq, options.provider)
+	identity := identityFromContext(options.request.Context())
+	host.observeAuthenticatedRequest(upstreamReq, options.body, identity)
 	response, err := host.upstream.Do(upstreamReq)
 	if err != nil {
 		if idleErr := watchdog.Err(); idleErr != nil {
 			err = idleErr
 		}
-		writeError(w, http.StatusBadGateway, "请求上游失败: "+err.Error())
+		options.writeError(options.writer, http.StatusBadGateway, "请求上游失败: "+err.Error())
 		return
 	}
+	response.Body = captureUpstreamBody(response, host.usageObserver.Load(), identity)
 	watchdog.AttachBody(response.Body)
 	defer response.Body.Close()
-	if provider.CredentialSource == serverconfig.CredentialSourceLocalCodex {
+	if options.provider.CredentialSource == serverconfig.CredentialSourceLocalCodex {
 		switch response.StatusCode {
 		case http.StatusUnauthorized:
 			// 401 判定必须早于 WriteHeader:响应头一旦发出便不可改写(设计 spec §4.6)。
-			interceptLocalCodexUnauthorized(w, response)
+			interceptLocalCodexUnauthorized(options.writer, response)
 			return
 		case http.StatusTooManyRequests, http.StatusBadRequest:
 			// 429/400 复用与直连路径相同的 annotate 逻辑(C2 对等性要求),
 			// 同样必须早于 WriteHeader 判定。
-			interceptLocalCodexAnnotatedError(w, response, writeError)
+			interceptLocalCodexAnnotatedError(options.writer, response, options.writeError)
 			return
 		}
 	}
-	copyResponseHeaders(w.Header(), response.Header)
-	w.WriteHeader(response.StatusCode)
-	streamCopy(w, response.Body, watchdog)
+	copyResponseHeaders(options.writer.Header(), response.Header)
+	options.writer.WriteHeader(response.StatusCode)
+	streamCopy(options.writer, response.Body, watchdog)
 }
 
 // streamCopy 纯字节直通;每转发一块即视为有效内容,重置空闲计时。

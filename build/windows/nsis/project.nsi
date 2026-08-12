@@ -102,6 +102,14 @@ SectionEnd
 Section "uninstall" 
     !insertmacro wails.setShellContext
 
+    # Append-only safeguard: the portable/settings path calls this same entry.
+    # Usage facts live outside $INSTDIR and are intentionally preserved.
+    IfFileExists "$INSTDIR\${PRODUCT_EXECUTABLE}" 0 usage_cleanup_done
+    nsExec::ExecToLog '"$INSTDIR\${PRODUCT_EXECUTABLE}" --usage-agent-uninstall'
+    Pop $0
+    DetailPrint "Usage agent cleanup exit code: $0"
+usage_cleanup_done:
+
     RMDir /r "$AppData\${PRODUCT_EXECUTABLE}" # Remove the WebView2 DataPath
 
     RMDir /r $INSTDIR

@@ -1,0 +1,156 @@
+package store
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"fmt"
+	"time"
+
+	"cursor/internal/usage"
+)
+
+// LoadCheckpoint returns one collector/scope cursor when present.
+func (store *Store) LoadCheckpoint(ctx context.Context, collectorID, scope string) (usage.CollectorCheckpoint, bool, error) {
+	if store == nil || store.db == nil {
+		return usage.CollectorCheckpoint{}, false, fmt.Errorf("usage store is closed")
+	}
+	const query = `SELECT collector_id, scope, cursor, path, offset, tail_hash, updated_at
+		FROM collector_cursors WHERE collector_id=? AND scope=?`
+	var item usage.CollectorCheckpoint
+	var updatedAt int64
+	err := store.db.QueryRowContext(ctx, query, collectorID, scope).Scan(
+		&item.CollectorID, &item.Scope, &item.Cursor, &item.Path, &item.Offset, &item.TailHash, &updatedAt)
+	if err == sql.ErrNoRows {
+		return usage.CollectorCheckpoint{}, false, nil
+	}
+	if err != nil {
+		return usage.CollectorCheckpoint{}, false, fmt.Errorf("load collector checkpoint: %w", err)
+	}
+	item.UpdatedAt = time.UnixMicro(updatedAt).UTC()
+	return item, true, nil
+}
+
+// IsTombstoned reports whether a canonical identity was explicitly deleted.
+func (store *Store) IsTombstoned(ctx context.Context, identity string) (bool, error) {
+	if store == nil || store.db == nil {
+		return false, fmt.Errorf("usage store is closed")
+	}
+	var exists int
+	err := store.db.QueryRowContext(ctx,
+		"SELECT EXISTS(SELECT 1 FROM tombstones WHERE canonical_id=?)", identity).Scan(&exists)
+	if err != nil {
+		return false, fmt.Errorf("query usage tombstone: %w", err)
+	}
+	return exists == 1, nil
+}
+
+// RecordCollectorOutcome atomically persists a scan, latest health, and its gaps.
+func (store *Store) RecordCollectorOutcome(ctx context.Context, report usage.CollectReport, health usage.SourceHealth, gaps []usage.DataGap) error {
+	if store == nil || store.db == nil {
+		return fmt.Errorf("usage store is closed")
+	}
+	tx, err := store.db.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("begin collector outcome: %w", err)
+	}
+	defer tx.Rollback()
+	if err := recordScan(ctx, tx, report); err != nil {
+		return err
+	}
+	if err := recordSourceHealth(ctx, tx, health); err != nil {
+		return err
+	}
+	for _, gap := range gaps {
+		if err := recordGap(ctx, tx, gap); err != nil {
+			return err
+		}
+	}
+	if _, err := AppendEventTx(ctx, tx, "usage:scan-progress", collectorEventPayload(report)); err != nil {
+		return err
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("commit collector outcome: %w", err)
+	}
+	return nil
+}
+
+func collectorEventPayload(report usage.CollectReport) map[string]any {
+	return map[string]any{
+		"sourceId": report.SourceID, "status": report.Status,
+		"discovered": report.Discovered, "imported": report.Imported,
+		"deduplicated": report.Deduplicated, "skipped": report.Skipped,
+	}
+}
+
+func recordScan(ctx context.Context, tx *sql.Tx, report usage.CollectReport) error {
+	warnings, err := json.Marshal(report.Warnings)
+	if err != nil {
+		return fmt.Errorf("encode scan warnings: %w", err)
+	}
+	const query = `INSERT INTO scan_runs
+		(id, source_tool, producer_id, status, sequence_start, sequence_end, discovered, imported,
+		 deduplicated, skipped, recoverable, action, warnings_json, started_at, finished_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		ON CONFLICT(id) DO UPDATE SET source_tool=excluded.source_tool, producer_id=excluded.producer_id,
+		status=excluded.status, sequence_start=excluded.sequence_start, sequence_end=excluded.sequence_end,
+		discovered=excluded.discovered, imported=excluded.imported, deduplicated=excluded.deduplicated,
+		skipped=excluded.skipped, recoverable=excluded.recoverable, action=excluded.action,
+		warnings_json=excluded.warnings_json, started_at=excluded.started_at, finished_at=excluded.finished_at`
+	_, err = tx.ExecContext(ctx, query, report.ID, report.SourceID, report.ProducerID, report.Status,
+		report.SequenceStart, report.SequenceEnd, report.Discovered, report.Imported, report.Deduplicated,
+		report.Skipped, boolInt(report.Recoverable), report.Action, string(warnings),
+		timestamp(report.StartedAt), timestamp(report.FinishedAt))
+	if err != nil {
+		return fmt.Errorf("record usage scan %s: %w", report.ID, err)
+	}
+	return nil
+}
+
+func recordSourceHealth(ctx context.Context, tx *sql.Tx, health usage.SourceHealth) error {
+	const query = `INSERT INTO collector_health
+		(id, source_tool, producer_id, status, sequence_start, sequence_end, recoverable, action,
+		 last_attempt_at, last_success_at, discovered, imported, deduplicated, skipped, last_error)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		ON CONFLICT(source_tool) DO UPDATE SET id=excluded.id, producer_id=excluded.producer_id,
+		status=excluded.status, sequence_start=excluded.sequence_start, sequence_end=excluded.sequence_end,
+		recoverable=excluded.recoverable, action=excluded.action, last_attempt_at=excluded.last_attempt_at,
+		last_success_at=COALESCE(excluded.last_success_at, collector_health.last_success_at),
+		discovered=excluded.discovered, imported=excluded.imported,
+		deduplicated=excluded.deduplicated, skipped=excluded.skipped, last_error=excluded.last_error`
+	_, err := tx.ExecContext(ctx, query, health.ID, health.SourceID, health.ProducerID, health.Status,
+		health.SequenceStart, health.SequenceEnd, boolInt(health.Recoverable), health.Action,
+		timestamp(health.LastAttemptAt), nullableTimestamp(health.LastSuccessAt), health.Discovered,
+		health.Imported, health.Deduplicated, health.Skipped, health.LastError)
+	if err != nil {
+		return fmt.Errorf("record source health %s: %w", health.SourceID, err)
+	}
+	return nil
+}
+
+func recordGap(ctx context.Context, tx *sql.Tx, gap usage.DataGap) error {
+	const query = `INSERT INTO data_gaps
+		(id, source_tool, producer_id, sequence_start, sequence_end, recoverable, action,
+		 from_utc, to_utc, reason, recorded_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		ON CONFLICT(id) DO UPDATE SET source_tool=excluded.source_tool, producer_id=excluded.producer_id,
+		sequence_start=excluded.sequence_start, sequence_end=excluded.sequence_end,
+		recoverable=excluded.recoverable, action=excluded.action, from_utc=excluded.from_utc,
+		to_utc=excluded.to_utc, reason=excluded.reason, recorded_at=excluded.recorded_at`
+	_, err := tx.ExecContext(ctx, query, gap.ID, gap.SourceID, gap.ProducerID,
+		gap.SequenceStart, gap.SequenceEnd, boolInt(gap.Recoverable), gap.Action,
+		timestamp(gap.From), timestamp(gap.To), gap.Reason, timestamp(gap.RecordedAt))
+	if err != nil {
+		return fmt.Errorf("record data gap %s: %w", gap.ID, err)
+	}
+	return recordGapExact(ctx, tx, gap)
+}
+
+func recordGapExact(ctx context.Context, tx *sql.Tx, gap usage.DataGap) error {
+	const query = `INSERT INTO data_gap_exactness(id, exact) VALUES (?, ?)
+		ON CONFLICT(id) DO UPDATE SET exact=excluded.exact`
+	if _, err := tx.ExecContext(ctx, query, gap.ID, boolInt(gap.Exact)); err != nil {
+		return fmt.Errorf("record data gap exactness %s: %w", gap.ID, err)
+	}
+	return nil
+}

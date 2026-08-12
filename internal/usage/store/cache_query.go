@@ -1,0 +1,134 @@
+package store
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"fmt"
+	"sort"
+	"strings"
+
+	"cursor/internal/usage"
+)
+
+type sqlQueryer interface {
+	QueryContext(context.Context, string, ...any) (*sql.Rows, error)
+	QueryRowContext(context.Context, string, ...any) *sql.Row
+}
+
+type cachedRow struct {
+	source, model, project string
+	metrics                cachedBucketMetrics
+}
+
+func readCachedRows(ctx context.Context, db sqlQueryer, filter usage.DashboardFilter, version string) ([]cachedRow, error) {
+	parts := []string{"b.timezone=?", "b.aggregation_version=?", "b.bucket_start_utc>=?", "b.bucket_start_utc<?"}
+	args := []any{filter.Timezone, version, timestamp(filter.FromUTC), timestamp(filter.ToUTC)}
+	parts, args = appendSharedFilters(parts, args, filter, factColumns{source: "b.source_tool",
+		model: "b.model", project: "b.project", device: "b.device_id",
+		terminal: "b.terminal_id", capture: "b.capture_level"})
+	parts, args = appendJSONListFilter(parts, args, "b.provenance_sources_json", filter.ProvenanceSources)
+	query := `SELECT b.source_tool,b.model,b.project,b.metrics_json FROM usage_buckets b WHERE ` +
+		strings.Join(parts, " AND ") + ` ORDER BY b.bucket_start_utc,b.id`
+	rows, err := db.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("query cached usage buckets: %w", err)
+	}
+	defer rows.Close()
+	items := make([]cachedRow, 0)
+	for rows.Next() {
+		var item cachedRow
+		var metrics string
+		if err := rows.Scan(&item.source, &item.model, &item.project, &metrics); err != nil {
+			return nil, err
+		}
+		if err := json.Unmarshal([]byte(metrics), &item.metrics); err != nil {
+			return nil, fmt.Errorf("decode cached usage bucket: %w", err)
+		}
+		items = append(items, item)
+	}
+	return items, rows.Err()
+}
+
+func collapseCachedBuckets(rows []cachedRow) []usage.UsageBucket {
+	grouped := make(map[int64]usage.UsageBucket)
+	costKnown := make(map[int64]bool)
+	latencies := make(map[int64][]int64)
+	for _, row := range rows {
+		bucket := row.metrics.Bucket
+		key := timestamp(bucket.StartAt)
+		item := grouped[key]
+		if item.Timezone == "" {
+			item = usage.UsageBucket{StartAt: bucket.StartAt, EndAt: bucketEnd(bucket),
+				Timezone: bucket.Timezone, AggregationVersion: bucket.Version,
+				EstimatedCostMicroUSD: usage.Int64(0)}
+			costKnown[key] = true
+		}
+		mergeTokenUsage(&item.Kpis.TokenUsage, usageTokens(bucket.TokenUsage))
+		mergeDashboardKPIs(&item.Kpis, row.metrics.Kpis)
+		latencies[key] = append(latencies[key], row.metrics.LatencyMillis...)
+		mergePriceCoverage(&item.PriceCoverage, row.metrics.PriceCoverage)
+		if row.metrics.PriceCoverage.TotalAttempts > 0 {
+			if bucket.CostMicroUSD == nil || row.metrics.PriceCoverage.PricedAttempts != row.metrics.PriceCoverage.TotalAttempts {
+				costKnown[key] = false
+			} else if costKnown[key] {
+				*item.EstimatedCostMicroUSD = saturatingAdd(*item.EstimatedCostMicroUSD, *bucket.CostMicroUSD)
+			}
+		}
+		grouped[key] = item
+	}
+	keys := sortedBucketStarts(grouped)
+	result := make([]usage.UsageBucket, 0, len(keys))
+	for _, key := range keys {
+		item := grouped[key]
+		if item.PriceCoverage.TotalAttempts == 0 || !costKnown[key] {
+			item.EstimatedCostMicroUSD = nil
+		}
+		item.Kpis.P95LatencyMillis = percentile95(latencies[key])
+		result = append(result, item)
+	}
+	return result
+}
+
+func rankingsFromCachedRows(rows []cachedRow) []usage.Ranking {
+	grouped := make(map[rankingKey]usage.Ranking)
+	latencies := make(map[rankingKey][]int64)
+	for _, row := range rows {
+		for _, value := range []struct{ dimension, key string }{{"tool", row.source}, {"model", row.model}, {"project", row.project}} {
+			mergeCachedRanking(grouped, value.dimension, value.key, row.metrics)
+			index := rankingKey{value.dimension, value.key}
+			latencies[index] = append(latencies[index], row.metrics.LatencyMillis...)
+		}
+	}
+	items := make([]usage.Ranking, 0, len(grouped))
+	for _, item := range grouped {
+		item.Kpis.P95LatencyMillis = percentile95(latencies[rankingKey{item.Dimension, item.Key}])
+		if item.PriceCoverage.TotalAttempts == 0 || item.PriceCoverage.PricedAttempts != item.PriceCoverage.TotalAttempts {
+			item.EstimatedCostMicroUSD = nil
+		}
+		items = append(items, item)
+	}
+	sort.Slice(items, func(i, j int) bool {
+		return tokenTotal(items[i].Kpis.TokenUsage) > tokenTotal(items[j].Kpis.TokenUsage)
+	})
+	return items
+}
+
+func mergeCachedRanking(grouped map[rankingKey]usage.Ranking, dimension, key string, metrics cachedBucketMetrics) {
+	if key == "" {
+		return
+	}
+	index := rankingKey{dimension, key}
+	item := grouped[index]
+	item.Dimension, item.Key = dimension, key
+	mergeTokenUsage(&item.Kpis.TokenUsage, usageTokens(metrics.Bucket.TokenUsage))
+	mergeDashboardKPIs(&item.Kpis, metrics.Kpis)
+	mergePriceCoverage(&item.PriceCoverage, metrics.PriceCoverage)
+	if item.EstimatedCostMicroUSD == nil {
+		item.EstimatedCostMicroUSD = usage.Int64(0)
+	}
+	if metrics.Bucket.CostMicroUSD != nil {
+		*item.EstimatedCostMicroUSD = saturatingAdd(*item.EstimatedCostMicroUSD, *metrics.Bucket.CostMicroUSD)
+	}
+	grouped[index] = item
+}

@@ -1,0 +1,2 @@
+{"type":"user","timestamp":"2026-07-23T01:00:00.000Z","cwd":"/Users/dev/append"}
+{"type":"assistant","timestamp":"2026-07-23T01:00:01.000Z","uuid":"initial","message":{"model":"claude-test","usage":{"input_tokens":1,"output_tokens":1}}}

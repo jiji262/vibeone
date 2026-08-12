@@ -18,6 +18,17 @@ import (
 // maxLocalCodexErrorBodyBytes 是 401 拦截时错误体读取上限,私有端点错误体极小。
 const maxLocalCodexErrorBodyBytes = 64 * 1024
 
+type localCodexForwardRequest struct {
+	writer      http.ResponseWriter
+	request     *http.Request
+	provider    serverconfig.ProviderConfig
+	target      serverconfig.ProviderModelConfig
+	payload     map[string]any
+	hasJSONBody bool
+	rawBody     []byte
+	shape       string
+}
+
 // localCodexAPIRootOverride 仅供测试注入假上游;生产恒为空,使用固定私有端点。
 var localCodexAPIRootOverride = ""
 
@@ -43,35 +54,38 @@ func localCodexRelayURL(requestPath string, rawQuery string, shape string) strin
 
 // forwardLocalCodex 处理本机 Codex 账号渠道的转发。chat/completions 形态明确
 // 拒绝(私有端点仅 responses 形态,且不进入协议转换分支)。
-func (host *Host) forwardLocalCodex(w http.ResponseWriter, r *http.Request, provider serverconfig.ProviderConfig, target serverconfig.ProviderModelConfig, payload map[string]any, hasJSONBody bool, rawBody []byte, shape string) {
-	if shape == "/v1/chat/completions" {
-		writeOpenAIError(w, http.StatusServiceUnavailable, "本机 Codex 账号渠道仅支持 responses 形态请求")
+func (host *Host) forwardLocalCodex(options localCodexForwardRequest) {
+	if options.shape == "/v1/chat/completions" {
+		writeOpenAIError(options.writer, http.StatusServiceUnavailable, "本机 Codex 账号渠道仅支持 responses 形态请求")
 		return
 	}
 	if strings.TrimSpace(codexauth.Token()) == "" {
-		writeOpenAIError(w, http.StatusServiceUnavailable, "本机 Codex 登录态不可用，请先运行 codex login")
+		writeOpenAIError(options.writer, http.StatusServiceUnavailable, "本机 Codex 登录态不可用，请先运行 codex login")
 		return
 	}
-	outBody := rawBody
-	if hasJSONBody && shape != "" {
-		payload["model"] = target.ModelID
-		applyOpenAIExtraParams(payload, shape, target)
-		modeladapter.SanitizeCodexResponsesBody(payload)
-		encoded, encodeErr := json.Marshal(payload)
+	outBody := options.rawBody
+	if options.hasJSONBody && options.shape != "" {
+		options.payload["model"] = options.target.ModelID
+		applyOpenAIExtraParams(options.payload, options.shape, options.target)
+		modeladapter.SanitizeCodexResponsesBody(options.payload)
+		encoded, encodeErr := json.Marshal(options.payload)
 		if encodeErr != nil {
-			writeOpenAIError(w, http.StatusInternalServerError, "重写请求体失败: "+encodeErr.Error())
+			writeOpenAIError(options.writer, http.StatusInternalServerError, "重写请求体失败: "+encodeErr.Error())
 			return
 		}
 		outBody = encoded
 	}
-	release, slotErr := modeladapter.AcquireLocalCodexSlot(r.Context())
+	release, slotErr := modeladapter.AcquireLocalCodexSlot(options.request.Context())
 	if slotErr != nil {
-		writeOpenAIError(w, http.StatusServiceUnavailable, slotErr.Error())
+		writeOpenAIError(options.writer, http.StatusServiceUnavailable, slotErr.Error())
 		return
 	}
 	defer release()
-	host.forward(w, r, localCodexRelayURL(r.URL.Path, r.URL.RawQuery, shape), outBody, provider, writeOpenAIError, func(req *http.Request) {
-		req.Header.Set("Authorization", "Bearer "+codexauth.Token())
+	host.forward(forwardRequest{
+		writer: options.writer, request: options.request,
+		upstreamURL: localCodexRelayURL(options.request.URL.Path, options.request.URL.RawQuery, options.shape),
+		body:        outBody, provider: options.provider, writeError: writeOpenAIError,
+		applyAuth: func(req *http.Request) { req.Header.Set("Authorization", "Bearer "+codexauth.Token()) },
 	})
 }
 

@@ -17,6 +17,7 @@ import (
 func TestStopProxyDegradesWhenSnapshotManifestCorrupt(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("CLAUDE_CONFIG_DIR", "")
 
 	claudePath := filepath.Join(home, ".claude", "settings.json")
 	writeLiveFile(t, claudePath, `{"env":{"FOO":"bar"}}`)
@@ -32,7 +33,7 @@ func TestStopProxyDegradesWhenSnapshotManifestCorrupt(t *testing.T) {
 		t.Fatalf("读取接管后的 live 文件失败: %v", err)
 	}
 
-	manifestPath := filepath.Join(appdata.RootDir(), "clients", "original", "manifest.json")
+	manifestPath := filepath.Join(appdata.UsageClientOriginalRootPath(), "manifest.json")
 	writeLiveFile(t, manifestPath, `{corrupt`)
 
 	service := &ProxyService{
@@ -40,6 +41,7 @@ func TestStopProxyDegradesWhenSnapshotManifestCorrupt(t *testing.T) {
 		logsRoot:            dir,
 		store:               store,
 		clientTakeoverLocks: newClientTakeoverLocks(),
+		clientOverlayState:  testClientOverlayState(),
 	}
 
 	state, err := service.StopProxy()

@@ -1,0 +1,195 @@
+package runtime
+
+import (
+	"context"
+	"errors"
+	"math"
+	"sync"
+
+	"cursor/internal/usage"
+	"cursor/internal/usage/pricing"
+	usageService "cursor/internal/usage/service"
+	"cursor/internal/usage/store"
+)
+
+// CatalogRuntime owns the current authenticated catalog and its manual updater.
+type CatalogRuntime interface {
+	CurrentCatalog(context.Context) (pricing.Catalog, error)
+	Check(context.Context, pricing.CheckInput) (pricing.UpdateResult, error)
+}
+
+// Pricing adapts the catalog package to service and store pricing boundaries.
+type Pricing struct {
+	runtime CatalogRuntime
+	mu      sync.RWMutex
+	aliases map[string]string
+}
+
+type currentPricingProjector struct {
+	catalog pricing.Catalog
+	aliases map[string]string
+}
+
+func NewPricing(runtime CatalogRuntime) (*Pricing, error) {
+	if runtime == nil {
+		return nil, errors.New("usage pricing runtime is required")
+	}
+	return &Pricing{runtime: runtime, aliases: make(map[string]string)}, nil
+}
+
+func (adapter *Pricing) Project(ctx context.Context, input pricing.SettingsProjectionInput) (pricing.PricingSettingsView, error) {
+	if err := contextError(ctx); err != nil {
+		return pricing.PricingSettingsView{}, err
+	}
+	catalog, err := adapter.runtime.CurrentCatalog(ctx)
+	if err != nil {
+		return pricing.PricingSettingsView{}, err
+	}
+	input.Aliases = copyAliases(input.Aliases)
+	input.UnknownModels = append([]pricing.UnknownModel(nil), input.UnknownModels...)
+	view, err := pricing.BuildPricingSettingsView(catalog, input)
+	if err != nil {
+		return pricing.PricingSettingsView{}, err
+	}
+	return view, nil
+}
+
+func (adapter *Pricing) ProjectRoot(ctx context.Context, input pricing.SettingsProjectionInput) (usage.PricingSettingsView, error) {
+	view, err := adapter.Project(ctx, input)
+	if err != nil {
+		return usage.PricingSettingsView{}, err
+	}
+	return pricing.ToUsagePricingSettingsView(view), nil
+}
+
+func (adapter *Pricing) Check(ctx context.Context, input pricing.CheckInput) (pricing.UpdateResult, error) {
+	if err := contextError(ctx); err != nil {
+		return pricing.UpdateResult{}, err
+	}
+	input.Aliases = copyAliases(input.Aliases)
+	return adapter.runtime.Check(ctx, input)
+}
+
+func (adapter *Pricing) ProjectAttempt(ctx context.Context, attempt usage.NetworkAttempt) (*int64, bool, error) {
+	if err := contextError(ctx); err != nil {
+		return nil, false, err
+	}
+	catalog, err := adapter.runtime.CurrentCatalog(ctx)
+	if err != nil {
+		return nil, false, err
+	}
+	return projectCatalogAttempt(ctx, catalog, adapter.currentAliases(), attempt)
+}
+
+// PrepareCurrent compiles one immutable projector for a single current-price query.
+func (adapter *Pricing) PrepareCurrent(ctx context.Context) (store.PriceProjector, error) {
+	if err := contextError(ctx); err != nil {
+		return nil, err
+	}
+	catalog, err := adapter.runtime.CurrentCatalog(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := contextError(ctx); err != nil {
+		return nil, err
+	}
+	return &currentPricingProjector{catalog: catalog, aliases: adapter.currentAliases()}, nil
+}
+
+func (projector *currentPricingProjector) ProjectAttempt(ctx context.Context,
+	attempt usage.NetworkAttempt) (*int64, bool, error) {
+	return projectCatalogAttempt(ctx, projector.catalog, projector.aliases, attempt)
+}
+
+func projectCatalogAttempt(ctx context.Context, catalog pricing.Catalog, aliases map[string]string,
+	attempt usage.NetworkAttempt) (*int64, bool, error) {
+	if err := contextError(ctx); err != nil {
+		return nil, false, err
+	}
+	input := pricingAttempt(attempt)
+	entry, found := pricing.ResolveModel(catalog, pricing.ResolveInput{
+		Provider: input.Provider, BillingSurface: input.BillingSurface, Region: input.Region,
+		Tier: input.Tier, Model: input.Model, At: input.At, Aliases: aliases,
+	})
+	if !found {
+		return nil, false, nil
+	}
+	input.Model = entry.CanonicalModel
+	result := pricing.Estimate(catalog, input)
+	return cloneInt64(result.CostMicroUSD), result.Coverage, nil
+}
+
+func pricingAttempt(attempt usage.NetworkAttempt) pricing.Attempt {
+	return pricing.Attempt{
+		Provider: attempt.Provider, BillingSurface: attempt.BillingSurface, Region: attempt.Region,
+		Tier: attempt.Tier, Model: attempt.Model, At: attempt.StartedAt.UTC(), Usage: pricing.TokenBreakdown{
+			InputNonCached: cloneInt64(attempt.TokenUsage.InputNonCached), CacheRead: cloneInt64(attempt.TokenUsage.InputCacheRead),
+			CacheWrite: cloneInt64(attempt.TokenUsage.InputCacheWrite), CacheWrite5m: cloneInt64(attempt.TokenUsage.InputCacheWrite5m),
+			CacheWrite1h: cloneInt64(attempt.TokenUsage.InputCacheWrite1h), OutputNonReasoning: cloneInt64(attempt.TokenUsage.OutputNonReasoning),
+			OutputReasoning: cloneInt64(attempt.TokenUsage.OutputReasoning),
+		}, ToolCalls: attempt.ToolCalls, UnclassifiedCacheWriteTokens: cloneInt64(attempt.TokenUsage.InputCacheWriteUnknown),
+		Context: pricing.LongContextDimensions{RequestInputTokens: requestInputTotal(attempt.TokenUsage)},
+	}
+}
+
+func requestInputTotal(tokens usage.TokenUsage) *int64 {
+	values := []*int64{tokens.InputNonCached, tokens.InputCacheRead, tokens.InputCacheWrite,
+		tokens.InputCacheWrite5m, tokens.InputCacheWrite1h}
+	var total int64
+	for _, value := range values {
+		if value == nil || *value < 0 || total > math.MaxInt64-*value {
+			return nil
+		}
+		total += *value
+	}
+	if value := tokens.InputCacheWriteUnknown; value != nil {
+		if *value < 0 || total > math.MaxInt64-*value {
+			return nil
+		}
+		total += *value
+	}
+	return &total
+}
+
+func (adapter *Pricing) setAliases(aliases map[string]string) {
+	adapter.mu.Lock()
+	adapter.aliases = copyAliases(aliases)
+	adapter.mu.Unlock()
+}
+
+func (adapter *Pricing) PublishModelAliases(aliases map[string]string) {
+	adapter.setAliases(aliases)
+}
+
+func (adapter *Pricing) currentAliases() map[string]string {
+	adapter.mu.RLock()
+	defer adapter.mu.RUnlock()
+	return copyAliases(adapter.aliases)
+}
+
+func contextError(ctx context.Context) error {
+	if ctx == nil {
+		return errors.New("usage context is required")
+	}
+	return ctx.Err()
+}
+
+func copyAliases(values map[string]string) map[string]string {
+	result := make(map[string]string, len(values))
+	for key, value := range values {
+		result[key] = value
+	}
+	return result
+}
+
+func cloneInt64(value *int64) *int64 {
+	if value == nil {
+		return nil
+	}
+	copy := *value
+	return &copy
+}
+
+var _ usageService.PricingUpdater = (*Pricing)(nil)
+var _ CatalogRuntime = (*pricing.Updater)(nil)
+var _ store.CurrentPriceProjector = (*Pricing)(nil)

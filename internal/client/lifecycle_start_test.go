@@ -29,6 +29,7 @@ func freeListenAddr(t *testing.T) string {
 // 地址被占用导致 start_relay 失败时,此前已成功启动的 backendHost 必须被回滚
 // 停掉,不能留下一个 UI 无法感知、也无法通过任何按钮停止的半启动态监听器。
 func TestStartProxyRollsBackBackendOnRelayStartFailure(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
 	dir := t.TempDir()
 	configPath := filepath.Join(dir, "config.yaml")
 	store := serverconfig.NewStore(configPath, dir)

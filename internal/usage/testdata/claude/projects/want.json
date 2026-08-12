@@ -1,0 +1,24 @@
+{
+  "nativeId": "session-main",
+  "project": "my-hyphen-project",
+  "workingDir": "/Users/dev/my-hyphen-project",
+  "messageCount": 7,
+  "userMessageCount": 2,
+  "activeSeconds": 1800,
+  "primaryModel": "claude-opus-4-8",
+  "captureLevel": "request_inferred",
+  "startedAt": "2026-07-21T10:00:00Z",
+  "endedAt": "2026-07-21T10:41:00Z",
+  "tokenUsage": {
+    "inputNonCached": 17,
+    "inputCacheRead": 13,
+    "inputCacheWrite5m": 9,
+    "inputCacheWrite1h": 18,
+    "inputCacheWriteUnknown": 18,
+    "outputNonReasoning": 13
+  },
+  "requestCount": 4,
+  "artifactMediaType": "application/x-ndjson",
+  "deviceId": "dev-1",
+  "terminalId": "term-1"
+}

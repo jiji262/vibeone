@@ -42,6 +42,8 @@ type ProxyService struct {
 	backendHost *backend.Host
 	// relayHost 表示 CLI 客户端中继服务(Claude Code / Codex 入口)。
 	relayHost *relay.Host
+	// usageObserver 是 Relay 创建时注入的非阻塞 usage capture 边界。
+	usageObserver *relay.UsageObserver
 	// cursorAccount 持有仅供插件、Skills 和 MCP 控制面使用的真实 Cursor 身份。
 	cursorAccount *cursoraccount.Manager
 	// license 持有本机激活凭据，决定本地代理服务是否允许启动。
@@ -79,10 +81,24 @@ type ProxyService struct {
 
 	// clientTakeoverLocks 按 clientID 串行化客户端接管的 Apply/Restore/Sync 调用。
 	clientTakeoverLocks *clientTakeoverLocks
+	// clientOverlayState 缓存唯一 usage composer，与 agent 进程共享文件锁。
+	clientOverlayState clientOverlayState
+}
+
+type ProxyServiceOption func(*ProxyService)
+
+// AttachUsageObserver injects usage capture without adding a Wails method.
+func AttachUsageObserver(observer *relay.UsageObserver) ProxyServiceOption {
+	return func(service *ProxyService) {
+		service.usageObserver = observer
+		if service.relayHost != nil {
+			service.relayHost.SetUsageObserver(observer)
+		}
+	}
 }
 
 // NewProxyService 用于处理与 NewProxyService 相关的逻辑。
-func NewProxyService(proxy *mitm.ProxyServer, certManager *certs.Manager, caCertPEM []byte) *ProxyService {
+func NewProxyService(proxy *mitm.ProxyServer, certManager *certs.Manager, caCertPEM []byte, options ...ProxyServiceOption) *ProxyService {
 	if err := appdata.EnsureAssistantHome(); err != nil {
 		logger.Errorf("ensure assistant home failed: %v", err)
 	}
@@ -98,6 +114,11 @@ func NewProxyService(proxy *mitm.ProxyServer, certManager *certs.Manager, caCert
 		publicClient:        netproxy.NewHTTPClient(publicAPITimeout),
 		modelTestResults:    make(map[string]ModelAdapterTestResult),
 		clientTakeoverLocks: newClientTakeoverLocks(),
+	}
+	for _, option := range options {
+		if option != nil {
+			option(service)
+		}
 	}
 	service.cursorAccount = cursoraccount.NewManager(
 		filepath.Join(appdata.DataRootPath(), "cursor-account.json"),
@@ -210,6 +231,7 @@ func (s *ProxyService) ensureRelayHost() error {
 	if err != nil {
 		return err
 	}
+	host.SetUsageObserver(s.usageObserver)
 	s.relayHost = host
 	return nil
 }

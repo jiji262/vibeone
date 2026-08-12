@@ -37,7 +37,7 @@ type snapshotManifest struct {
 
 func loadManifest() (snapshotManifest, error) {
 	manifest := snapshotManifest{Version: 1, Clients: map[string]manifestClientState{}}
-	data, err := os.ReadFile(manifestPath())
+	data, err := readFileNoFollow(manifestPath())
 	if errors.Is(err, os.ErrNotExist) {
 		return manifest, nil
 	}
@@ -104,7 +104,7 @@ func CaptureOriginal(clientID string) error {
 // Codex auth 快照必须整份保留(Global Constraints 甲):tokens/last_refresh/auth_mode
 // 等字段一律不裁剪,internal/codexauth 依赖它们作为凭据来源。
 func captureFile(file managedFile, path string, residue bool) (bool, error) {
-	data, err := os.ReadFile(path)
+	data, err := readFileNoFollow(path)
 	if errors.Is(err, os.ErrNotExist) {
 		return false, nil
 	}
@@ -228,12 +228,12 @@ func restoreFile(file managedFile, entry manifestClientState) error {
 	}
 	state := entry.Files[file.snapshotName]
 	if !state.Existed {
-		if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
+		if err := removeFileNoFollow(path); err != nil && !errors.Is(err, os.ErrNotExist) {
 			return fmt.Errorf("删除 %s 失败: %w", path, err)
 		}
 		return nil
 	}
-	data, err := os.ReadFile(filepath.Join(originalDirPath(), file.snapshotName))
+	data, err := readFileNoFollow(filepath.Join(originalDirPath(), file.snapshotName))
 	if err != nil {
 		return fmt.Errorf("读取快照 %s 失败: %w", file.snapshotName, err)
 	}
@@ -247,7 +247,7 @@ func restoreCodex(files []managedFile, entry manifestClientState) error {
 	if err != nil {
 		return err
 	}
-	oldAuth, readErr := os.ReadFile(authPath)
+	oldAuth, readErr := readFileNoFollow(authPath)
 	authExisted := readErr == nil
 	if err := restoreFile(files[0], entry); err != nil {
 		return err
@@ -270,7 +270,7 @@ func rollbackFile(path string, previous []byte, existed bool) error {
 	if existed {
 		return atomicWrite(path, previous)
 	}
-	if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
+	if err := removeFileNoFollow(path); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return err
 	}
 	return nil

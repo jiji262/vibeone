@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "idFormat": "vibe-usage-session-hash-sha256-16",
+  "topology": {
+    "claudeRoots": ["claude/root-a", "claude/root-b"],
+    "codexRoots": ["codex/root-a", "codex/root-b"]
+  },
+  "sessions": {
+    "claude-code": [
+      "00cf339e2d848a83",
+      "8ce2040cee540799",
+      "9b1bff75237c1e7e",
+      "cc6ba99927a07ce8"
+    ],
+    "codex": [
+      "3c71db456eff5c89",
+      "451b8e7dedb001bc",
+      "a1bdc27ac7582a74",
+      "a2a2b7bfd7e35d65",
+      "d2bd6e4ef5d0fc0d"
+    ]
+  }
+}

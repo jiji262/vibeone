@@ -1,0 +1,7 @@
+{"type":"user","timestamp":"2026-07-21T10:00:00.000Z","cwd":"/Users/dev/my-hyphen-project","device":{"id":"dev-1","name":"laptop","os":"darwin"},"terminal":{"id":"term-1","name":"iTerm","kind":"terminal"}}
+{"type":"assistant","timestamp":"2026-07-21T10:05:00.000Z","cwd":"/Users/dev/my-hyphen-project/packages/api","uuid":"usage-a","message":{"model":"claude-opus-4-8","usage":{"input_tokens":11,"output_tokens":7,"cache_read_input_tokens":13,"cache_creation_input_tokens":17,"cache_creation":{"ephemeral_5m_input_tokens":5,"ephemeral_1h_input_tokens":12}}}}
+{"type":"assistant","timestamp":"2026-07-21T10:06:00.000Z","uuid":"cache-gap","message":{"model":"claude-opus-4-8","usage":{"input_tokens":2,"output_tokens":3,"cache_creation_input_tokens":20,"cache_creation":{"ephemeral_5m_input_tokens":4,"ephemeral_1h_input_tokens":6}}}}
+{"type":"assistant","timestamp":"2026-07-21T10:07:00.000Z","uuid":"generic-cache","message":{"model":"claude-opus-4-8","usage":{"input_tokens":1,"output_tokens":1,"cache_creation_input_tokens":8,"cache_creation":{}}}}
+{"type":"assistant","timestamp":"2026-07-21T10:35:00.000Z","uuid":"synthetic-zero","message":{"model":"<synthetic>","usage":{"input_tokens":0,"output_tokens":0}}}
+{"type":"user","timestamp":"2026-07-21T10:40:00.000Z"}
+{"type":"assistant","timestamp":"2026-07-21T10:41:00.000Z","uuid":"usage-b","message":{"model":"claude-opus-4-8","usage":{"input_tokens":3,"output_tokens":2}}}

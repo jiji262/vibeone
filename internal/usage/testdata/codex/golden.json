@@ -1,0 +1,5 @@
+[
+  {"nativeId":"fork-session","parentNativeId":"parent-session","project":"demo","requests":1,"inputNonCached":25,"inputCacheRead":5,"outputNonReasoning":8,"outputReasoning":2},
+  {"nativeId":"parent-session","parentNativeId":"","project":"acme/demo","requests":2,"inputNonCached":110,"inputCacheRead":50,"outputNonReasoning":31,"outputReasoning":9},
+  {"nativeId":"subagent-session","parentNativeId":"parent-session","project":"demo","requests":1,"inputNonCached":18,"inputCacheRead":2,"outputNonReasoning":7,"outputReasoning":1}
+]

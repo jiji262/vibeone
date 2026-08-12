@@ -1,0 +1,169 @@
+package store
+
+import (
+	"context"
+	"database/sql"
+	"fmt"
+	"sort"
+	"time"
+
+	"cursor/internal/usage"
+)
+
+// GetDashboard returns exact fact counts and timezone-aware derived buckets.
+func (store *Store) GetDashboard(ctx context.Context, filter usage.DashboardFilter, options QueryOptions) (usage.Dashboard, error) {
+	if err := normalizeQueryFilter(&filter); err != nil {
+		return usage.Dashboard{}, err
+	}
+	version := resolveVersion(options.AggregationVersion)
+	if err := store.ensureBucketCache(ctx, filter.Timezone, version); err != nil {
+		return usage.Dashboard{}, err
+	}
+	tx, err := store.db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
+	if err != nil {
+		return usage.Dashboard{}, err
+	}
+	defer tx.Rollback()
+	totals, err := queryDashboardTotals(ctx, tx, filter)
+	if err != nil {
+		return usage.Dashboard{}, err
+	}
+	location, _ := time.LoadLocation(filter.Timezone)
+	rows, err := readDashboardRows(ctx, tx, dashboardRowsQuery{filter, version, location})
+	if err != nil {
+		return usage.Dashboard{}, err
+	}
+	buckets := collapseCachedBuckets(rows)
+	rankings := rankingsFromCachedRows(rows)
+	latencies := groupCachedLatencies(rows, location)
+	cost, coverage, err := dashboardPricing(ctx, tx, filter, options.PriceProjector, location, buckets, rankings)
+	if err != nil {
+		return usage.Dashboard{}, err
+	}
+	health, err := healthFrom(ctx, tx)
+	if err != nil {
+		return usage.Dashboard{}, err
+	}
+	if err := tx.Commit(); err != nil {
+		return usage.Dashboard{}, err
+	}
+	return usage.Dashboard{Filter: filter, Kpis: dashboardKPIs(totals, cost), Totals: totals,
+		EstimatedCostMicroUSD: cost, PriceCoverage: coverage, ThirtyMinuteBuckets: buckets,
+		DailyBuckets: dailyBuckets(buckets, location, latencies.daily),
+		Heatmap:      heatmapCells(buckets, location, latencies.hour),
+		Rankings:     rankings, Health: health, GeneratedAt: nowUTC()}, nil
+}
+
+func dashboardKPIs(totals usage.DashboardKPIs, cost *int64) []usage.KPI {
+	items := []usage.KPI{
+		{Key: "sessions", Value: float64(totals.Sessions), Known: true},
+		{Key: "requests", Value: float64(totals.Requests), Known: true},
+		{Key: "attempts", Value: float64(totals.Attempts), Known: true},
+		{Key: "tokens", Value: float64(tokenTotal(totals.TokenUsage)), Known: true},
+		{Key: "active_seconds", Value: float64(totals.ActiveSeconds), Known: true},
+	}
+	costValue := float64(0)
+	if cost != nil {
+		costValue = float64(*cost)
+	}
+	return append([]usage.KPI{{Key: "estimated_cost_micro_usd", Value: costValue, Known: cost != nil}}, items...)
+}
+
+func dailyBuckets(items []usage.UsageBucket, location *time.Location,
+	latencies map[string][]int64) []usage.UsageBucket {
+	grouped := make(map[string]usage.UsageBucket)
+	for _, item := range items {
+		local := item.StartAt.In(location)
+		key := local.Format("2006-01-02")
+		existing := grouped[key]
+		if existing.Timezone == "" {
+			start := time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, location)
+			existing = usage.UsageBucket{StartAt: start.UTC(), EndAt: start.AddDate(0, 0, 1).UTC(),
+				Timezone: item.Timezone, AggregationVersion: item.AggregationVersion}
+			if item.EstimatedCostMicroUSD != nil {
+				existing.EstimatedCostMicroUSD = usage.Int64(0)
+			}
+		}
+		mergeUsageBucket(&existing, item)
+		grouped[key] = existing
+	}
+	keys := make([]string, 0, len(grouped))
+	for key := range grouped {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	result := make([]usage.UsageBucket, 0, len(keys))
+	for _, key := range keys {
+		item := grouped[key]
+		item.Kpis.P95LatencyMillis = percentile95(latencies[key])
+		result = append(result, item)
+	}
+	return result
+}
+
+func mergeUsageBucket(total *usage.UsageBucket, item usage.UsageBucket) {
+	mergeTokenUsage(&total.Kpis.TokenUsage, item.Kpis.TokenUsage)
+	mergeDashboardKPIs(&total.Kpis, item.Kpis)
+	totalHadAttempts := total.PriceCoverage.TotalAttempts > 0
+	mergePriceCoverage(&total.PriceCoverage, item.PriceCoverage)
+	if item.PriceCoverage.TotalAttempts == 0 {
+		return
+	}
+	if !totalHadAttempts {
+		total.EstimatedCostMicroUSD = cloneInt64(item.EstimatedCostMicroUSD)
+		return
+	}
+	if total.EstimatedCostMicroUSD == nil || item.EstimatedCostMicroUSD == nil {
+		total.EstimatedCostMicroUSD = nil
+		return
+	}
+	value := saturatingAdd(*total.EstimatedCostMicroUSD, *item.EstimatedCostMicroUSD)
+	total.EstimatedCostMicroUSD = usage.Int64(value)
+}
+
+func cloneInt64(value *int64) *int64 {
+	if value == nil {
+		return nil
+	}
+	return usage.Int64(*value)
+}
+
+func heatmapCells(items []usage.UsageBucket, location *time.Location,
+	latencies map[string][]int64) []usage.HeatmapCell {
+	grouped := make(map[string]usage.UsageBucket)
+	for _, item := range items {
+		local := item.StartAt.In(location)
+		_, offset := local.Zone()
+		key := local.Format("2006-01-02T15") + fmt.Sprint("/", offset)
+		value := grouped[key]
+		if value.Timezone == "" {
+			value = item
+		} else {
+			value.EndAt = item.EndAt
+			mergeUsageBucket(&value, item)
+		}
+		grouped[key] = value
+	}
+	result := make([]usage.HeatmapCell, 0, len(grouped))
+	for _, item := range grouped {
+		local := item.StartAt.In(location)
+		_, offset := local.Zone()
+		key := local.Format("2006-01-02T15") + fmt.Sprint("/", offset)
+		item.Kpis.P95LatencyMillis = percentile95(latencies[key])
+		result = append(result, usage.HeatmapCell{StartAt: item.StartAt, EndAt: item.EndAt,
+			Timezone: item.Timezone, AggregationVersion: item.AggregationVersion,
+			Hour: item.StartAt.In(location).Hour(), Kpis: item.Kpis,
+			EstimatedCostMicroUSD: item.EstimatedCostMicroUSD, PriceCoverage: item.PriceCoverage})
+	}
+	sort.Slice(result, func(i, j int) bool { return result[i].StartAt.Before(result[j].StartAt) })
+	return result
+}
+
+func percentile95(values []int64) int64 {
+	if len(values) == 0 {
+		return 0
+	}
+	sort.Slice(values, func(i, j int) bool { return values[i] < values[j] })
+	index := (95*len(values)+99)/100 - 1
+	return values[index]
+}

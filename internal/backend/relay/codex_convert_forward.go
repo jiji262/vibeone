@@ -13,66 +13,111 @@ import (
 	serverconfig "cursor/internal/backend/server/config"
 )
 
+type codexConversionRequest struct {
+	writer   http.ResponseWriter
+	request  *http.Request
+	provider serverconfig.ProviderConfig
+	target   serverconfig.ProviderModelConfig
+	payload  map[string]any
+}
+
+type convertedForwardRequest struct {
+	writer      http.ResponseWriter
+	request     *http.Request
+	upstreamURL string
+	body        []byte
+	provider    serverconfig.ProviderConfig
+	streaming   bool
+}
+
+type responsesSSEEvent struct {
+	typeName string
+	payload  map[string]any
+}
+
 // forwardCodexConverted:客户端 responses 形态、渠道 chat 形态时的转换转发入口。
 // payload 是已解析的客户端原始请求体(model 仍是别名)。
-func (host *Host) forwardCodexConverted(w http.ResponseWriter, r *http.Request, provider serverconfig.ProviderConfig, target serverconfig.ProviderModelConfig, payload map[string]any) {
-	converted, err := convertResponsesRequestToChat(payload)
+func (host *Host) forwardCodexConverted(options codexConversionRequest) {
+	converted, err := convertResponsesRequestToChat(options.payload)
 	if err != nil {
-		writeOpenAIError(w, http.StatusBadRequest, "responses→chat 转换失败: "+err.Error())
+		writeOpenAIError(options.writer, http.StatusBadRequest, "responses→chat 转换失败: "+err.Error())
 		return
 	}
-	converted["model"] = target.ModelID
-	applyOpenAIExtraParams(converted, target.OpenAIEndpoint, target)
+	converted["model"] = options.target.ModelID
+	applyOpenAIExtraParams(converted, options.target.OpenAIEndpoint, options.target)
 	encoded, err := json.Marshal(converted)
 	if err != nil {
-		writeOpenAIError(w, http.StatusInternalServerError, "重写请求体失败: "+err.Error())
+		writeOpenAIError(options.writer, http.StatusInternalServerError, "重写请求体失败: "+err.Error())
 		return
 	}
-	upstreamURL := modeladapter.OpenAIEndpointURL(provider.BaseURL, target.OpenAIEndpoint)
-	if r.URL.RawQuery != "" {
-		upstreamURL += "?" + r.URL.RawQuery
+	upstreamURL := modeladapter.OpenAIEndpointURL(options.provider.BaseURL, options.target.OpenAIEndpoint)
+	if options.request.URL.RawQuery != "" {
+		upstreamURL += "?" + options.request.URL.RawQuery
 	}
-	host.forwardConverted(w, r, upstreamURL, encoded, provider, isTrue(converted["stream"]))
+	host.forwardConverted(convertedForwardRequest{writer: options.writer, request: options.request,
+		upstreamURL: upstreamURL, body: encoded, provider: options.provider, streaming: isTrue(converted["stream"])})
 }
 
 // forwardConverted 发出 chat 请求并把响应转回 responses 形态。
 // 流式路径逐帧转译逐帧 Flush,绝不整体缓冲;空闲兜底复用 providerStreamIdleTimeout。
-func (host *Host) forwardConverted(w http.ResponseWriter, r *http.Request, upstreamURL string, body []byte, provider serverconfig.ProviderConfig, streaming bool) {
+func (host *Host) forwardConverted(options convertedForwardRequest) {
 	// 即将真正转发给上游,登记渠道活跃度(见 agent/model/activity.go 键选型说明)。
-	modeladapter.MarkProviderActivity(provider.CredentialSource)
-	idleCtx, watchdog := modeladapter.NewProviderStreamIdleWatchdog(r.Context(), host.idleTimeout(r.Context()))
+	modeladapter.MarkProviderActivity(options.provider.CredentialSource)
+	idleCtx, watchdog := modeladapter.NewProviderStreamIdleWatchdog(options.request.Context(), host.idleTimeout(options.request.Context()))
 	defer watchdog.Stop()
-	upstreamReq, err := http.NewRequestWithContext(idleCtx, r.Method, upstreamURL, bytes.NewReader(body))
+	upstreamReq, err := http.NewRequestWithContext(idleCtx, options.request.Method, options.upstreamURL, bytes.NewReader(options.body))
 	if err != nil {
-		writeOpenAIError(w, http.StatusInternalServerError, "构造上游请求失败: "+err.Error())
+		writeOpenAIError(options.writer, http.StatusInternalServerError, "构造上游请求失败: "+err.Error())
 		return
 	}
-	copyForwardHeaders(upstreamReq.Header, r.Header)
+	copyForwardHeaders(upstreamReq.Header, options.request.Header)
 	upstreamReq.Header.Set("Content-Type", "application/json")
-	upstreamReq.Header.Set("Authorization", "Bearer "+provider.APIKey)
-	applyCustomHeaders(upstreamReq, provider)
+	upstreamReq.Header.Set("Authorization", "Bearer "+options.provider.APIKey)
+	applyCustomHeaders(upstreamReq, options.provider)
+	upstreamReq.Header.Set("Accept-Encoding", "gzip")
+	identity := identityFromContext(options.request.Context())
+	host.observeAuthenticatedRequest(upstreamReq, options.body, identity)
 	response, err := host.upstream.Do(upstreamReq)
 	if err != nil {
 		if idleErr := watchdog.Err(); idleErr != nil {
 			err = idleErr
 		}
-		writeOpenAIError(w, http.StatusBadGateway, "请求上游失败: "+err.Error())
+		writeOpenAIError(options.writer, http.StatusBadGateway, "请求上游失败: "+err.Error())
 		return
 	}
+	host.handleConvertedResponse(options, response, watchdog)
+}
+
+func (host *Host) handleConvertedResponse(options convertedForwardRequest, response *http.Response, watchdog *modeladapter.ProviderStreamIdleWatchdog) {
+	identity := identityFromContext(options.request.Context())
+	response.Body = captureUpstreamBody(response, host.usageObserver.Load(), identity)
+	decodedBody, decodeErr := decodeResponseBody(response)
+	if decodeErr != nil {
+		response.Body.Close()
+		writeOpenAIError(options.writer, http.StatusBadGateway, "解码上游响应失败: "+decodeErr.Error())
+		return
+	}
+	response.Body = decodedBody
+	if options.streaming && isEventStream(response.Header.Get("Content-Type")) {
+		response.Body = captureDecodedSSE(response.Body, host.usageObserver.Load(), identity)
+	}
+	response.Header.Del("Content-Encoding")
+	response.Header.Del("Content-Length")
+	response.ContentLength = -1
 	watchdog.AttachBody(response.Body)
 	defer response.Body.Close()
 	if response.StatusCode < 200 || response.StatusCode >= 300 {
-		writeNormalizedOpenAIError(w, response)
+		writeNormalizedOpenAIError(options.writer, response)
 		return
 	}
-	if streaming {
-		w.Header().Set("Content-Type", "text/event-stream")
-		w.Header().Set("Cache-Control", "no-cache")
-		w.WriteHeader(http.StatusOK)
-		transcodeChatStreamToResponses(w, response.Body, watchdog)
+	if options.streaming {
+		options.writer.Header().Set("Content-Type", "text/event-stream")
+		options.writer.Header().Set("Cache-Control", "no-cache")
+		options.writer.WriteHeader(http.StatusOK)
+		transcodeChatStreamToResponses(options.writer, response.Body, watchdog)
 		return
 	}
-	writeConvertedChatResponse(w, response)
+	writeConvertedChatResponse(options.writer, response)
 }
 
 // transcodeChatStreamToResponses 逐行读上游 chat SSE,实时转译并写给客户端。
@@ -80,7 +125,7 @@ func (host *Host) forwardConverted(w http.ResponseWriter, r *http.Request, upstr
 func transcodeChatStreamToResponses(w http.ResponseWriter, body io.Reader, watchdog *modeladapter.ProviderStreamIdleWatchdog) {
 	flusher, _ := w.(http.Flusher)
 	transcoder := newChatToResponsesTranscoder(func(eventType string, payload map[string]any) error {
-		return writeResponsesSSE(w, flusher, eventType, payload)
+		return writeResponsesSSE(w, flusher, responsesSSEEvent{typeName: eventType, payload: payload})
 	}, watchdog.MarkEffectiveContent)
 	scanner := bufio.NewScanner(body)
 	scanner.Buffer(make([]byte, 0, 64*1024), maxRelayBodyBytes)
@@ -121,12 +166,12 @@ func transcodeChatStreamToResponses(w http.ResponseWriter, body io.Reader, watch
 }
 
 // writeResponsesSSE 写一帧 responses SSE(event+data 双行)并立即 Flush。
-func writeResponsesSSE(w http.ResponseWriter, flusher http.Flusher, eventType string, payload map[string]any) error {
-	encoded, err := json.Marshal(payload)
+func writeResponsesSSE(w http.ResponseWriter, flusher http.Flusher, event responsesSSEEvent) error {
+	encoded, err := json.Marshal(event.payload)
 	if err != nil {
 		return err
 	}
-	if _, err := fmt.Fprintf(w, "event: %s\ndata: %s\n\n", eventType, encoded); err != nil {
+	if _, err := fmt.Fprintf(w, "event: %s\ndata: %s\n\n", event.typeName, encoded); err != nil {
 		return err
 	}
 	if flusher != nil {

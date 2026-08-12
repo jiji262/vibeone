@@ -1,10 +1,13 @@
 package main
 
 import (
+	"context"
 	"cursor/internal/app"
 	"cursor/internal/logger"
 	"embed"
 	"os"
+	"os/signal"
+	"syscall"
 )
 
 //go:embed all:frontend/dist
@@ -18,12 +21,25 @@ var trayIcon []byte
 
 func main() {
 	logger.Init()
-	if err := app.Run(app.EmbeddedResources{
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	handled, err := app.RunUsageMode(ctx, os.Args[1:])
+	if handled {
+		exitOnError("usage process mode failed", err)
+		return
+	}
+	err = app.Run(app.EmbeddedResources{
 		Assets:   assets,
 		AppIcon:  appIcon,
 		TrayIcon: trayIcon,
-	}); err != nil {
-		logger.Errorf("app run failed: %v", err)
-		os.Exit(1)
+	})
+	exitOnError("app run failed", err)
+}
+
+func exitOnError(message string, err error) {
+	if err == nil {
+		return
 	}
+	logger.Errorf("%s: %v", message, err)
+	os.Exit(1)
 }

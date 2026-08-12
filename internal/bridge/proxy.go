@@ -1,6 +1,7 @@
 package bridge
 
 import (
+	"cursor/internal/backend/relay"
 	serverconfig "cursor/internal/backend/server/config"
 	"cursor/internal/certs"
 	"cursor/internal/client"
@@ -66,9 +67,20 @@ type ProxyService struct {
 	core *client.ProxyService
 }
 
+type ProxyServiceOption = client.ProxyServiceOption
+type UsageOverlayComposer = client.UsageOverlayComposer
+
+func AttachUsageObserver(observer *relay.UsageObserver) ProxyServiceOption {
+	return client.AttachUsageObserver(observer)
+}
+
+func AttachUsageOverlay(composer UsageOverlayComposer) ProxyServiceOption {
+	return client.AttachUsageOverlay(composer)
+}
+
 // NewProxyService 用于处理与 NewProxyService 相关的逻辑。
-func NewProxyService(proxy *mitm.ProxyServer, certManager *certs.Manager, caCertPEM []byte) *ProxyService {
-	return &ProxyService{core: client.NewProxyService(proxy, certManager, caCertPEM)}
+func NewProxyService(proxy *mitm.ProxyServer, certManager *certs.Manager, caCertPEM []byte, options ...ProxyServiceOption) *ProxyService {
+	return &ProxyService{core: client.NewProxyService(proxy, certManager, caCertPEM, options...)}
 }
 
 // StartProxy 用于处理与 StartProxy 相关的逻辑。

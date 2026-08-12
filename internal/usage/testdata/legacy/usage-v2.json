@@ -1,0 +1,62 @@
+{
+  "schema_version": 2,
+  "updated_at": "2026-08-09T12:00:00Z",
+  "totals": {
+    "provider_calls": 8,
+    "turns_total": 3,
+    "valid_turns_total": 2,
+    "invalid_turns_total": 1,
+    "input_tokens": 120,
+    "output_tokens": 40,
+    "cache_read_tokens": 60,
+    "cache_write_tokens": 20,
+    "total_tokens": 240
+  },
+  "daily": [
+    {
+      "date": "2026-08-08",
+      "provider_calls": 5,
+      "turns_total": 2,
+      "valid_turns_total": 2,
+      "invalid_turns_total": 0,
+      "input_tokens": 80,
+      "output_tokens": 25,
+      "cache_read_tokens": 35,
+      "cache_write_tokens": 10,
+      "total_tokens": 150
+    },
+    {
+      "date": "2026-08-09",
+      "provider_calls": 3,
+      "turns_total": 1,
+      "valid_turns_total": 0,
+      "invalid_turns_total": 1,
+      "input_tokens": 40,
+      "output_tokens": 15,
+      "cache_read_tokens": 25,
+      "cache_write_tokens": 10,
+      "total_tokens": 90
+    }
+  ],
+  "recent_events": [
+    {
+      "event_id": "call-8",
+      "kind": "provider_call",
+      "status": "completed",
+      "at": "2026-08-09T11:59:00Z",
+      "input_tokens": 40,
+      "output_tokens": 15,
+      "cache_read_tokens": 25,
+      "cache_write_tokens": 10,
+      "total_tokens": 90,
+      "usage_present": true
+    },
+    {
+      "event_id": "turn-3",
+      "kind": "turn_finalized",
+      "status": "completed",
+      "at": "2026-08-09T11:59:30Z",
+      "usage_present": false
+    }
+  ]
+}

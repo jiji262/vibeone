@@ -1,8 +1,13 @@
 package app
 
 import (
+	"context"
+	"errors"
 	"reflect"
 	"testing"
+	"time"
+
+	"cursor/internal/bridge"
 )
 
 func TestWindowsAdditionalBrowserArgs(t *testing.T) {
@@ -25,5 +30,38 @@ func TestWindowsAdditionalBrowserArgs(t *testing.T) {
 				t.Fatalf("windowsAdditionalBrowserArgs() = %v, want %v", got, tt.want)
 			}
 		})
+	}
+}
+
+func TestPrepareDesktopUsageServicesReconcilesBeforeProxyAndContinuesOnFailure(t *testing.T) {
+	sentinel := errors.New("reconcile failed")
+	calls := []string{}
+	desktop := &DesktopUsage{reconcileAgent: func(ctx context.Context) error {
+		calls = append(calls, "reconcile")
+		deadline, ok := ctx.Deadline()
+		if !ok || time.Until(deadline) > desktopUsageReconcileTimeout {
+			t.Fatalf("reconcile context deadline = %v, %v", deadline, ok)
+		}
+		return sentinel
+	}}
+	wantProxy := new(bridge.ProxyService)
+	usage, proxy, err := prepareDesktopUsageServices(desktopUsageBootstrap{
+		newUsage: func() (*DesktopUsage, error) {
+			calls = append(calls, "usage")
+			return desktop, nil
+		},
+		newProxy: func(bridge.ProxyServiceOption) *bridge.ProxyService {
+			calls = append(calls, "proxy")
+			return wantProxy
+		},
+		onReconcileFailure: func() {
+			calls = append(calls, "log")
+		},
+	})
+	if err != nil || usage != desktop || proxy != wantProxy {
+		t.Fatalf("bootstrap usage=%p proxy=%p error=%v", usage, proxy, err)
+	}
+	if !reflect.DeepEqual(calls, []string{"usage", "reconcile", "log", "proxy"}) {
+		t.Fatalf("bootstrap order = %v", calls)
 	}
 }

@@ -1,0 +1,50 @@
+package runtime
+
+import (
+	"context"
+	"errors"
+
+	"cursor/internal/usage"
+	"cursor/internal/usage/agent"
+	usageService "cursor/internal/usage/service"
+)
+
+// ScanScheduler is deliberately the Scheduler's one queue-backed entrypoint.
+type ScanScheduler interface {
+	SubmitManual(usage.ScanRequest) (agent.ScanSubmission, error)
+}
+
+// ScanController adapts the agent scheduler to service.ScanController.
+type ScanController struct{ scheduler ScanScheduler }
+
+func NewScanController(scheduler ScanScheduler) (*ScanController, error) {
+	if scheduler == nil {
+		return nil, errors.New("usage scan controller requires a scheduler")
+	}
+	return &ScanController{scheduler: scheduler}, nil
+}
+
+func (controller *ScanController) Submit(ctx context.Context, request usage.ScanRequest) (usageService.ScanSubmission, error) {
+	if ctx == nil {
+		return usageService.ScanSubmission{}, errors.New("usage scan context is required")
+	}
+	if err := ctx.Err(); err != nil {
+		return usageService.ScanSubmission{}, err
+	}
+	if err := usage.ValidateScanRequest(request); err != nil {
+		return usageService.ScanSubmission{}, err
+	}
+	submission, err := controller.scheduler.SubmitManual(cloneScanRequest(request))
+	result := usageService.ScanSubmission{
+		State: string(submission.State), QueueToken: submission.QueueToken,
+		RunToken: submission.RunToken, Request: cloneScanRequest(submission.Job.Request),
+	}
+	return result, err
+}
+
+func cloneScanRequest(request usage.ScanRequest) usage.ScanRequest {
+	request.SourceIDs = append([]string(nil), request.SourceIDs...)
+	return request
+}
+
+var _ usageService.ScanController = (*ScanController)(nil)

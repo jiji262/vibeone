@@ -1,0 +1,105 @@
+package store
+
+import (
+	"context"
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+	"time"
+
+	"cursor/internal/appdata"
+)
+
+func cleanStaleBlobTemps(ctx context.Context, now time.Time) ([]string, error) {
+	removed := make([]string, 0)
+	err := appdata.SecureWalk(usageTempRelativeRoot, func(path string, entry fs.DirEntry, walkErr error) error {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if walkErr != nil {
+			return walkErr
+		}
+		if entry == nil || entry.IsDir() || entry.Type()&fs.ModeSymlink != 0 || !isBlobTempName(entry.Name()) {
+			return nil
+		}
+		relative, err := relativeWalkPath(path)
+		if err != nil {
+			return err
+		}
+		info, err := secureUsageFileInfo(relative)
+		if os.IsNotExist(err) {
+			return nil
+		}
+		if err != nil || !info.Mode().IsRegular() || isSessionManagedBlobCache(entry.Name()) || now.Sub(info.ModTime()) < staleBlobTempAge {
+			return err
+		}
+		if err := removeUsageFile(relative); err != nil {
+			return fmt.Errorf("remove stale usage blob temp: %w", err)
+		}
+		removed = append(removed, path)
+		return nil
+	})
+	sort.Strings(removed)
+	return removed, err
+}
+
+func scanBlobCAS(ctx context.Context) (map[string]string, error) {
+	blobs := make(map[string]string)
+	err := appdata.SecureWalk(usageBlobRelativeRoot, func(path string, entry fs.DirEntry, walkErr error) error {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if walkErr != nil {
+			return walkErr
+		}
+		if entry == nil || entry.IsDir() || entry.Type()&fs.ModeSymlink != 0 {
+			return nil
+		}
+		relative, err := relativeWalkPath(path)
+		if err != nil {
+			return err
+		}
+		info, err := secureUsageFileInfo(relative)
+		if os.IsNotExist(err) {
+			return nil
+		}
+		if err != nil || !info.Mode().IsRegular() {
+			return err
+		}
+		if id, valid := blobIDFromRelativePath(relative); valid {
+			blobs[id] = relative
+		}
+		return nil
+	})
+	return blobs, err
+}
+
+func secureUsageFileInfo(relative string) (os.FileInfo, error) {
+	file, err := appdata.SecureOpenFile(relative, os.O_RDONLY, 0)
+	if err != nil {
+		return nil, err
+	}
+	defer file.Close()
+	return file.Stat()
+}
+
+func relativeWalkPath(path string) (string, error) {
+	relative, err := filepath.Rel(appdata.UsageDataRootPath(), path)
+	if err != nil || filepath.IsAbs(relative) || strings.HasPrefix(relative, "..") {
+		return "", fmt.Errorf("usage walk escaped root: %s", path)
+	}
+	return relative, nil
+}
+
+func blobIDFromRelativePath(relative string) (string, bool) {
+	name := filepath.Base(relative)
+	if filepath.Ext(name) != ".gz" {
+		return "", false
+	}
+	id := "sha256:" + strings.TrimSuffix(name, ".gz")
+	want, _, err := safeBlobRelativePath(id)
+	return id, err == nil && filepath.Clean(relative) == filepath.Clean(want)
+}

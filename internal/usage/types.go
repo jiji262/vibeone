@@ -1,0 +1,300 @@
+// Package usage defines the stable local usage data contract.
+package usage
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"io"
+	"time"
+)
+
+const (
+	SourceRelay     = "relay"
+	SourceClaude    = "claude-code"
+	SourceCodex     = "codex"
+	StorageLocation = "data/usage"
+
+	DefaultScanIntervalMinutes = 30
+	DefaultBackfillDays        = 90
+	RelayCaptureEnabled        = true
+)
+
+// DeviceIdentity is a stable local device dimension for usage facts.
+type DeviceIdentity struct {
+	ID   string `json:"id"`
+	Name string `json:"name,omitempty"`
+	OS   string `json:"os,omitempty"`
+}
+
+// TerminalIdentity is a stable terminal dimension linked to a device.
+type TerminalIdentity struct {
+	ID       string `json:"id"`
+	DeviceID string `json:"deviceId,omitempty"`
+	Name     string `json:"name,omitempty"`
+	Kind     string `json:"kind,omitempty"`
+}
+
+// CaptureLevel describes how directly a fact was observed.
+type CaptureLevel string
+
+const (
+	CaptureLevelSessionOnly     CaptureLevel = "session_only"
+	CaptureLevelRequestInferred CaptureLevel = "request_inferred"
+	CaptureLevelRequestReported CaptureLevel = "request_reported"
+	CaptureLevelTransportFull   CaptureLevel = "transport_full"
+)
+
+// SourceSettings controls a user-configurable history collector.
+type SourceSettings struct {
+	Enabled   bool     `json:"enabled"`
+	Roots     []string `json:"roots,omitempty"`
+	AutoRoots []string `json:"autoRoots,omitempty"`
+}
+
+// ToolSources is the closed set of user-configurable tool collectors.
+type ToolSources struct {
+	ClaudeCode SourceSettings `json:"claudeCode"`
+	Codex      SourceSettings `json:"codex"`
+}
+
+// Settings controls local collection. Relay is intentionally absent from
+// Sources: it is always captured when CursorHub relays traffic.
+type Settings struct {
+	Sources             ToolSources         `json:"sources"`
+	OTelEnabled         bool                `json:"otelEnabled"`
+	ScanIntervalMinutes int                 `json:"scanIntervalMinutes"`
+	BackfillDays        int                 `json:"backfillDays"`
+	UpdatedAt           time.Time           `json:"updatedAt"` // UTC
+	Pricing             PricingSettingsView `json:"pricing"`
+}
+
+// NormalizeSettings converts persisted settings timestamps to UTC.
+func NormalizeSettings(settings *Settings) error {
+	settings.UpdatedAt = settings.UpdatedAt.UTC()
+	settings.Pricing.EffectiveAt = settings.Pricing.EffectiveAt.UTC()
+	for i := range settings.Pricing.CurrentPrices {
+		settings.Pricing.CurrentPrices[i].EffectiveAt = settings.Pricing.CurrentPrices[i].EffectiveAt.UTC()
+	}
+	return ValidateSettings(*settings)
+}
+
+// ValidateSettings preserves the closed ToolSources configuration contract.
+func ValidateSettings(settings Settings) error {
+	if settings.ScanIntervalMinutes < 0 || settings.BackfillDays < 0 {
+		return fmt.Errorf("usage scan intervals must not be negative")
+	}
+	return nil
+}
+
+// UnmarshalJSON rejects unknown settings and source keys at the IPC/API boundary.
+func (settings *Settings) UnmarshalJSON(data []byte) error {
+	fields, err := strictJSONObject(data, "sources", "otelEnabled", "scanIntervalMinutes", "backfillDays", "updatedAt", "pricing")
+	if err != nil {
+		return err
+	}
+	if len(fields) == 0 {
+		return fmt.Errorf("settings must not be empty")
+	}
+	if err := rejectNullJSONFields(fields, "sources", "otelEnabled", "scanIntervalMinutes", "backfillDays", "updatedAt", "pricing"); err != nil {
+		return err
+	}
+	if pricing, ok := fields["pricing"]; ok {
+		if err := validatePricingJSON(pricing); err != nil {
+			return err
+		}
+	}
+	if sourceFields, ok := fields["sources"]; ok {
+		if _, err := strictJSONObject(sourceFields, "claudeCode", "codex"); err != nil {
+			return err
+		}
+		if err := validateSettingsSourceFields(sourceFields); err != nil {
+			return err
+		}
+	}
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.DisallowUnknownFields()
+	type plain Settings
+	var decoded plain
+	if err := decoder.Decode(&decoded); err != nil {
+		return err
+	}
+	if err := requireJSONEOF(decoder); err != nil {
+		return err
+	}
+	result := Settings(decoded)
+	if err := NormalizeSettings(&result); err != nil {
+		return err
+	}
+	*settings = result
+	return nil
+}
+
+func validateSettingsSourceFields(data json.RawMessage) error {
+	sourceFields, err := strictJSONObject(data, "claudeCode", "codex")
+	if err != nil {
+		return err
+	}
+	for _, name := range []string{"claudeCode", "codex"} {
+		if raw, ok := sourceFields[name]; ok {
+			fields, err := strictJSONObject(raw, "enabled", "roots", "autoRoots")
+			if err != nil {
+				return err
+			}
+			if err := rejectNullJSONFields(fields, "enabled", "roots", "autoRoots"); err != nil {
+				return err
+			}
+			if err := rejectNullJSONArrayElements(fields["roots"], fields["autoRoots"]); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func requireJSONEOF(decoder *json.Decoder) error {
+	var extra any
+	if err := decoder.Decode(&extra); err != io.EOF {
+		return fmt.Errorf("unexpected trailing JSON: %w", err)
+	}
+	return nil
+}
+
+// DefaultSettings returns the enabled-by-default local collection policy.
+func DefaultSettings() Settings {
+	return Settings{
+		Sources: ToolSources{
+			ClaudeCode: SourceSettings{Enabled: true},
+			Codex:      SourceSettings{Enabled: true},
+		},
+		OTelEnabled:         true,
+		ScanIntervalMinutes: DefaultScanIntervalMinutes,
+		BackfillDays:        DefaultBackfillDays,
+	}
+}
+
+// TokenUsage contains only mutually exclusive token components. InputCacheWrite
+// is the generic provider-reported cache-write value; it is never a TTL alias. A nil pointer
+// means the component is unknown; a pointer to zero means it was reported as 0.
+type TokenUsage struct {
+	InputNonCached         *int64 `json:"inputNonCached,omitempty"`
+	InputCacheRead         *int64 `json:"inputCacheRead,omitempty"`
+	InputCacheWrite        *int64 `json:"inputCacheWrite,omitempty"`
+	InputCacheWrite5m      *int64 `json:"inputCacheWrite5m,omitempty"`
+	InputCacheWrite1h      *int64 `json:"inputCacheWrite1h,omitempty"`
+	InputCacheWriteUnknown *int64 `json:"inputCacheWriteUnknown,omitempty"`
+	OutputNonReasoning     *int64 `json:"outputNonReasoning,omitempty"`
+	OutputReasoning        *int64 `json:"outputReasoning,omitempty"`
+}
+
+// Int64 returns an optional known value.
+func Int64(value int64) *int64 {
+	return &value
+}
+
+// CollectStatus records the terminal result of one collector execution.
+type CollectStatus string
+
+const (
+	CollectStatusComplete CollectStatus = "complete"
+	CollectStatusPartial  CollectStatus = "partial"
+	CollectStatusSkipped  CollectStatus = "skipped"
+	CollectStatusFailed   CollectStatus = "failed"
+)
+
+// CollectReport is the collector's persistent, user-visible result. Times are UTC.
+type CollectReport struct {
+	ID            string        `json:"id"`
+	SourceID      string        `json:"sourceId"`
+	ProducerID    string        `json:"producerId"`
+	Status        CollectStatus `json:"status"`
+	SequenceStart int64         `json:"sequenceStart"`
+	SequenceEnd   int64         `json:"sequenceEnd"`
+	Discovered    int           `json:"discovered"`
+	Imported      int           `json:"imported"`
+	Deduplicated  int           `json:"deduplicated"`
+	Skipped       int           `json:"skipped"`
+	Recoverable   bool          `json:"recoverable"`
+	Action        string        `json:"action,omitempty"`
+	Warnings      []string      `json:"warnings,omitempty"`
+	StartedAt     time.Time     `json:"startedAt"`  // UTC
+	FinishedAt    time.Time     `json:"finishedAt"` // UTC
+}
+
+// AgentHealth reports the single local usage agent. Times are UTC.
+type AgentHealth struct {
+	ID                  string    `json:"id"`
+	ProducerID          string    `json:"producerId"`
+	SequenceStart       int64     `json:"sequenceStart"`
+	SequenceEnd         int64     `json:"sequenceEnd"`
+	Running             bool      `json:"running"`
+	IPCConnected        bool      `json:"ipcConnected"`
+	EventConnected      bool      `json:"eventConnected"`
+	ReceiverReady       bool      `json:"receiverReady"`
+	PersistedSequence   int64     `json:"persistedSequence"`
+	CaptureBacklog      int64     `json:"captureBacklog"`
+	FanoutBacklog       int64     `json:"fanoutBacklog"`
+	FanoutDuplicateRisk bool      `json:"fanoutDuplicateRisk"`
+	OverlayCursor       string    `json:"overlayCursor,omitempty"`
+	RawCursor           string    `json:"rawCursor,omitempty"`
+	Recoverable         bool      `json:"recoverable"`
+	Action              string    `json:"action,omitempty"`
+	LastStartedAt       time.Time `json:"lastStartedAt"` // UTC
+	LastSuccessAt       time.Time `json:"lastSuccessAt"` // UTC
+	LastError           string    `json:"lastError,omitempty"`
+}
+
+// SourceHealth reports the health and freshness of one source. Times are UTC.
+type SourceHealth struct {
+	ID            string        `json:"id"`
+	SourceID      string        `json:"sourceId"`
+	ProducerID    string        `json:"producerId"`
+	Status        CollectStatus `json:"status"`
+	SequenceStart int64         `json:"sequenceStart"`
+	SequenceEnd   int64         `json:"sequenceEnd"`
+	Recoverable   bool          `json:"recoverable"`
+	Action        string        `json:"action,omitempty"`
+	LastAttemptAt time.Time     `json:"lastAttemptAt"` // UTC
+	LastSuccessAt time.Time     `json:"lastSuccessAt"` // UTC
+	Discovered    int           `json:"discovered"`
+	Imported      int           `json:"imported"`
+	Deduplicated  int           `json:"deduplicated"`
+	Skipped       int           `json:"skipped"`
+	LastError     string        `json:"lastError,omitempty"`
+}
+
+// DataGap records a range that could not be recovered. Times are UTC.
+type DataGap struct {
+	ID            string    `json:"id"`
+	SourceID      string    `json:"sourceId"`
+	ProducerID    string    `json:"producerId"`
+	SequenceStart int64     `json:"sequenceStart"`
+	SequenceEnd   int64     `json:"sequenceEnd"`
+	Recoverable   bool      `json:"recoverable"`
+	Exact         bool      `json:"exact"`
+	Action        string    `json:"action,omitempty"`
+	From          time.Time `json:"from"` // UTC
+	To            time.Time `json:"to"`   // UTC
+	Reason        string    `json:"reason"`
+	RecordedAt    time.Time `json:"recordedAt"` // UTC
+}
+
+// StorageHealth reports bounded storage metrics without exposing machine paths.
+type StorageHealth struct {
+	DatabaseBytes int64  `json:"databaseBytes"`
+	BlobBytes     int64  `json:"blobBytes"`
+	FTSBytes      int64  `json:"ftsBytes"`
+	Location      string `json:"location"`
+	Approximate   bool   `json:"approximate"`
+}
+
+// Health combines local agent, collector, storage, and irrecoverable-gap status.
+type Health struct {
+	ID          string         `json:"id"`
+	Action      string         `json:"action,omitempty"`
+	Agent       AgentHealth    `json:"agent"`
+	Sources     []SourceHealth `json:"sources"`
+	Gaps        []DataGap      `json:"gaps"`
+	Storage     StorageHealth  `json:"storage"`
+	GeneratedAt time.Time      `json:"generatedAt"` // UTC
+}

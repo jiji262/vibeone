@@ -24,6 +24,18 @@
         }
       ]
     },
+    "0062dae85c679664": {
+      "source": "请求详情",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/UsageRequestDetail.vue",
+          "line": 50,
+          "column": 158
+        }
+      ]
+    },
     "006e985d76f8787e": {
       "source": "最近请求 {0} 分钟前",
       "kind": "template",
@@ -43,7 +55,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 202,
+          "line": 214,
           "column": 17
         },
         {
@@ -190,6 +202,18 @@
         }
       ]
     },
+    "088b27d0ed00b747": {
+      "source": "完整",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/RequestRaw.vue",
+          "line": 110,
+          "column": 106
+        }
+      ]
+    },
     "09ebc2643631ba25": {
       "source": "价值估算",
       "kind": "text",
@@ -211,6 +235,35 @@
           "file": "src/views/Activation.vue",
           "line": 37,
           "column": 10
+        }
+      ]
+    },
+    "0a3e9f1ee16e04ed": {
+      "source": "结束 UTC",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageFilters.vue",
+          "line": 75,
+          "column": 44
+        }
+      ]
+    },
+    "0b0ad58cdce98147": {
+      "source": "模型 alias",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsagePricingSettings.vue",
+          "line": 36,
+          "column": 81
+        },
+        {
+          "file": "src/views/UsageSettings.vue",
+          "line": 60,
+          "column": 59
         }
       ]
     },
@@ -238,6 +291,18 @@
         }
       ]
     },
+    "0bc1fb72ae1be5c5": {
+      "source": "错误",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageKpiGrid.vue",
+          "line": 18,
+          "column": 71
+        }
+      ]
+    },
     "0c184871f658375a": {
       "source": "昨天",
       "kind": "text",
@@ -247,6 +312,18 @@
           "file": "src/views/Activation.vue",
           "line": 36,
           "column": 26
+        }
+      ]
+    },
+    "0c3b4cf7aa259edb": {
+      "source": "操作失败",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/UsageDashboard.vue",
+          "line": 51,
+          "column": 67
         }
       ]
     },
@@ -274,6 +351,18 @@
         }
       ]
     },
+    "0f4371a7a9cf224a": {
+      "source": "价格",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageFilters.vue",
+          "line": 62,
+          "column": 15
+        }
+      ]
+    },
     "0f7828e9dbb0ef02": {
       "source": "重试验证",
       "kind": "text",
@@ -283,6 +372,18 @@
           "file": "src/components/clients/TakeoverWizard.vue",
           "line": 313,
           "column": 105
+        }
+      ]
+    },
+    "10dca1a59378dd7d": {
+      "source": "当前筛选没有可展示的指标。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageKpiGrid.vue",
+          "line": 62,
+          "column": 101
         }
       ]
     },
@@ -331,6 +432,30 @@
           "file": "src/components/HomeMetricsCard.vue",
           "line": 266,
           "column": 17
+        }
+      ]
+    },
+    "1311def034e1e77b": {
+      "source": "一个逻辑请求始终计为 1；重试按 attempt 单独保留。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/RequestOverview.vue",
+          "line": 25,
+          "column": 59
+        }
+      ]
+    },
+    "1396c07bee0efd1e": {
+      "source": "）；源文件路径将被忽略。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageStorageSettings.vue",
+          "line": 33,
+          "column": 227
         }
       ]
     },
@@ -394,6 +519,18 @@
         }
       ]
     },
+    "14d1e349b14010a9": {
+      "source": "取消下载",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/RequestRaw.vue",
+          "line": 96,
+          "column": 163
+        }
+      ]
+    },
     "154839832f75e915": {
       "source": "停用接管失败",
       "kind": "text",
@@ -442,6 +579,18 @@
         }
       ]
     },
+    "15c8362b60475262": {
+      "source": "缓存写（1h）",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsagePricingSettings.vue",
+          "line": 18,
+          "column": 39
+        }
+      ]
+    },
     "175ee6d756135bc5": {
       "source": "VS Code 扩展",
       "kind": "text",
@@ -451,6 +600,23 @@
           "file": "src/components/clients/ClientSecondarySettings.vue",
           "line": 34,
           "column": 78
+        }
+      ]
+    },
+    "17da5eb22d21d651": {
+      "source": "原始数据",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/RequestRaw.vue",
+          "line": 95,
+          "column": 55
+        },
+        {
+          "file": "src/views/UsageRequestDetail.vue",
+          "line": 25,
+          "column": 30
         }
       ]
     },
@@ -511,6 +677,30 @@
           "file": "src/views/ModelEditor.vue",
           "line": 117,
           "column": 77
+        }
+      ]
+    },
+    "18fe7cd20bae6b2b": {
+      "source": "用量时间窗明细",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageBucketDrawer.vue",
+          "line": 98,
+          "column": 172
+        }
+      ]
+    },
+    "192f30d08066497a": {
+      "source": "模型价格",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsagePricingSettings.vue",
+          "line": 30,
+          "column": 240
         }
       ]
     },
@@ -591,6 +781,18 @@
         }
       ]
     },
+    "1b3139cfd9660526": {
+      "source": "等待就绪",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageOtelSettings.vue",
+          "line": 14,
+          "column": 105
+        }
+      ]
+    },
     "1b5e78e06a96742f": {
       "source": "Claude 桌面 App",
       "kind": "text",
@@ -603,6 +805,18 @@
         }
       ]
     },
+    "1b987889a18133be": {
+      "source": "保存 alias",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsagePricingSettings.vue",
+          "line": 36,
+          "column": 851
+        }
+      ]
+    },
     "1c1049b30b72764d": {
       "source": "客户端 {0} 档位 {1} 覆写仅支持 {2} 型 Provider",
       "kind": "template",
@@ -612,6 +826,18 @@
           "file": "src/state/clientBindings.js",
           "line": 121,
           "column": 54
+        }
+      ]
+    },
+    "1c6022b7f4e7a32f": {
+      "source": "未匹配",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/RequestCost.vue",
+          "line": 35,
+          "column": 92
         }
       ]
     },
@@ -675,6 +901,28 @@
         }
       ]
     },
+    "1ded6559f626109d": {
+      "source": "缓存读取",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/RequestCost.vue",
+          "line": 8,
+          "column": 48
+        },
+        {
+          "file": "src/components/usage/UsageKpiGrid.vue",
+          "line": 16,
+          "column": 22
+        },
+        {
+          "file": "src/components/usage/UsageKpiGrid.vue",
+          "line": 16,
+          "column": 49
+        }
+      ]
+    },
     "1e7a2d17384e3572": {
       "source": "仍要开启",
       "kind": "text",
@@ -687,6 +935,30 @@
         }
       ]
     },
+    "1ee58fba72f40a13": {
+      "source": "自动发现 roots",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageSourcesSettings.vue",
+          "line": 41,
+          "column": 62
+        }
+      ]
+    },
+    "1f05353353fa5abc": {
+      "source": "推断请求",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageFormat.js",
+          "line": 3,
+          "column": 21
+        }
+      ]
+    },
     "1f7dd30871dcf53c": {
       "source": "未能读取客户端现有配置(",
       "kind": "text",
@@ -696,6 +968,30 @@
           "file": "src/components/clients/TakeoverWizard.vue",
           "line": 243,
           "column": 1
+        }
+      ]
+    },
+    "1f8eaa81bd37b4dc": {
+      "source": "此历史记录仅包含会话层数据，不含请求明细。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageSessionPanel.vue",
+          "line": 74,
+          "column": 1
+        }
+      ]
+    },
+    "2050f3b423aa7b6d": {
+      "source": "来源 / Provider",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/RequestOverview.vue",
+          "line": 29,
+          "column": 57
         }
       ]
     },
@@ -720,6 +1016,23 @@
           "file": "src/views/Home.vue",
           "line": 171,
           "column": 88
+        }
+      ]
+    },
+    "2087c777c06fefe5": {
+      "source": "输入",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/RequestCost.vue",
+          "line": 8,
+          "column": 22
+        },
+        {
+          "file": "src/components/usage/UsagePricingSettings.vue",
+          "line": 17,
+          "column": 6
         }
       ]
     },
@@ -781,6 +1094,35 @@
         }
       ]
     },
+    "215a0d6a4e625c47": {
+      "source": "精确范围",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageDiagnostics.vue",
+          "line": 21,
+          "column": 271
+        }
+      ]
+    },
+    "21d059b90a3d7d5e": {
+      "source": "导出当前筛选",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageHeaderActions.vue",
+          "line": 20,
+          "column": 10
+        },
+        {
+          "file": "src/components/usage/UsageStorageSettings.vue",
+          "line": 30,
+          "column": 116
+        }
+      ]
+    },
     "21ec643fef2c8cc4": {
       "source": ")的 Provider;点卡即切,热生效无需重启客户端。",
       "kind": "text",
@@ -822,7 +1164,7 @@
         },
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 88,
+          "line": 98,
           "column": 14
         },
         {
@@ -834,6 +1176,30 @@
           "file": "src/views/Home.vue",
           "line": 80,
           "column": 27
+        }
+      ]
+    },
+    "24883fe7ca9b7dcd": {
+      "source": "当前请求没有 attempt 费用快照。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/RequestCost.vue",
+          "line": 45,
+          "column": 59
+        }
+      ]
+    },
+    "24f55aa300c93481": {
+      "source": "路径或项目名",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageFilters.vue",
+          "line": 11,
+          "column": 22
         }
       ]
     },
@@ -907,6 +1273,18 @@
         }
       ]
     },
+    "27285c386b452663": {
+      "source": "捕获等级 / Attempts",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/RequestOverview.vue",
+          "line": 32,
+          "column": 57
+        }
+      ]
+    },
     "277aa7d1f23144e9": {
       "source": "只列出协议兼容(",
       "kind": "text",
@@ -915,6 +1293,35 @@
         {
           "file": "src/components/clients/ClientDetailPanel.vue",
           "line": 243,
+          "column": 64
+        }
+      ]
+    },
+    "27a384dc40738292": {
+      "source": "服务端小时聚合；点击格子下钻完整小时范围。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageHeatmap.vue",
+          "line": 54,
+          "column": 47
+        }
+      ]
+    },
+    "281314971afcec06": {
+      "source": "自定义 root",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/UsageSettings.vue",
+          "line": 40,
+          "column": 61
+        },
+        {
+          "file": "src/views/UsageSettings.vue",
+          "line": 44,
           "column": 64
         }
       ]
@@ -952,6 +1359,18 @@
           "file": "src/views/Activation.vue",
           "line": 158,
           "column": 81
+        }
+      ]
+    },
+    "2893adc2bcb0f8df": {
+      "source": "· 发现",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageSourcesSettings.vue",
+          "line": 39,
+          "column": 128
         }
       ]
     },
@@ -1015,6 +1434,30 @@
         }
       ]
     },
+    "2a7f35a0e6851a6f": {
+      "source": "自定义 roots",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageSourcesSettings.vue",
+          "line": 44,
+          "column": 67
+        }
+      ]
+    },
+    "2a8c9a5ef32d5be9": {
+      "source": "本地 alias",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsagePricingSettings.vue",
+          "line": 36,
+          "column": 434
+        }
+      ]
+    },
     "2b1d580ec3f0794f": {
       "source": "未知账号",
       "kind": "text",
@@ -1036,6 +1479,28 @@
           "file": "src/components/providers/LocalAccountCard.vue",
           "line": 93,
           "column": 49
+        }
+      ]
+    },
+    "2c59700e559900df": {
+      "source": "活跃时长",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageKpiGrid.vue",
+          "line": 17,
+          "column": 20
+        },
+        {
+          "file": "src/components/usage/UsageKpiGrid.vue",
+          "line": 17,
+          "column": 44
+        },
+        {
+          "file": "src/components/usage/UsageSessionPanel.vue",
+          "line": 50,
+          "column": 72
         }
       ]
     },
@@ -1082,6 +1547,11 @@
           "column": 40
         },
         {
+          "file": "src/components/usage/UsageStorageSettings.vue",
+          "line": 18,
+          "column": 99
+        },
+        {
           "file": "src/composables/useModal.js",
           "line": 8,
           "column": 15
@@ -1093,7 +1563,7 @@
         },
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 71,
+          "line": 81,
           "column": 17
         },
         {
@@ -1149,6 +1619,30 @@
         }
       ]
     },
+    "2e6a4ec6b3b08089": {
+      "source": "类型 / 大小",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/RequestRaw.vue",
+          "line": 106,
+          "column": 59
+        }
+      ]
+    },
+    "2f4cd7dba375933a": {
+      "source": "只读 ·",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageSourcesSettings.vue",
+          "line": 36,
+          "column": 53
+        }
+      ]
+    },
     "2f9daa828907b93f": {
       "source": "删除",
       "kind": "text",
@@ -1185,6 +1679,18 @@
         }
       ]
     },
+    "305716c75884ed13": {
+      "source": "事件连接中",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/router/usageRoute.js",
+          "line": 27,
+          "column": 119
+        }
+      ]
+    },
     "309cd9a9c2438b4e": {
       "source": "重新应用失败",
       "kind": "text",
@@ -1211,6 +1717,18 @@
           "file": "src/components/clients/TakeoverWizard.vue",
           "line": 302,
           "column": 56
+        }
+      ]
+    },
+    "3170630c37b11081": {
+      "source": "自动发现默认目录，也可添加本地自定义 root。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageSourcesSettings.vue",
+          "line": 38,
+          "column": 89
         }
       ]
     },
@@ -1289,6 +1807,18 @@
         }
       ]
     },
+    "3475a1d2c4586213": {
+      "source": "原生身份",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageSessions.vue",
+          "line": 146,
+          "column": 17
+        }
+      ]
+    },
     "3548a3301cbb34de": {
       "source": "回包摘要:",
       "kind": "text",
@@ -1325,6 +1855,18 @@
         }
       ]
     },
+    "367ff1c5916f4f82": {
+      "source": "当前筛选没有热力图数据。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageHeatmap.vue",
+          "line": 66,
+          "column": 95
+        }
+      ]
+    },
     "36931166c8f9de3e": {
       "source": "待校验",
       "kind": "text",
@@ -1332,8 +1874,20 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 62,
+          "line": 72,
           "column": 50
+        }
+      ]
+    },
+    "369d831dc65e6885": {
+      "source": "价格表已更新，但设置重载失败；仍显示旧数据",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageSettings.js",
+          "line": 154,
+          "column": 53
         }
       ]
     },
@@ -1378,6 +1932,18 @@
         }
       ]
     },
+    "383adf1b3c829ddd": {
+      "source": "不可恢复",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageDiagnostics.vue",
+          "line": 21,
+          "column": 307
+        }
+      ]
+    },
     "38a277f28b2dbc94": {
       "source": "开启后 Cursor 将直接连接官方上游，本地配置的自定义模型将全部不可用。\n仅在需要临时恢复官方模型时开启。",
       "kind": "text",
@@ -1407,6 +1973,42 @@
         }
       ]
     },
+    "3942c2d61901b171": {
+      "source": "项目 / 模型",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageSessions.vue",
+          "line": 146,
+          "column": 34
+        }
+      ]
+    },
+    "396ed6c2bfe4d5fe": {
+      "source": "没有可显示的事件。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageSessionPanel.vue",
+          "line": 66,
+          "column": 56
+        }
+      ]
+    },
+    "39d06694067072dc": {
+      "source": "服务端日聚合；点击节点查看同一时间窗内的事实。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageTrend.vue",
+          "line": 42,
+          "column": 47
+        }
+      ]
+    },
     "39d95fc5bacac444": {
       "source": "Cursor · 客户端",
       "kind": "text",
@@ -1419,6 +2021,18 @@
         }
       ]
     },
+    "3a06a75fa3a3dfd0": {
+      "source": "未标记来源",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageBucketDrawer.vue",
+          "line": 41,
+          "column": 132
+        }
+      ]
+    },
     "3a976330cb7a26cb": {
       "source": "解绑中...",
       "kind": "text",
@@ -1428,6 +2042,18 @@
           "file": "src/views/Activation.vue",
           "line": 195,
           "column": 18
+        }
+      ]
+    },
+    "3aae7c45f55506d5": {
+      "source": "返回请求列表",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/UsageRequestDetail.vue",
+          "line": 51,
+          "column": 46
         }
       ]
     },
@@ -1501,7 +2127,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 70,
+          "line": 80,
           "column": 18
         },
         {
@@ -1552,6 +2178,40 @@
         }
       ]
     },
+    "3c94b4c75940c178": {
+      "source": "输入 Token",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/RequestOverview.vue",
+          "line": 33,
+          "column": 57
+        },
+        {
+          "file": "src/components/usage/UsageKpiGrid.vue",
+          "line": 15,
+          "column": 18
+        },
+        {
+          "file": "src/components/usage/UsageKpiGrid.vue",
+          "line": 15,
+          "column": 44
+        }
+      ]
+    },
+    "3c94db7b9a334fec": {
+      "source": "当前官方价",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageFilters.vue",
+          "line": 6,
+          "column": 56
+        }
+      ]
+    },
     "3ce94e64fe9ed5e4": {
       "source": "开始接管 → 打开向导",
       "kind": "text",
@@ -1588,7 +2248,7 @@
         },
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 268,
+          "line": 292,
           "column": 9
         }
       ]
@@ -1602,6 +2262,78 @@
           "file": "src/components/CursorAccountCard.vue",
           "line": 30,
           "column": 10
+        }
+      ]
+    },
+    "3d65ed1ff6f2dcd1": {
+      "source": "已定价尝试 {0}/{1}",
+      "kind": "template",
+      "placeholders": 2,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageKpiGrid.vue",
+          "line": 43,
+          "column": 75
+        }
+      ]
+    },
+    "3dd3eaf76797c7e6": {
+      "source": "扫描中...",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageHeaderActions.vue",
+          "line": 16,
+          "column": 10
+        }
+      ]
+    },
+    "3df41f643a47fa4f": {
+      "source": "当前仅渲染从",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/RequestRaw.vue",
+          "line": 112,
+          "column": 117
+        }
+      ]
+    },
+    "3e1704754ba73cd9": {
+      "source": "读取偏移",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/RequestRaw.vue",
+          "line": 108,
+          "column": 59
+        }
+      ]
+    },
+    "3e1bfa4974d51b6a": {
+      "source": "完整传输",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageFormat.js",
+          "line": 5,
+          "column": 19
+        }
+      ]
+    },
+    "3e2d0815d80e7d84": {
+      "source": "未知价格原因",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/RequestCost.vue",
+          "line": 36,
+          "column": 43
         }
       ]
     },
@@ -1653,6 +2385,18 @@
         }
       ]
     },
+    "3fa1b50d164fc667": {
+      "source": "读取请求摘要...",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/UsageRequestDetail.vue",
+          "line": 58,
+          "column": 110
+        }
+      ]
+    },
     "3fa9b684903a5ed7": {
       "source": "已通过",
       "kind": "text",
@@ -1662,6 +2406,23 @@
           "file": "src/views/ModelConfig.vue",
           "line": 186,
           "column": 24
+        }
+      ]
+    },
+    "3fd47edce45b3603": {
+      "source": "关闭",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageBucketDrawer.vue",
+          "line": 105,
+          "column": 166
+        },
+        {
+          "file": "src/components/usage/UsageSessionPanel.vue",
+          "line": 37,
+          "column": 120
         }
       ]
     },
@@ -1689,6 +2450,18 @@
         }
       ]
     },
+    "40ff6300f9817deb": {
+      "source": "诊断",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageDiagnostics.vue",
+          "line": 15,
+          "column": 155
+        }
+      ]
+    },
     "4120f8160cb9427e": {
       "source": "写入引导完成标记,跳过 Claude Code 首次引导;关闭不回收标记。",
       "kind": "text",
@@ -1701,6 +2474,18 @@
         }
       ]
     },
+    "41f0fca6e4b7e722": {
+      "source": "当前详情没有可显示的对话事件；可在“原始数据”标签按需查看已捕获的本地证据。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/RequestConversation.vue",
+          "line": 27,
+          "column": 69
+        }
+      ]
+    },
     "42579a0611448d49": {
       "source": "凭据由本机 Codex 登录提供,无需填写 API Key 与 Base URL。该渠道不支持采样参数(temperature/max_tokens 由中继自动剥除)。",
       "kind": "text",
@@ -1710,6 +2495,18 @@
           "file": "src/views/ModelEditor.vue",
           "line": 365,
           "column": 65
+        }
+      ]
+    },
+    "42723e8b498c601c": {
+      "source": "用量",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/layouts/MainLayout.vue",
+          "line": 40,
+          "column": 21
         }
       ]
     },
@@ -1737,6 +2534,42 @@
         }
       ]
     },
+    "44202e88f09fb223": {
+      "source": "返回用量",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/UsageSettings.vue",
+          "line": 108,
+          "column": 48
+        }
+      ]
+    },
+    "44535a824ceab2c6": {
+      "source": "仅映射到 pinned catalog 的官方模型；当前/快照视图仍由 Dashboard 筛选决定。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsagePricingSettings.vue",
+          "line": 30,
+          "column": 297
+        }
+      ]
+    },
+    "447f4de621e73fe7": {
+      "source": "客户端请求",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/requestArtifacts.js",
+          "line": 2,
+          "column": 22
+        }
+      ]
+    },
     "448539a962e3d309": {
       "source": "把 {0} 接入本地中继",
       "kind": "template",
@@ -1746,6 +2579,18 @@
           "file": "src/components/clients/ClientDetailPanel.vue",
           "line": 221,
           "column": 56
+        }
+      ]
+    },
+    "45ea76b148538d83": {
+      "source": "本地模型 alias",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsagePricingSettings.vue",
+          "line": 36,
+          "column": 304
         }
       ]
     },
@@ -1768,7 +2613,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 245,
+          "line": 257,
           "column": 1
         }
       ]
@@ -1850,6 +2695,23 @@
         }
       ]
     },
+    "4927a53bcc886afb": {
+      "source": "加载中…",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageRequests.vue",
+          "line": 191,
+          "column": 10
+        },
+        {
+          "file": "src/components/usage/UsageSessions.vue",
+          "line": 168,
+          "column": 10
+        }
+      ]
+    },
     "497c85690c4cc0fc": {
       "source": "暂无数据",
       "kind": "text",
@@ -1886,6 +2748,30 @@
         }
       ]
     },
+    "4a4a08a2b1117227": {
+      "source": "5 分钟写入",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/RequestCost.vue",
+          "line": 9,
+          "column": 25
+        }
+      ]
+    },
+    "4a827272aab985dc": {
+      "source": "起止",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageSessions.vue",
+          "line": 146,
+          "column": 54
+        }
+      ]
+    },
     "4abfc9142b24842b": {
       "source": "校验中...",
       "kind": "text",
@@ -1910,6 +2796,47 @@
         }
       ]
     },
+    "4b891799fa11e1e6": {
+      "source": "仅会话",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageFormat.js",
+          "line": 2,
+          "column": 17
+        }
+      ]
+    },
+    "4b8ee8d70b992298": {
+      "source": "预估费用",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageKpiGrid.vue",
+          "line": 14,
+          "column": 20
+        },
+        {
+          "file": "src/components/usage/UsageKpiGrid.vue",
+          "line": 14,
+          "column": 54
+        }
+      ]
+    },
+    "4bad0da8b8ca8e44": {
+      "source": "快照价",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageFilters.vue",
+          "line": 6,
+          "column": 36
+        }
+      ]
+    },
     "4bcdd7951eb857dc": {
       "source": "开启后 Cursor 直连官方上游，本地模型将全部失效",
       "kind": "text",
@@ -1919,6 +2846,18 @@
           "file": "src/views/Home.vue",
           "line": 187,
           "column": 60
+        }
+      ]
+    },
+    "4bed738de0b52629": {
+      "source": "逻辑请求 / Attempts",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/RequestOverview.vue",
+          "line": 28,
+          "column": 57
         }
       ]
     },
@@ -1952,14 +2891,53 @@
       "placeholders": 0,
       "refs": [
         {
+          "file": "src/components/usage/RequestCost.vue",
+          "line": 36,
+          "column": 85
+        },
+        {
+          "file": "src/components/usage/UsageDiagnostics.vue",
+          "line": 20,
+          "column": 159
+        },
+        {
           "file": "src/state/appState.js",
           "line": 133,
           "column": 12
         },
         {
+          "file": "src/state/usageFormat.js",
+          "line": 96,
+          "column": 35
+        },
+        {
           "file": "src/views/Activation.vue",
           "line": 33,
           "column": 26
+        }
+      ]
+    },
+    "4da199fae933d4fa": {
+      "source": "消息",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageSessionPanel.vue",
+          "line": 48,
+          "column": 72
+        }
+      ]
+    },
+    "4e4612bb926421ed": {
+      "source": "Usage agent 已启用并本地重装",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/UsageSettings.vue",
+          "line": 52,
+          "column": 66
         }
       ]
     },
@@ -1972,6 +2950,126 @@
           "file": "src/views/ModelConfig.vue",
           "line": 465,
           "column": 87
+        }
+      ]
+    },
+    "4eafa9e925b30bcd": {
+      "source": "自定义",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageFilters.vue",
+          "line": 7,
+          "column": 93
+        }
+      ]
+    },
+    "4f8c553d1236f1bc": {
+      "source": "没有可计费 Token 分量",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/RequestCost.vue",
+          "line": 41,
+          "column": 93
+        }
+      ]
+    },
+    "4f92c122d83a0968": {
+      "source": "存在重复投递风险",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageOtelSettings.vue",
+          "line": 15,
+          "column": 101
+        }
+      ]
+    },
+    "4fb9aa6ebc50859f": {
+      "source": "已截断",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/RequestRaw.vue",
+          "line": 110,
+          "column": 106
+        }
+      ]
+    },
+    "512558d04a61fb14": {
+      "source": "采集等级",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/RequestRaw.vue",
+          "line": 107,
+          "column": 59
+        }
+      ]
+    },
+    "512c5669c853a5be": {
+      "source": "最近事件",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageOtelSettings.vue",
+          "line": 33,
+          "column": 75
+        }
+      ]
+    },
+    "5172f212e3cb04ab": {
+      "source": "这个时间窗没有 Request 事实。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageBucketDrawer.vue",
+          "line": 126,
+          "column": 124
+        }
+      ]
+    },
+    "51d726d3f5b187ce": {
+      "source": "用量 {0}h前",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/router/usageRoute.js",
+          "line": 17,
+          "column": 69
+        }
+      ]
+    },
+    "521443388cbed97e": {
+      "source": "缺少完整数据",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageBucketDrawer.vue",
+          "line": 111,
+          "column": 159
+        }
+      ]
+    },
+    "5285c5d0b22da5ad": {
+      "source": "未报告数据缺口。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageDiagnostics.vue",
+          "line": 22,
+          "column": 68
         }
       ]
     },
@@ -2016,6 +3114,18 @@
         }
       ]
     },
+    "551b80c1ac1e3ac5": {
+      "source": "待删除的 CursorHub identities",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageStorageSettings.vue",
+          "line": 33,
+          "column": 276
+        }
+      ]
+    },
     "557de967a09cba15": {
       "source": "Provider 配置不存在，无法复制",
       "kind": "text",
@@ -2028,6 +3138,30 @@
         }
       ]
     },
+    "55c13557120b615f": {
+      "source": "总计 / 活跃",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageSessions.vue",
+          "line": 146,
+          "column": 69
+        }
+      ]
+    },
+    "560e4286ac82c10e": {
+      "source": "模型 / 状态",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/RequestOverview.vue",
+          "line": 30,
+          "column": 57
+        }
+      ]
+    },
     "56627c94a9decee6": {
       "source": "最大输出 Token",
       "kind": "text",
@@ -2037,6 +3171,42 @@
           "file": "src/views/ModelEditor.vue",
           "line": 497,
           "column": 96
+        }
+      ]
+    },
+    "56b291b7d843693c": {
+      "source": "（二进制或空 artifact）",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/RequestRaw.vue",
+          "line": 119,
+          "column": 149
+        }
+      ]
+    },
+    "573e24cd38d0602b": {
+      "source": "将删除以下 CursorHub identities：\n{0}\n\n只会删除本地事实、索引与 Blob 引用；源日志路径不会被删除。",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageStorageSettings.vue",
+          "line": 17,
+          "column": 19
+        }
+      ]
+    },
+    "57cb0a1aeae8c4e2": {
+      "source": "命中字段",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageRequests.vue",
+          "line": 159,
+          "column": 32
         }
       ]
     },
@@ -2054,6 +3224,18 @@
           "file": "src/components/providers/LocalAccountCard.vue",
           "line": 136,
           "column": 53
+        }
+      ]
+    },
+    "59644bfa4cdb029d": {
+      "source": "缺少请求 ID",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/UsageRequestDetail.vue",
+          "line": 32,
+          "column": 28
         }
       ]
     },
@@ -2086,6 +3268,23 @@
         }
       ]
     },
+    "5a74ef2fd3cd47ce": {
+      "source": "增量扫描",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageDiagnostics.vue",
+          "line": 16,
+          "column": 55
+        },
+        {
+          "file": "src/views/UsageSettings.vue",
+          "line": 64,
+          "column": 89
+        }
+      ]
+    },
     "5aa8f5590c940829": {
       "source": "非缓存输入：{0}",
       "kind": "template",
@@ -2095,6 +3294,30 @@
           "file": "src/components/HomeMetricsCard.vue",
           "line": 167,
           "column": 5
+        }
+      ]
+    },
+    "5ab2770771650b65": {
+      "source": "此处仅显示详情已返回的对话事件；正文不会提前读取原始工件。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/RequestConversation.vue",
+          "line": 18,
+          "column": 50
+        }
+      ]
+    },
+    "5b2c29f5e3876734": {
+      "source": "未知窗口写入",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/RequestCost.vue",
+          "line": 9,
+          "column": 96
         }
       ]
     },
@@ -2110,6 +3333,40 @@
         }
       ]
     },
+    "5ca6730d44152201": {
+      "source": "工具",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageFilters.vue",
+          "line": 9,
+          "column": 13
+        },
+        {
+          "file": "src/components/usage/UsageRankings.vue",
+          "line": 13,
+          "column": 69
+        },
+        {
+          "file": "src/views/UsageRequestDetail.vue",
+          "line": 24,
+          "column": 57
+        }
+      ]
+    },
+    "5e2752574b96e370": {
+      "source": "采集 OFF",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/router/usageRoute.js",
+          "line": 25,
+          "column": 93
+        }
+      ]
+    },
     "5e84ea61e8386af7": {
       "source": "代理",
       "kind": "text",
@@ -2117,8 +3374,20 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 264,
+          "line": 288,
           "column": 79
+        }
+      ]
+    },
+    "5e929cb141d3fd9a": {
+      "source": "上游请求",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/requestArtifacts.js",
+          "line": 2,
+          "column": 53
         }
       ]
     },
@@ -2131,6 +3400,76 @@
           "file": "src/views/ModelEditor.vue",
           "line": 493,
           "column": 96
+        }
+      ]
+    },
+    "5f6970165a8bab46": {
+      "source": "暂无排行数据",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageRankings.vue",
+          "line": 63,
+          "column": 55
+        }
+      ]
+    },
+    "5fc9b86fafc13720": {
+      "source": "导出文件",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/UsageDashboard.vue",
+          "line": 129,
+          "column": 54
+        }
+      ]
+    },
+    "6078a681a306930d": {
+      "source": "缓存写入",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/RequestCost.vue",
+          "line": 8,
+          "column": 77
+        },
+        {
+          "file": "src/components/usage/UsageKpiGrid.vue",
+          "line": 16,
+          "column": 75
+        },
+        {
+          "file": "src/components/usage/UsageKpiGrid.vue",
+          "line": 16,
+          "column": 103
+        }
+      ]
+    },
+    "60d7bd5e4b0ced90": {
+      "source": "正在按当前筛选更新本地聚合...",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/UsageDashboard.vue",
+          "line": 221,
+          "column": 112
+        }
+      ]
+    },
+    "6135d4159e892541": {
+      "source": "移除",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageSourcesSettings.vue",
+          "line": 45,
+          "column": 279
         }
       ]
     },
@@ -2177,7 +3516,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 77,
+          "line": 87,
           "column": 30
         }
       ]
@@ -2226,6 +3565,18 @@
         }
       ]
     },
+    "6320b4a8722a851f": {
+      "source": "状态",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageRequests.vue",
+          "line": 162,
+          "column": 55
+        }
+      ]
+    },
     "636e3deffc1e960a": {
       "source": "模型 {0}",
       "kind": "template",
@@ -2247,6 +3598,23 @@
           "file": "src/components/clients/ClientDetailPanel.vue",
           "line": 277,
           "column": 64
+        }
+      ]
+    },
+    "642d5db14b9e5226": {
+      "source": "流事件",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/RequestStream.vue",
+          "line": 17,
+          "column": 50
+        },
+        {
+          "file": "src/views/UsageRequestDetail.vue",
+          "line": 25,
+          "column": 14
         }
       ]
     },
@@ -2274,6 +3642,23 @@
         }
       ]
     },
+    "64d21e8faba811ac": {
+      "source": "逻辑请求",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageKpiGrid.vue",
+          "line": 18,
+          "column": 37
+        },
+        {
+          "file": "src/components/usage/UsageRequests.vue",
+          "line": 162,
+          "column": 17
+        }
+      ]
+    },
     "64ec76162f5763db": {
       "source": "模型列表地址",
       "kind": "text",
@@ -2283,6 +3668,54 @@
           "file": "src/views/ModelEditor.vue",
           "line": 377,
           "column": 139
+        }
+      ]
+    },
+    "64f53fe4f985a70b": {
+      "source": "用量视图",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/UsageDashboard.vue",
+          "line": 214,
+          "column": 48
+        }
+      ]
+    },
+    "6505da7464002e69": {
+      "source": "只在此标签被激活后读取本地 artifact；不会预取。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/RequestRaw.vue",
+          "line": 95,
+          "column": 107
+        }
+      ]
+    },
+    "655102f93fc3e810": {
+      "source": "下载完整文件",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/RequestRaw.vue",
+          "line": 96,
+          "column": 249
+        }
+      ]
+    },
+    "65c9b80829a8d97d": {
+      "source": "未知时间",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageHeatmap.vue",
+          "line": 29,
+          "column": 30
         }
       ]
     },
@@ -2312,6 +3745,18 @@
           "file": "src/state/appState.js",
           "line": 662,
           "column": 14
+        }
+      ]
+    },
+    "671917581f12db99": {
+      "source": "未知时间窗",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageBucketDrawer.vue",
+          "line": 20,
+          "column": 67
         }
       ]
     },
@@ -2356,6 +3801,18 @@
         }
       ]
     },
+    "6931525d23b72bb5": {
+      "source": "服务端排行；点击条目将同一筛选口径下钻。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageRankings.vue",
+          "line": 51,
+          "column": 45
+        }
+      ]
+    },
     "699fe7ade5407687": {
       "source": "直连模式",
       "kind": "text",
@@ -2370,6 +3827,23 @@
           "file": "src/views/Home.vue",
           "line": 193,
           "column": 13
+        }
+      ]
+    },
+    "6a0ae77f8d9c3cbd": {
+      "source": "采集",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageRequests.vue",
+          "line": 162,
+          "column": 123
+        },
+        {
+          "file": "src/components/usage/UsageSessionPanel.vue",
+          "line": 47,
+          "column": 72
         }
       ]
     },
@@ -2394,6 +3868,16 @@
           "column": 31
         },
         {
+          "file": "src/state/usageSettings.js",
+          "line": 14,
+          "column": 94
+        },
+        {
+          "file": "src/state/usageState.js",
+          "line": 25,
+          "column": 67
+        },
+        {
           "file": "src/views/Home.vue",
           "line": 45,
           "column": 30
@@ -2412,6 +3896,54 @@
           "file": "src/views/ModelConfig.vue",
           "line": 214,
           "column": 48
+        }
+      ]
+    },
+    "6b2219ccb7ef499c": {
+      "source": "用量总览",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/UsageDashboard.vue",
+          "line": 202,
+          "column": 72
+        }
+      ]
+    },
+    "6ba8fefd9e92e362": {
+      "source": "导出下载失败",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/UsageSettings.vue",
+          "line": 77,
+          "column": 58
+        }
+      ]
+    },
+    "6baea0ad9751e25b": {
+      "source": "用量设置数据不完整",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageSettings.js",
+          "line": 106,
+          "column": 97
+        }
+      ]
+    },
+    "6bf6d3f3d6261b75": {
+      "source": "对话",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/UsageRequestDetail.vue",
+          "line": 24,
+          "column": 40
         }
       ]
     },
@@ -2439,6 +3971,23 @@
         }
       ]
     },
+    "6c62c48de6d8f32e": {
+      "source": "价格覆盖未知",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageBucketDrawer.vue",
+          "line": 27,
+          "column": 103
+        },
+        {
+          "file": "src/components/usage/UsageKpiGrid.vue",
+          "line": 43,
+          "column": 104
+        }
+      ]
+    },
     "6cdce6b39e41f745": {
       "source": "测试该 Provider 全部模型",
       "kind": "text",
@@ -2458,8 +4007,44 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 182,
+          "line": 194,
           "column": 17
+        }
+      ]
+    },
+    "6d344e1f6bf2e152": {
+      "source": "正在加载 Sessions…",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageSessions.vue",
+          "line": 140,
+          "column": 97
+        }
+      ]
+    },
+    "6d5081f97aec4c9c": {
+      "source": "读取本地 artifact...",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/RequestRaw.vue",
+          "line": 101,
+          "column": 69
+        }
+      ]
+    },
+    "6d60e0668a177d67": {
+      "source": "所有数字来自本机采集与服务端派生聚合；不切换 Relay 状态。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/UsageDashboard.vue",
+          "line": 203,
+          "column": 49
         }
       ]
     },
@@ -2487,6 +4072,30 @@
         }
       ]
     },
+    "6e6b97202c57f9b7": {
+      "source": "选择官方模型",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsagePricingSettings.vue",
+          "line": 36,
+          "column": 643
+        }
+      ]
+    },
+    "6ead13cb69c653ce": {
+      "source": "立即扫描",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageHeaderActions.vue",
+          "line": 16,
+          "column": 10
+        }
+      ]
+    },
     "6ec87609a8769425": {
       "source": "默认 {0} / 计入创建 {1}",
       "kind": "template",
@@ -2511,6 +4120,18 @@
         }
       ]
     },
+    "704ec4b1fecf7a80": {
+      "source": "这个时间窗没有 Session 事实。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageBucketDrawer.vue",
+          "line": 119,
+          "column": 124
+        }
+      ]
+    },
     "70b0d37204b6a022": {
       "source": "型 Provider。",
       "kind": "text",
@@ -2520,6 +4141,30 @@
           "file": "src/components/clients/ClientDetailPanel.vue",
           "line": 245,
           "column": 83
+        }
+      ]
+    },
+    "70b28f2e98d5375b": {
+      "source": "聚合状态未知",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageDashboard.js",
+          "line": 129,
+          "column": 10
+        }
+      ]
+    },
+    "70ea9d7322cfbb16": {
+      "source": "没有已捕获的流事件。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/RequestStream.vue",
+          "line": 26,
+          "column": 59
         }
       ]
     },
@@ -2554,7 +4199,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 263,
+          "line": 287,
           "column": 104
         }
       ]
@@ -2568,6 +4213,18 @@
           "file": "src/state/clientUiSelectors.js",
           "line": 28,
           "column": 53
+        }
+      ]
+    },
+    "72edc6b2a2f34875": {
+      "source": "没有已捕获的工具调用事件。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/RequestTools.vue",
+          "line": 24,
+          "column": 59
         }
       ]
     },
@@ -2595,6 +4252,18 @@
         }
       ]
     },
+    "7350d28edffaa037": {
+      "source": "已捕获",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/RequestRaw.vue",
+          "line": 117,
+          "column": 348
+        }
+      ]
+    },
     "737225e2904673fc": {
       "source": "输出推算：{0}",
       "kind": "template",
@@ -2604,6 +4273,30 @@
           "file": "src/components/HomeMetricsCard.vue",
           "line": 166,
           "column": 5
+        }
+      ]
+    },
+    "738bc11939d25fe2": {
+      "source": "所有历史、索引与导出均留在本机；Relay 的采集状态固定为只读。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/UsageSettings.vue",
+          "line": 106,
+          "column": 59
+        }
+      ]
+    },
+    "738f76ae2c686029": {
+      "source": "采集 ON",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/router/usageRoute.js",
+          "line": 25,
+          "column": 83
         }
       ]
     },
@@ -2667,6 +4360,42 @@
         }
       ]
     },
+    "76420433f22d1c80": {
+      "source": "导出",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/UsageSettings.vue",
+          "line": 72,
+          "column": 52
+        }
+      ]
+    },
+    "76e1e88bb361ac4c": {
+      "source": "缓存写（通用）",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsagePricingSettings.vue",
+          "line": 17,
+          "column": 53
+        }
+      ]
+    },
+    "76eebeacfc3022de": {
+      "source": "读取状态",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/RequestRaw.vue",
+          "line": 110,
+          "column": 59
+        }
+      ]
+    },
     "774d6e1b7cb89751": {
       "source": "默认口径",
       "kind": "text",
@@ -2691,6 +4420,18 @@
         }
       ]
     },
+    "780f69532c94a40f": {
+      "source": "下载原始数据失败",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/RequestRaw.vue",
+          "line": 64,
+          "column": 87
+        }
+      ]
+    },
     "7842a3fc46ae1dbf": {
       "source": "同时用于模型列表发现和模型调用；同名请求头会覆盖默认值。",
       "kind": "text",
@@ -2710,7 +4451,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 191,
+          "line": 203,
           "column": 17
         }
       ]
@@ -2727,6 +4468,52 @@
         }
       ]
     },
+    "796d96bcae61a593": {
+      "source": "上次成功",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageSourcesSettings.vue",
+          "line": 39,
+          "column": 82
+        }
+      ]
+    },
+    "799db04d65db169a": {
+      "source": "读取原始数据失败",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/RequestRaw.vue",
+          "line": 39,
+          "column": 89
+        }
+      ]
+    },
+    "79f326be4409d51f": {
+      "source": "项目",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageFilters.vue",
+          "line": 11,
+          "column": 16
+        },
+        {
+          "file": "src/components/usage/UsageRankings.vue",
+          "line": 15,
+          "column": 81
+        },
+        {
+          "file": "src/components/usage/UsageSessionPanel.vue",
+          "line": 46,
+          "column": 72
+        }
+      ]
+    },
     "7a335a828b2123b9": {
       "source": "解绑本机",
       "kind": "text",
@@ -2734,12 +4521,12 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 68,
+          "line": 78,
           "column": 12
         },
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 179,
+          "line": 191,
           "column": 19
         }
       ]
@@ -2749,6 +4536,11 @@
       "kind": "text",
       "placeholders": 0,
       "refs": [
+        {
+          "file": "src/components/usage/UsageSourcesSettings.vue",
+          "line": 46,
+          "column": 358
+        },
         {
           "file": "src/views/ModelEditor.vue",
           "line": 465,
@@ -2816,6 +4608,18 @@
         }
       ]
     },
+    "7b3ab32e14f81eb7": {
+      "source": "采集启用中",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/router/usageRoute.js",
+          "line": 23,
+          "column": 55
+        }
+      ]
+    },
     "7b6187c41e88b70c": {
       "source": "测试中...",
       "kind": "text",
@@ -2833,6 +4637,18 @@
         }
       ]
     },
+    "7b7bbf9ddb46ba58": {
+      "source": "· 去重",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageSourcesSettings.vue",
+          "line": 39,
+          "column": 210
+        }
+      ]
+    },
     "7bc9790ae0858c31": {
       "source": "授权需要重新联网校验",
       "kind": "text",
@@ -2845,6 +4661,42 @@
         }
       ]
     },
+    "7bdd5ce1e298a972": {
+      "source": "重新加载",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageBucketDrawer.vue",
+          "line": 129,
+          "column": 227
+        }
+      ]
+    },
+    "7c72e079b9d555f7": {
+      "source": "缓存写（5m）",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsagePricingSettings.vue",
+          "line": 18,
+          "column": 6
+        }
+      ]
+    },
+    "7d7d83a78f0db3c2": {
+      "source": "正在并发加载 Sessions 与 Requests...",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageBucketDrawer.vue",
+          "line": 113,
+          "column": 104
+        }
+      ]
+    },
     "7ddcf1798b5ca885": {
       "source": "模型接入",
       "kind": "text",
@@ -2852,7 +4704,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 30,
+          "line": 38,
           "column": 21
         },
         {
@@ -2903,6 +4755,18 @@
         }
       ]
     },
+    "7f325a24569772e2": {
+      "source": "请求详情标签",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/UsageRequestDetail.vue",
+          "line": 54,
+          "column": 25
+        }
+      ]
+    },
     "7f68ebad19ba6bcd": {
       "source": "检查更新",
       "kind": "text",
@@ -2927,6 +4791,33 @@
         }
       ]
     },
+    "7fe8603c084eb991": {
+      "source": "费用",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/RequestCost.vue",
+          "line": 25,
+          "column": 50
+        },
+        {
+          "file": "src/components/usage/UsageRequests.vue",
+          "line": 162,
+          "column": 108
+        },
+        {
+          "file": "src/components/usage/UsageSessions.vue",
+          "line": 146,
+          "column": 107
+        },
+        {
+          "file": "src/views/UsageRequestDetail.vue",
+          "line": 25,
+          "column": 48
+        }
+      ]
+    },
     "80296f4aa3f4543b": {
       "source": "缓存读写",
       "kind": "text",
@@ -2936,6 +4827,18 @@
           "file": "src/components/HomeMetricsCard.vue",
           "line": 286,
           "column": 1
+        }
+      ]
+    },
+    "830e436553d26b50": {
+      "source": "默认开启本地 receiver；已有 exporter 通过 fan-out 保持原事件路径。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageOtelSettings.vue",
+          "line": 25,
+          "column": 55
         }
       ]
     },
@@ -2999,6 +4902,18 @@
         }
       ]
     },
+    "85667e141f21067a": {
+      "source": "复制当前预览",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/RequestRaw.vue",
+          "line": 96,
+          "column": 97
+        }
+      ]
+    },
     "857dd24ae78be76b": {
       "source": "国际",
       "kind": "text",
@@ -3008,6 +4923,18 @@
           "file": "src/views/ModelEditor.vue",
           "line": 67,
           "column": 38
+        }
+      ]
+    },
+    "8609c330b30427ac": {
+      "source": "搜索本地证据",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageSearchBox.vue",
+          "line": 7,
+          "column": 41
         }
       ]
     },
@@ -3076,6 +5003,18 @@
         }
       ]
     },
+    "87ab49aa8f578915": {
+      "source": "没有可读取的原始 artifact。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/RequestRaw.vue",
+          "line": 121,
+          "column": 59
+        }
+      ]
+    },
     "87c876a713a87912": {
       "source": "客户端配置与接管预期不一致(可能被外部配置管理工具或手工编辑改动)。",
       "kind": "text",
@@ -3085,6 +5024,18 @@
           "file": "src/components/clients/TakeoverControls.vue",
           "line": 125,
           "column": 59
+        }
+      ]
+    },
+    "88250fa57c7df080": {
+      "source": "来源设置",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/UsageSettings.vue",
+          "line": 36,
+          "column": 67
         }
       ]
     },
@@ -3112,6 +5063,18 @@
         }
       ]
     },
+    "886cf42b9b01ce23": {
+      "source": "仅更新 OTel 生命周期，不改写来源采集设置。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageOtelSettings.vue",
+          "line": 28,
+          "column": 74
+        }
+      ]
+    },
     "89281a45e04f3407": {
       "source": "恢复失败",
       "kind": "text",
@@ -3121,6 +5084,18 @@
           "file": "src/components/clients/ClientDetailPanel.vue",
           "line": 113,
           "column": 32
+        }
+      ]
+    },
+    "89a146bacc61742c": {
+      "source": "定价快照",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/RequestCost.vue",
+          "line": 35,
+          "column": 43
         }
       ]
     },
@@ -3172,6 +5147,23 @@
         }
       ]
     },
+    "8bddd93753249418": {
+      "source": "定向删除",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageStorageSettings.vue",
+          "line": 33,
+          "column": 103
+        },
+        {
+          "file": "src/views/UsageSettings.vue",
+          "line": 93,
+          "column": 60
+        }
+      ]
+    },
     "8ca01a9ba438675d": {
       "source": "未知设备",
       "kind": "text",
@@ -3184,6 +5176,18 @@
         }
       ]
     },
+    "8cd7a0d1a0652707": {
+      "source": "根会话",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageSessions.vue",
+          "line": 162,
+          "column": 115
+        }
+      ]
+    },
     "8d1de152be6360ce": {
       "source": "有效占比：{0}",
       "kind": "template",
@@ -3193,6 +5197,18 @@
           "file": "src/components/HomeMetricsCard.vue",
           "line": 156,
           "column": 5
+        }
+      ]
+    },
+    "8d58ceb8f2bcbd72": {
+      "source": "输入 CursorHub identity（如",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageStorageSettings.vue",
+          "line": 33,
+          "column": 163
         }
       ]
     },
@@ -3220,6 +5236,18 @@
         }
       ]
     },
+    "8e4029230f447ed6": {
+      "source": "删除本地用量事实",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageStorageSettings.vue",
+          "line": 18,
+          "column": 45
+        }
+      ]
+    },
     "8f3c822f08add583": {
       "source": "已激活",
       "kind": "text",
@@ -3227,8 +5255,20 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 63,
+          "line": 73,
           "column": 18
+        }
+      ]
+    },
+    "8f55727fa9b96b48": {
+      "source": "仅列出 SSE / WebSocket / 流式事件索引，不读取帧正文。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/RequestStream.vue",
+          "line": 18,
+          "column": 50
         }
       ]
     },
@@ -3265,6 +5305,30 @@
           "file": "src/components/clients/TierMappingTable.vue",
           "line": 108,
           "column": 51
+        }
+      ]
+    },
+    "900fedd13507a3db": {
+      "source": "Requests 加载失败：",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageBucketDrawer.vue",
+          "line": 124,
+          "column": 133
+        }
+      ]
+    },
+    "9013b40df4c44d42": {
+      "source": "正在加载 Requests…",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageRequests.vue",
+          "line": 153,
+          "column": 92
         }
       ]
     },
@@ -3352,6 +5416,42 @@
         }
       ]
     },
+    "92664039024bbf16": {
+      "source": "聚合字段已知",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageDashboard.js",
+          "line": 127,
+          "column": 38
+        }
+      ]
+    },
+    "92ae51a91f9bcfe6": {
+      "source": "没有关联请求。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageSessionPanel.vue",
+          "line": 78,
+          "column": 58
+        }
+      ]
+    },
+    "92be507810eae83c": {
+      "source": "待重试队列",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageOtelSettings.vue",
+          "line": 32,
+          "column": 75
+        }
+      ]
+    },
     "9305c0e13642cab4": {
       "source": "未接管",
       "kind": "text",
@@ -3419,7 +5519,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 108,
+          "line": 118,
           "column": 44
         }
       ]
@@ -3445,6 +5545,18 @@
           "file": "src/views/Activation.vue",
           "line": 128,
           "column": 1
+        }
+      ]
+    },
+    "950449104184c698": {
+      "source": "采集停用中",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/router/usageRoute.js",
+          "line": 24,
+          "column": 56
         }
       ]
     },
@@ -3494,6 +5606,40 @@
         }
       ]
     },
+    "9638021caee5231a": {
+      "source": "总 Token",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageKpiGrid.vue",
+          "line": 14,
+          "column": 75
+        },
+        {
+          "file": "src/components/usage/UsageKpiGrid.vue",
+          "line": 14,
+          "column": 100
+        },
+        {
+          "file": "src/components/usage/UsageKpiGrid.vue",
+          "line": 14,
+          "column": 119
+        }
+      ]
+    },
+    "96c87cd4d736c782": {
+      "source": " · 不可下钻",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageRequests.vue",
+          "line": 174,
+          "column": 81
+        }
+      ]
+    },
     "970388573a3c88c9": {
       "source": "缓存读取：{0} × ${1}/1M = {2}",
       "kind": "template",
@@ -3503,6 +5649,18 @@
           "file": "src/components/HomeMetricsCard.vue",
           "line": 182,
           "column": 5
+        }
+      ]
+    },
+    "976519b8f32739c3": {
+      "source": "待定价模型：",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsagePricingSettings.vue",
+          "line": 37,
+          "column": 123
         }
       ]
     },
@@ -3523,6 +5681,23 @@
         }
       ]
     },
+    "9927db35281122e2": {
+      "source": "P95 延迟",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageKpiGrid.vue",
+          "line": 18,
+          "column": 110
+        },
+        {
+          "file": "src/components/usage/UsageKpiGrid.vue",
+          "line": 18,
+          "column": 140
+        }
+      ]
+    },
     "9978f4b2facf3212": {
       "source": "登录态已失效;在终端重新执行 codex login 后点「重新检测」。",
       "kind": "text",
@@ -3532,6 +5707,18 @@
           "file": "src/components/providers/LocalAccountCard.vue",
           "line": 138,
           "column": 93
+        }
+      ]
+    },
+    "99adf353c203e8f9": {
+      "source": "官方来源",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsagePricingSettings.vue",
+          "line": 35,
+          "column": 524
         }
       ]
     },
@@ -3554,8 +5741,32 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 69,
+          "line": 79,
           "column": 14
+        }
+      ]
+    },
+    "9ac6e7310975a3eb": {
+      "source": "当前官方价格",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsagePricingSettings.vue",
+          "line": 35,
+          "column": 81
+        }
+      ]
+    },
+    "9b178a299c15c782": {
+      "source": "重建索引",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageStorageSettings.vue",
+          "line": 30,
+          "column": 181
         }
       ]
     },
@@ -3568,6 +5779,23 @@
           "file": "src/components/HomeMetricsCard.vue",
           "line": 154,
           "column": 5
+        }
+      ]
+    },
+    "9b1830480c8008b8": {
+      "source": "总时长",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageKpiGrid.vue",
+          "line": 17,
+          "column": 66
+        },
+        {
+          "file": "src/components/usage/UsageKpiGrid.vue",
+          "line": 17,
+          "column": 88
         }
       ]
     },
@@ -3660,6 +5888,18 @@
         }
       ]
     },
+    "9f54c51ba4fe3e41": {
+      "source": "Relay 流量始终采集；此状态不提供开关。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageSourcesSettings.vue",
+          "line": 35,
+          "column": 116
+        }
+      ]
+    },
     "9fea71ef83360724": {
       "source": "应用中...",
       "kind": "text",
@@ -3681,6 +5921,28 @@
           "file": "src/views/ModelEditor.vue",
           "line": 429,
           "column": 26
+        }
+      ]
+    },
+    "a026f37e613cf48b": {
+      "source": "输出 Token",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/RequestOverview.vue",
+          "line": 34,
+          "column": 57
+        },
+        {
+          "file": "src/components/usage/UsageKpiGrid.vue",
+          "line": 15,
+          "column": 70
+        },
+        {
+          "file": "src/components/usage/UsageKpiGrid.vue",
+          "line": 15,
+          "column": 97
         }
       ]
     },
@@ -3737,6 +5999,18 @@
         }
       ]
     },
+    "a16e9376b197238f": {
+      "source": "· 导入",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageSourcesSettings.vue",
+          "line": 39,
+          "column": 170
+        }
+      ]
+    },
     "a1a038dfa16c3ede": {
       "source": "当前已是最新版本（v{0}）。",
       "kind": "template",
@@ -3751,6 +6025,18 @@
           "file": "src/state/appState.js",
           "line": 1341,
           "column": 87
+        }
+      ]
+    },
+    "a26d474a884b85ad": {
+      "source": "含未知聚合字段",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageDashboard.js",
+          "line": 128,
+          "column": 39
         }
       ]
     },
@@ -3797,13 +6083,66 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 29,
+          "line": 37,
           "column": 21
         },
         {
           "file": "src/views/Home.vue",
           "line": 115,
           "column": 87
+        }
+      ]
+    },
+    "a3ea3c17b401bd2f": {
+      "source": "确认删除",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageStorageSettings.vue",
+          "line": 18,
+          "column": 79
+        }
+      ]
+    },
+    "a3ecf33d7bc6aabe": {
+      "source": "{0} 自定义 root",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageSourcesSettings.vue",
+          "line": 46,
+          "column": 128
+        }
+      ]
+    },
+    "a3f1cde9f177e2db": {
+      "source": "未知日期",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageDashboard.js",
+          "line": 134,
+          "column": 44
+        }
+      ]
+    },
+    "a488e93d69cc1296": {
+      "source": "来源",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/RequestRaw.vue",
+          "line": 105,
+          "column": 59
+        },
+        {
+          "file": "src/components/usage/UsageSourcesSettings.vue",
+          "line": 31,
+          "column": 196
         }
       ]
     },
@@ -3836,6 +6175,18 @@
         }
       ]
     },
+    "a6de6050d3258ae5": {
+      "source": "开始 / 时长",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/RequestOverview.vue",
+          "line": 31,
+          "column": 57
+        }
+      ]
+    },
     "a6f4714ee5fab13a": {
       "source": "未接管 · 本机已检测到安装",
       "kind": "text",
@@ -3848,6 +6199,23 @@
         }
       ]
     },
+    "a834b6de7ef06eef": {
+      "source": "无错误",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageDiagnostics.vue",
+          "line": 19,
+          "column": 266
+        },
+        {
+          "file": "src/components/usage/UsageDiagnostics.vue",
+          "line": 20,
+          "column": 282
+        }
+      ]
+    },
     "a87c60f14ff36e3d": {
       "source": "{0} 个 Provider · {1} 个模型已接入 Cursor",
       "kind": "template",
@@ -3857,6 +6225,30 @@
           "file": "src/views/Home.vue",
           "line": 235,
           "column": 16
+        }
+      ]
+    },
+    "a8ca3c13eb75866d": {
+      "source": "工具调用",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/RequestTools.vue",
+          "line": 16,
+          "column": 97
+        }
+      ]
+    },
+    "a8d066a18d878a5f": {
+      "source": "采集 / 父级",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageSessions.vue",
+          "line": 146,
+          "column": 122
         }
       ]
     },
@@ -3901,6 +6293,18 @@
         }
       ]
     },
+    "a99474da39889bf5": {
+      "source": "导出未返回 artifact",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/UsageDashboard.vue",
+          "line": 126,
+          "column": 40
+        }
+      ]
+    },
     "aa18b6dcd893d426": {
       "source": "健康",
       "kind": "text",
@@ -3910,6 +6314,18 @@
           "file": "src/views/ModelEditor.vue",
           "line": 106,
           "column": 77
+        }
+      ]
+    },
+    "aa842ce65be948f2": {
+      "source": "OTel 设置",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/UsageSettings.vue",
+          "line": 48,
+          "column": 55
         }
       ]
     },
@@ -3927,6 +6343,30 @@
           "file": "src/views/ModelEditor.vue",
           "line": 40,
           "column": 12
+        }
+      ]
+    },
+    "ab27f80d046f3d7f": {
+      "source": "已就绪",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageOtelSettings.vue",
+          "line": 14,
+          "column": 97
+        }
+      ]
+    },
+    "ab2a851018eb8507": {
+      "source": "停用后停止后台采集；重新开启会执行本地重装。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageDiagnostics.vue",
+          "line": 19,
+          "column": 133
         }
       ]
     },
@@ -3995,6 +6435,42 @@
         }
       ]
     },
+    "adc7dd07f9ea5480": {
+      "source": "未知 identity",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageBucketDrawer.vue",
+          "line": 35,
+          "column": 124
+        }
+      ]
+    },
+    "ae19d882952e8db5": {
+      "source": "用量待同步",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/router/usageRoute.js",
+          "line": 15,
+          "column": 23
+        }
+      ]
+    },
+    "ae5090199fb03c14": {
+      "source": "缓存读",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsagePricingSettings.vue",
+          "line": 17,
+          "column": 27
+        }
+      ]
+    },
     "ae5a738238463a92": {
       "source": "隐藏访问密钥",
       "kind": "text",
@@ -4025,6 +6501,11 @@
       "placeholders": 0,
       "refs": [
         {
+          "file": "src/components/usage/UsageSessions.vue",
+          "line": 136,
+          "column": 161
+        },
+        {
           "file": "src/views/Home.vue",
           "line": 216,
           "column": 97
@@ -4052,6 +6533,23 @@
           "file": "src/components/clients/TierMappingTable.vue",
           "line": 112,
           "column": 51
+        }
+      ]
+    },
+    "af90a08fec8ee28d": {
+      "source": "加载更多",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageRequests.vue",
+          "line": 191,
+          "column": 10
+        },
+        {
+          "file": "src/components/usage/UsageSessions.vue",
+          "line": 168,
+          "column": 10
         }
       ]
     },
@@ -4108,6 +6606,18 @@
         }
       ]
     },
+    "b14d0ad8e5b48479": {
+      "source": " · {0} · 实例 {1}",
+      "kind": "template",
+      "placeholders": 2,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageHeatmap.vue",
+          "line": 28,
+          "column": 40
+        }
+      ]
+    },
     "b192d8d149d0c13b": {
       "source": "例如：OpenAI 官方",
       "kind": "text",
@@ -4117,6 +6627,18 @@
           "file": "src/views/ModelEditor.vue",
           "line": 344,
           "column": 168
+        }
+      ]
+    },
+    "b1ba8243af83ed0d": {
+      "source": "设置数据不完整，未保存",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageSettings.js",
+          "line": 74,
+          "column": 35
         }
       ]
     },
@@ -4149,6 +6671,18 @@
         }
       ]
     },
+    "b366dcacdb3ca6c6": {
+      "source": "当前筛选没有日聚合数据。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageTrend.vue",
+          "line": 55,
+          "column": 95
+        }
+      ]
+    },
     "b39eff720478fcc8": {
       "source": "客户端接入",
       "kind": "text",
@@ -4156,7 +6690,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 31,
+          "line": 39,
           "column": 21
         },
         {
@@ -4250,6 +6784,30 @@
         }
       ]
     },
+    "b5a05b35c7ef1679": {
+      "source": "价格覆盖 {0}/{1}",
+      "kind": "template",
+      "placeholders": 2,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageBucketDrawer.vue",
+          "line": 27,
+          "column": 75
+        }
+      ]
+    },
+    "b5d72c5c00f2d88e": {
+      "source": "时区",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageFilters.vue",
+          "line": 68,
+          "column": 1
+        }
+      ]
+    },
     "b5d901e92cdab0b5": {
       "source": "立即校验",
       "kind": "text",
@@ -4259,6 +6817,69 @@
           "file": "src/views/Activation.vue",
           "line": 152,
           "column": 16
+        }
+      ]
+    },
+    "b70b236c7f227fb4": {
+      "source": "导出沿用当前 Dashboard 筛选；重建只重算本地索引。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageStorageSettings.vue",
+          "line": 25,
+          "column": 254
+        }
+      ]
+    },
+    "b72893555787d571": {
+      "source": "捕获等级",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageFilters.vue",
+          "line": 13,
+          "column": 21
+        }
+      ]
+    },
+    "b86c8279940893cc": {
+      "source": "读取请求详情失败",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/UsageRequestDetail.vue",
+          "line": 38,
+          "column": 88
+        }
+      ]
+    },
+    "b8784c8dd5636ff2": {
+      "source": "重试",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageKpiGrid.vue",
+          "line": 18,
+          "column": 86
+        },
+        {
+          "file": "src/components/usage/UsageRequests.vue",
+          "line": 151,
+          "column": 120
+        },
+        {
+          "file": "src/components/usage/UsageSessionPanel.vue",
+          "line": 42,
+          "column": 128
+        },
+        {
+          "file": "src/views/UsageRequestDetail.vue",
+          "line": 59,
+          "column": 245
         }
       ]
     },
@@ -4274,6 +6895,30 @@
         }
       ]
     },
+    "b9283b1f370958c7": {
+      "source": "索引重建",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/UsageSettings.vue",
+          "line": 64,
+          "column": 80
+        }
+      ]
+    },
+    "b9d29379ba0a64a6": {
+      "source": "网络尝试",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageKpiGrid.vue",
+          "line": 18,
+          "column": 55
+        }
+      ]
+    },
     "b9d8853e0ce7e6ea": {
       "source": "已到期",
       "kind": "text",
@@ -4281,8 +6926,44 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 60,
+          "line": 70,
           "column": 47
+        }
+      ]
+    },
+    "b9e89c14f6b003c1": {
+      "source": "逻辑请求概览",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/RequestOverview.vue",
+          "line": 24,
+          "column": 50
+        }
+      ]
+    },
+    "ba1ec6d4cd0958ca": {
+      "source": "缺口 {0}",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/router/usageRoute.js",
+          "line": 29,
+          "column": 29
+        }
+      ]
+    },
+    "ba3a7c8e5afd96d9": {
+      "source": "已保存 {0}（{1} B）",
+      "kind": "template",
+      "placeholders": 2,
+      "refs": [
+        {
+          "file": "src/views/UsageDashboard.vue",
+          "line": 129,
+          "column": 26
         }
       ]
     },
@@ -4293,7 +6974,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 36,
+          "line": 45,
           "column": 12
         }
       ]
@@ -4334,6 +7015,30 @@
         }
       ]
     },
+    "bcb11b2c3a5dbca0": {
+      "source": "保守范围",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageDiagnostics.vue",
+          "line": 21,
+          "column": 271
+        }
+      ]
+    },
+    "bcce43044c460ab1": {
+      "source": "全文检索",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageSearchBox.vue",
+          "line": 41,
+          "column": 94
+        }
+      ]
+    },
     "bd4464ea88d3f24a": {
       "source": "总轮次：{0}",
       "kind": "template",
@@ -4343,6 +7048,30 @@
           "file": "src/components/HomeMetricsCard.vue",
           "line": 153,
           "column": 5
+        }
+      ]
+    },
+    "bd62beac99f7a2d8": {
+      "source": "用量 {0}m前",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/router/usageRoute.js",
+          "line": 17,
+          "column": 49
+        }
+      ]
+    },
+    "bd6a19de5054cba3": {
+      "source": "计算公式",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/RequestCost.vue",
+          "line": 37,
+          "column": 65
         }
       ]
     },
@@ -4394,6 +7123,18 @@
         }
       ]
     },
+    "bef7d542920f4dfd": {
+      "source": "原始证据 artifact",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/RequestRaw.vue",
+          "line": 98,
+          "column": 52
+        }
+      ]
+    },
     "befad5f3a0ab1ae1": {
       "source": "停用并恢复",
       "kind": "text",
@@ -4430,6 +7171,18 @@
         }
       ]
     },
+    "bfd0dae4fc1042e8": {
+      "source": "最后成功",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageDiagnostics.vue",
+          "line": 20,
+          "column": 238
+        }
+      ]
+    },
     "c021f8ea3ecc1852": {
       "source": "接管中",
       "kind": "text",
@@ -4439,6 +7192,42 @@
           "file": "src/state/clientUiSelectors.js",
           "line": 31,
           "column": 10
+        }
+      ]
+    },
+    "c03cdb44e290fcc9": {
+      "source": "没有匹配的本地证据。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageRequests.vue",
+          "line": 154,
+          "column": 89
+        }
+      ]
+    },
+    "c09aa15fc1207861": {
+      "source": "/本地/历史目录",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageSourcesSettings.vue",
+          "line": 46,
+          "column": 277
+        }
+      ]
+    },
+    "c0b1e49d02e6fe0c": {
+      "source": "下载中...",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/RequestRaw.vue",
+          "line": 96,
+          "column": 249
         }
       ]
     },
@@ -4454,6 +7243,30 @@
         }
       ]
     },
+    "c14ca849238f73f9": {
+      "source": "等待自动发现",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageSourcesSettings.vue",
+          "line": 43,
+          "column": 86
+        }
+      ]
+    },
+    "c16495c5dd4b8c1c": {
+      "source": "采集缺口",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageBucketDrawer.vue",
+          "line": 110,
+          "column": 44
+        }
+      ]
+    },
     "c228558cf257fc49": {
       "source": "删除失败",
       "kind": "text",
@@ -4463,6 +7276,18 @@
           "file": "src/views/ModelConfig.vue",
           "line": 240,
           "column": 27
+        }
+      ]
+    },
+    "c23da940e59be4c1": {
+      "source": "删除选定事实",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageStorageSettings.vue",
+          "line": 33,
+          "column": 566
         }
       ]
     },
@@ -4478,6 +7303,18 @@
         }
       ]
     },
+    "c2a291b64f6bfddd": {
+      "source": "扫描",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageStorageSettings.vue",
+          "line": 32,
+          "column": 254
+        }
+      ]
+    },
     "c2bbe1a141e2ef6b": {
       "source": "{0} 中存在空的模型标识",
       "kind": "template",
@@ -4487,6 +7324,42 @@
           "file": "src/state/appState.js",
           "line": 618,
           "column": 16
+        }
+      ]
+    },
+    "c3779a50db2a3c06": {
+      "source": "每行代表一个逻辑请求；重试与计费 attempt 单独计数。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageRequests.vue",
+          "line": 145,
+          "column": 42
+        }
+      ]
+    },
+    "c38a27ac876b7525": {
+      "source": "价格表检查",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/UsageSettings.vue",
+          "line": 56,
+          "column": 57
+        }
+      ]
+    },
+    "c3a37174e04a557e": {
+      "source": "Session 明细",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageSessionPanel.vue",
+          "line": 31,
+          "column": 61
         }
       ]
     },
@@ -4550,6 +7423,42 @@
         }
       ]
     },
+    "c81e9540d50491f8": {
+      "source": "证据片段",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageRequests.vue",
+          "line": 159,
+          "column": 49
+        }
+      ]
+    },
+    "c82851388c2be834": {
+      "source": "数据缺口",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageDiagnostics.vue",
+          "line": 21,
+          "column": 121
+        }
+      ]
+    },
+    "c8688ba7a9f9a324": {
+      "source": "按原生会话身份与父子关系查看。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageSessions.vue",
+          "line": 134,
+          "column": 42
+        }
+      ]
+    },
     "c8a52b66651d294c": {
       "source": "退出登录失败",
       "kind": "text",
@@ -4579,6 +7488,18 @@
         }
       ]
     },
+    "c8e50ca029650ba8": {
+      "source": "1 小时写入",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/RequestCost.vue",
+          "line": 9,
+          "column": 58
+        }
+      ]
+    },
     "c94d23dd64d3adf5": {
       "source": "激活码 {0} · 点击解绑本机",
       "kind": "template",
@@ -4586,7 +7507,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 179,
+          "line": 191,
           "column": 19
         }
       ]
@@ -4596,6 +7517,16 @@
       "kind": "text",
       "placeholders": 0,
       "refs": [
+        {
+          "file": "src/components/usage/UsageFilters.vue",
+          "line": 10,
+          "column": 14
+        },
+        {
+          "file": "src/components/usage/UsageRankings.vue",
+          "line": 14,
+          "column": 73
+        },
         {
           "file": "src/state/appState.js",
           "line": 1529,
@@ -4659,6 +7590,18 @@
         }
       ]
     },
+    "ca755ab7dfb203a0": {
+      "source": "B 开始的预览；下载会按页读取并保存完整 artifact。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/RequestRaw.vue",
+          "line": 112,
+          "column": 151
+        }
+      ]
+    },
     "ca9bf4d7cc3ac5e9": {
       "source": "手工添加",
       "kind": "text",
@@ -4668,6 +7611,18 @@
           "file": "src/views/ModelEditor.vue",
           "line": 462,
           "column": 96
+        }
+      ]
+    },
+    "cbe3faad68fdba9b": {
+      "source": "正在读取会话明细…",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageSessionPanel.vue",
+          "line": 40,
+          "column": 65
         }
       ]
     },
@@ -4692,6 +7647,30 @@
           "file": "src/state/appState.js",
           "line": 321,
           "column": 12
+        }
+      ]
+    },
+    "ce1becb4764ffee3": {
+      "source": "未标记指标",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageKpiGrid.vue",
+          "line": 19,
+          "column": 13
+        }
+      ]
+    },
+    "ce3f3a04a640060a": {
+      "source": "上游响应",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/requestArtifacts.js",
+          "line": 3,
+          "column": 25
         }
       ]
     },
@@ -4815,6 +7794,57 @@
         }
       ]
     },
+    "d0bd89a19df1c5b5": {
+      "source": "用量刚更新",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/router/usageRoute.js",
+          "line": 17,
+          "column": 24
+        }
+      ]
+    },
+    "d1c23a43da044ab1": {
+      "source": "内置版本",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsagePricingSettings.vue",
+          "line": 32,
+          "column": 127
+        }
+      ]
+    },
+    "d1d044826a45ef65": {
+      "source": "加载失败",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageRequests.vue",
+          "line": 47,
+          "column": 67
+        },
+        {
+          "file": "src/components/usage/usageRows.js",
+          "line": 132,
+          "column": 87
+        },
+        {
+          "file": "src/components/usage/UsageSessions.vue",
+          "line": 41,
+          "column": 67
+        },
+        {
+          "file": "src/state/usageDashboard.js",
+          "line": 18,
+          "column": 67
+        }
+      ]
+    },
     "d20ab96566d33f25": {
       "source": "{0} 的显示名称不能为空",
       "kind": "template",
@@ -4829,6 +7859,30 @@
           "file": "src/state/appState.js",
           "line": 653,
           "column": 14
+        }
+      ]
+    },
+    "d231f940929e179a": {
+      "source": "检查重连",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/layouts/MainLayout.vue",
+          "line": 284,
+          "column": 1
+        }
+      ]
+    },
+    "d2b84e4a68d0bd59": {
+      "source": "生效时间",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsagePricingSettings.vue",
+          "line": 33,
+          "column": 75
         }
       ]
     },
@@ -4880,6 +7934,18 @@
         }
       ]
     },
+    "d3ac01398b36afd8": {
+      "source": "逻辑请求计数始终为 1；每个可计费 attempt 分别展示。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/RequestCost.vue",
+          "line": 26,
+          "column": 50
+        }
+      ]
+    },
     "d3b1da3088ddd334": {
       "source": "模型测试失败",
       "kind": "text",
@@ -4918,6 +7984,18 @@
           "file": "src/views/ModelEditor.vue",
           "line": 364,
           "column": 112
+        }
+      ]
+    },
+    "d4e32a3d45b8fb41": {
+      "source": "原始总长度",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/RequestRaw.vue",
+          "line": 109,
+          "column": 59
         }
       ]
     },
@@ -4962,6 +8040,11 @@
       "kind": "text",
       "placeholders": 0,
       "refs": [
+        {
+          "file": "src/components/usage/UsageFilters.vue",
+          "line": 7,
+          "column": 25
+        },
         {
           "file": "src/views/Activation.vue",
           "line": 35,
@@ -5024,6 +8107,54 @@
           "file": "src/views/ModelEditor.vue",
           "line": 502,
           "column": 36
+        }
+      ]
+    },
+    "d7c9763491b67691": {
+      "source": "事件 LIVE",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/router/usageRoute.js",
+          "line": 27,
+          "column": 66
+        }
+      ]
+    },
+    "d7f22c2459ce927f": {
+      "source": "已保存完整文件（{0} B）",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/components/usage/RequestRaw.vue",
+          "line": 62,
+          "column": 26
+        }
+      ]
+    },
+    "d8681bb33864ebff": {
+      "source": "导出已保存（{0} B）",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/views/UsageSettings.vue",
+          "line": 75,
+          "column": 19
+        }
+      ]
+    },
+    "d8e7cebf7394b8d1": {
+      "source": "推理输出",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/RequestCost.vue",
+          "line": 10,
+          "column": 53
         }
       ]
     },
@@ -5126,6 +8257,18 @@
         }
       ]
     },
+    "dbeb6bc387c90ab5": {
+      "source": "当前筛选没有请求。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageRequests.vue",
+          "line": 154,
+          "column": 89
+        }
+      ]
+    },
     "dbee6e7139243362": {
       "source": "{0} 的接口地址不能为空",
       "kind": "template",
@@ -5157,6 +8300,30 @@
           "file": "src/views/ModelConfig.vue",
           "line": 418,
           "column": 19
+        }
+      ]
+    },
+    "dc3af0929a89533d": {
+      "source": "导出中...",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageHeaderActions.vue",
+          "line": 20,
+          "column": 10
+        }
+      ]
+    },
+    "dc7c314517f40987": {
+      "source": "工具事件",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageSessionPanel.vue",
+          "line": 49,
+          "column": 72
         }
       ]
     },
@@ -5232,6 +8399,54 @@
         }
       ]
     },
+    "de192e412be46599": {
+      "source": "近似快照",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageStorageSettings.vue",
+          "line": 28,
+          "column": 82
+        }
+      ]
+    },
+    "de597d3c86246f11": {
+      "source": "存储与数据",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageStorageSettings.vue",
+          "line": 25,
+          "column": 196
+        }
+      ]
+    },
+    "de6785d99e028971": {
+      "source": "刚刚",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageFormat.js",
+          "line": 89,
+          "column": 27
+        }
+      ]
+    },
+    "defe1e8a950a44dc": {
+      "source": "显示 parser、partial/unparsed、健康度和不可恢复数据缺口。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageDiagnostics.vue",
+          "line": 15,
+          "column": 210
+        }
+      ]
+    },
     "df31805bd8f6fa23": {
       "source": "管理模型",
       "kind": "text",
@@ -5246,6 +8461,18 @@
           "file": "src/views/ModelConfig.vue",
           "line": 400,
           "column": 19
+        }
+      ]
+    },
+    "e01da42630e9e03d": {
+      "source": "每日请求趋势",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageTrend.vue",
+          "line": 47,
+          "column": 111
         }
       ]
     },
@@ -5282,6 +8509,54 @@
           "file": "src/views/ModelEditor.vue",
           "line": 485,
           "column": 170
+        }
+      ]
+    },
+    "e2a76ef1f12e147f": {
+      "source": "终端",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageFilters.vue",
+          "line": 12,
+          "column": 17
+        }
+      ]
+    },
+    "e2d48d5e8981fec7": {
+      "source": "官方模型路由",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsagePricingSettings.vue",
+          "line": 36,
+          "column": 491
+        }
+      ]
+    },
+    "e3aaccd24534ea2c": {
+      "source": "Sessions 加载失败：",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageBucketDrawer.vue",
+          "line": 117,
+          "column": 133
+        }
+      ]
+    },
+    "e3c4517c67ce34da": {
+      "source": "{0}已提交",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/views/UsageSettings.vue",
+          "line": 31,
+          "column": 40
         }
       ]
     },
@@ -5345,6 +8620,18 @@
         }
       ]
     },
+    "e612dae353ef3dad": {
+      "source": "开始 UTC",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageFilters.vue",
+          "line": 74,
+          "column": 44
+        }
+      ]
+    },
     "e6faccfddce722e8": {
       "source": "缓存读取：{0}",
       "kind": "template",
@@ -5405,6 +8692,18 @@
         }
       ]
     },
+    "ea395cba927e5fd8": {
+      "source": "· 跳过",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageSourcesSettings.vue",
+          "line": 39,
+          "column": 254
+        }
+      ]
+    },
     "ea878d5d090510da": {
       "source": "接管",
       "kind": "text",
@@ -5426,6 +8725,30 @@
           "file": "src/components/HomeMetricsCard.vue",
           "line": 177,
           "column": 5
+        }
+      ]
+    },
+    "eb4308300e839a84": {
+      "source": "实体",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageRequests.vue",
+          "line": 159,
+          "column": 17
+        }
+      ]
+    },
+    "ec27bfbded6cac4f": {
+      "source": "客户端响应",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/requestArtifacts.js",
+          "line": 3,
+          "column": 54
         }
       ]
     },
@@ -5513,6 +8836,47 @@
         }
       ]
     },
+    "ef2c7557624502b6": {
+      "source": "模型 / 延迟",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageRequests.vue",
+          "line": 162,
+          "column": 70
+        }
+      ]
+    },
+    "ef47ecd2c6a17aa0": {
+      "source": "扫描进度",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageStorageSettings.vue",
+          "line": 32,
+          "column": 125
+        }
+      ]
+    },
+    "ef59c05a546dd424": {
+      "source": "导出下载：",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageStorageSettings.vue",
+          "line": 31,
+          "column": 72
+        },
+        {
+          "file": "src/views/UsageDashboard.vue",
+          "line": 206,
+          "column": 77
+        }
+      ]
+    },
     "f04db87117a3c96c": {
       "source": "最近调用:{0} 天前",
       "kind": "template",
@@ -5534,6 +8898,42 @@
           "file": "src/views/ModelEditor.vue",
           "line": 138,
           "column": 14
+        }
+      ]
+    },
+    "f0e8d8f85ea38e78": {
+      "source": "启用本地 OTel receiver",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageOtelSettings.vue",
+          "line": 28,
+          "column": 47
+        }
+      ]
+    },
+    "f1c6d56c4e4529e1": {
+      "source": "检查价格表更新",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsagePricingSettings.vue",
+          "line": 30,
+          "column": 425
+        }
+      ]
+    },
+    "f2b412f500c79947": {
+      "source": "事件已断开",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/router/usageRoute.js",
+          "line": 27,
+          "column": 129
         }
       ]
     },
@@ -5687,6 +9087,23 @@
         }
       ]
     },
+    "f5dc6ac4baaa7e79": {
+      "source": "用量设置",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageHeaderActions.vue",
+          "line": 24,
+          "column": 1
+        },
+        {
+          "file": "src/views/UsageSettings.vue",
+          "line": 105,
+          "column": 59
+        }
+      ]
+    },
     "f61e03f047b786d5": {
       "source": "{0} 的最大输出 Token 必须为正整数",
       "kind": "template",
@@ -5721,6 +9138,64 @@
         }
       ]
     },
+    "f68eb9e28cb41b02": {
+      "source": "当前筛选没有 Session。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageSessions.vue",
+          "line": 141,
+          "column": 86
+        }
+      ]
+    },
+    "f6c5e4d7e8843d96": {
+      "source": "等待状态",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageOtelSettings.vue",
+          "line": 14,
+          "column": 115
+        },
+        {
+          "file": "src/components/usage/UsageOtelSettings.vue",
+          "line": 15,
+          "column": 125
+        },
+        {
+          "file": "src/components/usage/UsageSourcesSettings.vue",
+          "line": 36,
+          "column": 61
+        }
+      ]
+    },
+    "f6d79ea087ccef0f": {
+      "source": "Catalog 版本",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsagePricingSettings.vue",
+          "line": 32,
+          "column": 75
+        }
+      ]
+    },
+    "f7300eaa5b7a4477": {
+      "source": "对话证据",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/RequestConversation.vue",
+          "line": 17,
+          "column": 50
+        }
+      ]
+    },
     "f7e7c27d7885feab": {
       "source": "从预设开始",
       "kind": "text",
@@ -5730,6 +9205,42 @@
           "file": "src/views/ModelEditor.vue",
           "line": 322,
           "column": 71
+        }
+      ]
+    },
+    "f949b060ed9dd01d": {
+      "source": "已报告请求",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageFormat.js",
+          "line": 4,
+          "column": 21
+        }
+      ]
+    },
+    "f99e952607a3abe6": {
+      "source": "停用 Claude Code 或 Codex 只会停止后续采集，已导入历史会保留。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageSourcesSettings.vue",
+          "line": 31,
+          "column": 251
+        }
+      ]
+    },
+    "fa30b78ca54961d4": {
+      "source": "可恢复",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageDiagnostics.vue",
+          "line": 21,
+          "column": 307
         }
       ]
     },
@@ -5777,6 +9288,23 @@
         }
       ]
     },
+    "fb04addb4c2654f5": {
+      "source": "输出",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/RequestCost.vue",
+          "line": 10,
+          "column": 26
+        },
+        {
+          "file": "src/components/usage/UsagePricingSettings.vue",
+          "line": 18,
+          "column": 72
+        }
+      ]
+    },
     "fb7a4c81729ed0ca": {
       "source": "关闭中...",
       "kind": "text",
@@ -5808,8 +9336,32 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 61,
+          "line": 71,
           "column": 58
+        }
+      ]
+    },
+    "fe4333145203539d": {
+      "source": "下载进度：",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/RequestRaw.vue",
+          "line": 113,
+          "column": 106
+        }
+      ]
+    },
+    "fe771259db1e77fc": {
+      "source": "无重复风险",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageOtelSettings.vue",
+          "line": 15,
+          "column": 114
         }
       ]
     },
@@ -5827,6 +9379,18 @@
           "file": "src/views/ModelConfig.vue",
           "line": 346,
           "column": 14
+        }
+      ]
+    },
+    "fea405f9b01d1416": {
+      "source": "概览",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/UsageRequestDetail.vue",
+          "line": 24,
+          "column": 16
         }
       ]
     }

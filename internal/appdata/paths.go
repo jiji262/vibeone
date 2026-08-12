@@ -1,6 +1,7 @@
 package appdata
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -75,4 +76,149 @@ func LicenseFilePath() string {
 // CACertFilePath 返回注入给宿主的 CA 文件路径。
 func CACertFilePath() string {
 	return filepath.Join(DataRootPath(), "ca.crt")
+}
+
+// UsageDataRootPath returns the private root for the local usage fact store.
+func UsageDataRootPath() string {
+	return filepath.Join(DataRootPath(), "usage")
+}
+
+func UsageDatabasePath() string {
+	return filepath.Join(UsageDataRootPath(), "usage.db")
+}
+
+func UsageDatabaseWALPath() string {
+	return UsageDatabasePath() + "-wal"
+}
+
+func UsageDatabaseSHMPath() string {
+	return UsageDatabasePath() + "-shm"
+}
+
+func UsageBlobsRootPath() string {
+	return filepath.Join(UsageDataRootPath(), "blobs")
+}
+
+func UsageTempRootPath() string {
+	return filepath.Join(UsageDataRootPath(), "tmp")
+}
+
+func UsageCaptureSpoolRootPath() string {
+	return filepath.Join(UsageDataRootPath(), "capture-spool")
+}
+
+func UsageFanoutSpoolRootPath() string {
+	return filepath.Join(UsageDataRootPath(), "fanout-spool")
+}
+
+func UsageClaudeRawBodyRootPath() string {
+	return filepath.Join(UsageDataRootPath(), "claude-raw-bodies")
+}
+
+func UsageProducerStateRootPath() string {
+	return filepath.Join(UsageDataRootPath(), "producer-state")
+}
+
+// UsageProducerStatePath returns a safe producer-owned state-file path.
+func UsageProducerStatePath(producer string) (string, error) {
+	if !isSafeUsageToken(producer) {
+		return "", fmt.Errorf("invalid usage producer %q", producer)
+	}
+	return filepath.Join(UsageProducerStateRootPath(), producer+".json"), nil
+}
+
+// UsageBlobPath returns the sharded compressed CAS path for a SHA-256 hash.
+func UsageBlobPath(hash string) (string, error) {
+	hash = strings.TrimPrefix(hash, "sha256:")
+	if !isSHA256Hash(hash) {
+		return "", fmt.Errorf("invalid usage blob hash %q", hash)
+	}
+	return filepath.Join(UsageBlobsRootPath(), hash[:2], hash+".gz"), nil
+}
+
+func isSafeUsageToken(value string) bool {
+	if value == "" || value == "." || value == ".." {
+		return false
+	}
+	for _, char := range value {
+		if !((char >= 'a' && char <= 'z') || (char >= 'A' && char <= 'Z') || (char >= '0' && char <= '9') || char == '-' || char == '_' || char == '.') {
+			return false
+		}
+	}
+	return true
+}
+
+func isSHA256Hash(value string) bool {
+	if len(value) != 64 {
+		return false
+	}
+	for _, char := range value {
+		if !((char >= '0' && char <= '9') || (char >= 'a' && char <= 'f')) {
+			return false
+		}
+	}
+	return true
+}
+
+// UsageBridgeCursorPath is the compatibility name for the bridge event cursor.
+func UsageBridgeCursorPath() string { return UsageEventCursorPath() }
+
+// UsageClaudeRawRootPath is the compatibility name for Claude raw payloads.
+func UsageClaudeRawRootPath() string { return UsageClaudeRawBodyRootPath() }
+
+// UsageRawRootPath returns the private raw evidence root.
+func UsageRawRootPath() string { return UsageClaudeRawBodyRootPath() }
+
+// UsageOverlayStatePath returns a safe per-tool overlay state path.
+func UsageOverlayStatePath(tool string) (string, error) {
+	if !isSafeUsageToken(tool) {
+		return "", fmt.Errorf("invalid usage overlay tool %q", tool)
+	}
+	return filepath.Join(UsageDataRootPath(), "overlay-"+tool+".json"), nil
+}
+
+// UsageOverlayLockPath returns a safe per-tool overlay lock path.
+func UsageOverlayLockPath(tool string) (string, error) {
+	if !isSafeUsageToken(tool) {
+		return "", fmt.Errorf("invalid usage overlay tool %q", tool)
+	}
+	return filepath.Join(UsageDataRootPath(), "overlay-"+tool+".lock"), nil
+}
+
+func UsageExportsRootPath() string {
+	return filepath.Join(UsageDataRootPath(), "exports")
+}
+
+func UsageIPCTokenPath() string {
+	return filepath.Join(UsageDataRootPath(), "ipc.token")
+}
+
+func UsageEventCursorPath() string {
+	return filepath.Join(UsageDataRootPath(), "event-cursor.json")
+}
+
+func UsageOverlayPath() string {
+	return filepath.Join(UsageDataRootPath(), "otel-overlay.json")
+}
+
+func UsageWindowsTaskXMLPath() string {
+	return filepath.Join(UsageDataRootPath(), "usage-agent-task.xml")
+}
+
+func UsagePriceCatalogPath() string {
+	return filepath.Join(UsageDataRootPath(), "price-catalog.json")
+}
+
+func UsagePriceCatalogTempPath() string {
+	return filepath.Join(UsageTempRootPath(), "price-catalog.json.tmp")
+}
+
+// UsageAgentLockPath returns the private single-agent leader lock path.
+func UsageAgentLockPath() string {
+	return filepath.Join(UsageDataRootPath(), "usage-agent.lock")
+}
+
+// UsageFileMode is the owner-only permission mode for usage data files.
+func UsageFileMode() os.FileMode {
+	return 0o600
 }

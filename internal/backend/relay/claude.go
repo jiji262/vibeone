@@ -21,7 +21,12 @@ func writeAnthropicError(w http.ResponseWriter, status int, message string) {
 
 func (host *Host) handleClaude(w http.ResponseWriter, r *http.Request) {
 	host.markClientRequest(serverconfig.ClientClaudeCode)
-	cfg := host.configs.Current()
+	if isWebSocketUpgrade(r) {
+		capture := host.beginUsage(w, r, nil)
+		defer capture.Finish()
+		host.handleClaudeWebSocket(capture.writer, capture.request)
+		return
+	}
 	rawBody, tooLarge, err := readLimitedBody(r)
 	if err != nil {
 		writeAnthropicError(w, http.StatusBadRequest, "读取请求体失败: "+err.Error())
@@ -31,6 +36,13 @@ func (host *Host) handleClaude(w http.ResponseWriter, r *http.Request) {
 		writeAnthropicError(w, http.StatusRequestEntityTooLarge, "请求体超过 64MB 上限")
 		return
 	}
+	capture := host.beginUsage(w, r, rawBody)
+	w, r = capture.writer, capture.request
+	defer capture.Finish()
+	host.forwardClaudeRequest(w, r, rawBody)
+}
+
+func (host *Host) forwardClaudeRequest(w http.ResponseWriter, r *http.Request, rawBody []byte) {
 	var payload map[string]any
 	hasJSONBody := len(rawBody) > 0 && json.Unmarshal(rawBody, &payload) == nil && payload != nil
 	modelValue := ""
@@ -38,7 +50,7 @@ func (host *Host) handleClaude(w http.ResponseWriter, r *http.Request) {
 		modelValue, _ = payload["model"].(string)
 	}
 	tier := serverconfig.TierFromAlias(serverconfig.ClientClaudeCode, modelValue)
-	provider, target, err := serverconfig.ResolveClientTierTarget(cfg, serverconfig.ClientClaudeCode, tier)
+	provider, target, err := serverconfig.ResolveClientTierTarget(host.configs.Current(), serverconfig.ClientClaudeCode, tier)
 	if err != nil {
 		writeAnthropicError(w, http.StatusServiceUnavailable, err.Error())
 		return
@@ -57,11 +69,15 @@ func (host *Host) handleClaude(w http.ResponseWriter, r *http.Request) {
 		}
 		outBody = encoded
 	}
-	host.forward(w, r, claudeUpstreamURL(provider.BaseURL, rest, r.URL.RawQuery), outBody, provider, writeAnthropicError, func(req *http.Request) {
-		modeladapter.ApplyAnthropicCompatibleAuthHeaders(req, provider.APIKey)
-		if strings.TrimSpace(req.Header.Get("anthropic-version")) == "" {
-			req.Header.Set("anthropic-version", "2023-06-01")
-		}
+	host.forward(forwardRequest{
+		writer: w, request: r, upstreamURL: claudeUpstreamURL(provider.BaseURL, rest, r.URL.RawQuery),
+		body: outBody, provider: provider, writeError: writeAnthropicError,
+		applyAuth: func(req *http.Request) {
+			modeladapter.ApplyAnthropicCompatibleAuthHeaders(req, provider.APIKey)
+			if strings.TrimSpace(req.Header.Get("anthropic-version")) == "" {
+				req.Header.Set("anthropic-version", "2023-06-01")
+			}
+		},
 	})
 }
 

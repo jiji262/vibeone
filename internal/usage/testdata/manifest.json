@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "fixture": "frozen-session-parity-v1",
+  "vibeUsageCommit": "a4967515b770264d61c53cab1a29752bfb31bce6",
+  "topology": {
+    "claudeRoots": ["claude/root-a", "claude/root-b"],
+    "codexRoots": ["codex/root-a", "codex/root-b"]
+  },
+  "files": [
+    {
+      "source": "claude/projects/projects/-Users-dev-my-hyphen-project/session-main.jsonl",
+      "target": "claude/root-a/projects/fixture/session-main.jsonl",
+      "sha256": "302515d5477faaaaa0426845e3662e5bae46e8bddab47ddabd921848c5a614bf"
+    },
+    {
+      "source": "claude/transcripts/transcripts/transcript-only.jsonl",
+      "target": "claude/root-a/transcripts/transcript-only.jsonl",
+      "sha256": "6b1e6d5f6e15e304ed9f8b0f5f7254cfebf087dd7072f0d3eb93a0d92e9bf562"
+    },
+    {
+      "source": "claude/duplicate/root-a/projects/-Users-dev-proj/session-low.jsonl",
+      "target": "claude/root-a/projects/duplicates/session-low.jsonl",
+      "sha256": "fb8ace7fa4b8c55199e0a2ca269e5ee9b8aa40243f2f9b07a3abb2e5d687bbf1"
+    },
+    {
+      "source": "claude/duplicate/root-b/projects/-Users-dev-proj/session-high.jsonl",
+      "target": "claude/root-b/projects/duplicates/session-high.jsonl",
+      "sha256": "232d0a4809792676a5c6c1396066af165cce0a49303c54f6faeb877aa4f0c88d"
+    },
+    {
+      "source": "codex/live/rollout-parent.jsonl",
+      "target": "codex/root-a/sessions/2026/08/09/rollout-parent.jsonl",
+      "sha256": "8a8275e813b5d160a9d3de63cd728f8a34ed902b7a8c0f6f6e306a6338812c27"
+    },
+    {
+      "source": "codex/fork/rollout-child.jsonl",
+      "target": "codex/root-a/sessions/2026/08/09/rollout-child.jsonl",
+      "sha256": "f333dae05f428464633a4da425fcec54c4e75fd47019880abd424f21813bf93c"
+    },
+    {
+      "source": "codex/subagent/rollout-subagent.jsonl",
+      "target": "codex/root-a/sessions/2026/08/09/rollout-subagent.jsonl",
+      "sha256": "863317b7de7952595160bb88439501162fd21c17ea85a5ea90891530ce8cb448"
+    },
+    {
+      "source": "codex/archived/rollout-archived.jsonl",
+      "target": "codex/root-a/archived_sessions/2026/08/08/rollout-archived.jsonl",
+      "sha256": "99c34913bd93160eb65dd03c8dbb3d89ab3209edbabd50869fb18a75867e46df"
+    },
+    {
+      "source": "codex/duplicate/archived_sessions/rollout-duplicate.jsonl",
+      "target": "codex/root-b/archived_sessions/2026/08/09/rollout-duplicate.jsonl",
+      "sha256": "feb5407d42f507a325cce386bed0bc74d25908afd7ce315da2574ce58d636577"
+    }
+  ]
+}

@@ -2,7 +2,6 @@ package clients
 
 import (
 	"fmt"
-	"os"
 	"strings"
 
 	serverconfig "cursor/internal/backend/server/config"
@@ -50,7 +49,7 @@ func liveThirdPartyTarget(clientID string) (string, string) {
 	if err != nil {
 		return "", ""
 	}
-	data, err := os.ReadFile(configPath)
+	data, err := readFileNoFollow(configPath)
 	if err != nil {
 		return "", ""
 	}

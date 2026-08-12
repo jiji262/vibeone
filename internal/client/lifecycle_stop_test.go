@@ -101,6 +101,7 @@ func newRunningBackendAndRelay(t *testing.T, store *serverconfig.Store) (*backen
 func TestStopProxyRestoresCapturedClientSnapshot(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("CLAUDE_CONFIG_DIR", "")
 
 	claudePath := filepath.Join(home, ".claude", "settings.json")
 	original := `{"env":{"FOO":"bar"}}`
@@ -125,6 +126,7 @@ func TestStopProxyRestoresCapturedClientSnapshot(t *testing.T) {
 		logsRoot:            dir,
 		store:               store,
 		clientTakeoverLocks: newClientTakeoverLocks(),
+		clientOverlayState:  testClientOverlayState(),
 	}
 
 	state, err := service.StopProxy()

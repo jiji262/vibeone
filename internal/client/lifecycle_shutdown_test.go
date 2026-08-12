@@ -51,6 +51,7 @@ func TestStopProxyContinuesShutdownWhenClientRestoreFails(t *testing.T) {
 		backendHost:         backendHost,
 		relayHost:           relayHost,
 		clientTakeoverLocks: newClientTakeoverLocks(),
+		clientOverlayState:  testClientOverlayState(),
 	}
 	service.cursorSettingsApplied = true
 
@@ -124,6 +125,7 @@ func TestShutdownForQuitAggregatesRestoreFailureWithoutBlockingShutdown(t *testi
 		backendHost:         backendHost,
 		relayHost:           relayHost,
 		clientTakeoverLocks: newClientTakeoverLocks(),
+		clientOverlayState:  testClientOverlayState(),
 	}
 
 	service.ShutdownForQuit()

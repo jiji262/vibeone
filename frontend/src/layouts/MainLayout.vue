@@ -14,9 +14,11 @@ import {
   updateViewState,
 } from "@/state/appState";
 import { currentTheme, toggleTheme } from "@/state/theme";
+import { createUsageStore } from "@/state/usageState";
+import { createUsageRouteState, isUsageRoute, refreshUsageRouteConnection, startUsageRouteState } from "@/router/usageRoute";
 import { showModal } from "@/composables/useModal";
 import { isWindows } from "@/utils/isWindows";
-import { computed, onMounted, onUnmounted } from "vue";
+import { computed, onMounted, onUnmounted, provide } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 const route = useRoute();
@@ -24,11 +26,18 @@ const router = useRouter();
 const message = useMessage();
 let proxyStateTimer = null;
 const proxyStatePollIntervalMs = 10000;
+const usageHealthPollIntervalMs = 5000;
+const usageStore = createUsageStore();
+let stopUsageRouteState = null;
+const usageRouteState = createUsageRouteState(usageStore);
+
+provide("usageStore", usageStore);
 
 const navItems = [
   { n: "01", label: "总览", path: "/", match: ["/"] },
   { n: "02", label: "模型接入", path: "/model-config", match: ["/model-config", "/model-editor"] },
   { n: "03", label: "客户端接入", path: "/client-config", match: ["/client-config"] },
+  { n: "04", label: "用量", path: "/usage", match: ["/usage"] },
 ];
 
 const proxyBadgeText = computed(() => {
@@ -47,6 +56,7 @@ const statusDotClass = computed(() => {
 });
 
 function isNavActive(item) {
+  if (item.path === "/usage") return isUsageRoute(route);
   return item.match.includes(route.path);
 }
 
@@ -116,6 +126,7 @@ async function handleCheckForUpdates() {
 }
 
 onMounted(() => {
+  stopUsageRouteState = startUsageRouteState(usageStore, usageHealthPollIntervalMs);
   proxyStateTimer = window.setInterval(() => {
     void syncServiceState().catch(() => {});
     // 后台心跳可能在运行期把授权作废（撤销 / 封禁 / 到期）。
@@ -135,6 +146,7 @@ onUnmounted(() => {
     window.clearInterval(proxyStateTimer);
     proxyStateTimer = null;
   }
+  stopUsageRouteState?.();
 });
 </script>
 
@@ -259,6 +271,18 @@ onUnmounted(() => {
         <span class="icon-[mdi--wifi] text-[12px]"></span>
         <span class="truncate">{{ proxyBadgeText }}</span>
       </div>
+      <span class="shrink-0 whitespace-nowrap">{{ usageRouteState.agentText }}</span>
+      <span class="shrink-0 whitespace-nowrap">{{ usageRouteState.eventText }}</span>
+      <span class="shrink-0 whitespace-nowrap">{{ usageRouteState.freshnessText }}</span>
+      <span class="shrink-0 whitespace-nowrap">{{ usageRouteState.gapText }}</span>
+      <button
+        v-if="usageRouteState.canReconnect"
+        type="button"
+        class="shrink-0 cursor-pointer whitespace-nowrap text-ink-mute transition-colors hover:text-brand"
+        @click="refreshUsageRouteConnection(usageStore)"
+      >
+        检查重连
+      </button>
       <span class="flex-1"></span>
       <span v-if="appState.serviceRunning && appState.relayRunning" class="shrink-0 whitespace-nowrap">中继 {{ appState.relayListenAddr }}</span>
       <span v-if="appState.serviceRunning" class="shrink-0 whitespace-nowrap">代理 {{ appState.proxyListenAddr }}</span>
