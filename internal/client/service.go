@@ -49,6 +49,13 @@ type ProxyService struct {
 	// license 持有本机激活凭据，决定本地代理服务是否允许启动。
 	license *license.Manager
 
+	// lifecycleMu 串行化 StartProxy / StopProxy。
+	// 自启动、托盘、界面三个入口互相独立，自动启动耗时可达十几秒，
+	// 期间用户手动点启动会并发进入同一套流程：两边都要注入宿主 Cursor 配置、
+	// 装 CA、写环境变量，且启动失败分支会回滚停服——不串行化就会出现
+	// 后失败的一方把先成功的一方停掉。
+	lifecycleMu sync.Mutex
+
 	// mu 表示当前声明中的 mu。
 	mu sync.RWMutex
 	// lastError 表示当前声明中的 lastError。

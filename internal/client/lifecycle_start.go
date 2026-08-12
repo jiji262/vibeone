@@ -14,6 +14,8 @@ import (
 // StartProxy 用于处理与 StartProxy 相关的逻辑。
 func (s *ProxyService) StartProxy() (ProxyState, error) {
 	logger.Infof("start service requested config_path=%s logs_root=%s", s.configPath, s.logsRoot)
+	s.lifecycleMu.Lock()
+	defer s.lifecycleMu.Unlock()
 	// rollback=true 时把本轮已启动的 proxy/relayHost/backendHost 全部停掉,
 	// 避免半启动态无法通过 UI 停止(只有 backendHost 已起、后续步骤才失败时
 	// 才有实际资源要停;Stop() 对未运行的服务是安全的空操作,见各 Host.Stop 实现)。

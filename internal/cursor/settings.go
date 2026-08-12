@@ -168,12 +168,8 @@ func WriteUserProxySettings(proxyURL string) error {
 		return nil
 	}
 
-	tempPath := settingsPath + ".tmp"
-	if err := os.WriteFile(tempPath, encoded, 0o644); err != nil {
-		return fmt.Errorf("写入 Cursor 配置临时文件失败: %w", err)
-	}
-	if err := os.Rename(tempPath, settingsPath); err != nil {
-		return fmt.Errorf("保存 Cursor 配置失败: %w", err)
+	if err := writeSettingsFileAtomic(settingsPath, encoded); err != nil {
+		return err
 	}
 
 	logger.Infof("writeCursorUserProxySettings: path=%s proxy=%s", settingsPath, proxyURL)
@@ -222,12 +218,8 @@ func ClearUserProxySettings() error {
 	}
 	encoded = append(encoded, '\n')
 
-	tempPath := settingsPath + ".tmp"
-	if err := os.WriteFile(tempPath, encoded, 0o644); err != nil {
-		return fmt.Errorf("写入 Cursor 配置临时文件失败: %w", err)
-	}
-	if err := os.Rename(tempPath, settingsPath); err != nil {
-		return fmt.Errorf("保存 Cursor 配置失败: %w", err)
+	if err := writeSettingsFileAtomic(settingsPath, encoded); err != nil {
+		return err
 	}
 
 	logger.Infof("clearCursorUserProxySettings: path=%s", settingsPath)

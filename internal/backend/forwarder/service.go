@@ -1620,6 +1620,16 @@ func (service *Service) runProviderStream(stream *ActiveStream, token uint64, ct
 			"provider_token": token,
 			"error":          err.Error(),
 		})
+		// 渠道失败此前只落 debug 观测日志（默认不开），app.log 里查不到任何线索，
+		// 用户侧只能从客户端弹窗反推。这里补一条常规日志，带上 model_id 便于定位是哪个渠道。
+		log.Printf(
+			"forwarder provider stream failed request_id=%s model_call_id=%s provider_token=%d model_id=%s err=%v",
+			strings.TrimSpace(request.RequestID),
+			strings.TrimSpace(request.ModelCallID),
+			token,
+			strings.TrimSpace(request.ModelID),
+			err,
+		)
 		return
 	}
 	service.debug.LogProvider(context.Background(), request.RequestID, request.ConversationID, "provider_stream_finished", map[string]any{
