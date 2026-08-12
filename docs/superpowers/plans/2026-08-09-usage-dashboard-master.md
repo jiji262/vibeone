@@ -1,6 +1,6 @@
 # CursorHub 本地用量 Dashboard 总实施计划
 
-> **执行方式：** 使用 `superpowers:subagent-driven-development`；每个任务先 TDD，再做独立 spec review 和 code-quality review。三个 Phase 都属于 V1，不删减范围。
+> **执行方式：** Codex 使用 `superpowers:executing-plans` 逐项执行；Claude 可使用 `superpowers:subagent-driven-development`。每个任务先 TDD，再做独立 spec review 和 code-quality review。三个 Phase 都属于 V1，不删减范围。
 
 **目标：** 在 CursorHub 内交付本地历史采集、Session parity、请求级事实库、Dashboard/检索/设置，以及 UI 退出后持续工作的 Relay + OTel 实时采集。
 
@@ -60,7 +60,7 @@
 ```bash
 export PATH="$(go env GOPATH)/bin:$PATH"
 wails3 generate bindings -f '' -clean=true
-(cd frontend && yarn build)
+(cd frontend && npm run build)
 go test -race ./internal/usage/... ./internal/backend/relay ./internal/client ./internal/updater
 go build ./... && go test ./...
 (cd frontend && node --import ./tests/wailsSetup.mjs --test tests/*.test.mjs)
