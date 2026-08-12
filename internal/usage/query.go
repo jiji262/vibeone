@@ -1,6 +1,7 @@
 package usage
 
 import (
+	"encoding/json"
 	"fmt"
 	"time"
 )
@@ -217,6 +218,21 @@ const (
 type ScanRequest struct {
 	SourceIDs []string `json:"sourceIDs"`
 	Mode      ScanMode `json:"mode"`
+}
+
+// MarshalJSON keeps the wire symmetric with UnmarshalJSON, which requires
+// sourceIDs to be present. Producers copy the slice with
+// append([]string(nil), ...), so an all-sources scan carries a nil slice that
+// would otherwise encode as null and be rejected on the way back.
+func (request ScanRequest) MarshalJSON() ([]byte, error) {
+	sources := request.SourceIDs
+	if sources == nil {
+		sources = []string{}
+	}
+	return json.Marshal(struct {
+		SourceIDs []string `json:"sourceIDs"`
+		Mode      ScanMode `json:"mode"`
+	}{SourceIDs: sources, Mode: request.Mode})
 }
 
 // ValidateScanRequest rejects unsupported scan modes.
