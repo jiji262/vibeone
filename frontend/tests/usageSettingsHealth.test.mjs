@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import "./wailsSetup.mjs";
 import { createUsageSettingsStore } from "../src/state/usageSettings.js";
 
 async function waitForLength(items, length) {

@@ -197,7 +197,7 @@ func TestFanoutPlannerSuppressesConfiguredLocalDestination(t *testing.T) {
 			return planner.EnsureEnvelope(context.Background(), realtime.CaptureEnvelope{
 				EnvelopeID: "local-replay", Kind: "otel_log", Payload: body,
 				ContentType: "application/x-protobuf",
-				Attributes: map[string]string{FanoutSnapshotAttribute: planner.SnapshotID()},
+				Attributes:  map[string]string{FanoutSnapshotAttribute: planner.SnapshotID()},
 			})
 		},
 	}

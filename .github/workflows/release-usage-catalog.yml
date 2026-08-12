@@ -42,8 +42,16 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          readonly CATALOG=internal/usage/pricing/catalog/2026-08-09.json
+          readonly CATALOG_DIR=internal/usage/pricing/catalog
           readonly OUTPUT_DIR=usage-price-catalog-assets
+          shopt -s nullglob
+          CATALOGS=("$CATALOG_DIR"/*.json)
+          shopt -u nullglob
+          if [[ ${#CATALOGS[@]} -ne 1 ]]; then
+            echo "expected exactly one catalog generation in $CATALOG_DIR, found ${#CATALOGS[@]}" >&2
+            exit 1
+          fi
+          readonly CATALOG="${CATALOGS[0]}"
           case "$CURSORHUB_USAGE_PRICE_SIGNING_KEY_ID" in
             cursorhub-pricing-2026-current)
               TRUSTED_PUBLIC_KEY_DER_BASE64='MCowBQYDK2VwAyEAhgnc7dnOO2e8H7ht/jRNIxY22AhKD2eUpChOVoRHsBU='

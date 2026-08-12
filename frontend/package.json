@@ -7,7 +7,8 @@
     "dev": "vite",
     "build:dev": "node ./scripts/run-vite-build.mjs --scan --minify false --mode development",
     "build": "node ./scripts/run-vite-build.mjs --scan --mode production",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node --test \"tests/*.test.mjs\""
   },
   "dependencies": {
     "@floating-ui/dom": "^1.7.4",
