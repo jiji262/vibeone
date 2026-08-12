@@ -35,6 +35,26 @@
 - **根因**：`Load` / `Prune` / `Invalidate` 全部按 `(source_id, index_version, parser_version)` 限定作用域。把 `claude-discovery-v1` 改成 `v2` 后，旧行既读不到也删不掉，每个历史文件留下一条最大 1 MiB 的 payload。
 - **预防**：凡是 bump `index_version` / `parser_version` 常量，必须在同一次改动里加 migration 清理被取代的旧作用域行。migration 每次启动都会重跑，清理语句要写成幂等的限定删除。
 
+## 用量 agent 注册（macOS）
+
+### 用 fake 命令测系统集成，真机路径从未跑过
+
+- **根因**：`installer_darwin*_test.go` 全部注入 `run: recorder.run`，真实 `launchctl` 一次都没被调用；`assertDarwinInstallCommands` 还把 `filepath.Ext(staged) != ".tmp"` 写成断言，等于把 bug 钉死在测试里。
+- **表现**：打包版启动即弹 `usage agent is unavailable: no such file or directory`（`{"Cause":2}` 是裸 `syscall.Errno(2)`）。agent 本身健康，`--usage-agent` 前台跑能秒建 socket；坏的只有 launchd 注册。
+- **规则**：`launchctl bootstrap` 只接受 `.plist` 结尾的路径，否则一律 `Bootstrap failed: 5: Input/output error`。预提交暂存文件必须是 `.usage-agent-<hex>.plist`（保留前导点，避免崩溃残留被登录期扫描自动加载）。
+- **预防**：凡是包装 `launchctl` / `schtasks` / `security` 这类外部命令的安装器，至少留一条**真机往返测试**（install → 校验 → uninstall → 校验），fake-command 单测只能覆盖编排顺序，覆盖不了外部工具的入参约束。
+
+### SecureRemove 删不掉 unix socket，导致 agent 永远关不掉
+
+- **根因**：`appdata.SecureRemove` 用 `openRegularAt`（`O_RDWR` + 必须是 regular file）钉住 inode 再 unlink；对 `agent.sock` 调 `open()` 返回 `EOPNOTSUPP`（"operation not supported on socket"）。
+- **放大路径**：`removeRuntimeFiles` 失败 → `uninstallKnownLocked` 走 `rollbackRegistration` → **把刚卸载的 agent 又装回去**。用户侧表现为"关闭用量采集"永远失败，且 intent 已被写成 false，UI 与实际状态相反。
+- **预防**：删除 usage root 下的非 regular 文件走 `appdata.SecureRemoveSocket`（`Fstatat(AT_SYMLINK_NOFOLLOW)` 校验 owner socket 后 `Unlinkat`）。新增任何"运行时文件清理"路径时，先确认目标可能是 socket/fifo/目录，而不是默认 regular file。
+
+### 启动期失败只打固定文案、丢掉 error
+
+- **根因**：`prepareDesktopUsageServices` 的 `onPrepareFailure` / `onReconcileFailure` 是 `func()`，真实 error 被丢弃，`app.log` 里只剩"用量采集器注册修复失败"一句，无法定位。
+- **预防**：fail-open 的降级钩子必须接 `error` 并连原因一起记日志。用户能回传的只有 `app.log`，钩子吞掉 cause 等于把线上问题变成不可诊断。
+
 ## 前端测试
 
 ### 测试文件漏 import `wailsSetup.mjs`，且没有 test runner

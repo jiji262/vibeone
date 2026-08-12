@@ -48,7 +48,10 @@ func assertDarwinInstallCommands(t *testing.T, commands []command, canonical str
 		t.Fatalf("commands = %#v", commands)
 	}
 	staged := commands[1].args[2]
-	if filepath.Dir(staged) != filepath.Dir(canonical) || filepath.Ext(staged) != ".tmp" {
+	// launchctl bootstrap rejects any path that does not end in .plist with
+	// "Bootstrap failed: 5: Input/output error", so the staged candidate must
+	// keep the extension even though it is a hidden pre-commit file.
+	if filepath.Dir(staged) != filepath.Dir(canonical) || filepath.Ext(staged) != ".plist" {
 		t.Fatalf("bootstrap path = %q", staged)
 	}
 }

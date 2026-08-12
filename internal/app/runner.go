@@ -85,8 +85,12 @@ func Run(resources EmbeddedResources) error {
 		newProxy: func(option bridge.ProxyServiceOption) *bridge.ProxyService {
 			return bridge.NewProxyService(proxyServer, certManager, certPEM, option)
 		},
-		onPrepareFailure:   func() { logger.Error(desktopUsagePrepareFailureMessage) },
-		onReconcileFailure: func() { logger.Error(desktopUsageReconcileFailureMessage) },
+		onPrepareFailure: func(cause error) {
+			logger.Errorf("%s: %v", desktopUsagePrepareFailureMessage, cause)
+		},
+		onReconcileFailure: func(cause error) {
+			logger.Errorf("%s: %v", desktopUsageReconcileFailureMessage, cause)
+		},
 	})
 	if err != nil {
 		return err
@@ -109,8 +113,8 @@ func Run(resources EmbeddedResources) error {
 type desktopUsageBootstrap struct {
 	newUsage           func() (*DesktopUsage, error)
 	newProxy           func(bridge.ProxyServiceOption) *bridge.ProxyService
-	onPrepareFailure   func()
-	onReconcileFailure func()
+	onPrepareFailure   func(error)
+	onReconcileFailure func(error)
 }
 
 func prepareDesktopUsageServices(config desktopUsageBootstrap) (*DesktopUsage, *bridge.ProxyService, error) {
@@ -120,7 +124,7 @@ func prepareDesktopUsageServices(config desktopUsageBootstrap) (*DesktopUsage, *
 	usage, err := config.newUsage()
 	if err != nil {
 		if config.onPrepareFailure != nil {
-			config.onPrepareFailure()
+			config.onPrepareFailure(err)
 		}
 		if usage == nil {
 			return nil, config.newProxy(nil), nil
@@ -130,7 +134,7 @@ func prepareDesktopUsageServices(config desktopUsageBootstrap) (*DesktopUsage, *
 	err = usage.ReconcileAgent(ctx)
 	cancel()
 	if err != nil && config.onReconcileFailure != nil {
-		config.onReconcileFailure()
+		config.onReconcileFailure(err)
 	}
 	return usage, config.newProxy(usage.ProxyOption()), nil
 }

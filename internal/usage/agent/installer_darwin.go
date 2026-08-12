@@ -189,7 +189,10 @@ func createDarwinTemp(directory *os.File) (string, *os.File, error) {
 		if _, err := rand.Read(buffer); err != nil {
 			return "", nil, err
 		}
-		name := fmt.Sprintf(".usage-agent-%x.tmp", buffer)
+		// launchctl bootstrap fails with "5: Input/output error" unless the path
+		// ends in .plist, and repair() bootstraps this candidate before commit.
+		// The leading dot keeps a crash leftover out of launchd's login scan.
+		name := fmt.Sprintf(".usage-agent-%x.plist", buffer)
 		fd, err := unix.Openat(int(directory.Fd()), name, unix.O_RDWR|unix.O_CREAT|unix.O_EXCL|unix.O_NOFOLLOW|unix.O_CLOEXEC, 0o600)
 		if errors.Is(err, unix.EEXIST) {
 			continue

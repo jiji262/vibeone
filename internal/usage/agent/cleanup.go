@@ -274,21 +274,6 @@ func (cleanup *Cleanup) runtimePaths() []string {
 	return paths
 }
 
-func removeUsageRuntimePath(path string) error {
-	relative, err := filepath.Rel(appdata.UsageDataRootPath(), path)
-	if err != nil || !safeUsageRelative(relative) {
-		return fmt.Errorf("runtime path is outside usage root: %q", path)
-	}
-	err = appdata.SecureRemove(relative)
-	if errors.Is(err, os.ErrNotExist) {
-		return nil
-	}
-	if err != nil {
-		return fmt.Errorf("remove usage runtime path %q: %w", relative, err)
-	}
-	return nil
-}
-
 func usagePath(path string) bool {
 	relative, err := filepath.Rel(appdata.UsageDataRootPath(), path)
 	return err == nil && safeUsageRelative(relative)

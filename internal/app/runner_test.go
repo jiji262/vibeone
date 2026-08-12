@@ -36,6 +36,7 @@ func TestWindowsAdditionalBrowserArgs(t *testing.T) {
 func TestPrepareDesktopUsageServicesReconcilesBeforeProxyAndContinuesOnFailure(t *testing.T) {
 	sentinel := errors.New("reconcile failed")
 	calls := []string{}
+	var reported error
 	desktop := &DesktopUsage{reconcileAgent: func(ctx context.Context) error {
 		calls = append(calls, "reconcile")
 		deadline, ok := ctx.Deadline()
@@ -54,12 +55,18 @@ func TestPrepareDesktopUsageServicesReconcilesBeforeProxyAndContinuesOnFailure(t
 			calls = append(calls, "proxy")
 			return wantProxy
 		},
-		onReconcileFailure: func() {
+		onReconcileFailure: func(cause error) {
 			calls = append(calls, "log")
+			reported = cause
 		},
 	})
 	if err != nil || usage != desktop || proxy != wantProxy {
 		t.Fatalf("bootstrap usage=%p proxy=%p error=%v", usage, proxy, err)
+	}
+	// The registration cause is the only diagnostic a user can send back; a
+	// canned message alone made a launchctl failure undebuggable from app.log.
+	if !errors.Is(reported, sentinel) {
+		t.Fatalf("reconcile failure hook received %v, want the underlying cause", reported)
 	}
 	if !reflect.DeepEqual(calls, []string{"usage", "reconcile", "log", "proxy"}) {
 		t.Fatalf("bootstrap order = %v", calls)

@@ -92,7 +92,7 @@ func runUsagePreparationFailOpenCase(t *testing.T, prepare func(usageRuntime.Rel
 			calls = append(calls, "proxy")
 			return new(bridge.ProxyService)
 		},
-		onPrepareFailure: func() { calls = append(calls, "log") },
+		onPrepareFailure: func(error) { calls = append(calls, "log") },
 	})
 	if err != nil || usage == nil || usage.Cleanup() != fixture.cleanup || proxy == nil {
 		t.Fatalf("fallback usage=%p proxy=%p error=%v", usage, proxy, err)
@@ -118,7 +118,7 @@ func TestDesktopStartsProxyWhenUsageConstructionFails(t *testing.T) {
 			calls = append(calls, "proxy")
 			return new(bridge.ProxyService)
 		},
-		onPrepareFailure: func() { calls = append(calls, "log") },
+		onPrepareFailure: func(error) { calls = append(calls, "log") },
 	})
 	if err != nil || usage != nil || proxy == nil {
 		t.Fatalf("fallback usage=%p proxy=%p error=%v", usage, proxy, err)
