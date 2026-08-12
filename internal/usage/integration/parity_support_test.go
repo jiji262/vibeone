@@ -113,15 +113,15 @@ func repositoryRoot(t *testing.T) string {
 
 func vibeUsageRepository(t *testing.T) string {
 	t.Helper()
-	if configured := os.Getenv("VIBE_USAGE_REPO"); configured != "" {
-		return configured
+	configured := os.Getenv("VIBE_USAGE_REPO")
+	if configured == "" {
+		t.Skip("set VIBE_USAGE_REPO to run the external vibe-usage parity generator")
+		return ""
 	}
-	const localCheckout = "~/codes/vibe-usage"
-	if info, err := os.Stat(localCheckout); err == nil && info.IsDir() {
-		return localCheckout
+	if info, err := os.Stat(configured); err != nil || !info.IsDir() {
+		t.Fatalf("VIBE_USAGE_REPO %q is not a directory: %v", configured, err)
 	}
-	t.Skip("set VIBE_USAGE_REPO to run the external vibe-usage parity generator")
-	return ""
+	return configured
 }
 
 func readJSON(t *testing.T, path string, target any) {
