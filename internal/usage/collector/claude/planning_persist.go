@@ -5,66 +5,83 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"sort"
-	"strings"
+	"time"
 
 	"cursor/internal/usage"
-	usagecollector "cursor/internal/usage/collector"
+	base "cursor/internal/usage/collector"
 )
 
-const persistedInspectionVersion = 1
+const persistedInspectionVersion = 2
 
 type persistedInspection struct {
-	Version    int               `json:"v"`
-	Snapshot   string            `json:"s"`
-	FileStamp  string            `json:"t,omitempty"`
-	Head       string            `json:"h"`
-	Tail       string            `json:"l"`
-	Partial    bool              `json:"p,omitempty"`
-	WinnerRefs []persistedRef    `json:"r,omitempty"`
-	Winners    []persistedWinner `json:"w,omitempty"`
-}
-
-type persistedRef struct {
-	End  int64  `json:"e"`
-	UUID string `json:"u"`
-}
-
-type persistedWinner struct {
-	UUID  string `json:"u"`
-	Line  int64  `json:"l"`
-	Score int64  `json:"s"`
+	Version   int    `json:"v"`
+	Snapshot  string `json:"s"`
+	FileStamp string `json:"t,omitempty"`
+	Head      string `json:"h"`
+	Tail      string `json:"l"`
+	Partial   bool   `json:"p,omitempty"`
 }
 
 type inspectionVerificationInput struct {
-	candidate  usagecollector.Candidate
+	candidate  base.Candidate
 	source     sourceFile
 	inspection fileInspection
 }
 
-func (collector *Collector) loadInspection(ctx context.Context, candidate usagecollector.Candidate, source sourceFile) (fileInspection, error) {
+type plannedInspection struct {
+	inspection fileInspection
+	commit     *base.DiscoveryRecordCommit
+}
+
+func (collector *Collector) loadInspectionPlan(ctx context.Context, candidate base.Candidate,
+	source sourceFile,
+) (plannedInspection, error) {
 	if cached, found := collector.cachedInspection(candidate.Path); found && inspectionMatches(cached, candidate, source) {
 		input := inspectionVerificationInput{candidate: candidate, source: source, inspection: cached}
 		if verifyInspection(ctx, input) == nil {
-			return cached, nil
+			return plannedInspection{inspection: cached}, nil
 		}
 	}
 	persisted, found, err := collector.loadPersistentInspection(ctx, candidate)
 	if err != nil {
-		return fileInspection{}, err
+		return plannedInspection{}, err
 	}
 	input := inspectionVerificationInput{candidate: candidate, source: source, inspection: persisted}
 	if found && inspectionMatches(persisted, candidate, source) && verifyInspection(ctx, input) == nil {
-		return persisted, nil
+		return plannedInspection{inspection: persisted}, nil
 	}
-	inspection, err := collector.inspectCandidate(ctx, candidate, source)
+	return collector.stageInspection(ctx, candidate, source)
+}
+
+func (collector *Collector) stageInspection(ctx context.Context, candidate base.Candidate,
+	source sourceFile,
+) (plannedInspection, error) {
+	stage, err := collector.records.BeginRecordStage(ctx, discoveryMetadata(candidate))
 	if err != nil {
-		return fileInspection{}, err
+		return plannedInspection{}, fmt.Errorf("begin Claude discovery records: %w", err)
 	}
-	if err := collector.persistInspection(ctx, candidate, inspection); err != nil {
-		return fileInspection{}, err
+	writer := newDiscoveryRecordWriter(ctx, collector.records, stage)
+	inspection, err := collector.inspectCandidate(ctx, inspectCandidateInput{
+		candidate: candidate, source: source, records: writer,
+	})
+	if err != nil {
+		collector.abortInspectionStage(ctx, stage)
+		return plannedInspection{}, err
 	}
-	return inspection, nil
+	payload, err := encodeInspection(inspection)
+	if err != nil {
+		collector.abortInspectionStage(ctx, stage)
+		return plannedInspection{}, err
+	}
+	commit := base.DiscoveryRecordCommit{Stage: stage,
+		Entry: base.DiscoveryIndexEntry{Metadata: stage.Metadata, Payload: payload}}
+	return plannedInspection{inspection: inspection, commit: &commit}, nil
+}
+
+func (collector *Collector) abortInspectionStage(ctx context.Context, stage base.DiscoveryRecordStage) {
+	cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer cancel()
+	_ = collector.records.AbortRecordStages(cleanup, []base.DiscoveryRecordStage{stage})
 }
 
 func (collector *Collector) cachedInspection(path string) (fileInspection, bool) {
@@ -74,7 +91,7 @@ func (collector *Collector) cachedInspection(path string) (fileInspection, bool)
 	return inspection, found
 }
 
-func inspectionMatches(inspection fileInspection, candidate usagecollector.Candidate, source sourceFile) bool {
+func inspectionMatches(inspection fileInspection, candidate base.Candidate, source sourceFile) bool {
 	fingerprint := inspection.fingerprint
 	if fingerprint.Path != candidate.Path || fingerprint.Size != candidate.Size ||
 		!fingerprint.ModifiedAt.Equal(candidate.ModifiedAt) || fingerprint.ParserVersion != parserVersion {
@@ -93,18 +110,16 @@ func verifyInspection(ctx context.Context, input inspectionVerificationInput) er
 		return err
 	}
 	defer file.Close()
-	expected := prefixExpectation{
-		path: input.candidate.Path,
-		opened: openedExpectation{
-			identity: input.candidate.FileID, size: input.candidate.Size,
-			modifiedAt: input.candidate.ModifiedAt, fileStamp: input.source.fileStamp,
-		},
-		digest: input.inspection.snapshotID,
-	}
+	expected := prefixExpectation{path: input.candidate.Path, opened: openedExpectation{
+		identity: input.candidate.FileID, size: input.candidate.Size,
+		modifiedAt: input.candidate.ModifiedAt, fileStamp: input.source.fileStamp,
+	}, digest: input.inspection.snapshotID}
 	return verifyOpenedPrefix(ctx, file, expected)
 }
 
-func (collector *Collector) loadPersistentInspection(ctx context.Context, candidate usagecollector.Candidate) (fileInspection, bool, error) {
+func (collector *Collector) loadPersistentInspection(ctx context.Context,
+	candidate base.Candidate,
+) (fileInspection, bool, error) {
 	repository := collector.options.DiscoveryIndex
 	if repository == nil {
 		return fileInspection{}, false, nil
@@ -117,31 +132,12 @@ func (collector *Collector) loadPersistentInspection(ctx context.Context, candid
 	if err == nil {
 		return inspection, true, nil
 	}
-	_ = repository.Invalidate(ctx, []usagecollector.DiscoveryIndexKey{entry.Metadata.Key()})
+	_ = repository.Invalidate(ctx, []base.DiscoveryIndexKey{entry.Metadata.Key()})
 	return fileInspection{}, false, nil
 }
 
-func (collector *Collector) persistInspection(ctx context.Context, candidate usagecollector.Candidate, inspection fileInspection) error {
-	repository := collector.options.DiscoveryIndex
-	if repository == nil {
-		return nil
-	}
-	payload, err := encodeInspection(inspection)
-	if err != nil {
-		return err
-	}
-	if len(payload) > usagecollector.MaxDiscoveryIndexPayloadBytes {
-		return nil
-	}
-	entry := usagecollector.DiscoveryIndexEntry{Metadata: discoveryMetadata(candidate), Payload: payload}
-	if err := repository.Upsert(ctx, []usagecollector.DiscoveryIndexEntry{entry}); err != nil {
-		return fmt.Errorf("persist Claude discovery index: %w", err)
-	}
-	return nil
-}
-
-func discoveryMetadata(candidate usagecollector.Candidate) usagecollector.DiscoveryIndexMetadata {
-	return usagecollector.DiscoveryIndexMetadata{
+func discoveryMetadata(candidate base.Candidate) base.DiscoveryIndexMetadata {
+	return base.DiscoveryIndexMetadata{
 		SourceID: usage.SourceClaude, IndexVersion: discoveryIndexVersion, ParserVersion: parserVersion,
 		Path: candidate.Path, FileID: candidate.FileID, Size: candidate.Size,
 		ModifiedAt: candidate.ModifiedAt, ChangeToken: candidate.ChangeToken,
@@ -149,38 +145,13 @@ func discoveryMetadata(candidate usagecollector.Candidate) usagecollector.Discov
 }
 
 func encodeInspection(inspection fileInspection) ([]byte, error) {
-	persisted := persistedInspection{
-		Version: persistedInspectionVersion, Snapshot: inspection.snapshotID,
-		FileStamp: inspection.fileStamp, Head: inspection.fingerprint.HeadSHA256,
-		Tail: inspection.fingerprint.TailSHA256, Partial: inspection.partial,
-		WinnerRefs: encodeWinnerRefs(inspection.winnerRefs), Winners: encodeWinners(inspection.winners),
-	}
-	return json.Marshal(persisted)
+	return json.Marshal(persistedInspection{Version: persistedInspectionVersion,
+		Snapshot: inspection.snapshotID, FileStamp: inspection.fileStamp,
+		Head: inspection.fingerprint.HeadSHA256, Tail: inspection.fingerprint.TailSHA256,
+		Partial: inspection.partial})
 }
 
-func encodeWinnerRefs(refs []winnerReference) []persistedRef {
-	result := make([]persistedRef, 0, len(refs))
-	for _, ref := range refs {
-		result = append(result, persistedRef{End: ref.end, UUID: ref.uuid})
-	}
-	return result
-}
-
-func encodeWinners(winners map[string]usageWinner) []persistedWinner {
-	keys := make([]string, 0, len(winners))
-	for uuid := range winners {
-		keys = append(keys, uuid)
-	}
-	sort.Strings(keys)
-	result := make([]persistedWinner, 0, len(keys))
-	for _, uuid := range keys {
-		winner := winners[uuid]
-		result = append(result, persistedWinner{UUID: uuid, Line: winner.line, Score: winner.score})
-	}
-	return result
-}
-
-func decodeInspection(candidate usagecollector.Candidate, payload []byte) (fileInspection, error) {
+func decodeInspection(candidate base.Candidate, payload []byte) (fileInspection, error) {
 	var persisted persistedInspection
 	if json.Unmarshal(payload, &persisted) != nil || persisted.Version != persistedInspectionVersion {
 		return fileInspection{}, errors.New("invalid Claude discovery payload")
@@ -188,47 +159,9 @@ func decodeInspection(candidate usagecollector.Candidate, payload []byte) (fileI
 	if persisted.Snapshot == "" || persisted.Head == "" || persisted.Tail == "" {
 		return fileInspection{}, errors.New("incomplete Claude discovery payload")
 	}
-	refs, err := decodeWinnerRefs(persisted.WinnerRefs)
-	if err != nil {
-		return fileInspection{}, err
-	}
-	winners, err := decodeWinners(candidate.Path, persisted.Winners)
-	if err != nil {
-		return fileInspection{}, err
-	}
-	fingerprint := usagecollector.FileFingerprint{
-		Path: candidate.Path, Size: candidate.Size, ModifiedAt: candidate.ModifiedAt,
-		HeadSHA256: persisted.Head, TailSHA256: persisted.Tail, ParserVersion: parserVersion,
-	}
-	return fileInspection{
-		fingerprint: fingerprint, snapshotID: persisted.Snapshot, fileID: candidate.FileID,
-		fileStamp: persisted.FileStamp, partial: persisted.Partial, winners: winners, winnerRefs: refs,
-	}, nil
-}
-
-func decodeWinnerRefs(items []persistedRef) ([]winnerReference, error) {
-	result := make([]winnerReference, 0, len(items))
-	var previous int64
-	for index, item := range items {
-		if strings.TrimSpace(item.UUID) == "" || item.End < 0 || (index > 0 && item.End < previous) {
-			return nil, errors.New("invalid Claude discovery winner reference")
-		}
-		result = append(result, winnerReference{end: item.End, uuid: item.UUID})
-		previous = item.End
-	}
-	return result, nil
-}
-
-func decodeWinners(path string, items []persistedWinner) (map[string]usageWinner, error) {
-	result := make(map[string]usageWinner, len(items))
-	for _, item := range items {
-		if strings.TrimSpace(item.UUID) == "" || item.Line <= 0 || item.Score <= 0 {
-			return nil, errors.New("invalid Claude discovery winner")
-		}
-		if _, found := result[item.UUID]; found {
-			return nil, errors.New("duplicate Claude discovery winner")
-		}
-		result[item.UUID] = usageWinner{path: path, line: item.Line, score: item.Score}
-	}
-	return result, nil
+	fingerprint := base.FileFingerprint{Path: candidate.Path, Size: candidate.Size,
+		ModifiedAt: candidate.ModifiedAt, HeadSHA256: persisted.Head,
+		TailSHA256: persisted.Tail, ParserVersion: parserVersion}
+	return fileInspection{fingerprint: fingerprint, snapshotID: persisted.Snapshot,
+		fileID: candidate.FileID, fileStamp: persisted.FileStamp, partial: persisted.Partial}, nil
 }

@@ -2,6 +2,7 @@ package codex
 
 import (
 	"context"
+	"errors"
 	"path/filepath"
 	"time"
 
@@ -9,26 +10,20 @@ import (
 	base "cursor/internal/usage/collector"
 )
 
-// RawAppendInput carries one complete-line delta to the durable manifest planner.
-type RawAppendInput struct {
-	PreviousRootID string
-	Root           usage.Artifact
-	StreamID       string
-	Generation     uint64
-	ObservationID  string
-	Delta          []byte
-	Lines          []usage.ArtifactLineOwnership
-}
+// ErrRawAppendRequiresRebuild asks the collector to rebuild a complete manifest.
+var ErrRawAppendRequiresRebuild = errors.New("Codex raw append requires full rebuild")
 
 type lineAppendPlanner interface {
-	PlanCodexRawAppend(context.Context, RawAppendInput) (usage.ArtifactManifest, error)
+	PrepareCodexRawAppend(context.Context, usage.ArtifactAppendRequest) (usage.ArtifactAppendSeed, error)
 }
 
 // RawAppendPlannerFunc adapts the production store without coupling collector packages.
-type RawAppendPlannerFunc func(context.Context, RawAppendInput) (usage.ArtifactManifest, error)
+type RawAppendPlannerFunc func(context.Context, usage.ArtifactAppendRequest) (usage.ArtifactAppendSeed, error)
 
-func (planner RawAppendPlannerFunc) PlanCodexRawAppend(ctx context.Context, input RawAppendInput) (usage.ArtifactManifest, error) {
-	return planner(ctx, input)
+func (planner RawAppendPlannerFunc) PrepareCodexRawAppend(
+	ctx context.Context, request usage.ArtifactAppendRequest,
+) (usage.ArtifactAppendSeed, error) {
+	return planner(ctx, request)
 }
 
 // NewPersistent creates the production collector with durable metadata and raw append planning.
@@ -48,8 +43,15 @@ func stableRawObservation(sessionID string) string {
 	return stableID("observation", usage.SourceCodex, "session", sessionID, "raw_jsonl")
 }
 
-func rawRootArtifact(candidatePath, rootID string, size int64, capturedAt time.Time) usage.Artifact {
-	return usage.Artifact{ID: rootID, SourceID: usage.SourceCodex, MediaType: "application/x-ndjson",
-		Filename: filepath.Base(candidatePath), SizeBytes: size, CapturedAt: capturedAt,
+type rawRootArtifactInput struct {
+	candidatePath string
+	rootID        string
+	size          int64
+	capturedAt    time.Time
+}
+
+func rawRootArtifact(input rawRootArtifactInput) usage.Artifact {
+	return usage.Artifact{ID: input.rootID, SourceID: usage.SourceCodex, MediaType: "application/x-ndjson",
+		Filename: filepath.Base(input.candidatePath), SizeBytes: input.size, CapturedAt: input.capturedAt,
 		CaptureLevel: usage.CaptureLevelSessionOnly}
 }

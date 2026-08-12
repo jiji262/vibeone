@@ -25,7 +25,7 @@ func (collector *Collector) beginDiscovery() *discoveryState {
 func (collector *Collector) finishMetadataDiscovery(files []sourceFile, state *discoveryState) {
 	collector.mu.Lock()
 	defer collector.mu.Unlock()
-	collector.meta, collector.winners = map[string]fileMeta{}, map[string]usageWinner{}
+	collector.meta = map[string]fileMeta{}
 	collector.discovered = make(map[string]sourceFile, len(files))
 	collector.prepared = make(map[string]usagecollector.Candidate, len(files))
 	for _, file := range files {
@@ -81,29 +81,54 @@ func reuseCachedInspection(file *os.File, cached fileInspection) (fileInspection
 	if err != nil {
 		return fileInspection{}, false, err
 	}
-	stampMatches := identity == cached.fileID && info.Size() == cached.fingerprint.Size &&
-		info.ModTime().UTC().Equal(cached.fingerprint.ModifiedAt) && filepath.Clean(file.Name()) == cached.fingerprint.Path
-	if !stampMatches {
+	probe := cachedInspectionProbe{file: file, info: info, identity: identity, fileStamp: openedFileStamp(file)}
+	if !cachedInspectionStampMatches(probe, cached) {
 		return fileInspection{}, false, nil
 	}
-	fileStamp := openedFileStamp(file)
-	if cached.fileStamp != "" && fileStamp != "" && cached.fileStamp != fileStamp {
+	matches, err := cachedInspectionContentMatches(probe, cached)
+	if err != nil {
+		return fileInspection{}, false, err
+	}
+	if !matches {
 		return fileInspection{}, false, nil
 	}
-	if cached.fileStamp == "" || fileStamp == "" {
-		head, tail, err := headTailOpened(file, info.Size())
-		if err != nil {
-			return fileInspection{}, false, err
-		}
-		if head != cached.fingerprint.HeadSHA256 || tail != cached.fingerprint.TailSHA256 {
-			return fileInspection{}, false, nil
-		}
-	}
-	expected := openedExpectation{identity: identity, size: info.Size(), modifiedAt: info.ModTime(), fileStamp: fileStamp}
+	expected := openedExpectation{identity: identity, size: info.Size(), modifiedAt: info.ModTime(), fileStamp: probe.fileStamp}
 	if err := verifyOpenedFile(file, expected); err != nil {
 		return fileInspection{}, false, err
 	}
 	return cached, true, nil
+}
+
+type cachedInspectionProbe struct {
+	file      *os.File
+	info      os.FileInfo
+	identity  string
+	fileStamp string
+}
+
+func cachedInspectionContentMatches(probe cachedInspectionProbe, cached fileInspection) (bool, error) {
+	if cached.fileStamp != "" && probe.fileStamp != "" {
+		return cached.fileStamp == probe.fileStamp, nil
+	}
+	return cachedInspectionEdgesMatch(probe.file, probe.info.Size(), cached)
+}
+
+func cachedInspectionStampMatches(probe cachedInspectionProbe, cached fileInspection) bool {
+	if probe.identity != cached.fileID || probe.info.Size() != cached.fingerprint.Size {
+		return false
+	}
+	if !probe.info.ModTime().UTC().Equal(cached.fingerprint.ModifiedAt) {
+		return false
+	}
+	return filepath.Clean(probe.file.Name()) == cached.fingerprint.Path
+}
+
+func cachedInspectionEdgesMatch(file *os.File, size int64, cached fileInspection) (bool, error) {
+	head, tail, err := headTailOpened(file, size)
+	if err != nil {
+		return false, err
+	}
+	return head == cached.fingerprint.HeadSHA256 && tail == cached.fingerprint.TailSHA256, nil
 }
 
 var _ usagecollector.DiscoveryDiagnosticsProvider = (*Collector)(nil)

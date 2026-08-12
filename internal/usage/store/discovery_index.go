@@ -74,7 +74,7 @@ func (repository *DiscoveryIndexRepository) Prune(ctx context.Context, scope col
 		return err
 	}
 	return repository.mutate(ctx, func(tx *sql.Tx) error {
-		return pruneDiscoveryEntries(ctx, tx, scope, paths)
+		return pruneDiscoveryEntries(ctx, tx, discoveryPruneInput{scope: scope, paths: paths})
 	})
 }
 
@@ -93,8 +93,24 @@ func (repository *DiscoveryIndexRepository) Invalidate(ctx context.Context, keys
 				return err
 			}
 		}
-		return nil
+		return rebuildInvalidatedDiscoveryScopes(ctx, tx, keys)
 	})
+}
+
+func rebuildInvalidatedDiscoveryScopes(ctx context.Context, tx *sql.Tx,
+	keys []collector.DiscoveryIndexKey,
+) error {
+	seen := make(map[collector.DiscoveryIndexScope]struct{}, len(keys))
+	for _, key := range keys {
+		if _, exists := seen[key.DiscoveryIndexScope]; exists {
+			continue
+		}
+		seen[key.DiscoveryIndexScope] = struct{}{}
+		if err := rebuildDiscoveryWinners(ctx, tx, key.DiscoveryIndexScope); err != nil {
+			return err
+		}
+	}
+	return collectDiscoveryRecordGenerations(ctx, tx)
 }
 
 func (repository *DiscoveryIndexRepository) mutate(ctx context.Context, operation func(*sql.Tx) error) error {

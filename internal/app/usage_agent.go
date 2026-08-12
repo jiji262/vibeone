@@ -7,10 +7,6 @@ import (
 
 	"cursor/internal/appdata"
 	"cursor/internal/usage/agent"
-	"cursor/internal/usage/collector"
-	"cursor/internal/usage/collector/claude"
-	"cursor/internal/usage/collector/codex"
-	"cursor/internal/usage/collector/legacy"
 	"cursor/internal/usage/otel"
 	"cursor/internal/usage/overlay"
 	"cursor/internal/usage/realtime"
@@ -161,7 +157,7 @@ func buildUsageCollection(input usageCollectionInput) (*usageruntime.SettingsAda
 	if err != nil {
 		return nil, nil, nil, err
 	}
-	sources := []collector.Collector{claude.New(claude.Options{}), codex.New(), legacy.New(appdata.UsageFilePath())}
+	sources := newUsageCollectors(input.database)
 	scanner, err := usageruntime.NewScanner(usageruntime.ScannerConfig{Settings: settings,
 		Coordinator: usageruntime.CollectorCoordinator{Store: input.ingest,
 			BackfillSpaceGuard: usageruntime.NewProductionBackfillSpaceGuard()},
@@ -240,5 +236,5 @@ func buildUsageAgentService(input usageAgentServiceInput) (*service.Service, []a
 	instance, err := service.New(service.Config{Repository: input.adapters.repository,
 		ArtifactReader: input.adapters.artifacts, SettingsStore: input.settings, ScanController: input.scans,
 		PricingUpdater: input.adapters.pricing, AgentControl: usageAgentSelfControl{}, OTelControl: otelControl})
-	return instance, []agent.LifecycleHook{orphanMonitor, realtimeHook, otelControl}, err
+	return instance, []agent.LifecycleHook{input.adapters.indexing, orphanMonitor, realtimeHook, otelControl}, err
 }

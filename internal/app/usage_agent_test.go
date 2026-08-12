@@ -55,11 +55,7 @@ func TestBuildUsageAgentWiresGraphAndClosesStoreAfterProcess(t *testing.T) {
 		return opened, err
 	}
 	deps.newOTelFactory = func(input usageAgentOTelFactoryInput) (usageruntime.OTelRuntimeFactory, error) {
-		if input.Ingest == nil || input.Evidence == nil || input.Cursors == nil || input.Diagnostics == nil ||
-			input.Outbox == nil || input.Overlay == nil || input.Health == nil || input.RawBodyGap == nil ||
-			input.Catalog == nil || input.FanoutAppender == nil || len(input.SourceTokens) != 2 {
-			t.Fatal("OTel factory input is incomplete")
-		}
+		requireUsageAgentOTelFactoryInput(t, input)
 		snapshots = input.Catalog
 		var ok bool
 		pricedIngest, ok = input.Ingest.(*usageruntime.PricedIngest)
@@ -83,6 +79,26 @@ func TestBuildUsageAgentWiresGraphAndClosesStoreAfterProcess(t *testing.T) {
 		t.Fatal(err)
 	}
 	assertUsageAgentResourcesClosed(t, database, snapshots)
+}
+
+func requireUsageAgentOTelFactoryInput(t *testing.T, input usageAgentOTelFactoryInput) {
+	t.Helper()
+	checks := []struct {
+		name string
+		ok   bool
+	}{
+		{"ingest", input.Ingest != nil}, {"evidence", input.Evidence != nil},
+		{"cursors", input.Cursors != nil}, {"diagnostics", input.Diagnostics != nil},
+		{"outbox", input.Outbox != nil}, {"overlay", input.Overlay != nil},
+		{"health", input.Health != nil}, {"raw body gap", input.RawBodyGap != nil},
+		{"catalog", input.Catalog != nil}, {"fanout appender", input.FanoutAppender != nil},
+		{"source tokens", len(input.SourceTokens) == 2},
+	}
+	for _, check := range checks {
+		if !check.ok {
+			t.Fatalf("OTel factory input %s is incomplete", check.name)
+		}
+	}
 }
 
 func assertUsageAgentResourcesClosed(
@@ -133,7 +149,8 @@ func assertUsageAgentPricedIngestPaths(t *testing.T, ingest *usageruntime.Priced
 func assertDegradedOTelAllowsScheduler(t *testing.T, config agent.RunnerConfig) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	if err := config.Hooks[3].Start(ctx); err != nil {
+	otelHook := config.Hooks[len(config.Hooks)-1]
+	if err := otelHook.Start(ctx); err != nil {
 		t.Fatalf("degraded OTel start: %v", err)
 	}
 	if _, err := config.Scheduler.Start(ctx); err != nil {
@@ -141,7 +158,7 @@ func assertDegradedOTelAllowsScheduler(t *testing.T, config agent.RunnerConfig) 
 	}
 	shutdown, stop := context.WithTimeout(context.Background(), 3*time.Second)
 	defer stop()
-	if err := errors.Join(config.Scheduler.Shutdown(shutdown), config.Hooks[3].Shutdown(shutdown)); err != nil {
+	if err := errors.Join(config.Scheduler.Shutdown(shutdown), otelHook.Shutdown(shutdown)); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -180,14 +197,17 @@ func assertUsageAgentRunnerGraph(t *testing.T, runnerConfig agent.RunnerConfig) 
 	if runnerConfig.Service == nil || runnerConfig.Events == nil || runnerConfig.Scheduler == nil {
 		t.Fatal("runner graph is incomplete")
 	}
-	if len(runnerConfig.Hooks) != 4 {
-		t.Fatalf("runner hooks = %d, want store/orphan/realtime/otel", len(runnerConfig.Hooks))
+	if len(runnerConfig.Hooks) != 5 {
+		t.Fatalf("runner hooks = %d, want store/index/orphan/realtime/otel", len(runnerConfig.Hooks))
 	}
 	if _, ok := runnerConfig.Hooks[0].(*usageAgentResourceHook); !ok {
 		t.Fatalf("first hook = %T, want store owner", runnerConfig.Hooks[0])
 	}
-	if _, ok := runnerConfig.Hooks[1].(*agent.OrphanMonitor); !ok {
-		t.Fatalf("second hook = %T, want orphan monitor", runnerConfig.Hooks[1])
+	if _, ok := runnerConfig.Hooks[1].(*usageruntime.IncrementalIndexHook); !ok {
+		t.Fatalf("second hook = %T, want incremental index recovery", runnerConfig.Hooks[1])
+	}
+	if _, ok := runnerConfig.Hooks[2].(*agent.OrphanMonitor); !ok {
+		t.Fatalf("third hook = %T, want orphan monitor", runnerConfig.Hooks[2])
 	}
 	if _, err := runnerConfig.Service.SetAgentEnabled(context.Background(), true); err != nil {
 		t.Fatalf("idempotent self-enable failed: %v", err)

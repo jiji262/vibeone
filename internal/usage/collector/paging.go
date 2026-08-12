@@ -13,9 +13,15 @@ const MaxScanPageFacts = 10_000
 // held until ScanPages returns successfully and therefore must be the last page.
 type ScanPageEmitter func(usage.IngestBatch, usage.CollectReport) error
 
+// ScanPageRequest groups the frozen candidate and its last committed cursor.
+type ScanPageRequest struct {
+	Candidate Candidate
+	Cursor    Cursor
+}
+
 // PagedScanner streams dense histories without building one unbounded batch.
 type PagedScanner interface {
-	ScanPages(context.Context, Candidate, Cursor, ScanPageEmitter) error
+	ScanPages(context.Context, ScanPageRequest, ScanPageEmitter) error
 }
 
 func validateScanPageSize(batch usage.IngestBatch) error {

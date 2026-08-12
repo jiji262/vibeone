@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"cursor/internal/appdata"
+	"cursor/internal/usage/collector"
 	"cursor/internal/usage/otel"
 	"cursor/internal/usage/overlay"
 	"cursor/internal/usage/pricing"
@@ -23,6 +24,7 @@ type usageAgentAdapters struct {
 	ingest      *usageruntime.PricedIngest
 	health      *usageruntime.RuntimeHealth
 	runtimeGaps *usageruntime.RuntimeGapSink
+	indexing    *usageruntime.IncrementalIndexHook
 }
 
 func wireUsageOutbox(
@@ -48,7 +50,11 @@ func wireUsageOutbox(
 }
 
 func buildUsageAgentAdapters(database *store.Store, blobs store.BlobStore) (usageAgentAdapters, error) {
-	pricingAdapter, pricedIngest, repository, err := buildUsagePricingAdapters(database)
+	indexedIngest, indexing, err := buildUsageIndexAdapters(database)
+	if err != nil {
+		return usageAgentAdapters{}, err
+	}
+	pricingAdapter, pricedIngest, repository, err := buildUsagePricingAdapters(database, indexedIngest)
 	if err != nil {
 		return usageAgentAdapters{}, err
 	}
@@ -84,11 +90,26 @@ func buildUsageAgentAdapters(database *store.Store, blobs store.BlobStore) (usag
 	return usageAgentAdapters{repository: healthRepository,
 		artifacts: artifacts, events: events, evidence: evidence, rawCursors: rawCursors,
 		diagnostics: diagnostics, pricing: pricingAdapter, ingest: pricedIngest,
-		health: health, runtimeGaps: runtimeGaps}, nil
+		health: health, runtimeGaps: runtimeGaps, indexing: indexing}, nil
+}
+
+func buildUsageIndexAdapters(
+	database *store.Store,
+) (collector.IngestStore, *usageruntime.IncrementalIndexHook, error) {
+	indexer, err := usageruntime.NewIncrementalIndexer(database, database)
+	if err != nil {
+		return nil, nil, err
+	}
+	indexedIngest, err := usageruntime.NewIndexedIngest(database, indexer)
+	if err != nil {
+		return nil, nil, err
+	}
+	indexing, err := usageruntime.NewIncrementalIndexHook(indexer)
+	return indexedIngest, indexing, err
 }
 
 func buildUsagePricingAdapters(
-	database *store.Store,
+	database *store.Store, ingest collector.IngestStore,
 ) (*usageruntime.Pricing, *usageruntime.PricedIngest, *usageruntime.Repository, error) {
 	updater, err := pricing.NewUpdater(pricing.UpdateConfig{CatalogPath: appdata.UsagePriceCatalogPath()})
 	if err != nil {
@@ -98,7 +119,7 @@ func buildUsagePricingAdapters(
 	if err != nil {
 		return nil, nil, nil, err
 	}
-	pricedIngest, err := usageruntime.NewPricedIngest(database, pricingAdapter)
+	pricedIngest, err := usageruntime.NewPricedIngest(ingest, pricingAdapter)
 	if err != nil {
 		return nil, nil, nil, err
 	}

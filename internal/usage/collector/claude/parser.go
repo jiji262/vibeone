@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"cursor/internal/usage"
 	usagecollector "cursor/internal/usage/collector"
@@ -26,19 +27,16 @@ type cursorStateInput struct {
 	cursor    usagecollector.Cursor
 	source    snapshot
 	meta      fileMeta
-	winners   map[string]usageWinner
 }
 
 type metadataCursorInput struct {
 	candidate usagecollector.Candidate
 	cursor    usagecollector.Cursor
 	meta      fileMeta
-	winners   map[string]usageWinner
 }
 
 type scanSetup struct {
 	meta      fileMeta
-	winners   map[string]usageWinner
 	state     checkpointState
 	unchanged bool
 }
@@ -49,20 +47,12 @@ type walkCandidateInput struct {
 	start     int64
 	state     checkpointState
 	meta      fileMeta
-	winners   map[string]usageWinner
 }
 
 type consumeContext struct {
 	candidate usagecollector.Candidate
 	meta      fileMeta
-	winners   map[string]usageWinner
-}
-
-type recordWinnerInput struct {
-	path  string
-	line  int64
-	uuid  string
-	score int64
+	winners   *winnerCursor
 }
 
 // Scan reads the fixed discovery snapshot and advances only across complete JSONL lines.
@@ -89,19 +79,21 @@ func (collector *Collector) Scan(ctx context.Context, candidate usagecollector.C
 }
 
 func (collector *Collector) prepareScan(ctx context.Context, candidate usagecollector.Candidate, cursor usagecollector.Cursor) (scanSetup, error) {
-	meta, winners := collector.scanContext(candidate.Path)
-	input := metadataCursorInput{candidate: candidate, cursor: cursor, meta: meta, winners: winners}
-	state, unchanged, err := stateFromMetadata(input)
+	meta := collector.scanContext(candidate.Path)
+	input := metadataCursorInput{candidate: candidate, cursor: cursor, meta: meta}
+	state, unchanged, err := collector.stateFromMetadata(ctx, input)
 	if err != nil || !unchanged {
-		return scanSetup{meta: meta, winners: winners, state: state}, err
+		return scanSetup{meta: meta, state: state}, err
 	}
 	if err := verifyCandidateStamp(ctx, candidate, meta); err != nil {
 		return scanSetup{}, err
 	}
-	return scanSetup{meta: meta, winners: winners, state: state, unchanged: true}, nil
+	return scanSetup{meta: meta, state: state, unchanged: true}, nil
 }
 
-func stateForCursor(input cursorStateInput) (checkpointState, int, bool, error) {
+func (collector *Collector) stateForCursor(ctx context.Context,
+	input cursorStateInput,
+) (checkpointState, int, bool, error) {
 	state, valid := loadState(input.cursor.Cursor)
 	if !valid || filepath.Clean(input.cursor.Path) != filepath.Clean(input.candidate.Path) {
 		return newCheckpointState(), 0, false, nil
@@ -110,7 +102,7 @@ func stateForCursor(input cursorStateInput) (checkpointState, int, bool, error) 
 		return newCheckpointState(), 0, false, nil
 	}
 	prefixDigest := usage.ComputeArtifactID(input.source.content[:input.cursor.Offset])
-	currentWinnerDigest, err := winnerDigest(input.meta.winnerRefs, input.cursor.Offset, input.winners)
+	currentWinnerDigest, err := collector.winnerDigest(ctx, input.candidate.Path, input.cursor.Offset)
 	if err != nil {
 		return checkpointState{}, 0, false, err
 	}
@@ -120,7 +112,9 @@ func stateForCursor(input cursorStateInput) (checkpointState, int, bool, error) 
 	return state, int(input.cursor.Offset), true, nil
 }
 
-func stateFromMetadata(input metadataCursorInput) (checkpointState, bool, error) {
+func (collector *Collector) stateFromMetadata(ctx context.Context,
+	input metadataCursorInput,
+) (checkpointState, bool, error) {
 	state, valid := loadState(input.cursor.Cursor)
 	if !valid || filepath.Clean(input.cursor.Path) != filepath.Clean(input.candidate.Path) {
 		return checkpointState{}, false, nil
@@ -129,7 +123,7 @@ func stateFromMetadata(input metadataCursorInput) (checkpointState, bool, error)
 		input.cursor.Offset != input.candidate.Size || state.SnapshotDigest != input.meta.snapshotID {
 		return checkpointState{}, false, nil
 	}
-	digest, err := winnerDigest(input.meta.winnerRefs, input.cursor.Offset, input.winners)
+	digest, err := collector.winnerDigest(ctx, input.candidate.Path, input.cursor.Offset)
 	if err != nil || digest != state.WinnerDigest {
 		return checkpointState{}, false, err
 	}
@@ -141,20 +135,17 @@ func unchangedBatch(collector *Collector, candidate usagecollector.Candidate, st
 	return usage.IngestBatch{Status: usage.CollectStatusComplete, Checkpoint: &checkpoint}
 }
 
-func (collector *Collector) scanContext(path string) (fileMeta, map[string]usageWinner) {
+func (collector *Collector) scanContext(path string) fileMeta {
 	collector.mu.RLock()
 	defer collector.mu.RUnlock()
-	meta := collector.meta[path]
-	winners := make(map[string]usageWinner, len(collector.winners))
-	for uuid, winner := range collector.winners {
-		winners[uuid] = winner
-	}
-	return meta, winners
+	return collector.meta[path]
 }
 
 func (collector *Collector) walkCandidate(ctx context.Context, input walkCandidateInput) (snapshot, scanResult, error) {
 	result := scanResult{state: input.state}
-	consume := consumeContext{candidate: input.candidate, meta: input.meta, winners: input.winners}
+	winners := collector.newWinnerCursor(ctx, winnerCursorInput{path: input.candidate.Path,
+		afterLine: input.state.Session.LineCount, endOffset: input.candidate.Size})
+	consume := consumeContext{candidate: input.candidate, meta: input.meta, winners: winners}
 	source, err := walkSnapshotContent(input.source, input.start, collector.lineVisitor(ctx, consume, &result))
 	return source, result, err
 }
@@ -171,12 +162,11 @@ func (collector *Collector) lineVisitor(ctx context.Context, consume consumeCont
 			result.skipped++
 			return nil
 		}
-		collector.consumeRecord(record, consume, result)
-		return nil
+		return collector.consumeRecord(record, consume, result)
 	}
 }
 
-func (collector *Collector) consumeRecord(record rawRecord, consume consumeContext, result *scanResult) {
+func (collector *Collector) consumeRecord(record rawRecord, consume consumeContext, result *scanResult) error {
 	at, hasTime := recordTime(record)
 	if hasTime {
 		result.state.Session.observe(record, at, consume.meta.fallback)
@@ -187,37 +177,85 @@ func (collector *Collector) consumeRecord(record rawRecord, consume consumeConte
 	if event := makeEvent(eventInput{nativeID: consume.candidate.Scope, sequence: result.state.Session.LineCount, record: record, at: at, hasTime: hasTime}); event != nil {
 		result.events = append(result.events, *event)
 	}
+	input := usageRecordInput{consume: consume, at: at, hasTime: hasTime}
+	return collector.consumeUsageRecord(record, input, result)
+}
+
+type normalizedRecordUsage struct {
+	model  string
+	tokens usage.TokenUsage
+	score  int64
+	ok     bool
+}
+
+type usageRecordInput struct {
+	consume consumeContext
+	at      time.Time
+	hasTime bool
+}
+
+func (collector *Collector) consumeUsageRecord(
+	record rawRecord, input usageRecordInput, result *scanResult,
+) error {
 	if record.Type != "assistant" || len(record.Message.Usage) == 0 {
-		return
+		return nil
 	}
+	normalized := normalizeRecordUsage(record, result)
+	if !normalized.ok {
+		return nil
+	}
+	wins, err := input.consume.winners.Wins(result.state.Session.LineCount, record.UUID, normalized.score)
+	if err != nil {
+		return err
+	}
+	if !wins {
+		result.deduplicated++
+		return nil
+	}
+	storeInput := recordUsageStoreInput{record: record, normalized: normalized,
+		at: input.at, hasTime: input.hasTime, sessionID: input.consume.candidate.Scope}
+	return storeRecordUsage(storeInput, result)
+}
+
+func normalizeRecordUsage(record rawRecord, result *scanResult) normalizedRecordUsage {
 	model := resolveModel(&result.state.Session, record.Message.Model)
 	tokens, err := normalizeUsage(record.Message.Usage)
 	if err != nil {
 		result.skipUsage(result.state.Session.LineCount, err)
-		return
+		return normalizedRecordUsage{}
 	}
 	score, err := usageScore(tokens)
 	if err != nil {
 		result.skipUsage(result.state.Session.LineCount, err)
-		return
+		return normalizedRecordUsage{}
 	}
 	if score == 0 {
 		result.skipped++
-		return
+		return normalizedRecordUsage{}
 	}
-	winnerInput := recordWinnerInput{path: consume.candidate.Path, line: result.state.Session.LineCount, uuid: record.UUID, score: score}
-	if !recordWins(winnerInput, consume.winners) {
-		result.deduplicated++
-		return
-	}
-	inferred := strings.TrimSpace(record.UUID) != "" && hasTime
-	if err := result.state.Session.addUsage(tokens, model, inferred); err != nil {
+	return normalizedRecordUsage{model: model, tokens: tokens, score: score, ok: true}
+}
+
+type recordUsageStoreInput struct {
+	record     rawRecord
+	normalized normalizedRecordUsage
+	at         time.Time
+	hasTime    bool
+	sessionID  string
+}
+
+func storeRecordUsage(input recordUsageStoreInput, result *scanResult) error {
+	inferred := strings.TrimSpace(input.record.UUID) != "" && input.hasTime
+	if err := result.state.Session.addUsage(input.normalized.tokens, input.normalized.model, inferred); err != nil {
 		result.skipUsage(result.state.Session.LineCount, err)
-		return
+		return nil
 	}
 	if inferred {
-		result.requests = append(result.requests, makeRequest(requestInput{sessionID: consume.candidate.Scope, nativeID: record.UUID, model: model, at: at, tokens: tokens}))
+		result.requests = append(result.requests, makeRequest(requestInput{sessionID: input.sessionID,
+			nativeID: input.record.UUID, model: input.normalized.model, at: input.at,
+			tokens: input.normalized.tokens}))
 	}
+	return nil
 }
 
 func (result *scanResult) skipUsage(line int64, err error) {
@@ -246,15 +284,4 @@ func resolveModel(state *sessionProgress, raw string) string {
 		return state.LastModel
 	}
 	return "claude-unknown"
-}
-
-func recordWins(input recordWinnerInput, winners map[string]usageWinner) bool {
-	if strings.TrimSpace(input.uuid) == "" {
-		return true
-	}
-	winner, exists := winners[input.uuid]
-	if !exists {
-		return true
-	}
-	return winner.path == input.path && winner.line == input.line && winner.score == input.score
 }

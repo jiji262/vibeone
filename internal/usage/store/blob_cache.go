@@ -3,7 +3,6 @@ package store
 import (
 	"container/list"
 	"context"
-	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -39,6 +38,23 @@ type blobSnapshotFlight struct {
 	complete   bool
 	waiters    uint64
 	generation uint64
+	err        error
+	transient  *transientBlobSnapshot
+}
+
+type blobSnapshotBuildRequest struct {
+	ctx     context.Context
+	key, id string
+	source  *os.File
+	before  os.FileInfo
+	flight  *blobSnapshotFlight
+}
+
+type blobFlightWaitRequest struct {
+	ctx    context.Context
+	key    string
+	source *os.File
+	flight *blobSnapshotFlight
 }
 
 type blobSnapshotCache struct {
@@ -73,10 +89,7 @@ func isSessionManagedBlobCache(name string) bool {
 }
 
 func (cache *blobSnapshotCache) open(ctx context.Context, id string, opener func() (*os.File, error)) (io.ReadCloser, error) {
-	if err := cache.ensureSession(); err != nil {
-		return nil, err
-	}
-	if err := cache.recoverSnapshots(); err != nil {
+	if err := cache.prepareOpen(); err != nil {
 		return nil, err
 	}
 	key := filepath.Clean(appdata.UsageDataRootPath()) + "\x00" + id
@@ -99,19 +112,45 @@ func (cache *blobSnapshotCache) open(ctx context.Context, id string, opener func
 		if flight := cache.inFlight[key]; flight != nil && !flight.complete {
 			flight.waiters++
 			cache.mu.Unlock()
-			waitErr := waitForBlobSnapshot(ctx, flight)
-			cache.releaseBlobSnapshotWaiter(key, flight)
-			_ = source.Close()
-			if waitErr != nil {
-				return nil, waitErr
+			request := blobFlightWaitRequest{ctx: ctx, key: key, source: source, flight: flight}
+			reader, retry, err := cache.waitForFlight(request)
+			if retry {
+				continue
 			}
-			continue
+			return reader, err
 		}
 		flight := &blobSnapshotFlight{done: make(chan struct{}), generation: generation}
 		cache.inFlight[key], cache.builds = flight, cache.builds+1
 		cache.mu.Unlock()
-		return cache.buildAndStore(key, id, source, before, flight, ctx)
+		request := blobSnapshotBuildRequest{ctx: ctx, key: key, id: id, source: source,
+			before: before, flight: flight}
+		return cache.buildAndStore(request)
 	}
+}
+
+func (cache *blobSnapshotCache) prepareOpen() error {
+	if err := cache.ensureSession(); err != nil {
+		return err
+	}
+	return cache.recoverSnapshots()
+}
+
+func (cache *blobSnapshotCache) waitForFlight(
+	input blobFlightWaitRequest,
+) (io.ReadCloser, bool, error) {
+	waitErr := waitForBlobSnapshot(input.ctx, input.flight)
+	if waitErr != nil {
+		cache.releaseBlobSnapshotWaiter(input.key, input.flight)
+		_ = input.source.Close()
+		return nil, false, waitErr
+	}
+	reader, shared, err := cache.openCompletedFlight(input.ctx, input.flight)
+	cache.releaseBlobSnapshotWaiter(input.key, input.flight)
+	_ = input.source.Close()
+	if shared || err != nil {
+		return reader, false, err
+	}
+	return nil, true, nil
 }
 
 func (cache *blobSnapshotCache) snapshotGeneration() uint64 {
@@ -122,11 +161,41 @@ func (cache *blobSnapshotCache) snapshotGeneration() uint64 {
 
 func (cache *blobSnapshotCache) releaseBlobSnapshotWaiter(key string, flight *blobSnapshotFlight) {
 	cache.mu.Lock()
-	defer cache.mu.Unlock()
 	flight.waiters--
-	if flight.complete && flight.waiters == 0 && cache.inFlight[key] == flight {
-		delete(cache.inFlight, key)
+	var release *transientBlobSnapshot
+	if flight.complete && flight.waiters == 0 {
+		// A newer flight may already own the key; the retained transient is still ours to drop.
+		if cache.inFlight[key] == flight {
+			delete(cache.inFlight, key)
+		}
+		release, flight.transient = flight.transient, nil
 	}
+	cache.mu.Unlock()
+	if release != nil {
+		_ = release.release()
+	}
+}
+
+func (cache *blobSnapshotCache) openCompletedFlight(
+	ctx context.Context, flight *blobSnapshotFlight,
+) (io.ReadCloser, bool, error) {
+	cache.mu.Lock()
+	if flight.err != nil {
+		err := flight.err
+		cache.mu.Unlock()
+		return nil, true, err
+	}
+	transient := flight.transient
+	if transient == nil || !transient.retain() {
+		cache.mu.Unlock()
+		return nil, false, nil
+	}
+	cache.mu.Unlock()
+	reader, err := openTransientBlobReader(ctx, transient)
+	if err != nil {
+		_ = transient.release()
+	}
+	return reader, true, err
 }
 
 func openBlobSnapshotSource(opener func() (*os.File, error)) (*os.File, os.FileInfo, error) {
@@ -163,125 +232,43 @@ func waitForBlobSnapshot(ctx context.Context, flight *blobSnapshotFlight) error 
 	}
 }
 
-func (cache *blobSnapshotCache) buildAndStore(key, id string, source *os.File, before os.FileInfo, flight *blobSnapshotFlight, ctx context.Context) (io.ReadCloser, error) {
-	built, err := cache.buildSnapshot(blobSnapshotBuild{ctx: ctx, source: source, before: before, expected: id, prefix: cache.session.prefix})
+func (cache *blobSnapshotCache) buildAndStore(
+	input blobSnapshotBuildRequest,
+) (reader io.ReadCloser, resultErr error) {
+	built, err := cache.buildSnapshot(blobSnapshotBuild{ctx: input.ctx, source: input.source,
+		before: input.before, expected: input.id, prefix: cache.session.prefix})
 	cache.mu.Lock()
 	defer func() {
-		flight.complete = true
-		if flight.waiters == 0 {
-			delete(cache.inFlight, key)
+		input.flight.err = resultErr
+		input.flight.complete = true
+		if input.flight.waiters == 0 {
+			delete(cache.inFlight, input.key)
 		}
-		close(flight.done)
+		close(input.flight.done)
 		cache.mu.Unlock()
 	}()
 	if err != nil {
 		return nil, err
 	}
-	if flight.generation != cache.generation || !cache.cacheable(built.size) {
-		return newCachedBlobReader(ctx, built.file, built.relative), nil
+	if input.flight.generation != cache.generation {
+		return newCachedBlobReader(input.ctx, built.file, built.relative), nil
+	}
+	if !cache.cacheable(built.size) {
+		refs := 1
+		if input.flight.waiters > 0 {
+			refs++
+		}
+		input.flight.transient = newTransientBlobSnapshot(built.relative, built.raw, refs)
+		return newTransientBlobReader(input.ctx, built.file, input.flight.transient), nil
 	}
 	if err := cache.makeRoom(built.size); err != nil {
 		_ = built.file.Close()
 		_ = removeUsageFile(built.relative)
 		return nil, err
 	}
-	entry := &blobSnapshotEntry{key: key, id: id, root: filepath.Clean(appdata.UsageDataRootPath()),
+	entry := &blobSnapshotEntry{key: input.key, id: input.id, root: filepath.Clean(appdata.UsageDataRootPath()),
 		relative: built.relative, size: built.size, source: built.source, raw: built.raw}
 	entry.element = cache.recent.PushFront(entry)
-	cache.entries[key], cache.totalBytes = entry, cache.totalBytes+built.size
-	return newCachedBlobReader(ctx, built.file, ""), nil
-}
-
-func (cache *blobSnapshotCache) openEntry(ctx context.Context, entry *blobSnapshotEntry, source os.FileInfo) (io.ReadCloser, bool, error) {
-	if !sameBlobFile(entry.source, source) {
-		return nil, false, nil
-	}
-	file, err := appdata.SecureOpenFile(entry.relative, os.O_RDONLY, 0)
-	if os.IsNotExist(err) {
-		return nil, false, nil
-	}
-	if err != nil {
-		return nil, false, fmt.Errorf("open verified usage snapshot: %w", err)
-	}
-	info, err := file.Stat()
-	if err != nil || !sameBlobFile(entry.raw, info) {
-		_ = file.Close()
-		return nil, false, err
-	}
-	return newCachedBlobReader(ctx, file, ""), true, nil
-}
-
-func (cache *blobSnapshotCache) cacheable(size int64) bool {
-	return cache.maxEntries > 0 && size >= 0 && size <= cache.maxBytes
-}
-
-func (cache *blobSnapshotCache) makeRoom(size int64) error {
-	for cache.recent.Len() >= cache.maxEntries || cache.totalBytes+size > cache.maxBytes {
-		entry, _ := cache.recent.Back().Value.(*blobSnapshotEntry)
-		if err := cache.drop(entry); err != nil {
-			return fmt.Errorf("evict verified usage snapshot: %w", err)
-		}
-	}
-	return nil
-}
-
-func (cache *blobSnapshotCache) drop(entry *blobSnapshotEntry) error {
-	if entry.root == filepath.Clean(appdata.UsageDataRootPath()) {
-		if err := removeUsageFile(entry.relative); err != nil {
-			return err
-		}
-	}
-	if cache.entries[entry.key] == entry {
-		delete(cache.entries, entry.key)
-	}
-	cache.recent.Remove(entry.element)
-	cache.totalBytes -= entry.size
-	return nil
-}
-
-func (cache *blobSnapshotCache) invalidate(id string) error {
-	cache.mu.Lock()
-	defer cache.mu.Unlock()
-	key := filepath.Clean(appdata.UsageDataRootPath()) + "\x00" + id
-	cache.generation++
-	if entry := cache.entries[key]; entry != nil {
-		return cache.drop(entry)
-	}
-	return nil
-}
-
-type cachedBlobReader struct {
-	ctx      context.Context
-	file     *os.File
-	remove   string
-	once     sync.Once
-	closeErr error
-}
-
-func newCachedBlobReader(ctx context.Context, file *os.File, remove string) *cachedBlobReader {
-	return &cachedBlobReader{ctx: ctx, file: file, remove: remove}
-}
-
-func (reader *cachedBlobReader) Read(buffer []byte) (int, error) {
-	if err := reader.ctx.Err(); err != nil {
-		return 0, err
-	}
-	return reader.file.Read(buffer)
-}
-
-func (reader *cachedBlobReader) Seek(offset int64, whence int) (int64, error) {
-	if err := reader.ctx.Err(); err != nil {
-		return 0, err
-	}
-	return reader.file.Seek(offset, whence)
-}
-
-func (reader *cachedBlobReader) Close() error {
-	reader.once.Do(func() {
-		reader.closeErr = reader.file.Close()
-		if reader.remove != "" {
-			reader.closeErr = errors.Join(reader.closeErr, removeUsageFile(reader.remove))
-		}
-	})
-	return reader.closeErr
+	cache.entries[input.key], cache.totalBytes = entry, cache.totalBytes+built.size
+	return newCachedBlobReader(input.ctx, built.file, ""), nil
 }

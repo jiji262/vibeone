@@ -22,20 +22,31 @@ func TestDiscoverDefersInspectionUntilPrepareScan(t *testing.T) {
 	}
 	candidates := discoverPlanningCandidates(t, instance, root)
 	metadata := candidates[0]
+	assertDeferredPlanningMetadata(t, metadata, fullReads)
+	prepared, err := instance.PrepareScan(context.Background(), metadata)
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertPreparedPlanningMetadata(t, prepared, fullReads)
+	assertFrozenCandidateMetadata(t, metadata, prepared)
+}
+
+func assertDeferredPlanningMetadata(t *testing.T, metadata usagecollector.Candidate, fullReads int) {
+	t.Helper()
 	if fullReads != 0 || metadata.FileID == "" || metadata.ChangeToken == "" {
 		t.Fatalf("metadata discovery reads/id/token = %d/%q/%q", fullReads, metadata.FileID, metadata.ChangeToken)
 	}
 	if metadata.Identity != "" || metadata.Scope != "" || metadata.Fingerprint.HeadSHA256 != "" {
 		t.Fatalf("metadata candidate was eagerly prepared: %#v", metadata)
 	}
-	prepared, err := instance.PrepareScan(context.Background(), metadata)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if fullReads != 1 || prepared.Identity == "" || prepared.Scope != "planned" || prepared.Fingerprint.HeadSHA256 == "" {
+}
+
+func assertPreparedPlanningMetadata(t *testing.T, prepared usagecollector.Candidate, fullReads int) {
+	t.Helper()
+	if fullReads != 1 || prepared.Identity == "" || prepared.Scope != "planned" ||
+		prepared.Fingerprint.HeadSHA256 == "" {
 		t.Fatalf("prepared candidate/read count = %#v/%d", prepared, fullReads)
 	}
-	assertFrozenCandidateMetadata(t, metadata, prepared)
 }
 
 func TestPrepareScanReusesPersistentInspectionAfterRestart(t *testing.T) {
@@ -120,10 +131,15 @@ type memoryDiscoveryIndex struct {
 	entries     map[usagecollector.DiscoveryIndexMetadata]usagecollector.DiscoveryIndexEntry
 	upserts     int
 	invalidates int
+	records     *ephemeralDiscoveryRecords
 }
 
 func newMemoryDiscoveryIndex() *memoryDiscoveryIndex {
-	return &memoryDiscoveryIndex{entries: make(map[usagecollector.DiscoveryIndexMetadata]usagecollector.DiscoveryIndexEntry)}
+	records := resolveDiscoveryRecords(Options{}).(*ephemeralDiscoveryRecords)
+	return &memoryDiscoveryIndex{
+		entries: make(map[usagecollector.DiscoveryIndexMetadata]usagecollector.DiscoveryIndexEntry),
+		records: records,
+	}
 }
 
 func (repository *memoryDiscoveryIndex) Load(_ context.Context, metadata usagecollector.DiscoveryIndexMetadata) (usagecollector.DiscoveryIndexEntry, bool, error) {
@@ -147,4 +163,47 @@ func (repository *memoryDiscoveryIndex) Prune(_ context.Context, _ usagecollecto
 func (repository *memoryDiscoveryIndex) Invalidate(_ context.Context, keys []usagecollector.DiscoveryIndexKey) error {
 	repository.invalidates += len(keys)
 	return nil
+}
+
+func (repository *memoryDiscoveryIndex) BeginRecordStage(ctx context.Context,
+	metadata usagecollector.DiscoveryIndexMetadata,
+) (usagecollector.DiscoveryRecordStage, error) {
+	return repository.records.BeginRecordStage(ctx, metadata)
+}
+
+func (repository *memoryDiscoveryIndex) AppendRecordPage(ctx context.Context,
+	stage usagecollector.DiscoveryRecordStage, records []usagecollector.DiscoveryRecord,
+) error {
+	return repository.records.AppendRecordPage(ctx, stage, records)
+}
+
+func (repository *memoryDiscoveryIndex) CommitRecordStages(ctx context.Context,
+	commits []usagecollector.DiscoveryRecordCommit,
+) error {
+	if err := repository.records.CommitRecordStages(ctx, commits); err != nil {
+		return err
+	}
+	entries := make([]usagecollector.DiscoveryIndexEntry, len(commits))
+	for index := range commits {
+		entries[index] = commits[index].Entry
+	}
+	return repository.Upsert(ctx, entries)
+}
+
+func (repository *memoryDiscoveryIndex) AbortRecordStages(ctx context.Context,
+	stages []usagecollector.DiscoveryRecordStage,
+) error {
+	return repository.records.AbortRecordStages(ctx, stages)
+}
+
+func (repository *memoryDiscoveryIndex) LoadWinnerPage(ctx context.Context,
+	query usagecollector.DiscoveryWinnerQuery,
+) ([]usagecollector.DiscoveryRecord, error) {
+	return repository.records.LoadWinnerPage(ctx, query)
+}
+
+func (repository *memoryDiscoveryIndex) WinnerDigest(ctx context.Context,
+	query usagecollector.DiscoveryWinnerQuery,
+) (string, error) {
+	return repository.records.WinnerDigest(ctx, query)
 }

@@ -111,10 +111,29 @@ func TestBlobSnapshotCacheCompletesConcurrentUncachedReads(t *testing.T) {
 	assertCacheOperationCompletes(t, "owner", owner)
 	assertCacheOperationCompletes(t, "first waiter", first)
 	assertCacheOperationCompletes(t, "second waiter", second)
+	assertBlobSnapshotBuilds(t, &builds, 1)
+}
+
+func assertBlobSnapshotBuilds(t *testing.T, builds *atomic.Int32, want int32) {
+	t.Helper()
+	if got := builds.Load(); got != want {
+		t.Fatalf("concurrent uncached snapshot builds = %d, want %d", got, want)
+	}
 }
 
 func TestBlobSnapshotCacheRecoversSnapshotsFromPreviousProcess(t *testing.T) {
 	setUsageHome(t)
+	ownerRelative, relative := createPreviousProcessSnapshot(t)
+	cache := newBlobSnapshotCache(1, 1)
+	if err := cache.recoverSnapshots(); err != nil {
+		t.Fatal(err)
+	}
+	requireSecureFileMissing(t, relative, "previous-process snapshot was retained")
+	requireSecureFileMissing(t, ownerRelative, "stale session lease was retained")
+}
+
+func createPreviousProcessSnapshot(t *testing.T) (string, string) {
+	t.Helper()
 	if err := appdata.EnsureAssistantHome(); err != nil {
 		t.Fatal(err)
 	}
@@ -135,19 +154,16 @@ func TestBlobSnapshotCacheRecoversSnapshotsFromPreviousProcess(t *testing.T) {
 	if err := file.Close(); err != nil {
 		t.Fatal(err)
 	}
-	cache := newBlobSnapshotCache(1, 1)
-	if err := cache.recoverSnapshots(); err != nil {
-		t.Fatal(err)
-	}
+	return ownerRelative, relative
+}
+
+func requireSecureFileMissing(t *testing.T, relative, retainedMessage string) {
+	t.Helper()
 	if file, err := appdata.SecureOpenFile(relative, os.O_RDONLY, 0); err == nil {
 		_ = file.Close()
-		t.Fatal("previous-process snapshot was retained")
+		t.Fatal(retainedMessage)
 	} else if !os.IsNotExist(err) {
 		t.Fatal(err)
-	}
-	if file, err := appdata.SecureOpenFile(ownerRelative, os.O_RDONLY, 0); err == nil {
-		_ = file.Close()
-		t.Fatal("stale session lease was retained")
 	}
 }
 

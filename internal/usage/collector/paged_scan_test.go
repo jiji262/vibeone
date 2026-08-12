@@ -14,7 +14,8 @@ type pagedCollector struct {
 	pages func(context.Context, Candidate, Cursor, ScanPageEmitter) error
 }
 
-func (source *pagedCollector) ScanPages(ctx context.Context, candidate Candidate, cursor Cursor, emit ScanPageEmitter) error {
+func (source *pagedCollector) ScanPages(ctx context.Context, input ScanPageRequest, emit ScanPageEmitter) error {
+	candidate, cursor := input.Candidate, input.Cursor
 	return source.pages(ctx, candidate, cursor, emit)
 }
 

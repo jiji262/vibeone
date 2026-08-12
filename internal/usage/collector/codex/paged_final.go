@@ -1,62 +1,69 @@
 package codex
 
 import (
-	"context"
 	"fmt"
 
 	"cursor/internal/usage"
 	base "cursor/internal/usage/collector"
 )
 
-func (collector *Collector) emitPagedFinal(ctx context.Context, candidate base.Candidate, snapshot snapshot, previousRoot string,
-	result pagedParseResult, writer *codexPageWriter,
-) error {
-	result.state.RawRootID = rootID(result.hash)
-	if result.state.RawGeneration == 0 {
-		result.state.RawGeneration = 1
+type codexPagedFinalInput struct {
+	candidate    base.Candidate
+	snapshot     snapshot
+	previousRoot string
+	result       pagedParseResult
+	writer       *codexPageWriter
+}
+
+func (collector *Collector) emitPagedFinal(input codexPagedFinalInput) error {
+	input.result.state.RawRootID = rootID(input.result.hash)
+	if input.result.state.RawGeneration == 0 {
+		input.result.state.RawGeneration = 1
 	}
-	checkpoint, err := finalizePagedCheckpoint(candidate, result.state, result.hash, snapshot.index.CompleteBytes)
+	checkpoint, err := finalizePagedCheckpoint(input.candidate, input.result.state,
+		input.result.hash, input.snapshot.index.CompleteBytes)
 	if err != nil {
 		return err
 	}
-	root := rawRootArtifact(candidate.Path, result.state.RawRootID, snapshot.index.CompleteBytes,
-		candidate.ModifiedAt.UTC())
-	session := sessionFact(snapshot.index.Header, result.state, candidate.Path)
+	root := rawRootArtifact(rawRootArtifactInput{candidatePath: input.candidate.Path,
+		rootID: input.result.state.RawRootID, size: input.snapshot.index.CompleteBytes,
+		capturedAt: input.candidate.ModifiedAt.UTC()})
+	session := sessionFact(input.snapshot.index.Header, input.result.state, input.candidate.Path)
 	observation := stableRawSessionObservation(session, root)
-	manifest, err := collector.buildRawManifest(ctx, candidate, result, writer.segments, root, observation.ID, previousRoot)
+	manifest, err := collector.buildRawManifest(codexRawManifestInput{candidate: input.candidate,
+		result: input.result, root: root, observationID: observation.ID,
+		previousRoot: input.previousRoot})
 	if err != nil {
 		return err
 	}
-	if err := writer.prepublishManifestSegments(&manifest); err != nil {
+	if err := input.writer.prepublishManifestSegments(&manifest); err != nil {
 		return err
 	}
 	batch := usage.IngestBatch{Status: usage.CollectStatusComplete, Sessions: []usage.Session{session},
 		Artifacts: []usage.Artifact{root}, ArtifactManifests: []usage.ArtifactManifest{manifest},
 		Observations: []usage.Observation{observation}, Checkpoint: &checkpoint}
 	report := usage.CollectReport{Status: usage.CollectStatusComplete, Imported: 1,
-		Deduplicated: writer.duplicates, Skipped: writer.skipped, Warnings: writer.warnings}
-	return writer.emit(batch, report)
+		Deduplicated: input.writer.duplicates, Skipped: input.writer.skipped,
+		Warnings: input.writer.warnings}
+	return input.writer.emit(batch, report)
 }
 
-func (collector *Collector) buildRawManifest(ctx context.Context, candidate base.Candidate, result pagedParseResult,
-	segments []usage.ArtifactSegment, root usage.Artifact, observationID, previousRoot string,
-) (usage.ArtifactManifest, error) {
-	if len(result.delta) > 0 && previousRoot != "" {
-		if collector.appendPlanner == nil {
-			return usage.ArtifactManifest{}, fmt.Errorf("Codex raw append planner is required")
-		}
-		return collector.appendPlanner.PlanCodexRawAppend(ctx, RawAppendInput{
-			PreviousRootID: previousRoot, Root: root, StreamID: rawStreamID(candidate.Scope),
-			Generation: result.state.RawGeneration, ObservationID: observationID,
-			Delta: result.delta, Lines: result.lines,
-		})
-	}
-	manifest := usage.ArtifactManifest{RootID: root.ID,
-		StreamID: rawStreamID(candidate.Scope), Generation: result.state.RawGeneration,
-		ObservationID: observationID, PreviousRootID: previousRoot, TotalBytes: root.SizeBytes,
-		Segments: append([]usage.ArtifactSegment(nil), segments...)}
+type codexRawManifestInput struct {
+	candidate     base.Candidate
+	result        pagedParseResult
+	root          usage.Artifact
+	observationID string
+	previousRoot  string
+}
+
+func (collector *Collector) buildRawManifest(input codexRawManifestInput) (usage.ArtifactManifest, error) {
+	manifest := usage.ArtifactManifest{RootID: input.root.ID,
+		StreamID: rawStreamID(input.candidate.Scope), Generation: input.result.state.RawGeneration,
+		ObservationID: input.observationID, PreviousRootID: input.previousRoot,
+		ReusePrefix: input.result.reusePrefix, TotalBytes: input.root.SizeBytes,
+		Segments: append([]usage.ArtifactSegment(nil), input.result.segments...)}
 	if err := usage.ValidateArtifactManifest(manifest); err != nil {
-		return usage.ArtifactManifest{}, err
+		return usage.ArtifactManifest{}, fmt.Errorf("build Codex raw manifest: %w", err)
 	}
 	return manifest, nil
 }

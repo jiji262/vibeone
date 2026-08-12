@@ -26,13 +26,22 @@ type pageScanState struct {
 
 type pageStorageError struct{ err error }
 
+type pagedCandidateInput struct {
+	sourceID  string
+	candidate Candidate
+	cursor    Cursor
+}
+
 func (failure *pageStorageError) Error() string { return failure.err.Error() }
 func (failure *pageStorageError) Unwrap() error { return failure.err }
 
-func (coordinator *Coordinator) scanPagedCandidate(ctx context.Context, source PagedScanner, sourceID string, candidate Candidate, cursor Cursor) (usage.CollectReport, *usage.DataGap, error) {
-	state := &pageScanState{coordinator: coordinator, ctx: ctx, sourceID: sourceID,
-		candidate: candidate, cursor: cursor, report: usage.CollectReport{Status: usage.CollectStatusSkipped}}
-	scanErr := source.ScanPages(ctx, candidate, cursor, state.emit)
+func (coordinator *Coordinator) scanPagedCandidate(
+	ctx context.Context, source PagedScanner, input pagedCandidateInput,
+) (usage.CollectReport, *usage.DataGap, error) {
+	state := &pageScanState{coordinator: coordinator, ctx: ctx, sourceID: input.sourceID,
+		candidate: input.candidate, cursor: input.cursor,
+		report: usage.CollectReport{Status: usage.CollectStatusSkipped}}
+	scanErr := source.ScanPages(ctx, ScanPageRequest{Candidate: input.candidate, Cursor: input.cursor}, state.emit)
 	if state.emitErr != nil {
 		scanErr = errors.Join(scanErr, state.emitErr)
 	}
@@ -45,7 +54,7 @@ func (coordinator *Coordinator) scanPagedCandidate(ctx context.Context, source P
 	if scanErr == nil {
 		return state.report, nil, nil
 	}
-	return coordinator.pagedFailure(sourceID, candidate, state.report, scanErr)
+	return state.failure(scanErr)
 }
 
 func (state *pageScanState) emit(batch usage.IngestBatch, report usage.CollectReport) error {
@@ -79,7 +88,8 @@ func (state *pageScanState) flushFinal() error {
 	if state.report.Status == usage.CollectStatusPartial || state.report.Status == usage.CollectStatusFailed {
 		page.batch.Checkpoint = nil
 	}
-	if err := state.coordinator.prepareCheckpoint(&page.batch, state.sourceID, state.candidate, state.cursor); err != nil {
+	checkpoint := checkpointPreparation{&page.batch, state.sourceID, state.candidate, state.cursor}
+	if err := state.coordinator.prepareCheckpoint(checkpoint); err != nil {
 		return err
 	}
 	if err := state.ingest(page.batch); err != nil {
@@ -105,8 +115,9 @@ func (state *pageScanState) failEmit(err error) error {
 	return err
 }
 
-func (coordinator *Coordinator) pagedFailure(sourceID string, candidate Candidate, report usage.CollectReport, err error) (usage.CollectReport, *usage.DataGap, error) {
-	mergeReport(&report, coordinator.failedItem(err))
+func (state *pageScanState) failure(err error) (usage.CollectReport, *usage.DataGap, error) {
+	report := state.report
+	mergeReport(&report, state.coordinator.failedItem(err))
 	if isContextError(err) {
 		return report, nil, err
 	}
@@ -115,5 +126,5 @@ func (coordinator *Coordinator) pagedFailure(sourceID string, candidate Candidat
 	if errors.As(err, &storage) {
 		reason = GapReasonStorage
 	}
-	return report, coordinator.gap(sourceID, candidate, reason, err), err
+	return report, state.coordinator.gap(state.sourceID, state.candidate, reason, err), err
 }

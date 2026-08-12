@@ -23,6 +23,30 @@ func newRawSegmentBuilder(emit func(usage.ArtifactSegment) error) *rawSegmentBui
 	return &rawSegmentBuilder{emit: emit}
 }
 
+func (builder *rawSegmentBuilder) Seed(content []byte,
+	lines []usage.ArtifactLineOwnership,
+) error {
+	if len(builder.current) != 0 || len(content) == 0 || len(lines) == 0 ||
+		int64(len(content)) >= usage.ArtifactSegmentTargetBytes {
+		return fmt.Errorf("Codex raw append tail seed is invalid")
+	}
+	local := int64(0)
+	for _, owner := range lines {
+		if owner.ByteLength <= 0 || local+owner.ByteLength > int64(len(content)) {
+			return fmt.Errorf("Codex raw append tail ownership is invalid")
+		}
+		line := content[local : local+owner.ByteLength]
+		if err := builder.Add(line, owner); err != nil {
+			return err
+		}
+		local += owner.ByteLength
+	}
+	if local != int64(len(content)) {
+		return fmt.Errorf("Codex raw append tail is not fully owned")
+	}
+	return nil
+}
+
 func (builder *rawSegmentBuilder) Add(line []byte, owner usage.ArtifactLineOwnership) error {
 	if len(line) == 0 || line[len(line)-1] != '\n' || owner.ByteLength != int64(len(line)) {
 		return fmt.Errorf("Codex raw segment requires one complete line")

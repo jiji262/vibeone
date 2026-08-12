@@ -9,11 +9,19 @@ import (
 	"cursor/internal/usage"
 )
 
+const checkpointStateVersion = 2
+
 type checkpointState struct {
 	Version        int             `json:"version"`
 	ParserVersion  string          `json:"parserVersion"`
 	SnapshotDigest string          `json:"snapshotDigest"`
 	WinnerDigest   string          `json:"winnerDigest"`
+	RawRootID      string          `json:"rawRootId,omitempty"`
+	RawGeneration  uint64          `json:"rawGeneration,omitempty"`
+	RawHashState   []byte          `json:"rawHashState,omitempty"`
+	RawLineCount   int64           `json:"rawLineCount,omitempty"`
+	FileID         string          `json:"fileId,omitempty"`
+	HeadGuard      string          `json:"headGuard,omitempty"`
 	Session        sessionProgress `json:"session"`
 }
 
@@ -43,14 +51,15 @@ func loadState(raw string) (checkpointState, bool) {
 		return checkpointState{}, false
 	}
 	var state checkpointState
-	if json.Unmarshal([]byte(raw), &state) != nil || state.Version != 1 || state.ParserVersion != parserVersion {
+	if json.Unmarshal([]byte(raw), &state) != nil || state.Version != checkpointStateVersion ||
+		state.ParserVersion != parserVersion {
 		return checkpointState{}, false
 	}
 	return state, true
 }
 
 func newCheckpointState() checkpointState {
-	return checkpointState{Version: 1, ParserVersion: parserVersion}
+	return checkpointState{Version: checkpointStateVersion, ParserVersion: parserVersion}
 }
 
 func encodeState(state checkpointState) string {

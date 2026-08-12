@@ -1,25 +1,45 @@
 package claude
 
 import (
+	"context"
 	"testing"
+	"time"
 
+	"cursor/internal/usage"
 	usagecollector "cursor/internal/usage/collector"
 )
 
 func TestWinnerIndexIncludesStreamingFile(t *testing.T) {
-	files := []sourceFile{
-		{
-			fingerprint: usagecollector.FileFingerprint{Size: maxClaudeRawArtifactBytes + 1},
-			winners:     map[string]usageWinner{"shared": {path: "large", line: 1, score: 100}},
-		},
-		{
-			fingerprint: usagecollector.FileFingerprint{Size: 100},
-			winners:     map[string]usageWinner{"shared": {path: "healthy", line: 1, score: 5}},
-		},
+	repository := resolveDiscoveryRecords(Options{})
+	commits := make([]usagecollector.DiscoveryRecordCommit, 0, 2)
+	for _, item := range []struct {
+		path  string
+		score int64
+	}{{"large", 100}, {"healthy", 5}} {
+		metadata := usagecollector.DiscoveryIndexMetadata{SourceID: usage.SourceClaude,
+			IndexVersion: discoveryIndexVersion, ParserVersion: parserVersion,
+			Path: item.path, FileID: "file:" + item.path, Size: maxClaudeRawArtifactBytes + 1,
+			ModifiedAt: time.Unix(1, 0).UTC(), ChangeToken: "change:" + item.path}
+		stage, err := repository.BeginRecordStage(context.Background(), metadata)
+		if err != nil {
+			t.Fatal(err)
+		}
+		record := usagecollector.DiscoveryRecord{Ordinal: 0, Key: "shared",
+			EndOffset: 100, LineNumber: 1, Score: item.score}
+		if err := repository.AppendRecordPage(context.Background(), stage,
+			[]usagecollector.DiscoveryRecord{record}); err != nil {
+			t.Fatal(err)
+		}
+		commits = append(commits, usagecollector.DiscoveryRecordCommit{Stage: stage,
+			Entry: usagecollector.DiscoveryIndexEntry{Metadata: metadata, Payload: []byte(`{"v":2}`)}})
 	}
-	winner := indexUsageWinners(files)["shared"]
-	if winner.path != "large" || winner.score != 100 {
-		t.Fatalf("streaming winner = %#v", winner)
+	if err := repository.CommitRecordStages(context.Background(), commits); err != nil {
+		t.Fatal(err)
+	}
+	page, err := repository.LoadWinnerPage(context.Background(), usagecollector.DiscoveryWinnerQuery{
+		DiscoveryIndexScope: commits[0].Stage.Metadata.Scope(), Path: "large", Limit: 1})
+	if err != nil || len(page) != 1 || page[0].Score != 100 {
+		t.Fatalf("streaming winner = %#v/%v", page, err)
 	}
 }
 

@@ -7,19 +7,33 @@ import (
 	"cursor/internal/usage"
 )
 
+type candidateFailureInput struct {
+	sourceID  string
+	candidate Candidate
+	reason    string
+	err       error
+}
+
+type checkpointPreparation struct {
+	batch       *usage.IngestBatch
+	collectorID string
+	candidate   Candidate
+	cursor      Cursor
+}
+
 func (coordinator *Coordinator) scanCandidate(ctx context.Context, source Collector, target scanTarget) (usage.CollectReport, *usage.DataGap, error) {
 	candidate := target.candidate
 	if err := validateDiscoveryCandidate(candidate); err != nil {
-		return coordinator.candidateFailure(source.ID(), candidate, GapReasonDiscovery, err)
+		return coordinator.candidateFailure(candidateFailureInput{source.ID(), candidate, GapReasonDiscovery, err})
 	}
 	prepared, err := prepareScan(ctx, source, candidate)
 	if err != nil {
-		return coordinator.candidateFailure(source.ID(), candidate, GapReasonDiscovery, err)
+		return coordinator.candidateFailure(candidateFailureInput{source.ID(), candidate, GapReasonDiscovery, err})
 	}
 	candidate = prepared
 	tombstoned, err := coordinator.store.IsTombstoned(ctx, string(candidate.Identity))
 	if err != nil {
-		return coordinator.candidateFailure(source.ID(), candidate, GapReasonStorage, err)
+		return coordinator.candidateFailure(candidateFailureInput{source.ID(), candidate, GapReasonStorage, err})
 	}
 	if tombstoned {
 		return usage.CollectReport{Status: usage.CollectStatusSkipped, Skipped: 1}, nil, nil
@@ -30,25 +44,27 @@ func (coordinator *Coordinator) scanCandidate(ctx context.Context, source Collec
 func (coordinator *Coordinator) scanUntombstonedCandidate(ctx context.Context, source Collector, candidate Candidate) (usage.CollectReport, *usage.DataGap, error) {
 	cursor, err := coordinator.loadCursor(ctx, source.ID(), candidate)
 	if err != nil {
-		return coordinator.candidateFailure(source.ID(), candidate, GapReasonStorage, err)
+		return coordinator.candidateFailure(candidateFailureInput{source.ID(), candidate, GapReasonStorage, err})
 	}
 	if paged, ok := source.(PagedScanner); ok {
-		return coordinator.scanPagedCandidate(ctx, paged, source.ID(), candidate, cursor)
+		input := pagedCandidateInput{sourceID: source.ID(), candidate: candidate, cursor: cursor}
+		return coordinator.scanPagedCandidate(ctx, paged, input)
 	}
 	batch, report, err := source.Scan(ctx, candidate, cursor)
 	if err != nil {
-		return coordinator.candidateFailure(source.ID(), candidate, GapReasonParse, err)
+		return coordinator.candidateFailure(candidateFailureInput{source.ID(), candidate, GapReasonParse, err})
 	}
 	report.Status = batch.Status
-	if err := coordinator.prepareCheckpoint(&batch, source.ID(), candidate, cursor); err != nil {
-		return coordinator.candidateFailure(source.ID(), candidate, GapReasonParse, err)
+	checkpoint := checkpointPreparation{&batch, source.ID(), candidate, cursor}
+	if err := coordinator.prepareCheckpoint(checkpoint); err != nil {
+		return coordinator.candidateFailure(candidateFailureInput{source.ID(), candidate, GapReasonParse, err})
 	}
 	if err := usage.ValidateIngestBatch(batch); err != nil {
-		return coordinator.candidateFailure(source.ID(), candidate, GapReasonParse, err)
+		return coordinator.candidateFailure(candidateFailureInput{source.ID(), candidate, GapReasonParse, err})
 	}
 	usage.NormalizeIngestBatchUTC(&batch)
 	if err := coordinator.store.Ingest(ctx, batch); err != nil {
-		return coordinator.candidateFailure(source.ID(), candidate, GapReasonStorage, err)
+		return coordinator.candidateFailure(candidateFailureInput{source.ID(), candidate, GapReasonStorage, err})
 	}
 	return report, nil, nil
 }
@@ -74,11 +90,12 @@ func prepareScan(ctx context.Context, source Collector, candidate Candidate) (Ca
 	return prepared, nil
 }
 
-func (coordinator *Coordinator) candidateFailure(sourceID string, candidate Candidate, reason string, err error) (usage.CollectReport, *usage.DataGap, error) {
-	if isContextError(err) {
-		return coordinator.failedItem(err), nil, err
+func (coordinator *Coordinator) candidateFailure(input candidateFailureInput) (usage.CollectReport, *usage.DataGap, error) {
+	if isContextError(input.err) {
+		return coordinator.failedItem(input.err), nil, input.err
 	}
-	return coordinator.failedItem(err), coordinator.gap(sourceID, candidate, reason, err), err
+	return coordinator.failedItem(input.err),
+		coordinator.gap(input.sourceID, input.candidate, input.reason, input.err), input.err
 }
 
 func (coordinator *Coordinator) loadCursor(ctx context.Context, collectorID string, candidate Candidate) (Cursor, error) {
@@ -93,24 +110,24 @@ func (coordinator *Coordinator) loadCursor(ctx context.Context, collectorID stri
 	return cursor, nil
 }
 
-func (coordinator *Coordinator) prepareCheckpoint(batch *usage.IngestBatch, collectorID string, candidate Candidate, cursor Cursor) error {
-	if batch.Status != usage.CollectStatusComplete {
-		batch.Checkpoint = nil
+func (coordinator *Coordinator) prepareCheckpoint(input checkpointPreparation) error {
+	if input.batch.Status != usage.CollectStatusComplete {
+		input.batch.Checkpoint = nil
 		return nil
 	}
-	if batch.Checkpoint == nil {
+	if input.batch.Checkpoint == nil {
 		return nil
 	}
-	checkpoint := batch.Checkpoint
-	if checkpoint.Offset < 0 || checkpoint.Offset > candidate.Size {
-		return fmt.Errorf("checkpoint offset %d outside candidate size %d", checkpoint.Offset, candidate.Size)
+	checkpoint := input.batch.Checkpoint
+	if checkpoint.Offset < 0 || checkpoint.Offset > input.candidate.Size {
+		return fmt.Errorf("checkpoint offset %d outside candidate size %d", checkpoint.Offset, input.candidate.Size)
 	}
-	if checkpoint.Offset < cursor.Offset && candidate.Size >= cursor.Offset {
-		return fmt.Errorf("checkpoint offset regressed from %d to %d", cursor.Offset, checkpoint.Offset)
+	if checkpoint.Offset < input.cursor.Offset && input.candidate.Size >= input.cursor.Offset {
+		return fmt.Errorf("checkpoint offset regressed from %d to %d", input.cursor.Offset, checkpoint.Offset)
 	}
-	checkpoint.CollectorID = collectorID
-	checkpoint.Scope = candidateScope(candidate)
-	checkpoint.Path = candidate.Path
+	checkpoint.CollectorID = input.collectorID
+	checkpoint.Scope = candidateScope(input.candidate)
+	checkpoint.Path = input.candidate.Path
 	checkpoint.UpdatedAt = coordinator.now().UTC()
 	return nil
 }

@@ -22,6 +22,27 @@
 - **预防**：先持久化 `ExporterSnapshotCatalog`，再把返回 ID 显式传给 capture-time planner；历史恢复只按该 ID 加载，不能回退到当前 exporter 配置。
 - **容量规则**：canonical exporter snapshot 相同则复用 durable ID；配置不同仍受 catalog pressure 保护，不能为腾空间删除仍可能被未 ack capture 引用的条目。
 
+## 持久索引代际
+
+### 只实现代际写入，不实现代际回收
+
+- **根因**：`discovery_record_generations` 每次重新 inspect 都新建一份完整代际并切换 active 指针；旧代际立刻不可达，但只有 `AbortRecordStages` 会删行（且仅限 staging）。
+- **为何漏检**：内存版 `ephemeralDiscoveryRecords` 有 `collectInactive`，SQLite 版没有；单测只断言 winner 正确，从不断言表行数。
+- **预防**：任何「stage → activate → 旧代际作废」的持久结构，落地时必须同时写有界回收（单趟 ≤ 4096 行）并接在 activate / prune / invalidate 三个入口后；新增测试必须断言行数收敛，而不只是查询结果正确。
+
+### bump `index_version` 会让旧行永久孤儿
+
+- **根因**：`Load` / `Prune` / `Invalidate` 全部按 `(source_id, index_version, parser_version)` 限定作用域。把 `claude-discovery-v1` 改成 `v2` 后，旧行既读不到也删不掉，每个历史文件留下一条最大 1 MiB 的 payload。
+- **预防**：凡是 bump `index_version` / `parser_version` 常量，必须在同一次改动里加 migration 清理被取代的旧作用域行。migration 每次启动都会重跑，清理语句要写成幂等的限定删除。
+
+## 前端测试
+
+### 测试文件漏 import `wailsSetup.mjs`，且没有 test runner
+
+- **根因**：`src/state/*.js` 会传递性引入 `@wailsio/runtime`，该模块在顶层读 `window.location.origin`；Node 下必须先 import `tests/wailsSetup.mjs` 造 stub。
+- **为何漏检**：`frontend/package.json` 长期没有 `test` script，`frontend/tests/*.test.mjs` 谁都没跑过，一个 `window is not defined` 的崩溃潜伏了整条分支。
+- **预防**：新增 `frontend/tests/*.test.mjs` 第一行 import 顺序固定为 `node:test` → `node:assert/strict` → `./wailsSetup.mjs` → 业务模块；改动前端后跑 `npm test`（`node --test "tests/*.test.mjs"`）。
+
 ## Artifact 分段读取
 
 ### 在 chunk EOF 时过早返回整个 artifact EOF

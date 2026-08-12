@@ -13,19 +13,12 @@ import (
 	usagecollector "cursor/internal/usage/collector"
 )
 
-type winnerReference struct {
-	end  int64
-	uuid string
-}
-
 type fileInspection struct {
 	fingerprint usagecollector.FileFingerprint
 	snapshotID  string
 	fileID      string
 	fileStamp   string
 	partial     bool
-	winners     map[string]usageWinner
-	winnerRefs  []winnerReference
 }
 
 type inspectionLine struct {
@@ -38,6 +31,19 @@ type candidateInspectionInput struct {
 	file      *os.File
 	candidate usagecollector.Candidate
 	source    sourceFile
+	records   *discoveryRecordWriter
+}
+
+type inspectCandidateInput struct {
+	candidate usagecollector.Candidate
+	source    sourceFile
+	records   *discoveryRecordWriter
+}
+
+type streamInspectionInput struct {
+	file       *os.File
+	inspection *fileInspection
+	records    *discoveryRecordWriter
 }
 
 type contextReader struct {
@@ -71,9 +77,9 @@ func inspectOpenedSnapshot(ctx context.Context, file *os.File) (fileInspection, 
 			Path: filepath.Clean(file.Name()), Size: info.Size(), ModifiedAt: info.ModTime().UTC(),
 			HeadSHA256: head, TailSHA256: tail, ParserVersion: parserVersion,
 		},
-		fileID: identity, fileStamp: stamp, winners: map[string]usageWinner{},
+		fileID: identity, fileStamp: stamp,
 	}
-	if err := streamInspection(ctx, file, &inspection); err != nil {
+	if err := streamInspection(ctx, streamInspectionInput{file: file, inspection: &inspection}); err != nil {
 		return fileInspection{}, err
 	}
 	expected := prefixExpectation{
@@ -87,28 +93,28 @@ func inspectOpenedSnapshot(ctx context.Context, file *os.File) (fileInspection, 
 	return inspection, nil
 }
 
-func (collector *Collector) inspectCandidate(
-	ctx context.Context, candidate usagecollector.Candidate, source sourceFile,
+func (collector *Collector) inspectCandidate(ctx context.Context,
+	input inspectCandidateInput,
 ) (fileInspection, error) {
-	file, err := openVerified(candidate.Path)
+	file, err := openVerified(input.candidate.Path)
 	if err != nil {
 		return fileInspection{}, err
 	}
 	defer file.Close()
 	if collector.observeInspection != nil {
-		collector.observeInspection(candidate.Path, true)
+		collector.observeInspection(input.candidate.Path, true)
 	}
 	inspection, err := inspectCandidatePrefix(ctx, candidateInspectionInput{
-		file: file, candidate: candidate, source: source,
+		file: file, candidate: input.candidate, source: input.source, records: input.records,
 	})
 	if err != nil {
 		return fileInspection{}, err
 	}
 	expected := prefixExpectation{
-		path: candidate.Path,
+		path: input.candidate.Path,
 		opened: openedExpectation{
-			identity: candidate.FileID, size: candidate.Size,
-			modifiedAt: candidate.ModifiedAt, fileStamp: source.fileStamp,
+			identity: input.candidate.FileID, size: input.candidate.Size,
+			modifiedAt: input.candidate.ModifiedAt, fileStamp: input.source.fileStamp,
 		},
 		digest: inspection.snapshotID,
 	}
@@ -139,9 +145,11 @@ func inspectCandidatePrefix(ctx context.Context, input candidateInspectionInput)
 			Path: input.candidate.Path, Size: input.candidate.Size, ModifiedAt: input.candidate.ModifiedAt,
 			HeadSHA256: head, TailSHA256: tail, ParserVersion: parserVersion,
 		},
-		fileID: input.candidate.FileID, fileStamp: input.source.fileStamp, winners: map[string]usageWinner{},
+		fileID: input.candidate.FileID, fileStamp: input.source.fileStamp,
 	}
-	if err := streamInspection(ctx, input.file, &inspection); err != nil {
+	if err := streamInspection(ctx, streamInspectionInput{
+		file: input.file, inspection: &inspection, records: input.records,
+	}); err != nil {
 		return fileInspection{}, err
 	}
 	return inspection, nil
@@ -160,9 +168,9 @@ func headTailOpened(file *os.File, size int64) (string, string, error) {
 	return sha256Hex(head), sha256Hex(tail), nil
 }
 
-func streamInspection(ctx context.Context, file *os.File, inspection *fileInspection) error {
+func streamInspection(ctx context.Context, input streamInspectionInput) error {
 	hash := sha256.New()
-	section := io.NewSectionReader(file, 0, inspection.fingerprint.Size)
+	section := io.NewSectionReader(input.file, 0, input.inspection.fingerprint.Size)
 	reader := io.TeeReader(&contextReader{ctx: ctx, reader: section}, hash)
 	buffered := bufio.NewReader(reader)
 	var offset, lineNumber int64
@@ -170,7 +178,7 @@ func streamInspection(ctx context.Context, file *os.File, inspection *fileInspec
 		line, tooLong, consumed, err := readBoundedLine(buffered, maxClaudeLineBytes)
 		offset += consumed
 		if err == io.EOF {
-			inspection.partial = tooLong || len(line) > 0
+			input.inspection.partial = tooLong || len(line) > 0
 			break
 		}
 		if err != nil {
@@ -180,21 +188,26 @@ func streamInspection(ctx context.Context, file *os.File, inspection *fileInspec
 			continue
 		}
 		lineNumber++
-		indexInspectionLine(inspection, inspectionLine{content: line, end: offset, line: lineNumber})
+		if err := indexInspectionLine(input.records,
+			inspectionLine{content: line, end: offset, line: lineNumber}); err != nil {
+			return err
+		}
 	}
-	inspection.snapshotID = fmt.Sprintf("sha256:%x", hash.Sum(nil))
+	input.inspection.snapshotID = fmt.Sprintf("sha256:%x", hash.Sum(nil))
+	if input.records != nil {
+		return input.records.Flush()
+	}
 	return nil
 }
 
-func indexInspectionLine(inspection *fileInspection, input inspectionLine) {
+func indexInspectionLine(records *discoveryRecordWriter, input inspectionLine) error {
+	if records == nil {
+		return nil
+	}
 	line := bytes.TrimSpace(input.content)
 	record, err := decodeRecord(line)
 	if err != nil {
-		return
+		return nil
 	}
-	if record.UUID != "" {
-		inspection.winnerRefs = append(inspection.winnerRefs, winnerReference{end: input.end, uuid: record.UUID})
-	}
-	winnerInput := indexWinnerInput{path: inspection.fingerprint.Path, line: input.line, record: record}
-	indexWinner(winnerInput, inspection.winners)
+	return records.Add(input, record)
 }

@@ -57,20 +57,7 @@ func TestUsageEventPumpEmitsAllowlistedPayloadAndResumesCursor(t *testing.T) {
 	if after := <-firstWatch; after != "0" {
 		t.Fatalf("initial cursor = %q", after)
 	}
-	for index, want := range []string{agent.EventUsageUpdated, agent.EventScanProgress} {
-		select {
-		case event := <-emitter.events:
-			encoded, _ := json.Marshal(event.payload)
-			if event.name != want || !json.Valid(encoded) || containsRawField(encoded) {
-				t.Fatalf("event %d = %s %s", index, event.name, encoded)
-			}
-			if !jsonContainsCursor(encoded, index+1) {
-				t.Fatalf("event %d lacks eventCursor: %s", index, encoded)
-			}
-		case <-time.After(time.Second):
-			t.Fatalf("timed out waiting for event %d", index)
-		}
-	}
+	requireEmittedUsageEvents(t, emitter, []string{agent.EventUsageUpdated, agent.EventScanProgress})
 	waitForCursor(t, "2")
 	cancel()
 
@@ -86,6 +73,24 @@ func TestUsageEventPumpEmitsAllowlistedPayloadAndResumesCursor(t *testing.T) {
 		t.Fatalf("resumed cursor = %q, want 2", after)
 	}
 	cancel2()
+}
+
+func requireEmittedUsageEvents(t *testing.T, emitter *emitterStub, names []string) {
+	t.Helper()
+	for index, want := range names {
+		select {
+		case event := <-emitter.events:
+			encoded, _ := json.Marshal(event.payload)
+			if event.name != want || !json.Valid(encoded) || containsRawField(encoded) {
+				t.Fatalf("event %d = %s %s", index, event.name, encoded)
+			}
+			if !jsonContainsCursor(encoded, index+1) {
+				t.Fatalf("event %d lacks eventCursor: %s", index, encoded)
+			}
+		case <-time.After(time.Second):
+			t.Fatalf("timed out waiting for event %d", index)
+		}
+	}
 }
 
 func TestUsageEventPumpReplaysWhenCursorPersistenceFailsAfterEmit(t *testing.T) {
@@ -152,7 +157,7 @@ func TestUsageEventPumpConsumesInternalJournalEventsAndResumesAfterRestart(t *te
 	emitter := &emitterStub{events: make(chan emittedUsageEvent, 2)}
 	stored := "0"
 	service, err := newUsageService(UsageServiceConfig{
-		Client: &bridgeClientStub{}, AgentControl: &agentControlStub{}, Emitter: emitter, Context: ctx,
+		Client: &bridgeClientStub{}, AgentControl: &agentControlStub{}, Context: ctx,
 	}, eventPumpOptions{
 		loadCursor:  func() (string, error) { return stored, nil },
 		storeCursor: func(cursor string) error { stored = cursor; return nil },
@@ -160,6 +165,7 @@ func TestUsageEventPumpConsumesInternalJournalEventsAndResumesAfterRestart(t *te
 	if err != nil {
 		t.Fatal(err)
 	}
+	service.emitter = emitter
 	batch := agent.EventBatch{Cursor: "5", Events: []agent.UsageEvent{
 		{Cursor: "1", Name: "usage:index-updated", Payload: json.RawMessage(`{"documents":1}`)},
 		{Cursor: "2", Name: "usage:index-rebuilt", Payload: json.RawMessage(`{"documents":2}`)},
@@ -171,21 +177,31 @@ func TestUsageEventPumpConsumesInternalJournalEventsAndResumesAfterRestart(t *te
 	if err != nil || cursor != "5" || stored != "5" {
 		t.Fatalf("delivery cursor=%q stored=%q err=%v", cursor, stored, err)
 	}
+	requireForwardedUsageUpdate(t, emitter, 5)
+	requireNoUsageEvent(t, emitter)
+	if cursor, err = service.loadUsageEventCursor(); err != nil || cursor != "5" {
+		t.Fatalf("restart cursor = %q err=%v", cursor, err)
+	}
+}
+
+func requireForwardedUsageUpdate(t *testing.T, emitter *emitterStub, cursor int) {
+	t.Helper()
 	select {
 	case event := <-emitter.events:
-		if event.name != agent.EventUsageUpdated || !jsonContainsCursor(mustJSON(t, event.payload), 5) {
+		if event.name != agent.EventUsageUpdated || !jsonContainsCursor(mustJSON(t, event.payload), cursor) {
 			t.Fatalf("forwarded event = %#v", event)
 		}
 	case <-time.After(time.Second):
 		t.Fatal("updated event was not forwarded")
 	}
+}
+
+func requireNoUsageEvent(t *testing.T, emitter *emitterStub) {
+	t.Helper()
 	select {
 	case event := <-emitter.events:
 		t.Fatalf("internal event was forwarded: %#v", event)
 	default:
-	}
-	if cursor, err = service.loadUsageEventCursor(); err != nil || cursor != "5" {
-		t.Fatalf("restart cursor = %q err=%v", cursor, err)
 	}
 }
 

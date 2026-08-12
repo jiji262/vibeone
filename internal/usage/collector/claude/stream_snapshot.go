@@ -16,7 +16,6 @@ type streamCursorInput struct {
 	candidate usagecollector.Candidate
 	cursor    usagecollector.Cursor
 	meta      fileMeta
-	winners   map[string]usageWinner
 }
 
 type streamWalkInput struct {
@@ -34,15 +33,17 @@ func (collector *Collector) walkStreamingCandidate(ctx context.Context, input ch
 	defer file.Close()
 	cursorInput := streamCursorInput{
 		candidate: input.candidate, cursor: input.cursor,
-		meta: input.setup.meta, winners: input.setup.winners,
+		meta: input.setup.meta,
 	}
-	state, start, digest, err := streamingStateForCursor(ctx, file, cursorInput)
+	state, start, digest, err := collector.streamingStateForCursor(ctx, file, cursorInput)
 	if err != nil {
 		return snapshot{}, scanResult{}, err
 	}
 	result := scanResult{state: state}
 	result.addWarning("raw JSONL evidence omitted for snapshots above %d bytes", maxClaudeRawArtifactBytes)
-	consume := consumeContext{candidate: input.candidate, meta: input.setup.meta, winners: input.setup.winners}
+	winners := collector.newWinnerCursor(ctx, winnerCursorInput{path: input.candidate.Path,
+		afterLine: state.Session.LineCount, endOffset: input.candidate.Size})
+	consume := consumeContext{candidate: input.candidate, meta: input.setup.meta, winners: winners}
 	walkInput := streamWalkInput{file: file, size: input.candidate.Size, start: start, digest: digest}
 	source, err := walkSnapshotStream(ctx, walkInput, collector.lineVisitor(ctx, consume, &result))
 	if err != nil {
@@ -75,7 +76,9 @@ func openStreamingCandidate(candidate usagecollector.Candidate, meta fileMeta) (
 	return file, identity, nil
 }
 
-func streamingStateForCursor(ctx context.Context, file *os.File, input streamCursorInput) (checkpointState, int64, hash.Hash, error) {
+func (collector *Collector) streamingStateForCursor(ctx context.Context, file *os.File,
+	input streamCursorInput,
+) (checkpointState, int64, hash.Hash, error) {
 	fresh := sha256.New()
 	state, valid := loadState(input.cursor.Cursor)
 	if !valid || filepath.Clean(input.cursor.Path) != filepath.Clean(input.candidate.Path) {
@@ -84,7 +87,7 @@ func streamingStateForCursor(ctx context.Context, file *os.File, input streamCur
 	if input.cursor.Offset < 0 || input.cursor.Offset > input.candidate.Size {
 		return newCheckpointState(), 0, fresh, nil
 	}
-	winner, err := winnerDigest(input.meta.winnerRefs, input.cursor.Offset, input.winners)
+	winner, err := collector.winnerDigest(ctx, input.candidate.Path, input.cursor.Offset)
 	if err != nil {
 		return checkpointState{}, 0, nil, err
 	}

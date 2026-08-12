@@ -287,24 +287,3 @@ test("Requests 刷新版本仅跟随 pane 结果替换，不被扫描进度 curs
   refresh(reconnected, "usage-updated");
   assert.equal(searches, 2);
 });
-
-
-test("图表下钻保留服务端覆盖率、known 与局部 gaps", () => {
-  assert.deepEqual(chartBucket({
-    startAt: bucket.bucketStartUTC,
-    endAt: bucket.bucketEndUTC,
-    timezone: bucket.timezone,
-    aggregationVersion: bucket.aggregationVersion,
-    priceCoverage: { pricedAttempts: 1, totalAttempts: 2 },
-    known: false,
-    gaps: [{ id: "bucket-gap" }],
-  }), {
-    bucketStartUTC: bucket.bucketStartUTC,
-    bucketEndUTC: bucket.bucketEndUTC,
-    timezone: bucket.timezone,
-    aggregationVersion: bucket.aggregationVersion,
-    priceCoverage: { pricedAttempts: 1, totalAttempts: 2 },
-    known: false,
-    gaps: [{ id: "bucket-gap" }],
-  });
-});

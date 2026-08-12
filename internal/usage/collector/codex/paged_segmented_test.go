@@ -24,7 +24,7 @@ func TestPagedScanBuildsExactOwnerAlignedRawManifest(t *testing.T) {
 	home, path := writeHomeSession(t, content)
 	t.Setenv("CODEX_HOME", home)
 	collector := NewPersistent(nil, nil)
-	pages, _ := scanAllPages(t, collector, usage.DefaultSettings(), base.Cursor{})
+	pages, _ := scanAllPages(t, collector, base.Cursor{})
 	manifest, root, chunks := capturedRawManifest(t, pages)
 	if manifest.Generation != 1 || manifest.PreviousRootID != "" || root.ID != usage.ComputeArtifactID([]byte(content)) {
 		t.Fatalf("initial raw lineage = %#v / %#v", manifest, root)
@@ -60,7 +60,7 @@ func TestPagedScanPropagatesEmitErrorWithoutCheckpoint(t *testing.T) {
 	}
 	want := errors.New("emit stopped")
 	calls := 0
-	err = collector.ScanPages(context.Background(), prepared, base.Cursor{}, func(batch usage.IngestBatch, _ usage.CollectReport) error {
+	err = collector.ScanPages(context.Background(), base.ScanPageRequest{Candidate: prepared}, func(batch usage.IngestBatch, _ usage.CollectReport) error {
 		calls++
 		if batch.Checkpoint != nil {
 			t.Fatal("checkpoint reached emitter before prior page succeeded")
@@ -89,7 +89,7 @@ func TestPagedScanLimitsChunkPublishPageForDenseHistory(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Setenv("CODEX_HOME", home)
-	pages, _ := scanAllPages(t, NewPersistent(nil, nil), usage.DefaultSettings(), base.Cursor{})
+	pages, _ := scanAllPages(t, NewPersistent(nil, nil), base.Cursor{})
 	for _, page := range pages {
 		if len(page.batch.Artifacts) > maxChunkPublishPage && len(page.batch.ArtifactManifests) == 0 {
 			t.Fatalf("chunk publish page = %d, want <=%d", len(page.batch.Artifacts), maxChunkPublishPage)
@@ -100,9 +100,9 @@ func TestPagedScanLimitsChunkPublishPageForDenseHistory(t *testing.T) {
 	}
 }
 
-func scanAllPages(t *testing.T, collector *Collector, settings usage.Settings, cursor base.Cursor) ([]capturedScanPage, base.Candidate) {
+func scanAllPages(t *testing.T, collector *Collector, cursor base.Cursor) ([]capturedScanPage, base.Candidate) {
 	t.Helper()
-	candidates, err := collector.Discover(context.Background(), settings)
+	candidates, err := collector.Discover(context.Background(), usage.DefaultSettings())
 	if err != nil || len(candidates) == 0 {
 		t.Fatalf("Discover() = %#v, %v", candidates, err)
 	}
@@ -111,7 +111,7 @@ func scanAllPages(t *testing.T, collector *Collector, settings usage.Settings, c
 		t.Fatal(err)
 	}
 	var pages []capturedScanPage
-	err = collector.ScanPages(context.Background(), prepared, cursor, func(batch usage.IngestBatch, report usage.CollectReport) error {
+	err = collector.ScanPages(context.Background(), base.ScanPageRequest{Candidate: prepared, Cursor: cursor}, func(batch usage.IngestBatch, report usage.CollectReport) error {
 		if err := usage.ValidateIngestBatch(batch); err != nil {
 			return err
 		}

@@ -17,17 +17,19 @@ import (
 
 const (
 	parserVersion         = "claude-jsonl-v1"
-	discoveryIndexVersion = "claude-discovery-v1"
+	discoveryIndexVersion = "claude-discovery-v2"
 	maxDesktopSearchDepth = 8
 )
 
 // Options supplies deterministic process roots for tests and embedding.
 type Options struct {
-	HomeDir         string
-	Env             map[string]string
-	DesktopDataDirs []string
-	DiscoveryIndex  usagecollector.DiscoveryIndexRepository
-	Now             func() time.Time
+	HomeDir          string
+	Env              map[string]string
+	DesktopDataDirs  []string
+	DiscoveryIndex   usagecollector.DiscoveryIndexRepository
+	DiscoveryRecords usagecollector.DiscoveryRecordRepository
+	RawAppendPlanner RawAppendPlannerFunc
+	Now              func() time.Time
 }
 
 // Collector implements the shared incremental collector contract.
@@ -36,12 +38,13 @@ type Collector struct {
 	mu                sync.RWMutex
 	planMu            sync.Mutex
 	meta              map[string]fileMeta
-	winners           map[string]usageWinner
 	cache             map[string]fileInspection
 	discovered        map[string]sourceFile
 	prepared          map[string]usagecollector.Candidate
 	diagnostics       []usagecollector.DiscoveryDiagnostic
 	observeInspection func(string, bool)
+	appendPlanner     rawAppendPlanner
+	records           usagecollector.DiscoveryRecordRepository
 }
 
 type fileMeta struct {
@@ -51,7 +54,6 @@ type fileMeta struct {
 	fileID     string
 	fileStamp  string
 	partial    bool
-	winnerRefs []winnerReference
 }
 
 type sourceFile struct {
@@ -65,8 +67,6 @@ type sourceFile struct {
 	fileStamp   string
 	changeToken string
 	partial     bool
-	winners     map[string]usageWinner
-	winnerRefs  []winnerReference
 }
 
 // New creates a Claude collector. Zero Options use the current process roots.
@@ -74,11 +74,16 @@ func New(options Options) *Collector {
 	if options.Now == nil {
 		options.Now = time.Now
 	}
-	return &Collector{
-		options: options, meta: map[string]fileMeta{}, winners: map[string]usageWinner{},
+	collector := &Collector{
+		options: options, meta: map[string]fileMeta{},
 		cache: map[string]fileInspection{}, discovered: map[string]sourceFile{},
 		prepared: map[string]usagecollector.Candidate{},
 	}
+	collector.records = resolveDiscoveryRecords(options)
+	if options.RawAppendPlanner != nil {
+		collector.appendPlanner = options.RawAppendPlanner
+	}
+	return collector
 }
 
 // ID returns the stable source identity.
@@ -217,21 +222,32 @@ func walkDesktopRoots(directory *os.File, depth int) []string {
 	if err != nil {
 		return nil
 	}
+	if roots, found := findDesktopClaudeRoot(directory, entries); found {
+		return roots
+	}
+	if depth >= maxDesktopSearchDepth {
+		return nil
+	}
+	return walkDesktopChildren(directory, entries, depth)
+}
+
+func findDesktopClaudeRoot(directory *os.File, entries []os.DirEntry) ([]string, bool) {
 	for _, entry := range entries {
 		if entry.Name() != ".claude" || !entry.IsDir() {
 			continue
 		}
 		child, err := openDirectoryAt(directory, entry.Name())
 		if err != nil {
-			return nil
+			return nil, true
 		}
 		path := child.Name()
 		_ = child.Close()
-		return []string{path}
+		return []string{path}, true
 	}
-	if depth >= maxDesktopSearchDepth {
-		return nil
-	}
+	return nil, false
+}
+
+func walkDesktopChildren(directory *os.File, entries []os.DirEntry, depth int) []string {
 	var roots []string
 	for _, entry := range entries {
 		if !entry.IsDir() || entry.Name() == "rpm" || entry.Name() == "skills" {

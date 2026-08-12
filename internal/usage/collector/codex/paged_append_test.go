@@ -2,6 +2,7 @@ package codex
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"testing"
 	"time"
@@ -10,42 +11,34 @@ import (
 )
 
 type recordingAppendPlanner struct {
-	active usage.ArtifactManifest
-	calls  int
+	active      usage.ArtifactManifest
+	previousAdd int64
+	calls       int
 }
 
-func (planner *recordingAppendPlanner) plan(_ context.Context, input RawAppendInput) (usage.ArtifactManifest, error) {
+func (planner *recordingAppendPlanner) prepare(_ context.Context,
+	request usage.ArtifactAppendRequest,
+) (usage.ArtifactAppendSeed, error) {
 	planner.calls++
-	created := make([]usage.ArtifactSegment, 0)
-	builder := newRawSegmentBuilder(func(segment usage.ArtifactSegment) error {
-		created = append(created, segment)
-		return nil
-	})
-	for _, line := range input.Lines {
-		start := line.ByteStart - planner.active.TotalBytes
-		end := start + line.ByteLength
-		if err := builder.Add(input.Delta[start:end], line); err != nil {
-			return usage.ArtifactManifest{}, err
-		}
+	if planner.active.RootID != request.PreviousRootID || planner.active.StreamID != request.StreamID ||
+		planner.active.Generation != request.Generation || planner.active.ObservationID != request.ObservationID {
+		return usage.ArtifactAppendSeed{}, fmt.Errorf("unexpected append request: %#v", request)
 	}
-	if err := builder.Flush(); err != nil {
-		return usage.ArtifactManifest{}, err
+	reusable := make([]usage.ArtifactSegment, len(planner.active.Segments))
+	for index, segment := range planner.active.Segments {
+		segment.Content, segment.Lines = nil, nil
+		reusable[index] = segment
 	}
-	manifest := usage.ArtifactManifest{RootID: input.Root.ID, StreamID: input.StreamID,
-		Generation: input.Generation, ObservationID: input.ObservationID,
-		PreviousRootID: input.PreviousRootID, ReusePrefix: len(planner.active.Segments),
-		TotalBytes: input.Root.SizeBytes,
-		Segments:   append(append([]usage.ArtifactSegment(nil), planner.active.Segments...), created...)}
-	planner.active = manifest
-	return manifest, usage.ValidateArtifactManifest(manifest)
+	return usage.ArtifactAppendSeed{PreviousRootID: request.PreviousRootID,
+		PreviousBytes: planner.active.TotalBytes + planner.previousAdd, Reusable: reusable}, nil
 }
 
 func TestHundredAppendsKeepGenerationObservationAndExactRoot(t *testing.T) {
 	home, path := writeHomeSession(t, baseRollout("hundred-appends"))
 	t.Setenv("CODEX_HOME", home)
 	planner := &recordingAppendPlanner{}
-	collector := NewPersistent(nil, planner.plan)
-	pages, _ := scanAllPages(t, collector, usage.DefaultSettings(), usage.CollectorCheckpoint{})
+	collector := NewPersistent(nil, planner.prepare)
+	pages, _ := scanAllPages(t, collector, usage.CollectorCheckpoint{})
 	first, root, _ := capturedRawManifest(t, pages)
 	planner.active = first
 	cursor := checkpointFromPages(t, pages)
@@ -55,11 +48,12 @@ func TestHundredAppendsKeepGenerationObservationAndExactRoot(t *testing.T) {
 	for index := 0; index < 100; index++ {
 		at := time.Date(2026, 8, 9, 5, 0, index, 0, time.UTC).Format(time.RFC3339)
 		appendFile(t, path, turnAndUsage(at, 1, 1, 2))
-		pages, _ = scanAllPages(t, collector, usage.DefaultSettings(), cursor)
+		pages, _ = scanAllPages(t, collector, cursor)
 		manifest, nextRoot, _ := capturedRawManifest(t, pages)
 		if manifest.Generation != 1 || manifest.ObservationID != observationID || manifest.PreviousRootID != previousRoot {
 			t.Fatalf("append %d lineage = %#v", index, manifest)
 		}
+		planner.active = manifest
 		cursor, previousRoot = checkpointFromPages(t, pages), nextRoot.ID
 	}
 	content, err := os.ReadFile(path)
@@ -75,14 +69,22 @@ func TestSameSizeRewriteStartsNewRawGeneration(t *testing.T) {
 	home, path := writeHomeSession(t, baseRollout("raw-rewrite"))
 	t.Setenv("CODEX_HOME", home)
 	planner := &recordingAppendPlanner{}
-	collector := NewPersistent(nil, planner.plan)
-	pages, _ := scanAllPages(t, collector, usage.DefaultSettings(), usage.CollectorCheckpoint{})
+	collector := NewPersistent(nil, planner.prepare)
+	pages, _ := scanAllPages(t, collector, usage.CollectorCheckpoint{})
 	first, root, _ := capturedRawManifest(t, pages)
 	cursor := checkpointFromPages(t, pages)
 	info, err := os.Stat(path)
 	if err != nil {
 		t.Fatal(err)
 	}
+	rewriteCodexFileSameSize(t, path, info.ModTime())
+	pages, _ = scanAllPages(t, collector, cursor)
+	rebuilt, _, _ := capturedRawManifest(t, pages)
+	requireCodexRebuild(t, rebuilt, codexRebuildExpectation{root.ID, first.ObservationID, planner.calls})
+}
+
+func rewriteCodexFileSameSize(t *testing.T, path string, modifiedAt time.Time) {
+	t.Helper()
 	content, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
@@ -96,14 +98,41 @@ func TestSameSizeRewriteStartsNewRawGeneration(t *testing.T) {
 	if err := os.WriteFile(path, content, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Chtimes(path, info.ModTime(), info.ModTime()); err != nil {
+	if err := os.Chtimes(path, modifiedAt, modifiedAt); err != nil {
 		t.Fatal(err)
 	}
-	pages, _ = scanAllPages(t, collector, usage.DefaultSettings(), cursor)
+}
+
+type codexRebuildExpectation struct {
+	previousRoot string
+	observation  string
+	plannerCalls int
+}
+
+func requireCodexRebuild(t *testing.T, rebuilt usage.ArtifactManifest, expected codexRebuildExpectation) {
+	t.Helper()
+	if rebuilt.Generation != 2 || rebuilt.PreviousRootID != expected.previousRoot || rebuilt.ReusePrefix != 0 {
+		t.Fatalf("rewrite manifest = %#v, planner calls=%d", rebuilt, expected.plannerCalls)
+	}
+	if rebuilt.ObservationID != expected.observation || expected.plannerCalls != 0 {
+		t.Fatalf("rewrite manifest = %#v, planner calls=%d", rebuilt, expected.plannerCalls)
+	}
+}
+
+func TestAppendSeedMismatchRebuildsFromZeroWithNewLineage(t *testing.T) {
+	home, path := writeHomeSession(t, baseRollout("seed-mismatch"))
+	t.Setenv("CODEX_HOME", home)
+	planner := &recordingAppendPlanner{}
+	collector := NewPersistent(nil, planner.prepare)
+	pages, _ := scanAllPages(t, collector, usage.CollectorCheckpoint{})
+	first, root, _ := capturedRawManifest(t, pages)
+	planner.active, planner.previousAdd = first, 1
+	cursor := checkpointFromPages(t, pages)
+	appendFile(t, path, turnAndUsage("2026-08-09T05:30:00Z", 1, 1, 2))
+	pages, _ = scanAllPages(t, collector, cursor)
 	rebuilt, _, _ := capturedRawManifest(t, pages)
-	if rebuilt.Generation != 2 || rebuilt.PreviousRootID != root.ID || rebuilt.ReusePrefix != 0 ||
-		rebuilt.ObservationID != first.ObservationID || planner.calls != 0 {
-		t.Fatalf("rewrite manifest = %#v, planner calls=%d", rebuilt, planner.calls)
+	if rebuilt.Generation != 2 || rebuilt.PreviousRootID != root.ID || rebuilt.ReusePrefix != 0 {
+		t.Fatalf("seed mismatch lineage = %#v", rebuilt)
 	}
 }
 
@@ -111,10 +140,10 @@ func TestPartialAppendDoesNotEmitManifestOrCheckpoint(t *testing.T) {
 	home, path := writeHomeSession(t, baseRollout("partial-append"))
 	t.Setenv("CODEX_HOME", home)
 	collector := NewPersistent(nil, nil)
-	pages, _ := scanAllPages(t, collector, usage.DefaultSettings(), usage.CollectorCheckpoint{})
+	pages, _ := scanAllPages(t, collector, usage.CollectorCheckpoint{})
 	cursor := checkpointFromPages(t, pages)
 	appendFile(t, path, `{"timestamp":"2026-08-09T06:00:00Z"`)
-	pages, _ = scanAllPages(t, collector, usage.DefaultSettings(), cursor)
+	pages, _ = scanAllPages(t, collector, cursor)
 	for _, page := range pages {
 		if page.batch.Checkpoint != nil || len(page.batch.ArtifactManifests) != 0 {
 			t.Fatalf("partial append committed raw state: %#v", page.batch)

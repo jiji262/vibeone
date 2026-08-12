@@ -9,6 +9,7 @@ import (
 const (
 	ArtifactManifestVersion    = 1
 	ArtifactSegmentTargetBytes = int64(1 << 20)
+	ArtifactLineMaxBytes       = int64(8 << 20)
 
 	LineSubjectRequest = "request"
 	LineSubjectSession = "session"
@@ -58,6 +59,23 @@ type ArtifactLineOwnership struct {
 	Confidence  string `json:"confidence,omitempty"`
 }
 
+// ArtifactAppendRequest identifies the active segmented stream to extend.
+type ArtifactAppendRequest struct {
+	PreviousRootID string `json:"previousRootId"`
+	StreamID       string `json:"streamId"`
+	Generation     uint64 `json:"generation"`
+	ObservationID  string `json:"observationId"`
+}
+
+// ArtifactAppendSeed contains reusable metadata and at most one bounded tail.
+type ArtifactAppendSeed struct {
+	PreviousRootID string                  `json:"previousRootId"`
+	PreviousBytes  int64                   `json:"previousBytes"`
+	Reusable       []ArtifactSegment       `json:"reusable,omitempty"`
+	TailContent    []byte                  `json:"-"`
+	TailLines      []ArtifactLineOwnership `json:"-"`
+}
+
 func validateArtifactManifests(batch IngestBatch) error {
 	artifacts := make(map[string]Artifact, len(batch.Artifacts))
 	for _, artifact := range batch.Artifacts {
@@ -89,23 +107,41 @@ func validateArtifactManifests(batch IngestBatch) error {
 
 // ValidateArtifactManifest checks immutable identity, contiguous ranges, and line ownership bounds.
 func ValidateArtifactManifest(manifest ArtifactManifest) error {
+	if err := validateManifestIdentity(manifest); err != nil {
+		return err
+	}
+	if err := validateManifestReuse(manifest); err != nil {
+		return err
+	}
+	digest, complete, err := validateManifestSegments(manifest)
+	if err != nil {
+		return err
+	}
+	if complete && digest != manifest.RootID {
+		return fmt.Errorf("artifact manifest content does not match root identity")
+	}
+	return nil
+}
+
+func validateManifestIdentity(manifest ArtifactManifest) error {
 	if !isArtifactID(manifest.RootID) || manifest.TotalBytes < 0 {
 		return fmt.Errorf("artifact manifest requires SHA-256 root and non-negative size")
 	}
 	if !validRawStreamID(manifest.StreamID) || manifest.Generation == 0 || manifest.ObservationID == "" {
 		return fmt.Errorf("artifact manifest requires stream, generation, and observation")
 	}
-	if err := validateManifestReuse(manifest); err != nil {
-		return err
-	}
+	return nil
+}
+
+func validateManifestSegments(manifest ArtifactManifest) (string, bool, error) {
 	offset, sourceEnd, nextLine, complete := int64(0), int64(0), int64(0), true
 	digest := sha256.New()
 	for ordinal, segment := range manifest.Segments {
 		if err := validateArtifactSegment(segment, offset); err != nil {
-			return fmt.Errorf("artifact manifest segment %d: %w", ordinal, err)
+			return "", false, fmt.Errorf("artifact manifest segment %d: %w", ordinal, err)
 		}
 		if segment.SourceStart < sourceEnd || segment.FirstLine != nextLine {
-			return fmt.Errorf("artifact manifest segment %d source or line range is not ordered", ordinal)
+			return "", false, fmt.Errorf("artifact manifest segment %d source or line range is not ordered", ordinal)
 		}
 		offset += segment.ByteLength
 		sourceEnd = segment.SourceStart + segment.ByteLength
@@ -117,12 +153,9 @@ func ValidateArtifactManifest(manifest ArtifactManifest) error {
 		}
 	}
 	if offset != manifest.TotalBytes || (manifest.TotalBytes > 0 && len(manifest.Segments) == 0) {
-		return fmt.Errorf("artifact manifest ranges do not cover total bytes")
+		return "", false, fmt.Errorf("artifact manifest ranges do not cover total bytes")
 	}
-	if complete && "sha256:"+hex.EncodeToString(digest.Sum(nil)) != manifest.RootID {
-		return fmt.Errorf("artifact manifest content does not match root identity")
-	}
-	return nil
+	return "sha256:" + hex.EncodeToString(digest.Sum(nil)), complete, nil
 }
 
 func validateManifestReuse(manifest ArtifactManifest) error {
@@ -139,30 +172,55 @@ func validateManifestReuse(manifest ArtifactManifest) error {
 }
 
 func validateArtifactSegment(segment ArtifactSegment, offset int64) error {
-	if !isArtifactID(segment.ID) || segment.StartOffset != offset || segment.ByteLength <= 0 ||
-		segment.SourceStart < 0 || segment.FirstLine < 0 || segment.LineCount <= 0 {
-		return fmt.Errorf("segment requires SHA-256 identity and contiguous positive range")
+	if err := validateArtifactSegmentIdentity(segment, offset); err != nil {
+		return err
 	}
 	if !validChunkOwner(segment.OwnerType, segment.OwnerID) || !validOwnershipConfidence(segment.OwnerConfidence) {
 		return fmt.Errorf("segment owner is invalid")
 	}
-	if segment.Content != nil && (int64(len(segment.Content)) != segment.ByteLength ||
-		ComputeArtifactID(segment.Content) != segment.ID) {
-		return fmt.Errorf("segment content does not match identity or size")
-	}
-	if segment.Content != nil && (segment.Content[len(segment.Content)-1] != '\n' || int64(len(segment.Lines)) != segment.LineCount) {
-		return fmt.Errorf("segment must contain complete owned lines")
+	if err := validateArtifactSegmentContent(segment); err != nil {
+		return err
 	}
 	for index, owner := range segment.Lines {
 		if err := validateLineOwnership(segment, owner); err != nil {
 			return err
 		}
-		if owner.LineIndex != segment.FirstLine+int64(index) || owner.SubjectType != segment.OwnerType ||
-			owner.SubjectID != segment.OwnerID {
+		if !lineMatchesSegment(segment, owner, index) {
 			return fmt.Errorf("segment crosses line owner")
 		}
 	}
 	return nil
+}
+
+func validateArtifactSegmentIdentity(segment ArtifactSegment, offset int64) error {
+	if !isArtifactID(segment.ID) || segment.StartOffset != offset {
+		return fmt.Errorf("segment requires SHA-256 identity and contiguous positive range")
+	}
+	if segment.ByteLength <= 0 || segment.ByteLength > ArtifactLineMaxBytes {
+		return fmt.Errorf("segment requires SHA-256 identity and contiguous positive range")
+	}
+	if segment.SourceStart < 0 || segment.FirstLine < 0 || segment.LineCount <= 0 {
+		return fmt.Errorf("segment requires SHA-256 identity and contiguous positive range")
+	}
+	return nil
+}
+
+func validateArtifactSegmentContent(segment ArtifactSegment) error {
+	if segment.Content == nil {
+		return nil
+	}
+	if int64(len(segment.Content)) != segment.ByteLength || ComputeArtifactID(segment.Content) != segment.ID {
+		return fmt.Errorf("segment content does not match identity or size")
+	}
+	if segment.Content[len(segment.Content)-1] != '\n' || int64(len(segment.Lines)) != segment.LineCount {
+		return fmt.Errorf("segment must contain complete owned lines")
+	}
+	return nil
+}
+
+func lineMatchesSegment(segment ArtifactSegment, owner ArtifactLineOwnership, index int) bool {
+	return owner.LineIndex == segment.FirstLine+int64(index) && owner.SubjectType == segment.OwnerType &&
+		owner.SubjectID == segment.OwnerID
 }
 
 func validateLineOwnership(segment ArtifactSegment, owner ArtifactLineOwnership) error {

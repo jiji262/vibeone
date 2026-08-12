@@ -19,6 +19,12 @@ type candidateRunState struct {
 	scanErrors    []error
 }
 
+type candidateBatchContext struct {
+	ctx    context.Context
+	source Collector
+	state  *candidateRunState
+}
+
 func newCandidateRunState(run candidateRun) candidateRunState {
 	return candidateRunState{
 		report: run.report, pendingGaps: append([]usage.DataGap(nil), run.gaps...),
@@ -28,19 +34,20 @@ func newCandidateRunState(run candidateRun) candidateRunState {
 
 func (coordinator *Coordinator) runCandidates(ctx context.Context, source Collector, run candidateRun) (usage.CollectReport, error) {
 	state := newCandidateRunState(run)
+	input := candidateBatchContext{ctx: ctx, source: source, state: &state}
 	if planner, ok := source.(scanRunPlanner); ok {
-		coordinator.runPlannedCandidates(ctx, source, planner, run.targets, &state)
+		coordinator.runPlannedCandidates(input, planner, run.targets)
 	} else {
-		coordinator.runCandidateBatches(ctx, source, run.targets, &state)
+		coordinator.runCandidateBatches(input, run.targets)
 	}
 	return coordinator.finishCandidateRun(ctx, &state)
 }
 
 func (coordinator *Coordinator) runCandidateBatches(
-	ctx context.Context, source Collector, targets []scanTarget, state *candidateRunState,
+	input candidateBatchContext, targets []scanTarget,
 ) {
 	for _, batch := range targetBatches(targets, coordinator.batchSize) {
-		if coordinator.runCandidateBatch(ctx, source, batch, state) {
+		if coordinator.runCandidateBatch(input, batch) {
 			break
 		}
 	}
@@ -62,16 +69,16 @@ type preflightedCandidateBatch struct {
 }
 
 func (coordinator *Coordinator) runPlannedCandidates(
-	ctx context.Context, source Collector, planner scanRunPlanner, targets []scanTarget, state *candidateRunState,
+	input candidateBatchContext, planner scanRunPlanner, targets []scanTarget,
 ) {
-	batches, candidates := coordinator.preflightCandidateRun(ctx, source.ID(), targets, state)
-	if err := planner.PrepareScanRun(ctx, candidates); err != nil {
-		state.appendContextFailure(coordinator.failedItem(err), err)
+	batches, candidates := coordinator.preflightCandidateRun(input, targets)
+	if err := planner.PrepareScanRun(input.ctx, candidates); err != nil {
+		input.state.appendContextFailure(coordinator.failedItem(err), err)
 		return
 	}
 	for _, batch := range batches {
 		for _, target := range batch.targets {
-			if coordinator.runOneCandidate(ctx, source, target, state, batch.result) {
+			if coordinator.runOneCandidate(input, target, batch.result) {
 				return
 			}
 		}
@@ -79,13 +86,13 @@ func (coordinator *Coordinator) runPlannedCandidates(
 }
 
 func (coordinator *Coordinator) preflightCandidateRun(
-	ctx context.Context, sourceID string, targets []scanTarget, state *candidateRunState,
+	input candidateBatchContext, targets []scanTarget,
 ) ([]preflightedCandidateBatch, []Candidate) {
 	var batches []preflightedCandidateBatch
 	var candidates []Candidate
 	for _, targets := range targetBatches(targets, coordinator.batchSize) {
-		gap, err := coordinator.preflightBackfillBatch(ctx, sourceID, targets)
-		state.appendBatchGap(gap)
+		gap, err := coordinator.preflightBackfillBatch(input.ctx, input.source.ID(), targets)
+		input.state.appendBatchGap(gap)
 		result := batchResult{lowSpaceGap: gap, preflightErr: err}
 		batches = append(batches, preflightedCandidateBatch{targets: targets, result: result})
 		candidates = append(candidates, eligiblePlanCandidates(targets, result)...)
@@ -103,11 +110,11 @@ func eligiblePlanCandidates(targets []scanTarget, result batchResult) []Candidat
 	return resultCandidates
 }
 
-func (coordinator *Coordinator) runCandidateBatch(ctx context.Context, source Collector, batch []scanTarget, state *candidateRunState) bool {
-	lowSpaceGap, preflightErr := coordinator.preflightBackfillBatch(ctx, source.ID(), batch)
-	state.appendBatchGap(lowSpaceGap)
+func (coordinator *Coordinator) runCandidateBatch(input candidateBatchContext, batch []scanTarget) bool {
+	lowSpaceGap, preflightErr := coordinator.preflightBackfillBatch(input.ctx, input.source.ID(), batch)
+	input.state.appendBatchGap(lowSpaceGap)
 	for _, target := range batch {
-		if coordinator.runOneCandidate(ctx, source, target, state, batchResult{
+		if coordinator.runOneCandidate(input, target, batchResult{
 			lowSpaceGap: lowSpaceGap, preflightErr: preflightErr,
 		}) {
 			return true
@@ -121,22 +128,27 @@ type batchResult struct {
 	preflightErr error
 }
 
-func (coordinator *Coordinator) runOneCandidate(ctx context.Context, source Collector, target scanTarget, state *candidateRunState, batch batchResult) bool {
-	if err := ctx.Err(); err != nil {
-		state.appendContextFailure(coordinator.failedItem(err), err)
+func (coordinator *Coordinator) runOneCandidate(
+	input candidateBatchContext, target scanTarget, batch batchResult,
+) bool {
+	if err := input.ctx.Err(); err != nil {
+		input.state.appendContextFailure(coordinator.failedItem(err), err)
 		return true
 	}
-	item, gap, scanErr := coordinator.scanBatchTarget(ctx, source, target, batch)
-	state.append(item, gap, scanErr)
+	item, gap, scanErr := coordinator.scanBatchTarget(input, target, batch)
+	input.state.append(item, gap, scanErr)
 	return isContextError(scanErr)
 }
 
-func (coordinator *Coordinator) scanBatchTarget(ctx context.Context, source Collector, target scanTarget, batch batchResult) (usage.CollectReport, *usage.DataGap, error) {
+func (coordinator *Coordinator) scanBatchTarget(
+	input candidateBatchContext, target scanTarget, batch batchResult,
+) (usage.CollectReport, *usage.DataGap, error) {
 	if !target.backfill || batch.lowSpaceGap == nil {
 		if target.backfill && batch.preflightErr != nil {
-			return coordinator.candidateFailure(source.ID(), target.candidate, GapReasonStorage, batch.preflightErr)
+			failure := candidateFailureInput{input.source.ID(), target.candidate, GapReasonStorage, batch.preflightErr}
+			return coordinator.candidateFailure(failure)
 		}
-		return coordinator.scanCandidate(ctx, source, target)
+		return coordinator.scanCandidate(input.ctx, input.source, target)
 	}
 	return usage.CollectReport{Status: usage.CollectStatusPartial, Skipped: 1, Recoverable: true, Action: backfillLowSpaceAction}, nil, nil
 }

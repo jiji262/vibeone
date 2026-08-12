@@ -14,6 +14,7 @@ type changedScanInput struct {
 }
 
 type completedScanInput struct {
+	ctx       context.Context
 	candidate usagecollector.Candidate
 	setup     scanSetup
 	source    snapshot
@@ -32,7 +33,8 @@ func (collector *Collector) scanChangedCandidate(ctx context.Context, input chan
 	if err != nil {
 		return usage.IngestBatch{}, usage.CollectReport{}, err
 	}
-	completed := completedScanInput{candidate: input.candidate, setup: input.setup, source: source, result: result}
+	completed := completedScanInput{ctx: ctx, candidate: input.candidate,
+		setup: input.setup, source: source, result: result}
 	return collector.completeChangedScan(completed)
 }
 
@@ -43,22 +45,22 @@ func (collector *Collector) walkBufferedCandidate(ctx context.Context, input cha
 	}
 	stateInput := cursorStateInput{
 		candidate: input.candidate, cursor: input.cursor, source: source,
-		meta: input.setup.meta, winners: input.setup.winners,
+		meta: input.setup.meta,
 	}
-	state, start, _, err := stateForCursor(stateInput)
+	state, start, _, err := collector.stateForCursor(ctx, stateInput)
 	if err != nil {
 		return snapshot{}, scanResult{}, err
 	}
 	walkInput := walkCandidateInput{
 		candidate: input.candidate, source: source, start: int64(start), state: state,
-		meta: input.setup.meta, winners: input.setup.winners,
+		meta: input.setup.meta,
 	}
 	return collector.walkCandidate(ctx, walkInput)
 }
 
 func (collector *Collector) completeChangedScan(input completedScanInput) (usage.IngestBatch, usage.CollectReport, error) {
 	input.result.state.SnapshotDigest = input.source.artifactID
-	digest, err := winnerDigest(input.setup.meta.winnerRefs, input.candidate.Size, input.setup.winners)
+	digest, err := collector.winnerDigest(input.ctx, input.candidate.Path, input.candidate.Size)
 	if err != nil {
 		return usage.IngestBatch{}, usage.CollectReport{}, err
 	}
