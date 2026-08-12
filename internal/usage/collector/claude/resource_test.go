@@ -19,6 +19,7 @@ func TestLargeCandidateParticipatesInWinnerIndex(t *testing.T) {
 	healthyPath := filepath.Join(root, "projects", "p", "healthy-winner.jsonl")
 	writeJSONL(t, healthyPath, usageLine("shared-resource-uuid", 5))
 	instance, candidates := discoverInstance(t, []string{root})
+	candidates = prepareDiscoveredCandidates(t, instance, candidates)
 	largeBatch, _, err := instance.Scan(context.Background(), candidateByScope(t, candidates, "large-winner"), usagecollector.Cursor{})
 	if err != nil {
 		t.Fatal(err)
@@ -68,17 +69,21 @@ func TestRepeatedDiscoveryReusesStableFullInspection(t *testing.T) {
 		}
 	}
 	for range 2 {
-		if _, err := instance.Discover(context.Background(), settings); err != nil {
+		candidates, err := instance.Discover(context.Background(), settings)
+		if err != nil {
 			t.Fatal(err)
 		}
+		prepareDiscoveredCandidate(t, instance, candidates[0])
 	}
 	if fullReads != 1 {
 		t.Fatalf("stable discovery full reads = %d, want 1", fullReads)
 	}
 	appendFile(t, path, usageLine("cached-append", 1)+"\n")
-	if _, err := instance.Discover(context.Background(), settings); err != nil {
+	candidates, err := instance.Discover(context.Background(), settings)
+	if err != nil {
 		t.Fatal(err)
 	}
+	prepareDiscoveredCandidate(t, instance, candidates[0])
 	if fullReads != 2 {
 		t.Fatalf("changed discovery full reads = %d, want 2", fullReads)
 	}
@@ -167,13 +172,17 @@ func TestRepeatedDiscoveryKeepsUnchangedLargeFileFast(t *testing.T) {
 			fullReads++
 		}
 	}
-	if _, err := instance.Discover(context.Background(), settings); err != nil {
+	candidates, err := instance.Discover(context.Background(), settings)
+	if err != nil {
 		t.Fatal(err)
 	}
+	prepareDiscoveredCandidate(t, instance, candidates[0])
 	started := time.Now()
-	if _, err := instance.Discover(context.Background(), settings); err != nil {
+	candidates, err = instance.Discover(context.Background(), settings)
+	if err != nil {
 		t.Fatal(err)
 	}
+	prepareDiscoveredCandidate(t, instance, candidates[0])
 	if elapsed := time.Since(started); elapsed >= 10*time.Second {
 		t.Fatalf("unchanged large discovery took %s, want <10s", elapsed)
 	}

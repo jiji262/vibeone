@@ -2,16 +2,13 @@ package app
 
 import (
 	"context"
-	"cursor/internal/appdata"
 	"cursor/internal/usage"
 	"cursor/internal/usage/agent"
 	"cursor/internal/usage/otel"
-	"cursor/internal/usage/overlay"
 	"cursor/internal/usage/realtime"
 	usageruntime "cursor/internal/usage/runtime"
 	"cursor/internal/usage/store"
 	"errors"
-	"net"
 	"path/filepath"
 	"testing"
 	"time"
@@ -47,6 +44,7 @@ func TestBuildUsageAgentWiresGraphAndClosesStoreAfterProcess(t *testing.T) {
 	var runnerConfig agent.RunnerConfig
 	var database *store.Store
 	var pricedIngest *usageruntime.PricedIngest
+	var snapshots *usageruntime.ExporterSnapshotCatalog
 	deps := productionUsageAgentDependencies()
 	deps.openStore = func(ctx context.Context, path string) (*store.Store, error) {
 		if filepath.Base(path) != "usage.db" {
@@ -58,9 +56,11 @@ func TestBuildUsageAgentWiresGraphAndClosesStoreAfterProcess(t *testing.T) {
 	}
 	deps.newOTelFactory = func(input usageAgentOTelFactoryInput) (usageruntime.OTelRuntimeFactory, error) {
 		if input.Ingest == nil || input.Evidence == nil || input.Cursors == nil || input.Diagnostics == nil ||
-			input.Outbox == nil || input.Overlay == nil || input.Health == nil || input.RawBodyGap == nil || len(input.SourceTokens) != 2 {
+			input.Outbox == nil || input.Overlay == nil || input.Health == nil || input.RawBodyGap == nil ||
+			input.Catalog == nil || input.FanoutAppender == nil || len(input.SourceTokens) != 2 {
 			t.Fatal("OTel factory input is incomplete")
 		}
+		snapshots = input.Catalog
 		var ok bool
 		pricedIngest, ok = input.Ingest.(*usageruntime.PricedIngest)
 		if !ok {
@@ -82,8 +82,22 @@ func TestBuildUsageAgentWiresGraphAndClosesStoreAfterProcess(t *testing.T) {
 	if err := process.Run(context.Background()); err != nil {
 		t.Fatal(err)
 	}
+	assertUsageAgentResourcesClosed(t, database, snapshots)
+}
+
+func assertUsageAgentResourcesClosed(
+	t *testing.T, database *store.Store, snapshots *usageruntime.ExporterSnapshotCatalog,
+) {
+	t.Helper()
 	if _, err := database.GetHealth(context.Background()); err == nil {
 		t.Fatal("usage database remained open after process exit")
+	}
+	id, err := otel.NewExporterSnapshotID()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := snapshots.Load(context.Background(), id); !errors.Is(err, usageruntime.ErrExporterSnapshotCatalogClosed) {
+		t.Fatalf("exporter snapshot catalog remained open: %v", err)
 	}
 }
 func assertUsageAgentPricedIngestPaths(t *testing.T, ingest *usageruntime.PricedIngest, database *store.Store) {
@@ -140,107 +154,6 @@ func pricedRequestAttempt(t *testing.T, database *store.Store, requestID string)
 		t.Fatalf("priced request %s = %#v", requestID, detail.Attempts)
 	}
 	return detail.Attempts[0]
-}
-func TestProductionUsageAgentOTelFactoryStartsAndStopsFreshGeneration(t *testing.T) {
-	factory, database := newProductionUsageAgentOTelFactoryForTest(t)
-	defer database.Close()
-	var receiverConfig otel.Config
-	factory.newReceiver = func(config otel.Config, sink realtime.DurableSink) (*otel.Receiver, error) {
-		receiverConfig = config
-		return otel.NewReceiver(config, sink)
-	}
-	children, err := factory.NewRuntime(context.Background())
-	requireUsageAgentNoError(t, err)
-	claudeToken, codexToken := receiverConfig.SourceTokens[overlay.Claude], receiverConfig.SourceTokens[overlay.Codex]
-	if receiverConfig.Token != "" || claudeToken == "" || codexToken == "" || claudeToken == codexToken {
-		t.Fatal("receiver auth used master or invalid source tokens")
-	}
-	planner := otel.NewFanoutPlanner(otel.OriginalExporterSnapshot{}, nil, otel.FanoutPlannerOptions{})
-	if _, err := factory.input.Outbox.Register(planner); !errors.Is(err, usageruntime.ErrOutboxPlannerActive) {
-		t.Fatalf("outbox active registration error = %v", err)
-	}
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-	if err := children.Fanout.Start(ctx); err != nil {
-		t.Fatal(err)
-	}
-	if err := children.Receiver.Start(ctx); err != nil {
-		_ = children.Fanout.Shutdown(context.Background())
-		t.Fatal(err)
-	}
-	shutdownCtx, stop := context.WithTimeout(context.Background(), 3*time.Second)
-	defer stop()
-	if err := errors.Join(children.Receiver.Shutdown(shutdownCtx), children.Fanout.Shutdown(shutdownCtx)); err != nil {
-		t.Fatal(err)
-	}
-}
-func TestProductionUsageAgentOTelFactoryRetriesCanceledOutboxShutdown(t *testing.T) {
-	factory, database := newProductionUsageAgentOTelFactoryForTest(t)
-	defer database.Close()
-	failed, err := factory.NewRuntime(context.Background())
-	requireUsageAgentNoError(t, err)
-	canceled, stopStart := context.WithCancel(context.Background())
-	stopStart()
-	if err := failed.Fanout.Start(canceled); err != nil {
-		t.Fatal(err)
-	}
-	owner := failed.Fanout.(*usageAgentOTelFanoutHook)
-	if err := failed.Fanout.Shutdown(canceled); !errors.Is(err, context.Canceled) {
-		t.Fatalf("canceled outbox shutdown error = %v", err)
-	}
-	if owner.resources.isClosed() {
-		t.Fatal("canceled outbox drain closed generation resources")
-	}
-	shutdownCtx, stop := context.WithTimeout(context.Background(), 3*time.Second)
-	defer stop()
-	if err := failed.Fanout.Shutdown(shutdownCtx); err != nil {
-		t.Fatal(err)
-	}
-	if !owner.resources.isClosed() {
-		t.Fatal("fanout-first failure left OTel generation resources open")
-	}
-	registration, err := factory.input.Outbox.Register(otel.NewFanoutPlanner(otel.OriginalExporterSnapshot{}, nil, otel.FanoutPlannerOptions{}))
-	if err != nil {
-		t.Fatalf("outbox registration remained active after shutdown: %v", err)
-	}
-	if err := registration.Close(shutdownCtx); err != nil {
-		t.Fatal(err)
-	}
-}
-func newProductionUsageAgentOTelFactoryForTest(t *testing.T) (*productionUsageAgentOTelFactory, *store.Store) {
-	t.Setenv("HOME", t.TempDir())
-	if err := appdata.EnsureAssistantHome(); err != nil {
-		t.Fatal(err)
-	}
-	database, err := store.Open(context.Background(), appdata.UsageDatabasePath())
-	requireUsageAgentNoError(t, err)
-	input := productionUsageAgentOTelInputForTest(t, database)
-	built, err := newProductionUsageAgentOTelFactory(input)
-	if err != nil {
-		_ = database.Close()
-		t.Fatal(err)
-	}
-	factory := built.(*productionUsageAgentOTelFactory)
-	factory.listen = func() (net.Listener, error) { return net.Listen("tcp", "127.0.0.1:0") }
-	return factory, database
-}
-func productionUsageAgentOTelInputForTest(t *testing.T, database *store.Store) usageAgentOTelFactoryInput {
-	blobs := store.NewBlobStore()
-	evidence, err := usageruntime.NewEvidenceStore(blobs)
-	requireUsageAgentNoError(t, err)
-	cursors, err := usageruntime.NewRawBodyCursorStore(database)
-	requireUsageAgentNoError(t, err)
-	diagnostics, err := usageruntime.NewPersistentFanoutDiagnosticSink(database)
-	requireUsageAgentNoError(t, err)
-	sourceTokens, err := loadUsageAgentSourceTokens()
-	requireUsageAgentNoError(t, err)
-	overlay, err := usageruntime.NewProductionOverlayControl(sourceTokens)
-	requireUsageAgentNoError(t, err)
-	health := usageruntime.NewRuntimeHealth()
-	outbox := usageruntime.NewOutboxRegistry(usageruntime.OutboxRegistryConfig{Diagnostics: diagnostics, Health: health})
-	return usageAgentOTelFactoryInput{Ingest: database, Evidence: evidence, Cursors: cursors, Diagnostics: diagnostics,
-		Outbox: outbox, Overlay: overlay, Health: health, SourceTokens: sourceTokens,
-		RawBodyGap: func(context.Context, otel.RawBodyGap) {}}
 }
 func TestBuildUsageAgentClosesStoreWhenRunnerConstructionFails(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())

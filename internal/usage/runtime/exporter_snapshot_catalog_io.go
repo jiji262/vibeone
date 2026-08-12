@@ -1,6 +1,7 @@
 package runtime
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"io"
@@ -10,6 +11,44 @@ import (
 	"cursor/internal/appdata"
 	"cursor/internal/usage/otel"
 )
+
+func (catalog *ExporterSnapshotCatalog) findReusableSnapshotLocked(
+	ctx context.Context,
+	snapshot otel.OriginalExporterSnapshot,
+) (otel.ExporterSnapshotID, bool, error) {
+	want, err := otel.MarshalOriginalExporterSnapshot(snapshot)
+	if err != nil {
+		return "", false, exporterSnapshotCatalogFailure(ErrExporterSnapshotCorrupt, "")
+	}
+	entries, err := appdata.SecureReadDir(exporterSnapshotCatalogDir)
+	if err != nil {
+		return "", false, exporterSnapshotCatalogFailure(ErrExporterSnapshotPermission, "")
+	}
+	for _, entry := range entries {
+		if filepath.Ext(entry.Name()) != ".json" {
+			continue
+		}
+		id, err := exporterSnapshotIDFromEntryName(entry.Name())
+		if err != nil {
+			return "", false, exporterSnapshotCatalogFailure(ErrExporterSnapshotCorrupt, "")
+		}
+		stored, err := catalog.loadLocked(ctx, id)
+		if err != nil {
+			if errors.Is(err, ErrExporterSnapshotCorrupt) {
+				continue
+			}
+			return "", false, err
+		}
+		got, err := otel.MarshalOriginalExporterSnapshot(stored)
+		if err != nil {
+			return "", false, exporterSnapshotCatalogFailure(ErrExporterSnapshotCorrupt, string(id))
+		}
+		if bytes.Equal(got, want) {
+			return id, true, nil
+		}
+	}
+	return "", false, nil
+}
 
 func (catalog *ExporterSnapshotCatalog) publishLocked(
 	ctx context.Context,

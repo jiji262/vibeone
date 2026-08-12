@@ -94,6 +94,28 @@ func discoverPlanningCandidates(t *testing.T, instance *Collector, root string) 
 	return candidates
 }
 
+func prepareDiscoveredCandidate(
+	t *testing.T, instance *Collector, candidate usagecollector.Candidate,
+) usagecollector.Candidate {
+	t.Helper()
+	prepared, err := instance.PrepareScan(context.Background(), candidate)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return prepared
+}
+
+func prepareDiscoveredCandidates(
+	t *testing.T, instance *Collector, candidates []usagecollector.Candidate,
+) []usagecollector.Candidate {
+	t.Helper()
+	prepared := make([]usagecollector.Candidate, 0, len(candidates))
+	for _, candidate := range candidates {
+		prepared = append(prepared, prepareDiscoveredCandidate(t, instance, candidate))
+	}
+	return prepared
+}
+
 type memoryDiscoveryIndex struct {
 	entries     map[usagecollector.DiscoveryIndexMetadata]usagecollector.DiscoveryIndexEntry
 	upserts     int

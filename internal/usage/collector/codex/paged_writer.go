@@ -17,10 +17,22 @@ func (writer *codexPageWriter) flushRequests() error {
 	if len(writer.requests) == 0 {
 		return nil
 	}
+	if err := writer.emitSessionSeed(); err != nil {
+		return err
+	}
 	requests := append([]usage.LogicalRequest(nil), writer.requests...)
 	writer.requests = writer.requests[:0]
 	return writer.emit(usage.IngestBatch{Status: usage.CollectStatusComplete, Requests: requests},
 		usage.CollectReport{Status: usage.CollectStatusComplete, Imported: len(requests)})
+}
+
+func (writer *codexPageWriter) emitSessionSeed() error {
+	if writer.seeded {
+		return nil
+	}
+	writer.seeded = true
+	return writer.emit(usage.IngestBatch{Status: usage.CollectStatusComplete,
+		Sessions: []usage.Session{writer.session}}, usage.CollectReport{Status: usage.CollectStatusComplete})
 }
 
 func (writer *codexPageWriter) publishSegment(segment usage.ArtifactSegment) error {

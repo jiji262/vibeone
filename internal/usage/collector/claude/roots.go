@@ -86,6 +86,8 @@ func (collector *Collector) ID() string { return usage.SourceClaude }
 
 // Discover finds and deterministically deduplicates Claude JSONL files.
 func (collector *Collector) Discover(ctx context.Context, settings usage.Settings) ([]usagecollector.Candidate, error) {
+	collector.planMu.Lock()
+	defer collector.planMu.Unlock()
 	state := collector.beginDiscovery()
 	files, err := collector.findFiles(ctx, collector.roots(settings), state)
 	if err != nil {

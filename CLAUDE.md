@@ -2,6 +2,8 @@
 
 CursorHub 是本地中继桌面应用（Go + Wails v3 + Vue 3 + Tailwind），把用户自己的 API Key 和模型渠道接入 Cursor。
 
+@docs/spec/common-mistakes.md
+
 ## 架构约定（必须保持）
 
 1. **Provider + Model 二层配置**

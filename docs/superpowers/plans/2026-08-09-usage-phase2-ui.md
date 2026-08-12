@@ -1,6 +1,8 @@
 # 本地用量 Dashboard — Phase 2 UI Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** Codex MUST use `superpowers:executing-plans` task-by-task；Claude 可使用 `superpowers:subagent-driven-development`。Steps use checkbox (`- [ ]`) syntax for tracking.
+>
+> **2026-08-12 handoff audit:** 仅回填当前源码可证明且已在本机重新验证的实现/绿色步骤。历史 RED、逐任务独立 commit、桌面 smoke 保持未勾选；构建命令以当前 `npm run build` 为准。
 
 **Goal:** 在 CursorHub 新增离线的用量主 Tab，使用户能以一致的筛选口径查看 Dashboard、Session、请求、原始证据、搜索、导出、删除和采集设置。
 
@@ -77,9 +79,9 @@ test("筛选使用 UTC 边界且未知费用不伪造零值", async () => {
 Run: `cd frontend && node --import ./tests/wailsSetup.mjs -e 'import("./bindings/cursor/internal/bridge/usageservice.js")' && node --import ./tests/wailsSetup.mjs --test tests/usageQuery.test.mjs tests/usageFormat.test.mjs tests/usageApi.test.mjs`
 Expected: binding import smoke exit 0；tests FAIL，业务模块尚不存在，而非缺失 browser globals。
 
-- [ ] **Step 2: 实现纯接口与真实 binding 包装。** 验收表：`usageQuery.js` 导出 default/normalize/range/params/route round-trip/delete scope，保留 timezone、pricingMode 与六类 filters；`usageFormat.js` 导出 token/money/duration/capture/coverage，null money 为 `—`；`usageApi.js` 顶层 `import * as generatedUsageBindings from "../../bindings/cursor/internal/bridge/usageservice.js"`，导出 `createUsageApi(bindings=generatedUsageBindings)` 与默认实例，逐字映射 16 方法且 artifact 零日志。`scan({sourceIDs,mode})` 仅接受 `scan|rebuild_index`；roots/aliases 只由 typed SettingsUpdate 传递，不使用 global fallback。
+- [x] **Step 2: 实现纯接口与真实 binding 包装。** 验收表：`usageQuery.js` 导出 default/normalize/range/params/route round-trip/delete scope，保留 timezone、pricingMode 与六类 filters；`usageFormat.js` 导出 token/money/duration/capture/coverage，null money 为 `—`；`usageApi.js` 顶层 `import * as generatedUsageBindings from "../../bindings/cursor/internal/bridge/usageservice.js"`，导出 `createUsageApi(bindings=generatedUsageBindings)` 与默认实例，逐字映射 16 方法且 artifact 零日志。`scan({sourceIDs,mode})` 仅接受 `scan|rebuild_index`；roots/aliases 只由 typed SettingsUpdate 传递，不使用 global fallback。
 
-- [ ] **Step 3: 通过测试。** Run: `cd frontend && node --import ./tests/wailsSetup.mjs --test tests/usageQuery.test.mjs tests/usageFormat.test.mjs tests/usageApi.test.mjs && yarn build`; Expected: 16 个 binding 逐字映射、Node fake 注入和 Vite 静态 import 全部 PASS；artifact 不记录 payload。
+- [x] **Step 3: 通过测试。** Run: `cd frontend && node --import ./tests/wailsSetup.mjs --test tests/usageQuery.test.mjs tests/usageFormat.test.mjs tests/usageApi.test.mjs && npm run build`; Expected: 16 个 binding 逐字映射、Node fake 注入和 Vite 静态 import 全部 PASS；artifact 不记录 payload。
 
 ### Task 2: 用量状态、Wails 事件与主导航
 
@@ -124,11 +126,11 @@ test("mount 与断线重连都 full refresh，并在 dispose 释放资源", asyn
 
 Run: `cd frontend && node --import ./tests/wailsSetup.mjs --test tests/usageState.test.mjs`; Expected: FAIL，store 不存在。
 
-- [ ] **Step 2: 实现状态和路由。** 两种 Wails event 是 best-effort invalidation；bridge 自行重连。十进制 cursor 用 `BigInt` 比较并忽略旧值；updated 150ms collapse，scan-progress 每 source 最新。`mount` 必做 Dashboard+active-pane full query；5s window interval 与手动 `refreshConnection` 都 poll Health，任一首次观察 disconnected→connected 时再 full query 一次，以补错过的 invalidation。refresh 只重订阅/查 Health，不调用第17 API。router 注册三个 routes，MainLayout strip 显示 agent/reconnect/freshness/gap。
+- [x] **Step 2: 实现状态和路由。** 两种 Wails event 是 best-effort invalidation；bridge 自行重连。十进制 cursor 用 `BigInt` 比较并忽略旧值；updated 150ms collapse，scan-progress 每 source 最新。`mount` 必做 Dashboard+active-pane full query；5s window interval 与手动 `refreshConnection` 都 poll Health，任一首次观察 disconnected→connected 时再 full query 一次，以补错过的 invalidation。refresh 只重订阅/查 Health，不调用第17 API。router 注册三个 routes，MainLayout strip 显示 agent/reconnect/freshness/gap。
 
 Public state 固定为 `query/dashboard/health/scanProgress/eventConnection/activePane/loading/error`；public actions 固定为 `mount/setQuery/loadDashboard/loadHealth/refreshConnection/applyUsageUpdated/applyScanProgress/dispose`。Vue `onMounted` await mount；`dispose` 各 unsubscribe 一次并清 interval/debounce timeout，`onUnmounted` 必调。
 
-- [ ] **Step 3: 通过状态测试与前端构建。** Run: `cd frontend && node --import ./tests/wailsSetup.mjs --test tests/usageState.test.mjs && yarn build`; Expected: PASS，三个 Usage routes 被编译且详情 route 的 nav active。
+- [x] **Step 3: 通过状态测试与前端构建。** Run: `cd frontend && node --import ./tests/wailsSetup.mjs --test tests/usageState.test.mjs && npm run build`; Expected: PASS，三个 Usage routes 被编译且详情 route 的 nav active。
 
 ### Task 3: 页头动作、KPI、趋势/排行、热力图与双列表 Bucket 抽屉
 
@@ -153,7 +155,7 @@ test("bucket 下钻保留 timezone、工具、模型、项目、终端和 captur
 });
 ```
 
-- [ ] **Step 2: 实现总览组件。** 页头固定“立即扫描 / 导出当前筛选 / 用量设置”；Relay 不可切换。Filters 含 snapshot/current 官方价临时视图，切换只改 query、不覆盖历史。KPI、Trend/Heatmap/Rankings 仅消费服务端 DTO，排行固定工具/模型/项目并可下钻。图表 emit bucket identity；Drawer 并发查 Sessions+Requests，分区展示，任一失败不隐藏另一列表。
+- [x] **Step 2: 实现总览组件。** 页头固定“立即扫描 / 导出当前筛选 / 用量设置”；Relay 不可切换。Filters 含 snapshot/current 官方价临时视图，切换只改 query、不覆盖历史。KPI、Trend/Heatmap/Rankings 仅消费服务端 DTO，排行固定工具/模型/项目并可下钻。图表 emit bucket identity；Drawer 并发查 Sessions+Requests，分区展示，任一失败不隐藏另一列表。
 
 ```vue
 <UsageFilters :model-value="store.query.value" @update:model-value="store.setQuery" />
@@ -163,7 +165,7 @@ test("bucket 下钻保留 timezone、工具、模型、项目、终端和 captur
 <UsageBucketDrawer :open="Boolean(bucket)" :query="store.query.value" :bucket-start="bucket" @close="bucket = null" />
 ```
 
-- [ ] **Step 3: 验证。** Run: `cd frontend && node --import ./tests/wailsSetup.mjs --test tests/usageQuery.test.mjs tests/usageDashboard.test.mjs && yarn build`; Expected: PASS；header 三动作、三类排行与 Bucket 的 Sessions+Requests 均使用同一 query；无裸 hex/`rounded-`。
+- [x] **Step 3: 验证。** Run: `cd frontend && node --import ./tests/wailsSetup.mjs --test tests/usageQuery.test.mjs tests/usageDashboard.test.mjs && npm run build`; Expected: PASS；header 三动作、三类排行与 Bucket 的 Sessions+Requests 均使用同一 query；无裸 hex/`rounded-`。
 
 ### Task 4: Sessions Explorer 与 Session 下钻
 
@@ -183,9 +185,9 @@ test("Session 行保留 native identity、父边与捕获等级", () => {
 });
 ```
 
-- [ ] **Step 2: 实现 `usageRows.js` 与两个组件。** `UsageSessions` 将共享 query 与分页参数传给 `ListUsageSessions`，显示项目、模型、起止、总/活跃时长、token、费用、capture level、parent edge；选中行调用 `GetUsageSession(id)`。`UsageSessionPanel` 显示 timeline、消息/工具统计和父子链接；历史仅有 `session_only` 时明确显示“不含请求明细”，不虚构 request。
+- [x] **Step 2: 实现 `usageRows.js` 与两个组件。** `UsageSessions` 将共享 query 与分页参数传给 `ListUsageSessions`，显示项目、模型、起止、总/活跃时长、token、费用、capture level、parent edge；选中行调用 `GetUsageSession(id)`。`UsageSessionPanel` 显示 timeline、消息/工具统计和父子链接；历史仅有 `session_only` 时明确显示“不含请求明细”，不虚构 request。
 
-- [ ] **Step 3: 验证。** Run: `cd frontend && node --import ./tests/wailsSetup.mjs --test tests/usageSessionRows.test.mjs && yarn build`; Expected: PASS，切换 `Sessions` 后仅发 Session 查询。
+- [x] **Step 3: 验证。** Run: `cd frontend && node --import ./tests/wailsSetup.mjs --test tests/usageSessionRows.test.mjs && npm run build`; Expected: PASS，切换 `Sessions` 后仅发 Session 查询。
 
 ### Task 5: Requests Explorer、全文检索与 URL 可分享筛选
 
@@ -207,9 +209,9 @@ test("逻辑请求计一次而 billable attempts 可多次", () => {
 });
 ```
 
-- [ ] **Step 2: 实现检索与请求列表。** 搜索框 250ms debounce，空关键字调用 `ListUsageRequests(query)`，非空调用 `SearchUsage({...query,text})`；结果标注命中字段（prompt/response/tool/header/error/raw JSON/二进制元数据），不预取 artifact。列表显示逻辑请求、attempt 数、状态、延迟、模型、成本、capture level；筛选变化调用 `router.replace({query:queryToRoute(query)})`，启动时用 `queryFromRoute(route.query)` 恢复。
+- [x] **Step 2: 实现检索与请求列表。** 搜索框 250ms debounce，空关键字调用 `ListUsageRequests(query)`，非空调用 `SearchUsage({...query,text})`；结果标注命中字段（prompt/response/tool/header/error/raw JSON/二进制元数据），不预取 artifact。列表显示逻辑请求、attempt 数、状态、延迟、模型、成本、capture level；筛选变化调用 `router.replace({query:queryToRoute(query)})`，启动时用 `queryFromRoute(route.query)` 恢复。
 
-- [ ] **Step 3: 验证。** Run: `cd frontend && node --import ./tests/wailsSetup.mjs --test tests/usageRows.test.mjs tests/usageQuery.test.mjs && yarn build`; Expected: PASS，搜索与普通列表各只调用一个数据入口。
+- [x] **Step 3: 验证。** Run: `cd frontend && node --import ./tests/wailsSetup.mjs --test tests/usageRows.test.mjs tests/usageQuery.test.mjs && npm run build`; Expected: PASS，搜索与普通列表各只调用一个数据入口。
 
 ### Task 6: 请求详情六标签与按需 Raw Artifact
 
@@ -229,9 +231,9 @@ test("raw 标签激活前不读取 artifact，且同 ID 只读取一次", async 
 });
 ```
 
-- [ ] **Step 2: 实现详情。** 路由 `/usage/requests/:id`；先 `GetUsageRequest(id)`，六标签固定为“概览、对话、工具、流事件、原始数据、费用”。`RequestRaw` 才用 `GetUsageArtifact(id)`，复制/下载仅针对当前 artifact；显示 Relay/OTel/transcript provenance、headers/auth/body/SSE/WS 的 artifact metadata。费用标签展示每 attempt 的 pricing snapshot、token 分量、公式、未知价格原因。所有 attempt 保留，逻辑 request 指标仍为 1。
+- [x] **Step 2: 实现详情。** 路由 `/usage/requests/:id`；先 `GetUsageRequest(id)`，六标签固定为“概览、对话、工具、流事件、原始数据、费用”。`RequestRaw` 才用 `GetUsageArtifact(id)`，复制/下载仅针对当前 artifact；显示 Relay/OTel/transcript provenance、headers/auth/body/SSE/WS 的 artifact metadata。费用标签展示每 attempt 的 pricing snapshot、token 分量、公式、未知价格原因。所有 attempt 保留，逻辑 request 指标仍为 1。
 
-- [ ] **Step 3: 验证。** Run: `cd frontend && node --import ./tests/wailsSetup.mjs --test tests/usageArtifact.test.mjs && yarn build`; Expected: PASS，详情初次加载不调用 `GetUsageArtifact`。
+- [x] **Step 3: 验证。** Run: `cd frontend && node --import ./tests/wailsSetup.mjs --test tests/usageArtifact.test.mjs && npm run build`; Expected: PASS，详情初次加载不调用 `GetUsageArtifact`。
 
 ### Task 7: 用量设置、扫描进度、导出与删除
 
@@ -258,9 +260,9 @@ test("Relay 只读且三个独立动作命中固定 bridge", () => {
 });
 ```
 
-- [ ] **Step 2: 实现五区设置。** Relay 只读；Claude/Codex 有 enable、auto/custom roots、last success 与 discovered/imported/deduplicated/skipped counters，保存走 typed UpdateSettings。Agent 提供 portable cleanup/重装。OTel 用专用 setter。Pricing 显示 catalog current prices/official URLs/未知队列，alias editor 只能选 catalog model，手动检查用专用 API；current view 是 query。Storage 支持导出/删除与 `RunUsageScan({sourceIDs:[],mode:"rebuild_index"})`；Diagnostics 显示 scan/health/gaps。
+- [x] **Step 2: 实现五区设置。** Relay 只读；Claude/Codex 有 enable、auto/custom roots、last success 与 discovered/imported/deduplicated/skipped counters，保存走 typed UpdateSettings。Agent 提供 portable cleanup/重装。OTel 用专用 setter。Pricing 显示 catalog current prices/official URLs/未知队列，alias editor 只能选 catalog model，手动检查用专用 API；current view 是 query。Storage 支持导出/删除与 `RunUsageScan({sourceIDs:[],mode:"rebuild_index"})`；Diagnostics 显示 scan/health/gaps。
 
-- [ ] **Step 3: 验证。** Run: `cd frontend && node --import ./tests/wailsSetup.mjs --test tests/usageSettings.test.mjs && yarn build`; Expected: PASS，Relay 无 setter；Claude/Codex、agent、OTel、price update 分别只调用指定 bridge 方法；卸载态可重装。
+- [x] **Step 3: 验证。** Run: `cd frontend && node --import ./tests/wailsSetup.mjs --test tests/usageSettings.test.mjs && npm run build`; Expected: PASS，Relay 无 setter；Claude/Codex、agent、OTel、price update 分别只调用指定 bridge 方法；卸载态可重装。
 
 ### Task 8: i18n、加载/错误/空态与全量回归
 
@@ -269,14 +271,14 @@ test("Relay 只读且三个独立动作命中固定 bridge", () => {
 - Generated by build only: `frontend/src/i18n/generated/catalog.json`（禁止手改或加入人工 patch）
 - Test: `frontend/tests/usageQuery.test.mjs`, `usageFormat.test.mjs`, `usageApi.test.mjs`, `usageState.test.mjs`, `usageDashboard.test.mjs`, `usageSessionRows.test.mjs`, `usageRows.test.mjs`, `usageArtifact.test.mjs`, `usageSettings.test.mjs`
 
-- [ ] **Step 1: 以中文源文案触发扫描，补齐三种 locale。** 运行 `yarn build` 扫描并生成 catalog，再只编辑三份 locale 补完整翻译，再次 `yarn build`；catalog 全程只由 generator 写。所有 pane：初载 skeleton、增量刷新保留旧数据、错误卡可重试、空态说明边界；scan progress 显示 source/phase/完成数/总数/lastError。
+- [x] **Step 1: 以中文源文案触发扫描，补齐三种 locale。** 运行 `npm run build` 扫描并生成 catalog，再只编辑三份 locale 补完整翻译，再次 `npm run build`；catalog 全程只由 generator 写。所有 pane：初载 skeleton、增量刷新保留旧数据、错误卡可重试、空态说明边界；scan progress 显示 source/phase/完成数/总数/lastError。
 
-- [ ] **Step 2: 运行前端验证。**
+- [x] **Step 2: 运行前端验证。**
 
 ```bash
 cd frontend
 node --import ./tests/wailsSetup.mjs --test tests/usageQuery.test.mjs tests/usageFormat.test.mjs tests/usageApi.test.mjs tests/usageState.test.mjs tests/usageDashboard.test.mjs tests/usageSessionRows.test.mjs tests/usageRows.test.mjs tests/usageArtifact.test.mjs tests/usageSettings.test.mjs
-yarn build
+npm run build
 if grep -nE '": *""' src/i18n/locales/{en-US,ja-JP,ru-RU}.json; then exit 1; fi
 git -C .. diff --check
 ```

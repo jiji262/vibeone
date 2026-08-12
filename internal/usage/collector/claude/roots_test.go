@@ -50,7 +50,8 @@ func TestDiscoverPrefersLargerTranscriptOverSmallerProject(t *testing.T) {
 	setMtime(t, projectSmall, 2)
 	setMtime(t, transcriptLarge, 1)
 
-	candidates := discoverWithRoots(t, roots)
+	instance, candidates := discoverInstance(t, roots)
+	candidates = prepareDiscoveredCandidates(t, instance, candidates)
 	if len(candidates) != 1 || candidates[0].Path != transcriptLarge {
 		t.Fatalf("selected = %#v, want larger transcript %s", candidates, transcriptLarge)
 	}

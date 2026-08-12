@@ -158,6 +158,7 @@ func TestLargeStreamingScanHonorsCancellation(t *testing.T) {
 
 func TestLargeStreamingScanRejectsConcurrentRewrite(t *testing.T) {
 	instance, candidate := largeStreamingFixture(t, "rewrite")
+	candidate = prepareDiscoveredCandidate(t, instance, candidate)
 	ctx := &mutateDuringReadContext{Context: context.Background()}
 	ctx.mutate = func() error {
 		file, err := os.OpenFile(candidate.Path, os.O_WRONLY, 0)
@@ -197,6 +198,7 @@ func TestLargeStreamingScanRejectsSymlinkSwap(t *testing.T) {
 
 func TestLargeStreamingScanAllocationIsBounded(t *testing.T) {
 	instance, candidate := largeStreamingFixture(t, "allocation")
+	candidate = prepareDiscoveredCandidate(t, instance, candidate)
 	runtime.GC()
 	var before, after runtime.MemStats
 	runtime.ReadMemStats(&before)

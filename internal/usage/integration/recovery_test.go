@@ -69,22 +69,23 @@ func TestRecoverySkipsUnchangedAppendAndKeepsPartialTailCheckpoint(t *testing.T)
 	}
 }
 
-func TestRecoveryCASAndCursorRollbackAfterDBFailpoint(t *testing.T) {
+func TestDBFailpointRollsBackFactsCursorAndCAS(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	path := appdata.UsageDatabasePath()
 	database, err := store.Open(context.Background(), path)
 	if err != nil {
 		t.Fatal(err)
 	}
-	artifact := crashArtifact([]byte("CAS survives DB abort until reconcile"))
+	artifact := crashArtifact([]byte("CAS is cleaned after DB abort"))
 	batch := crashBatch()
 	batch.Artifacts = []usage.Artifact{artifact}
 	installDBAbortFailpoint(t, path)
 	if err := database.Ingest(context.Background(), batch); err == nil {
 		t.Fatal("DB failpoint accepted ingest")
 	}
-	if _, err := store.NewBlobStore().Open(context.Background(), artifact.ID); err != nil {
-		t.Fatalf("CAS publish did not survive pre-commit abort: %v", err)
+	if reader, err := store.NewBlobStore().Open(context.Background(), artifact.ID); err == nil {
+		_ = reader.Close()
+		t.Fatal("DB failpoint left a published CAS orphan")
 	}
 	if err := database.Close(); err != nil {
 		t.Fatal(err)
@@ -110,11 +111,11 @@ func TestRecoveryCASAndCursorRollbackAfterDBFailpoint(t *testing.T) {
 	if err != nil || closeErr != nil {
 		t.Fatalf("reconcile CAS after DB abort: %v %v", err, closeErr)
 	}
-	if !containsID(report.GarbageCollectedIDs, artifact.ID) {
-		t.Fatalf("reconcile did not collect CAS-only artifact: %+v", report)
+	if containsID(report.OrphanBlobIDs, artifact.ID) || containsID(report.GarbageCollectedIDs, artifact.ID) {
+		t.Fatalf("normal rollback deferred CAS cleanup to reconcile: %+v", report)
 	}
 	if _, err := store.NewBlobStore().Open(context.Background(), artifact.ID); err == nil {
-		t.Fatal("reconcile left the zero-reference CAS blob readable")
+		t.Fatal("rollback CAS became readable after reconcile")
 	}
 }
 

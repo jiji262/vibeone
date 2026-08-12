@@ -34,6 +34,12 @@ type inspectionLine struct {
 	line    int64
 }
 
+type candidateInspectionInput struct {
+	file      *os.File
+	candidate usagecollector.Candidate
+	source    sourceFile
+}
+
 type contextReader struct {
 	ctx    context.Context
 	reader io.Reader
@@ -92,7 +98,9 @@ func (collector *Collector) inspectCandidate(
 	if collector.observeInspection != nil {
 		collector.observeInspection(candidate.Path, true)
 	}
-	inspection, err := inspectCandidatePrefix(ctx, file, candidate, source)
+	inspection, err := inspectCandidatePrefix(ctx, candidateInspectionInput{
+		file: file, candidate: candidate, source: source,
+	})
 	if err != nil {
 		return fileInspection{}, err
 	}
@@ -110,28 +118,30 @@ func (collector *Collector) inspectCandidate(
 	return inspection, nil
 }
 
-func inspectCandidatePrefix(
-	ctx context.Context, file *os.File, candidate usagecollector.Candidate, source sourceFile,
-) (fileInspection, error) {
-	state, err := readPrefixState(file)
+func inspectCandidatePrefix(ctx context.Context, input candidateInspectionInput) (fileInspection, error) {
+	state, err := readPrefixState(input.file)
 	if err != nil {
 		return fileInspection{}, err
 	}
-	if err := validatePrefixState(state, openedExpectation{identity: candidate.FileID, size: candidate.Size}); err != nil {
+	expected := openedExpectation{
+		identity: input.candidate.FileID, size: input.candidate.Size,
+		modifiedAt: input.candidate.ModifiedAt, fileStamp: input.source.fileStamp,
+	}
+	if err := validatePrefixState(state, expected); err != nil {
 		return fileInspection{}, err
 	}
-	head, tail, err := headTailOpened(file, candidate.Size)
+	head, tail, err := headTailOpened(input.file, input.candidate.Size)
 	if err != nil {
 		return fileInspection{}, err
 	}
 	inspection := fileInspection{
 		fingerprint: usagecollector.FileFingerprint{
-			Path: candidate.Path, Size: candidate.Size, ModifiedAt: candidate.ModifiedAt,
+			Path: input.candidate.Path, Size: input.candidate.Size, ModifiedAt: input.candidate.ModifiedAt,
 			HeadSHA256: head, TailSHA256: tail, ParserVersion: parserVersion,
 		},
-		fileID: candidate.FileID, fileStamp: source.fileStamp, winners: map[string]usageWinner{},
+		fileID: input.candidate.FileID, fileStamp: input.source.fileStamp, winners: map[string]usageWinner{},
 	}
-	if err := streamInspection(ctx, file, &inspection); err != nil {
+	if err := streamInspection(ctx, input.file, &inspection); err != nil {
 		return fileInspection{}, err
 	}
 	return inspection, nil

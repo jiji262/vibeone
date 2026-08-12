@@ -70,6 +70,11 @@ func (collector *Collector) Scan(ctx context.Context, candidate usagecollector.C
 	if err := ctx.Err(); err != nil {
 		return usage.IngestBatch{}, usage.CollectReport{}, err
 	}
+	var err error
+	candidate, err = collector.ensurePrepared(ctx, candidate)
+	if err != nil {
+		return usage.IngestBatch{}, usage.CollectReport{}, err
+	}
 	setup, err := collector.prepareScan(ctx, candidate, cursor)
 	if err != nil {
 		return usage.IngestBatch{}, usage.CollectReport{}, err

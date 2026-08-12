@@ -93,8 +93,8 @@ func TestIngestRollsBackFactsAndCheckpointTogether(t *testing.T) {
 	if got := cursorValue(t, store, usage.SourceCodex, "default"); got != "old" {
 		t.Fatalf("cursor = %q, want old", got)
 	}
-	if got := rowCount(t, store, "usage_event_journal"); got != 1 {
-		t.Fatalf("journal count after rollback = %d, want 1", got)
+	if got := rowCount(t, store, "usage_event_journal"); got != 0 {
+		t.Fatalf("journal count after rollback = %d, want 0", got)
 	}
 }
 
@@ -162,20 +162,6 @@ func TestIngestOnlyAdvancesCheckpointForCompleteBatch(t *testing.T) {
 	}
 	if got := rowCount(t, store, "collector_cursors"); got != 0 {
 		t.Fatalf("collector cursor count = %d", got)
-	}
-}
-
-func TestIngestCheckpointOnlyDoesNotPublishUsageUpdated(t *testing.T) {
-	store := openTestStore(t)
-	checkpoint := usage.CollectorCheckpoint{CollectorID: usage.SourceCodex, Scope: "checkpoint-only", Cursor: "42", UpdatedAt: time.Now()}
-	if err := store.Ingest(context.Background(), usage.IngestBatch{Status: usage.CollectStatusComplete, Checkpoint: &checkpoint}); err != nil {
-		t.Fatal(err)
-	}
-	if got := rowCount(t, store, "usage_event_journal"); got != 0 {
-		t.Fatalf("checkpoint-only journal rows = %d, want 0", got)
-	}
-	if got := cursorValue(t, store, checkpoint.CollectorID, checkpoint.Scope); got != checkpoint.Cursor {
-		t.Fatalf("checkpoint = %q, want %q", got, checkpoint.Cursor)
 	}
 }
 

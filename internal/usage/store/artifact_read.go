@@ -157,6 +157,9 @@ func newArtifactChain(ctx context.Context, blobs artifactBlobOpener, parts []art
 }
 
 func (reader *artifactChain) Read(buffer []byte) (int, error) {
+	if len(buffer) == 0 {
+		return 0, nil
+	}
 	for {
 		if reader.current == nil {
 			if reader.index == len(reader.parts) {
@@ -165,6 +168,12 @@ func (reader *artifactChain) Read(buffer []byte) (int, error) {
 			if err := reader.openCurrent(); err != nil {
 				return 0, err
 			}
+		}
+		if reader.remaining == 0 {
+			if err := reader.closeCurrent(); err != nil {
+				return 0, err
+			}
+			continue
 		}
 		if int64(len(buffer)) > reader.remaining {
 			buffer = buffer[:reader.remaining]
@@ -178,12 +187,7 @@ func (reader *artifactChain) Read(buffer []byte) (int, error) {
 		if err != nil && !errors.Is(err, io.EOF) {
 			return 0, err
 		}
-		if reader.remaining != 0 {
-			return 0, io.ErrUnexpectedEOF
-		}
-		if err := reader.closeCurrent(); err != nil {
-			return 0, err
-		}
+		return 0, io.ErrUnexpectedEOF
 	}
 }
 

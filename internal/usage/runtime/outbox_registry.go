@@ -68,6 +68,7 @@ type OutboxRegistry struct {
 	stamp       uint64
 	closing     bool
 	closeOnce   sync.Once
+	closeDone   chan struct{}
 }
 
 var _ CaptureAckGate = (*OutboxRegistry)(nil)
@@ -78,6 +79,7 @@ type outboxRegistration struct {
 	inflight    int
 	closing     bool
 	drained     chan struct{}
+	released    chan struct{}
 	releaseOnce sync.Once
 }
 
@@ -93,7 +95,8 @@ func NewOutboxRegistry(config OutboxRegistryConfig) *OutboxRegistry {
 	}
 	return &OutboxRegistry{diagnostics: config.Diagnostics, resolver: config.Resolver,
 		health: config.Health, snapshots: make(map[string]*snapshotCacheEntry),
-		resolving: make(map[string]*snapshotResolution), useDrained: make(chan struct{})}
+		resolving: make(map[string]*snapshotResolution), useDrained: make(chan struct{}),
+		closeDone: make(chan struct{})}
 }
 
 // Register installs one planner. Close must drain it before another can register.
@@ -116,7 +119,8 @@ func (registry *OutboxRegistry) Register(
 	if len(releases) != 0 {
 		release = releases[0]
 	}
-	active := &outboxRegistration{planner: planner, release: release, drained: make(chan struct{})}
+	active := &outboxRegistration{planner: planner, release: release,
+		drained: make(chan struct{}), released: make(chan struct{})}
 	registry.active = active
 	return &OutboxRegistration{registry: registry, registration: active}, nil
 }
@@ -136,8 +140,7 @@ func (registration *OutboxRegistration) Close(ctx context.Context) error {
 	active := registration.registry.beginClose(registration.registration)
 	select {
 	case <-active.drained:
-		registration.registry.finishClose(active)
-		return nil
+		return registration.registry.waitForRelease(ctx, active)
 	case <-ctx.Done():
 		return ctx.Err()
 	}
@@ -210,17 +213,33 @@ func (registry *OutboxRegistry) beginClose(target *outboxRegistration) *outboxRe
 	return registration
 }
 
-func (registry *OutboxRegistry) finishClose(registration *outboxRegistration) {
+func (registry *OutboxRegistry) waitForRelease(ctx context.Context, registration *outboxRegistration) error {
+	released := registry.startRelease(registration)
+	select {
+	case <-released:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
+
+func (registry *OutboxRegistry) startRelease(registration *outboxRegistration) <-chan struct{} {
 	registration.releaseOnce.Do(func() {
-		if registration.release != nil {
-			registration.release()
-		}
+		go registry.releaseRegistration(registration)
 	})
+	return registration.released
+}
+
+func (registry *OutboxRegistry) releaseRegistration(registration *outboxRegistration) {
+	if registration.release != nil {
+		registration.release()
+	}
 	registry.mu.Lock()
 	if registry.active == registration {
 		registry.active = nil
 	}
 	registry.mu.Unlock()
+	close(registration.released)
 }
 
 func (registry *OutboxRegistry) persistTerminal(
@@ -260,25 +279,4 @@ func safeCaptureDiagnosticID(envelope realtime.CaptureEnvelope) string {
 		strconv.FormatUint(envelope.Sequence, 10) + "\x00" + envelope.EnvelopeID
 	digest := sha256.Sum256([]byte(identity))
 	return "capture-v1-" + hex.EncodeToString(digest[:16])
-}
-
-func (registry *OutboxRegistry) recordFailure(code string) {
-	registry.health.setFailure(code)
-}
-
-func (registry *OutboxRegistry) recordPlannerFailure(err error) {
-	code := OutboxPlannerUnavailableCode
-	if errors.Is(err, ErrOutboxSnapshotUnavailable) {
-		code = OutboxSnapshotUnavailableCode
-	} else if errors.Is(err, ErrOutboxRegistryClosed) {
-		code = OutboxRegistryClosedCode
-	}
-	registry.recordFailure(code)
-}
-
-func (registry *OutboxRegistry) clearFailures() {
-	for _, code := range []string{OutboxPlannerUnavailableCode, OutboxSnapshotUnavailableCode,
-		OutboxRegistryClosedCode, OutboxRetryableCode, OutboxDiagnosticPersistCode} {
-		registry.health.clearFailure(code)
-	}
 }

@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"os"
 	"testing"
-	"time"
 
 	"cursor/internal/appdata"
 	"cursor/internal/usage/otel"
@@ -78,17 +77,82 @@ func TestExporterSnapshotCatalogLoadClassifiesMissingCorruptAndPermission(t *tes
 	}
 }
 
-func TestExporterSnapshotCatalogCloseAndPressure(t *testing.T) {
+func TestExporterSnapshotCatalogReusesEquivalentSnapshotBeforePressure(t *testing.T) {
+	const restartCount = 100
+
 	setSnapshotCatalogHome(t)
 	catalog, err := openExporterSnapshotCatalog(exporterSnapshotCatalogConfig{MaxEntries: 1})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := catalog.Create(context.Background(), catalogTestSnapshot(t)); err != nil {
+	firstID, err := catalog.Create(context.Background(), catalogTestSnapshot(t))
+	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := catalog.Create(context.Background(), catalogTestSnapshot(t)); !errors.Is(err, ErrExporterSnapshotCatalogPressure) {
+	for restart := 0; restart < restartCount; restart++ {
+		if err := catalog.Close(); err != nil {
+			t.Fatal(err)
+		}
+		catalog, err = openExporterSnapshotCatalog(exporterSnapshotCatalogConfig{MaxEntries: 1})
+		if err != nil {
+			t.Fatalf("reopen catalog after restart %d: %v", restart, err)
+		}
+		reusedID, err := catalog.Create(context.Background(), catalogTestSnapshot(t))
+		if err != nil {
+			t.Fatalf("reuse equivalent snapshot after restart %d: %v", restart, err)
+		}
+		if reusedID != firstID {
+			t.Fatalf("reused ID = %q, want %q", reusedID, firstID)
+		}
+	}
+	distinct := catalogTestSnapshotWithEndpoint(t, "https://other.example/v1/logs")
+	if _, err := catalog.Create(context.Background(), distinct); !errors.Is(err, ErrExporterSnapshotCatalogPressure) {
 		t.Fatalf("pressure error = %v", err)
+	}
+	if err := catalog.Close(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestExporterSnapshotCatalogSkipsCorruptEntryAndReusesValidEquivalent(t *testing.T) {
+	setSnapshotCatalogHome(t)
+	catalog, err := OpenExporterSnapshotCatalog()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer catalog.Close()
+	snapshot := catalogTestSnapshot(t)
+	corruptID, err := catalog.Create(context.Background(), snapshot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	path, _ := appdata.UsageExporterSnapshotCatalogEntryPath(string(corruptID))
+	payload, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	payload = bytes.Replace(payload, []byte("collector.example"), []byte("collect0r.example"), 1)
+	if err := os.WriteFile(path, payload, appdata.UsageFileMode()); err != nil {
+		t.Fatal(err)
+	}
+	validID, err := catalog.Create(context.Background(), snapshot)
+	if err != nil {
+		t.Fatalf("create beside corrupt entry: %v", err)
+	}
+	reusedID, err := catalog.Create(context.Background(), snapshot)
+	if err != nil {
+		t.Fatalf("reuse valid entry beside corrupt entry: %v", err)
+	}
+	if reusedID != validID || validID == corruptID {
+		t.Fatalf("valid/reused/corrupt IDs = %q/%q/%q", validID, reusedID, corruptID)
+	}
+}
+
+func TestExporterSnapshotCatalogRejectsCreateAfterClose(t *testing.T) {
+	setSnapshotCatalogHome(t)
+	catalog, err := OpenExporterSnapshotCatalog()
+	if err != nil {
+		t.Fatal(err)
 	}
 	if err := catalog.Close(); err != nil {
 		t.Fatal(err)
@@ -100,8 +164,13 @@ func TestExporterSnapshotCatalogCloseAndPressure(t *testing.T) {
 
 func catalogTestSnapshot(t *testing.T) otel.OriginalExporterSnapshot {
 	t.Helper()
+	return catalogTestSnapshotWithEndpoint(t, "https://collector.example/v1/logs")
+}
+
+func catalogTestSnapshotWithEndpoint(t *testing.T, endpoint string) otel.OriginalExporterSnapshot {
+	t.Helper()
 	destination, err := otel.NewDestination(otel.DestinationConfig{
-		Protocol: "http", Endpoint: "https://collector.example/v1/logs",
+		Protocol: "http", Endpoint: endpoint,
 		Headers: http.Header{"Authorization": []string{"Bearer ORIGINAL_SECRET"}},
 		TLS: realtime.TLSSnapshot{ServerName: "collector.example", CABundle: []byte("ORIGINAL_CA"),
 			ClientCert: []byte("ORIGINAL_CERT"), ClientKey: []byte("ORIGINAL_KEY")},
@@ -147,5 +216,3 @@ func assertSnapshotCatalogModes(t *testing.T, entryPath string) {
 		t.Fatalf("directory mode = %v, error %v", dir.Mode().Perm(), err)
 	}
 }
-
-var _ = time.Second

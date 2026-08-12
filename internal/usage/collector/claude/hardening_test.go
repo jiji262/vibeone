@@ -140,6 +140,7 @@ func TestDiscoverIsolatesUnreadableJSONL(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	candidates = prepareDiscoveredCandidates(t, instance, candidates)
 	if len(candidates) != 1 || candidates[0].Scope != "good" {
 		t.Fatalf("isolated discovery candidates = %#v", candidates)
 	}

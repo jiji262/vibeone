@@ -39,6 +39,9 @@ func TestDiscoverDiagnosticsDrainAlongsideHealthyCandidates(t *testing.T) {
 	settings.Sources.ClaudeCode.Roots = []string{root}
 	instance := New(Options{HomeDir: filepath.Join(t.TempDir(), "empty"), Env: map[string]string{}, DesktopDataDirs: []string{}})
 	candidates, err := instance.Discover(context.Background(), settings)
+	if err == nil {
+		candidates = prepareDiscoveredCandidates(t, instance, candidates)
+	}
 	if err != nil || len(candidates) != 1 || candidates[0].Scope != "healthy" {
 		t.Fatalf("healthy discovery = %#v/%v", candidates, err)
 	}

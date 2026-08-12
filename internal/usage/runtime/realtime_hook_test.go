@@ -100,6 +100,24 @@ func TestRealtimeHookReturnsSpoolCloseFailure(t *testing.T) {
 	}
 }
 
+func TestRealtimeHookShutdownClosesOutboxRegistry(t *testing.T) {
+	registry := NewOutboxRegistry(OutboxRegistryConfig{})
+	spool := &captureSpoolStub{}
+	hook, err := NewRealtimeHook(RealtimeHookConfig{Ingest: &runtimeIngestStub{}, Evidence: runtimeEvidenceStub{},
+		Outbox: registry, OpenSpool: func() (CaptureReplaySpool, error) { return spool, nil }})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := hook.Start(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	shutdownHook(t, hook)
+	ready, err := registry.EnsureBeforeAck(context.Background(), snapshotEnvelope(90, "snapshot-after-shutdown"))
+	if ready || !errors.Is(err, ErrOutboxRegistryClosed) {
+		t.Fatalf("closed registry EnsureBeforeAck() = %t, %v", ready, err)
+	}
+}
+
 func TestPrepareRelayRealtimeReturnsLeaseQueueAndWorkerHook(t *testing.T) {
 	sequencer := &relaySequencerStub{lease: realtime.RelaySequenceLease{ProducerID: "relay-p", Start: 10, End: 20}}
 	spool := &durableSpoolStub{submitted: make(chan realtime.CaptureEnvelope, 1)}

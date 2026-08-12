@@ -66,6 +66,10 @@ func validatePrefixState(state prefixFileState, expected openedExpectation) erro
 	if state.identity != expected.identity || state.size < expected.size {
 		return fmt.Errorf("Claude candidate changed while reading frozen prefix")
 	}
+	if state.size == expected.size && expected.fileStamp != "" &&
+		state.stamp != "" && state.stamp != expected.fileStamp {
+		return fmt.Errorf("Claude candidate changed while reading frozen prefix")
+	}
 	return nil
 }
 

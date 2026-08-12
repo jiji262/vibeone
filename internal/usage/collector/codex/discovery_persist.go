@@ -77,7 +77,7 @@ func inspectCandidatePrefix(ctx context.Context, candidate base.Candidate) (file
 	if err != nil || !ok {
 		return fileIndex{}, errors.Join(err, errors.New("Codex rollout metadata unavailable before inspection"))
 	}
-	if !candidateMetadataMatches(before, candidate) {
+	if !candidatePrefixStillValid(before, candidate) {
 		return fileIndex{}, errors.New("Codex rollout changed before inspection")
 	}
 	index, err := indexSessionFile(candidate.Path, candidate.Size)

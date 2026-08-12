@@ -18,6 +18,8 @@ const maxChunkPublishPage = 64
 type codexPageWriter struct {
 	emit       base.ScanPageEmitter
 	candidate  base.Candidate
+	session    usage.Session
+	seeded     bool
 	requests   []usage.LogicalRequest
 	chunks     []usage.Artifact
 	segments   []usage.ArtifactSegment
@@ -66,7 +68,8 @@ func (collector *Collector) scanPreparedPages(ctx context.Context, candidate bas
 		state.RawGeneration, previousRoot = rawLineage(cursor)
 		digest = sha256.New()
 	}
-	writer := &codexPageWriter{emit: emit, candidate: candidate}
+	writer := &codexPageWriter{emit: emit, candidate: candidate,
+		session: sessionFact(snapshot.index.Header, state, candidate.Path)}
 	result, err := collector.parsePagedRange(ctx, candidate, snapshot, state, digest, offset, restored, writer)
 	if err != nil {
 		return err

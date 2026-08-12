@@ -21,11 +21,14 @@ const discoveryIndexVersion = "codex-discovery-v1"
 // Collector discovers both live and archived Codex rollouts.
 type Collector struct {
 	mu            sync.RWMutex
+	planMu        sync.Mutex
 	repository    base.DiscoveryIndexRepository
 	appendPlanner lineAppendPlanner
+	discovered    map[string]base.Candidate
 	snapshots     map[string]snapshot
 	indexes       map[string]cachedIndex
 	prepared      map[string]physicalFile
+	planErrors    map[string]error
 	diagnostics   []base.DiscoveryDiagnostic
 }
 
@@ -54,7 +57,8 @@ func New() *Collector {
 // NewWithDiscoveryIndex persists compact inspection results across restarts.
 func NewWithDiscoveryIndex(repository base.DiscoveryIndexRepository) *Collector {
 	return &Collector{repository: repository, snapshots: make(map[string]snapshot),
-		indexes: make(map[string]cachedIndex), prepared: make(map[string]physicalFile)}
+		indexes: make(map[string]cachedIndex), prepared: make(map[string]physicalFile),
+		discovered: make(map[string]base.Candidate), planErrors: make(map[string]error)}
 }
 
 // NewCollector is an explicit alias for callers that prefer the type name.
@@ -63,6 +67,8 @@ func NewCollector() *Collector { return New() }
 func (collector *Collector) ID() string { return usage.SourceCodex }
 
 func (collector *Collector) Discover(ctx context.Context, settings usage.Settings) ([]base.Candidate, error) {
+	collector.planMu.Lock()
+	defer collector.planMu.Unlock()
 	paths, err := discoverPaths(ctx, settings.Sources.Codex.Roots)
 	if err != nil {
 		return nil, err
@@ -92,12 +98,22 @@ func (collector *Collector) Discover(ctx context.Context, settings usage.Setting
 		return candidates[i].Path < candidates[j].Path
 	})
 	collector.mu.Lock()
+	collector.discovered = indexDiscoveredCandidates(candidates)
 	collector.snapshots = make(map[string]snapshot)
 	collector.prepared = make(map[string]physicalFile)
+	collector.planErrors = make(map[string]error)
 	collector.diagnostics = diagnostics
 	collector.pruneIndexes(candidates)
 	collector.mu.Unlock()
 	return candidates, nil
+}
+
+func indexDiscoveredCandidates(candidates []base.Candidate) map[string]base.Candidate {
+	result := make(map[string]base.Candidate, len(candidates))
+	for _, candidate := range candidates {
+		result[candidate.Path] = candidate
+	}
+	return result
 }
 
 func candidateFor(candidate base.Candidate, index fileIndex) (base.Candidate, error) {

@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+
+	usagecollector "cursor/internal/usage/collector"
 )
 
 func (collector *Collector) findFiles(ctx context.Context, roots []string, state *discoveryState) ([]sourceFile, error) {

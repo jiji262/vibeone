@@ -10,7 +10,8 @@ import (
 
 func TestCaptureFsyncCrashRecoversOutboxBeforeAck(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
-	envelope := bindRecoverySnapshot(t, otelRuntimeEnvelope(11))
+	snapshotID := newRecoverySnapshotID(t)
+	envelope := bindRecoverySnapshot(otelRuntimeEnvelope(11), snapshotID)
 	capture, err := realtime.OpenCaptureSpool()
 	if err != nil {
 		t.Fatal(err)
@@ -30,7 +31,7 @@ func TestCaptureFsyncCrashRecoversOutboxBeforeAck(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	registry := registryWithRecoveryPlanner(t, fanout)
+	registry := registryWithRecoveryPlanner(t, fanout, snapshotID)
 	drainCapturedOnce(t, capture, registry)
 	assertCapturePending(t, capture, 0)
 	assertFanoutPending(t, fanout, 1)
@@ -44,7 +45,8 @@ func TestCaptureFsyncCrashRecoversOutboxBeforeAck(t *testing.T) {
 
 func TestOutboxFsyncAckCrashReplaysSameRecordIdempotently(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
-	envelope := bindRecoverySnapshot(t, otelRuntimeEnvelope(12))
+	snapshotID := newRecoverySnapshotID(t)
+	envelope := bindRecoverySnapshot(otelRuntimeEnvelope(12), snapshotID)
 	capture, err := realtime.OpenCaptureSpool()
 	if err != nil {
 		t.Fatal(err)
@@ -56,7 +58,7 @@ func TestOutboxFsyncAckCrashReplaysSameRecordIdempotently(t *testing.T) {
 	if err := capture.SubmitDurable(context.Background(), envelope); err != nil {
 		t.Fatal(err)
 	}
-	planner := recoveryPlanner(t, fanout)
+	planner := recoveryPlanner(t, fanout, snapshotID)
 	if _, err := planner.EnsureEnvelope(context.Background(), envelope); err != nil {
 		t.Fatal(err)
 	}
@@ -77,7 +79,7 @@ func TestOutboxFsyncAckCrashReplaysSameRecordIdempotently(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	registry := registryWithRecoveryPlanner(t, fanout)
+	registry := registryWithRecoveryPlanner(t, fanout, snapshotID)
 	drainCapturedOnce(t, capture, registry)
 	assertCapturePending(t, capture, 0)
 	assertFanoutPending(t, fanout, 1)
@@ -95,7 +97,8 @@ func TestDisabledOTelCaptureSurvivesWhileRelayAndRawContinueThenRegisterRecovers
 	if err != nil {
 		t.Fatal(err)
 	}
-	otelCapture := bindRecoverySnapshot(t, otelRuntimeEnvelope(21))
+	snapshotID := newRecoverySnapshotID(t)
+	otelCapture := bindRecoverySnapshot(otelRuntimeEnvelope(21), snapshotID)
 	relayCapture := runtimeEnvelope(22)
 	rawCapture := runtimeEnvelope(23)
 	rawCapture.Source, rawCapture.Kind = "claude_raw", "raw_body"
@@ -121,7 +124,7 @@ func TestDisabledOTelCaptureSurvivesWhileRelayAndRawContinueThenRegisterRecovers
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := registry.Register(recoveryPlanner(t, fanout)); err != nil {
+	if _, err := registry.Register(recoveryPlanner(t, fanout, snapshotID)); err != nil {
 		t.Fatal(err)
 	}
 	if err := hook.drain(context.Background(), capture); err != nil {
@@ -137,16 +140,20 @@ func TestDisabledOTelCaptureSurvivesWhileRelayAndRawContinueThenRegisterRecovers
 	}
 }
 
-func registryWithRecoveryPlanner(t *testing.T, spool *realtime.FanoutSpool) *OutboxRegistry {
+func registryWithRecoveryPlanner(
+	t *testing.T, spool *realtime.FanoutSpool, snapshotID otel.ExporterSnapshotID,
+) *OutboxRegistry {
 	t.Helper()
 	registry := NewOutboxRegistry(OutboxRegistryConfig{})
-	if _, err := registry.Register(recoveryPlanner(t, spool)); err != nil {
+	if _, err := registry.Register(recoveryPlanner(t, spool, snapshotID)); err != nil {
 		t.Fatal(err)
 	}
 	return registry
 }
 
-func recoveryPlanner(t *testing.T, spool *realtime.FanoutSpool) *otel.FanoutPlanner {
+func recoveryPlanner(
+	t *testing.T, spool *realtime.FanoutSpool, snapshotID otel.ExporterSnapshotID,
+) *otel.FanoutPlanner {
 	t.Helper()
 	destination, err := otel.NewDestination(otel.DestinationConfig{
 		Protocol: "http", Endpoint: "https://collector.example/v1/logs",
@@ -158,15 +165,25 @@ func recoveryPlanner(t *testing.T, spool *realtime.FanoutSpool) *otel.FanoutPlan
 	if err != nil {
 		t.Fatal(err)
 	}
-	return otel.NewFanoutPlanner(snapshot, spool, otel.FanoutPlannerOptions{})
+	return otel.NewFanoutPlanner(snapshot, spool, otel.FanoutPlannerOptions{SnapshotID: snapshotID})
 }
 
-func bindRecoverySnapshot(t *testing.T, envelope realtime.CaptureEnvelope) realtime.CaptureEnvelope {
-	t.Helper()
+func bindRecoverySnapshot(
+	envelope realtime.CaptureEnvelope, snapshotID otel.ExporterSnapshotID,
+) realtime.CaptureEnvelope {
 	envelope.Attributes = map[string]string{
-		otel.FanoutSnapshotAttribute: recoveryPlanner(t, nil).SnapshotID(),
+		otel.FanoutSnapshotAttribute: string(snapshotID),
 	}
 	return envelope
+}
+
+func newRecoverySnapshotID(t *testing.T) otel.ExporterSnapshotID {
+	t.Helper()
+	id, err := otel.NewExporterSnapshotID()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return id
 }
 
 func drainCapturedOnce(t *testing.T, spool CaptureReplaySpool, registry *OutboxRegistry) {

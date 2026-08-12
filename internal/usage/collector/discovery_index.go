@@ -19,6 +19,10 @@ type ScanPlanner interface {
 	PrepareScan(context.Context, Candidate) (Candidate, error)
 }
 
+type scanRunPlanner interface {
+	PrepareScanRun(context.Context, []Candidate) error
+}
+
 // DiscoveryIndexScope selects one collector-owned index format.
 type DiscoveryIndexScope struct {
 	SourceID      string

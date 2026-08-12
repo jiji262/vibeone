@@ -49,8 +49,25 @@ func TestIngestCheckpointAdvancesInCommittedWriterOrder(t *testing.T) {
 		if err != nil || !found {
 			t.Fatalf("load committed checkpoint: found=%v err=%v", found, err)
 		}
-		if got.Cursor != next.Cursor || got.Path != next.Path || got.Offset != next.Offset || got.TailHash != next.TailHash || !got.UpdatedAt.Equal(next.UpdatedAt) {
+		if got.Cursor != next.Cursor || got.Path != next.Path || got.Offset != next.Offset ||
+			got.TailHash != next.TailHash || !got.UpdatedAt.Equal(next.UpdatedAt) {
 			t.Fatalf("checkpoint = %#v, want %#v", got, next)
 		}
+	}
+}
+
+func TestIngestCheckpointOnlyDoesNotPublishUsageUpdated(t *testing.T) {
+	store := openTestStore(t)
+	checkpoint := usage.CollectorCheckpoint{CollectorID: usage.SourceCodex,
+		Scope: "checkpoint-only", Cursor: "42", UpdatedAt: time.Now()}
+	batch := usage.IngestBatch{Status: usage.CollectStatusComplete, Checkpoint: &checkpoint}
+	if err := store.Ingest(context.Background(), batch); err != nil {
+		t.Fatal(err)
+	}
+	if got := rowCount(t, store, "usage_event_journal"); got != 0 {
+		t.Fatalf("checkpoint-only journal rows = %d, want 0", got)
+	}
+	if got := cursorValue(t, store, checkpoint.CollectorID, checkpoint.Scope); got != checkpoint.Cursor {
+		t.Fatalf("checkpoint = %q, want %q", got, checkpoint.Cursor)
 	}
 }

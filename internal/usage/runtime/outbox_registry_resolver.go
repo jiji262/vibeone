@@ -216,11 +216,25 @@ func (registry *OutboxRegistry) Close(ctx context.Context) error {
 	drained := registry.beginRegistryClose()
 	select {
 	case <-drained:
-		registry.closeOnce.Do(registry.releaseAllSnapshots)
+		return registry.waitForRegistryRelease(ctx)
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
+
+func (registry *OutboxRegistry) waitForRegistryRelease(ctx context.Context) error {
+	registry.closeOnce.Do(func() { go registry.releaseAll() })
+	select {
+	case <-registry.closeDone:
 		return nil
 	case <-ctx.Done():
 		return ctx.Err()
 	}
+}
+
+func (registry *OutboxRegistry) releaseAll() {
+	registry.releaseAllSnapshots()
+	close(registry.closeDone)
 }
 
 func (registry *OutboxRegistry) beginRegistryClose() <-chan struct{} {
@@ -244,17 +258,12 @@ func (registry *OutboxRegistry) releaseAllSnapshots() {
 		entries = append(entries, entry)
 	}
 	active := registry.active
-	registry.active = nil
 	registry.mu.Unlock()
 	for _, entry := range entries {
 		entry.releaseOnce.Do(entry.releaseValue)
 	}
 	if active != nil {
-		active.releaseOnce.Do(func() {
-			if active.release != nil {
-				active.release()
-			}
-		})
+		<-registry.startRelease(active)
 	}
 }
 

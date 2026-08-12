@@ -26,6 +26,10 @@ type CaptureAckGate interface {
 	EnsureBeforeAck(context.Context, realtime.CaptureEnvelope) (bool, error)
 }
 
+type captureAckGateCloser interface {
+	Close(context.Context) error
+}
+
 type RuntimeHealth struct {
 	mu                  sync.Mutex
 	producerID          string
@@ -208,7 +212,17 @@ func (hook *RealtimeHook) recordDrainHealth(spool CaptureReplaySpool, drainErr e
 	}
 	hook.config.Health.clearFailure("capture_replay_failed")
 }
-func (hook *RealtimeHook) Shutdown(ctx context.Context) error { return hook.worker.shutdown(ctx) }
+func (hook *RealtimeHook) Shutdown(ctx context.Context) error {
+	workerErr := hook.worker.shutdown(ctx)
+	if ctx == nil || ctx.Err() != nil {
+		return workerErr
+	}
+	closer, ok := hook.config.Outbox.(captureAckGateCloser)
+	if !ok {
+		return workerErr
+	}
+	return errors.Join(workerErr, closer.Close(ctx))
+}
 
 func safeHookError(label string, _ error) error {
 	return errors.New("usage runtime " + label + " failed")

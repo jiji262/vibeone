@@ -15,27 +15,27 @@ import (
 )
 
 const (
-	exporterSnapshotCatalogDir             = "otel-exporter-snapshots"
-	maxExporterSnapshotCatalogEntries      = 64
-	maxExporterSnapshotCatalogBytes  int64 = 512 << 20
-	maxExporterSnapshotCatalogEntryBytes   = 32 << 20
+	exporterSnapshotCatalogDir                 = "otel-exporter-snapshots"
+	maxExporterSnapshotCatalogEntries          = 64
+	maxExporterSnapshotCatalogBytes      int64 = 512 << 20
+	maxExporterSnapshotCatalogEntryBytes       = 32 << 20
 )
 
 var (
-	ErrExporterSnapshotUnavailable    = errors.New("exporter snapshot unavailable")
-	ErrExporterSnapshotMissing        = errors.New("exporter snapshot missing")
-	ErrExporterSnapshotCorrupt        = errors.New("exporter snapshot corrupt")
-	ErrExporterSnapshotPermission     = errors.New("exporter snapshot permission invalid")
+	ErrExporterSnapshotUnavailable     = errors.New("exporter snapshot unavailable")
+	ErrExporterSnapshotMissing         = errors.New("exporter snapshot missing")
+	ErrExporterSnapshotCorrupt         = errors.New("exporter snapshot corrupt")
+	ErrExporterSnapshotPermission      = errors.New("exporter snapshot permission invalid")
 	ErrExporterSnapshotCatalogPressure = errors.New("exporter snapshot catalog pressure")
-	ErrExporterSnapshotCatalogClosed  = errors.New("exporter snapshot catalog closed")
+	ErrExporterSnapshotCatalogClosed   = errors.New("exporter snapshot catalog closed")
 )
 
 type exporterSnapshotCatalogConfig struct {
-	Now         func() time.Time
-	NewID       func() (otel.ExporterSnapshotID, error)
-	Publish     func(string, string) error
-	MaxEntries  int
-	MaxBytes    int64
+	Now           func() time.Time
+	NewID         func() (otel.ExporterSnapshotID, error)
+	Publish       func(string, string) error
+	MaxEntries    int
+	MaxBytes      int64
 	MaxEntryBytes int64
 }
 
@@ -94,7 +94,7 @@ func ensureExporterSnapshotCatalogDirectory() error {
 	return appdata.ValidateUsageDirectoryOwnerOnly(exporterSnapshotCatalogDir)
 }
 
-// Create durably publishes a new random-ID snapshot before returning its ID.
+// Create reuses an equivalent durable snapshot or publishes a new random-ID entry.
 func (catalog *ExporterSnapshotCatalog) Create(
 	ctx context.Context,
 	snapshot otel.OriginalExporterSnapshot,
@@ -106,6 +106,9 @@ func (catalog *ExporterSnapshotCatalog) Create(
 	defer catalog.mu.Unlock()
 	if catalog.closed {
 		return "", ErrExporterSnapshotCatalogClosed
+	}
+	if id, found, err := catalog.findReusableSnapshotLocked(ctx, snapshot); err != nil || found {
+		return id, err
 	}
 	for range 4 {
 		id, err := catalog.config.NewID()
