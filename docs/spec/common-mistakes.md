@@ -98,3 +98,11 @@
 - **根因**：`Discovered` 是候选文件数,而 `Imported` 各采集器单位不同 —— Claude 分页写入器每 flush 一批报 `len(requests)`(逻辑请求数)、Codex 每文件报 `1`、legacy 报事实条数;`mergeReport` 又逐页累加。用 `Imported+Deduplicated+Skipped` 当完成度等于拿请求数除以文件数。
 - **预防**：进度用专门的 `CollectReport.CompletedCandidates`(与 Discovered 同为候选单位),由 coordinator 在每个候选扫完后 +1,且**不进 mergeReport 累加**(分页 emit 每页并入一次,累加会重复计数)。`Imported/Deduplicated/Skipped` 的事实语义保持不变。
 - **陷阱**：scan-progress 载荷要穿过两道 `DisallowUnknownFields` 严格解码(`agent.sanitizePersistedEvent` 的 fields 白名单、`bridgeScanEvent` 的 wire 结构),新增字段必须三处同步,否则整条事件流被拒。
+
+### 结构上不存在的分量报成「未知」,整片定价被否
+
+- **现象**：面板「已定价尝试 0/12122」;真机 30797 条 OpenAI 尝试全部 `cost_unknown_reason=canonical_usage_unknown`。
+- **根因一**：Codex 的 `token_count` 载荷穷举了全部 input 分量,协议里**没有 cache-write 这个概念**(OpenAI 自动缓存不单独计写入)。`tokenTotals.usage()` 把 `InputCacheWrite` 留成 nil,而 `requiredUsageKnown` 遇到「费率存在但 token 未知」一律拒绝——gpt-5.6-* 目录带 `cacheWrite` 费率,于是全灭。
+- **根因二**：`requestInputTotal` 要求五个 cache-write 分量全部非 nil,但 `ValidateTokenUsage` 规定 generic 与 TTL 两种表示**互斥**(OpenAI 用 generic、Anthropic 用 5m/1h)。只报 generic 的源永远算不出请求输入总量,长上下文规则整片 `long_context_dimension_missing`。两个缺陷叠在一起,只修一个仍是 0。
+- **规则**：`nil` = "采不到",`0` = "确实没有"。来源协议里结构上不存在的分量必须报已知 0;把它当未知,等于让保守规则否掉整条记录。反过来,未使用的那半种表示是「不适用」而非「未知」,求和时不能要求它非 nil。
+- **别走的弯路**：不要为了让覆盖率好看去删目录里的费率。`TestGenericOpenAICacheWriteUsesGenericRate` 明确断言该费率是刻意的——费率没错,错的是来源层的 nil。改钱的语义之前先读锁住它的测试。

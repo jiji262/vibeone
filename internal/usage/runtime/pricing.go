@@ -133,8 +133,15 @@ func pricingAttempt(attempt usage.NetworkAttempt) pricing.Attempt {
 }
 
 func requestInputTotal(tokens usage.TokenUsage) *int64 {
-	values := []*int64{tokens.InputNonCached, tokens.InputCacheRead, tokens.InputCacheWrite,
-		tokens.InputCacheWrite5m, tokens.InputCacheWrite1h}
+	// ValidateTokenUsage 规定 generic 与 TTL 两种 cache-write 表示互斥,所以未使用的
+	// 那一侧是「不适用」而非「未知」。此前一律要求五个分量非 nil,只报 generic 的
+	// OpenAI 源永远算不出请求输入总量,长上下文规则整片判成 dimension_missing。
+	values := []*int64{tokens.InputNonCached, tokens.InputCacheRead}
+	if tokens.InputCacheWrite != nil {
+		values = append(values, tokens.InputCacheWrite)
+	} else {
+		values = append(values, tokens.InputCacheWrite5m, tokens.InputCacheWrite1h)
+	}
 	var total int64
 	for _, value := range values {
 		if value == nil || *value < 0 || total > math.MaxInt64-*value {

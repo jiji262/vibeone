@@ -137,6 +137,12 @@ func checkedTokenAdd(left, right int64) (int64, bool) {
 func (totals tokenTotals) usage() usage.TokenUsage {
 	return usage.TokenUsage{
 		InputNonCached: usage.Int64(totals.InputNonCached), InputCacheRead: usage.Int64(totals.InputCacheRead),
+		// token_count 穷举了全部 input 分量,协议里没有 cache-write 概念(OpenAI 的自动
+		// 缓存不单独计写入)。留 nil 等于说"采不到",而定价的保守规则遇到「费率存在但
+		// token 未知」会整条拒绝——gpt-5.6-* 带 cacheWrite 费率,于是全部 Codex 尝试
+		// 都不可定价。这里是已知的 0,不是未知。TTL 分量保持 nil:ValidateTokenUsage
+		// 规定 generic 与 TTL 两种表示互斥,OpenAI 用 generic。
+		InputCacheWrite:    usage.Int64(0),
 		OutputNonReasoning: usage.Int64(totals.OutputNonReasoning), OutputReasoning: usage.Int64(totals.OutputReasoning),
 	}
 }
