@@ -6,6 +6,7 @@ import UsageFilters from "@/components/usage/UsageFilters.vue";
 import UsageHeaderActions from "@/components/usage/UsageHeaderActions.vue";
 import UsageHeatmap from "@/components/usage/UsageHeatmap.vue";
 import UsageKpiGrid from "@/components/usage/UsageKpiGrid.vue";
+import UsageProgressStrip from "@/components/usage/UsageProgressStrip.vue";
 import UsageRankings from "@/components/usage/UsageRankings.vue";
 import UsageRequests from "@/components/usage/UsageRequests.vue";
 import UsageSessions from "@/components/usage/UsageSessions.vue";
@@ -211,14 +212,14 @@ watch([() => store.query, activePane, search], syncRoute, { deep: true, flush: "
     <div class="min-h-0 flex-1 overflow-y-auto">
       <UsageFilters class="sticky top-0 z-10" :model-value="store.query" @update:model-value="setQuery" />
       <main class="space-y-5 px-6 py-5">
-        <nav class="flex border-b border-edge" aria-label="用量视图">
-          <button v-for="pane in ['overview', 'sessions', 'requests']" :key="pane" type="button" class="border-x border-t border-edge px-3 py-2 font-num text-xs font-bold tracking-[0.08em] first:border-l" :class="activePane === pane ? 'bg-surface text-ink' : 'bg-surface-side text-ink-mute hover:bg-surface-hover'" @click="setPane(pane)">
+        <nav class="inline-flex rounded-full bg-surface-side p-1" aria-label="用量视图">
+          <button v-for="pane in ['overview', 'sessions', 'requests']" :key="pane" type="button" class="rounded-full px-4 py-1.5 font-num text-xs font-bold tracking-[0.08em]" :class="activePane === pane ? 'bg-ink text-surface' : 'text-ink-mute hover:bg-surface-hover'" @click="setPane(pane)">
             {{ pane.toUpperCase() }}
           </button>
         </nav>
-        <div v-if="store.error" class="border border-danger-edge bg-danger-tint px-3 py-2 text-sm text-danger-soft">{{ store.error }}</div>
+        <div v-if="store.error" class="rounded-lg border border-danger-edge bg-danger-tint px-3 py-2 text-sm text-danger-soft">{{ store.error }}</div>
         <div v-if="activePane === 'overview'" class="space-y-5">
-          <div v-if="store.loading" class="border border-edge bg-surface-side px-3 py-2 text-sm text-ink-mute">正在按当前筛选更新本地聚合...</div>
+          <UsageProgressStrip :loading="store.loading" :progress="store.scanProgress" />
           <UsageKpiGrid :kpis="dashboard.kpis || []" :price-coverage="dashboard.priceCoverage" />
           <div class="grid gap-5 xl:grid-cols-2">
             <UsageTrend :buckets="dashboard.dailyBuckets || []" @open-bucket="openBucket" />

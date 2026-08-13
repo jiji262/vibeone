@@ -346,7 +346,7 @@
       "refs": [
         {
           "file": "src/views/UsageDashboard.vue",
-          "line": 51,
+          "line": 52,
           "column": 67
         }
       ]
@@ -3455,7 +3455,7 @@
       "refs": [
         {
           "file": "src/views/UsageDashboard.vue",
-          "line": 129,
+          "line": 130,
           "column": 54
         }
       ]
@@ -3478,9 +3478,9 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/UsageDashboard.vue",
-          "line": 221,
-          "column": 112
+          "file": "src/components/usage/UsageProgressStrip.vue",
+          "line": 25,
+          "column": 29
         }
       ]
     },
@@ -3713,8 +3713,8 @@
       "refs": [
         {
           "file": "src/views/UsageDashboard.vue",
-          "line": 214,
-          "column": 48
+          "line": 215,
+          "column": 67
         }
       ]
     },
@@ -3941,7 +3941,7 @@
       "refs": [
         {
           "file": "src/views/UsageDashboard.vue",
-          "line": 202,
+          "line": 203,
           "column": 72
         }
       ]
@@ -4078,7 +4078,7 @@
       "refs": [
         {
           "file": "src/views/UsageDashboard.vue",
-          "line": 203,
+          "line": 204,
           "column": 49
         }
       ]
@@ -6226,6 +6226,18 @@
         }
       ]
     },
+    "a761fe7844a3c69b": {
+      "source": "正在扫描本地历史 · {0}",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageProgressStrip.vue",
+          "line": 24,
+          "column": 33
+        }
+      ]
+    },
     "a834b6de7ef06eef": {
       "source": "无错误",
       "kind": "text",
@@ -6327,7 +6339,7 @@
       "refs": [
         {
           "file": "src/views/UsageDashboard.vue",
-          "line": 126,
+          "line": 127,
           "column": 40
         }
       ]
@@ -6989,7 +7001,7 @@
       "refs": [
         {
           "file": "src/views/UsageDashboard.vue",
-          "line": 129,
+          "line": 130,
           "column": 26
         }
       ]
@@ -8911,7 +8923,7 @@
         },
         {
           "file": "src/views/UsageDashboard.vue",
-          "line": 206,
+          "line": 207,
           "column": 77
         }
       ]
