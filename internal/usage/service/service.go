@@ -25,6 +25,8 @@ const (
 var ErrOTelRollback = errors.New("usage otel rollback failed")
 
 type Service struct {
+	// onError 记录被 publicError 脱敏掉的真实原因,可为 nil。
+	onError         ErrorObserver
 	repository      Repository
 	artifacts       ArtifactReader
 	settings        SettingsStore
@@ -42,6 +44,11 @@ type Service struct {
 	now             func() time.Time
 }
 
+// OnError receives the redacted operation name together with the real cause.
+// publicError deliberately hides internals from the UI, but without this hook
+// the cause was dropped entirely and every failure became undiagnosable.
+type ErrorObserver func(operation string, cause error)
+
 func New(config Config) (*Service, error) {
 	if config.Repository == nil || config.ArtifactReader == nil || config.SettingsStore == nil ||
 		config.ScanController == nil || config.PricingUpdater == nil || config.AgentControl == nil || config.OTelControl == nil {
@@ -54,7 +61,7 @@ func New(config Config) (*Service, error) {
 		otel: config.OTelControl, queryTimeout: config.QueryTimeout, mutationTimeout: config.MutationTimeout,
 		artifactLimit: config.ArtifactReadLimit, querySlots: make(chan struct{}, config.MaxConcurrentQueries),
 		maxExportBytes: config.MaxExportBytes, exportSlot: make(chan struct{}, 1),
-		settingsLock: make(chan struct{}, 1), now: config.Now,
+		settingsLock: make(chan struct{}, 1), now: config.Now, onError: config.OnError,
 	}
 	service.settingsLock <- struct{}{}
 	return service, nil
@@ -102,7 +109,7 @@ func withQuery[T any](service *Service, parent context.Context, operation string
 	}
 	result, err := work(ctx)
 	if err != nil {
-		return zero, publicError(operation, err)
+		return zero, service.publicError(operation, err)
 	}
 	return result, nil
 }
@@ -113,7 +120,7 @@ func withMutation[T any](service *Service, parent context.Context, operation str
 	result, err := work(ctx)
 	if err != nil {
 		var zero T
-		return zero, publicError(operation, err)
+		return zero, service.publicError(operation, err)
 	}
 	return result, nil
 }
@@ -123,6 +130,13 @@ func boundedContext(parent context.Context, timeout time.Duration) (context.Cont
 		parent = context.Background()
 	}
 	return context.WithTimeout(parent, timeout)
+}
+
+func (service *Service) publicError(operation string, err error) error {
+	if service != nil && service.onError != nil {
+		service.onError(operation, err)
+	}
+	return publicError(operation, err)
 }
 
 func publicError(operation string, err error) error {

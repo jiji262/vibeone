@@ -43,7 +43,7 @@ func (service *Service) Export(ctx context.Context, request usage.ExportRequest)
 		err = fmt.Errorf("export exceeded byte limit")
 	}
 	if err != nil {
-		return usage.ExportResult{}, publicError("export usage", err)
+		return usage.ExportResult{}, service.publicError("export usage", err)
 	}
 	return result, nil
 }

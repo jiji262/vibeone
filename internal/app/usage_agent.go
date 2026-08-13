@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"cursor/internal/appdata"
+	"cursor/internal/logger"
 	"cursor/internal/usage/agent"
 	"cursor/internal/usage/otel"
 	"cursor/internal/usage/overlay"
@@ -249,6 +250,9 @@ func buildUsageAgentService(input usageAgentServiceInput) (*service.Service, []a
 	}
 	instance, err := service.New(service.Config{Repository: input.adapters.repository,
 		ArtifactReader: input.adapters.artifacts, SettingsStore: input.settings, ScanController: input.scans,
-		PricingUpdater: input.adapters.pricing, AgentControl: usageAgentSelfControl{}, OTelControl: otelControl})
+		PricingUpdater: input.adapters.pricing, AgentControl: usageAgentSelfControl{}, OTelControl: otelControl,
+		OnError: func(operation string, cause error) {
+			logger.Errorf("用量服务 %s 失败: %v", operation, cause)
+		}})
 	return instance, []agent.LifecycleHook{input.adapters.indexing, orphanMonitor, realtimeHook, otelControl}, err
 }

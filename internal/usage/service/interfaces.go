@@ -97,6 +97,8 @@ type OTelControl interface {
 }
 
 type Config struct {
+	// OnError 记录被 publicError 脱敏掉的真实原因；不设置则无诊断通道。
+	OnError              ErrorObserver
 	Repository           Repository
 	ArtifactReader       ArtifactReader
 	SettingsStore        SettingsStore

@@ -3,6 +3,7 @@ package runtime
 import (
 	"context"
 	"errors"
+	"fmt"
 	"sync"
 	"time"
 
@@ -224,8 +225,13 @@ func (hook *RealtimeHook) Shutdown(ctx context.Context) error {
 	return errors.Join(workerErr, closer.Close(ctx))
 }
 
-func safeHookError(label string, _ error) error {
-	return errors.New("usage runtime " + label + " failed")
+// 保留 cause：此前直接丢弃,导致 "usage runtime persist relay restart gap failed"
+// 这类故障在应用日志里没有任何可定位信息。
+func safeHookError(label string, cause error) error {
+	if cause == nil {
+		return errors.New("usage runtime " + label + " failed")
+	}
+	return fmt.Errorf("usage runtime %s failed: %w", label, cause)
 }
 
 var _ agent.LifecycleHook = (*RealtimeHook)(nil)
