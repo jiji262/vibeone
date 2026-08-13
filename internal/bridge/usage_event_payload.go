@@ -90,18 +90,21 @@ func bridgeScanEvent(event agent.UsageEvent) (UsageScanProgressPayload, error) {
 	var wire struct {
 		SourceID                                    string              `json:"sourceId"`
 		Status                                      usage.CollectStatus `json:"status"`
+		CompletedCandidates                         int                 `json:"completedCandidates"`
 		Discovered, Imported, Deduplicated, Skipped int
 	}
 	if err := decodeBridgeEvent(event.Payload, &wire); err != nil {
 		return UsageScanProgressPayload{}, err
 	}
-	values := []int{wire.Discovered, wire.Imported, wire.Deduplicated, wire.Skipped}
+	values := []int{wire.Discovered, wire.CompletedCandidates, wire.Imported, wire.Deduplicated, wire.Skipped}
 	if !validBridgeEventSource(wire.SourceID) || !validBridgeCollectStatus(wire.Status) || hasNegative(values) {
 		return UsageScanProgressPayload{}, fmt.Errorf("usage scan event is invalid")
 	}
-	completed, ok := addBridgeCounts(wire.Imported, wire.Deduplicated, wire.Skipped)
-	if !ok {
-		return UsageScanProgressPayload{}, fmt.Errorf("usage scan event count overflows")
+	// Completed 必须与 Total(Discovered) 同单位。Imported/Deduplicated/Skipped
+	// 是事实条数,拿它们求和会得到 16610/7110 这种越界进度。
+	completed := wire.CompletedCandidates
+	if completed > wire.Discovered {
+		completed = wire.Discovered
 	}
 	return UsageScanProgressPayload{
 		SourceID: wire.SourceID, Status: wire.Status, Phase: string(wire.Status),

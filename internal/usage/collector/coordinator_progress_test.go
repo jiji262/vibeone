@@ -92,3 +92,40 @@ func TestCoordinatorRunsWithoutAProgressSink(t *testing.T) {
 		t.Fatal("terminal outcome missing without a progress sink")
 	}
 }
+
+// Discovered counts candidate files, but Imported/Deduplicated/Skipped count
+// facts (Claude reports len(requests) per flushed page, Codex reports 1 per
+// file). Deriving progress from those mixed units made the strip read
+// "16610/7110". CompletedCandidates must stay in candidate units.
+func TestScanProgressCompletedStaysInCandidateUnits(t *testing.T) {
+	store := &progressRecordingStore{recordingStore: newRecordingStore()}
+	source := &fakeCollector{id: "test", candidates: progressCandidates(3),
+		scan: func(context.Context, Candidate, Cursor) (usage.IngestBatch, usage.CollectReport, error) {
+			// One file yielding many facts, exactly like a dense Claude session.
+			return usage.IngestBatch{Status: usage.CollectStatusComplete},
+				usage.CollectReport{Status: usage.CollectStatusComplete, Imported: 5000}, nil
+		}}
+	coordinator := NewCoordinator(store, source)
+	clock := time.Unix(1000, 0).UTC()
+	coordinator.now = func() time.Time { clock = clock.Add(2 * time.Second); return clock }
+
+	reports, err := coordinator.Run(context.Background(), usage.DefaultSettings())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(reports) != 1 || reports[0].CompletedCandidates != 3 {
+		t.Fatalf("terminal CompletedCandidates = %d, want 3", reports[0].CompletedCandidates)
+	}
+	for _, report := range store.progress {
+		if report.CompletedCandidates > report.Discovered {
+			t.Fatalf("progress %d/%d exceeds discovered", report.CompletedCandidates, report.Discovered)
+		}
+		if report.Imported < 5000 {
+			t.Fatalf("Imported lost its fact-count meaning: %d", report.Imported)
+		}
+	}
+	last := store.progress[len(store.progress)-1]
+	if last.CompletedCandidates == 0 {
+		t.Fatal("progress never reported completed candidates")
+	}
+}

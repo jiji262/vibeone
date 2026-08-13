@@ -78,7 +78,8 @@ func (store *Store) RecordCollectorOutcome(ctx context.Context, report usage.Col
 func collectorEventPayload(report usage.CollectReport) map[string]any {
 	return map[string]any{
 		"sourceId": report.SourceID, "status": report.Status,
-		"discovered": report.Discovered, "imported": report.Imported,
+		"discovered": report.Discovered, "completedCandidates": report.CompletedCandidates,
+		"imported":     report.Imported,
 		"deduplicated": report.Deduplicated, "skipped": report.Skipped,
 	}
 }

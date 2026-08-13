@@ -46,6 +46,8 @@ func mergeReport(total *usage.CollectReport, item usage.CollectReport) {
 			total.SequenceEnd = item.SequenceEnd
 		}
 	}
+	// CompletedCandidates 不在这里累加:分页 emit 每页并入一次,累加会重复计数。
+	// 它由 runOneCandidate 在每个候选真正扫完后 +1。
 	total.Imported += item.Imported
 	total.Deduplicated += item.Deduplicated
 	total.Skipped += item.Skipped

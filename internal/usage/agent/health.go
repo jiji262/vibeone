@@ -54,12 +54,14 @@ type updatedEventPayload struct {
 }
 
 type scanEventPayload struct {
-	SourceID     string              `json:"sourceId"`
-	Status       usage.CollectStatus `json:"status"`
-	Discovered   int                 `json:"discovered"`
-	Imported     int                 `json:"imported"`
-	Deduplicated int                 `json:"deduplicated"`
-	Skipped      int                 `json:"skipped"`
+	SourceID   string              `json:"sourceId"`
+	Status     usage.CollectStatus `json:"status"`
+	Discovered int                 `json:"discovered"`
+	// CompletedCandidates 与 Discovered 同单位(候选文件),专供进度显示。
+	CompletedCandidates int `json:"completedCandidates"`
+	Imported            int `json:"imported"`
+	Deduplicated        int `json:"deduplicated"`
+	Skipped             int `json:"skipped"`
 }
 
 type indexEventPayload struct {
@@ -90,7 +92,8 @@ func sanitizePersistedEvent(item PersistedEvent) (UsageEvent, error) {
 		fields = []string{"sessions", "requests", "attempts", "events", "artifacts", "observations", "legacyDaily", "reason"}
 	case EventScanProgress:
 		payload = &scanEventPayload{}
-		fields = []string{"sourceId", "status", "discovered", "imported", "deduplicated", "skipped"}
+		fields = []string{"sourceId", "status", "discovered", "completedCandidates",
+			"imported", "deduplicated", "skipped"}
 	case eventIndexUpdated, eventIndexRebuilt:
 		payload = &indexEventPayload{}
 		fields = []string{"documents"}

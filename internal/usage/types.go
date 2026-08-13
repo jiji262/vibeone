@@ -211,14 +211,18 @@ type CollectReport struct {
 	SequenceStart int64         `json:"sequenceStart"`
 	SequenceEnd   int64         `json:"sequenceEnd"`
 	Discovered    int           `json:"discovered"`
-	Imported      int           `json:"imported"`
-	Deduplicated  int           `json:"deduplicated"`
-	Skipped       int           `json:"skipped"`
-	Recoverable   bool          `json:"recoverable"`
-	Action        string        `json:"action,omitempty"`
-	Warnings      []string      `json:"warnings,omitempty"`
-	StartedAt     time.Time     `json:"startedAt"`  // UTC
-	FinishedAt    time.Time     `json:"finishedAt"` // UTC
+	// CompletedCandidates 与 Discovered 同为「候选文件」单位,专供进度显示。
+	// Imported/Deduplicated/Skipped 是事实条数(Claude 每页报 len(requests),
+	// Codex 每文件报 1),混用会让进度显示成 16610/7110 这种越界值。
+	CompletedCandidates int       `json:"completedCandidates"`
+	Imported            int       `json:"imported"`
+	Deduplicated        int       `json:"deduplicated"`
+	Skipped             int       `json:"skipped"`
+	Recoverable         bool      `json:"recoverable"`
+	Action              string    `json:"action,omitempty"`
+	Warnings            []string  `json:"warnings,omitempty"`
+	StartedAt           time.Time `json:"startedAt"`  // UTC
+	FinishedAt          time.Time `json:"finishedAt"` // UTC
 }
 
 // AgentHealth reports the single local usage agent. Times are UTC.
@@ -257,10 +261,14 @@ type SourceHealth struct {
 	LastAttemptAt time.Time     `json:"lastAttemptAt"` // UTC
 	LastSuccessAt time.Time     `json:"lastSuccessAt"` // UTC
 	Discovered    int           `json:"discovered"`
-	Imported      int           `json:"imported"`
-	Deduplicated  int           `json:"deduplicated"`
-	Skipped       int           `json:"skipped"`
-	LastError     string        `json:"lastError,omitempty"`
+	// CompletedCandidates 与 Discovered 同为「候选文件」单位,专供进度显示。
+	// Imported/Deduplicated/Skipped 是事实条数(Claude 每页报 len(requests),
+	// Codex 每文件报 1),混用会让进度显示成 16610/7110 这种越界值。
+	CompletedCandidates int    `json:"completedCandidates"`
+	Imported            int    `json:"imported"`
+	Deduplicated        int    `json:"deduplicated"`
+	Skipped             int    `json:"skipped"`
+	LastError           string `json:"lastError,omitempty"`
 }
 
 // DataGap records a range that could not be recovered. Times are UTC.

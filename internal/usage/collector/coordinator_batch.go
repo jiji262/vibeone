@@ -155,6 +155,7 @@ func (coordinator *Coordinator) runOneCandidate(
 	}
 	item, gap, scanErr := coordinator.scanBatchTarget(input, target, batch)
 	input.state.append(item, gap, scanErr)
+	input.state.report.CompletedCandidates++
 	coordinator.reportScanProgress(input.ctx, input.state)
 	return isContextError(scanErr)
 }

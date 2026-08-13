@@ -91,3 +91,10 @@
 
 - **事实**：2026-08-13 真机 usage.db 出现 `database disk image is malformed`(多棵 B-tree rowid 乱序+孤儿页),诱因是多进程并发写+SIGKILL 窗口。`.recover` 会带回静默错数据。
 - **原则**：usage.db/blobs/spool 全部是 Claude/Codex 落盘 JSONL 的派生缓存(vibe-usage 同理:state 可随时重建)。损坏就整体移作备份、让全量重扫重建,不要修。
+
+### 进度条把「事实条数」当成「文件数」显示
+
+- **现象**：进度显示 `16610/7110`,completed 远超 total。
+- **根因**：`Discovered` 是候选文件数,而 `Imported` 各采集器单位不同 —— Claude 分页写入器每 flush 一批报 `len(requests)`(逻辑请求数)、Codex 每文件报 `1`、legacy 报事实条数;`mergeReport` 又逐页累加。用 `Imported+Deduplicated+Skipped` 当完成度等于拿请求数除以文件数。
+- **预防**：进度用专门的 `CollectReport.CompletedCandidates`(与 Discovered 同为候选单位),由 coordinator 在每个候选扫完后 +1,且**不进 mergeReport 累加**(分页 emit 每页并入一次,累加会重复计数)。`Imported/Deduplicated/Skipped` 的事实语义保持不变。
+- **陷阱**：scan-progress 载荷要穿过两道 `DisallowUnknownFields` 严格解码(`agent.sanitizePersistedEvent` 的 fields 白名单、`bridgeScanEvent` 的 wire 结构),新增字段必须三处同步,否则整条事件流被拒。
