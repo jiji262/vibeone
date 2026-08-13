@@ -245,7 +245,7 @@
       "refs": [
         {
           "file": "src/components/usage/UsageFilters.vue",
-          "line": 75,
+          "line": 115,
           "column": 44
         }
       ]
@@ -360,18 +360,6 @@
           "file": "src/views/ModelEditor.vue",
           "line": 455,
           "column": 24
-        }
-      ]
-    },
-    "0f4371a7a9cf224a": {
-      "source": "价格",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/usage/UsageFilters.vue",
-          "line": 62,
-          "column": 15
         }
       ]
     },
@@ -3337,6 +3325,11 @@
       "kind": "text",
       "placeholders": 0,
       "refs": [
+        {
+          "file": "src/components/usage/UsageFilters.vue",
+          "line": 54,
+          "column": 30
+        },
         {
           "file": "src/views/ModelConfig.vue",
           "line": 23,
@@ -6791,7 +6784,7 @@
       "refs": [
         {
           "file": "src/components/usage/UsageFilters.vue",
-          "line": 68,
+          "line": 107,
           "column": 1
         }
       ]
@@ -8548,6 +8541,18 @@
         }
       ]
     },
+    "e46b4847884288ee": {
+      "source": "逗号分隔；留空表示全部",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageFilters.vue",
+          "line": 91,
+          "column": 54
+        }
+      ]
+    },
     "e52db1e6b59b7d9a": {
       "source": "最近请求 {0} 秒前",
       "kind": "template",
@@ -8603,7 +8608,7 @@
       "refs": [
         {
           "file": "src/components/usage/UsageFilters.vue",
-          "line": 74,
+          "line": 114,
           "column": 44
         }
       ]
