@@ -1,40 +1,25 @@
 <script setup>
-import { computed } from "vue";
-import { formatDuration, formatMoney, formatTokens } from "@/state/usageFormat.js";
+import { computed, ref } from "vue";
+import { deltaTone, kpiGroups } from "@/components/usage/usageKpiModel.js";
 
 const props = defineProps({
   kpis: { type: Array, default: () => [] },
   priceCoverage: { type: Object, default: () => ({}) },
 });
 
-const cards = computed(() => props.kpis.filter((kpi) => kpi && typeof kpi === "object"));
+const secondGroup = ref("activity");
+const groups = computed(() => kpiGroups(props.kpis));
+const secondCards = computed(() => (secondGroup.value === "request" ? groups.value.request : groups.value.activity));
 
-function label(key) {
-  return {
-    estimatedCost: "预估费用", estimated_cost_micro_usd: "预估费用", totalTokens: "总 Token", total_tokens: "总 Token", tokens: "总 Token",
-    inputTokens: "输入 Token", input_tokens: "输入 Token", outputTokens: "输出 Token", output_tokens: "输出 Token",
-    cacheReadTokens: "缓存读取", cache_read_tokens: "缓存读取", cacheWriteTokens: "缓存写入", cache_write_tokens: "缓存写入",
-    activeSeconds: "活跃时长", active_seconds: "活跃时长", totalSeconds: "总时长", total_seconds: "总时长",
-    sessions: "Sessions", requests: "逻辑请求", attempts: "网络尝试", errors: "错误", retries: "重试", p95LatencyMillis: "P95 延迟", p95_latency_millis: "P95 延迟",
-  }[key] || "未标记指标";
+const VALUE_TONE = { cost: "text-ok", time: "text-info", plain: "text-ink" };
+const DELTA_TONE = { up: "text-delta-up", down: "text-delta-down" };
+
+function valueClass(tone) {
+  return VALUE_TONE[tone] || VALUE_TONE.plain;
 }
 
-function value(kpi) {
-  if (!kpi.known) return "—";
-  const key = String(kpi.key || "");
-  const number = Number(kpi.value);
-  if (!Number.isFinite(number)) return "—";
-  if (/cost/i.test(key)) return formatMoney(number / 1_000_000);
-  if (/token/i.test(key)) return formatTokens(number);
-  if (/seconds/i.test(key)) return formatDuration(number);
-  if (/latency/i.test(key)) return `${Math.round(number)}ms`;
-  return new Intl.NumberFormat("en-US").format(Math.round(number));
-}
-
-function delta(kpi) {
-  const value = Number(kpi.delta);
-  if (!Number.isFinite(value)) return "";
-  return `${value > 0 ? "+" : ""}${Math.round(value * 100)}%`;
+function deltaClass(delta) {
+  return DELTA_TONE[deltaTone(delta)] || "text-ink-faint";
 }
 
 function coverage() {
@@ -45,20 +30,43 @@ function coverage() {
 </script>
 
 <template>
-  <section>
-    <div class="mb-2 flex items-center justify-between">
+  <section class="space-y-3">
+    <div class="flex items-center justify-between">
       <h2 class="font-num text-[11px] font-bold tracking-[0.14em] text-ink-faint">OVERVIEW METRICS</h2>
       <span class="text-xs text-ink-mute">{{ coverage() }}</span>
     </div>
-    <div v-if="cards.length" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      <article v-for="kpi in cards" :key="kpi.key" class="border border-edge-strong bg-surface px-4 py-3 shadow-print-sm">
-        <div class="flex items-center justify-between gap-2 text-xs text-ink-mute">
-          <span>{{ label(kpi.key) }}</span>
-          <span v-if="delta(kpi)" class="font-num text-[10px] text-brand">{{ delta(kpi) }}</span>
+
+    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+      <article v-for="card in groups.primary" :key="card.key" class="rounded-lg border border-edge bg-surface px-4 py-3 shadow-card">
+        <div class="flex items-start justify-between gap-2">
+          <span class="text-sm text-ink-mute">{{ card.label }}</span>
+          <span v-if="card.delta" class="font-num text-xs" :class="deltaClass(card.delta)">{{ card.delta }}</span>
         </div>
-        <div class="mt-2 truncate font-num text-[25px] font-bold leading-none text-ink" :title="value(kpi)">{{ value(kpi) }}</div>
+        <div class="mt-2 truncate font-num text-2xl font-bold leading-none" :class="valueClass(card.tone)" :title="card.value">{{ card.value }}</div>
       </article>
     </div>
-    <div v-else class="border border-dashed border-edge bg-surface px-4 py-5 text-sm text-ink-mute">当前筛选没有可展示的指标。</div>
+
+    <div class="inline-flex rounded-full bg-surface-side p-1">
+      <button
+        v-for="option in [['activity', '活动'], ['request', '请求']]"
+        :key="option[0]"
+        type="button"
+        class="rounded-full px-3 py-1 font-num text-xs"
+        :class="secondGroup === option[0] ? 'bg-ink text-surface' : 'text-ink-mute hover:bg-surface-hover'"
+        @click="secondGroup = option[0]"
+      >
+        {{ option[1] }}
+      </button>
+    </div>
+
+    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+      <article v-for="card in secondCards" :key="card.key" class="rounded-lg border border-edge bg-surface px-4 py-3 shadow-card">
+        <div class="flex items-start justify-between gap-2">
+          <span class="text-sm text-ink-mute">{{ card.label }}</span>
+          <span v-if="card.delta" class="font-num text-xs" :class="deltaClass(card.delta)">{{ card.delta }}</span>
+        </div>
+        <div class="mt-2 truncate font-num text-2xl font-bold leading-none" :class="valueClass(card.tone)" :title="card.value">{{ card.value }}</div>
+      </article>
+    </div>
   </section>
 </template>

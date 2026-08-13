@@ -297,9 +297,21 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/components/usage/UsageKpiGrid.vue",
-          "line": 18,
-          "column": 71
+          "file": "src/components/usage/usageKpiModel.js",
+          "line": 23,
+          "column": 11
+        }
+      ]
+    },
+    "0be6347efbc5beec": {
+      "source": "缓存 Token",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/usageKpiModel.js",
+          "line": 15,
+          "column": 17
         }
       ]
     },
@@ -372,18 +384,6 @@
           "file": "src/components/clients/TakeoverWizard.vue",
           "line": 313,
           "column": 105
-        }
-      ]
-    },
-    "10dca1a59378dd7d": {
-      "source": "当前筛选没有可展示的指标。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/usage/UsageKpiGrid.vue",
-          "line": 62,
-          "column": 101
         }
       ]
     },
@@ -910,16 +910,6 @@
           "file": "src/components/usage/RequestCost.vue",
           "line": 8,
           "column": 48
-        },
-        {
-          "file": "src/components/usage/UsageKpiGrid.vue",
-          "line": 16,
-          "column": 22
-        },
-        {
-          "file": "src/components/usage/UsageKpiGrid.vue",
-          "line": 16,
-          "column": 49
         }
       ]
     },
@@ -1488,14 +1478,9 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/components/usage/UsageKpiGrid.vue",
-          "line": 17,
-          "column": 20
-        },
-        {
-          "file": "src/components/usage/UsageKpiGrid.vue",
-          "line": 17,
-          "column": 44
+          "file": "src/components/usage/usageKpiModel.js",
+          "line": 16,
+          "column": 19
         },
         {
           "file": "src/components/usage/UsageSessionPanel.vue",
@@ -1973,6 +1958,18 @@
         }
       ]
     },
+    "393e1241552b1870": {
+      "source": "请求",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageKpiGrid.vue",
+          "line": 51,
+          "column": 16
+        }
+      ]
+    },
     "3942c2d61901b171": {
       "source": "项目 / 模型",
       "kind": "text",
@@ -2189,14 +2186,9 @@
           "column": 57
         },
         {
-          "file": "src/components/usage/UsageKpiGrid.vue",
-          "line": 15,
-          "column": 18
-        },
-        {
-          "file": "src/components/usage/UsageKpiGrid.vue",
-          "line": 15,
-          "column": 44
+          "file": "src/components/usage/usageKpiModel.js",
+          "line": 13,
+          "column": 17
         }
       ]
     },
@@ -2272,7 +2264,7 @@
       "refs": [
         {
           "file": "src/components/usage/UsageKpiGrid.vue",
-          "line": 43,
+          "line": 28,
           "column": 75
         }
       ]
@@ -2606,6 +2598,18 @@
         }
       ]
     },
+    "461507d49feab960": {
+      "source": "用户消息数",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/usageKpiModel.js",
+          "line": 20,
+          "column": 18
+        }
+      ]
+    },
     "46614d6a5f7510a5": {
       "source": "检查更新 ↗",
       "kind": "text",
@@ -2814,14 +2818,9 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/components/usage/UsageKpiGrid.vue",
-          "line": 14,
-          "column": 20
-        },
-        {
-          "file": "src/components/usage/UsageKpiGrid.vue",
-          "line": 14,
-          "column": 54
+          "file": "src/components/usage/usageKpiModel.js",
+          "line": 11,
+          "column": 29
         }
       ]
     },
@@ -3198,6 +3197,18 @@
         }
       ]
     },
+    "578c55a328e28fff": {
+      "source": "会话数",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/usageKpiModel.js",
+          "line": 18,
+          "column": 13
+        }
+      ]
+    },
     "57cb0a1aeae8c4e2": {
       "source": "命中字段",
       "kind": "text",
@@ -3436,16 +3447,6 @@
           "file": "src/components/usage/RequestCost.vue",
           "line": 8,
           "column": 77
-        },
-        {
-          "file": "src/components/usage/UsageKpiGrid.vue",
-          "line": 16,
-          "column": 75
-        },
-        {
-          "file": "src/components/usage/UsageKpiGrid.vue",
-          "line": 16,
-          "column": 103
         }
       ]
     },
@@ -3648,9 +3649,9 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/components/usage/UsageKpiGrid.vue",
-          "line": 18,
-          "column": 37
+          "file": "src/components/usage/usageKpiModel.js",
+          "line": 21,
+          "column": 13
         },
         {
           "file": "src/components/usage/UsageRequests.vue",
@@ -3983,7 +3984,7 @@
         },
         {
           "file": "src/components/usage/UsageKpiGrid.vue",
-          "line": 43,
+          "line": 28,
           "column": 104
         }
       ]
@@ -5612,19 +5613,9 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/components/usage/UsageKpiGrid.vue",
-          "line": 14,
-          "column": 75
-        },
-        {
-          "file": "src/components/usage/UsageKpiGrid.vue",
-          "line": 14,
-          "column": 100
-        },
-        {
-          "file": "src/components/usage/UsageKpiGrid.vue",
-          "line": 14,
-          "column": 119
+          "file": "src/components/usage/usageKpiModel.js",
+          "line": 12,
+          "column": 11
         }
       ]
     },
@@ -5687,14 +5678,9 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/components/usage/UsageKpiGrid.vue",
-          "line": 18,
-          "column": 110
-        },
-        {
-          "file": "src/components/usage/UsageKpiGrid.vue",
-          "line": 18,
-          "column": 140
+          "file": "src/components/usage/usageKpiModel.js",
+          "line": 25,
+          "column": 23
         }
       ]
     },
@@ -5788,14 +5774,9 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/components/usage/UsageKpiGrid.vue",
+          "file": "src/components/usage/usageKpiModel.js",
           "line": 17,
-          "column": 66
-        },
-        {
-          "file": "src/components/usage/UsageKpiGrid.vue",
-          "line": 17,
-          "column": 88
+          "column": 18
         }
       ]
     },
@@ -5888,6 +5869,18 @@
         }
       ]
     },
+    "9e9bead81498b898": {
+      "source": "活动",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageKpiGrid.vue",
+          "line": 51,
+          "column": 16
+        }
+      ]
+    },
     "9f54c51ba4fe3e41": {
       "source": "Relay 流量始终采集；此状态不提供开关。",
       "kind": "text",
@@ -5935,14 +5928,9 @@
           "column": 57
         },
         {
-          "file": "src/components/usage/UsageKpiGrid.vue",
-          "line": 15,
-          "column": 70
-        },
-        {
-          "file": "src/components/usage/UsageKpiGrid.vue",
-          "line": 15,
-          "column": 97
+          "file": "src/components/usage/usageKpiModel.js",
+          "line": 14,
+          "column": 18
         }
       ]
     },
@@ -6862,9 +6850,9 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/components/usage/UsageKpiGrid.vue",
-          "line": 18,
-          "column": 86
+          "file": "src/components/usage/usageKpiModel.js",
+          "line": 24,
+          "column": 12
         },
         {
           "file": "src/components/usage/UsageRequests.vue",
@@ -6913,9 +6901,9 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/components/usage/UsageKpiGrid.vue",
-          "line": 18,
-          "column": 55
+          "file": "src/components/usage/usageKpiModel.js",
+          "line": 22,
+          "column": 13
         }
       ]
     },
@@ -7647,18 +7635,6 @@
           "file": "src/state/appState.js",
           "line": 321,
           "column": 12
-        }
-      ]
-    },
-    "ce1becb4764ffee3": {
-      "source": "未标记指标",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/usage/UsageKpiGrid.vue",
-          "line": 19,
-          "column": 13
         }
       ]
     },
@@ -8809,6 +8785,18 @@
           "file": "src/components/clients/TakeoverWizard.vue",
           "line": 243,
           "column": 40
+        }
+      ]
+    },
+    "ed7b644619001005": {
+      "source": "总消息数",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/usageKpiModel.js",
+          "line": 19,
+          "column": 19
         }
       ]
     },

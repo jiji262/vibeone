@@ -237,8 +237,12 @@ test("Trend 与 Drawer 提供键盘、焦点和卸载失效保护", async () => 
 });
 
 test("KPI 标签覆盖服务端 snake_case 指标", async () => {
-  const source = await readFile(new URL("../src/components/usage/UsageKpiGrid.vue", import.meta.url), "utf8");
-  for (const key of ["estimated_cost_micro_usd", "tokens", "active_seconds", "total_tokens", "p95_latency_millis"]) {
+  // 标签与分组已从 UsageKpiGrid.vue 移到 usageKpiModel.js；key 集对齐
+  // internal/usage/store/dashboard.go 的 dashboardKPIs 投影。
+  const source = await readFile(new URL("../src/components/usage/usageKpiModel.js", import.meta.url), "utf8");
+  for (const key of ["estimated_cost_micro_usd", "tokens", "input_tokens", "output_tokens", "cache_tokens",
+    "active_seconds", "total_seconds", "sessions", "total_messages", "user_messages",
+    "requests", "attempts", "errors", "retries", "p95_latency_millis"]) {
     assert.match(source, new RegExp(`${key}:\\s*"[^"_]+`));
   }
 });
