@@ -38,6 +38,10 @@
   --v-badEdge: rgba(189, 53, 39, 0.3);
   --v-shadow: rgba(26, 25, 19, 0.12);
   --v-scroll: rgba(26, 25, 19, 0.3);
+  --v-info: #2f6df6;
+  --v-deltaUp: #16a34a;
+  --v-deltaDown: #dc2626;
+  --v-cardShadow: 0 1px 2px rgba(26, 25, 19, 0.06), 0 1px 3px rgba(26, 25, 19, 0.04);
   color-scheme: light;
 }
 
@@ -70,6 +74,10 @@
   --v-badEdge: rgba(255, 138, 125, 0.32);
   --v-shadow: rgba(0, 0, 0, 0.45);
   --v-scroll: rgba(240, 237, 225, 0.28);
+  --v-info: #7aa2ff;
+  --v-deltaUp: #4ade80;
+  --v-deltaDown: #f87171;
+  --v-cardShadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.35);
   color-scheme: dark;
 }
 

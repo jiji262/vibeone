@@ -64,7 +64,7 @@ CursorHub 可以达到 Vibe Usage 的 Session 覆盖，并在请求级追踪、�
 
 ### 3.1 总览布局
 
-最大程度参考 Vibe Usage 的信息密度和筛选习惯，但使用 CursorHub 的 paper/ink 变量、方角、`shadow-print` 和 `font-num`，不复制 VibeCafé 品牌元素。
+最大程度参考 Vibe Usage 的信息密度、筛选习惯与视觉语言（圆角卡片、胶囊筛选、彩色关键数值），使用 CursorHub 自己的 paper/ink 变量与 `font-num`，不复制 VibeCafé 的品牌元素（logo、品牌色值、文案）。2026-08-12 用户决定推翻原「方角、不复制视觉」的约束，见 `docs/superpowers/plans/2026-08-12-usage-dashboard-vibe-alignment.md`。
 
 1. 页头：`导出 / 用量设置 / 同步数据`；同步只表示本地扫描与索引，不触网。
 2. 固定筛选：今天、24H、7D、30D、90D、自定义；工具、模型、项目、终端、捕获等级。

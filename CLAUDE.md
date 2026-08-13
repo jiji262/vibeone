@@ -21,7 +21,7 @@ CursorHub 是本地中继桌面应用（Go + Wails v3 + Vue 3 + Tailwind），�
 
 4. **界面系统（纸墨工程图纸风）**
    - 双主题 CSS 变量定义在 `frontend/src/style/global.css`（`data-theme="paper"/"ink"`），tailwind token 全部映射到变量，模板禁止裸 hex。
-   - 印刷式方角（radius 全局归零）、偏移实心阴影（shadow-print）、等宽字体担任展示字（font-num）。
+   - 圆角标尺见 `frontend/tailwind.config.cjs`：2026-08-12 起 `/usage` 对齐 Vibe Usage，radius 已从「全局归零」改为真实标尺（`rounded-lg` = 12px、`rounded-full` = 胶囊）。卡片用 `shadow-card`（柔和投影），控制类元素仍可用 `shadow-print`（偏移实心）；等宽字体担任展示字（font-num）。
    - 单窗口控制台：侧栏导航 + 状态条，无自绘标题栏；编辑器经路由 `/model-editor?index=N` 进入。
    - 保留 `SegmentedControl.vue` 及其在 Provider 界面的使用。
 

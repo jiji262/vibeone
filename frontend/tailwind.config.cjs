@@ -35,17 +35,18 @@ module.exports = {
   content: ["./index.html", "./src/**/*.{vue,js,jsx,ts,tsx}"],
   safelist: [...iconSafelist, "z-999", "z-9999", "z-99999"],
   theme: {
-    // 印刷式方角：全局归零，包括 rounded-full（状态点在 v6 图纸风里就是方块）。
+    // Vibe 对齐（2026-08-12 经用户明确批准）：恢复真实圆角标尺。
+    // 此前为「印刷式方角全局归零」，CLAUDE.md 第 4 条已同步更新。
     borderRadius: {
       none: "0",
-      sm: "0",
-      DEFAULT: "0",
-      md: "0",
-      lg: "0",
-      xl: "0",
-      "2xl": "0",
-      "3xl": "0",
-      full: "0",
+      sm: "4px",
+      DEFAULT: "6px",
+      md: "8px",
+      lg: "12px",
+      xl: "16px",
+      "2xl": "20px",
+      "3xl": "24px",
+      full: "9999px",
     },
     extend: {
       // 设计 token（v6 纸墨工程图纸风）：全部界面颜色经 CSS 变量取值，
@@ -102,6 +103,14 @@ module.exports = {
           tint: "var(--v-warnTint)",
           edge: "var(--v-warnEdge)",
         },
+        // Vibe 对齐：关键数值的语义强调色（时长走蓝、环比涨跌走绿/红）。
+        info: {
+          DEFAULT: "var(--v-info)",
+        },
+        delta: {
+          up: "var(--v-deltaUp)",
+          down: "var(--v-deltaDown)",
+        },
       },
       // 印刷式偏移实心阴影（v6 卡片），浮层沿用更大的偏移量。
       boxShadow: {
@@ -109,6 +118,8 @@ module.exports = {
         "print-sm": "2px 2px 0 var(--v-shadow)",
         popover: "4px 4px 0 var(--v-shadow)",
         sheet: "6px 6px 0 var(--v-shadow)",
+        // Vibe 对齐：卡片用柔和投影，控制类元素仍可用上面的偏移实心阴影。
+        card: "var(--v-cardShadow)",
       },
       transitionDuration: {
         DEFAULT: "170ms",
