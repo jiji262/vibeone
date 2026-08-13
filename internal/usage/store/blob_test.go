@@ -211,6 +211,7 @@ func TestDeleteWithDefaultOptionsGarbageCollectsBlob(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	dbStore.AwaitStartupMaintenance()
 	t.Cleanup(func() { _ = dbStore.Close() })
 	artifact := rawArtifact([]byte("delete durable raw evidence"))
 	batch := rawArtifactBatch(artifact)

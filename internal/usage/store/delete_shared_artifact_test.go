@@ -93,6 +93,7 @@ func seedSharedRequestArtifact(t *testing.T, ctx context.Context) (*Store, usage
 	if err != nil {
 		t.Fatal(err)
 	}
+	db.AwaitStartupMaintenance()
 	at := time.Unix(100, 0).UTC()
 	artifact := rawArtifact([]byte(`{"request":"a","authorization":"` + deletedRequestSecret + `","request_b":"kept"}`))
 	artifact.CapturedAt = at

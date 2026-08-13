@@ -22,6 +22,7 @@ func TestReconcileCleansStaleTempAndReportsCrashFixtures(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	dbStore.AwaitStartupMaintenance()
 	defer dbStore.Close()
 
 	staleTemp := createStaleTemp(t)
@@ -59,6 +60,7 @@ func TestReconcileNeverDeletesReferencedBlob(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	dbStore.AwaitStartupMaintenance()
 	defer dbStore.Close()
 
 	blobs := NewBlobStore()
@@ -88,6 +90,7 @@ func TestReconcileKeepsPendingBlobUntilIngestCommit(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	dbStore.AwaitStartupMaintenance()
 	defer dbStore.Close()
 
 	blobs := NewBlobStore()
@@ -116,6 +119,7 @@ func TestReconcileConcurrentIngestNeverDeletesReferencedBlob(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	dbStore.AwaitStartupMaintenance()
 	defer dbStore.Close()
 	blobs := NewBlobStore()
 	artifact, err := blobs.Put(ctx, bytes.NewReader([]byte("concurrent")))
@@ -151,6 +155,7 @@ func TestReconcileIntegrityScanDoesNotBlockIngest(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	dbStore.AwaitStartupMaintenance()
 	defer dbStore.Close()
 	blobs := NewBlobStore().(*localBlobStore)
 	started, release := make(chan struct{}), make(chan struct{})
@@ -187,6 +192,7 @@ func TestReconcileReportsCorruptGzipAndRawHash(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	dbStore.AwaitStartupMaintenance()
 	defer dbStore.Close()
 
 	gzipID := "sha256:" + strings.Repeat("c", 64)

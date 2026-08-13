@@ -80,3 +80,14 @@
 
 - **根因**：`usage:scan-progress` 只在 `finishCandidateRun` 写一次;首扫 5893 个文件跑数小时,期间 completed 恒为 0。
 - **预防**：coordinator 经可选接口 `ScanProgressSink` 每候选完成后节流(1s)上报 partial 报告;`PricedIngest`/`IndexedIngest` 必须透传该可选接口,否则包装链外探测不到 sink。进度上报独立短事务、不拿 mutation 锁、失败不打断扫描。
+
+### 启动维护同步挡在 store.Open,首个查询必超时
+
+- **根因**：`recoverMaintenanceOnOpen` 同步做 blob CAS 对账(扫 2.6GB+ 盘),`deleteStartupTimeout=30s` 每次启动都打满;进程内运行时下它挡住 Open,首个 RPC 30s 预算内等不到就绪,界面报 `usage agent is unavailable: context deadline exceeded`。真机探针实测:`store.Open` 31.8s,其余装配 <0.4s。
+- **预防**：启动维护是错误全吞的尽力而为语义,没有资格阻塞 Open——后台 goroutine 执行,Close 先 cancel 再等 done。断言「Open 触发的恢复已生效」的测试必须先调 `AwaitStartupMaintenance()`。新增任何 Open 期工作前先问:首个查询等得起吗?
+- **诊断手段**：`internal/app/usage_probe*_test.go` 是 env-gated 真机探针(`CURSORHUB_PROBE_REAL_RUNTIME=1`),分阶段计时启动;怀疑启动慢先跑它,不要猜。
+
+### 派生库损坏时修库不如重建
+
+- **事实**：2026-08-13 真机 usage.db 出现 `database disk image is malformed`(多棵 B-tree rowid 乱序+孤儿页),诱因是多进程并发写+SIGKILL 窗口。`.recover` 会带回静默错数据。
+- **原则**：usage.db/blobs/spool 全部是 Claude/Codex 落盘 JSONL 的派生缓存(vibe-usage 同理:state 可随时重建)。损坏就整体移作备份、让全量重扫重建,不要修。

@@ -19,6 +19,7 @@ func TestOpenRecoversPendingDeleteMaintenance(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	db.AwaitStartupMaintenance()
 	seedQueryFacts(t, db)
 	artifact, err := NewBlobStore().Put(ctx, strings.NewReader("delete recovery orphan"))
 	if err != nil {
@@ -44,6 +45,7 @@ func TestOpenRecoversPendingDeleteMaintenance(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	reopened.AwaitStartupMaintenance()
 	t.Cleanup(func() { _ = reopened.Close() })
 	assertDeleteCommitted(t, reopened)
 	assertNoDeleteMaintenanceGap(t, reopened)
@@ -80,6 +82,7 @@ func TestOpenKeepsStoreUsableWhenDeleteRecoveryFails(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	db.AwaitStartupMaintenance()
 	if err := db.recordDeleteMaintenanceGap(context.Background(), nowUTC()); err != nil {
 		t.Fatal(err)
 	}
@@ -186,6 +189,7 @@ func TestOpenReconcilesCASWithoutDeleteMarker(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	db.AwaitStartupMaintenance()
 	artifact, err := NewBlobStore().Put(ctx, strings.NewReader("unrelated orphan"))
 	if err != nil {
 		t.Fatal(err)
@@ -199,6 +203,7 @@ func TestOpenReconcilesCASWithoutDeleteMarker(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	reopened.AwaitStartupMaintenance()
 	t.Cleanup(func() { _ = reopened.Close() })
 	if reader, err := NewBlobStore().Open(ctx, artifact.ID); err == nil {
 		_ = reader.Close()

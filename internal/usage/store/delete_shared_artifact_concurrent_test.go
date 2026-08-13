@@ -79,6 +79,7 @@ func TestOpenReloadsArtifactPrivacyTombstonesBeforePublish(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	reopened.AwaitStartupMaintenance()
 	t.Cleanup(func() { _ = reopened.Close() })
 	if _, err := NewBlobStore().Put(ctx, bytes.NewReader(original.Content)); err == nil {
 		t.Fatal("restart did not reload artifact privacy tombstone")

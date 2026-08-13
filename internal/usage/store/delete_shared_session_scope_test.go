@@ -44,6 +44,7 @@ func seedSharedSessionScopedArtifact(t *testing.T, ctx context.Context) (*Store,
 	if err != nil {
 		t.Fatal(err)
 	}
+	db.AwaitStartupMaintenance()
 	at := time.Unix(200, 0).UTC()
 	artifact := rawArtifact([]byte(`{"session":"deleted","secret":"` + sessionScopedSecret + `"}`))
 	artifact.CapturedAt = at

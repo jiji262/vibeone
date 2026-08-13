@@ -31,6 +31,7 @@ func TestOpenReconcilesCrashOnlyOrphanSubprocess(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	db.AwaitStartupMaintenance()
 	seedQueryFacts(t, db)
 	referenced := seedStartupReferencedArtifact(t, ctx, db)
 	if err := db.Close(); err != nil {
@@ -42,6 +43,7 @@ func TestOpenReconcilesCrashOnlyOrphanSubprocess(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	reopened.AwaitStartupMaintenance()
 	t.Cleanup(func() { _ = reopened.Close() })
 	if reader, err := NewBlobStore().Open(ctx, orphanID); err == nil {
 		_ = reader.Close()
@@ -56,6 +58,7 @@ func TestStartupReconcileFailureLeavesHealthMarker(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	db.AwaitStartupMaintenance()
 	t.Cleanup(func() { _ = db.Close() })
 	db.reconcile = func(context.Context, *sql.DB) (ReconcileReport, error) {
 		return ReconcileReport{}, errors.New("reconcile failpoint")
@@ -75,6 +78,7 @@ func TestCustomDeleteRecoveryDoesNotCollectProductionCAS(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	production.AwaitStartupMaintenance()
 	seedQueryFacts(t, production)
 	referenced := seedStartupReferencedArtifact(t, ctx, production)
 	if err := production.Close(); err != nil {
@@ -95,6 +99,7 @@ func TestCustomDeleteRecoveryDoesNotCollectProductionCAS(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	reopened.AwaitStartupMaintenance()
 	t.Cleanup(func() { _ = reopened.Close() })
 	assertNoDeleteMaintenanceGap(t, reopened)
 	assertStartupReferencedArtifact(t, ctx, referenced.ID)

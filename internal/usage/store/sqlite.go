@@ -26,6 +26,11 @@ type Store struct {
 	path      string
 	publisher artifactPublisher
 	reconcile func(context.Context, *sql.DB) (ReconcileReport, error)
+	// 后台启动维护：blob CAS 对账扫 2.6GB+ 盘,每次启动都会打满 30s 预算。
+	// 同步挡在 Open 里会让首个查询超时(进程内运行时下用户直接看到报错),
+	// 因此改为后台执行;Close 先取消再等待,避免关库竞争。
+	maintenanceDone   chan struct{}
+	maintenanceCancel context.CancelFunc
 }
 
 // Open prepares a private SQLite WAL database and applies all migrations.
@@ -56,8 +61,18 @@ func Open(ctx context.Context, path string) (*Store, error) {
 		_ = db.Close()
 		return nil, err
 	}
-	store.recoverMaintenanceOnOpen(ctx)
+	store.startBackgroundMaintenance()
 	return store, nil
+}
+
+func (store *Store) startBackgroundMaintenance() {
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	store.maintenanceDone, store.maintenanceCancel = done, cancel
+	go func() {
+		defer close(done)
+		store.recoverMaintenanceOnOpen(ctx)
+	}()
 }
 
 func canonicalDatabasePath(path string) string {
@@ -131,5 +146,20 @@ func (store *Store) Close() error {
 	if store == nil || store.db == nil {
 		return nil
 	}
+	if store.maintenanceCancel != nil {
+		store.maintenanceCancel()
+	}
+	if store.maintenanceDone != nil {
+		<-store.maintenanceDone
+	}
 	return store.db.Close()
+}
+
+// AwaitStartupMaintenance blocks until background startup maintenance finishes.
+// Production callers never need it (queries are safe concurrently); tests that
+// assert on Open-triggered recovery call it right after Open.
+func (store *Store) AwaitStartupMaintenance() {
+	if store != nil && store.maintenanceDone != nil {
+		<-store.maintenanceDone
+	}
 }
