@@ -55,18 +55,54 @@ func (store *Store) GetDashboard(ctx context.Context, filter usage.DashboardFilt
 }
 
 func dashboardKPIs(totals usage.DashboardKPIs, cost *int64) []usage.KPI {
-	items := []usage.KPI{
-		{Key: "sessions", Value: float64(totals.Sessions), Known: true},
-		{Key: "requests", Value: float64(totals.Requests), Known: true},
-		{Key: "attempts", Value: float64(totals.Attempts), Known: true},
-		{Key: "tokens", Value: float64(tokenTotal(totals.TokenUsage)), Known: true},
-		{Key: "active_seconds", Value: float64(totals.ActiveSeconds), Known: true},
-	}
 	costValue := float64(0)
 	if cost != nil {
 		costValue = float64(*cost)
 	}
-	return append([]usage.KPI{{Key: "estimated_cost_micro_usd", Value: costValue, Known: cost != nil}}, items...)
+	items := []usage.KPI{{Key: "estimated_cost_micro_usd", Value: costValue, Known: cost != nil}}
+	items = append(items, tokenKPIs(totals.TokenUsage)...)
+	return append(items, countKPIs(totals)...)
+}
+
+// tokenKPIs splits the total into the input/output/cache cards the overview
+// shows next to it. Cache is counted inside input because every cached part is
+// an input component; tokens stays the mutually exclusive sum.
+func tokenKPIs(tokens usage.TokenUsage) []usage.KPI {
+	cache := sumTokenParts(tokens.InputCacheRead, tokens.InputCacheWrite,
+		tokens.InputCacheWrite5m, tokens.InputCacheWrite1h, tokens.InputCacheWriteUnknown)
+	input := saturatingAdd(sumTokenParts(tokens.InputNonCached), cache)
+	output := sumTokenParts(tokens.OutputNonReasoning, tokens.OutputReasoning)
+	return []usage.KPI{
+		{Key: "tokens", Value: float64(tokenTotal(tokens)), Known: true},
+		{Key: "input_tokens", Value: float64(input), Known: true},
+		{Key: "output_tokens", Value: float64(output), Known: true},
+		{Key: "cache_tokens", Value: float64(cache), Known: true},
+	}
+}
+
+func countKPIs(totals usage.DashboardKPIs) []usage.KPI {
+	return []usage.KPI{
+		{Key: "active_seconds", Value: float64(totals.ActiveSeconds), Known: true},
+		{Key: "total_seconds", Value: float64(totals.TotalSeconds), Known: true},
+		{Key: "sessions", Value: float64(totals.Sessions), Known: true},
+		{Key: "total_messages", Value: float64(totals.TotalMessages), Known: true},
+		{Key: "user_messages", Value: float64(totals.UserMessages), Known: true},
+		{Key: "requests", Value: float64(totals.Requests), Known: true},
+		{Key: "attempts", Value: float64(totals.Attempts), Known: true},
+		{Key: "errors", Value: float64(totals.Errors), Known: true},
+		{Key: "retries", Value: float64(totals.Retries), Known: true},
+		{Key: "p95_latency_millis", Value: float64(totals.P95LatencyMillis), Known: true},
+	}
+}
+
+func sumTokenParts(parts ...*int64) int64 {
+	var total int64
+	for _, value := range parts {
+		if value != nil && *value > 0 {
+			total = saturatingAdd(total, *value)
+		}
+	}
+	return total
 }
 
 func dailyBuckets(items []usage.UsageBucket, location *time.Location,
