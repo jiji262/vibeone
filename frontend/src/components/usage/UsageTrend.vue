@@ -1,57 +1,81 @@
 <script setup>
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import { chartBucket } from "@/state/usageDashboard.js";
+import { TREND_METRICS, trendSeries } from "@/components/usage/usageChartModel.js";
 
 const props = defineProps({ buckets: { type: Array, default: () => [] } });
 const emit = defineEmits(["open-bucket"]);
 
-function count(bucket) {
-  const kpis = bucket?.kpis || {};
-  return Number(kpis.requests ?? kpis.sessions ?? kpis.attempts ?? 0) || 0;
+const metric = ref("token");
+const series = computed(() => trendSeries(props.buckets, metric.value));
+const peak = computed(() => series.value.reduce((best, point) => (point.total.length > best.length ? point.total : best), ""));
+
+const SEGMENT_TONE = {
+  output: "bg-ink",
+  input: "bg-ink/55",
+  cache: "bg-ink/20",
+  cost: "bg-ok",
+  duration: "bg-info",
+};
+
+const LEGEND = [["output", "输出"], ["input", "输入"], ["cache", "缓存"]];
+
+function tone(key) {
+  return SEGMENT_TONE[key] || "bg-ink";
 }
 
-function asBucket(bucket) {
-  return chartBucket(bucket);
-}
-
-const points = computed(() => {
-  const buckets = props.buckets.filter((bucket) => bucket?.startAt || bucket?.bucketStartUTC);
-  const max = Math.max(1, ...buckets.map(count));
-  const width = Math.max(1, buckets.length - 1);
-  return buckets.map((bucket, index) => ({ bucket, x: (index / width) * 100, y: 96 - (count(bucket) / max) * 82 }));
-});
-
-const polyline = computed(() => points.value.map((point) => `${point.x},${point.y}`).join(" "));
-
-function title(point) {
-  return `${point.bucket.startAt || point.bucket.bucketStartUTC} · ${count(point.bucket)} requests`;
-}
-
-function openPoint(event, point) {
-  if (event.type === "keydown" && !["Enter", " ", "Spacebar"].includes(event.key)) return;
-  event.preventDefault();
-  emit("open-bucket", asBucket(point.bucket));
+function open(point) {
+  emit("open-bucket", chartBucket(point.bucket));
 }
 </script>
 
 <template>
-  <section class="border border-edge-strong bg-surface p-4 shadow-print-sm">
-    <div class="flex items-baseline justify-between gap-3">
-      <div>
-        <h2 class="font-num text-[11px] font-bold tracking-[0.14em] text-ink-faint">DAILY TREND</h2>
-        <p class="mt-1 text-xs text-ink-mute">服务端日聚合；点击节点查看同一时间窗内的事实。</p>
+  <section class="rounded-lg border border-edge bg-surface p-4 shadow-card">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <h2 class="text-sm font-bold text-ink">每日趋势</h2>
+      <div class="flex items-center gap-3">
+        <div v-if="metric === 'token'" class="flex items-center gap-2">
+          <span v-for="[key, label] in LEGEND" :key="key" class="flex items-center gap-1 text-[11px] text-ink-mute">
+            <span class="inline-block h-2 w-2 rounded-sm" :class="tone(key)" />{{ label }}
+          </span>
+        </div>
+        <div class="inline-flex rounded-full bg-surface-side p-1">
+          <button
+            v-for="[key, label] in TREND_METRICS"
+            :key="key"
+            type="button"
+            class="rounded-full px-3 py-1 font-num text-xs"
+            :class="metric === key ? 'bg-ink text-surface' : 'text-ink-mute hover:bg-surface-hover'"
+            @click="metric = key"
+          >{{ label }}</button>
+        </div>
       </div>
-      <span class="font-num text-[10px] text-ink-faint">{{ points.length }} BUCKETS</span>
     </div>
-    <div v-if="points.length" class="mt-4 h-[190px] border-b border-l border-edge bg-surface-base px-2 py-2 text-brand">
-      <svg class="h-full w-full overflow-visible" viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="每日请求趋势">
-        <polyline :points="polyline" fill="none" stroke="currentColor" stroke-width="1.2" vector-effect="non-scaling-stroke" />
-        <g v-for="point in points" :key="point.bucket.startAt || point.bucket.bucketStartUTC" class="cursor-pointer text-brand" role="button" tabindex="0" :aria-label="title(point)" @click="openPoint($event, point)" @keydown="openPoint($event, point)">
-          <title>{{ title(point) }}</title>
-          <circle :cx="point.x" :cy="point.y" r="2.1" fill="currentColor" vector-effect="non-scaling-stroke" />
-        </g>
-      </svg>
+
+    <div v-if="series.length" class="mt-4">
+      <div class="flex items-end gap-2 border-b border-l border-edge-soft px-2" style="height: 200px">
+        <button
+          v-for="point in series"
+          :key="point.bucket.startAt || point.bucket.bucketStartUTC"
+          type="button"
+          class="group flex h-full flex-1 flex-col justify-end"
+          :title="`${point.label} · ${point.total}`"
+          @click="open(point)"
+        >
+          <span
+            v-for="segment in point.segments"
+            :key="segment.key"
+            class="w-full first:rounded-t-md group-hover:opacity-80"
+            :class="tone(segment.key)"
+            :style="{ height: `${segment.height}%` }"
+          />
+        </button>
+      </div>
+      <div class="mt-1 flex gap-2 px-2">
+        <span v-for="point in series" :key="`${point.label}-label`" class="flex-1 text-center font-num text-[10px] text-ink-faint">{{ point.label }}</span>
+      </div>
+      <p class="mt-2 font-num text-[10px] text-ink-faint">峰值 {{ peak }}</p>
     </div>
-    <div v-else class="mt-4 border border-dashed border-edge px-3 py-8 text-sm text-ink-mute">当前筛选没有日聚合数据。</div>
+    <div v-else class="mt-4 rounded-lg border border-dashed border-edge px-3 py-8 text-sm text-ink-mute">当前筛选没有日聚合数据。</div>
   </section>
 </template>

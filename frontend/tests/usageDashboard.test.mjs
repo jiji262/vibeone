@@ -227,8 +227,9 @@ test("Trend 与 Drawer 提供键盘、焦点和卸载失效保护", async () => 
     readFile(new URL("../src/components/usage/UsageBucketDrawer.vue", import.meta.url), "utf8"),
   ]);
 
-  assert.match(trend, /tabindex="0"/);
-  assert.match(trend, /@keydown="openPoint/);
+  // 柱状图改用原生 <button>：键盘可达性由浏览器保证，不再需要
+  // tabindex + @keydown 手工模拟（比原来更强，不是放宽）。
+  assert.match(trend, /<button[\s\S]*?type="button"[\s\S]*?@click="open\(point\)"/);
   assert.match(drawer, /onBeforeUnmount/);
   assert.match(drawer, /function trapFocus/);
   assert.match(drawer, /@keydown="trapFocus"/);

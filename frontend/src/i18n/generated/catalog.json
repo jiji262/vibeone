@@ -166,6 +166,18 @@
         }
       ]
     },
+    "04a95e0654d3cec7": {
+      "source": "时长",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/usageChartModel.js",
+          "line": 4,
+          "column": 80
+        }
+      ]
+    },
     "04f632dd4f034d5e": {
       "source": "{0} 的上下文窗口必须为正整数",
       "kind": "template",
@@ -579,6 +591,18 @@
         }
       ]
     },
+    "1714d600c4b807ce": {
+      "source": "分时活跃",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageHeatmap.vue",
+          "line": 34,
+          "column": 46
+        }
+      ]
+    },
     "175ee6d756135bc5": {
       "source": "VS Code 扩展",
       "kind": "text",
@@ -689,6 +713,18 @@
           "file": "src/components/usage/UsagePricingSettings.vue",
           "line": 30,
           "column": 240
+        }
+      ]
+    },
+    "1940119f05716460": {
+      "source": "多",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageHeatmap.vue",
+          "line": 73,
+          "column": 59
         }
       ]
     },
@@ -1011,6 +1047,11 @@
           "file": "src/components/usage/UsagePricingSettings.vue",
           "line": 17,
           "column": 6
+        },
+        {
+          "file": "src/components/usage/UsageTrend.vue",
+          "line": 21,
+          "column": 45
         }
       ]
     },
@@ -1272,18 +1313,6 @@
           "file": "src/components/clients/ClientDetailPanel.vue",
           "line": 243,
           "column": 64
-        }
-      ]
-    },
-    "27a384dc40738292": {
-      "source": "服务端小时聚合；点击格子下钻完整小时范围。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/usage/UsageHeatmap.vue",
-          "line": 54,
-          "column": 47
         }
       ]
     },
@@ -1835,8 +1864,8 @@
       "refs": [
         {
           "file": "src/components/usage/UsageHeatmap.vue",
-          "line": 66,
-          "column": 95
+          "line": 76,
+          "column": 106
         }
       ]
     },
@@ -1979,18 +2008,6 @@
           "file": "src/components/usage/UsageSessionPanel.vue",
           "line": 66,
           "column": 56
-        }
-      ]
-    },
-    "39d06694067072dc": {
-      "source": "服务端日聚合；点击节点查看同一时间窗内的事实。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/usage/UsageTrend.vue",
-          "line": 42,
-          "column": 47
         }
       ]
     },
@@ -3419,6 +3436,18 @@
         }
       ]
     },
+    "5fa34377ddca82bf": {
+      "source": "峰值",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageTrend.vue",
+          "line": 77,
+          "column": 59
+        }
+      ]
+    },
     "5fc9b86fafc13720": {
       "source": "导出文件",
       "kind": "text",
@@ -3534,6 +3563,18 @@
           "file": "src/components/providers/LocalAccountCard.vue",
           "line": 101,
           "column": 30
+        }
+      ]
+    },
+    "62f99c9a0c50d790": {
+      "source": "少",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageHeatmap.vue",
+          "line": 71,
+          "column": 59
         }
       ]
     },
@@ -3708,7 +3749,7 @@
       "refs": [
         {
           "file": "src/components/usage/UsageHeatmap.vue",
-          "line": 29,
+          "line": 22,
           "column": 30
         }
       ]
@@ -4794,6 +4835,11 @@
           "file": "src/components/usage/RequestCost.vue",
           "line": 25,
           "column": 50
+        },
+        {
+          "file": "src/components/usage/usageChartModel.js",
+          "line": 4,
+          "column": 60
         },
         {
           "file": "src/components/usage/UsageRequests.vue",
@@ -6416,6 +6462,18 @@
         }
       ]
     },
+    "adbb78f881627a6d": {
+      "source": "每日趋势",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageTrend.vue",
+          "line": 35,
+          "column": 46
+        }
+      ]
+    },
     "adc7dd07f9ea5480": {
       "source": "未知 identity",
       "kind": "text",
@@ -6587,18 +6645,6 @@
         }
       ]
     },
-    "b14d0ad8e5b48479": {
-      "source": " · {0} · 实例 {1}",
-      "kind": "template",
-      "placeholders": 2,
-      "refs": [
-        {
-          "file": "src/components/usage/UsageHeatmap.vue",
-          "line": 28,
-          "column": 40
-        }
-      ]
-    },
     "b192d8d149d0c13b": {
       "source": "例如：OpenAI 官方",
       "kind": "text",
@@ -6659,8 +6705,8 @@
       "refs": [
         {
           "file": "src/components/usage/UsageTrend.vue",
-          "line": 55,
-          "column": 95
+          "line": 79,
+          "column": 106
         }
       ]
     },
@@ -8433,18 +8479,6 @@
         }
       ]
     },
-    "e01da42630e9e03d": {
-      "source": "每日请求趋势",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/usage/UsageTrend.vue",
-          "line": 47,
-          "column": 111
-        }
-      ]
-    },
     "e14c41ef2b7253c9": {
       "source": "总请求：{0}",
       "kind": "template",
@@ -8526,6 +8560,18 @@
           "file": "src/views/UsageSettings.vue",
           "line": 31,
           "column": 40
+        }
+      ]
+    },
+    "e3ca04a9cb133d2f": {
+      "source": "缓存",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageTrend.vue",
+          "line": 21,
+          "column": 62
         }
       ]
     },
@@ -9295,6 +9341,11 @@
           "file": "src/components/usage/UsagePricingSettings.vue",
           "line": 18,
           "column": 72
+        },
+        {
+          "file": "src/components/usage/UsageTrend.vue",
+          "line": 21,
+          "column": 28
         }
       ]
     },
