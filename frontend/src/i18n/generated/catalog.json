@@ -4055,7 +4055,7 @@
         {
           "file": "src/components/usage/UsageSessions.vue",
           "line": 140,
-          "column": 97
+          "column": 119
         }
       ]
     },
@@ -5368,7 +5368,7 @@
         {
           "file": "src/components/usage/UsageRequests.vue",
           "line": 153,
-          "column": 92
+          "column": 114
         }
       ]
     },
@@ -6542,7 +6542,7 @@
         {
           "file": "src/components/usage/UsageSessions.vue",
           "line": 136,
-          "column": 161
+          "column": 174
         },
         {
           "file": "src/views/Home.vue",
@@ -6896,7 +6896,7 @@
         {
           "file": "src/components/usage/UsageRequests.vue",
           "line": 151,
-          "column": 120
+          "column": 133
         },
         {
           "file": "src/components/usage/UsageSessionPanel.vue",
@@ -7230,7 +7230,7 @@
         {
           "file": "src/components/usage/UsageRequests.vue",
           "line": 154,
-          "column": 89
+          "column": 125
         }
       ]
     },
@@ -8280,7 +8280,7 @@
         {
           "file": "src/components/usage/UsageRequests.vue",
           "line": 154,
-          "column": 89
+          "column": 125
         }
       ]
     },
@@ -9185,7 +9185,7 @@
         {
           "file": "src/components/usage/UsageSessions.vue",
           "line": 141,
-          "column": 86
+          "column": 122
         }
       ]
     },

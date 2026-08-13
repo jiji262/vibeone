@@ -133,14 +133,14 @@ watch(() => props.selectedId, (id) => {
         <p class="font-num text-[10px] font-bold tracking-[0.1em] text-ink-faint">SESSIONS</p>
         <p class="text-sm text-ink-mute">按原生会话身份与父子关系查看。</p>
       </div>
-      <button type="button" class="border border-edge px-2 py-1 text-xs hover:bg-surface-hover disabled:opacity-50" :disabled="loading" @click="loadPage(true)">刷新</button>
+      <button type="button" class="rounded-full border border-edge px-3 py-1 text-xs hover:bg-surface-hover disabled:opacity-50" :disabled="loading" @click="loadPage(true)">刷新</button>
     </div>
 
-    <p v-if="error" class="border border-danger-edge bg-danger-tint p-2 text-sm text-danger">{{ error }}</p>
-    <p v-else-if="loading && !rows.length" class="border border-edge p-3 text-sm text-ink-mute">正在加载 Sessions…</p>
-    <p v-else-if="!rows.length" class="border border-edge p-3 text-sm text-ink-mute">当前筛选没有 Session。</p>
+    <p v-if="error" class="rounded-lg border border-danger-edge bg-danger-tint p-3 text-sm text-danger">{{ error }}</p>
+    <p v-else-if="loading && !rows.length" class="rounded-lg border border-edge bg-surface p-3 text-sm text-ink-mute">正在加载 Sessions…</p>
+    <p v-else-if="!rows.length" class="rounded-lg border border-dashed border-edge bg-surface p-3 text-sm text-ink-mute">当前筛选没有 Session。</p>
 
-    <div v-else class="overflow-x-auto border border-edge bg-surface">
+    <div v-else class="overflow-x-auto rounded-lg border border-edge bg-surface shadow-card">
       <div class="min-w-[900px]">
         <div class="grid grid-cols-[1.4fr_1fr_1.4fr_1.1fr_1fr_1fr_1fr] border-b border-edge bg-surface-side px-3 py-2 font-num text-[10px] font-bold tracking-[0.08em] text-ink-faint">
           <span>原生身份</span><span>项目 / 模型</span><span>起止</span><span>总计 / 活跃</span><span>Token</span><span>费用</span><span>采集 / 父级</span>
@@ -164,7 +164,7 @@ watch(() => props.selectedId, (id) => {
       </div>
     </div>
 
-    <button v-if="nextCursor" type="button" class="border border-edge px-3 py-2 text-xs hover:bg-surface-hover disabled:opacity-50" :disabled="loading" @click="loadPage()">
+    <button v-if="nextCursor" type="button" class="rounded-full border border-edge px-4 py-2 text-xs hover:bg-surface-hover disabled:opacity-50" :disabled="loading" @click="loadPage()">
       {{ loading ? "加载中…" : "加载更多" }}
     </button>
 

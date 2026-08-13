@@ -147,13 +147,13 @@ watch(() => props.query, () => {
       <div class="w-full max-w-sm"><UsageSearchBox :model-value="text" @update:model-value="stageSearch" @search="search" /></div>
     </div>
 
-    <div v-if="error" class="flex items-center justify-between gap-3 border border-danger-edge bg-danger-tint p-2 text-sm text-danger">
-      <span>{{ error }}</span><button type="button" class="border border-danger-edge px-2 py-1 text-xs" @click="retry">重试</button>
+    <div v-if="error" class="flex items-center justify-between gap-3 rounded-lg border border-danger-edge bg-danger-tint p-3 text-sm text-danger">
+      <span>{{ error }}</span><button type="button" class="rounded-full border border-danger-edge px-3 py-1 text-xs" @click="retry">重试</button>
     </div>
-    <p v-if="loading && !rows.length" class="border border-edge p-3 text-sm text-ink-mute">正在加载 Requests…</p>
-    <p v-else-if="!rows.length" class="border border-edge p-3 text-sm text-ink-mute">{{ isSearch ? "没有匹配的本地证据。" : "当前筛选没有请求。" }}</p>
+    <p v-if="loading && !rows.length" class="rounded-lg border border-edge bg-surface p-3 text-sm text-ink-mute">正在加载 Requests…</p>
+    <p v-else-if="!rows.length" class="rounded-lg border border-dashed border-edge bg-surface p-3 text-sm text-ink-mute">{{ isSearch ? "没有匹配的本地证据。" : "当前筛选没有请求。" }}</p>
 
-    <div v-else class="overflow-x-auto border border-edge bg-surface">
+    <div v-else class="overflow-x-auto rounded-lg border border-edge bg-surface shadow-card">
       <div class="min-w-[820px]">
         <div v-if="isSearch" class="grid grid-cols-[1fr_1fr_2fr] border-b border-edge bg-surface-side px-3 py-2 font-num text-[10px] font-bold tracking-[0.08em] text-ink-faint">
           <span>实体</span><span>命中字段</span><span>证据片段</span>
@@ -187,7 +187,7 @@ watch(() => props.query, () => {
       </div>
     </div>
 
-    <button v-if="nextCursor" type="button" class="border border-edge px-3 py-2 text-xs hover:bg-surface-hover disabled:opacity-50" :disabled="loading || searchPending" @click="loadPage()">
+    <button v-if="nextCursor" type="button" class="rounded-full border border-edge px-4 py-2 text-xs hover:bg-surface-hover disabled:opacity-50" :disabled="loading || searchPending" @click="loadPage()">
       {{ loading ? "加载中…" : "加载更多" }}
     </button>
   </section>
