@@ -66,13 +66,17 @@ func (repository *DiscoveryIndexRepository) WinnerDigest(ctx context.Context,
 	return "sha256:" + hex.EncodeToString(hash.Sum(nil)), nil
 }
 
+// 宽键已驻留(migrations/007): scope 与 path 都经查找表换成整数, 这里改走 JOIN。
+// 找不到对应的 scope/path 时 JOIN 自然为空, 语义与旧的字符串等值过滤一致。
 const discoveryWinnerPageSQL = `SELECT entries.ordinal,winners.record_key,winners.end_offset,
-	winners.line_number,winners.score FROM discovery_record_winners winners
+	winners.line_number,winners.score FROM discovery_winners winners
+	JOIN discovery_scopes scopes ON scopes.scope_id=winners.scope_id
+	JOIN discovery_scope_paths paths ON paths.path_id=winners.path_id
 	JOIN discovery_record_entries entries ON entries.generation_id=winners.generation_id
 		AND entries.record_key=winners.record_key AND entries.line_number=winners.line_number
 		AND entries.end_offset=winners.end_offset AND entries.score=winners.score
-	WHERE winners.source_id=? AND winners.index_version=? AND winners.parser_version=?
-		AND winners.path=? AND winners.line_number>? AND (?=0 OR winners.end_offset<=?)
+	WHERE scopes.source_id=? AND scopes.index_version=? AND scopes.parser_version=?
+		AND paths.path=? AND winners.line_number>? AND (?=0 OR winners.end_offset<=?)
 	ORDER BY winners.line_number,winners.record_key LIMIT ?`
 
 func scanDiscoveryWinnerPage(rows *sql.Rows) ([]collector.DiscoveryRecord, error) {

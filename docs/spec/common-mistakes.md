@@ -125,3 +125,12 @@
 - **同时是功能 bug**：`searchStatement`(store/search.go)没有 `DISTINCT`,一次匹配因此返回 N+1 条内容相同的命中,各自归给不同 request。而所有 origin 范围都是整文件,**真正命中哪个 request 从未被定位**——per-request 归属是假的。
 - **规则**：singleton origin 的范围是整文件,所以每个 artifact 只能有一条。要做子实体级定位就必须给出**真实的字节区间**,而不是给每个子实体复制一份全文件范围。折叠时优先选 session 主体(整文件范围唯一真正支撑的粒度),没有则保留首条,否则该文件彻底搜不到。
 - **诊断手法**：`SELECT artifact_id, COUNT(*) n, COUNT(DISTINCT start_offset||'-'||end_offset) FROM search_index_origins GROUP BY artifact_id ORDER BY n DESC` —— `n` 远大于不同区间数即为重复覆盖。正常分段应满足 `n == distinct_ranges`。
+
+### 逐行表把常量宽键原样存进每一行
+
+- **现象**：`discovery_record_winners` 在 28 个源文件上写出 296017 行,连同两个索引占 188 MB(全库 46%)。
+- **根因**：每行完整存了 `source_id`/`index_version`/`parser_version` 三个重复字符串 + 平均 155 字节的绝对路径,而这套宽键还被主键和 `path_idx` 各复制一遍。
+- **拆解**：宽键其实是**两个独立维度** —— 主键用 `(source_id,index_version,parser_version)`(不含 path),`path` 只是「哪个文件胜出」的值。分别驻留成整数后 188 MB → 26 MB。
+- **规则**：一张表若每行都重复同一组常量串,先问它们是不是维度而非数据。驻留成整数查找表,行和索引一起变小;索引收益通常比表本身更大(`path_idx` 从约 200 字节/行降到约 12 字节/行)。
+- **migration 必须幂等**:migrations 每次启动全量重跑。这里的做法是让 006 的 `CREATE TABLE IF NOT EXISTS` 在下次启动重建空的旧表、007 搬 0 行后再 DROP —— 代价是每次启动建一张空表又删掉,换来 007 不依赖「旧表是否还在」。
+- **诚实记账**:磁盘降了 32%,但**每候选耗时没变**(5.36s → 5.77s,属噪声)。写入量不是这批文件的瓶颈。别把体积收益说成速度收益。
