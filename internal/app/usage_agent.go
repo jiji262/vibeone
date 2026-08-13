@@ -81,31 +81,45 @@ func productionUsageAgentDependencies() usageAgentDependencies {
 	}
 }
 func buildUsageAgent(ctx context.Context, dependencies usageAgentDependencies) (usageAgentProcess, error) {
-	if err := validateUsageAgentDependencies(dependencies); err != nil {
+	config, owner, err := buildUsageRuntimeConfig(ctx, dependencies)
+	if err != nil {
 		return nil, err
-	}
-	if err := dependencies.prepare(); err != nil {
-		return nil, fmt.Errorf("prepare usage agent: %w", err)
-	}
-	database, err := dependencies.openStore(ctx, appdata.UsageDatabasePath())
-	if err != nil {
-		return nil, fmt.Errorf("open usage database: %w", err)
-	}
-	catalog, err := dependencies.openCatalog()
-	if err != nil {
-		return nil, errors.Join(fmt.Errorf("open usage exporter snapshot catalog: %w", err), database.Close())
-	}
-	owner := newUsageAgentResourceHook(func() error { return errors.Join(catalog.Close(), database.Close()) })
-	config, err := composeUsageAgent(usageAgentCompositionInput{ctx: ctx, database: database,
-		blobs: dependencies.newBlobStore(), catalog: catalog, owner: owner, dependencies: dependencies})
-	if err != nil {
-		return nil, errors.Join(err, owner.closeIfNeeded())
 	}
 	process, err := dependencies.newRunner(config)
 	if err != nil {
 		return nil, errors.Join(fmt.Errorf("create usage runner: %w", err), owner.closeIfNeeded())
 	}
 	return &usageAgentOwnedProcess{process: process, resource: owner}, nil
+}
+
+// buildUsageRuntimeConfig opens storage and composes the usage runtime. Both the
+// legacy background agent and the in-process desktop runtime consume it, so the
+// collectors, scheduler and service graph stay identical across the two hosts.
+func buildUsageRuntimeConfig(ctx context.Context,
+	dependencies usageAgentDependencies,
+) (agent.RunnerConfig, *usageAgentResourceHook, error) {
+	if err := validateUsageAgentDependencies(dependencies); err != nil {
+		return agent.RunnerConfig{}, nil, err
+	}
+	if err := dependencies.prepare(); err != nil {
+		return agent.RunnerConfig{}, nil, fmt.Errorf("prepare usage agent: %w", err)
+	}
+	database, err := dependencies.openStore(ctx, appdata.UsageDatabasePath())
+	if err != nil {
+		return agent.RunnerConfig{}, nil, fmt.Errorf("open usage database: %w", err)
+	}
+	catalog, err := dependencies.openCatalog()
+	if err != nil {
+		return agent.RunnerConfig{}, nil,
+			errors.Join(fmt.Errorf("open usage exporter snapshot catalog: %w", err), database.Close())
+	}
+	owner := newUsageAgentResourceHook(func() error { return errors.Join(catalog.Close(), database.Close()) })
+	config, err := composeUsageAgent(usageAgentCompositionInput{ctx: ctx, database: database,
+		blobs: dependencies.newBlobStore(), catalog: catalog, owner: owner, dependencies: dependencies})
+	if err != nil {
+		return agent.RunnerConfig{}, nil, errors.Join(err, owner.closeIfNeeded())
+	}
+	return config, owner, nil
 }
 func validateUsageAgentDependencies(dependencies usageAgentDependencies) error {
 	if dependencies.desired == nil || dependencies.prepare == nil || dependencies.openStore == nil ||

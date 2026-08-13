@@ -5,8 +5,8 @@ import (
 	"fmt"
 
 	"cursor/internal/backend/relay"
+	"cursor/internal/bridge"
 	"cursor/internal/usage"
-	"cursor/internal/usage/agent"
 	"cursor/internal/usage/otel"
 	"cursor/internal/usage/overlay"
 	"cursor/internal/usage/realtime"
@@ -48,12 +48,12 @@ func (desktop *DesktopUsage) RuntimeHealth() *usageRuntime.RuntimeHealth {
 }
 
 type desktopUsageHealthClient struct {
-	*agent.Client
+	bridge.UsageAgentClient
 	health *usageRuntime.RuntimeHealth
 }
 
 func (client desktopUsageHealthClient) GetHealth(ctx context.Context) (usage.Health, error) {
-	health, err := client.Client.GetHealth(ctx)
+	health, err := client.UsageAgentClient.GetHealth(ctx)
 	if err != nil {
 		return health, err
 	}
@@ -62,7 +62,7 @@ func (client desktopUsageHealthClient) GetHealth(ctx context.Context) (usage.Hea
 }
 
 func (desktop *DesktopUsage) healthClient() desktopUsageHealthClient {
-	return desktopUsageHealthClient{Client: desktop.client, health: desktop.runtimeHealth}
+	return desktopUsageHealthClient{UsageAgentClient: desktop.client, health: desktop.runtimeHealth}
 }
 
 func projectDesktopRuntimeHealth(base usage.AgentHealth, health *usageRuntime.RuntimeHealth) usage.AgentHealth {

@@ -25,7 +25,7 @@ func TestNewDesktopUsageComposesOneSharedLifecycle(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !reflect.DeepEqual(fixture.calls, []string{"paths", "client", "overlay", "cleanup", "relay", "observer"}) {
+	if !reflect.DeepEqual(fixture.calls, []string{"overlay", "cleanup", "relay", "observer"}) {
 		t.Fatalf("composition calls = %v", fixture.calls)
 	}
 	if openCalls != 1 || desktop.Cleanup() != fixture.cleanup || desktop.UpdaterLifecycle() != fixture.cleanup || desktop.RelayHook() != fixture.hook {
@@ -143,6 +143,10 @@ func TestBindUsageServiceAndAccessorAreConcurrentSafe(t *testing.T) {
 
 func TestDesktopUsageCompositionSurvivesUnavailableIPC(t *testing.T) {
 	deps := defaultDesktopUsageDependencies()
+	// 生产实现会打开真实的 ~/.cursorhub 用量数据库；测试必须替换掉。
+	deps.startUsageRuntime = func(context.Context) (*agent.InProcess, error) {
+		return nil, errors.New("usage runtime is disabled in tests")
+	}
 	deps.defaultIPCPaths = func() (agent.IPCPaths, error) { return missingDesktopIPCPaths(t), nil }
 	deps.newOverlayControl = func() (agent.OverlayRestorer, bridge.UsageOverlayComposer, error) {
 		control := &desktopOverlayStub{}
@@ -184,6 +188,11 @@ func newDesktopCompositionFixture(t *testing.T) *desktopCompositionFixture {
 
 func (fixture *desktopCompositionFixture) dependencies() desktopUsageDependencies {
 	return desktopUsageDependencies{
+		// 绝不能走生产实现：它会打开真实的 ~/.cursorhub 用量数据库。
+		startUsageRuntime: func(context.Context) (*agent.InProcess, error) {
+			fixture.calls = append(fixture.calls, "runtime")
+			return nil, errors.New("usage runtime is disabled in tests")
+		},
 		defaultIPCPaths: func() (agent.IPCPaths, error) {
 			fixture.calls = append(fixture.calls, "paths")
 			return fixture.paths, nil

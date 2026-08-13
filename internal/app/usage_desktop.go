@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sync"
 
@@ -23,6 +24,7 @@ type DesktopUsageConfig struct {
 type desktopUsageDependencies struct {
 	defaultIPCPaths   func() (agent.IPCPaths, error)
 	newClient         func(agent.ClientConfig) (*agent.Client, error)
+	startUsageRuntime func(context.Context) (*agent.InProcess, error)
 	newOverlayControl func() (agent.OverlayRestorer, bridge.UsageOverlayComposer, error)
 	newCleanup        func(agent.OverlayRestorer) (*agent.Cleanup, error)
 	prepareRelay      func(usageRuntime.RelayRealtimeConfig) (usageRuntime.RelayRealtimeComponents, error)
@@ -33,7 +35,8 @@ type desktopUsageDependencies struct {
 // DesktopUsage owns only desktop-side usage capture. The independently
 // installed background agent is deliberately outside this lifecycle.
 type DesktopUsage struct {
-	client          *agent.Client
+	client          bridge.UsageAgentClient
+	usageRuntime    *inProcessUsageRuntime
 	cleanup         *agent.Cleanup
 	proxyOption     bridge.ProxyServiceOption
 	relayHook       agent.LifecycleHook
@@ -57,14 +60,8 @@ func NewDesktopUsage(config DesktopUsageConfig) (*DesktopUsage, error) {
 
 func newDesktopUsage(config DesktopUsageConfig, deps desktopUsageDependencies) (*DesktopUsage, error) {
 	applyDesktopUsageDependencies(&deps)
-	paths, err := deps.defaultIPCPaths()
-	if err != nil {
-		return nil, fmt.Errorf("resolve desktop usage IPC: %w", err)
-	}
-	client, err := deps.newClient(agent.ClientConfig{Paths: paths})
-	if err != nil {
-		return nil, fmt.Errorf("create desktop usage client: %w", err)
-	}
+	holder := newInProcessUsageRuntime(deps.startUsageRuntime)
+	client := newInProcessUsageClient(holder)
 	control, composer, err := deps.newOverlayControl()
 	if err != nil {
 		return nil, fmt.Errorf("create desktop usage overlay control: %w", err)
@@ -77,8 +74,9 @@ func newDesktopUsage(config DesktopUsageConfig, deps desktopUsageDependencies) (
 		return nil, fmt.Errorf("create desktop usage cleanup: %w", err)
 	}
 	desktop := &DesktopUsage{
-		client: client, cleanup: cleanup, reconcileAgent: cleanup.Reconcile,
-		proxyOption: bridge.AttachUsageOverlay(composer), newUsageService: deps.newUsageService,
+		client: client, usageRuntime: holder, cleanup: cleanup,
+		reconcileAgent: func(ctx context.Context) error { return retireBackgroundAgent(ctx, cleanup) },
+		proxyOption:    bridge.AttachUsageOverlay(composer), newUsageService: deps.newUsageService,
 	}
 	components, err := prepareDesktopRelay(config, deps)
 	if err != nil {
@@ -129,8 +127,9 @@ func prepareDesktopRelay(config DesktopUsageConfig, deps desktopUsageDependencie
 
 func defaultDesktopUsageDependencies() desktopUsageDependencies {
 	return desktopUsageDependencies{
-		defaultIPCPaths: agent.DefaultIPCPaths,
-		newClient:       agent.NewClient,
+		defaultIPCPaths:   agent.DefaultIPCPaths,
+		newClient:         agent.NewClient,
+		startUsageRuntime: startInProcessUsageRuntime,
 		newOverlayControl: func() (agent.OverlayRestorer, bridge.UsageOverlayComposer, error) {
 			tokens, err := loadProductionSourceTokens()
 			if err != nil {
@@ -151,6 +150,9 @@ func applyDesktopUsageDependencies(deps *desktopUsageDependencies) {
 	defaults := defaultDesktopUsageDependencies()
 	if deps.defaultIPCPaths == nil {
 		deps.defaultIPCPaths = defaults.defaultIPCPaths
+	}
+	if deps.startUsageRuntime == nil {
+		deps.startUsageRuntime = defaults.startUsageRuntime
 	}
 	if deps.newClient == nil {
 		deps.newClient = defaults.newClient
@@ -198,6 +200,9 @@ func (desktop *DesktopUsage) BindUsageService(parent context.Context, emitter br
 	if desktop.usageService != nil {
 		return desktop.usageService, nil
 	}
+	// 进程内运行时在这里启动：parent 是桌面级 ctx,不会像 reconcile 那样被超时取消。
+	// Start 立即返回,重活在后台跑,首次 RPC 才等待就绪。
+	desktop.usageRuntime.Start(parent)
 	eventsContext, cancel := context.WithCancel(parent)
 	service, err := desktop.newUsageService(bridge.UsageServiceConfig{
 		Client: desktop.healthClient(), AgentControl: desktop.cleanup,
@@ -257,6 +262,9 @@ func (desktop *DesktopUsage) Shutdown(ctx context.Context) error {
 	if desktop.eventsCancel != nil {
 		desktop.eventsCancel()
 		desktop.eventsCancel = nil
+	}
+	if desktop.usageRuntime != nil {
+		err = errors.Join(err, desktop.usageRuntime.Shutdown())
 	}
 	return err
 }
