@@ -3,6 +3,7 @@ package collector
 import (
 	"context"
 	"errors"
+	"time"
 
 	"cursor/internal/usage"
 )
@@ -17,6 +18,7 @@ type candidateRunState struct {
 	pendingGaps   []usage.DataGap
 	outcomeErrors []error
 	scanErrors    []error
+	lastProgress  time.Time
 }
 
 type candidateBatchContext struct {
@@ -51,6 +53,22 @@ func (coordinator *Coordinator) runCandidateBatches(
 			break
 		}
 	}
+}
+
+// reportScanProgress publishes throttled intermediate progress. Failures are
+// deliberately dropped: progress is advisory and must never abort a scan.
+func (coordinator *Coordinator) reportScanProgress(ctx context.Context, state *candidateRunState) {
+	if coordinator.progress == nil {
+		return
+	}
+	now := coordinator.now()
+	if !state.lastProgress.IsZero() && now.Sub(state.lastProgress) < scanProgressInterval {
+		return
+	}
+	state.lastProgress = now
+	report := state.report
+	report.Status = usage.CollectStatusPartial
+	_ = coordinator.progress.RecordScanProgress(ctx, report)
 }
 
 func (coordinator *Coordinator) finishCandidateRun(
@@ -137,6 +155,7 @@ func (coordinator *Coordinator) runOneCandidate(
 	}
 	item, gap, scanErr := coordinator.scanBatchTarget(input, target, batch)
 	input.state.append(item, gap, scanErr)
+	coordinator.reportScanProgress(input.ctx, input.state)
 	return isContextError(scanErr)
 }
 

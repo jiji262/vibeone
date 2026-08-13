@@ -38,6 +38,15 @@ type cachedBucketMetrics struct {
 }
 
 func (store *Store) ensureBucketCache(ctx context.Context, timezone, version string) error {
+	// 快路径：时区注册后（首查之后永远命中）不抢 mutation 锁。扫描期间 ingest
+	// 几乎连续持锁,这里若排队,每个 dashboard 查询都会等到 15s 超时;WAL 读者
+	// 本就不被写者阻塞,已注册时区的查询无需任何互斥。
+	var registered int
+	err := store.db.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM bucket_cache_timezones
+		WHERE timezone=? AND aggregation_version=?)`, timezone, version).Scan(&registered)
+	if err == nil && registered == 1 {
+		return nil
+	}
 	if err := usageMutationMu.LockContext(ctx); err != nil {
 		return err
 	}

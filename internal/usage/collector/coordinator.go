@@ -11,6 +11,17 @@ import (
 
 const defaultCandidateBatchSize = 64
 
+// scanProgressInterval throttles intermediate usage:scan-progress publishing.
+const scanProgressInterval = time.Second
+
+// ScanProgressSink receives throttled intermediate progress while a source is
+// being scanned. It is optional: stores that do not implement it only get the
+// terminal RecordCollectorOutcome, which is how the dashboard progress strip
+// ended up frozen at 0 for the whole first scan.
+type ScanProgressSink interface {
+	RecordScanProgress(context.Context, usage.CollectReport) error
+}
+
 // Coordinator orders collectors and persists only store-committed checkpoints.
 type Coordinator struct {
 	store      IngestStore
@@ -21,6 +32,7 @@ type Coordinator struct {
 	runGate    chan struct{}
 	guardMu    sync.RWMutex
 	spaceGuard *BackfillSpaceGuard
+	progress   ScanProgressSink
 }
 
 func NewCoordinator(store IngestStore, collectors ...Collector) *Coordinator {
@@ -30,6 +42,9 @@ func NewCoordinator(store IngestStore, collectors ...Collector) *Coordinator {
 		runGate: make(chan struct{}, 1),
 	}
 	coordinator.runGate <- struct{}{}
+	if sink, ok := store.(ScanProgressSink); ok {
+		coordinator.progress = sink
+	}
 	return coordinator
 }
 

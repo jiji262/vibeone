@@ -69,3 +69,14 @@
 
 - **根因**：底层 chunk 到达 EOF 只代表当前 segment 结束，不代表 manifest 中的后续 segment 不存在。
 - **预防**：`artifactChain.Read` 必须在 segment 边界推进到下一 chunk，并分别验证每段实际长度与 manifest `byte_length`；至少覆盖两段、精确边界与跨边界 append。
+
+### Dashboard 查询混入全局 mutation 锁,扫描期间必超时
+
+- **根因**：`GetDashboard → ensureBucketCache` 每次查询都 `usageMutationMu.LockContext`;而扫描 ingest 每批次持同一把锁(还做增量桶重建)。首扫几小时内锁近乎常驻,查询排队 15s 超时,界面只见 `context deadline exceeded`。
+- **对照 vibe-usage**：它的查询读预聚合 state.json,天然与采集解耦。CursorHub 的等价性质是「WAL 快照读 + 预聚合 bucket 缓存」——**查询路径绝不允许出现 usageMutationMu**。已注册时区走无锁 EXISTS 快路径;实测 3.7GB 库全表聚合仅 0.17s,锁才是唯一瓶颈。
+- **预防**：新增任何查询入口先 grep `usageMutationMu`,读路径命中即设计错误。锁名单里只允许真实写操作。
+
+### 扫描只发终态事件,进度条整场冻在 0
+
+- **根因**：`usage:scan-progress` 只在 `finishCandidateRun` 写一次;首扫 5893 个文件跑数小时,期间 completed 恒为 0。
+- **预防**：coordinator 经可选接口 `ScanProgressSink` 每候选完成后节流(1s)上报 partial 报告;`PricedIngest`/`IndexedIngest` 必须透传该可选接口,否则包装链外探测不到 sink。进度上报独立短事务、不拿 mutation 锁、失败不打断扫描。

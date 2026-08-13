@@ -64,3 +64,13 @@ func (ingest *PricedIngest) RecordCollectorOutcome(
 var _ collector.IngestStore = (*PricedIngest)(nil)
 var _ realtime.IngestClient = (*PricedIngest)(nil)
 var _ realtime.DiagnosticGapRecorder = (*PricedIngest)(nil)
+
+// RecordScanProgress forwards intermediate scan progress to the wrapped store.
+// Without this pass-through collector.NewCoordinator cannot detect the sink
+// behind the pricing/indexing wrappers and the progress strip stays frozen.
+func (ingest *PricedIngest) RecordScanProgress(ctx context.Context, report usage.CollectReport) error {
+	if sink, ok := ingest.next.(collector.ScanProgressSink); ok {
+		return sink.RecordScanProgress(ctx, report)
+	}
+	return nil
+}
