@@ -117,3 +117,11 @@
 - **为什么直接导致慢**：索引在扫描关键路径上(`indexed_ingest.go` 每批 ingest 后同步 `IndexArtifacts`),且 `CompleteSearchIndexJobStream` 抢进程级 `usageMutationMu`。FTS5 插入是页面重写大户——实测 1.36 GB WAL 合并回主库后**主库零增长**,写的全是同一批页面。
 - **规则**：全文索引只收**语义字段**;原文只在抽不出任何语义字段(未知形态)时才整行入索引,否则永远搜不到。要支持原文级检索就存 (chunk_id, offset, length) 按需回 blobs 解压,不要落第二份明文。
 - **诊断手法**：怀疑库膨胀先跑 `dbstat` 按表、再按业务字段 `GROUP BY` 拆一层。本例两条 SQL 就把 92% 定位到一个字段上,比读代码猜快得多。
+
+### 每个子实体都建一条「整文件范围」的搜索 origin
+
+- **现象**：单个 402 KB 的 artifact 上有 500 条 search origin,且**只有 1 个不同区间**——整文件被索引 500 遍。
+- **根因**：`makeObservations`(collector/claude/facts.go)为每个 request 各发一条 observation,全部共享同一 `artifactID`;`syncSingletonSearchOriginTx` 又给每条都建 origin,范围是 `EndOffset=size`(整文件)。含 N 个 request 的会话文件 → N+1 条区间相同的 origin,索引工作量对「单文件 request 数」二次方放大。
+- **同时是功能 bug**：`searchStatement`(store/search.go)没有 `DISTINCT`,一次匹配因此返回 N+1 条内容相同的命中,各自归给不同 request。而所有 origin 范围都是整文件,**真正命中哪个 request 从未被定位**——per-request 归属是假的。
+- **规则**：singleton origin 的范围是整文件,所以每个 artifact 只能有一条。要做子实体级定位就必须给出**真实的字节区间**,而不是给每个子实体复制一份全文件范围。折叠时优先选 session 主体(整文件范围唯一真正支撑的粒度),没有则保留首条,否则该文件彻底搜不到。
+- **诊断手法**：`SELECT artifact_id, COUNT(*) n, COUNT(DISTINCT start_offset||'-'||end_offset) FROM search_index_origins GROUP BY artifact_id ORDER BY n DESC` —— `n` 远大于不同区间数即为重复覆盖。正常分段应满足 `n == distinct_ranges`。

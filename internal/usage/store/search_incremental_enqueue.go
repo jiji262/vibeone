@@ -19,8 +19,10 @@ func syncIncrementalSearchOriginsTx(ctx context.Context, tx *sql.Tx, batch usage
 	for _, manifest := range batch.ArtifactManifests {
 		manifestRoots[manifest.RootID] = struct{}{}
 	}
+	winners := observationSearchOriginWinners(batch.Observations)
 	for _, item := range batch.Observations {
-		if _, segmented := manifestRoots[item.ArtifactID]; segmented {
+		_, segmented := manifestRoots[item.ArtifactID]
+		if segmented || winners[item.ArtifactID] != item.ID {
 			if err := deleteSingletonSearchOriginTx(ctx, tx, "observation", item.ID); err != nil {
 				return err
 			}
@@ -50,6 +52,33 @@ func syncIncrementalSearchOriginsTx(ctx context.Context, tx *sql.Tx, batch usage
 		}
 	}
 	return nil
+}
+
+// observationSearchOriginWinners 每个 artifact 只选出一条 observation 去建搜索 origin。
+//
+// makeObservations 为每个 request 各发一条 observation, 全部共享同一个 artifactID, 而
+// singleton origin 的范围是整个文件(EndOffset=size)。此前每条都建 origin, 于是含 N 个
+// request 的会话文件把整文件索引了 N+1 遍 —— 真机实测单个 402 KB 文件上有 500 条区间
+// 完全相同的 origin。搜索 SQL 也没有 DISTINCT, 一次匹配因此返回 N+1 条内容相同的命中,
+// 各自归给不同 request, 而真正命中哪个 request 从未被定位(所有 origin 范围都是整文件)。
+//
+// 优先选 session 主体: 折叠后搜索结果归属到会话, 这是唯一被整文件范围真正支撑的粒度。
+// 没有 session observation 时保留首条, 否则该文件会彻底搜不到。
+func observationSearchOriginWinners(items []usage.Observation) map[string]string {
+	winners := make(map[string]string, len(items))
+	sessionOwned := make(map[string]bool, len(items))
+	for _, item := range items {
+		if item.ArtifactID == "" || sessionOwned[item.ArtifactID] {
+			continue
+		}
+		if _, seen := winners[item.ArtifactID]; !seen || item.SubjectType == "session" {
+			winners[item.ArtifactID] = item.ID
+		}
+		if item.SubjectType == "session" {
+			sessionOwned[item.ArtifactID] = true
+		}
+	}
+	return winners
 }
 
 func deleteSingletonSearchOriginTx(ctx context.Context, tx *sql.Tx, sourceKind, sourceID string) error {
