@@ -34,15 +34,12 @@ func NewInProcess(config RunnerConfig) (*InProcess, error) {
 	if config.Service == nil || config.Events == nil {
 		return nil, fmt.Errorf("in-process usage runtime requires a service and event repository")
 	}
-	if config.AcquireLeader == nil || config.Prepare == nil {
-		return nil, fmt.Errorf("in-process usage runtime requires leader and prepare hooks")
+	if config.Paths.Leader == "" {
+		return nil, fmt.Errorf("in-process usage runtime leader path is required")
 	}
-	if config.Now == nil {
-		config.Now = time.Now
-	}
-	if config.ShutdownTimeout <= 0 {
-		config.ShutdownTimeout = defaultShutdownTimeout
-	}
+	// composeUsageAgent 只填 Paths/Service/Events/Scheduler/Hooks,leader、prepare、
+	// 时钟与超时原本由 NewRunner 补默认值;这里必须走同一套,否则桌面端启动即失败。
+	applyRunnerDefaults(&config)
 	watcher, err := NewEventWatcher(EventWatcherConfig{Repository: config.Events})
 	if err != nil {
 		return nil, err

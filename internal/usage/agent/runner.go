@@ -195,8 +195,11 @@ func (runtime *runningAgent) shutdown(timeout time.Duration) error {
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 	var failures []error
-	if err := runtime.server.Shutdown(ctx); err != nil {
-		failures = append(failures, err)
+	// 进程内运行时复用同一套关停流程,但没有 IPC server 与 listener。
+	if runtime.server != nil {
+		if err := runtime.server.Shutdown(ctx); err != nil {
+			failures = append(failures, err)
+		}
 	}
 	if runtime.scheduler != nil {
 		if err := runtime.scheduler.Shutdown(ctx); err != nil {
@@ -206,7 +209,9 @@ func (runtime *runningAgent) shutdown(timeout time.Duration) error {
 	if err := shutdownHooks(ctx, runtime.hooks); err != nil {
 		failures = append(failures, err)
 	}
-	_ = runtime.listener.Close()
+	if runtime.listener != nil {
+		_ = runtime.listener.Close()
+	}
 	return errors.Join(failures...)
 }
 
