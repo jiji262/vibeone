@@ -96,6 +96,17 @@ func (i *darwinInstaller) kickstart(ctx context.Context, registration darwinRegi
 	}
 	return nil
 }
+
+// Restart uses kickstart -k so launchd kills the process still holding the
+// previous binary and execs the freshly installed one.
+func (i *darwinInstaller) Restart(ctx context.Context) error {
+	registration, err := i.registration()
+	if err != nil {
+		return err
+	}
+	return i.kickstart(ctx, registration)
+}
+
 func (i *darwinInstaller) Uninstall(ctx context.Context) error {
 	registration, err := i.registration()
 	if err != nil {

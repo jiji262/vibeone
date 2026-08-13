@@ -9,6 +9,7 @@ import (
 type fakePlatformInstaller struct {
 	installed []InstallSpec
 	removed   int
+	restarted int
 	present   bool
 	err       error
 }
@@ -26,6 +27,7 @@ func (f *fakePlatformInstaller) Uninstall(context.Context) error { f.removed++; 
 func (f *fakePlatformInstaller) IsInstalled(context.Context) (bool, error) {
 	return f.present, f.err
 }
+func (f *fakePlatformInstaller) Restart(context.Context) error { f.restarted++; return f.err }
 
 func TestInstallerResolvesCurrentExecutableOnEveryInstall(t *testing.T) {
 	platform := new(fakePlatformInstaller)

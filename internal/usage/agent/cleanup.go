@@ -111,7 +111,34 @@ func (cleanup *Cleanup) reconcileLocked(ctx context.Context, desired bool) error
 	if err := cleanup.installer.Install(ctx); err != nil {
 		return err
 	}
+	if err := cleanup.restartStaleAgent(ctx); err != nil {
+		return err
+	}
 	return cleanup.reapplyOverlay(ctx)
+}
+
+// restartStaleAgent relaunches the registered agent when the installed binary
+// changed. Install() takes a fast path whenever the registration still matches,
+// so an in-place app replacement would otherwise leave launchd running the old
+// process — and the old RPC behaviour — until the user logs out.
+func (cleanup *Cleanup) restartStaleAgent(ctx context.Context) error {
+	executable, err := cleanup.installer.executable()
+	if err != nil {
+		return err
+	}
+	receipt, statErr := currentExecutableReceipt(executable)
+	if statErr != nil {
+		// 读不到自身可执行文件时无法判断是否过期；registration 本身已经收敛，
+		// 这里降级为不重启，而不是让整个 reconcile 失败。
+		return nil
+	}
+	if !executableChanged(receipt) {
+		return nil
+	}
+	if err := cleanup.installer.Restart(ctx); err != nil {
+		return err
+	}
+	return storeExecutableReceipt(receipt)
 }
 
 func (cleanup *Cleanup) uninstallLocked(ctx context.Context) error {

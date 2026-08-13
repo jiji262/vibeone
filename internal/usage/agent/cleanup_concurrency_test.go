@@ -35,6 +35,8 @@ func (value *blockingCleanupPlatform) Uninstall(context.Context) error {
 	return nil
 }
 
+func (value *blockingCleanupPlatform) Restart(context.Context) error { return nil }
+
 func (value *blockingCleanupPlatform) IsInstalled(context.Context) (bool, error) {
 	close(value.queryStarted)
 	<-value.releaseQuery
@@ -90,6 +92,7 @@ func (value *blockingRegistrationPlatform) Install(context.Context, InstallSpec)
 }
 
 func (*blockingRegistrationPlatform) Uninstall(context.Context) error           { return nil }
+func (*blockingRegistrationPlatform) Restart(context.Context) error             { return nil }
 func (*blockingRegistrationPlatform) IsInstalled(context.Context) (bool, error) { return false, nil }
 
 func TestControlLockCoversIntentAndRegistrationTransaction(t *testing.T) {
@@ -156,6 +159,7 @@ func (value *rollbackContextPlatform) Install(ctx context.Context, _ InstallSpec
 }
 
 func (*rollbackContextPlatform) Uninstall(context.Context) error           { return nil }
+func (*rollbackContextPlatform) Restart(context.Context) error             { return nil }
 func (*rollbackContextPlatform) IsInstalled(context.Context) (bool, error) { return true, nil }
 
 type cancelingCleanupOverlay struct{ cancel context.CancelFunc }

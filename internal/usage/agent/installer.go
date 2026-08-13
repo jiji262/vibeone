@@ -33,6 +33,7 @@ type platformInstaller interface {
 	Install(context.Context, InstallSpec) error
 	Uninstall(context.Context) error
 	IsInstalled(context.Context) (bool, error)
+	Restart(context.Context) error
 }
 
 // Installer manages the current user's background usage-agent registration.
@@ -91,6 +92,14 @@ func (i *Installer) IsInstalled(ctx context.Context) (bool, error) {
 		return false, fmt.Errorf("usage agent installer is not configured")
 	}
 	return i.platform.IsInstalled(ctx)
+}
+
+// Restart relaunches the registered agent so it execs the current binary.
+func (i *Installer) Restart(ctx context.Context) error {
+	if i == nil || i.platform == nil {
+		return fmt.Errorf("usage agent installer is not configured")
+	}
+	return i.platform.Restart(ctx)
 }
 
 func (i *Installer) SetEnabled(ctx context.Context, enabled bool) error {

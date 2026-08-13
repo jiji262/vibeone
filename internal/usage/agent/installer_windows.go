@@ -114,6 +114,20 @@ func (i *windowsInstaller) rollback(ctx context.Context, previous windowsRegistr
 	return errors.Join(result, i.run(ctx, []string{"/Run", "/TN", WindowsTaskName}))
 }
 
+// Restart stops the scheduled task and starts it again so it execs the
+// freshly installed binary.
+func (i *windowsInstaller) Restart(ctx context.Context) error {
+	if err := i.run(ctx, []string{"/End", "/TN", WindowsTaskName}); err != nil {
+		if !isWindowsTaskExit(err, windowsTaskNotRunning) {
+			return fmt.Errorf("stop usage agent task: %w", err)
+		}
+	}
+	if err := i.run(ctx, []string{"/Run", "/TN", WindowsTaskName}); err != nil {
+		return fmt.Errorf("start usage agent task: %w", err)
+	}
+	return nil
+}
+
 func (i *windowsInstaller) Uninstall(ctx context.Context) error {
 	installed, err := i.IsInstalled(ctx)
 	if err != nil {
