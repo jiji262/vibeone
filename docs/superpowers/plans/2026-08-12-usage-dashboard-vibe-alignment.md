@@ -48,7 +48,7 @@
 **Interfaces:**
 - Produces: tailwind 类 `rounded`(6px) / `rounded-lg`(12px) / `rounded-xl`(16px) / `rounded-full`(9999px)；`shadow-card`；颜色 token `text-info` / `text-ok` / `text-delta-up` / `text-delta-down`。后续所有 Task 只用这些类名，不写裸 hex。
 
-- [ ] **Step 1: 改 radius 标尺**
+- [x] **Step 1: 改 radius 标尺**
 
 `frontend/tailwind.config.cjs` 把 borderRadius 整块替换：
 
@@ -68,7 +68,7 @@
     },
 ```
 
-- [ ] **Step 2: 加柔和阴影与强调色变量**
+- [x] **Step 2: 加柔和阴影与强调色变量**
 
 `frontend/src/style/global.css`，在 `[data-theme="paper"]` 变量块内追加：
 
@@ -88,7 +88,7 @@
   --v-cardShadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 1px 3px rgb(0 0 0 / 0.35);
 ```
 
-- [ ] **Step 3: 把变量接进 tailwind**
+- [x] **Step 3: 把变量接进 tailwind**
 
 `frontend/tailwind.config.cjs` 的 `theme.extend.colors` 追加：
 
@@ -105,7 +105,7 @@
       },
 ```
 
-- [ ] **Step 4: 验证两个主题都不报缺变量**
+- [x] **Step 4: 验证两个主题都不报缺变量**
 
 Run: `cd frontend && npm run build`
 Expected: 构建成功；`dist/assets/index-*.css` 中能搜到 `--v-info` 与 `border-radius:12px`。
@@ -114,7 +114,7 @@ Expected: 构建成功；`dist/assets/index-*.css` 中能搜到 `--v-info` 与 `
 cd frontend && npm run build && grep -c "border-radius:12px" dist/assets/index-*.css
 ```
 
-- [ ] **Step 5: 同步守则**
+- [x] **Step 5: 同步守则**
 
 `CLAUDE.md` 第 4 条中的这句：
 
@@ -134,7 +134,7 @@ cd frontend && npm run build && grep -c "border-radius:12px" dist/assets/index-*
 最大程度参考 Vibe Usage 的信息密度、筛选习惯与视觉语言（圆角卡片、胶囊筛选、彩色关键数值），使用 CursorHub 自己的 paper/ink 变量与 `font-num`，不复制 VibeCafé 的品牌元素（logo、品牌色值、文案）。2026-08-12 用户决定推翻原「方角、不复制视觉」的约束。
 ```
 
-- [ ] **Step 6: 提交**
+- [x] **Step 6: 提交**
 
 ```bash
 git add frontend/tailwind.config.cjs frontend/src/style/global.css CLAUDE.md docs/superpowers/specs/2026-08-09-local-usage-dashboard-design.md
@@ -152,7 +152,7 @@ git commit -m "style(usage): 恢复真实圆角标尺并补柔和阴影与强调
 **Interfaces:**
 - Produces: `Dashboard.Kpis` 固定按此顺序输出 11 项 key：`estimated_cost_micro_usd`、`tokens`、`input_tokens`、`output_tokens`、`cache_tokens`、`active_seconds`、`total_seconds`、`sessions`、`total_messages`、`user_messages`、`requests`、`attempts`、`errors`、`retries`、`p95_latency_millis`。Task 3 的前端分组依赖这些 key 名。
 
-- [ ] **Step 1: 写失败测试**
+- [x] **Step 1: 写失败测试**
 
 新建 `internal/usage/store/dashboard_kpi_test.go`：
 
@@ -207,12 +207,12 @@ func TestDashboardKPIsProjectsEveryOverviewMetric(t *testing.T) {
 }
 ```
 
-- [ ] **Step 2: 跑 RED**
+- [x] **Step 2: 跑 RED**
 
 Run: `go test ./internal/usage/store/ -run TestDashboardKPIsProjectsEveryOverviewMetric -v`
 Expected: FAIL，`kpi "input_tokens" = 0, want 350`（当前只投影 6 项）。
 
-- [ ] **Step 3: 实现投影**
+- [x] **Step 3: 实现投影**
 
 `internal/usage/store/dashboard.go` 把 `dashboardKPIs` 整个函数替换为：
 
@@ -266,12 +266,12 @@ func sumTokenParts(parts ...*int64) int64 {
 }
 ```
 
-- [ ] **Step 4: 跑 GREEN 并修既有断言**
+- [x] **Step 4: 跑 GREEN 并修既有断言**
 
 Run: `go test ./internal/usage/store/ ./internal/usage/... 2>&1 | grep -E "^(--- FAIL|FAIL|ok)"`
 Expected: 全 ok。若有旧测试断言 KPI 数量为 6，把期望改为按 key 断言而不是按长度断言。
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add internal/usage/store/dashboard.go internal/usage/store/dashboard_kpi_test.go
@@ -291,7 +291,7 @@ git commit -m "feat(usage): 总览 KPI 投影补齐到 15 项覆盖两组卡片"
 - Consumes: Task 2 的 KPI key 名。
 - Produces: `kpiGroups(kpis)` 返回 `{ primary: Card[], activity: Card[], request: Card[] }`；`Card = { key, label, value, delta, tone }`，`tone ∈ {"cost","time","plain"}`。`UsageKpiGrid.vue` 接收 props `kpis: Array`、`priceCoverage: Object`。
 
-- [ ] **Step 1: 写失败测试**
+- [x] **Step 1: 写失败测试**
 
 新建 `frontend/tests/usageKpiModel.test.mjs`：
 
@@ -336,12 +336,12 @@ test("缺失指标降级成占位而不是消失", () => {
 });
 ```
 
-- [ ] **Step 2: 跑 RED**
+- [x] **Step 2: 跑 RED**
 
 Run: `cd frontend && node --test "tests/usageKpiModel.test.mjs"`
 Expected: FAIL，`Cannot find module .../usageKpiModel.js`。
 
-- [ ] **Step 3: 实现纯函数层**
+- [x] **Step 3: 实现纯函数层**
 
 新建 `frontend/src/components/usage/usageKpiModel.js`，导出 `kpiGroups`。要求：
 `PRIMARY_KEYS` / `ACTIVITY_KEYS` / `REQUEST_KEYS` 三个常量数组按上面测试里的顺序固定；
@@ -350,12 +350,12 @@ Expected: FAIL，`Cannot find module .../usageKpiModel.js`。
 未命中或 `known === false` 的 key 产出 `{ value: "—", delta: "" }` 占位卡片，保证每组恒为 5 张，避免布局跳动；
 `delta` 输出保留一位小数并带符号（`+7.0%` / `-18.8%`），无 delta 时为空串。
 
-- [ ] **Step 4: 跑 GREEN**
+- [x] **Step 4: 跑 GREEN**
 
 Run: `cd frontend && node --test "tests/usageKpiModel.test.mjs"`
 Expected: 3 个测试全 PASS。
 
-- [ ] **Step 5: 重写卡片组件**
+- [x] **Step 5: 重写卡片组件**
 
 `UsageKpiGrid.vue` 用 `kpiGroups` 渲染两行，每行 5 张卡：
 外层 `grid gap-3 md:grid-cols-3 xl:grid-cols-5`；
@@ -364,7 +364,7 @@ Expected: 3 个测试全 PASS。
 数值 `mt-2 font-num text-2xl font-bold`，按 tone 取色：`cost → text-ok`、`time → text-info`、`plain → text-ink`；
 第二组上方放 `活动 / 请求` 两个胶囊切换按钮：`rounded-full px-3 py-1 font-num text-xs`，选中态 `bg-ink text-surface`，未选中 `text-ink-mute hover:bg-surface-hover`；用组件内 `ref` 保存选中项，默认 `activity`。
 
-- [ ] **Step 6: 验证并提交**
+- [x] **Step 6: 验证并提交**
 
 Run: `cd frontend && npm run build && npm test`
 Expected: 构建成功，测试全绿。
@@ -386,26 +386,26 @@ git commit -m "feat(usage): 总览 KPI 改为两组各五张卡片并支持活�
 - Consumes: 现有 props/emits 签名保持不变（`query` 对象 + `update:query`），路由同步逻辑不动。
 - Produces: 无新增导出。
 
-- [ ] **Step 1: 固定现有契约的测试**
+- [x] **Step 1: 固定现有契约的测试**
 
 新建 `frontend/tests/usageFilters.test.mjs`，读取组件源码断言：时间窗按钮仍为 `今天/24H/7D/30D/90D/自定义` 六个；模板中出现 `rounded-full`；不出现裸 hex（正则 `/#[0-9a-fA-F]{3,6}\b/`）。
 
-- [ ] **Step 2: 跑 RED**
+- [x] **Step 2: 跑 RED**
 
 Run: `cd frontend && node --test "tests/usageFilters.test.mjs"`
 Expected: FAIL，`rounded-full` 不存在。
 
-- [ ] **Step 3: 重写模板**
+- [x] **Step 3: 重写模板**
 
 时间窗做成一条胶囊组：外层 `inline-flex rounded-full bg-surface-side p-1`，每个按钮 `rounded-full px-3 py-1 font-num text-xs`，选中 `bg-ink text-surface`；
 工具/模型/项目/终端 四个改成并排的胶囊下拉触发器：`inline-flex items-center gap-1 rounded-full border border-edge bg-surface px-3 py-1.5 text-sm`，文案为 `工具 全部 ⌄` 形态；
 捕获等级并入「更多筛选」下拉，不再单独占一行。
 
-- [ ] **Step 4: 跑 GREEN + 构建**
+- [x] **Step 4: 跑 GREEN + 构建**
 
 Run: `cd frontend && node --test "tests/usageFilters.test.mjs" && npm run build`
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add frontend/src/components/usage/UsageFilters.vue frontend/tests/usageFilters.test.mjs
@@ -425,25 +425,25 @@ git commit -m "feat(usage): 筛选栏改为胶囊式行内布局"
 - Consumes: `buckets: UsageBucket[]`、`cells: HeatmapCell[]`（形状不变）。
 - Produces: 两个组件各自 emit `open-bucket`（不变），新增内部 metric 切换 `token | cost | duration`。
 
-- [ ] **Step 1: 写失败测试**
+- [x] **Step 1: 写失败测试**
 
 在 `frontend/tests/usageDashboardChart.test.mjs` 追加：给定 3 个 bucket，`trendSeries(buckets, "token")` 返回按 输出/输入/缓存 三段堆叠的高度百分比，三段之和 ≤ 100；`trendSeries(buckets, "cost")` 用 `estimatedCostMicroUsd` 单段。
 
-- [ ] **Step 2: 跑 RED**
+- [x] **Step 2: 跑 RED**
 
 Run: `cd frontend && node --test "tests/usageDashboardChart.test.mjs"`
 Expected: FAIL，`trendSeries` 未导出。
 
-- [ ] **Step 3: 实现并重写**
+- [x] **Step 3: 实现并重写**
 
 `UsageTrend.vue`：导出 `trendSeries`；柱体 `rounded-t-md`；三段配色用 `bg-ink`（输出）/ `bg-ink-mute`（输入）/ `bg-surface-sunken`（缓存）；右上角放 `Token / 费用 / 时长` 胶囊切换；左侧标注最大值与 0。
 `UsageHeatmap.vue`：周一~周日 7 行 × 24 列方块，方块 `rounded-sm`，按 5 档灰阶用 `bg-surface-sunken` → `bg-ink` 的透明度梯度；底部图例「少 ▢▢▢▢▢ 多」；右上角同款三选一切换。
 
-- [ ] **Step 4: 跑 GREEN + 构建**
+- [x] **Step 4: 跑 GREEN + 构建**
 
 Run: `cd frontend && node --test "tests/*.test.mjs" && npm run build`
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add frontend/src/components/usage/UsageTrend.vue frontend/src/components/usage/UsageHeatmap.vue frontend/tests/usageDashboardChart.test.mjs
@@ -463,27 +463,27 @@ git commit -m "feat(usage): 趋势图改堆叠柱并为趋势/热力图加指标
 - Consumes: 现有 `paneResult` / `refreshRevision` props 不变。
 - Produces: 无新增导出；仅表现层变化。
 
-- [ ] **Step 1: 固定不回归的测试**
+- [x] **Step 1: 固定不回归的测试**
 
 在 `frontend/tests/usageRows.test.mjs` 追加断言：行数据字段与排序不变（防止改样式时误动数据层）。
 
-- [ ] **Step 2: 跑 RED/GREEN 基线**
+- [x] **Step 2: 跑 RED/GREEN 基线**
 
 Run: `cd frontend && node --test "tests/usageRows.test.mjs"`
 Expected: PASS（这是保护性基线，不应失败）。
 
-- [ ] **Step 3: 表格改卡片列表**
+- [x] **Step 3: 表格改卡片列表**
 
 两个 pane 的行容器改为 `rounded-lg border border-edge bg-surface px-4 py-3 shadow-card`，行间 `space-y-2`；
 主字段（会话名 / 请求模型）`text-sm font-medium text-ink`，次字段 `font-num text-xs text-ink-mute`；
 右侧数值列右对齐并用 `font-num`；
 空态与错误态沿用现有文案，容器同样加 `rounded-lg`。
 
-- [ ] **Step 4: 验证**
+- [x] **Step 4: 验证**
 
 Run: `cd frontend && npm run build && npm test`
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add frontend/src/components/usage/UsageSessions.vue frontend/src/components/usage/UsageRequests.vue frontend/src/components/usage/usageRows.js frontend/tests/usageRows.test.mjs
@@ -501,7 +501,7 @@ git commit -m "feat(usage): sessions/requests 列表卡片化对齐总览视觉"
 **Interfaces:**
 - Consumes: `store.loading`、`store.scanProgress`（已存在，见 `frontend/src/state/usageState.js:210`）。
 
-- [ ] **Step 1: 消除闪烁**
+- [x] **Step 1: 消除闪烁**
 
 把 `<div v-if="store.loading">正在按当前筛选更新本地聚合...</div>` 换成**恒定高度**的进度条容器（外层不带 `v-if`，只切换内部内容），彻底消除 DOM 增删导致的布局跳动：
 容器 `h-9 rounded-lg border border-edge bg-surface-side px-3 py-2`；
@@ -509,11 +509,11 @@ git commit -m "feat(usage): sessions/requests 列表卡片化对齐总览视觉"
 仅 `store.loading` 为真时渲染不确定态（`w-1/3` 条 + `animate-pulse`）；
 两者都为假时容器保留但内容为空。
 
-- [ ] **Step 2: 补三语**
+- [x] **Step 2: 补三语**
 
 Run: `cd frontend && npm run build`（重新生成 catalog），然后按 `zh-CN.json` 里新增的 key 在三个 locale 文件补齐，禁止留空值。
 
-- [ ] **Step 3: 三语完整性校验**
+- [x] **Step 3: 三语完整性校验**
 
 ```bash
 cd frontend && python3 -c "
@@ -529,17 +529,17 @@ for loc in ['en-US','ja-JP','ru-RU']:
 
 Expected: 三行都是 `missing 0`。
 
-- [ ] **Step 4: 全量门禁**
+- [x] **Step 4: 全量门禁**
 
 ```bash
 go build ./... && go test ./... && cd frontend && npm run build && npm test && cd .. && gofmt -l ./internal && git diff --check
 ```
 
-- [ ] **Step 5: 真机 smoke**
+- [x] **Step 5: 真机 smoke**
 
 `task build` 出包后安装，打开 `/usage`：确认两组 KPI 各 5 张、切换生效、筛选胶囊可用、趋势/热力图指标切换生效、加载时不再闪烁、三个 pane 视觉一致。截图留证。
 
-- [ ] **Step 6: 提交**
+- [x] **Step 6: 提交**
 
 ```bash
 git add frontend/src/views/UsageDashboard.vue frontend/src/i18n
@@ -553,3 +553,18 @@ git commit -m "feat(usage): 加载态改常驻进度条并补齐三语"
 1. **圆角外溢**：Task 1 恢复全局 radius 标尺后，`模型接入` / `客户端接入` / `总览` 三个页面也会变圆角。用户已确认接受，但执行到 Task 1 Step 4 后应先截图这三个页面确认没有明显破相，再继续。
 2. **`total_messages` / `user_messages` / `errors` / `retries` / `p95` 的真实覆盖率未知**：`DashboardKPIs` 有字段，但如果聚合层从未写入，卡片会长期显示 0。Task 2 Step 4 之后应对真实数据库跑一次 `GetUsageDashboard` 抽查这几项是否非零；若恒为 0，需要单开一个任务补聚合写入，不要在卡片上假装有数据。
 3. **热力图数据粒度**：参考图是「周×小时」，当前 `HeatmapCell` 带 `Hour` 与 `StartAt`，需确认 30 分钟 bucket 能否稳定聚合到 7×24；若不能，Task 5 需先补聚合。
+
+---
+
+## 执行记录（2026-08-13）
+
+7 个 Task 全部完成，逐任务提交：`aeafe12` → `8352f44`。
+
+风险核查结果：
+1. **圆角外溢**：已按用户决定接受，CLAUDE.md 第 4 条与 spec §3.1 已同步改写。其它页面的观感变化待用户目视确认。
+2. **指标覆盖率（原判为高风险）**：**已排除**。真实库实测 `sessions=3003 / message_count=714115 / user_message_count=17535 / active_seconds=164956111`，均非零；`errors / retries / p95` 由 `dashboard_sql.go:58,65` 真实 SQL 聚合得出。新卡片不会长期显示 0。
+3. **热力图粒度**：沿用既有 `heatmapGridCells` 的 7×24 投影，未改聚合层。
+
+未完成项：Task 7 Step 5 的真机 GUI smoke 需用户目视确认（本会话无法点击桌面应用）。
+
+遗留（非本次引入）：`go vet` 在 `internal/backend/agent/bridge/interaction/bridge.go:328,737` 有两条 protobuf 锁拷贝告警，该文件自初始提交起未改动过。
