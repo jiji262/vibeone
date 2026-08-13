@@ -44,7 +44,7 @@ func streamIncrementalDocuments(ctx context.Context, mediaType string, source io
 			return err
 		}
 		if base == "application/json" {
-			fields[store.SearchFieldRawJSON] = append(fields[store.SearchFieldRawJSON], string(content))
+			appendRawJSONFallback(fields, content)
 		}
 		return emitIncrementalFields(fields, &ordinal, emit)
 	default:
@@ -94,8 +94,27 @@ func emitIncrementalJSONLine(line []byte, ordinal *int64, emit incrementalDocume
 	if err != nil {
 		return fmt.Errorf("parse JSON lines evidence: %w", err)
 	}
-	fields[store.SearchFieldRawJSON] = append(fields[store.SearchFieldRawJSON], string(line))
+	appendRawJSONFallback(fields, line)
 	return emitIncrementalFields(fields, ordinal, emit)
+}
+
+// appendRawJSONFallback 只在抽不出任何语义字段时才把整行原文送进索引。
+//
+// 此前它是无条件追加的,于是每行既按语义字段入库、又整行再入库一次。真机实测:
+// raw_json 占 search_origin_documents 的 1179 MB / 340762 条(96% 语料),而
+// prompt+response+tool 合计 47 MB;连同 FTS 索引约占 usage.db 的 73%。同一份内容
+// 索引两次不仅撑爆磁盘,FTS 插入还是 WAL churn 的来源——实测 1.36 GB WAL 合并回
+// 主库后主库零增长,写的全是同一批页面。
+//
+// 原文本身没丢:原始证据仍完整存在 blob CAS / raw-bodies 里,这里去掉的只是"对
+// 原文再建一份全文索引"。抽不出语义字段的未知形态仍保留全文,否则会彻底搜不到。
+func appendRawJSONFallback(fields map[string][]string, content []byte) {
+	for field, values := range fields {
+		if field != store.SearchFieldRawJSON && len(values) > 0 {
+			return
+		}
+	}
+	fields[store.SearchFieldRawJSON] = append(fields[store.SearchFieldRawJSON], string(content))
 }
 
 func emitIncrementalFields(fields map[string][]string, ordinal *int64, emit incrementalDocumentEmitter) error {

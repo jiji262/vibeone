@@ -106,3 +106,14 @@
 - **根因二**：`requestInputTotal` 要求五个 cache-write 分量全部非 nil,但 `ValidateTokenUsage` 规定 generic 与 TTL 两种表示**互斥**(OpenAI 用 generic、Anthropic 用 5m/1h)。只报 generic 的源永远算不出请求输入总量,长上下文规则整片 `long_context_dimension_missing`。两个缺陷叠在一起,只修一个仍是 0。
 - **规则**：`nil` = "采不到",`0` = "确实没有"。来源协议里结构上不存在的分量必须报已知 0;把它当未知,等于让保守规则否掉整条记录。反过来,未使用的那半种表示是「不适用」而非「未知」,求和时不能要求它非 nil。
 - **别走的弯路**：不要为了让覆盖率好看去删目录里的费率。`TestGenericOpenAICacheWriteUsesGenericRate` 明确断言该费率是刻意的——费率没错,错的是来源层的 nil。改钱的语义之前先读锁住它的测试。
+
+### 抽完语义字段又把整行原文再索引一遍,搜索索引吃掉 73% 的库
+
+- **现象**：首扫极慢,usage.db 涨到 2.79 GB、WAL 1.27 GB,而扫描只推进到 1405/7112。
+- **实测定位**(`sqlite3 usage.db "SELECT name,SUM(pgsize)/1048576 FROM dbstat GROUP BY name ORDER BY 2 DESC"`)：
+  `search_origin_documents` 1576 MB + `usage_origin_fts_data` 679 MB = **全库 92%**;真正的用量数据 `network_attempts`+`logical_requests` 只有 104 MB(6%)。
+  再按字段拆:`raw_json` 340762 条 / 1179 MB,占被索引文本的 **96%**,而 prompt+response+tool 合计仅 47 MB。
+- **根因**：`incremental_extractor.go` 先 `extractJSONFields(line)` 抽出语义字段,紧接着**无条件**把整行原文再作为 `raw_json` 文档追加(JSONL 每行一次、单条 JSON 一次)。同一份内容索引两次:一份明文进 `search_origin_documents`,触发器再喂一份进 FTS5 倒排。原文在 blobs/ 里本来已经 gzip 存过。
+- **为什么直接导致慢**：索引在扫描关键路径上(`indexed_ingest.go` 每批 ingest 后同步 `IndexArtifacts`),且 `CompleteSearchIndexJobStream` 抢进程级 `usageMutationMu`。FTS5 插入是页面重写大户——实测 1.36 GB WAL 合并回主库后**主库零增长**,写的全是同一批页面。
+- **规则**：全文索引只收**语义字段**;原文只在抽不出任何语义字段(未知形态)时才整行入索引,否则永远搜不到。要支持原文级检索就存 (chunk_id, offset, length) 按需回 blobs 解压,不要落第二份明文。
+- **诊断手法**：怀疑库膨胀先跑 `dbstat` 按表、再按业务字段 `GROUP BY` 拆一层。本例两条 SQL 就把 92% 定位到一个字段上,比读代码猜快得多。
