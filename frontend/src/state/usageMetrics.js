@@ -1,13 +1,31 @@
 import { formatCompactInteger, formatInteger } from "@/utils/numberFormat";
 
 // 用量口径与估算的唯一实现：中继页与用量页共用，避免两处各算一套。
-// 价格按 Claude Opus 公开档位（美元 / 百万 token）估算，仅供参考。
+// 价格是各家公开档位（美元 / 百万 token），仅供参考。
 export const TOKEN_PRICE_PER_MILLION = {
   input: 5,
   output: 25,
   cacheRead: 0.5,
   cacheWrite: 6.25,
 };
+
+// 按模型档位估算：没有模型归属的历史数据仍走上面的默认价（Opus 档），
+// 有归属的按下表匹配，第一个命中的关键字生效。
+const MODEL_PRICE_RULES = [
+  { match: /opus/i, price: { input: 5, output: 25, cacheRead: 0.5, cacheWrite: 6.25 } },
+  { match: /sonnet|fable/i, price: { input: 3, output: 15, cacheRead: 0.3, cacheWrite: 3.75 } },
+  { match: /haiku/i, price: { input: 0.8, output: 4, cacheRead: 0.08, cacheWrite: 1 } },
+  { match: /gpt-5.*(mini|nano)/i, price: { input: 0.25, output: 2, cacheRead: 0.025, cacheWrite: 0.25 } },
+  { match: /gpt|o\d/i, price: { input: 1.25, output: 10, cacheRead: 0.125, cacheWrite: 1.25 } },
+  { match: /deepseek|qwen|kimi|glm|free/i, price: { input: 0.3, output: 1.2, cacheRead: 0.03, cacheWrite: 0.3 } },
+];
+
+export function priceForModel(model) {
+  const name = String(model || "").trim();
+  if (!name) return TOKEN_PRICE_PER_MILLION;
+  const hit = MODEL_PRICE_RULES.find((rule) => rule.match.test(name));
+  return hit ? hit.price : TOKEN_PRICE_PER_MILLION;
+}
 
 export function toNumber(value) {
   const number = Number(value);
@@ -44,12 +62,13 @@ export function cacheHitRates(tokens) {
   };
 }
 
-export function estimateCost(tokens) {
+export function estimateCost(tokens, model = "") {
+  const rate = priceForModel(model);
   const price = (amount, perMillion) => (amount / 1_000_000) * perMillion;
-  const input = price(tokens.input, TOKEN_PRICE_PER_MILLION.input);
-  const output = price(tokens.output, TOKEN_PRICE_PER_MILLION.output);
-  const cacheRead = price(tokens.cacheRead, TOKEN_PRICE_PER_MILLION.cacheRead);
-  const cacheWrite = price(tokens.cacheWrite, TOKEN_PRICE_PER_MILLION.cacheWrite);
+  const input = price(tokens.input, rate.input);
+  const output = price(tokens.output, rate.output);
+  const cacheRead = price(tokens.cacheRead, rate.cacheRead);
+  const cacheWrite = price(tokens.cacheWrite, rate.cacheWrite);
   return {
     input,
     output,
@@ -57,7 +76,7 @@ export function estimateCost(tokens) {
     cacheWrite,
     total: input + output + cacheRead + cacheWrite,
     // 缓存读取若按非缓存输入计价要多花的钱，就是缓存省下的部分。
-    saved: price(tokens.cacheRead, TOKEN_PRICE_PER_MILLION.input - TOKEN_PRICE_PER_MILLION.cacheRead),
+    saved: price(tokens.cacheRead, rate.input - rate.cacheRead),
   };
 }
 
@@ -156,4 +175,22 @@ export function sumModels(days) {
     }
   }
   return [...merged.values()].sort((left, right) => right.totalTokens - left.totalTokens);
+}
+
+// 有模型归属的部分按各自档位算，剩下的（历史数据）按默认档位算。
+export function estimateCostByModels(models, fallbackTokens) {
+  if (!models || models.length === 0) {
+    return estimateCost(fallbackTokens);
+  }
+  const sum = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0, saved: 0 };
+  for (const model of models) {
+    const part = estimateCost(deriveTokens(model), model.model);
+    sum.input += part.input;
+    sum.output += part.output;
+    sum.cacheRead += part.cacheRead;
+    sum.cacheWrite += part.cacheWrite;
+    sum.total += part.total;
+    sum.saved += part.saved;
+  }
+  return sum;
 }

@@ -60,7 +60,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1358,
+          "line": 1374,
           "column": 14
         }
       ]
@@ -96,7 +96,7 @@
       "refs": [
         {
           "file": "src/views/Usage.vue",
-          "line": 340,
+          "line": 446,
           "column": 116
         }
       ]
@@ -382,12 +382,12 @@
         },
         {
           "file": "src/views/Usage.vue",
-          "line": 168,
+          "line": 267,
           "column": 14
         },
         {
           "file": "src/views/Usage.vue",
-          "line": 288,
+          "line": 392,
           "column": 1
         }
       ]
@@ -423,12 +423,12 @@
       "refs": [
         {
           "file": "src/views/Usage.vue",
-          "line": 318,
+          "line": 422,
           "column": 15
         },
         {
           "file": "src/views/Usage.vue",
-          "line": 323,
+          "line": 427,
           "column": 1
         }
       ]
@@ -440,7 +440,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1669,
+          "line": 1685,
           "column": 46
         }
       ]
@@ -536,7 +536,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1335,
+          "line": 1351,
           "column": 47
         },
         {
@@ -630,6 +630,18 @@
         }
       ]
     },
+    "1b1d50f041dc7e7b": {
+      "source": "筛选只作用于带模型归属的记录，轮次无法按模型拆分",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Usage.vue",
+          "line": 346,
+          "column": 1
+        }
+      ]
+    },
     "1b5e78e06a96742f": {
       "source": "Claude 桌面 App",
       "kind": "text",
@@ -709,7 +721,7 @@
       "refs": [
         {
           "file": "src/views/Usage.vue",
-          "line": 152,
+          "line": 227,
           "column": 14
         }
       ]
@@ -732,23 +744,33 @@
       "placeholders": 0,
       "refs": [
         {
+          "file": "src/components/usage/RecentEvents.vue",
+          "line": 54,
+          "column": 34
+        },
+        {
           "file": "src/components/usage/UsageBarChart.vue",
           "line": 81,
           "column": 69
         },
         {
           "file": "src/views/Usage.vue",
-          "line": 275,
+          "line": 251,
+          "column": 14
+        },
+        {
+          "file": "src/views/Usage.vue",
+          "line": 379,
           "column": 104
         },
         {
           "file": "src/views/Usage.vue",
-          "line": 305,
+          "line": 409,
           "column": 56
         },
         {
           "file": "src/views/Usage.vue",
-          "line": 375,
+          "line": 481,
           "column": 56
         }
       ]
@@ -762,6 +784,18 @@
           "file": "src/views/Relay.vue",
           "line": 107,
           "column": 20
+        }
+      ]
+    },
+    "1ef3de06b32e521b": {
+      "source": "清空",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/FilterMenu.vue",
+          "line": 85,
+          "column": 1
         }
       ]
     },
@@ -819,18 +853,28 @@
       "placeholders": 0,
       "refs": [
         {
+          "file": "src/components/usage/RecentEvents.vue",
+          "line": 53,
+          "column": 34
+        },
+        {
           "file": "src/components/usage/UsageBarChart.vue",
           "line": 85,
           "column": 70
         },
         {
           "file": "src/views/Usage.vue",
-          "line": 276,
+          "line": 235,
+          "column": 14
+        },
+        {
+          "file": "src/views/Usage.vue",
+          "line": 380,
           "column": 105
         },
         {
           "file": "src/views/Usage.vue",
-          "line": 367,
+          "line": 473,
           "column": 56
         }
       ]
@@ -946,7 +990,7 @@
       "refs": [
         {
           "file": "src/views/Usage.vue",
-          "line": 32,
+          "line": 35,
           "column": 12
         }
       ]
@@ -1024,7 +1068,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1319,
+          "line": 1335,
           "column": 12
         }
       ]
@@ -1256,7 +1300,7 @@
         },
         {
           "file": "src/state/appState.js",
-          "line": 1400,
+          "line": 1416,
           "column": 12
         }
       ]
@@ -1444,7 +1488,7 @@
       "refs": [
         {
           "file": "src/views/Usage.vue",
-          "line": 272,
+          "line": 376,
           "column": 53
         }
       ]
@@ -1526,7 +1570,7 @@
         },
         {
           "file": "src/views/Usage.vue",
-          "line": 384,
+          "line": 490,
           "column": 1
         }
       ]
@@ -1538,7 +1582,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1392,
+          "line": 1408,
           "column": 14
         }
       ]
@@ -1608,7 +1652,7 @@
       "refs": [
         {
           "file": "src/views/Usage.vue",
-          "line": 340,
+          "line": 446,
           "column": 67
         }
       ]
@@ -1808,7 +1852,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1356,
+          "line": 1372,
           "column": 5
         }
       ]
@@ -1909,7 +1953,7 @@
         },
         {
           "file": "src/views/Usage.vue",
-          "line": 227,
+          "line": 326,
           "column": 66
         }
       ]
@@ -1933,7 +1977,7 @@
       "refs": [
         {
           "file": "src/views/Usage.vue",
-          "line": 384,
+          "line": 490,
           "column": 48
         }
       ]
@@ -2080,7 +2124,7 @@
       "refs": [
         {
           "file": "src/views/Usage.vue",
-          "line": 340,
+          "line": 446,
           "column": 101
         }
       ]
@@ -2128,7 +2172,7 @@
       "refs": [
         {
           "file": "src/views/Usage.vue",
-          "line": 273,
+          "line": 377,
           "column": 100
         }
       ]
@@ -2152,12 +2196,12 @@
       "refs": [
         {
           "file": "src/views/Usage.vue",
-          "line": 282,
+          "line": 386,
           "column": 1
         },
         {
           "file": "src/views/Usage.vue",
-          "line": 390,
+          "line": 496,
           "column": 1
         }
       ]
@@ -2297,7 +2341,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1568,
+          "line": 1584,
           "column": 32
         }
       ]
@@ -2397,14 +2441,31 @@
       "placeholders": 0,
       "refs": [
         {
+          "file": "src/components/usage/FilterMenu.vue",
+          "line": 17,
+          "column": 45
+        },
+        {
           "file": "src/views/Models.vue",
           "line": 26,
           "column": 12
         },
         {
           "file": "src/views/Usage.vue",
-          "line": 33,
+          "line": 37,
           "column": 12
+        }
+      ]
+    },
+    "5de87784573ccb1c": {
+      "source": "最近请求",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/RecentEvents.vue",
+          "line": 39,
+          "column": 66
         }
       ]
     },
@@ -2507,7 +2568,7 @@
         },
         {
           "file": "src/views/Usage.vue",
-          "line": 186,
+          "line": 285,
           "column": 30
         }
       ]
@@ -2615,7 +2676,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1317,
+          "line": 1333,
           "column": 14
         }
       ]
@@ -2668,7 +2729,7 @@
       "refs": [
         {
           "file": "src/views/Usage.vue",
-          "line": 231,
+          "line": 332,
           "column": 74
         }
       ]
@@ -2680,7 +2741,7 @@
       "refs": [
         {
           "file": "src/views/Usage.vue",
-          "line": 309,
+          "line": 413,
           "column": 56
         }
       ]
@@ -2864,7 +2925,7 @@
       "refs": [
         {
           "file": "src/views/Usage.vue",
-          "line": 340,
+          "line": 446,
           "column": 17
         }
       ]
@@ -2888,7 +2949,7 @@
       "refs": [
         {
           "file": "src/views/Usage.vue",
-          "line": 228,
+          "line": 327,
           "column": 75
         }
       ]
@@ -3049,7 +3110,7 @@
       "refs": [
         {
           "file": "src/views/Usage.vue",
-          "line": 160,
+          "line": 259,
           "column": 14
         }
       ]
@@ -3136,7 +3197,7 @@
       "refs": [
         {
           "file": "src/views/Usage.vue",
-          "line": 384,
+          "line": 490,
           "column": 83
         }
       ]
@@ -3297,7 +3358,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1377,
+          "line": 1393,
           "column": 16
         },
         {
@@ -3384,7 +3445,7 @@
       "refs": [
         {
           "file": "src/views/Usage.vue",
-          "line": 133,
+          "line": 208,
           "column": 14
         }
       ]
@@ -3495,7 +3556,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1314,
+          "line": 1330,
           "column": 14
         }
       ]
@@ -3569,6 +3630,18 @@
           "file": "src/components/ui/Switch.vue",
           "line": 14,
           "column": 41
+        }
+      ]
+    },
+    "8b6ff498515bcc2f": {
+      "source": "时间",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/RecentEvents.vue",
+          "line": 52,
+          "column": 15
         }
       ]
     },
@@ -3788,7 +3861,7 @@
       "refs": [
         {
           "file": "src/views/Usage.vue",
-          "line": 379,
+          "line": 485,
           "column": 56
         }
       ]
@@ -3860,7 +3933,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1977,
+          "line": 1993,
           "column": 32
         }
       ]
@@ -3925,12 +3998,12 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1753,
+          "line": 1769,
           "column": 32
         },
         {
           "file": "src/state/appState.js",
-          "line": 1774,
+          "line": 1790,
           "column": 32
         }
       ]
@@ -4014,7 +4087,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1398,
+          "line": 1414,
           "column": 14
         }
       ]
@@ -4127,12 +4200,12 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1344,
+          "line": 1360,
           "column": 12
         },
         {
           "file": "src/state/appState.js",
-          "line": 1387,
+          "line": 1403,
           "column": 87
         }
       ]
@@ -4156,7 +4229,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1696,
+          "line": 1712,
           "column": 14
         }
       ]
@@ -4231,7 +4304,7 @@
       "refs": [
         {
           "file": "src/views/Usage.vue",
-          "line": 186,
+          "line": 285,
           "column": 64
         }
       ]
@@ -4342,7 +4415,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1373,
+          "line": 1389,
           "column": 16
         }
       ]
@@ -4368,6 +4441,18 @@
           "file": "src/components/clients/TakeoverWizard.vue",
           "line": 276,
           "column": 76
+        }
+      ]
+    },
+    "acf64adababb44e9": {
+      "source": "还没有带模型归属的调用记录",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/RecentEvents.vue",
+          "line": 47,
+          "column": 1
         }
       ]
     },
@@ -4407,7 +4492,7 @@
       "refs": [
         {
           "file": "src/views/Usage.vue",
-          "line": 324,
+          "line": 428,
           "column": 40
         }
       ]
@@ -4775,6 +4860,18 @@
         }
       ]
     },
+    "bee92e28f9f785fb": {
+      "source": "已选 {0}",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/components/usage/FilterMenu.vue",
+          "line": 19,
+          "column": 10
+        }
+      ]
+    },
     "bef280f9eb392495": {
       "source": "对话轮次",
       "kind": "text",
@@ -4787,7 +4884,7 @@
         },
         {
           "file": "src/views/Usage.vue",
-          "line": 144,
+          "line": 219,
           "column": 14
         }
       ]
@@ -4888,6 +4985,23 @@
         }
       ]
     },
+    "c35ffb529d5d4bac": {
+      "source": "渠道",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/RecentEvents.vue",
+          "line": 52,
+          "column": 45
+        },
+        {
+          "file": "src/views/Usage.vue",
+          "line": 331,
+          "column": 46
+        }
+      ]
+    },
     "c3c84ebcd38bf86b": {
       "source": "复制 CSV",
       "kind": "text",
@@ -4895,7 +5009,7 @@
       "refs": [
         {
           "file": "src/views/Usage.vue",
-          "line": 232,
+          "line": 333,
           "column": 70
         }
       ]
@@ -4907,7 +5021,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1551,
+          "line": 1567,
           "column": 32
         }
       ]
@@ -4919,7 +5033,7 @@
       "refs": [
         {
           "file": "src/views/Usage.vue",
-          "line": 396,
+          "line": 502,
           "column": 36
         }
       ]
@@ -4959,8 +5073,13 @@
           "column": 53
         },
         {
+          "file": "src/components/usage/RecentEvents.vue",
+          "line": 54,
+          "column": 70
+        },
+        {
           "file": "src/views/Usage.vue",
-          "line": 341,
+          "line": 447,
           "column": 71
         }
       ]
@@ -5078,7 +5197,7 @@
       "refs": [
         {
           "file": "src/views/Usage.vue",
-          "line": 336,
+          "line": 442,
           "column": 48
         }
       ]
@@ -5094,33 +5213,38 @@
           "column": 51
         },
         {
+          "file": "src/components/usage/RecentEvents.vue",
+          "line": 52,
+          "column": 30
+        },
+        {
           "file": "src/layouts/MainLayout.vue",
           "line": 46,
           "column": 12
         },
         {
           "file": "src/state/appState.js",
-          "line": 1575,
+          "line": 1591,
           "column": 94
         },
         {
           "file": "src/state/appState.js",
-          "line": 1575,
+          "line": 1591,
           "column": 100
         },
         {
           "file": "src/state/appState.js",
-          "line": 1684,
+          "line": 1700,
           "column": 19
         },
         {
           "file": "src/state/appState.js",
-          "line": 1685,
+          "line": 1701,
           "column": 5
         },
         {
           "file": "src/state/appState.js",
-          "line": 1704,
+          "line": 1720,
           "column": 93
         },
         {
@@ -5137,6 +5261,11 @@
           "file": "src/views/Relay.vue",
           "line": 230,
           "column": 41
+        },
+        {
+          "file": "src/views/Usage.vue",
+          "line": 330,
+          "column": 43
         }
       ]
     },
@@ -5147,7 +5276,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1333,
+          "line": 1349,
           "column": 51
         }
       ]
@@ -5313,7 +5442,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1639,
+          "line": 1655,
           "column": 14
         }
       ]
@@ -5448,7 +5577,7 @@
         },
         {
           "file": "src/views/Usage.vue",
-          "line": 31,
+          "line": 34,
           "column": 12
         }
       ]
@@ -5578,7 +5707,7 @@
       "refs": [
         {
           "file": "src/views/Usage.vue",
-          "line": 341,
+          "line": 447,
           "column": 36
         }
       ]
@@ -5660,7 +5789,7 @@
       "refs": [
         {
           "file": "src/views/Usage.vue",
-          "line": 180,
+          "line": 279,
           "column": 19
         }
       ]
@@ -5672,7 +5801,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1355,
+          "line": 1371,
           "column": 5
         }
       ]
@@ -5826,7 +5955,7 @@
         },
         {
           "file": "src/views/Usage.vue",
-          "line": 337,
+          "line": 443,
           "column": 97
         }
       ]
@@ -5850,7 +5979,7 @@
       "refs": [
         {
           "file": "src/views/Usage.vue",
-          "line": 335,
+          "line": 441,
           "column": 70
         }
       ]
@@ -5946,7 +6075,7 @@
       "refs": [
         {
           "file": "src/views/Usage.vue",
-          "line": 395,
+          "line": 501,
           "column": 17
         }
       ]
@@ -6006,7 +6135,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1375,
+          "line": 1391,
           "column": 16
         }
       ]
@@ -6056,6 +6185,18 @@
           "file": "src/views/Settings.vue",
           "line": 168,
           "column": 47
+        }
+      ]
+    },
+    "f004f1d84cf962dc": {
+      "source": "条",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/RecentEvents.vue",
+          "line": 40,
+          "column": 62
         }
       ]
     },
@@ -6191,7 +6332,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1335,
+          "line": 1351,
           "column": 38
         }
       ]
@@ -6315,6 +6456,18 @@
         }
       ]
     },
+    "f729bb3d3f7ef33c": {
+      "source": "近 30 天",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Usage.vue",
+          "line": 36,
+          "column": 12
+        }
+      ]
+    },
     "f7e7c27d7885feab": {
       "source": "从预设开始",
       "kind": "text",
@@ -6378,7 +6531,7 @@
         },
         {
           "file": "src/state/appState.js",
-          "line": 1394,
+          "line": 1410,
           "column": 12
         }
       ]
@@ -6390,7 +6543,7 @@
       "refs": [
         {
           "file": "src/views/Usage.vue",
-          "line": 206,
+          "line": 305,
           "column": 19
         }
       ]
@@ -6402,7 +6555,7 @@
       "refs": [
         {
           "file": "src/views/Usage.vue",
-          "line": 273,
+          "line": 377,
           "column": 74
         }
       ]
@@ -6413,18 +6566,28 @@
       "placeholders": 0,
       "refs": [
         {
+          "file": "src/components/usage/RecentEvents.vue",
+          "line": 53,
+          "column": 68
+        },
+        {
           "file": "src/components/usage/UsageBarChart.vue",
           "line": 89,
           "column": 67
         },
         {
           "file": "src/views/Usage.vue",
-          "line": 277,
+          "line": 243,
+          "column": 14
+        },
+        {
+          "file": "src/views/Usage.vue",
+          "line": 381,
           "column": 102
         },
         {
           "file": "src/views/Usage.vue",
-          "line": 371,
+          "line": 477,
           "column": 56
         }
       ]
@@ -6436,7 +6599,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1333,
+          "line": 1349,
           "column": 40
         }
       ]
@@ -6501,7 +6664,7 @@
       "refs": [
         {
           "file": "src/views/Usage.vue",
-          "line": 290,
+          "line": 394,
           "column": 22
         }
       ]

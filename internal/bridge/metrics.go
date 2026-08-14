@@ -22,6 +22,20 @@ type HomeMetricsSummary struct {
 	Daily []HomeMetricsDay `json:"daily"`
 	// Models 按 token 从多到少；只覆盖记录了模型归属之后的请求。
 	Models []HomeMetricsModel `json:"models"`
+	// RecentEvents 是最近的上游调用明细，按时间倒序，最多 200 条。
+	RecentEvents []HomeMetricsEvent `json:"recentEvents"`
+}
+
+// HomeMetricsEvent 是一次上游调用的明细。
+type HomeMetricsEvent struct {
+	At               string `json:"at"`
+	Model            string `json:"model"`
+	Provider         string `json:"provider"`
+	InputTokens      int64  `json:"inputTokens"`
+	OutputTokens     int64  `json:"outputTokens"`
+	CacheReadTokens  int64  `json:"cacheReadTokens"`
+	CacheWriteTokens int64  `json:"cacheWriteTokens"`
+	TotalTokens      int64  `json:"totalTokens"`
 }
 
 // HomeMetricsModel 是按模型聚合的用量。
@@ -88,7 +102,28 @@ func (service *MetricsService) GetHomeMetricsSummary() (HomeMetricsSummary, erro
 		UpdatedAt:          summary.UpdatedAt,
 		Daily:              homeMetricsDays(summary.Daily),
 		Models:             homeMetricsModels(summary.Models),
+		RecentEvents:       homeMetricsEvents(summary.RecentEvents),
 	}, nil
+}
+
+func homeMetricsEvents(events []historymetrics.EventRecord) []HomeMetricsEvent {
+	if len(events) == 0 {
+		return nil
+	}
+	result := make([]HomeMetricsEvent, 0, len(events))
+	for _, event := range events {
+		result = append(result, HomeMetricsEvent{
+			At:               event.At,
+			Model:            event.Model,
+			Provider:         event.Provider,
+			InputTokens:      event.InputTokens,
+			OutputTokens:     event.OutputTokens,
+			CacheReadTokens:  event.CacheReadTokens,
+			CacheWriteTokens: event.CacheWriteTokens,
+			TotalTokens:      event.TotalTokens,
+		})
+	}
+	return result
 }
 
 func homeMetricsModels(models []historymetrics.ModelBucket) []HomeMetricsModel {

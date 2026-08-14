@@ -16,6 +16,20 @@ type Summary struct {
 	Daily []DayBucket `json:"daily"`
 	// Models 按 token 从多到少；schema 3 起才记录，更早的请求没有模型归属。
 	Models []ModelBucket `json:"models"`
+	// RecentEvents 是最近的上游调用明细，按时间倒序。
+	RecentEvents []EventRecord `json:"recentEvents"`
+}
+
+// EventRecord 是一次上游调用的明细。
+type EventRecord struct {
+	At               string `json:"at"`
+	Model            string `json:"model"`
+	Provider         string `json:"provider"`
+	InputTokens      int64  `json:"inputTokens"`
+	OutputTokens     int64  `json:"outputTokens"`
+	CacheReadTokens  int64  `json:"cacheReadTokens"`
+	CacheWriteTokens int64  `json:"cacheWriteTokens"`
+	TotalTokens      int64  `json:"totalTokens"`
 }
 
 // ModelBucket 是按模型聚合的用量。

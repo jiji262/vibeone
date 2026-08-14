@@ -6,6 +6,8 @@ import Tooltip from "@/components/ui/Tooltip.vue";
 import Sparkline from "@/components/usage/Sparkline.vue";
 import UsageBarChart from "@/components/usage/UsageBarChart.vue";
 import ModelBreakdown from "@/components/usage/ModelBreakdown.vue";
+import FilterMenu from "@/components/usage/FilterMenu.vue";
+import RecentEvents from "@/components/usage/RecentEvents.vue";
 import { useMessage } from "@/composables/useMessage";
 import { showModal } from "@/composables/useModal";
 import { appState, saveIncludeCacheWriteInHitRate, syncHomeMetrics } from "@/state/appState";
@@ -13,6 +15,7 @@ import {
   cacheHitRates,
   deriveTokens,
   estimateCost,
+  estimateCostByModels,
   formatCompact,
   formatFull,
   formatPercent,
@@ -30,11 +33,55 @@ const message = useMessage();
 const RANGE_OPTIONS = [
   { label: "今天", value: "today" },
   { label: "近 7 天", value: "7d" },
+  { label: "近 30 天", value: "30d" },
   { label: "全部", value: "all" },
 ];
 const CHART_MAX_DAYS = 14;
 
 const activeRange = ref("7d");
+const modelFilter = ref([]);
+const providerFilter = ref([]);
+// 模型 / 渠道筛选只能作用于带归属的记录，升级前的历史请求不在其中。
+const filtersActive = computed(() => modelFilter.value.length > 0 || providerFilter.value.length > 0);
+
+const modelOptions = computed(() =>
+  [...new Set((appState.homeMetrics.models || []).map((model) => model.model).filter(Boolean))].sort());
+const providerOptions = computed(() =>
+  [...new Set((appState.homeMetrics.models || []).map((model) => model.provider).filter(Boolean))].sort());
+
+function matchesFilters(model) {
+  if (modelFilter.value.length && !modelFilter.value.includes(model.model)) return false;
+  if (providerFilter.value.length && !providerFilter.value.includes(model.provider)) return false;
+  return true;
+}
+
+// 把模型桶合并回「一天的计数」形状，筛选打开后 KPI / 图表都用它。
+function countersFromModels(models) {
+  return models.reduce((total, model) => ({
+    providerCalls: total.providerCalls + toNumberSafe(model.providerCalls),
+    turnsTotal: 0,
+    validTurnsTotal: 0,
+    invalidTurnsTotal: 0,
+    cacheReadTokens: total.cacheReadTokens + toNumberSafe(model.cacheReadTokens),
+    cacheWriteTokens: total.cacheWriteTokens + toNumberSafe(model.cacheWriteTokens),
+    promptTokensTotal: total.promptTokensTotal + toNumberSafe(model.promptTokensTotal),
+    requestTokensTotal: total.requestTokensTotal + toNumberSafe(model.requestTokensTotal),
+  }), {
+    providerCalls: 0,
+    turnsTotal: 0,
+    validTurnsTotal: 0,
+    invalidTurnsTotal: 0,
+    cacheReadTokens: 0,
+    cacheWriteTokens: 0,
+    promptTokensTotal: 0,
+    requestTokensTotal: 0,
+  });
+}
+
+function toNumberSafe(value) {
+  const number = Number(value);
+  return Number.isFinite(number) ? number : 0;
+}
 const rangeLabel = computed(() => RANGE_OPTIONS.find((option) => option.value === activeRange.value)?.label || "");
 const expandedDate = ref("");
 
@@ -53,18 +100,27 @@ function utcToday() {
 // 每一天都补齐派生口径：非缓存输入与输出都是从 prompt/request 合计反推的。
 const days = computed(() =>
   (appState.homeMetrics.daily || []).map((day) => {
-    const tokens = deriveTokens(day);
+    const models = (day.models || []).filter(matchesFilters);
+    const source = filtersActive.value ? { ...countersFromModels(models), date: day.date } : day;
+    const tokens = deriveTokens(source);
     return {
-      ...day,
+      ...source,
       ...tokens,
+      date: day.date,
+      models,
       total: tokens.request,
       hitRate: cacheHitRates(tokens).default,
-      cost: estimateCost(tokens).total,
+      cost: estimateCostByModels(models, tokens).total,
     };
   }),
 );
 
-const rangeLength = computed(() => (activeRange.value === "today" ? 1 : activeRange.value === "7d" ? 7 : 0));
+const rangeLength = computed(() => {
+  if (activeRange.value === "today") return 1;
+  if (activeRange.value === "7d") return 7;
+  if (activeRange.value === "30d") return 30;
+  return 0;
+});
 
 function daysWithin(endDate, length) {
   if (length <= 0) return days.value;
@@ -79,18 +135,37 @@ const previousDays = computed(() => {
 });
 
 // 「全部」用 usage.json 的总计，它比按日桶更权威（按日桶可能被裁剪过）。
-const currentTotals = computed(() =>
-  activeRange.value === "all" ? appState.homeMetrics : sumDays(selectedDays.value));
+const currentTotals = computed(() => {
+  if (filtersActive.value) return sumDays(selectedDays.value);
+  return activeRange.value === "all" ? appState.homeMetrics : sumDays(selectedDays.value);
+});
 const currentTokens = computed(() => deriveTokens(currentTotals.value));
-const currentModels = computed(() =>
-  activeRange.value === "all" ? appState.homeMetrics.models || [] : sumModels(selectedDays.value));
+const currentModels = computed(() => {
+  if (activeRange.value === "all" && !filtersActive.value) {
+    return appState.homeMetrics.models || [];
+  }
+  return sumModels(selectedDays.value);
+});
+
+// 明细按当前时间段与筛选过一遍；事件带时间戳，能直接按范围切。
+const currentEvents = computed(() => {
+  const events = appState.homeMetrics.recentEvents || [];
+  const length = rangeLength.value;
+  const start = length > 0 ? shiftDate(utcToday(), -(length - 1)) : "";
+  return events.filter((event) => {
+    if (start && String(event.at).slice(0, 10) < start) return false;
+    if (modelFilter.value.length && !modelFilter.value.includes(event.model)) return false;
+    if (providerFilter.value.length && !providerFilter.value.includes(event.provider)) return false;
+    return true;
+  });
+});
 const previousTokens = computed(() => deriveTokens(sumDays(previousDays.value)));
 
 const includeCacheWrite = computed(() => appState.includeCacheWriteInHitRate);
 const hitRates = computed(() => cacheHitRates(currentTokens.value));
 const currentHitRate = computed(() => (includeCacheWrite.value ? hitRates.value.withWrite : hitRates.value.default));
 const altHitRate = computed(() => (includeCacheWrite.value ? hitRates.value.default : hitRates.value.withWrite));
-const cost = computed(() => estimateCost(currentTokens.value));
+const cost = computed(() => estimateCostByModels(currentModels.value, currentTokens.value));
 const previousCost = computed(() => estimateCost(previousTokens.value));
 
 const chartDays = computed(() => {
@@ -142,7 +217,7 @@ const kpis = computed(() => {
     {
       key: "turns",
       label: "对话轮次",
-      value: formatFull(currentTotals.value.turnsTotal),
+      value: filtersActive.value ? "—" : formatFull(currentTotals.value.turnsTotal),
       unit: "",
       delta: deltaText(currentTotals.value.turnsTotal, previousTurns),
       spark: sparkValues((day) => day.turnsTotal),
@@ -154,6 +229,30 @@ const kpis = computed(() => {
       unit: tokens.unit,
       delta: deltaText(currentTokens.value.request, previousTokens.value.request),
       spark: sparkValues((day) => day.total),
+    },
+    {
+      key: "input",
+      label: "输入",
+      value: splitCompact(currentTokens.value.input).value,
+      unit: splitCompact(currentTokens.value.input).unit,
+      delta: null,
+      spark: sparkValues((day) => day.input),
+    },
+    {
+      key: "output",
+      label: "输出",
+      value: splitCompact(currentTokens.value.output).value,
+      unit: splitCompact(currentTokens.value.output).unit,
+      delta: null,
+      spark: sparkValues((day) => day.output),
+    },
+    {
+      key: "cacheRead",
+      label: "缓存读取",
+      value: splitCompact(currentTokens.value.cacheRead).value,
+      unit: splitCompact(currentTokens.value.cacheRead).unit,
+      delta: null,
+      spark: sparkValues((day) => day.cacheRead),
     },
     {
       key: "cost",
@@ -227,7 +326,9 @@ onMounted(() => {
         <h1 class="text-[26px] font-semibold tracking-[-0.02em]">用量</h1>
         <div v-if="updatedAtText" class="mt-[5px] text-[14px] text-ink-2">更新于 {{ updatedAtText }}</div>
       </div>
-      <div class="ml-auto flex items-center gap-2.5">
+      <div class="ml-auto flex flex-wrap items-center gap-2.5">
+        <FilterMenu v-model="modelFilter" label="模型" :options="modelOptions" />
+        <FilterMenu v-model="providerFilter" label="渠道" :options="providerOptions" />
         <SegmentedControl v-model="activeRange" :options="RANGE_OPTIONS" aria-label="统计时间段" />
         <Button variant="secondary" size="md" @click="handleCopyCSV">复制 CSV</Button>
         <Button variant="secondary" size="md" :disabled="appState.homeMetricsLoading" @click="handleRefresh">
@@ -241,9 +342,12 @@ onMounted(() => {
       <div v-if="appState.homeMetricsError" class="rounded-lg bg-danger-surface px-4 py-3 text-[13.5px] text-danger-ink">
         {{ appState.homeMetricsError }}
       </div>
+      <div v-if="filtersActive" class="rounded-lg bg-well px-4 py-2.5 text-[13px] text-ink-2">
+        筛选只作用于带模型归属的记录，轮次无法按模型拆分
+      </div>
 
       <!-- KPI -->
-      <div class="grid grid-cols-2 gap-3.5 lg:grid-cols-3 xl:grid-cols-5">
+      <div class="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
         <div v-for="kpi in kpis" :key="kpi.key" class="flex flex-col gap-2 rounded-2xl bg-card px-5 pb-3.5 pt-4 shadow-card">
           <div class="flex items-center text-[13px] text-ink-2">
             {{ kpi.label }}
@@ -328,6 +432,8 @@ onMounted(() => {
       </div>
 
       <ModelBreakdown :models="currentModels" />
+
+      <RecentEvents :events="currentEvents" />
 
       <!-- 按天 -->
       <div class="flex flex-col overflow-hidden rounded-3xl bg-card shadow-card">

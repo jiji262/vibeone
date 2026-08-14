@@ -746,6 +746,7 @@ function createEmptyHomeMetrics() {
     updatedAt: "",
     daily: [],
     models: [],
+    recentEvents: [],
   };
 }
 
@@ -823,6 +824,20 @@ function normalizeHomeMetricsModel(source) {
   };
 }
 
+function normalizeHomeMetricsEvent(source) {
+  const raw = source && typeof source === "object" ? source : {};
+  return {
+    at: asString(raw.at),
+    model: asString(raw.model),
+    provider: asString(raw.provider),
+    inputTokens: asPositiveInteger(raw.inputTokens),
+    outputTokens: asPositiveInteger(raw.outputTokens),
+    cacheReadTokens: asPositiveInteger(raw.cacheReadTokens),
+    cacheWriteTokens: asPositiveInteger(raw.cacheWriteTokens),
+    totalTokens: asPositiveInteger(raw.totalTokens),
+  };
+}
+
 function normalizeHomeMetricsDay(source) {
   const raw = source && typeof source === "object" ? source : {};
   return {
@@ -858,6 +873,7 @@ function normalizeHomeMetrics(source) {
     updatedAt: asString(raw.updatedAt),
     daily: asArray(raw.daily).map((day) => normalizeHomeMetricsDay(day)),
     models: asArray(raw.models).map((model) => normalizeHomeMetricsModel(model)),
+    recentEvents: asArray(raw.recentEvents).map((event) => normalizeHomeMetricsEvent(event)),
   };
 }
 
