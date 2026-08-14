@@ -1,5 +1,6 @@
 <script setup>
 import { Window } from "@wailsio/runtime";
+import BrandMark from "@/components/BrandMark.vue";
 import {
   appState,
   syncLicenseStatus,
@@ -185,7 +186,7 @@ onUnmounted(() => {
       <div v-if="!isWindows" class="h-[12px] pb-[22px]"></div>
 
       <div class="flex items-center gap-3 px-2 pb-[26px]">
-        <span class="grid size-[34px] shrink-0 place-items-center rounded-lg bg-accent text-[16px] font-semibold text-accent-on">C</span>
+        <BrandMark :size="34" />
         <span class="min-w-0">
           <span class="block text-[16px] font-semibold tracking-[-0.01em]">CursorHub</span>
           <span class="mt-px block font-num text-[11.5px] tracking-[0.12em] text-ink-3">LOCAL RELAY</span>

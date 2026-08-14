@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
-"""生成 DMG 安装窗口背景图（纸墨工程图纸风，与应用界面同一套 token）。
+"""生成 DMG 安装窗口背景图（Atrium 设计语言，与应用界面同一套 token）。
 
 产出 background.png(1x) + background@2x.png，再由 tiffutil 合成 background.tiff
 供 create-dmg 使用（Retina 下不糊）。
 
 ⚠️ 这里的 WIN_W/WIN_H 与 ICON_* 坐标必须与 build/darwin/Taskfile.yml 里
    create-dmg 的 --window-size / --icon / --app-drop-link 参数保持一致。
+
+字体用系统 PingFang / Menlo：界面里的 Public Sans 与 Roboto Mono 只 vendor 了
+woff2，PIL 读不了，装机窗口用系统字重现同一种气质即可。
 """
 import glob
 import pathlib
@@ -24,24 +27,23 @@ APP_XY = (170, 214)
 DROP_XY = (470, 214)
 FIX_XY = (150, 374)
 
-PAPER = (245, 242, 235)
-INK = (26, 25, 19)
-ORANGE = (240, 74, 0)
+# 与 frontend/src/style/global.css 的日光主题同值
+CANVAS = (244, 248, 244)
+WELL = (241, 245, 241)
+INK = (29, 37, 31)
+INK_2 = (92, 100, 94)
+INK_3 = (136, 144, 138)
+ACCENT = (78, 140, 92)
 
-GRID = 20                        # 图纸网格
-DIVIDER_Y = 300
-
-
-def ink(alpha):
-    return INK + (int(255 * alpha),)
+PANEL = (36, 300, 604, 464)      # 底部说明区的圆角凹陷块
+DASH_STEP = 11                   # 与界面里流动虚线同一步进
 
 
 def font(kind, size, s):
-    """kind: mono / mono-bold / cjk / cjk-medium。s 为缩放倍数。"""
+    """kind: mono / cjk / cjk-medium。s 为缩放倍数。"""
     px = round(size * s)
-    if kind.startswith("mono"):
-        return ImageFont.truetype("/System/Library/Fonts/Menlo.ttc", px,
-                                  index=1 if kind == "mono-bold" else 0)
+    if kind == "mono":
+        return ImageFont.truetype("/System/Library/Fonts/Menlo.ttc", px, index=0)
     idx = 7 if kind == "cjk-medium" else 3
     for pat in ("/System/Library/AssetsV2/**/PingFang.ttc",
                 "/System/Library/Fonts/**/PingFang.ttc"):
@@ -54,79 +56,59 @@ def font(kind, size, s):
 
 
 def tracked(d, xy, text, f, fill, track):
-    """逐字加字距，等宽字做标题时更像印刷排版。"""
     x, y = xy
     for ch in text:
         d.text((x, y), ch, font=f, fill=fill)
         x += d.textlength(ch, font=f) + track
 
 
-def node_mark(d, cx, cy, s):
-    """页眉小标：logo 的枢纽节点 + 橙色出口，简化版。"""
-    r, w = 9 * s, 3 * s
-    d.rectangle([cx - r, cy - r, cx + r, cy - r + w], fill=ink(0.85))
-    d.rectangle([cx - r, cy + r - w, cx + r, cy + r], fill=ink(0.85))
-    d.rectangle([cx - r, cy - r, cx - r + w, cy + r], fill=ink(0.85))
-    d.rectangle([cx + r - w, cy - r, cx + r, cy + r], fill=ink(0.85))
-    d.rectangle([cx - r - 7 * s, cy - w / 2, cx - r, cy + w / 2], fill=ink(0.85))
-    d.rectangle([cx + r, cy - w / 2, cx + r + 10 * s, cy + w / 2], fill=ORANGE)
+def brand_mark(im, x, y, s):
+    """页眉标记直接用应用图标缩图，保证与 Dock 里看到的是同一个形。"""
+    icon_path = pathlib.Path(__file__).resolve().parents[1] / "appicon.png"
+    if not icon_path.exists():
+        return
+    side = round(28 * s)
+    icon = Image.open(icon_path).convert("RGBA").resize((side, side), Image.LANCZOS)
+    im.paste(icon, (round(x), round(y)), icon)
 
 
-def route(d, x0, x1, y, s):
-    """两个图标之间的「拖拽 = 接入」路由线：墨线 + 橙色箭头。"""
-    t = max(1, round(2 * s))
-    pad = 5 * s
-    d.rectangle([x0, y - pad, x0 + 2 * pad, y + pad], fill=ink(0.34))   # 起点焊盘，呼应 logo
-    d.rectangle([x0 + 2 * pad, y - t / 2, x1 - 22 * s, y + t / 2], fill=ink(0.34))
-    d.polygon([(x1 - 26 * s, y - 8 * s), (x1, y), (x1 - 26 * s, y + 8 * s)], fill=ORANGE)
-
-
-def corner_marks(d, s):
-    """四角定位十字，工程图纸味。"""
-    m, ln = 26 * s, 9 * s
-    for cx in (m, WIN_W * s - m):
-        for cy in (m, WIN_H * s - m):
-            d.line([cx - ln, cy, cx + ln, cy], fill=ink(0.20), width=max(1, round(s)))
-            d.line([cx, cy - ln, cx, cy + ln], fill=ink(0.20), width=max(1, round(s)))
+def dashed_wire(d, x0, x1, y, s):
+    """拖拽路径：与界面信号路径同一套流动虚线 + 实心箭头。"""
+    thickness = max(1, round(2 * s))
+    arrow = 9 * s
+    x = x0
+    while x < x1 - arrow - 2 * s:
+        seg = min(DASH_STEP * 0.6 * s, x1 - arrow - 2 * s - x)
+        d.rectangle([x, y - thickness / 2, x + seg, y + thickness / 2], fill=ACCENT)
+        x += DASH_STEP * s
+    d.polygon([(x1 - arrow, y - 5 * s), (x1, y), (x1 - arrow, y + 5 * s)], fill=ACCENT)
 
 
 def render(s):
     """s=1 出 1x，s=2 出 @2x。全部尺寸乘 s，保证两版严格同构。"""
-    im = Image.new("RGB", (round(WIN_W * s), round(WIN_H * s)), PAPER)
+    im = Image.new("RGB", (round(WIN_W * s), round(WIN_H * s)), CANVAS)
     d = ImageDraw.Draw(im, "RGBA")
 
-    for x in range(0, WIN_W, GRID):
-        heavy = x % (GRID * 5) == 0
-        d.line([x * s, 0, x * s, WIN_H * s], fill=ink(0.075 if heavy else 0.04), width=1)
-    for y in range(0, WIN_H, GRID):
-        heavy = y % (GRID * 5) == 0
-        d.line([0, y * s, WIN_W * s, y * s], fill=ink(0.075 if heavy else 0.04), width=1)
+    brand_mark(im, 40 * s, 39 * s, s)
+    d.text((78 * s, 39 * s), "CursorHub", font=font("cjk-medium", 16, s), fill=INK)
+    tracked(d, (79 * s, 61 * s), "LOCAL RELAY", font("mono", 8.5, s), INK_3, 2.2 * s)
+    tracked(d, ((WIN_W - 104) * s, 46 * s), "INSTALL", font("mono", 9, s), INK_3, 2.4 * s)
 
-    d.rectangle([14 * s, 14 * s, (WIN_W - 14) * s - 1, (WIN_H - 14) * s - 1],
-                outline=ink(0.22), width=max(1, round(s)))
-    corner_marks(d, s)
+    dashed_wire(d, (APP_XY[0] + ICON / 2 + 18) * s, (DROP_XY[0] - ICON / 2 - 18) * s,
+                APP_XY[1] * s, s)
+    d.text((((APP_XY[0] + DROP_XY[0]) / 2) * s, (APP_XY[1] - 22) * s), "拖到这里",
+           font=font("cjk", 11.5, s), fill=INK_2, anchor="ms")
 
-    node_mark(d, 54 * s, 56 * s, s)
-    tracked(d, (78 * s, 46 * s), "CURSORHUB", font("mono-bold", 15, s), ink(0.92), 1.6 * s)
-    tracked(d, (79 * s, 66 * s), "LOCAL RELAY", font("mono", 8.5, s), ink(0.45), 2.2 * s)
-    tracked(d, ((WIN_W - 108) * s, 52 * s), "INSTALL", font("mono", 9, s),
-            ink(0.34), 2.4 * s)
+    d.rounded_rectangle([PANEL[0] * s, PANEL[1] * s, PANEL[2] * s, PANEL[3] * s],
+                        16 * s, fill=WELL)
 
-    route(d, (APP_XY[0] + ICON / 2 + 16) * s, (DROP_XY[0] - ICON / 2 - 16) * s,
-          APP_XY[1] * s, s)
-    d.text((((APP_XY[0] + DROP_XY[0]) / 2) * s, (APP_XY[1] - 26) * s), "拖到这里",
-           font=font("cjk", 11, s), fill=ink(0.5), anchor="ms")
-
-    d.line([40 * s, DIVIDER_Y * s, (WIN_W - 40) * s, DIVIDER_Y * s],
-           fill=ink(0.16), width=max(1, round(s)))
-
-    tx = 236 * s
-    d.text((tx, (FIX_XY[1] - 26) * s), "打开时提示「已损坏」？",
-           font=font("cjk-medium", 12, s), fill=ink(0.85))
-    d.text((tx, (FIX_XY[1] - 2) * s), "先把 CursorHub 拖进「应用程序」，",
-           font=font("cjk", 11, s), fill=ink(0.55))
+    tx = 238 * s
+    d.text((tx, (FIX_XY[1] - 30) * s), "打开时提示「已损坏」？",
+           font=font("cjk-medium", 13, s), fill=INK)
+    d.text((tx, (FIX_XY[1] - 4) * s), "先把 CursorHub 拖进「应用程序」，",
+           font=font("cjk", 11.5, s), fill=INK_2)
     d.text((tx, (FIX_XY[1] + 20) * s), "再双击左边的脚本移除隔离属性。",
-           font=font("cjk", 11, s), fill=ink(0.55))
+           font=font("cjk", 11.5, s), fill=INK_2)
     return im
 
 

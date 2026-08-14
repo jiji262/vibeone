@@ -1,6 +1,7 @@
 <script setup>
 import Button from "@/components/ui/Button.vue";
 import Input from "@/components/ui/Input.vue";
+import BrandMark from "@/components/BrandMark.vue";
 import LocaleSelect from "@/components/LocaleSelect.vue";
 import heroArt from "@/assets/illustrations/hero.png";
 import {
@@ -124,7 +125,7 @@ async function handleRetryOnline() {
     <!-- 左：只有一件事要做 -->
     <div class="flex min-h-0 flex-col overflow-y-auto px-[72px] pb-16 pt-[88px] [&>*]:shrink-0" style="--wails-draggable: no-drag">
       <div class="flex items-center gap-3">
-        <span class="grid size-[34px] place-items-center rounded-lg bg-accent text-[16px] font-semibold text-accent-on">C</span>
+        <BrandMark :size="34" />
         <span class="text-[17px] font-semibold tracking-[-0.01em]">CursorHub</span>
       </div>
 
