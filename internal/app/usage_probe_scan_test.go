@@ -4,7 +4,11 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"runtime"
 	"runtime/pprof"
+	"sort"
+	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -53,6 +57,56 @@ func TestProbeRealScanHotPath(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// CPU profile 只覆盖了总时长的 47%——一半以上时间在阻塞(syscall/锁/IO 等待),
+	// on-CPU 采样看不到。这里加一个墙钟采样器: 每 10ms 抓全部 goroutine 栈,
+	// 统计扫描 goroutine 阻塞在哪个函数上。
+	// 采样器自身是 stop-the-world(runtime.Stack(all=true)),会把被测对象拖慢约 3 倍,
+	// 只在定位阻塞点时开启;比较吞吐时必须关掉。
+	wallEnabled := os.Getenv("CURSORHUB_PROBE_SCAN_WALL") != ""
+	wallStop := make(chan struct{})
+	wallCounts := make(map[string]int)
+	var wallMu sync.Mutex
+	go func() {
+		if !wallEnabled {
+			return
+		}
+		buf := make([]byte, 1<<22)
+		ticker := time.NewTicker(10 * time.Millisecond)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-wallStop:
+				return
+			case <-ticker.C:
+			}
+			n := runtime.Stack(buf, true)
+			for _, dump := range strings.Split(string(buf[:n]), "\n\n") {
+				if !strings.Contains(dump, "cursor/internal/usage") {
+					continue
+				}
+				lines := strings.Split(dump, "\n")
+				leaf := ""
+				for _, line := range lines[1:] {
+					if strings.HasPrefix(line, "\t") || line == "" {
+						continue
+					}
+					name := strings.SplitN(line, "(0x", 2)[0]
+					name = strings.TrimSuffix(strings.TrimSpace(name), "(...)")
+					if leaf == "" {
+						leaf = name
+					}
+					if strings.Contains(name, "cursor/internal") {
+						leaf = leaf + "  <=  " + name
+						break
+					}
+				}
+				wallMu.Lock()
+				wallCounts[leaf]++
+				wallMu.Unlock()
+			}
+		}
+	}()
+
 	profile, err := os.Create("/tmp/cursorhub-scan-cpu.prof")
 	if err != nil {
 		t.Fatal(err)
@@ -66,7 +120,26 @@ func TestProbeRealScanHotPath(t *testing.T) {
 	runner := collector.NewCoordinator(pricedIngest, newUsageCollectors(database)...)
 	reports, runErr := runner.Run(ctx, usage.DefaultSettings())
 	pprof.StopCPUProfile()
+	close(wallStop)
 	elapsed := time.Since(started)
+
+	wallMu.Lock()
+	type wallEntry struct {
+		site  string
+		count int
+	}
+	entries := make([]wallEntry, 0, len(wallCounts))
+	for site, count := range wallCounts {
+		entries = append(entries, wallEntry{site, count})
+	}
+	wallMu.Unlock()
+	sort.Slice(entries, func(i, j int) bool { return entries[i].count > entries[j].count })
+	for i, entry := range entries {
+		if i >= 18 {
+			break
+		}
+		t.Logf("WALL %5d  %s", entry.count, entry.site)
+	}
 
 	var discovered, completed, imported int
 	for _, report := range reports {

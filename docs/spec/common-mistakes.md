@@ -144,3 +144,10 @@
 - **修法**：DSN 加 `_txlock=immediate` —— 写事务 `BEGIN IMMEDIATE`,开事务即取写锁,不存在升级窗口,冲突退化成 busy_timeout 等待。**只影响写**:modernc 驱动对 `opts.ReadOnly` 跳过 immediate(`tx.go:23`),读路径仍走 WAL 快照读。前提是读路径必须显式 `sql.TxOptions{ReadOnly: true}`。
 - **规则**：新增任何不持 `usageMutationMu` 的写入者前,先确认 `_txlock=immediate` 仍在。单写者锁 + 延迟事务的组合只要漏掉一个写入者,就会让**其他所有**写事务随机 517。
 - **测不到的原因**：性能探针用单连接全新库,没有并发写入者,永远复现不了 517。并发故障必须专门写并发测试。
+
+### macOS 上 os.File.Sync 是 F_FULLFSYNC,别放进批量写入热路径
+
+- **定位手法**：CPU profile 只覆盖了总时长的 47%——一半以上时间在阻塞,on-CPU 采样看不到。给探针加墙钟采样(每 10ms `runtime.Stack(all)` 统计各 goroutine 阻塞点)后,最大单一阻塞点立刻现形:blob 写入路径的 `Fsync` 占 120s 扫描墙钟的 23%。**注意采样器自身是 stop-the-world,会把被测对象拖慢 ~3 倍——定位阻塞点时开,比较吞吐时必须关。**
+- **根因**:Go 的 `os.File.Sync()` 在 darwin 上发 `F_FULLFSYNC`(强制磁盘缓存落盘,每次 10-30ms)。每个 blob 写完 Sync 一次,大文件的候选一个就要多花数秒。
+- **判定它多余的依据**(缺一不可,新增 fsync 前也按这四条想):① 该数据是派生缓存,损坏按既定原则整体重建;② 内容寻址 + gzip CRC,截断可在读取/对账时检测;③ `FinalizeUsageAtomic` 在 rename 前本就做普通 `unix.Fsync` + rename 后 fsync 父目录,顺序保障没变;④ usage.db 本体只是 `synchronous(NORMAL)`,单给 blob 做全量落盘换不来整体一致性。
+- **吞吐对比的坑**:探针扫的是活的 ~/.claude 历史,当天的会话文件又大又新、排在队首,跨天的 per-candidate 数字不可比;按 imported/s 对比才有意义。
