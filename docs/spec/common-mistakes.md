@@ -134,3 +134,13 @@
 - **规则**：一张表若每行都重复同一组常量串,先问它们是不是维度而非数据。驻留成整数查找表,行和索引一起变小;索引收益通常比表本身更大(`path_idx` 从约 200 字节/行降到约 12 字节/行)。
 - **migration 必须幂等**:migrations 每次启动全量重跑。这里的做法是让 006 的 `CREATE TABLE IF NOT EXISTS` 在下次启动重建空的旧表、007 搬 0 行后再 DROP —— 代价是每次启动建一张空表又删掉,换来 007 不依赖「旧表是否还在」。
 - **诚实记账**:磁盘降了 32%,但**每候选耗时没变**(5.36s → 5.77s,属噪声)。写入量不是这批文件的瓶颈。别把体积收益说成速度收益。
+
+### busy_timeout 救不了 SQLITE_BUSY_SNAPSHOT(517)
+
+- **现象**：进度条长期冻在同一个数(1405/7138),分母还在涨。看起来像"慢",其实是**扫描失败后停住**,每次重启同样失败在同一处。
+- **定位**：`sqlite3 usage.db "SELECT * FROM scan_runs ORDER BY rowid DESC LIMIT 5"` —— state=`failed`、completed=1405/7440,errors 里 69/74 条是 `database is locked (517)`。**怀疑扫描慢,先查 scan_runs 的 state,不要盯着文件数猜。**
+- **根因**：517 是 `SQLITE_BUSY_SNAPSHOT` —— 延迟事务先取读快照,之后升级为写时发现别人已提交,SQLite **立即**失败。`busy_timeout` 只对锁等待(5/SQLITE_BUSY)生效,对 517 完全无效。
+- **触发者**：`RecordScanProgress` 刻意绕开 `usageMutationMu`(注释还写着"busy timeout 会序列化写入",错的),于是能在 ingest 事务的「读」与「写」之间提交,让 ingest 拿到 517。
+- **修法**：DSN 加 `_txlock=immediate` —— 写事务 `BEGIN IMMEDIATE`,开事务即取写锁,不存在升级窗口,冲突退化成 busy_timeout 等待。**只影响写**:modernc 驱动对 `opts.ReadOnly` 跳过 immediate(`tx.go:23`),读路径仍走 WAL 快照读。前提是读路径必须显式 `sql.TxOptions{ReadOnly: true}`。
+- **规则**：新增任何不持 `usageMutationMu` 的写入者前,先确认 `_txlock=immediate` 仍在。单写者锁 + 延迟事务的组合只要漏掉一个写入者,就会让**其他所有**写事务随机 517。
+- **测不到的原因**：性能探针用单连接全新库,没有并发写入者,永远复现不了 517。并发故障必须专门写并发测试。

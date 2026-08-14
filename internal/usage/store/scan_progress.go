@@ -10,7 +10,13 @@ import (
 // RecordScanProgress appends one intermediate usage:scan-progress event in a
 // short standalone transaction. It deliberately skips usageMutationMu: progress
 // is advisory, the payload is tiny, and queueing behind an in-flight ingest
-// batch would defeat its purpose. SQLite's busy timeout serialises the write.
+// batch would defeat its purpose.
+//
+// 这条路径能安全地绕开 usageMutationMu,唯一的依据是 DSN 里的 _txlock=immediate:
+// 写事务开事务即取写锁,冲突退化成 busy_timeout 等待。此前这里写的是"busy timeout
+// 会序列化写入"——那是错的:延迟事务升级为写时冲突,SQLite 返回 SQLITE_BUSY_SNAPSHOT
+// (517),busy_timeout 对 517 完全无效。本函数因此曾在 ingest 的读写之间提交并让整轮
+// 扫描 state=failed 停在 1405/7440。新增不持锁的写入者前,先确认 immediate 仍然成立。
 func (store *Store) RecordScanProgress(ctx context.Context, report usage.CollectReport) error {
 	if store == nil || store.db == nil {
 		return fmt.Errorf("usage store is closed")

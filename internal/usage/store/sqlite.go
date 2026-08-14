@@ -137,6 +137,13 @@ func sqliteDSN(path string) string {
 	query.Add("_pragma", "foreign_keys(1)")
 	query.Add("_pragma", fmt.Sprintf("busy_timeout(%d)", sqliteBusyTimeoutMS))
 	query.Add("_pragma", "synchronous(NORMAL)")
+	// 写事务必须 BEGIN IMMEDIATE。延迟事务先取读快照、之后升级为写时若发现别人已提交,
+	// SQLite 立即返回 SQLITE_BUSY_SNAPSHOT(517),busy_timeout 对它完全无效 —— 真机上
+	// 整轮扫描就是这样 state=failed 停在 1405/7440 的。开事务即取写锁没有升级窗口,
+	// 冲突退化成 busy_timeout 等待。
+	// 只影响写:驱动对 opts.ReadOnly 跳过 immediate(modernc tx.go:23),而 dashboard.go
+	// 与 query_snapshot.go 的读路径都已显式声明 ReadOnly,仍走 WAL 快照读、不被写者阻塞。
+	query.Add("_txlock", "immediate")
 	dsn.RawQuery = query.Encode()
 	return dsn.String()
 }
