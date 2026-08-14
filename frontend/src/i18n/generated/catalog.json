@@ -30,14 +30,9 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/layouts/MainLayout.vue",
-          "line": 326,
-          "column": 15
-        },
-        {
-          "file": "src/views/Relay.vue",
-          "line": 338,
-          "column": 1
+          "file": "src/views/Settings.vue",
+          "line": 159,
+          "column": 47
         }
       ]
     },
@@ -153,11 +148,6 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/layouts/MainLayout.vue",
-          "line": 290,
-          "column": 13
-        },
-        {
           "file": "src/views/Activation.vue",
           "line": 223,
           "column": 15
@@ -188,18 +178,6 @@
         }
       ]
     },
-    "06b2117d58cc6295": {
-      "source": "正在下载",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Relay.vue",
-          "line": 349,
-          "column": 57
-        }
-      ]
-    },
     "06e622c0c5d05b0c": {
       "source": "未连接账号",
       "kind": "text",
@@ -207,7 +185,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 72,
+          "line": 67,
           "column": 51
         }
       ]
@@ -219,7 +197,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 54,
+          "line": 50,
           "column": 58
         }
       ]
@@ -231,7 +209,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 202,
+          "line": 172,
           "column": 78
         }
       ]
@@ -291,7 +269,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 142,
+          "line": 134,
           "column": 27
         }
       ]
@@ -339,7 +317,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 312,
+          "line": 282,
           "column": 1
         }
       ]
@@ -375,7 +353,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 317,
+          "line": 287,
           "column": 47
         }
       ]
@@ -399,7 +377,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 293,
+          "line": 263,
           "column": 1
         },
         {
@@ -551,7 +529,7 @@
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 173,
+          "line": 143,
           "column": 14
         }
       ]
@@ -646,11 +624,6 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/layouts/MainLayout.vue",
-          "line": 299,
-          "column": 13
-        },
-        {
           "file": "src/views/Activation.vue",
           "line": 232,
           "column": 15
@@ -676,7 +649,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 214,
+          "line": 184,
           "column": 1
         }
       ]
@@ -751,7 +724,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 111,
+          "line": 107,
           "column": 20
         }
       ]
@@ -763,7 +736,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 217,
+          "line": 187,
           "column": 76
         }
       ]
@@ -799,7 +772,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 250,
+          "line": 220,
           "column": 92
         }
       ]
@@ -913,7 +886,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 75,
+          "line": 71,
           "column": 48
         }
       ]
@@ -958,18 +931,18 @@
           "column": 30
         },
         {
-          "file": "src/layouts/MainLayout.vue",
-          "line": 169,
+          "file": "src/views/Settings.vue",
+          "line": 64,
           "column": 27
         },
         {
-          "file": "src/views/Relay.vue",
-          "line": 134,
+          "file": "src/views/Settings.vue",
+          "line": 72,
           "column": 27
         },
         {
-          "file": "src/views/Relay.vue",
-          "line": 142,
+          "file": "src/views/Settings.vue",
+          "line": 80,
           "column": 27
         }
       ]
@@ -1041,6 +1014,11 @@
           "file": "src/views/Activation.vue",
           "line": 163,
           "column": 49
+        },
+        {
+          "file": "src/views/Settings.vue",
+          "line": 111,
+          "column": 50
         }
       ]
     },
@@ -1051,7 +1029,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 312,
+          "line": 282,
           "column": 71
         }
       ]
@@ -1111,7 +1089,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 327,
+          "line": 297,
           "column": 56
         }
       ]
@@ -1355,7 +1333,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 74,
+          "line": 70,
           "column": 3
         }
       ]
@@ -1465,9 +1443,9 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/layouts/MainLayout.vue",
-          "line": 96,
-          "column": 50
+          "file": "src/views/Settings.vue",
+          "line": 28,
+          "column": 64
         }
       ]
     },
@@ -1495,7 +1473,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 233,
+          "line": 203,
           "column": 74
         },
         {
@@ -1524,7 +1502,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 110,
+          "line": 106,
           "column": 16
         }
       ]
@@ -1536,7 +1514,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 88,
+          "line": 83,
           "column": 10
         }
       ]
@@ -1548,7 +1526,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 83,
+          "line": 78,
           "column": 12
         }
       ]
@@ -1606,12 +1584,12 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 132,
+          "line": 124,
           "column": 16
         },
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 134,
+          "line": 126,
           "column": 22
         }
       ]
@@ -1675,13 +1653,13 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/layouts/MainLayout.vue",
-          "line": 153,
+          "file": "src/views/Activation.vue",
+          "line": 198,
           "column": 18
         },
         {
-          "file": "src/views/Activation.vue",
-          "line": 198,
+          "file": "src/views/Settings.vue",
+          "line": 49,
           "column": 18
         }
       ]
@@ -1736,11 +1714,6 @@
           "file": "src/components/LocaleSelect.vue",
           "line": 7,
           "column": 39
-        },
-        {
-          "file": "src/layouts/MainLayout.vue",
-          "line": 312,
-          "column": 13
         }
       ]
     },
@@ -1852,6 +1825,18 @@
         }
       ]
     },
+    "41c869129fdb41a0": {
+      "source": "夜幕",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Settings.vue",
+          "line": 144,
+          "column": 76
+        }
+      ]
+    },
     "42723e8b498c601c": {
       "source": "用量",
       "kind": "text",
@@ -1859,7 +1844,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 62,
+          "line": 58,
           "column": 12
         },
         {
@@ -1876,7 +1861,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 274,
+          "line": 244,
           "column": 92
         }
       ]
@@ -1948,7 +1933,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 56,
+          "line": 52,
           "column": 12
         },
         {
@@ -1958,7 +1943,7 @@
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 189,
+          "line": 159,
           "column": 93
         }
       ]
@@ -2001,6 +1986,18 @@
           "file": "src/components/clients/ClientDetailPanel.vue",
           "line": 162,
           "column": 19
+        }
+      ]
+    },
+    "4874fa5d4b3af61c": {
+      "source": "有效期至",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Settings.vue",
+          "line": 115,
+          "column": 50
         }
       ]
     },
@@ -2168,6 +2165,18 @@
         }
       ]
     },
+    "52d25a9e30ba94f1": {
+      "source": "关于",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Settings.vue",
+          "line": 180,
+          "column": 62
+        }
+      ]
+    },
     "5319e7374f78fb38": {
       "source": "已接管",
       "kind": "text",
@@ -2293,7 +2302,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 76,
+          "line": 72,
           "column": 3
         }
       ]
@@ -2339,6 +2348,18 @@
         }
       ]
     },
+    "5f76b2bf82dd2c5d": {
+      "source": "版本",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Settings.vue",
+          "line": 191,
+          "column": 48
+        }
+      ]
+    },
     "61a697f8625a83c2": {
       "source": "可接管",
       "kind": "text",
@@ -2357,8 +2378,8 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/layouts/MainLayout.vue",
-          "line": 159,
+          "file": "src/views/Settings.vue",
+          "line": 55,
           "column": 27
         }
       ]
@@ -2397,13 +2418,25 @@
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 126,
+          "line": 122,
           "column": 27
         },
         {
           "file": "src/views/Usage.vue",
           "line": 171,
           "column": 30
+        }
+      ]
+    },
+    "6320b4a8722a851f": {
+      "source": "状态",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Settings.vue",
+          "line": 107,
+          "column": 50
         }
       ]
     },
@@ -2508,18 +2541,6 @@
         }
       ]
     },
-    "66f53551a4aa8a25": {
-      "source": "· 检查更新 ↗",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Relay.vue",
-          "line": 361,
-          "column": 52
-        }
-      ]
-    },
     "6744b4c6a9aa0038": {
       "source": "已关闭",
       "kind": "text",
@@ -2575,12 +2596,12 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 273,
+          "line": 243,
           "column": 1
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 281,
+          "line": 251,
           "column": 13
         }
       ]
@@ -2604,12 +2625,12 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 112,
+          "line": 104,
           "column": 30
         },
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 112,
+          "line": 104,
           "column": 48
         },
         {
@@ -2619,12 +2640,22 @@
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 88,
+          "line": 84,
           "column": 30
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 88,
+          "line": 84,
+          "column": 48
+        },
+        {
+          "file": "src/views/Settings.vue",
+          "line": 40,
+          "column": 30
+        },
+        {
+          "file": "src/views/Settings.vue",
+          "line": 40,
           "column": 48
         }
       ]
@@ -2647,9 +2678,9 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/layouts/MainLayout.vue",
-          "line": 279,
-          "column": 15
+          "file": "src/views/Settings.vue",
+          "line": 105,
+          "column": 64
         }
       ]
     },
@@ -2671,14 +2702,14 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/layouts/MainLayout.vue",
-          "line": 63,
-          "column": 12
-        },
-        {
           "file": "src/views/Guide.vue",
           "line": 41,
           "column": 64
+        },
+        {
+          "file": "src/views/Settings.vue",
+          "line": 201,
+          "column": 45
         }
       ]
     },
@@ -2773,12 +2804,12 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 41,
+          "line": 37,
           "column": 12
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 164,
+          "line": 134,
           "column": 72
         }
       ]
@@ -2802,7 +2833,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 75,
+          "line": 71,
           "column": 3
         }
       ]
@@ -2855,6 +2886,18 @@
         }
       ]
     },
+    "749528de0125f73a": {
+      "source": "日光",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Settings.vue",
+          "line": 136,
+          "column": 76
+        }
+      ]
+    },
     "74c84adc68039ced": {
       "source": "接进 Cursor",
       "kind": "text",
@@ -2898,7 +2941,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 53,
+          "line": 49,
           "column": 54
         }
       ]
@@ -2922,12 +2965,12 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 74,
+          "line": 70,
           "column": 48
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 302,
+          "line": 272,
           "column": 21
         }
       ]
@@ -2938,14 +2981,14 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/layouts/MainLayout.vue",
-          "line": 284,
-          "column": 15
-        },
-        {
           "file": "src/views/Activation.vue",
           "line": 217,
           "column": 1
+        },
+        {
+          "file": "src/views/Settings.vue",
+          "line": 128,
+          "column": 50
         }
       ]
     },
@@ -2979,14 +3022,14 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/layouts/MainLayout.vue",
-          "line": 151,
+          "file": "src/views/Settings.vue",
+          "line": 47,
           "column": 12
         },
         {
-          "file": "src/layouts/MainLayout.vue",
-          "line": 276,
-          "column": 17
+          "file": "src/views/Settings.vue",
+          "line": 120,
+          "column": 77
         }
       ]
     },
@@ -3062,7 +3105,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 133,
+          "line": 125,
           "column": 18
         }
       ]
@@ -3122,7 +3165,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 96,
+          "line": 92,
           "column": 27
         }
       ]
@@ -3148,6 +3191,11 @@
           "file": "src/state/appState.js",
           "line": 1357,
           "column": 16
+        },
+        {
+          "file": "src/views/Settings.vue",
+          "line": 193,
+          "column": 119
         }
       ]
     },
@@ -3216,7 +3264,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 237,
+          "line": 207,
           "column": 74
         }
       ]
@@ -3281,6 +3329,18 @@
           "file": "src/views/Models.vue",
           "line": 156,
           "column": 78
+        }
+      ]
+    },
+    "86a63f23a076b11e": {
+      "source": "外观",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Settings.vue",
+          "line": 126,
+          "column": 64
         }
       ]
     },
@@ -3351,7 +3411,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 222,
+          "line": 192,
           "column": 17
         }
       ]
@@ -3473,6 +3533,11 @@
           "file": "src/views/Activation.vue",
           "line": 142,
           "column": 75
+        },
+        {
+          "file": "src/views/Settings.vue",
+          "line": 119,
+          "column": 107
         }
       ]
     },
@@ -3482,9 +3547,9 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/layouts/MainLayout.vue",
-          "line": 97,
-          "column": 18
+          "file": "src/views/Settings.vue",
+          "line": 29,
+          "column": 34
         }
       ]
     },
@@ -3662,8 +3727,8 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/Relay.vue",
-          "line": 148,
+          "file": "src/views/Settings.vue",
+          "line": 86,
           "column": 37
         }
       ]
@@ -3728,7 +3793,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 70,
+          "line": 65,
           "column": 71
         }
       ]
@@ -3757,7 +3822,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 325,
+          "line": 295,
           "column": 47
         }
       ]
@@ -3768,8 +3833,8 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/layouts/MainLayout.vue",
-          "line": 152,
+          "file": "src/views/Settings.vue",
+          "line": 48,
           "column": 14
         }
       ]
@@ -3793,7 +3858,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 120,
+          "line": 116,
           "column": 29
         }
       ]
@@ -3864,9 +3929,9 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/layouts/MainLayout.vue",
-          "line": 308,
-          "column": 15
+          "file": "src/views/Settings.vue",
+          "line": 149,
+          "column": 50
         }
       ]
     },
@@ -3973,6 +4038,18 @@
           "file": "src/state/appState.js",
           "line": 1676,
           "column": 14
+        }
+      ]
+    },
+    "a4301bec4f2c422f": {
+      "source": "正在下载 v",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Settings.vue",
+          "line": 183,
+          "column": 19
         }
       ]
     },
@@ -4087,7 +4164,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 249,
+          "line": 219,
           "column": 93
         }
       ]
@@ -4157,7 +4234,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 103,
+          "line": 99,
           "column": 19
         }
       ]
@@ -4198,7 +4275,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 276,
+          "line": 246,
           "column": 58
         }
       ]
@@ -4376,7 +4453,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 120,
+          "line": 116,
           "column": 50
         }
       ]
@@ -4459,9 +4536,9 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/layouts/MainLayout.vue",
-          "line": 94,
-          "column": 47
+          "file": "src/views/Settings.vue",
+          "line": 26,
+          "column": 63
         }
       ]
     },
@@ -4472,7 +4549,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 75,
+          "line": 70,
           "column": 43
         }
       ]
@@ -4484,7 +4561,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 170,
+          "line": 140,
           "column": 61
         }
       ]
@@ -4573,7 +4650,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 302,
+          "line": 272,
           "column": 1
         }
       ]
@@ -4585,7 +4662,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 307,
+          "line": 277,
           "column": 47
         },
         {
@@ -4650,7 +4727,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 173,
+          "line": 143,
           "column": 14
         }
       ]
@@ -4794,8 +4871,37 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 76,
+          "line": 71,
           "column": 42
+        }
+      ]
+    },
+    "c771248e511fbf93": {
+      "source": "打开",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Settings.vue",
+          "line": 163,
+          "column": 1
+        },
+        {
+          "file": "src/views/Settings.vue",
+          "line": 172,
+          "column": 1
+        }
+      ]
+    },
+    "c8ba484effa08699": {
+      "source": "本机文件",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Settings.vue",
+          "line": 156,
+          "column": 64
         }
       ]
     },
@@ -4840,18 +4946,6 @@
         }
       ]
     },
-    "c94d23dd64d3adf5": {
-      "source": "激活码 {0} · 点击解绑本机",
-      "kind": "template",
-      "placeholders": 1,
-      "refs": [
-        {
-          "file": "src/layouts/MainLayout.vue",
-          "line": 276,
-          "column": 17
-        }
-      ]
-    },
     "c98e118e0a43f078": {
       "source": "模型",
       "kind": "text",
@@ -4864,7 +4958,7 @@
         },
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 49,
+          "line": 45,
           "column": 12
         },
         {
@@ -4904,7 +4998,7 @@
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 260,
+          "line": 230,
           "column": 41
         }
       ]
@@ -4993,7 +5087,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 72,
+          "line": 67,
           "column": 39
         }
       ]
@@ -5029,7 +5123,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 117,
+          "line": 113,
           "column": 27
         }
       ]
@@ -5176,7 +5270,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 86,
+          "line": 81,
           "column": 12
         }
       ]
@@ -5188,7 +5282,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 173,
+          "line": 143,
           "column": 14
         }
       ]
@@ -5253,7 +5347,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 77,
+          "line": 72,
           "column": 10
         }
       ]
@@ -5277,12 +5371,12 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 74,
+          "line": 70,
           "column": 37
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 302,
+          "line": 272,
           "column": 21
         }
       ]
@@ -5518,6 +5612,35 @@
         }
       ]
     },
+    "deb6bc341c43b578": {
+      "source": "CursorHub 怎么工作",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Settings.vue",
+          "line": 202,
+          "column": 58
+        }
+      ]
+    },
+    "df3d58c7d84b85f2": {
+      "source": "设置",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/layouts/MainLayout.vue",
+          "line": 250,
+          "column": 15
+        },
+        {
+          "file": "src/views/Settings.vue",
+          "line": 98,
+          "column": 64
+        }
+      ]
+    },
     "dfb802238b38fbd4": {
       "source": "已启用",
       "kind": "text",
@@ -5638,7 +5761,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 217,
+          "line": 187,
           "column": 76
         }
       ]
@@ -5734,7 +5857,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 109,
+          "line": 105,
           "column": 14
         }
       ]
@@ -5769,9 +5892,9 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/Relay.vue",
-          "line": 345,
-          "column": 1
+          "file": "src/views/Settings.vue",
+          "line": 168,
+          "column": 47
         }
       ]
     },
@@ -5782,7 +5905,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 55,
+          "line": 51,
           "column": 35
         }
       ]
@@ -6187,9 +6310,9 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/layouts/MainLayout.vue",
-          "line": 95,
-          "column": 58
+          "file": "src/views/Settings.vue",
+          "line": 27,
+          "column": 74
         }
       ]
     },

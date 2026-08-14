@@ -1,10 +1,7 @@
 <script setup>
 import { Window } from "@wailsio/runtime";
-import LocaleSelect from "@/components/LocaleSelect.vue";
 import {
   appState,
-  deactivateLicense,
-  openConfigWindow,
   syncLicenseStatus,
   syncServiceState,
   toUserError,
@@ -15,7 +12,6 @@ import {
   getCursorAccountStatus,
   startCursorAccountLogin,
 } from "@/services/clientApi";
-import { currentTheme, setTheme } from "@/state/theme";
 import { showModal } from "@/composables/useModal";
 import { isWindows } from "@/utils/isWindows";
 import { computed, onMounted, onUnmounted, ref } from "vue";
@@ -60,7 +56,6 @@ const navItems = computed(() => [
     badgeTone: "muted",
   },
   { label: "用量", path: "/usage", dot: "idle", badge: "", badgeTone: "muted" },
-  { label: "指南", path: "/guide", dot: "idle", badge: "", badgeTone: "muted" },
 ]);
 
 const cursorAccountSignedIn = computed(() => cursorAccount.value.state === "signed_in");
@@ -89,13 +84,10 @@ const accountTitle = computed(() => {
 });
 const accountInitial = computed(() => (accountName.value[0] || "?").toUpperCase());
 
-// 授权状态：有效 / 待校验 / 失效。
-const licenseBadge = computed(() => {
-  if (appState.licenseExpired) return { text: "已到期", cls: "text-danger-ink" };
-  if (appState.licenseState !== "active") return { text: "未激活", cls: "text-danger-ink" };
-  if (appState.licenseVerifySoon) return { text: "待校验", cls: "text-warn-ink" };
-  return { text: "已激活", cls: "text-accent-ink" };
-});
+// 授权异常时在「设置」入口点一个红点，详情在设置页里看。
+const licenseBadge = computed(() => ({
+  alert: appState.licenseExpired || appState.licenseState !== "active" || appState.licenseVerifySoon,
+}));
 
 function isNavActive(item) {
   return route.path === item.path;
@@ -143,30 +135,6 @@ async function handleAccountClick() {
     await refreshCursorAccount().catch(() => {});
   } finally {
     cursorAccountBusy.value = false;
-  }
-}
-
-async function handleDeactivate() {
-  const confirmed = await showModal({
-    title: "解绑本机",
-    content: "解绑后本机将停止中继服务并回到激活页，激活码名额会归还。是否继续？",
-    confirmText: "解绑",
-    danger: true,
-  });
-  if (!confirmed) return;
-  const result = await deactivateLicense();
-  if (!result.ok) {
-    await showActionError("解绑失败", result.error);
-    return;
-  }
-  router.replace("/activate");
-}
-
-async function handleOpenSettingsDir() {
-  try {
-    await openConfigWindow();
-  } catch (error) {
-    await showActionError("打开失败", toUserError(error));
   }
 }
 
@@ -271,60 +239,16 @@ onUnmounted(() => {
 
       <button
         type="button"
-        class="flex h-[38px] w-full items-center justify-between rounded-sm px-3 text-[13.5px] text-ink-2 transition-colors hover:bg-card"
+        class="mt-1.5 flex h-[42px] w-full items-center gap-3 rounded-md px-3 text-[14.5px] transition-colors"
+        :class="route.path === '/settings'
+          ? 'bg-card font-semibold text-ink shadow-card'
+          : 'font-medium text-ink-nav hover:bg-card/60'"
         style="--wails-draggable: no-drag"
-        :title="appState.licenseMaskedKey ? `激活码 ${appState.licenseMaskedKey} · 点击解绑本机` : '解绑本机'"
-        @click="handleDeactivate"
+        @click="router.push('/settings')"
       >
-        <span>授权</span>
-        <span class="text-[13px] font-semibold" :class="licenseBadge.cls">{{ licenseBadge.text }}</span>
-      </button>
-
-      <div class="flex h-[38px] w-full items-center justify-between px-3 text-[13.5px] text-ink-2">
-        <span>主题</span>
-        <span class="inline-flex gap-[2px] rounded-full bg-track p-[2px]" style="--wails-draggable: no-drag">
-          <button
-            type="button"
-            class="grid h-[22px] w-[26px] place-items-center rounded-full text-[11px] transition-colors"
-            :class="currentTheme === 'day' ? 'bg-card text-ink shadow-card' : 'text-ink-3'"
-            aria-label="日光主题"
-            @click="setTheme('day')"
-          >
-            <span class="icon-[mdi--weather-sunny]"></span>
-          </button>
-          <button
-            type="button"
-            class="grid h-[22px] w-[26px] place-items-center rounded-full text-[11px] transition-colors"
-            :class="currentTheme === 'night' ? 'bg-card text-ink shadow-card' : 'text-ink-3'"
-            aria-label="夜幕主题"
-            @click="setTheme('night')"
-          >
-            <span class="icon-[mdi--weather-night]"></span>
-          </button>
-        </span>
-      </div>
-
-      <div class="flex h-[38px] w-full items-center justify-between px-3 text-[13.5px] text-ink-2">
-        <span>语言</span>
-        <span style="--wails-draggable: no-drag">
-          <LocaleSelect
-            :border="false"
-            aria-label="界面语言"
-            wrapper-class="w-auto"
-            button-class="h-[26px] bg-transparent px-1 text-[13px] !text-ink-2"
-            menu-class="text-[13.5px]"
-          />
-        </span>
-      </div>
-
-      <button
-        type="button"
-        class="flex h-[38px] w-full items-center justify-between rounded-sm px-3 text-[13.5px] text-ink-2 transition-colors hover:bg-card"
-        style="--wails-draggable: no-drag"
-        @click="handleOpenSettingsDir"
-      >
-        <span>设置目录</span>
-        <span class="icon-[mdi--open-in-new] text-[14px] text-ink-3"></span>
+        <span class="icon-[mdi--cog-outline] text-[16px]"></span>
+        <span>设置</span>
+        <span v-if="licenseBadge.alert" class="ml-auto size-[6px] rounded-full bg-danger"></span>
       </button>
     </aside>
 

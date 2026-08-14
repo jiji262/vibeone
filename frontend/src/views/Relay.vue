@@ -7,15 +7,11 @@ import { useMessage } from "@/composables/useMessage";
 import { showModal } from "@/composables/useModal";
 import {
   appState,
-  checkForAppUpdates,
-  openConfigWindow,
-  openLocalLogsDirectory,
   saveIncludeCacheWriteInHitRate,
   saveRoutingMode,
   syncHomeMetrics,
   toUserError,
   toggleService,
-  updateViewState,
 } from "@/state/appState";
 import { CLIENT_IDS } from "@/state/clientBindings";
 import { CLIENT_META } from "@/components/clients/clientMeta";
@@ -124,32 +120,6 @@ async function handleToggleCacheScope() {
   const result = await saveIncludeCacheWriteInHitRate(!includeCacheWrite.value);
   if (!result?.ok) {
     await showActionError("保存失败", result?.error);
-  }
-}
-
-async function handleOpenConfig() {
-  try {
-    await openConfigWindow();
-  } catch (error) {
-    await showActionError("打开失败", toUserError(error));
-  }
-}
-
-async function handleOpenLogs() {
-  try {
-    await openLocalLogsDirectory();
-  } catch (error) {
-    await showActionError("打开失败", toUserError(error));
-  }
-}
-
-async function handleCheckForUpdates() {
-  if (updateViewState.footerBusy || updateViewState.footerDownloading) return;
-  const loadingID = message.loading("检查更新中...");
-  try {
-    await checkForAppUpdates();
-  } finally {
-    if (loadingID) message.remove(loadingID);
   }
 }
 
@@ -328,39 +298,6 @@ onMounted(() => {
         </div>
       </div>
 
-      <!-- 本机文件 -->
-      <div class="flex items-center gap-3.5 rounded-2xl bg-well px-6 py-4">
-        <button
-          type="button"
-          class="center-row h-[32px] gap-2 rounded bg-card px-[13px] text-[13.5px] font-medium transition-colors hover:text-accent-ink"
-          @click="handleOpenConfig"
-        >
-          设置目录 <span class="icon-[mdi--open-in-new] text-[13px] text-ink-3"></span>
-        </button>
-        <button
-          type="button"
-          class="center-row h-[32px] gap-2 rounded bg-card px-[13px] text-[13.5px] font-medium transition-colors hover:text-accent-ink"
-          @click="handleOpenLogs"
-        >
-          日志目录 <span class="icon-[mdi--open-in-new] text-[13px] text-ink-3"></span>
-        </button>
-
-        <div v-if="updateViewState.footerDownloading" class="ml-auto flex items-center gap-3">
-          <span class="font-num text-[13px] text-ink-3">正在下载 {{ updateViewState.footerProgressText }}</span>
-          <span class="h-[6px] w-[120px] overflow-hidden rounded-full bg-track-2">
-            <span class="block h-full rounded-full bg-accent transition-[width] duration-300" :style="updateViewState.footerProgressStyle"></span>
-          </span>
-        </div>
-        <button
-          v-else
-          type="button"
-          class="ml-auto font-num text-[13px] text-ink-3 transition-colors hover:text-accent-ink disabled:opacity-60"
-          :disabled="updateViewState.footerBusy"
-          @click="handleCheckForUpdates"
-        >
-          {{ updateViewState.footerVersionLabel }} · 检查更新 ↗
-        </button>
-      </div>
     </div>
   </div>
 </template>

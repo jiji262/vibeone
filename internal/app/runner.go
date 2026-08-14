@@ -122,8 +122,9 @@ func Run(resources EmbeddedResources) error {
 
 	mainWindow = app.Window.NewWithOptions(application.WebviewWindowOptions{
 		Title:               appName,
-		Width:               1120,
-		Height:              760,
+		// 1360 宽是中继页信号路径横排的门槛（内容区需 ≥1128），窄于此界面会自动竖排。
+		Width:               1360,
+		Height:              840,
 		MinWidth:            800,
 		MinHeight:           600,
 		DisableResize:       false,
@@ -134,7 +135,8 @@ func Run(resources EmbeddedResources) error {
 		MinimiseButtonState: application.ButtonEnabled,
 		MaximiseButtonState: application.ButtonEnabled,
 		CloseButtonState:    application.ButtonEnabled,
-		BackgroundColour:    application.RGBA{Red: 245, Green: 242, Blue: 235, Alpha: 255},
+		// 与前端日光主题的 canvas 同色，避免加载瞬间闪一下旧的暖纸底。
+		BackgroundColour:    application.RGBA{Red: 244, Green: 248, Blue: 244, Alpha: 255},
 		Mac: application.MacWindow{
 			Backdrop:      application.MacBackdropLiquidGlass,
 			DisableShadow: false,
