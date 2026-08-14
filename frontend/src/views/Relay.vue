@@ -1,76 +1,72 @@
 <script setup>
 import Badge from "@/components/ui/Badge.vue";
 import Button from "@/components/ui/Button.vue";
-import Switch from "@/components/ui/Switch.vue";
-import Tooltip from "@/components/ui/Tooltip.vue";
+import { CLIENT_META } from "@/components/clients/clientMeta";
 import { useMessage } from "@/composables/useMessage";
 import { showModal } from "@/composables/useModal";
-import {
-  appState,
-  saveIncludeCacheWriteInHitRate,
-  saveRoutingMode,
-  syncHomeMetrics,
-  toUserError,
-  toggleService,
-} from "@/state/appState";
+import { appState, syncServiceState, toggleService } from "@/state/appState";
 import { CLIENT_IDS } from "@/state/clientBindings";
-import { CLIENT_META } from "@/components/clients/clientMeta";
-import {
-  cacheHitRates,
-  deriveTokens,
-  estimateCost,
-  formatFull,
-  formatPercent,
-  formatUSD,
-  rate,
-  splitCompact,
-} from "@/state/usageMetrics";
+import { clientStatusText, clientStatusTone } from "@/state/clientUiSelectors";
+import { UI_CLIENT_CURSOR, cursorStatusText, cursorStatusTone } from "@/state/uiClients";
 import copyTextToClipboard from "copy-text-to-clipboard";
 import { computed, onMounted } from "vue";
+import { useRouter } from "vue-router";
 
+const router = useRouter();
 const message = useMessage();
 
-const directMode = computed(() => appState.routingMode === "upstream");
-const pipelineLive = computed(() => appState.serviceRunning && !directMode.value);
-const proxyAddr = computed(() => (appState.serviceRunning ? appState.proxyListenAddr : ""));
+const TONE_DOT_CLASS = { ok: "bg-accent", warn: "bg-warn", danger: "bg-danger", idle: "bg-dot" };
+const TONE_TEXT_CLASS = { ok: "text-accent-ink", warn: "text-warn-ink", danger: "text-danger-ink", idle: "text-ink-3" };
+
+const bypassed = computed(() => appState.routingMode === "upstream");
+const pipelineLive = computed(() => appState.serviceRunning && !bypassed.value);
 
 const providerCount = computed(() => appState.providers.length);
 // Providers 是权威状态，模型数直接由它数，不依赖 ModelAdapters 这份派生投影。
 const enabledModelCount = computed(() =>
   appState.providers.reduce((total, provider) => total + provider.models.filter((model) => model.enabled).length, 0));
 
-// A 格列出真正在走中继的客户端：Cursor 恒在，CLI 看接管开关。
-const relayClients = computed(() => [
-  "Cursor",
-  ...CLIENT_IDS.filter((clientID) => appState.clients?.[clientID]?.enabled).map((clientID) => CLIENT_META[clientID].name),
+// A 格是「谁接着」的连通清单，不是用量榜：Cursor 走代理恒在，Claude / Codex 看接管开关。
+const clientRows = computed(() => [
+  {
+    id: UI_CLIENT_CURSOR,
+    name: CLIENT_META[UI_CLIENT_CURSOR].name,
+    path: "/clients/cursor",
+    tone: cursorStatusTone(appState.serviceRunning, appState.routingMode),
+    text: cursorStatusText(appState.serviceRunning, appState.routingMode),
+  },
+  ...CLIENT_IDS.map((clientID) => {
+    const binding = appState.clients?.[clientID];
+    const state = appState.clientTakeoverStates?.[clientID];
+    return {
+      id: clientID,
+      name: CLIENT_META[clientID].name,
+      path: `/clients/${clientID}`,
+      tone: clientStatusTone(binding, state),
+      // 这页只说连没连上：未接管就是「未接管」，不掺「可接管 / 未检测到安装」这类进页才需要的细节。
+      text: binding?.enabled ? clientStatusText(binding, true, state) : "未接管",
+    };
+  }),
 ]);
 
+// 统计行拼成单个模板字面量,确保 static-i18n-plugin 抽出一条完整的双占位符翻译单元,
+// 而不是被模板里穿插的文本节点拆成互不相关的碎片(ru-RU 的数字变格尤其需要整句)。
+const connectedText = computed(() => {
+  const connected = clientRows.value.filter((row) => row.tone !== "idle").length;
+  return `${connected} / ${clientRows.value.length} 个客户端已接入`;
+});
+const upstreamText = computed(() => `${providerCount.value} 个渠道`);
+
 const relayStatus = computed(() => {
-  if (directMode.value) return { tone: "warn", text: "已旁路" };
+  if (bypassed.value) return { tone: "warn", text: "Cursor 已旁路" };
   if (pipelineLive.value) return { tone: "accent", text: "转发中" };
   return { tone: "neutral", text: "已停止" };
 });
 
-const tokens = computed(() => deriveTokens(appState.homeMetrics));
-const hitRates = computed(() => cacheHitRates(tokens.value));
-const includeCacheWrite = computed(() => appState.includeCacheWriteInHitRate);
-const cacheHitRate = computed(() => (includeCacheWrite.value ? hitRates.value.withWrite : hitRates.value.default));
-const cost = computed(() => estimateCost(tokens.value));
-const validTurnsRate = computed(() => rate(appState.homeMetrics.validTurnsTotal, appState.homeMetrics.turnsTotal));
-const requestTokens = computed(() => splitCompact(tokens.value.request));
-
-// 今日转发量：usage.json 的按日桶里取当天那格，没有就显示累计。
-const todayCalls = computed(() => {
-  const days = appState.homeMetrics.daily || [];
-  const last = days[days.length - 1];
-  return last ? last.providerCalls : 0;
-});
-
-const cacheTooltip = computed(() => [
-  `当前口径：${includeCacheWrite.value ? "计入缓存创建" : "默认口径"}`,
-  `公式：缓存读取 /（缓存读取 +${includeCacheWrite.value ? " 缓存创建 +" : ""} 非缓存输入）`,
-  `默认 ${formatPercent(hitRates.value.default, 2)}% · 计入创建 ${formatPercent(hitRates.value.withWrite, 2)}%`,
-].join("\n"));
+const listeners = computed(() => [
+  { label: "代理", addr: appState.proxyListenAddr || "127.0.0.1:18080", hint: "Cursor" },
+  { label: "中继", addr: appState.relayListenAddr || "127.0.0.1:18081", hint: "Claude / Codex" },
+]);
 
 function providerAbbr(provider) {
   const letters = String(provider.displayName || "").replace(/[^A-Za-z0-9]/g, "");
@@ -78,60 +74,31 @@ function providerAbbr(provider) {
   return provider.type === "anthropic" ? "AN" : "OA";
 }
 
-async function showActionError(title, error) {
-  await showModal({
-    title,
-    content: String(error || "服务错误").trim() || "服务错误",
-    showCancel: false,
-  });
-}
-
 async function handleToggleService() {
   const result = await toggleService();
   if (!result.ok) {
-    await showActionError("服务操作失败", result.error);
+    await showModal({ title: "服务操作失败", content: String(result.error || "服务错误").trim() || "服务错误", showCancel: false });
   }
 }
 
-function handleCopyProxyAddr() {
-  if (!proxyAddr.value) return;
-  copyTextToClipboard(proxyAddr.value);
-  message.success(`已复制 ${proxyAddr.value}`);
-}
-
-async function handleDirectModeChange(enabled) {
-  if (enabled) {
-    const confirmed = await showModal({
-      title: "切换到直连模式",
-      content: "开启后 Cursor 将直接连接官方上游，本地配置的自定义模型将全部不可用。\n仅在需要临时恢复官方模型时开启。",
-      confirmText: "仍要开启",
-    });
-    if (!confirmed) return;
-  }
-  const result = await saveRoutingMode(enabled ? "upstream" : "local");
-  if (!result.ok) {
-    await showActionError("切换失败", result.error);
-    return;
-  }
-  message.success(enabled ? "已切换到直连 Cursor 模式" : "已切换到本地服务模式");
-}
-
-async function handleToggleCacheScope() {
-  const result = await saveIncludeCacheWriteInHitRate(!includeCacheWrite.value);
-  if (!result?.ok) {
-    await showActionError("保存失败", result?.error);
-  }
+function handleCopyAddr(addr) {
+  if (!appState.serviceRunning) return;
+  copyTextToClipboard(addr);
+  message.success(`已复制 ${addr}`);
 }
 
 onMounted(() => {
-  void syncHomeMetrics().catch(() => {});
+  void syncServiceState().catch(() => {});
 });
 </script>
 
 <template>
   <div class="h-full min-h-0 overflow-y-auto">
     <header class="flex flex-wrap items-center gap-x-5 gap-y-3 px-6 pb-[22px] pt-[26px] xl:px-10">
-      <h1 class="min-w-0 text-[26px] font-semibold tracking-[-0.02em]">中继</h1>
+      <div class="min-w-0">
+        <h1 class="text-[26px] font-semibold tracking-[-0.02em]">中继</h1>
+        <p class="mt-[5px] text-[14px] text-ink-2">本机服务的开关与连通情况</p>
+      </div>
       <div class="ml-auto flex items-center gap-3">
         <span
           v-if="appState.netProxyUsingSystem"
@@ -146,67 +113,48 @@ onMounted(() => {
     </header>
 
     <div class="flex flex-col gap-5 px-6 pb-8 xl:px-10">
-      <!-- 信号路径 A → B → C -->
+      <!-- 只读铁律：这页不放任何开关，看到问题点进客户端页改 -->
       <section class="overflow-hidden rounded-3xl bg-card shadow-raise">
         <div class="flex items-center gap-3 px-7 pt-[18px]">
           <Badge :tone="relayStatus.tone" :pulse="relayStatus.tone === 'accent'" size="sm">{{ relayStatus.text }}</Badge>
+          <span class="font-num text-[12.5px] text-ink-3">{{ connectedText }}</span>
         </div>
 
         <!-- 窄于 xl 时整条路径转竖排：设计稿按 1440 画，内容区不足 1000 横排会把文字挤断行 -->
-        <div class="flex flex-col items-stretch px-7 pb-[30px] pt-[26px] xl:flex-row xl:items-center">
-          <div class="min-w-0 flex-1 rounded-xl bg-well px-[22px] py-4 xl:py-5">
-            <div class="flex flex-wrap items-baseline gap-x-3 xl:block">
-              <span class="font-num text-[11.5px] font-medium tracking-[0.14em] text-ink-3">客户端</span>
-              <span class="truncate text-[20px] font-semibold xl:mt-3 xl:block">{{ relayClients[0] }}</span>
-            </div>
-            <div v-if="relayClients.length > 1" class="mt-2 flex flex-wrap gap-1.5 xl:mt-2.5">
-              <span
-                v-for="name in relayClients.slice(1)"
-                :key="name"
-                class="center-row h-[28px] rounded bg-card px-[9px] font-num text-[12px] text-ink-2"
-              >{{ name }}</span>
+        <div class="flex flex-col items-stretch px-7 pb-[26px] pt-[22px] xl:flex-row xl:items-center">
+          <div class="min-w-0 flex-[1.1] rounded-xl bg-well px-[18px] py-4">
+            <span class="font-num text-[11.5px] font-medium tracking-[0.14em] text-ink-3">客户端</span>
+            <div class="mt-2.5 flex flex-col gap-1.5">
+              <button
+                v-for="row in clientRows"
+                :key="row.id"
+                type="button"
+                class="flex items-center gap-2.5 rounded bg-card px-3 py-2 text-left transition-colors hover:brightness-[0.97]"
+                @click="router.push(row.path)"
+              >
+                <span class="size-[6px] shrink-0 rounded-full" :class="TONE_DOT_CLASS[row.tone]"></span>
+                <span class="min-w-0 flex-1 truncate text-[14px] font-medium">{{ row.name }}</span>
+                <span class="shrink-0 text-[12.5px]" :class="TONE_TEXT_CLASS[row.tone]">{{ row.text }}</span>
+                <span class="icon-[mdi--chevron-right] shrink-0 text-[14px] text-ink-3"></span>
+              </button>
             </div>
           </div>
 
           <div class="flex shrink-0 flex-col items-center gap-[7px] py-2 xl:w-[76px] xl:py-0">
-            <span class="font-num text-[11.5px] text-ink-3">{{ todayCalls }} 次/日</span>
             <span class="atr-wire hidden w-full xl:block" :class="{ 'atr-wire-live': pipelineLive }"></span>
             <span class="atr-wire-v h-7 xl:hidden" :class="{ 'atr-wire-live': pipelineLive }"></span>
           </div>
 
           <div
-            class="min-w-0 flex-[1.35] rounded-xl px-6 py-4 transition-all xl:py-5"
+            class="min-w-0 flex-1 rounded-xl px-6 py-4 transition-all xl:py-5"
             :class="pipelineLive
               ? 'bg-accent-sel border-[1.5px] border-accent shadow-[0_0_0_5px_rgb(var(--atr-accent)/0.09)]'
               : 'bg-well border-[1.5px] border-transparent'"
           >
             <div class="font-num text-[11.5px] font-medium tracking-[0.14em]" :class="pipelineLive ? 'text-accent-ink' : 'text-ink-3'">
-              本地代理
+              本地服务
             </div>
-            <div class="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-2 xl:mt-3">
-              <span class="whitespace-nowrap text-[20px] font-semibold">{{ appState.serviceRunning ? "运行中" : "未启动" }}</span>
-              <button
-                v-if="proxyAddr"
-                type="button"
-                class="center-row h-[30px] gap-2 rounded bg-card px-3 font-num text-[14px] text-ink-1 transition-colors hover:text-ink"
-                title="点击复制代理监听地址"
-                @click="handleCopyProxyAddr"
-              >
-                {{ proxyAddr }}<span class="icon-[mdi--content-copy] text-[13px] text-accent"></span>
-              </button>
-            </div>
-            <div class="mt-3 flex flex-wrap gap-x-6 gap-y-3">
-              <span class="flex flex-col gap-[2px]">
-                <span class="whitespace-nowrap font-num text-[18px] font-medium">
-                  {{ formatPercent(validTurnsRate) }}<span class="text-[12px] text-ink-3">%</span>
-                </span>
-                <span class="whitespace-nowrap text-[12.5px] text-ink-2">有效轮次</span>
-              </span>
-              <span class="flex flex-col gap-[2px]">
-                <span class="whitespace-nowrap font-num text-[18px] font-medium">{{ formatFull(appState.homeMetrics.providerCallsTotal) }}</span>
-                <span class="whitespace-nowrap text-[12.5px] text-ink-2">累计转发</span>
-              </span>
-            </div>
+            <div class="mt-3 text-[20px] font-semibold">{{ appState.serviceRunning ? "运行中" : "未启动" }}</div>
           </div>
 
           <div class="flex shrink-0 flex-col items-center gap-[7px] py-2 xl:w-[76px] xl:py-0">
@@ -214,12 +162,16 @@ onMounted(() => {
             <span class="atr-wire-v h-7 xl:hidden" :class="{ 'atr-wire-live': pipelineLive }"></span>
           </div>
 
-          <div class="min-w-0 flex-1 rounded-xl bg-well px-[22px] py-4 xl:py-5">
-            <div class="flex flex-wrap items-baseline gap-x-3 xl:block">
-              <span class="font-num text-[11.5px] font-medium tracking-[0.14em] text-ink-3">上游</span>
-              <span class="text-[20px] font-semibold xl:mt-3 xl:block">{{ providerCount }} 个 Provider</span>
-            </div>
-            <div class="mt-2 flex flex-wrap gap-1.5 xl:mt-2.5">
+          <button
+            type="button"
+            class="min-w-0 flex-1 rounded-xl bg-well px-[22px] py-4 text-left transition-colors hover:brightness-[0.97] xl:py-5"
+            @click="router.push('/models')"
+          >
+            <span class="flex flex-wrap items-baseline gap-x-3 xl:block">
+              <span class="font-num text-[11.5px] font-medium tracking-[0.14em] text-ink-3">上游渠道</span>
+              <span class="text-[20px] font-semibold xl:mt-3 xl:block">{{ upstreamText }}</span>
+            </span>
+            <span class="mt-2 flex flex-wrap gap-1.5 xl:mt-2.5">
               <span
                 v-for="provider in appState.providers.slice(0, 3)"
                 :key="provider.id || provider.baseURL"
@@ -229,75 +181,45 @@ onMounted(() => {
               <span class="center-row h-[28px] rounded bg-card px-[9px] font-num text-[12px] text-ink-3">
                 {{ enabledModelCount }} 模型
               </span>
-            </div>
-          </div>
+            </span>
+          </button>
         </div>
 
         <div v-if="appState.serviceLastError" class="mx-7 mb-4 rounded-lg border border-danger-edge bg-danger-surface px-4 py-3 text-[13.5px] text-danger-ink">
           {{ appState.serviceLastError }}
         </div>
 
-        <div class="flex items-center gap-4 border-t border-hairline bg-foot px-7 py-4">
-          <div class="min-w-0">
-            <div class="text-[14.5px] font-semibold">
-              直连模式
-              <span v-if="directMode" class="ml-2 text-[13.5px] font-medium text-warn-ink">已旁路 —— Cursor 正直连官方上游，本地模型不可用</span>
-            </div>
-            <div class="mt-0.5 text-[13.5px] text-ink-2">开启后 Cursor 直连官方上游，本地模型全部失效</div>
-          </div>
-          <Switch
-            bare
-            class="ml-auto"
-            label="直连模式"
-            :enabled="directMode"
-            :disabled="appState.configSaving"
-            @change="handleDirectModeChange"
-          />
-        </div>
-      </section>
+        <!-- 旁路是 Cursor 独有的状态，这里只提示，开关在 Cursor 页 -->
+        <button
+          v-if="bypassed"
+          type="button"
+          class="flex w-full items-center gap-2 border-t border-hairline bg-warn-tint px-7 py-3 text-left text-[13.5px] font-medium text-warn-ink"
+          @click="router.push('/clients/cursor')"
+        >
+          <span class="icon-[mdi--alert-outline] text-[15px]"></span>
+          Cursor 已关闭本地中继，正直连官方上游 —— 去 Cursor 页调整 →
+        </button>
 
-      <!-- 统计卡：全部取自本机 usage.json 累计口径 -->
-      <div class="grid grid-cols-2 gap-4 lg:grid-cols-[1.2fr_1fr_1fr_1fr]">
-        <div class="rounded-2xl bg-card px-6 py-[22px] shadow-card">
-          <div class="center-row gap-1.5 text-[14px] text-ink-2">
-            缓存命中率<Tooltip :content="cacheTooltip" />
-          </div>
-          <div class="mt-2.5 font-num text-[42px] font-medium leading-none tracking-[-0.03em] text-accent-ink">
-            {{ formatPercent(cacheHitRate) }}<span class="text-[22px]">%</span>
-          </div>
-          <div class="mt-3 h-[5px] overflow-hidden rounded-full bg-track-2">
-            <span class="block h-full rounded-full bg-accent transition-[width] duration-300" :style="{ width: `${(cacheHitRate || 0) * 100}%` }"></span>
-          </div>
-          <button type="button" class="mt-2 text-[13px] text-ink-3 transition-colors hover:text-accent-ink" @click="handleToggleCacheScope">
-            累计 · {{ includeCacheWrite ? "计入缓存创建" : "默认口径" }}
+        <div class="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-hairline bg-foot px-7 py-4">
+          <button
+            v-for="listener in listeners"
+            :key="listener.label"
+            type="button"
+            class="center-row gap-2 text-[13.5px] text-ink-2 transition-colors hover:text-ink disabled:opacity-60"
+            :disabled="!appState.serviceRunning"
+            :title="appState.serviceRunning ? '点击复制' : '服务未运行'"
+            @click="handleCopyAddr(listener.addr)"
+          >
+            <span>{{ listener.label }}</span>
+            <span class="font-num text-ink-1">{{ listener.addr }}</span>
+            <span class="text-ink-3">{{ listener.hint }}</span>
+            <span v-if="appState.serviceRunning" class="icon-[mdi--content-copy] text-[13px] text-accent"></span>
+          </button>
+          <button type="button" class="ml-auto text-[13.5px] text-accent-ink transition-colors hover:brightness-110" @click="router.push('/clients/cursor')">
+            管理客户端 →
           </button>
         </div>
-
-        <div class="rounded-2xl bg-card px-6 py-[22px] shadow-card">
-          <div class="text-[14px] text-ink-2">对话轮次</div>
-          <div class="mt-2.5 font-num text-[30px] font-medium leading-none tracking-[-0.02em]">
-            {{ formatFull(appState.homeMetrics.turnsTotal) }}
-          </div>
-          <div class="mt-2.5 text-[13.5px] text-ink-2">
-            有效 {{ formatFull(appState.homeMetrics.validTurnsTotal) }} · 异常 {{ formatFull(appState.homeMetrics.invalidTurnsTotal) }}
-          </div>
-        </div>
-
-        <div class="rounded-2xl bg-card px-6 py-[22px] shadow-card">
-          <div class="text-[14px] text-ink-2">Token 消耗</div>
-          <div class="mt-2.5 font-num text-[30px] font-medium leading-none tracking-[-0.02em]">
-            {{ requestTokens.value }}<span class="text-[17px] text-ink-3">{{ requestTokens.unit }}</span>
-          </div>
-          <div class="mt-2.5 text-[13.5px] text-ink-2">Prompt {{ splitCompact(tokens.prompt).value }}{{ splitCompact(tokens.prompt).unit }}</div>
-        </div>
-
-        <div class="rounded-2xl bg-card px-6 py-[22px] shadow-card">
-          <div class="text-[14px] text-ink-2">按 Opus 价格估算</div>
-          <div class="mt-2.5 font-num text-[30px] font-medium leading-none tracking-[-0.02em]">{{ formatUSD(cost.total) }}</div>
-          <div class="mt-2.5 text-[13.5px] text-ink-2">缓存省下 {{ formatUSD(cost.saved) }}</div>
-        </div>
-      </div>
-
+      </section>
     </div>
   </div>
 </template>

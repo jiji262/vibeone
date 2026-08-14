@@ -1,21 +1,19 @@
 <script setup>
 import { Window } from "@wailsio/runtime";
 import BrandMark from "@/components/BrandMark.vue";
+import { CLIENT_META } from "@/components/clients/clientMeta";
 import {
   appState,
   syncLicenseStatus,
   syncServiceState,
-  toUserError,
 } from "@/state/appState";
 import { CLIENT_IDS } from "@/state/clientBindings";
-import {
-  disconnectCursorAccount,
-  getCursorAccountStatus,
-  startCursorAccountLogin,
-} from "@/services/clientApi";
-import { showModal } from "@/composables/useModal";
+import { clientStatusTone } from "@/state/clientUiSelectors";
+import { UI_CLIENT_CURSOR, cursorStatusTone } from "@/state/uiClients";
+import { getClientTakeoverStates } from "@/services/clientApi";
+import { isSecondaryWindow } from "@/utils/bootRoute";
 import { isWindows } from "@/utils/isWindows";
-import { computed, onMounted, onUnmounted, ref } from "vue";
+import { computed, onMounted, onUnmounted } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 const route = useRoute();
@@ -23,75 +21,78 @@ const router = useRouter();
 let proxyStateTimer = null;
 const proxyStatePollIntervalMs = 10000;
 
-const cursorAccount = ref({ state: "signed_out", authId: "", email: "", error: "" });
-const cursorAccountBusy = ref(false);
+// 四态色映射与 ClientRail 时期同源:ok/warn/danger/idle,新增 warn 与 danger 两个分支,
+// 让配置漂移、快照损坏在任何页面都看得见,而不必先进客户端页。
+const TONE_DOT_CLASS = { ok: "bg-accent", warn: "bg-warn", danger: "bg-danger", idle: "bg-dot" };
+
+// 接管状态只在主窗口轮询:独立「模型配置」窗口加载同一个 SPA,
+// 不跳过的话每 10 秒会对每个客户端多做一次文件探测。
+// 结果写进 appState.clientTakeoverStates,中继页与客户端页共读,不各起一条轮询。
 
 const relayLive = computed(() => appState.serviceRunning && appState.routingMode !== "upstream");
 // Providers 是权威状态，模型数直接由它数，不依赖 ModelAdapters 这份派生投影。
 const enabledModelCount = computed(() =>
   appState.providers.reduce((total, provider) => total + provider.models.filter((model) => model.enabled).length, 0));
-// 已接管 CLI 客户端数：Cursor 走 MITM 恒在，CLI 按 ClientBinding.enabled 聚合。
-const takenOverCount = computed(() => CLIENT_IDS.filter((clientID) => appState.clients?.[clientID]?.enabled).length);
 
-const navItems = computed(() => [
+const cursorTone = computed(() => cursorStatusTone(appState.serviceRunning, appState.routingMode));
+
+function takeoverTone(clientID) {
+  return clientStatusTone(appState.clients?.[clientID], appState.clientTakeoverStates?.[clientID]);
+}
+
+// 侧栏分两组:上面是所有客户端共用的中继与模型池,下面是每个客户端各自的接入与配置。
+const navGroups = computed(() => [
   {
-    label: "中继",
-    path: "/relay",
-    dot: relayLive.value ? "accent" : "idle",
-    pulse: relayLive.value,
-    badge: appState.serviceRunning ? "ON" : "",
-    badgeTone: "accent",
+    title: "共用",
+    items: [
+      {
+        label: "中继",
+        path: "/relay",
+        tone: relayLive.value ? "ok" : (appState.serviceRunning ? "warn" : "idle"),
+        pulse: relayLive.value,
+        badge: appState.serviceRunning ? "ON" : "",
+        badgeTone: "accent",
+      },
+      {
+        label: "模型",
+        path: "/models",
+        tone: "idle",
+        badge: enabledModelCount.value ? String(enabledModelCount.value) : "",
+        badgeTone: "muted",
+      },
+    ],
   },
   {
-    label: "模型",
-    path: "/models",
-    dot: "idle",
-    badge: enabledModelCount.value ? String(enabledModelCount.value) : "",
-    badgeTone: "muted",
+    title: "客户端",
+    items: [
+      {
+        label: CLIENT_META[UI_CLIENT_CURSOR].name,
+        path: "/clients/cursor",
+        tone: cursorTone.value,
+        pulse: cursorTone.value === "ok",
+        badge: "",
+        badgeTone: "muted",
+      },
+      ...CLIENT_IDS.map((clientID) => ({
+        label: CLIENT_META[clientID].name,
+        path: `/clients/${clientID}`,
+        tone: takeoverTone(clientID),
+        pulse: false,
+        badge: "",
+        badgeTone: "muted",
+      })),
+    ],
   },
-  {
-    label: "客户端",
-    path: "/clients",
-    dot: "idle",
-    badge: takenOverCount.value ? String(takenOverCount.value) : "",
-    badgeTone: "muted",
-  },
-  { label: "用量", path: "/usage", dot: "idle", badge: "", badgeTone: "muted" },
 ]);
-
-const cursorAccountSignedIn = computed(() => cursorAccount.value.state === "signed_in");
-const cursorAccountWaiting = computed(() => cursorAccount.value.state === "waiting");
-const accountName = computed(() => {
-  if (cursorAccountSignedIn.value) {
-    return cursorAccount.value.email || cursorAccount.value.authId || "Cursor 账号";
-  }
-  return cursorAccountWaiting.value ? "等待浏览器登录" : "未连接账号";
-});
-const accountHint = computed(() => {
-  if (cursorAccountSignedIn.value) return "插件与 MCP 可用";
-  if (cursorAccountWaiting.value) return "在浏览器完成后点这里";
-  return "登录后插件市场可用";
-});
-// 这个登录态只喂 Cursor 控制面路由（插件市场 / MCP 注册表），
-// 未登录时那些请求走 404 兜底，模型中继不受影响。
-const accountTitle = computed(() => {
-  if (cursorAccountSignedIn.value) {
-    return `${accountName.value}\nCursorHub 自己保存的 Cursor 身份，只用于插件市场、Skills 与 MCP 的控制面请求。点击退出登录。`;
-  }
-  if (cursorAccountWaiting.value) {
-    return "已在浏览器打开登录页；完成后点击这里刷新状态。";
-  }
-  return "登录后 Cursor 里的插件市场、Skills 与 MCP 才能经本机中继正常加载；不影响模型转发，也不会改变 Cursor 客户端当前账号。";
-});
-const accountInitial = computed(() => (accountName.value[0] || "?").toUpperCase());
 
 // 授权异常时在「设置」入口点一个红点，详情在设置页里看。
 const licenseBadge = computed(() => ({
   alert: appState.licenseExpired || appState.licenseState !== "active" || appState.licenseVerifySoon,
 }));
 
+// 前缀匹配:Cursor 页的用量子路由(/clients/cursor/usage)也要让侧栏项保持高亮。
 function isNavActive(item) {
-  return route.path === item.path;
+  return route.path === item.path || route.path.startsWith(`${item.path}/`);
 }
 
 function goNav(item) {
@@ -99,43 +100,12 @@ function goNav(item) {
   router.push(item.path);
 }
 
-async function showActionError(title, error) {
-  await showModal({
-    title,
-    content: String(error || "服务错误").trim() || "服务错误",
-    showCancel: false,
-  });
-}
-
-async function refreshCursorAccount() {
-  cursorAccount.value = await getCursorAccountStatus();
-}
-
-async function handleAccountClick() {
-  if (cursorAccountBusy.value) return;
-  // 等待态点击是「我登完了，去查一下」，不该再开一次浏览器。
-  if (cursorAccountWaiting.value) {
-    await refreshCursorAccount().catch(() => {});
-    return;
-  }
-  cursorAccountBusy.value = true;
+async function refreshTakeoverStates() {
+  if (isSecondaryWindow) return;
   try {
-    if (cursorAccountSignedIn.value) {
-      const confirmed = await showModal({
-        title: "退出登录",
-        content: "只会退出 CursorHub 中的 Cursor 账号，不会退出 Cursor 客户端。是否继续？",
-        confirmText: "退出登录",
-      });
-      if (!confirmed) return;
-      cursorAccount.value = await disconnectCursorAccount();
-      return;
-    }
-    cursorAccount.value = await startCursorAccountLogin();
-  } catch (error) {
-    await showActionError("操作失败", toUserError(error));
-    await refreshCursorAccount().catch(() => {});
-  } finally {
-    cursorAccountBusy.value = false;
+    appState.clientTakeoverStates = await getClientTakeoverStates();
+  } catch (_error) {
+    // 探测失败保持上一次状态，不影响导航可用。
   }
 }
 
@@ -149,12 +119,10 @@ async function closeWindow() {
 }
 
 onMounted(() => {
-  void refreshCursorAccount().catch(() => {});
+  void refreshTakeoverStates();
   proxyStateTimer = window.setInterval(() => {
     void syncServiceState().catch(() => {});
-    if (cursorAccountWaiting.value) {
-      void refreshCursorAccount().catch(() => {});
-    }
+    void refreshTakeoverStates();
     // 后台心跳可能在运行期把授权作废（撤销 / 封禁 / 到期）。
     // 不主动同步的话，界面会停在「已激活」而服务其实已被停掉。
     void syncLicenseStatus()
@@ -179,13 +147,12 @@ onUnmounted(() => {
   <div class="flex h-screen w-screen overflow-hidden bg-canvas text-ink">
     <!-- ── 侧栏：无标题栏，整体作为窗口拖拽区，顶部为 macOS 交通灯留白 ── -->
     <aside
-      class="flex w-[232px] shrink-0 flex-col bg-sidebar px-[14px] pb-[18px]"
-      :class="isWindows ? 'pt-[16px]' : 'pt-[16px]'"
+      class="flex w-[232px] shrink-0 flex-col bg-sidebar px-[14px] pb-[18px] pt-[16px]"
       style="--wails-draggable: drag"
     >
       <div v-if="!isWindows" class="h-[12px] pb-[22px]"></div>
 
-      <div class="flex items-center gap-3 px-2 pb-[26px]">
+      <div class="flex items-center gap-3 px-2 pb-[22px]">
         <BrandMark :size="34" />
         <span class="min-w-0">
           <span class="block text-[16px] font-semibold tracking-[-0.01em]">CursorHub</span>
@@ -193,12 +160,16 @@ onUnmounted(() => {
         </span>
       </div>
 
-      <nav class="flex flex-col gap-[3px]">
+      <nav v-for="group in navGroups" :key="group.title" class="flex flex-col gap-[3px] pb-2">
+        <div class="center-row gap-2 px-3 pb-1.5">
+          <span class="font-num text-[11px] font-medium tracking-[0.16em] text-ink-3">{{ group.title }}</span>
+          <span class="h-px flex-1 bg-hairline"></span>
+        </div>
         <button
-          v-for="item in navItems"
+          v-for="item in group.items"
           :key="item.path"
           type="button"
-          class="flex h-[42px] w-full items-center gap-3 rounded-md px-3 text-[15px] transition-colors"
+          class="flex h-[40px] w-full items-center gap-3 rounded-md px-3 text-[15px] transition-colors"
           :class="isNavActive(item)
             ? 'bg-card font-semibold text-ink shadow-card'
             : 'font-medium text-ink-nav hover:bg-card/60'"
@@ -207,9 +178,9 @@ onUnmounted(() => {
         >
           <span
             class="size-[6px] shrink-0 rounded-full"
-            :class="[item.dot === 'accent' ? 'bg-accent' : 'bg-dot', item.pulse ? 'atr-pulse' : '']"
+            :class="[TONE_DOT_CLASS[item.tone], item.pulse ? 'atr-pulse' : '']"
           ></span>
-          <span>{{ item.label }}</span>
+          <span class="truncate">{{ item.label }}</span>
           <span
             v-if="item.badge"
             class="ml-auto font-num font-medium"
@@ -222,25 +193,7 @@ onUnmounted(() => {
 
       <button
         type="button"
-        class="flex h-[52px] w-full items-center gap-[10px] rounded-md bg-canvas px-3 text-left transition-colors hover:bg-card"
-        style="--wails-draggable: no-drag"
-        :disabled="cursorAccountBusy"
-        :title="accountTitle"
-        @click="handleAccountClick"
-      >
-        <span
-          class="grid size-[28px] shrink-0 place-items-center rounded-full text-[12px] font-semibold"
-          :class="cursorAccountSignedIn ? 'bg-info text-info-on' : 'bg-chip text-ink-3'"
-        >{{ accountInitial }}</span>
-        <span class="min-w-0">
-          <span class="block truncate text-[13.5px] font-semibold">{{ accountName }}</span>
-          <span class="block truncate text-[12.5px] text-ink-3">{{ accountHint }}</span>
-        </span>
-      </button>
-
-      <button
-        type="button"
-        class="mt-1.5 flex h-[42px] w-full items-center gap-3 rounded-md px-3 text-[14.5px] transition-colors"
+        class="flex h-[42px] w-full items-center gap-3 rounded-md px-3 text-[14.5px] transition-colors"
         :class="route.path === '/settings'
           ? 'bg-card font-semibold text-ink shadow-card'
           : 'font-medium text-ink-nav hover:bg-card/60'"

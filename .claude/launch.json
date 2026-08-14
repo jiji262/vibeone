@@ -6,6 +6,12 @@
       "runtimeExecutable": "task",
       "runtimeArgs": ["dev"],
       "port": 9245
+    },
+    {
+      "name": "ui-preview",
+      "runtimeExecutable": "./frontend/node_modules/.bin/vite",
+      "runtimeArgs": ["--config", "/tmp/atrium-preview/vite.preview.config.mjs"],
+      "port": 5199
     }
   ]
 }

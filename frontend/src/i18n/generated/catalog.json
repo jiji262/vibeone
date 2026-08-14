@@ -1,14 +1,14 @@
 {
   "entries": {
-    "00432640d778afe3": {
-      "source": "应用并验证",
+    "000f03156ea9642b": {
+      "source": "可用模型",
       "kind": "text",
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/components/clients/TakeoverWizard.vue",
-          "line": 312,
-          "column": 102
+          "file": "src/components/cursor/CursorAccessCard.vue",
+          "line": 50,
+          "column": 66
         }
       ]
     },
@@ -42,14 +42,21 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/components/clients/TakeoverWizard.vue",
-          "line": 181,
-          "column": 25
-        },
-        {
           "file": "src/composables/useClientVerification.js",
           "line": 32,
           "column": 27
+        }
+      ]
+    },
+    "017d64dcc0156507": {
+      "source": "已恢复跟随主渠道",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 124,
+          "column": 41
         }
       ]
     },
@@ -60,7 +67,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1374,
+          "line": 1377,
           "column": 14
         }
       ]
@@ -95,9 +102,9 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/Usage.vue",
-          "line": 446,
-          "column": 116
+          "file": "src/components/usage/UsageDailyTable.vue",
+          "line": 21,
+          "column": 112
         }
       ]
     },
@@ -184,9 +191,9 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/layouts/MainLayout.vue",
-          "line": 68,
-          "column": 51
+          "file": "src/composables/useCursorAccount.js",
+          "line": 24,
+          "column": 42
         }
       ]
     },
@@ -196,21 +203,14 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/Relay.vue",
-          "line": 50,
-          "column": 58
-        }
-      ]
-    },
-    "09a94266f26b13a3": {
-      "source": "次/日",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
+          "file": "src/state/uiClients.js",
+          "line": 29,
+          "column": 47
+        },
         {
           "file": "src/views/Relay.vue",
-          "line": 172,
-          "column": 78
+          "line": 62,
+          "column": 58
         }
       ]
     },
@@ -245,7 +245,7 @@
       "refs": [
         {
           "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 127,
+          "line": 165,
           "column": 30
         }
       ]
@@ -268,33 +268,45 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/layouts/MainLayout.vue",
-          "line": 135,
-          "column": 27
+          "file": "src/composables/useCursorAccount.js",
+          "line": 57,
+          "column": 32
         }
       ]
     },
-    "0d7675391786f447": {
-      "source": "未发现可用模型;请到「模型接入」手工添加模型后再回到本向导。",
+    "0cf642cf998c86ac": {
+      "source": "启动失败",
       "kind": "text",
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/components/clients/TakeoverWizard.vue",
-          "line": 147,
-          "column": 27
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 196,
+          "column": 30
         }
       ]
     },
-    "0f7828e9dbb0ef02": {
-      "source": "重试验证",
+    "0d62bb815b2617a8": {
+      "source": "仍要关闭",
       "kind": "text",
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/components/clients/TakeoverWizard.vue",
-          "line": 313,
-          "column": 105
+          "file": "src/components/cursor/RelayModeCard.vue",
+          "line": 19,
+          "column": 20
+        }
+      ]
+    },
+    "0d677f661afc67e8": {
+      "source": "测一次",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/steps/StepApply.vue",
+          "line": 53,
+          "column": 53
         }
       ]
     },
@@ -310,15 +322,39 @@
         }
       ]
     },
+    "111723a65485e119": {
+      "source": "等待浏览器完成登录",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/composables/useCursorAccount.js",
+          "line": 24,
+          "column": 28
+        }
+      ]
+    },
     "11afd2a534395b18": {
       "source": "有效",
       "kind": "text",
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/Relay.vue",
-          "line": 282,
+          "file": "src/components/cursor/CursorStatCards.vue",
+          "line": 66,
           "column": 1
+        }
+      ]
+    },
+    "11e76a8db92a8c6b": {
+      "source": "收成渠道后其它客户端也能共用，不用再抄一遍 Key",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/AdoptExistingBar.vue",
+          "line": 104,
+          "column": 61
         }
       ]
     },
@@ -352,9 +388,9 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/Relay.vue",
-          "line": 287,
-          "column": 47
+          "file": "src/components/cursor/CursorStatCards.vue",
+          "line": 71,
+          "column": 45
         }
       ]
     },
@@ -376,19 +412,19 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/Relay.vue",
-          "line": 263,
+          "file": "src/components/cursor/CursorStatCards.vue",
+          "line": 47,
           "column": 1
         },
         {
-          "file": "src/views/Usage.vue",
-          "line": 267,
-          "column": 14
+          "file": "src/components/usage/UsageCacheCard.vue",
+          "line": 19,
+          "column": 1
         },
         {
-          "file": "src/views/Usage.vue",
-          "line": 392,
-          "column": 1
+          "file": "src/composables/useUsageData.js",
+          "line": 198,
+          "column": 28
         }
       ]
     },
@@ -399,7 +435,7 @@
       "refs": [
         {
           "file": "src/components/clients/TakeoverControls.vue",
-          "line": 60,
+          "line": 64,
           "column": 55
         }
       ]
@@ -422,13 +458,13 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/Usage.vue",
-          "line": 422,
-          "column": 15
+          "file": "src/components/usage/UsageCacheCard.vue",
+          "line": 46,
+          "column": 28
         },
         {
-          "file": "src/views/Usage.vue",
-          "line": 427,
+          "file": "src/components/usage/UsageCacheCard.vue",
+          "line": 48,
           "column": 1
         }
       ]
@@ -440,7 +476,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1685,
+          "line": 1688,
           "column": 46
         }
       ]
@@ -452,7 +488,7 @@
       "refs": [
         {
           "file": "src/components/clients/TakeoverControls.vue",
-          "line": 80,
+          "line": 84,
           "column": 16
         }
       ]
@@ -488,8 +524,20 @@
       "refs": [
         {
           "file": "src/components/clients/ClientSecondarySettings.vue",
-          "line": 34,
+          "line": 20,
           "column": 78
+        }
+      ]
+    },
+    "179928334c1cc292": {
+      "source": "模型对应关系",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 265,
+          "column": 9
         }
       ]
     },
@@ -535,13 +583,18 @@
       "placeholders": 0,
       "refs": [
         {
+          "file": "src/components/clients/steps/StepApply.vue",
+          "line": 45,
+          "column": 42
+        },
+        {
           "file": "src/state/appState.js",
-          "line": 1351,
+          "line": 1354,
           "column": 47
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 143,
+          "line": 110,
           "column": 14
         }
       ]
@@ -558,11 +611,28 @@
         }
       ]
     },
+    "1954c4a327f80941": {
+      "source": "检测到它现在连着 {0}",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/components/clients/AdoptExistingBar.vue",
+          "line": 46,
+          "column": 33
+        }
+      ]
+    },
     "19a549c5078b44b0": {
       "source": "Anthropic 协议",
       "kind": "text",
       "placeholders": 0,
       "refs": [
+        {
+          "file": "src/components/clients/steps/StepChannel.vue",
+          "line": 22,
+          "column": 94
+        },
         {
           "file": "src/views/Models.vue",
           "line": 329,
@@ -625,7 +695,7 @@
       "refs": [
         {
           "file": "src/components/clients/TierMappingTable.vue",
-          "line": 113,
+          "line": 120,
           "column": 66
         }
       ]
@@ -636,8 +706,8 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/Usage.vue",
-          "line": 346,
+          "file": "src/components/usage/UsagePanel.vue",
+          "line": 72,
           "column": 1
         }
       ]
@@ -649,8 +719,20 @@
       "refs": [
         {
           "file": "src/components/clients/ClientSecondarySettings.vue",
-          "line": 33,
+          "line": 19,
           "column": 73
+        }
+      ]
+    },
+    "1bbb344614427ec5": {
+      "source": "「渠道能回包」是直接向渠道发一条真实请求测出来的，不经过本机中继。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/steps/StepApply.vue",
+          "line": 107,
+          "column": 1
         }
       ]
     },
@@ -678,18 +760,6 @@
         }
       ]
     },
-    "1cf11a4d597ccffd": {
-      "source": "本地代理",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Relay.vue",
-          "line": 184,
-          "column": 1
-        }
-      ]
-    },
     "1d11900598a7e980": {
       "source": "其他 {0} 个",
       "kind": "template",
@@ -702,15 +772,15 @@
         }
       ]
     },
-    "1d2d833e4ca12c06": {
-      "source": "主 Provider · 点卡即切",
-      "kind": "text",
-      "placeholders": 0,
+    "1d9f074597f1477b": {
+      "source": "第 {0} 步 / 共 3 步",
+      "kind": "template",
+      "placeholders": 1,
       "refs": [
         {
-          "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 232,
-          "column": 54
+          "file": "src/components/clients/ClientSummaryBar.vue",
+          "line": 27,
+          "column": 37
         }
       ]
     },
@@ -720,9 +790,9 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/Usage.vue",
-          "line": 227,
-          "column": 14
+          "file": "src/composables/useUsageData.js",
+          "line": 193,
+          "column": 31
         }
       ]
     },
@@ -754,36 +824,48 @@
           "column": 69
         },
         {
-          "file": "src/views/Usage.vue",
-          "line": 251,
-          "column": 14
+          "file": "src/components/usage/UsageCacheCard.vue",
+          "line": 36,
+          "column": 50
         },
         {
-          "file": "src/views/Usage.vue",
-          "line": 379,
-          "column": 104
+          "file": "src/components/usage/UsageDailyTable.vue",
+          "line": 56,
+          "column": 52
         },
         {
-          "file": "src/views/Usage.vue",
-          "line": 409,
-          "column": 56
+          "file": "src/components/usage/UsagePanel.vue",
+          "line": 83,
+          "column": 102
         },
         {
-          "file": "src/views/Usage.vue",
-          "line": 481,
-          "column": 56
+          "file": "src/composables/useUsageData.js",
+          "line": 196,
+          "column": 29
         }
       ]
     },
-    "1e7a2d17384e3572": {
-      "source": "仍要开启",
+    "1e2df9c3075ae9e4": {
+      "source": "登录",
       "kind": "text",
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/Relay.vue",
-          "line": 107,
-          "column": 20
+          "file": "src/components/cursor/CursorAccountCard.vue",
+          "line": 27,
+          "column": 12
+        }
+      ]
+    },
+    "1e54b3a6fd4b39be": {
+      "source": "你单独指定的，换主渠道时这一档不会跟着变",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/TierMappingTable.vue",
+          "line": 55,
+          "column": 45
         }
       ]
     },
@@ -806,44 +888,8 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 187,
-          "column": 76
-        }
-      ]
-    },
-    "1f7dd30871dcf53c": {
-      "source": "未能读取客户端现有配置(",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/clients/TakeoverWizard.vue",
-          "line": 243,
-          "column": 1
-        }
-      ]
-    },
-    "2082f5ee433d74da": {
-      "source": "例如:某中转站",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/clients/TakeoverWizard.vue",
-          "line": 254,
-          "column": 264
-        }
-      ]
-    },
-    "20863ba66fa1aa8a": {
-      "source": "个 Provider",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Relay.vue",
-          "line": 220,
-          "column": 92
+          "line": 157,
+          "column": 60
         }
       ]
     },
@@ -863,19 +909,31 @@
           "column": 70
         },
         {
-          "file": "src/views/Usage.vue",
-          "line": 235,
-          "column": 14
+          "file": "src/components/usage/UsageDailyTable.vue",
+          "line": 48,
+          "column": 52
         },
         {
-          "file": "src/views/Usage.vue",
-          "line": 380,
-          "column": 105
+          "file": "src/components/usage/UsagePanel.vue",
+          "line": 84,
+          "column": 103
         },
         {
-          "file": "src/views/Usage.vue",
-          "line": 473,
-          "column": 56
+          "file": "src/composables/useUsageData.js",
+          "line": 194,
+          "column": 25
+        }
+      ]
+    },
+    "20ed933d6ff8cb9d": {
+      "source": "已关闭 —— Cursor 正直连官方上游",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/cursor/RelayModeCard.vue",
+          "line": 37,
+          "column": 85
         }
       ]
     },
@@ -884,11 +942,6 @@
       "kind": "text",
       "placeholders": 0,
       "refs": [
-        {
-          "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 36,
-          "column": 112
-        },
         {
           "file": "src/components/providers/ProviderDrawer.vue",
           "line": 37,
@@ -907,9 +960,9 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/components/clients/TakeoverWizard.vue",
-          "line": 260,
-          "column": 18
+          "file": "src/components/clients/AdoptExistingBar.vue",
+          "line": 128,
+          "column": 12
         }
       ]
     },
@@ -947,27 +1000,27 @@
         }
       ]
     },
-    "21596123595a17a4": {
-      "source": "接管启用且服务运行时写入扩展标记;关闭仅移除本应用写入的标记。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/clients/ClientSecondarySettings.vue",
-          "line": 34,
-          "column": 97
-        }
-      ]
-    },
     "21cf5ff2040644ea": {
       "source": " 缓存创建 +",
       "kind": "text",
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/Relay.vue",
-          "line": 71,
+          "file": "src/components/cursor/CursorStatCards.vue",
+          "line": 25,
           "column": 48
+        }
+      ]
+    },
+    "2235426511115906": {
+      "source": "这个地址没返回可用模型，去模型页手动添加后再回来",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/AdoptExistingBar.vue",
+          "line": 79,
+          "column": 27
         }
       ]
     },
@@ -989,9 +1042,33 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/Usage.vue",
-          "line": 35,
+          "file": "src/composables/useUsageData.js",
+          "line": 20,
           "column": 12
+        }
+      ]
+    },
+    "22ff923409673100": {
+      "source": "缓存读取 /（缓存读取 + 非缓存输入）。打开右下角开关会把缓存创建也计入分母。Cursor 页顶部那张卡是「累计」口径，时间段不同数值自然不同。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageCacheCard.vue",
+          "line": 21,
+          "column": 16
+        }
+      ]
+    },
+    "2374e5d33f7e02ca": {
+      "source": "接入方式",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/cursor/CursorAccessCard.vue",
+          "line": 28,
+          "column": 43
         }
       ]
     },
@@ -1002,7 +1079,7 @@
       "refs": [
         {
           "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 173,
+          "line": 206,
           "column": 30
         },
         {
@@ -1046,18 +1123,71 @@
       "refs": [
         {
           "file": "src/components/clients/TakeoverControls.vue",
-          "line": 91,
+          "line": 95,
           "column": 59
         },
         {
           "file": "src/components/clients/TakeoverControls.vue",
-          "line": 120,
+          "line": 124,
           "column": 58
         },
         {
           "file": "src/state/clientUiSelectors.js",
           "line": 29,
           "column": 51
+        }
+      ]
+    },
+    "2595a4ce8691e059": {
+      "source": "关闭后 Cursor 将绕过本地渠道池、直连官方上游，你配置的模型在 Cursor 里会全部消失。\n仅影响 Cursor，不影响 Claude 与 Codex。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/cursor/RelayModeCard.vue",
+          "line": 18,
+          "column": 16
+        }
+      ]
+    },
+    "25bc8081e44d38d3": {
+      "source": "还没有可用的映射",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/tierMapping.js",
+          "line": 89,
+          "column": 33
+        }
+      ]
+    },
+    "2628a84cfdef4cd0": {
+      "source": "中继服务在运行",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/steps/StepApply.vue",
+          "line": 41,
+          "column": 12
+        }
+      ]
+    },
+    "2693c140595dc6a8": {
+      "source": "选择渠道",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 248,
+          "column": 9
+        },
+        {
+          "file": "src/components/clients/TierMappingTable.vue",
+          "line": 116,
+          "column": 77
         }
       ]
     },
@@ -1068,8 +1198,13 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1335,
+          "line": 1338,
           "column": 12
+        },
+        {
+          "file": "src/state/uiClients.js",
+          "line": 28,
+          "column": 31
         }
       ]
     },
@@ -1108,21 +1243,9 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/Relay.vue",
-          "line": 282,
-          "column": 71
-        }
-      ]
-    },
-    "28e142b665102257": {
-      "source": "收录的 Provider",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/clients/TakeoverWizard.vue",
-          "line": 138,
-          "column": 54
+          "file": "src/components/cursor/CursorStatCards.vue",
+          "line": 66,
+          "column": 69
         }
       ]
     },
@@ -1138,27 +1261,27 @@
         }
       ]
     },
-    "295f21535bd27cd6": {
-      "source": "选择 Provider",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/clients/TierMappingTable.vue",
-          "line": 109,
-          "column": 77
-        }
-      ]
-    },
-    "2a20b8e472a2c171": {
-      "source": "已恢复跟随主 Provider",
+    "296a785db0a6c98c": {
+      "source": "已停用接管，原配置已还原",
       "kind": "text",
       "placeholders": 0,
       "refs": [
         {
           "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 147,
-          "column": 38
+          "line": 183,
+          "column": 21
+        }
+      ]
+    },
+    "2a0244f7d6384e0a": {
+      "source": "用哪个模型",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/TierMappingTable.vue",
+          "line": 119,
+          "column": 48
         }
       ]
     },
@@ -1168,9 +1291,45 @@
       "placeholders": 0,
       "refs": [
         {
+          "file": "src/components/cursor/CursorStatCards.vue",
+          "line": 81,
+          "column": 54
+        }
+      ]
+    },
+    "2a7cb6a800d911e6": {
+      "source": "中继服务未运行，已接管的客户端暂时无法通过本机网关生效。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/TakeoverClient.vue",
+          "line": 74,
+          "column": 1
+        }
+      ]
+    },
+    "2a8d5bc2c33617a2": {
+      "source": "上一次改动还在保存，稍等一下再点",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 79,
+          "column": 18
+        }
+      ]
+    },
+    "2adbd5e84168a8b9": {
+      "source": "{0} 个渠道",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
           "file": "src/views/Relay.vue",
-          "line": 297,
-          "column": 56
+          "line": 58,
+          "column": 37
         }
       ]
     },
@@ -1246,18 +1405,6 @@
         }
       ]
     },
-    "2c9b82b53a69b9cd": {
-      "source": "将写入接管配置(接管前配置已快照,可随时恢复),并自动发送一条真实流式请求验证链路。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/clients/TakeoverWizard.vue",
-          "line": 298,
-          "column": 1
-        }
-      ]
-    },
     "2cd0f3be8738a86c": {
       "source": "取消",
       "kind": "text",
@@ -1265,13 +1412,8 @@
       "refs": [
         {
           "file": "src/components/clients/TakeoverControls.vue",
-          "line": 71,
+          "line": 75,
           "column": 17
-        },
-        {
-          "file": "src/components/clients/TakeoverWizard.vue",
-          "line": 267,
-          "column": 56
         },
         {
           "file": "src/components/providers/ProviderDrawer.vue",
@@ -1300,20 +1442,8 @@
         },
         {
           "file": "src/state/appState.js",
-          "line": 1416,
+          "line": 1419,
           "column": 12
-        }
-      ]
-    },
-    "2d8143e0daf2c8d7": {
-      "source": "已接管 · 未能解析当前生效渠道",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 58,
-          "column": 23
         }
       ]
     },
@@ -1336,8 +1466,8 @@
       "refs": [
         {
           "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 224,
-          "column": 1
+          "line": 242,
+          "column": 78
         }
       ]
     },
@@ -1377,15 +1507,27 @@
         }
       ]
     },
-    "2fecb7897dabef6c": {
-      "source": "已覆写",
+    "2fbee191632d47c5": {
+      "source": "本地服务",
       "kind": "text",
       "placeholders": 0,
       "refs": [
         {
+          "file": "src/views/Relay.vue",
+          "line": 155,
+          "column": 1
+        }
+      ]
+    },
+    "2ff3b7350aeb854b": {
+      "source": "{0}没有名字带 {1} 的模型，暂时用这个顶上",
+      "kind": "template",
+      "placeholders": 2,
+      "refs": [
+        {
           "file": "src/components/clients/TierMappingTable.vue",
-          "line": 98,
-          "column": 175
+          "line": 57,
+          "column": 12
         }
       ]
     },
@@ -1396,25 +1538,8 @@
       "refs": [
         {
           "file": "src/components/clients/TakeoverControls.vue",
-          "line": 60,
+          "line": 64,
           "column": 68
-        }
-      ]
-    },
-    "30c5f94399866e1c": {
-      "source": "链路验证通过",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 266,
-          "column": 62
-        },
-        {
-          "file": "src/components/clients/TakeoverWizard.vue",
-          "line": 302,
-          "column": 64
         }
       ]
     },
@@ -1424,8 +1549,8 @@
       "placeholders": 1,
       "refs": [
         {
-          "file": "src/views/Relay.vue",
-          "line": 70,
+          "file": "src/components/cursor/CursorStatCards.vue",
+          "line": 24,
           "column": 3
         }
       ]
@@ -1469,51 +1594,27 @@
         }
       ]
     },
-    "3334807f2142a5bb": {
-      "source": "只列出",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 242,
-          "column": 60
-        }
-      ]
-    },
     "33a211a8d299a0f1": {
       "source": "Token 构成 · 每日",
       "kind": "text",
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/Usage.vue",
-          "line": 376,
-          "column": 53
+          "file": "src/components/usage/UsagePanel.vue",
+          "line": 80,
+          "column": 51
         }
       ]
     },
-    "3548a3301cbb34de": {
-      "source": "回包摘要:",
-      "kind": "text",
-      "placeholders": 0,
+    "35bb59f1bdaeec6d": {
+      "source": "{0} · {1} 档是你单独指定的",
+      "kind": "template",
+      "placeholders": 2,
       "refs": [
         {
-          "file": "src/components/clients/TakeoverWizard.vue",
-          "line": 304,
-          "column": 61
-        }
-      ]
-    },
-    "356feea9c7425374": {
-      "source": "应用覆写",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/clients/TierMappingTable.vue",
-          "line": 121,
-          "column": 12
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 65,
+          "column": 26
         }
       ]
     },
@@ -1547,14 +1648,26 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/components/clients/TakeoverWizard.vue",
-          "line": 260,
-          "column": 18
+          "file": "src/components/clients/AdoptExistingBar.vue",
+          "line": 128,
+          "column": 12
         },
         {
           "file": "src/components/providers/LocalAccountCard.vue",
           "line": 140,
           "column": 14
+        }
+      ]
+    },
+    "36d4c61cf3ec4f17": {
+      "source": "{0}没有名字带 {1} 的模型，{2} 档退到了 {3}",
+      "kind": "template",
+      "placeholders": 4,
+      "refs": [
+        {
+          "file": "src/state/tierMapping.js",
+          "line": 100,
+          "column": 12
         }
       ]
     },
@@ -1564,13 +1677,8 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/Relay.vue",
-          "line": 203,
-          "column": 74
-        },
-        {
-          "file": "src/views/Usage.vue",
-          "line": 490,
+          "file": "src/components/usage/UsageDailyTable.vue",
+          "line": 65,
           "column": 1
         }
       ]
@@ -1582,44 +1690,20 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1408,
+          "line": 1411,
           "column": 14
         }
       ]
     },
-    "38a277f28b2dbc94": {
-      "source": "开启后 Cursor 将直接连接官方上游，本地配置的自定义模型将全部不可用。\n仅在需要临时恢复官方模型时开启。",
+    "3854a68c13c28b3c": {
+      "source": "先确认对应关系",
       "kind": "text",
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/Relay.vue",
-          "line": 106,
-          "column": 16
-        }
-      ]
-    },
-    "38ac6394766e25de": {
-      "source": "登录后 Cursor 里的插件市场、Skills 与 MCP 才能经本机中继正常加载；不影响模型转发，也不会改变 Cursor 客户端当前账号。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/layouts/MainLayout.vue",
-          "line": 84,
-          "column": 10
-        }
-      ]
-    },
-    "38c02b95fdf6d896": {
-      "source": "{0}\nCursorHub 自己保存的 Cursor 身份，只用于插件市场、Skills 与 MCP 的控制面请求。点击退出登录。",
-      "kind": "template",
-      "placeholders": 1,
-      "refs": [
-        {
-          "file": "src/layouts/MainLayout.vue",
-          "line": 79,
-          "column": 12
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 292,
+          "column": 9
         }
       ]
     },
@@ -1630,7 +1714,7 @@
       "refs": [
         {
           "file": "src/components/clients/clientMeta.js",
-          "line": 24,
+          "line": 41,
           "column": 12
         },
         {
@@ -1651,9 +1735,9 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/Usage.vue",
-          "line": 446,
-          "column": 67
+          "file": "src/components/usage/UsageDailyTable.vue",
+          "line": 21,
+          "column": 63
         }
       ]
     },
@@ -1666,6 +1750,30 @@
           "file": "src/components/usage/ModelBreakdown.vue",
           "line": 97,
           "column": 47
+        }
+      ]
+    },
+    "39f1c02838c2f877": {
+      "source": "先选好渠道",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 268,
+          "column": 9
+        }
+      ]
+    },
+    "3a43e429c6241212": {
+      "source": "写进 {0}，装好后就不用再管",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/components/clients/AliasTranslatorStrip.vue",
+          "line": 38,
+          "column": 38
         }
       ]
     },
@@ -1687,14 +1795,19 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/layouts/MainLayout.vue",
-          "line": 125,
-          "column": 16
+          "file": "src/components/cursor/CursorAccountCard.vue",
+          "line": 27,
+          "column": 12
         },
         {
-          "file": "src/layouts/MainLayout.vue",
-          "line": 127,
-          "column": 22
+          "file": "src/composables/useCursorAccount.js",
+          "line": 47,
+          "column": 18
+        },
+        {
+          "file": "src/composables/useCursorAccount.js",
+          "line": 49,
+          "column": 24
         }
       ]
     },
@@ -1717,37 +1830,8 @@
       "refs": [
         {
           "file": "src/components/clients/TakeoverControls.vue",
-          "line": 127,
+          "line": 131,
           "column": 75
-        }
-      ]
-    },
-    "3b30253c2a2dad59": {
-      "source": "验证失败:",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 270,
-          "column": 1
-        },
-        {
-          "file": "src/components/clients/TakeoverWizard.vue",
-          "line": 307,
-          "column": 1
-        }
-      ]
-    },
-    "3b54839d54a77a90": {
-      "source": "主 Provider",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/clients/TakeoverWizard.vue",
-          "line": 275,
-          "column": 66
         }
       ]
     },
@@ -1797,15 +1881,15 @@
         }
       ]
     },
-    "3ce94e64fe9ed5e4": {
-      "source": "开始接管 → 打开向导",
+    "3cbff60721073922": {
+      "source": "写入引导完成标记，跳过 Claude Code 的首次引导；关闭不回收标记。",
       "kind": "text",
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 222,
-          "column": 118
+          "file": "src/components/clients/ClientSecondarySettings.vue",
+          "line": 21,
+          "column": 92
         }
       ]
     },
@@ -1833,18 +1917,6 @@
         }
       ]
     },
-    "3e9431594133a59e": {
-      "source": "检测到现有第三方配置,一键收录为新 Provider",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/clients/TakeoverWizard.vue",
-          "line": 252,
-          "column": 59
-        }
-      ]
-    },
     "3ea83f9f55062582": {
       "source": "发布时间：{0}",
       "kind": "template",
@@ -1852,7 +1924,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1372,
+          "line": 1375,
           "column": 5
         }
       ]
@@ -1863,8 +1935,13 @@
       "placeholders": 0,
       "refs": [
         {
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 174,
+          "column": 12
+        },
+        {
           "file": "src/components/clients/TakeoverControls.vue",
-          "line": 128,
+          "line": 132,
           "column": 75
         }
       ]
@@ -1893,18 +1970,6 @@
         }
       ]
     },
-    "408873b0b19c86b0": {
-      "source": "客户端没有现成的第三方配置,直接进入下一步选择主 Provider。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/clients/TakeoverWizard.vue",
-          "line": 264,
-          "column": 1
-        }
-      ]
-    },
     "40ed7cf388c3a18b": {
       "source": "客户端 {0} 的主 Provider 不存在",
       "kind": "template",
@@ -1914,18 +1979,6 @@
           "file": "src/state/clientBindings.js",
           "line": 116,
           "column": 27
-        }
-      ]
-    },
-    "4120f8160cb9427e": {
-      "source": "写入引导完成标记,跳过 Claude Code 首次引导;关闭不回收标记。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/clients/ClientSecondarySettings.vue",
-          "line": 35,
-          "column": 92
         }
       ]
     },
@@ -1941,32 +1994,39 @@
         }
       ]
     },
+    "426b5a16860692c0": {
+      "source": "实际发往",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/AliasTranslatorStrip.vue",
+          "line": 100,
+          "column": 84
+        }
+      ]
+    },
     "42723e8b498c601c": {
       "source": "用量",
       "kind": "text",
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/layouts/MainLayout.vue",
-          "line": 59,
+          "file": "src/views/CursorClient.vue",
+          "line": 19,
           "column": 12
-        },
-        {
-          "file": "src/views/Usage.vue",
-          "line": 326,
-          "column": 66
         }
       ]
     },
-    "4413d204cb4a6f93": {
-      "source": "已旁路 —— Cursor 正直连官方上游，本地模型不可用",
+    "43e0dbc257ac4360": {
+      "source": "开始接管",
       "kind": "text",
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/Relay.vue",
-          "line": 244,
-          "column": 92
+          "file": "src/components/clients/steps/StepApply.vue",
+          "line": 86,
+          "column": 10
         }
       ]
     },
@@ -1976,9 +2036,9 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/Usage.vue",
-          "line": 490,
-          "column": 48
+          "file": "src/components/usage/UsageDailyTable.vue",
+          "line": 65,
+          "column": 44
         }
       ]
     },
@@ -1994,18 +2054,6 @@
         }
       ]
     },
-    "448539a962e3d309": {
-      "source": "把 {0} 接入本地中继",
-      "kind": "template",
-      "placeholders": 1,
-      "refs": [
-        {
-          "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 221,
-          "column": 54
-        }
-      ]
-    },
     "44ac0bd80f216ab7": {
       "source": "启动本地中继",
       "kind": "text",
@@ -2015,6 +2063,42 @@
           "file": "src/views/Activation.vue",
           "line": 38,
           "column": 20
+        }
+      ]
+    },
+    "44dcd6ef4f80e2fb": {
+      "source": "还没测过",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/steps/StepApply.vue",
+          "line": 51,
+          "column": 57
+        }
+      ]
+    },
+    "4524405e6f4535dc": {
+      "source": "收录成渠道",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/AdoptExistingBar.vue",
+          "line": 107,
+          "column": 12
+        }
+      ]
+    },
+    "45de1704a137c6f4": {
+      "source": "检测到 Codex 的官方登录态：它会一起备份，停用接管时原样还原。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/steps/StepApply.vue",
+          "line": 82,
+          "column": 1
         }
       ]
     },
@@ -2037,18 +2121,13 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 53,
+          "line": 66,
           "column": 12
         },
         {
-          "file": "src/views/ClientConfig.vue",
-          "line": 99,
-          "column": 68
-        },
-        {
           "file": "src/views/Relay.vue",
-          "line": 159,
-          "column": 93
+          "line": 126,
+          "column": 91
         }
       ]
     },
@@ -2064,40 +2143,16 @@
         }
       ]
     },
-    "47b0b77a8b25fd7d": {
-      "source": "(接管配置已写入,可稍后在详情页排查后重试)",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 270,
-          "column": 52
-        },
-        {
-          "file": "src/components/clients/TakeoverWizard.vue",
-          "line": 307,
-          "column": 33
-        }
-      ]
-    },
-    "48572e5559ca5951": {
-      "source": "已复制中继地址",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 162,
-          "column": 19
-        }
-      ]
-    },
     "486b24499895f84c": {
       "source": "OpenAI 兼容协议",
       "kind": "text",
       "placeholders": 0,
       "refs": [
+        {
+          "file": "src/components/clients/steps/StepChannel.vue",
+          "line": 22,
+          "column": 111
+        },
         {
           "file": "src/views/Models.vue",
           "line": 329,
@@ -2123,9 +2178,9 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/Usage.vue",
-          "line": 446,
-          "column": 101
+          "file": "src/components/usage/UsageDailyTable.vue",
+          "line": 21,
+          "column": 97
         }
       ]
     },
@@ -2147,9 +2202,9 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 213,
-          "column": 12
+          "file": "src/components/clients/ClientSummaryBar.vue",
+          "line": 37,
+          "column": 28
         }
       ]
     },
@@ -2171,21 +2226,9 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/Usage.vue",
-          "line": 377,
-          "column": 100
-        }
-      ]
-    },
-    "4a32e74a8d1ace16": {
-      "source": "{0} 个客户端 · {1} 个已接管 · {2} 个待处理",
-      "kind": "template",
-      "placeholders": 3,
-      "refs": [
-        {
-          "file": "src/views/ClientConfig.vue",
-          "line": 38,
-          "column": 9
+          "file": "src/components/usage/UsagePanel.vue",
+          "line": 81,
+          "column": 110
         }
       ]
     },
@@ -2195,13 +2238,13 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/Usage.vue",
-          "line": 386,
+          "file": "src/components/usage/UsageDailyTable.vue",
+          "line": 71,
           "column": 1
         },
         {
-          "file": "src/views/Usage.vue",
-          "line": 496,
+          "file": "src/components/usage/UsagePanel.vue",
+          "line": 90,
           "column": 1
         }
       ]
@@ -2239,6 +2282,18 @@
           "file": "src/components/providers/ProviderDrawer.vue",
           "line": 346,
           "column": 16
+        }
+      ]
+    },
+    "4c43261f4117b0ce": {
+      "source": "接管中 · {0}",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 69,
+          "column": 46
         }
       ]
     },
@@ -2311,9 +2366,9 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 210,
-          "column": 78
+          "file": "src/components/clients/ClientSummaryBar.vue",
+          "line": 48,
+          "column": 67
         }
       ]
     },
@@ -2334,6 +2389,30 @@
         }
       ]
     },
+    "53cdfbd6d5c11073": {
+      "source": "接管启用且服务运行时，把桌面 App 也切到本机网关；需重启桌面 App 生效。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/ClientSecondarySettings.vue",
+          "line": 19,
+          "column": 95
+        }
+      ]
+    },
+    "54e3baf0fd6e2d59": {
+      "source": "恢复跟随主渠道",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/TierMappingTable.vue",
+          "line": 134,
+          "column": 12
+        }
+      ]
+    },
     "557de967a09cba15": {
       "source": "Provider 配置不存在，无法复制",
       "kind": "text",
@@ -2341,8 +2420,44 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1584,
+          "line": 1587,
           "column": 32
+        }
+      ]
+    },
+    "571bd8569a41cba0": {
+      "source": "主渠道已切换，立即生效",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 110,
+          "column": 23
+        }
+      ]
+    },
+    "5777fe28fd1297ed": {
+      "source": "跟随主渠道，以后换主渠道会按模型名自动跟着换",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/TierMappingTable.vue",
+          "line": 59,
+          "column": 10
+        }
+      ]
+    },
+    "579032c3f08b9894": {
+      "source": "渠道能回包",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/steps/StepApply.vue",
+          "line": 49,
+          "column": 12
         }
       ]
     },
@@ -2429,9 +2544,21 @@
       "placeholders": 2,
       "refs": [
         {
-          "file": "src/views/Relay.vue",
-          "line": 72,
+          "file": "src/components/cursor/CursorStatCards.vue",
+          "line": 26,
           "column": 3
+        }
+      ]
+    },
+    "5b3147b6fe636413": {
+      "source": "{0} / {1} 个客户端已接入",
+      "kind": "template",
+      "placeholders": 2,
+      "refs": [
+        {
+          "file": "src/views/Relay.vue",
+          "line": 56,
+          "column": 10
         }
       ]
     },
@@ -2446,13 +2573,13 @@
           "column": 45
         },
         {
-          "file": "src/views/Models.vue",
-          "line": 26,
+          "file": "src/composables/useUsageData.js",
+          "line": 22,
           "column": 12
         },
         {
-          "file": "src/views/Usage.vue",
-          "line": 37,
+          "file": "src/views/Models.vue",
+          "line": 26,
           "column": 12
         }
       ]
@@ -2481,6 +2608,30 @@
         }
       ]
     },
+    "5e84ea61e8386af7": {
+      "source": "代理",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Relay.vue",
+          "line": 67,
+          "column": 12
+        }
+      ]
+    },
+    "5e94d9bbef7d65de": {
+      "source": "这些对应关系没问题，下一步",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/steps/StepMapping.vue",
+          "line": 63,
+          "column": 1
+        }
+      ]
+    },
     "5f5567fb84d1cec9": {
       "source": "新增 PROVIDER",
       "kind": "text",
@@ -2502,6 +2653,18 @@
           "file": "src/views/Settings.vue",
           "line": 191,
           "column": 48
+        }
+      ]
+    },
+    "5fd1b0d363d5f667": {
+      "source": "Cursor 的模型请求经本机代理转发,不改 Cursor 的安装目录,也不注入插件。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/cursor/CursorAccessCard.vue",
+          "line": 30,
+          "column": 1
         }
       ]
     },
@@ -2551,6 +2714,18 @@
         }
       ]
     },
+    "62908bf74a1cb2be": {
+      "source": "将把 {0} 的配置还原成接管前的样子，它会回到官方直连，你配置的渠道不再对它生效。",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 175,
+          "column": 14
+        }
+      ]
+    },
     "6309a3bb5ba4c714": {
       "source": "保存失败",
       "kind": "text",
@@ -2558,17 +2733,17 @@
       "refs": [
         {
           "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 88,
+          "line": 90,
           "column": 32
         },
         {
-          "file": "src/views/Relay.vue",
-          "line": 122,
-          "column": 27
+          "file": "src/components/cursor/CursorStatCards.vue",
+          "line": 32,
+          "column": 30
         },
         {
-          "file": "src/views/Usage.vue",
-          "line": 285,
+          "file": "src/components/usage/UsagePanel.vue",
+          "line": 34,
           "column": 30
         }
       ]
@@ -2609,30 +2784,6 @@
         }
       ]
     },
-    "63fa7d59ed335801": {
-      "source": "每档默认跟随主 Provider 按模型名自动匹配;覆写档带徽标,切换主 Provider 时保持不变。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 276,
-          "column": 60
-        }
-      ]
-    },
-    "64544653bf47b39e": {
-      "source": "把 Claude Code / Codex 接到本地中继",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/ClientConfig.vue",
-          "line": 100,
-          "column": 54
-        }
-      ]
-    },
     "646e246e68feb9dd": {
       "source": "添加第一个 Provider",
       "kind": "text",
@@ -2669,6 +2820,30 @@
         }
       ]
     },
+    "6507f8659c49748d": {
+      "source": "写进 Codex 配置，决定它每次思考多久。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/steps/StepMapping.vue",
+          "line": 68,
+          "column": 46
+        }
+      ]
+    },
+    "6520f23d638289e7": {
+      "source": "已保存，但没写进 Codex 配置",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 142,
+          "column": 14
+        }
+      ]
+    },
     "65cc5fd2e6ce6e75": {
       "source": "后端已启动，代理未启动",
       "kind": "text",
@@ -2676,7 +2851,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1333,
+          "line": 1336,
           "column": 14
         }
       ]
@@ -2728,9 +2903,9 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/Usage.vue",
-          "line": 332,
-          "column": 74
+          "file": "src/components/usage/UsagePanel.vue",
+          "line": 60,
+          "column": 86
         }
       ]
     },
@@ -2740,26 +2915,9 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/Usage.vue",
-          "line": 413,
-          "column": 56
-        }
-      ]
-    },
-    "699fe7ade5407687": {
-      "source": "直连模式",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Relay.vue",
-          "line": 243,
-          "column": 1
-        },
-        {
-          "file": "src/views/Relay.vue",
-          "line": 251,
-          "column": 13
+          "file": "src/components/usage/UsageCacheCard.vue",
+          "line": 40,
+          "column": 50
         }
       ]
     },
@@ -2775,20 +2933,32 @@
         }
       ]
     },
+    "6a12bb8b1239ad24": {
+      "source": "单独指定",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/tierMapping.js",
+          "line": 20,
+          "column": 62
+        }
+      ]
+    },
     "6ae23d6d7cb18592": {
       "source": "服务错误",
       "kind": "text",
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/layouts/MainLayout.vue",
-          "line": 105,
-          "column": 30
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 196,
+          "column": 71
         },
         {
-          "file": "src/layouts/MainLayout.vue",
-          "line": 105,
-          "column": 48
+          "file": "src/components/cursor/RelayModeCard.vue",
+          "line": 25,
+          "column": 70
         },
         {
           "file": "src/state/appState.js",
@@ -2797,13 +2967,13 @@
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 84,
-          "column": 30
+          "line": 80,
+          "column": 72
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 84,
-          "column": 48
+          "line": 80,
+          "column": 90
         },
         {
           "file": "src/views/Settings.vue",
@@ -2814,18 +2984,6 @@
           "file": "src/views/Settings.vue",
           "line": 40,
           "column": 48
-        }
-      ]
-    },
-    "6c128e0ad3533ae6": {
-      "source": "验证中...",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 239,
-          "column": 16
         }
       ]
     },
@@ -2841,15 +2999,15 @@
         }
       ]
     },
-    "6e13810ea00be337": {
-      "source": "协议的 Provider",
+    "6e2473eb94f6a8ef": {
+      "source": "插件市场与 MCP 可用",
       "kind": "text",
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 242,
-          "column": 88
+          "file": "src/components/cursor/CursorAccountCard.vue",
+          "line": 23,
+          "column": 14
         }
       ]
     },
@@ -2870,15 +3028,15 @@
         }
       ]
     },
-    "6f24351d9f52af86": {
-      "source": "联动",
+    "6f2650b730687d6a": {
+      "source": "Claude 桌面 App 与 VS Code 扩展要不要一起切到本机，在下面的「顺带打开」里单独选。",
       "kind": "text",
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/components/clients/ClientSecondarySettings.vue",
-          "line": 32,
-          "column": 84
+          "file": "src/components/clients/clientMeta.js",
+          "line": 24,
+          "column": 16
         }
       ]
     },
@@ -2906,15 +3064,15 @@
         }
       ]
     },
-    "70b0d37204b6a022": {
-      "source": "型 Provider。",
+    "6fcec2ca90fce11c": {
+      "source": "还没选",
       "kind": "text",
       "placeholders": 0,
       "refs": [
         {
           "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 244,
-          "column": 80
+          "line": 59,
+          "column": 116
         }
       ]
     },
@@ -2924,9 +3082,9 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/Usage.vue",
-          "line": 446,
-          "column": 17
+          "file": "src/components/usage/UsageDailyTable.vue",
+          "line": 21,
+          "column": 13
         }
       ]
     },
@@ -2942,18 +3100,6 @@
         }
       ]
     },
-    "7153f0918a937aac": {
-      "source": "更新于",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Usage.vue",
-          "line": 327,
-          "column": 75
-        }
-      ]
-    },
     "715ce81251a45319": {
       "source": "中继",
       "kind": "text",
@@ -2961,13 +3107,18 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 38,
+          "line": 49,
+          "column": 16
+        },
+        {
+          "file": "src/views/Relay.vue",
+          "line": 68,
           "column": 12
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 134,
-          "column": 72
+          "line": 99,
+          "column": 66
         }
       ]
     },
@@ -2989,9 +3140,21 @@
       "placeholders": 1,
       "refs": [
         {
-          "file": "src/views/Relay.vue",
-          "line": 71,
+          "file": "src/components/cursor/CursorStatCards.vue",
+          "line": 25,
           "column": 3
+        }
+      ]
+    },
+    "7262f57a00f9bf16": {
+      "source": "已接管，配置写入完成",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 160,
+          "column": 21
         }
       ]
     },
@@ -3019,6 +3182,18 @@
         }
       ]
     },
+    "73e880ab1513fb34": {
+      "source": "这一档单独指定的模型已被停用或删除，先改成别的",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/TierMappingTable.vue",
+          "line": 52,
+          "column": 9
+        }
+      ]
+    },
     "744641148afcb160": {
       "source": "启用为渠道",
       "kind": "text",
@@ -3038,7 +3213,7 @@
       "refs": [
         {
           "file": "src/components/clients/TakeoverControls.vue",
-          "line": 134,
+          "line": 138,
           "column": 100
         }
       ]
@@ -3067,18 +3242,6 @@
         }
       ]
     },
-    "757d683a3deded37": {
-      "source": "测试连通",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 239,
-          "column": 16
-        }
-      ]
-    },
     "758d9fa85f7b8004": {
       "source": "本机账号",
       "kind": "text",
@@ -3097,9 +3260,21 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/Relay.vue",
-          "line": 49,
-          "column": 54
+          "file": "src/state/uiClients.js",
+          "line": 29,
+          "column": 39
+        }
+      ]
+    },
+    "76f71c27de296c76": {
+      "source": "去模型页管理 →",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/cursor/CursorAccessCard.vue",
+          "line": 56,
+          "column": 10
         }
       ]
     },
@@ -3109,9 +3284,21 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/Usage.vue",
-          "line": 259,
-          "column": 14
+          "file": "src/composables/useUsageData.js",
+          "line": 197,
+          "column": 29
+        }
+      ]
+    },
+    "772f975bcb491591": {
+      "source": "这一档已改，立即生效",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 124,
+          "column": 26
         }
       ]
     },
@@ -3121,14 +3308,26 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/Relay.vue",
-          "line": 70,
+          "file": "src/components/cursor/CursorStatCards.vue",
+          "line": 24,
           "column": 48
         },
         {
-          "file": "src/views/Relay.vue",
-          "line": 272,
-          "column": 21
+          "file": "src/components/cursor/CursorStatCards.vue",
+          "line": 56,
+          "column": 19
+        }
+      ]
+    },
+    "77c7e648e412206a": {
+      "source": "用这个",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/TierMappingTable.vue",
+          "line": 128,
+          "column": 12
         }
       ]
     },
@@ -3149,18 +3348,6 @@
         }
       ]
     },
-    "790939a8bcec32c4": {
-      "source": "接管前会自动快照客户端原始配置；停用接管或退出应用时恢复，客户端即回到官方直连。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/ClientConfig.vue",
-          "line": 132,
-          "column": 1
-        }
-      ]
-    },
     "790d588b7bb66dae": {
       "source": "无法自动修复:请从备份目录 ~/.cursorhub/clients/backups/ 手工取回配置,删除损坏的 manifest.json 后重新接管。",
       "kind": "text",
@@ -3168,8 +3355,20 @@
       "refs": [
         {
           "file": "src/components/clients/TakeoverControls.vue",
-          "line": 91,
+          "line": 95,
           "column": 79
+        }
+      ]
+    },
+    "79d244a031398efe": {
+      "source": "在 {0} 里选 {1} 时",
+      "kind": "template",
+      "placeholders": 2,
+      "refs": [
+        {
+          "file": "src/components/clients/TierMappingTable.vue",
+          "line": 45,
+          "column": 44
         }
       ]
     },
@@ -3190,15 +3389,27 @@
         }
       ]
     },
+    "7a5a0fe16f765195": {
+      "source": "Codex 发出的所有请求",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/TierMappingTable.vue",
+          "line": 45,
+          "column": 26
+        }
+      ]
+    },
     "7a859f86ff33cfd2": {
       "source": "· 合计",
       "kind": "text",
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/Usage.vue",
-          "line": 490,
-          "column": 83
+          "file": "src/components/usage/UsageDailyTable.vue",
+          "line": 65,
+          "column": 79
         }
       ]
     },
@@ -3262,20 +3473,8 @@
       "refs": [
         {
           "file": "src/components/clients/ClientSecondarySettings.vue",
-          "line": 35,
+          "line": 21,
           "column": 77
-        }
-      ]
-    },
-    "7b0b0e7339aa73ca": {
-      "source": "只会退出 CursorHub 中的 Cursor 账号，不会退出 Cursor 客户端。是否继续？",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/layouts/MainLayout.vue",
-          "line": 126,
-          "column": 18
         }
       ]
     },
@@ -3285,21 +3484,31 @@
       "placeholders": 0,
       "refs": [
         {
+          "file": "src/components/clients/steps/StepApply.vue",
+          "line": 102,
+          "column": 104
+        },
+        {
           "file": "src/state/appState.js",
           "line": 229,
           "column": 12
         }
       ]
     },
-    "7b9882e3837d0de7": {
-      "source": "中继服务未运行，已接管客户端暂时无法通过本地网关生效。",
+    "7b775c05b17986c9": {
+      "source": "还没对上模型",
       "kind": "text",
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/ClientConfig.vue",
-          "line": 109,
-          "column": 1
+          "file": "src/components/clients/AliasTranslatorStrip.vue",
+          "line": 83,
+          "column": 14
+        },
+        {
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 64,
+          "column": 59
         }
       ]
     },
@@ -3334,8 +3543,8 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 92,
-          "column": 27
+          "line": 80,
+          "column": 30
         }
       ]
     },
@@ -3358,7 +3567,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1393,
+          "line": 1396,
           "column": 16
         },
         {
@@ -3380,15 +3589,51 @@
         }
       ]
     },
+    "802a407c774302aa": {
+      "source": "刷新状态",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/cursor/CursorAccountCard.vue",
+          "line": 27,
+          "column": 12
+        }
+      ]
+    },
+    "81eb457dff38c209": {
+      "source": "收录的渠道",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/AdoptExistingBar.vue",
+          "line": 70,
+          "column": 47
+        }
+      ]
+    },
+    "81f9b6c28a129385": {
+      "source": "只统计 Cursor 经本机代理的请求",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsagePanel.vue",
+          "line": 24,
+          "column": 5
+        }
+      ]
+    },
     "837d0622f89f4b21": {
       "source": "未解析",
       "kind": "text",
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/components/clients/TakeoverWizard.vue",
-          "line": 72,
-          "column": 42
+          "file": "src/state/tierMapping.js",
+          "line": 20,
+          "column": 96
         }
       ]
     },
@@ -3426,15 +3671,27 @@
         }
       ]
     },
-    "853c12bb7dead850": {
-      "source": "累计转发",
-      "kind": "text",
-      "placeholders": 0,
+    "84b3721f9ad59b76": {
+      "source": "{0} 个已启用模型 · 来自 {1} 个渠道",
+      "kind": "template",
+      "placeholders": 2,
       "refs": [
         {
-          "file": "src/views/Relay.vue",
-          "line": 207,
-          "column": 74
+          "file": "src/components/cursor/CursorAccessCard.vue",
+          "line": 17,
+          "column": 9
+        }
+      ]
+    },
+    "851166d96de77aa7": {
+      "source": "{0} 个档位都按模型名对上了{1}",
+      "kind": "template",
+      "placeholders": 2,
+      "refs": [
+        {
+          "file": "src/state/tierMapping.js",
+          "line": 108,
+          "column": 7
         }
       ]
     },
@@ -3444,9 +3701,9 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/Usage.vue",
-          "line": 208,
-          "column": 14
+          "file": "src/composables/useUsageData.js",
+          "line": 191,
+          "column": 30
         }
       ]
     },
@@ -3468,9 +3725,21 @@
       "placeholders": 0,
       "refs": [
         {
+          "file": "src/components/clients/ClientSummaryBar.vue",
+          "line": 37,
+          "column": 41
+        }
+      ]
+    },
+    "8620a04e74f450b9": {
+      "source": "还原失败",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
           "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 213,
-          "column": 12
+          "line": 185,
+          "column": 30
         }
       ]
     },
@@ -3498,7 +3767,7 @@
       "refs": [
         {
           "file": "src/components/clients/clientMeta.js",
-          "line": 25,
+          "line": 42,
           "column": 12
         },
         {
@@ -3532,20 +3801,8 @@
       "refs": [
         {
           "file": "src/components/clients/TakeoverControls.vue",
-          "line": 100,
+          "line": 104,
           "column": 23
-        }
-      ]
-    },
-    "86d24e4da7d69684": {
-      "source": "首次接管向导",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/clients/TakeoverWizard.vue",
-          "line": 232,
-          "column": 61
         }
       ]
     },
@@ -3556,7 +3813,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1330,
+          "line": 1333,
           "column": 14
         }
       ]
@@ -3567,9 +3824,14 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/components/clients/ClientSecondarySettings.vue",
-          "line": 24,
-          "column": 9
+          "file": "src/components/clients/AliasTranslatorStrip.vue",
+          "line": 57,
+          "column": 11
+        },
+        {
+          "file": "src/views/Relay.vue",
+          "line": 210,
+          "column": 21
         }
       ]
     },
@@ -3580,8 +3842,20 @@
       "refs": [
         {
           "file": "src/components/clients/TakeoverControls.vue",
-          "line": 125,
+          "line": 129,
           "column": 63
+        }
+      ]
+    },
+    "881da7aa6f0d7957": {
+      "source": "还没解析出模型，先在上一步选好渠道",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/TierMappingTable.vue",
+          "line": 53,
+          "column": 9
         }
       ]
     },
@@ -3591,9 +3865,9 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/Relay.vue",
-          "line": 192,
-          "column": 17
+          "file": "src/components/cursor/CursorAccessCard.vue",
+          "line": 39,
+          "column": 11
         }
       ]
     },
@@ -3604,20 +3878,20 @@
       "refs": [
         {
           "file": "src/components/clients/TakeoverControls.vue",
-          "line": 69,
+          "line": 73,
           "column": 14
         }
       ]
     },
-    "89281a45e04f3407": {
-      "source": "恢复失败",
+    "8963ed9ec278faae": {
+      "source": "配置已写入",
       "kind": "text",
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 113,
-          "column": 32
+          "file": "src/components/clients/steps/StepApply.vue",
+          "line": 34,
+          "column": 12
         }
       ]
     },
@@ -3734,6 +4008,18 @@
         }
       ]
     },
+    "8e7e90a5af6a13db": {
+      "source": "接管中...",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/steps/StepApply.vue",
+          "line": 86,
+          "column": 10
+        }
+      ]
+    },
     "8f3c822f08add583": {
       "source": "已激活",
       "kind": "text",
@@ -3743,18 +4029,6 @@
           "file": "src/views/Settings.vue",
           "line": 29,
           "column": 34
-        }
-      ]
-    },
-    "8f57a69bbee909df": {
-      "source": "」一致,已预选为主 Provider。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/clients/TakeoverWizard.vue",
-          "line": 249,
-          "column": 56
         }
       ]
     },
@@ -3770,15 +4044,15 @@
         }
       ]
     },
-    "8f85100825203151": {
-      "source": "覆写 Provider",
+    "90181f4d7c05a24b": {
+      "source": "未登录不影响模型转发",
       "kind": "text",
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/components/clients/TierMappingTable.vue",
-          "line": 108,
-          "column": 48
+          "file": "src/components/cursor/CursorAccountCard.vue",
+          "line": 23,
+          "column": 14
         }
       ]
     },
@@ -3791,18 +4065,6 @@
           "file": "src/state/appState.js",
           "line": 674,
           "column": 14
-        }
-      ]
-    },
-    "907b53d92395aa3c": {
-      "source": "统一池里还没有协议兼容的 Provider,请先回上一步收录,或到「模型接入」新增。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/clients/TakeoverWizard.vue",
-          "line": 279,
-          "column": 1
         }
       ]
     },
@@ -3830,39 +4092,15 @@
         }
       ]
     },
-    "92108400e78c93a1": {
-      "source": "档位映射",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 275,
-          "column": 52
-        }
-      ]
-    },
-    "922b31f476384885": {
-      "source": "接管启用且服务运行时,将桌面 App 切到本地网关;需重启 Claude 桌面 App 生效。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/clients/ClientSecondarySettings.vue",
-          "line": 33,
-          "column": 95
-        }
-      ]
-    },
     "92797c693897be1c": {
       "source": "缓存创建",
       "kind": "text",
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/Usage.vue",
-          "line": 485,
-          "column": 56
+          "file": "src/components/usage/UsageDailyTable.vue",
+          "line": 60,
+          "column": 52
         }
       ]
     },
@@ -3872,9 +4110,9 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 210,
-          "column": 97
+          "file": "src/views/Relay.vue",
+          "line": 47,
+          "column": 73
         }
       ]
     },
@@ -3902,18 +4140,6 @@
         }
       ]
     },
-    "93bdd3d8ea18fd1e": {
-      "source": "选择客户端",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/clients/ClientRail.vue",
-          "line": 77,
-          "column": 5
-        }
-      ]
-    },
     "942ff2d88baca0c6": {
       "source": "检查更新中...",
       "kind": "text",
@@ -3926,6 +4152,18 @@
         }
       ]
     },
+    "9561d32c563d8abc": {
+      "source": "本机服务的开关与连通情况",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Relay.vue",
+          "line": 100,
+          "column": 52
+        }
+      ]
+    },
     "95ba60bbbca8db64": {
       "source": "不支持的客户端",
       "kind": "text",
@@ -3933,7 +4171,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1993,
+          "line": 1996,
           "column": 32
         }
       ]
@@ -3962,8 +4200,20 @@
       "refs": [
         {
           "file": "src/components/clients/TakeoverControls.vue",
-          "line": 121,
+          "line": 125,
           "column": 65
+        }
+      ]
+    },
+    "9740d03250c9a8c7": {
+      "source": "Cursor 已旁路，直连官方上游",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/cursor/RelayModeCard.vue",
+          "line": 28,
+          "column": 48
         }
       ]
     },
@@ -3985,9 +4235,14 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/layouts/MainLayout.vue",
-          "line": 66,
-          "column": 71
+          "file": "src/components/cursor/CursorAccountCard.vue",
+          "line": 10,
+          "column": 43
+        },
+        {
+          "file": "src/composables/useCursorAccount.js",
+          "line": 23,
+          "column": 79
         }
       ]
     },
@@ -3998,13 +4253,49 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1769,
+          "line": 1772,
           "column": 32
         },
         {
           "file": "src/state/appState.js",
-          "line": 1790,
+          "line": 1793,
           "column": 32
+        }
+      ]
+    },
+    "9894bdd13ea6b423": {
+      "source": "接管会改写 {0}，把 {1} 的请求指向本机中继。原文件先备份，停用接管或退出应用时自动还原。",
+      "kind": "template",
+      "placeholders": 2,
+      "refs": [
+        {
+          "file": "src/components/clients/steps/StepApply.vue",
+          "line": 27,
+          "column": 10
+        }
+      ]
+    },
+    "9931e918dca089a8": {
+      "source": "默认发往 {0}",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 64,
+          "column": 33
+        }
+      ]
+    },
+    "99d6d604ac4df5c4": {
+      "source": "在浏览器完成后点右侧刷新",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/cursor/CursorAccountCard.vue",
+          "line": 23,
+          "column": 14
         }
       ]
     },
@@ -4014,9 +4305,9 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/Relay.vue",
-          "line": 295,
-          "column": 47
+          "file": "src/components/cursor/CursorStatCards.vue",
+          "line": 79,
+          "column": 45
         }
       ]
     },
@@ -4032,6 +4323,30 @@
         }
       ]
     },
+    "9ad9f6e8909c4d15": {
+      "source": "{0} 会按任务难度自己挑档位：琐碎小活走 Haiku，日常对话走 Sonnet，难题走 Opus。下面决定每个档位实际打到你的哪个模型。",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/components/clients/steps/StepMapping.vue",
+          "line": 33,
+          "column": 5
+        }
+      ]
+    },
+    "9b3d1821e5d76a5a": {
+      "source": "Cursor 页签",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/CursorClient.vue",
+          "line": 56,
+          "column": 75
+        }
+      ]
+    },
     "9bb63745df8f62cb": {
       "source": "未选择模型",
       "kind": "text",
@@ -4044,15 +4359,15 @@
         }
       ]
     },
-    "9c38b6e9bf94abec": {
-      "source": "已切换到直连 Cursor 模式",
+    "9bbde328cb974d47": {
+      "source": "价格按公开档位估算，以渠道账单为准",
       "kind": "text",
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/Relay.vue",
-          "line": 116,
-          "column": 29
+          "file": "src/components/usage/UsageDailyTable.vue",
+          "line": 77,
+          "column": 13
         }
       ]
     },
@@ -4068,6 +4383,18 @@
         }
       ]
     },
+    "9c6f84af741a5ee5": {
+      "source": "Codex 只发一种请求，所以只有一条对应关系：它发出的每个请求实际打到哪个渠道的哪个模型。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/steps/StepMapping.vue",
+          "line": 32,
+          "column": 5
+        }
+      ]
+    },
     "9c74e05a4ebf03bc": {
       "source": "Provider ID 不能重复",
       "kind": "text",
@@ -4080,6 +4407,18 @@
         }
       ]
     },
+    "9ce7b2af8d34d361": {
+      "source": "{0} 档 · 默认",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/components/clients/AliasTranslatorStrip.vue",
+          "line": 36,
+          "column": 60
+        }
+      ]
+    },
     "9d2ca261281a158a": {
       "source": "稍后",
       "kind": "text",
@@ -4087,7 +4426,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1414,
+          "line": 1417,
           "column": 14
         }
       ]
@@ -4128,18 +4467,6 @@
         }
       ]
     },
-    "9fea71ef83360724": {
-      "source": "应用中...",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/clients/TakeoverWizard.vue",
-          "line": 312,
-          "column": 102
-        }
-      ]
-    },
     "a03958d8bef574c9": {
       "source": "配置被外部修改",
       "kind": "text",
@@ -4147,13 +4474,25 @@
       "refs": [
         {
           "file": "src/components/clients/TakeoverControls.vue",
-          "line": 124,
+          "line": 128,
           "column": 56
         },
         {
           "file": "src/state/clientUiSelectors.js",
           "line": 30,
           "column": 53
+        }
+      ]
+    },
+    "a0a0ddb6dfbd2df0": {
+      "source": "Cursor 已旁路",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Relay.vue",
+          "line": 61,
+          "column": 52
         }
       ]
     },
@@ -4169,6 +4508,18 @@
         }
       ]
     },
+    "a0d6918c827efec0": {
+      "source": "登录后 Cursor 里的插件市场、Skills 与 MCP 才能经本机中继正常加载。不影响模型转发，也不会改变 Cursor 客户端当前登录的账号。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/cursor/CursorAccountCard.vue",
+          "line": 12,
+          "column": 1
+        }
+      ]
+    },
     "a13550662feade03": {
       "source": "重新检测",
       "kind": "text",
@@ -4181,18 +4532,6 @@
         }
       ]
     },
-    "a15d88d5b564acd8": {
-      "source": "中继地址",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/clients/ClientSecondarySettings.vue",
-          "line": 20,
-          "column": 79
-        }
-      ]
-    },
     "a1a038dfa16c3ede": {
       "source": "当前已是最新版本（v{0}）。",
       "kind": "template",
@@ -4200,13 +4539,25 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1360,
+          "line": 1363,
           "column": 12
         },
         {
           "file": "src/state/appState.js",
-          "line": 1403,
+          "line": 1406,
           "column": 87
+        }
+      ]
+    },
+    "a21426376555a05f": {
+      "source": "本机翻译成",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/AliasTranslatorStrip.vue",
+          "line": 80,
+          "column": 1
         }
       ]
     },
@@ -4229,8 +4580,20 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1712,
+          "line": 1715,
           "column": 14
+        }
+      ]
+    },
+    "a3f9965d89e31134": {
+      "source": "只统计 Cursor 经本机代理的请求 · 更新于 {0}",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/components/usage/UsagePanel.vue",
+          "line": 23,
+          "column": 5
         }
       ]
     },
@@ -4243,6 +4606,18 @@
           "file": "src/views/Settings.vue",
           "line": 183,
           "column": 19
+        }
+      ]
+    },
+    "a49e2f634215fa4f": {
+      "source": "累计 · 仅 Cursor 流量",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/cursor/CursorStatCards.vue",
+          "line": 40,
+          "column": 85
         }
       ]
     },
@@ -4277,7 +4652,7 @@
       "refs": [
         {
           "file": "src/components/clients/clientMeta.js",
-          "line": 22,
+          "line": 39,
           "column": 12
         },
         {
@@ -4297,15 +4672,44 @@
         }
       ]
     },
+    "a5772e14ac0355cd": {
+      "source": "例如：我的中转站",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/AdoptExistingBar.vue",
+          "line": 114,
+          "column": 43
+        }
+      ]
+    },
     "a805192dec6754c5": {
       "source": "口径切换未能保存",
       "kind": "text",
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/Usage.vue",
-          "line": 285,
+          "file": "src/components/cursor/CursorStatCards.vue",
+          "line": 32,
+          "column": 71
+        },
+        {
+          "file": "src/components/usage/UsagePanel.vue",
+          "line": 34,
           "column": 64
+        }
+      ]
+    },
+    "a899f10572c16657": {
+      "source": "共用",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/layouts/MainLayout.vue",
+          "line": 46,
+          "column": 12
         }
       ]
     },
@@ -4339,26 +4743,14 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/components/clients/TakeoverWizard.vue",
-          "line": 254,
-          "column": 87
+          "file": "src/components/clients/AdoptExistingBar.vue",
+          "line": 113,
+          "column": 46
         },
         {
           "file": "src/components/providers/ProviderDrawer.vue",
           "line": 257,
           "column": 49
-        }
-      ]
-    },
-    "a9ab292ea9feecdc": {
-      "source": "上游",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Relay.vue",
-          "line": 219,
-          "column": 93
         }
       ]
     },
@@ -4381,7 +4773,7 @@
       "refs": [
         {
           "file": "src/components/clients/clientMeta.js",
-          "line": 21,
+          "line": 38,
           "column": 12
         },
         {
@@ -4415,7 +4807,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1389,
+          "line": 1392,
           "column": 16
         }
       ]
@@ -4426,21 +4818,19 @@
       "placeholders": 1,
       "refs": [
         {
-          "file": "src/views/Relay.vue",
-          "line": 99,
+          "file": "src/components/clients/AliasTranslatorStrip.vue",
+          "line": 44,
           "column": 19
-        }
-      ]
-    },
-    "aca9d53c963812c1": {
-      "source": "选择主 Provider",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
+        },
         {
-          "file": "src/components/clients/TakeoverWizard.vue",
-          "line": 276,
-          "column": 76
+          "file": "src/components/cursor/CursorAccessCard.vue",
+          "line": 22,
+          "column": 19
+        },
+        {
+          "file": "src/views/Relay.vue",
+          "line": 87,
+          "column": 19
         }
       ]
     },
@@ -4456,44 +4846,15 @@
         }
       ]
     },
-    "acfc4e74a650e7df": {
-      "source": "下一步",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/clients/TakeoverWizard.vue",
-          "line": 268,
-          "column": 57
-        },
-        {
-          "file": "src/components/clients/TakeoverWizard.vue",
-          "line": 291,
-          "column": 88
-        }
-      ]
-    },
-    "ad978328bd162c7b": {
-      "source": "开启后 Cursor 直连官方上游，本地模型全部失效",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Relay.vue",
-          "line": 246,
-          "column": 58
-        }
-      ]
-    },
     "adb4d0300f753a9f": {
       "source": "口径切换后为",
       "kind": "text",
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/Usage.vue",
-          "line": 428,
-          "column": 40
+          "file": "src/components/usage/UsageCacheCard.vue",
+          "line": 49,
+          "column": 34
         }
       ]
     },
@@ -4521,15 +4882,15 @@
         }
       ]
     },
-    "af160012d9ca3168": {
-      "source": "档位覆写已生效",
+    "af135e7305490c5b": {
+      "source": "还没选渠道，或者渠道里没有已启用的模型",
       "kind": "text",
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 147,
-          "column": 26
+          "file": "src/state/tierMapping.js",
+          "line": 94,
+          "column": 9
         }
       ]
     },
@@ -4545,27 +4906,32 @@
         }
       ]
     },
-    "af7d718be340300f": {
-      "source": "覆写模型",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/clients/TierMappingTable.vue",
-          "line": 112,
-          "column": 48
-        }
-      ]
-    },
     "afd4b783536b8297": {
       "source": "收起",
       "kind": "text",
       "placeholders": 0,
       "refs": [
         {
+          "file": "src/components/clients/AdoptExistingBar.vue",
+          "line": 107,
+          "column": 12
+        },
+        {
           "file": "src/components/clients/TierMappingTable.vue",
-          "line": 104,
+          "line": 108,
           "column": 13
+        }
+      ]
+    },
+    "b08f3e63a2470ef1": {
+      "source": "配置接管 · 改写本机配置文件，命令行、桌面端与编辑器扩展同时生效",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/TakeoverClient.vue",
+          "line": 67,
+          "column": 1
         }
       ]
     },
@@ -4578,6 +4944,18 @@
           "file": "src/components/providers/ProviderDrawer.vue",
           "line": 219,
           "column": 12
+        }
+      ]
+    },
+    "b0f79f69c8dcecef": {
+      "source": "只统计 Cursor 流量，Claude 与 Codex 的请求不计入",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageDailyTable.vue",
+          "line": 76,
+          "column": 13
         }
       ]
     },
@@ -4600,7 +4978,7 @@
       "refs": [
         {
           "file": "src/components/clients/clientMeta.js",
-          "line": 23,
+          "line": 40,
           "column": 12
         },
         {
@@ -4634,7 +5012,7 @@
       "refs": [
         {
           "file": "src/components/clients/TakeoverControls.vue",
-          "line": 103,
+          "line": 107,
           "column": 21
         }
       ]
@@ -4651,27 +5029,15 @@
         }
       ]
     },
-    "b42049dcf8a05ef7": {
-      "source": "已切换到本地服务模式",
+    "b4362ba35f1a661c": {
+      "source": "只有这一格会变",
       "kind": "text",
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/Relay.vue",
-          "line": 116,
-          "column": 50
-        }
-      ]
-    },
-    "b577f6fe1acbdc3d": {
-      "source": "档位映射预览",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/clients/TakeoverWizard.vue",
-          "line": 282,
-          "column": 86
+          "file": "src/components/clients/AliasTranslatorStrip.vue",
+          "line": 89,
+          "column": 1
         }
       ]
     },
@@ -4735,6 +5101,18 @@
         }
       ]
     },
+    "b9af2de88d903be7": {
+      "source": "代理地址",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/cursor/CursorAccessCard.vue",
+          "line": 35,
+          "column": 66
+        }
+      ]
+    },
     "b9d8853e0ce7e6ea": {
       "source": "已到期",
       "kind": "text",
@@ -4747,27 +5125,32 @@
         }
       ]
     },
-    "b9e77d454944c6d8": {
-      "source": "插件与 MCP 可用",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/layouts/MainLayout.vue",
-          "line": 71,
-          "column": 43
-        }
-      ]
-    },
     "ba3c66f90fd11725": {
       "source": "已识别系统代理",
       "kind": "text",
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/Relay.vue",
-          "line": 140,
+          "file": "src/components/cursor/CursorAccessCard.vue",
+          "line": 45,
           "column": 61
+        },
+        {
+          "file": "src/views/Relay.vue",
+          "line": 107,
+          "column": 61
+        }
+      ]
+    },
+    "bad39b51d8baab90": {
+      "source": "顺带打开",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/ClientSecondarySettings.vue",
+          "line": 17,
+          "column": 43
         }
       ]
     },
@@ -4795,6 +5178,18 @@
         }
       ]
     },
+    "bb4298362ed50c0b": {
+      "source": "接管前会自动备份原来的配置；停用接管或退出应用时自动还原，客户端回到官方直连。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/TakeoverClient.vue",
+          "line": 86,
+          "column": 1
+        }
+      ]
+    },
     "bc2724f427276d0b": {
       "source": "本机中继示意",
       "kind": "text",
@@ -4809,30 +5204,6 @@
           "file": "src/views/Guide.vue",
           "line": 63,
           "column": 29
-        }
-      ]
-    },
-    "bc8a2d83f6aa8d44": {
-      "source": "请先安装 {0}",
-      "kind": "template",
-      "placeholders": 1,
-      "refs": [
-        {
-          "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 221,
-          "column": 54
-        }
-      ]
-    },
-    "bd8a77f6031a0df0": {
-      "source": "主 Provider 已切换,立即生效",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 135,
-          "column": 17
         }
       ]
     },
@@ -4854,8 +5225,8 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/Relay.vue",
-          "line": 272,
+          "file": "src/components/cursor/CursorStatCards.vue",
+          "line": 56,
           "column": 1
         }
       ]
@@ -4878,14 +5249,14 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/Relay.vue",
-          "line": 277,
-          "column": 47
+          "file": "src/components/cursor/CursorStatCards.vue",
+          "line": 61,
+          "column": 45
         },
         {
-          "file": "src/views/Usage.vue",
-          "line": 219,
-          "column": 14
+          "file": "src/composables/useUsageData.js",
+          "line": 192,
+          "column": 30
         }
       ]
     },
@@ -4896,7 +5267,7 @@
       "refs": [
         {
           "file": "src/components/clients/TakeoverControls.vue",
-          "line": 70,
+          "line": 74,
           "column": 18
         }
       ]
@@ -4913,6 +5284,18 @@
         }
       ]
     },
+    "bff314eefa852c02": {
+      "source": "发往哪个渠道",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/TierMappingTable.vue",
+          "line": 115,
+          "column": 48
+        }
+      ]
+    },
     "c021f8ea3ecc1852": {
       "source": "接管中",
       "kind": "text",
@@ -4925,18 +5308,6 @@
         }
       ]
     },
-    "c0b3fbff51ccc40b": {
-      "source": "完成",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/clients/TakeoverWizard.vue",
-          "line": 314,
-          "column": 98
-        }
-      ]
-    },
     "c1fd812f81cab441": {
       "source": "处理中...",
       "kind": "text",
@@ -4944,7 +5315,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 143,
+          "line": 110,
           "column": 14
         }
       ]
@@ -4961,6 +5332,18 @@
         }
       ]
     },
+    "c247069e4f89e93e": {
+      "source": "只会退出 CursorHub 中保存的 Cursor 账号，不会退出 Cursor 客户端本身。是否继续？",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/composables/useCursorAccount.js",
+          "line": 48,
+          "column": 20
+        }
+      ]
+    },
     "c2475c7d1eee8409": {
       "source": "已恢复至接管前配置(快照于 {0})",
       "kind": "template",
@@ -4968,7 +5351,7 @@
       "refs": [
         {
           "file": "src/components/clients/TakeoverControls.vue",
-          "line": 75,
+          "line": 79,
           "column": 7
         }
       ]
@@ -4996,9 +5379,9 @@
           "column": 45
         },
         {
-          "file": "src/views/Usage.vue",
-          "line": 331,
-          "column": 46
+          "file": "src/components/usage/UsagePanel.vue",
+          "line": 59,
+          "column": 58
         }
       ]
     },
@@ -5008,8 +5391,8 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/Usage.vue",
-          "line": 333,
+          "file": "src/components/usage/UsagePanel.vue",
+          "line": 61,
           "column": 70
         }
       ]
@@ -5021,7 +5404,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1567,
+          "line": 1570,
           "column": 32
         }
       ]
@@ -5032,9 +5415,9 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/Usage.vue",
-          "line": 502,
-          "column": 36
+          "file": "src/components/usage/UsageDailyTable.vue",
+          "line": 78,
+          "column": 32
         }
       ]
     },
@@ -5050,15 +5433,15 @@
         }
       ]
     },
-    "c5455671b35364ab": {
-      "source": "跟随主 Provider",
-      "kind": "text",
-      "placeholders": 0,
+    "c52d9088d4f2a320": {
+      "source": "全部请求发往 {0} 的 {1}",
+      "kind": "template",
+      "placeholders": 2,
       "refs": [
         {
-          "file": "src/components/clients/TierMappingTable.vue",
-          "line": 99,
-          "column": 80
+          "file": "src/state/tierMapping.js",
+          "line": 97,
+          "column": 12
         }
       ]
     },
@@ -5078,21 +5461,9 @@
           "column": 70
         },
         {
-          "file": "src/views/Usage.vue",
-          "line": 447,
-          "column": 71
-        }
-      ]
-    },
-    "c5d5d8d3a538c152": {
-      "source": "统一池里还没有",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 244,
-          "column": 50
+          "file": "src/components/usage/UsageDailyTable.vue",
+          "line": 22,
+          "column": 67
         }
       ]
     },
@@ -5103,20 +5474,8 @@
       "refs": [
         {
           "file": "src/components/clients/TakeoverControls.vue",
-          "line": 76,
+          "line": 80,
           "column": 7
-        }
-      ]
-    },
-    "c76a806891d3044a": {
-      "source": "在浏览器完成后点这里",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/layouts/MainLayout.vue",
-          "line": 72,
-          "column": 42
         }
       ]
     },
@@ -5167,14 +5526,14 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/components/clients/ClientSecondarySettings.vue",
-          "line": 39,
-          "column": 79
+          "file": "src/components/clients/steps/StepMapping.vue",
+          "line": 67,
+          "column": 47
         },
         {
-          "file": "src/components/clients/ClientSecondarySettings.vue",
-          "line": 40,
-          "column": 82
+          "file": "src/components/clients/steps/StepMapping.vue",
+          "line": 73,
+          "column": 9
         }
       ]
     },
@@ -5196,9 +5555,21 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/Usage.vue",
-          "line": 442,
-          "column": 48
+          "file": "src/components/usage/UsageDailyTable.vue",
+          "line": 17,
+          "column": 44
+        }
+      ]
+    },
+    "c9640da962749263": {
+      "source": "开启时 Cursor 的模型请求走本机代理和你自己的渠道；关闭则绕过本地、直连官方，本地模型全部失效。仅影响 Cursor。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/cursor/RelayModeCard.vue",
+          "line": 40,
+          "column": 1
         }
       ]
     },
@@ -5218,33 +5589,38 @@
           "column": 30
         },
         {
+          "file": "src/components/usage/UsagePanel.vue",
+          "line": 58,
+          "column": 55
+        },
+        {
           "file": "src/layouts/MainLayout.vue",
-          "line": 46,
-          "column": 12
+          "line": 57,
+          "column": 16
         },
         {
           "file": "src/state/appState.js",
-          "line": 1591,
+          "line": 1594,
           "column": 94
         },
         {
           "file": "src/state/appState.js",
-          "line": 1591,
+          "line": 1594,
           "column": 100
         },
         {
           "file": "src/state/appState.js",
-          "line": 1700,
+          "line": 1703,
           "column": 19
         },
         {
           "file": "src/state/appState.js",
-          "line": 1701,
+          "line": 1704,
           "column": 5
         },
         {
           "file": "src/state/appState.js",
-          "line": 1720,
+          "line": 1723,
           "column": 93
         },
         {
@@ -5259,13 +5635,8 @@
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 230,
+          "line": 182,
           "column": 41
-        },
-        {
-          "file": "src/views/Usage.vue",
-          "line": 330,
-          "column": 43
         }
       ]
     },
@@ -5276,8 +5647,44 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1349,
+          "line": 1352,
           "column": 51
+        }
+      ]
+    },
+    "ca35e489e129eb96": {
+      "source": "{0} 单独指定的模型已被停用或删除，这一档现在打不通",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/state/tierMapping.js",
+          "line": 93,
+          "column": 9
+        }
+      ]
+    },
+    "ca3d6111e0405dd8": {
+      "source": "读取同一份配置的 Codex 客户端都会跟着走本机中继。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/clientMeta.js",
+          "line": 33,
+          "column": 16
+        }
+      ]
+    },
+    "cae40fe5e4073c03": {
+      "source": "{0} · {1} 个可用模型",
+      "kind": "template",
+      "placeholders": 2,
+      "refs": [
+        {
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 59,
+          "column": 21
         }
       ]
     },
@@ -5334,6 +5741,18 @@
         }
       ]
     },
+    "ced83f9e6c3e18db": {
+      "source": "未能解析",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/TierMappingTable.vue",
+          "line": 99,
+          "column": 60
+        }
+      ]
+    },
     "cf019d45f7c36318": {
       "source": "Provider 预设",
       "kind": "text",
@@ -5346,27 +5765,15 @@
         }
       ]
     },
-    "cfa6c803eb3fc713": {
-      "source": "等待浏览器登录",
+    "cf3588f8cfa7a1c4": {
+      "source": "已接管 · 还没解析出当前生效的模型",
       "kind": "text",
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/layouts/MainLayout.vue",
-          "line": 68,
-          "column": 39
-        }
-      ]
-    },
-    "cff9ddaaec85cf8e": {
-      "source": "检测到官方 OAuth 登录材料:登录态将随原始快照保存,停用接管时可完整找回。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/clients/TakeoverWizard.vue",
-          "line": 240,
-          "column": 1
+          "file": "src/components/clients/ClientSummaryBar.vue",
+          "line": 31,
+          "column": 23
         }
       ]
     },
@@ -5382,15 +5789,27 @@
         }
       ]
     },
+    "d077c5217345c2c5": {
+      "source": "接管中 · 本次还没测过",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 69,
+          "column": 93
+        }
+      ]
+    },
     "d08fd4224abcd69d": {
       "source": "切换失败",
       "kind": "text",
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/Relay.vue",
-          "line": 113,
-          "column": 27
+          "file": "src/components/cursor/RelayModeCard.vue",
+          "line": 25,
+          "column": 30
         }
       ]
     },
@@ -5403,6 +5822,18 @@
           "file": "src/components/providers/ProviderModelRow.vue",
           "line": 94,
           "column": 22
+        }
+      ]
+    },
+    "d1efeb52b9fbe869": {
+      "source": "停用并还原",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 176,
+          "column": 18
         }
       ]
     },
@@ -5442,7 +5873,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1655,
+          "line": 1658,
           "column": 14
         }
       ]
@@ -5483,6 +5914,18 @@
         }
       ]
     },
+    "d3aae74c60657ec0": {
+      "source": "代理接入 · 服务运行时自动生效，没有单独的接管开关",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/CursorClient.vue",
+          "line": 50,
+          "column": 52
+        }
+      ]
+    },
     "d3b1da3088ddd334": {
       "source": "模型测试失败",
       "kind": "text",
@@ -5505,15 +5948,15 @@
         }
       ]
     },
-    "d3c0b4e14f456927": {
-      "source": "现有配置与统一池中「",
-      "kind": "text",
-      "placeholders": 0,
+    "d473ff6aa4a653fb": {
+      "source": "只列出{0}的渠道 —— 协议对不上的连不通，这里不会列出来",
+      "kind": "template",
+      "placeholders": 1,
       "refs": [
         {
-          "file": "src/components/clients/TakeoverWizard.vue",
-          "line": 249,
-          "column": 1
+          "file": "src/components/clients/steps/StepChannel.vue",
+          "line": 24,
+          "column": 9
         }
       ]
     },
@@ -5529,18 +5972,6 @@
         }
       ]
     },
-    "d5a11b18157fa22b": {
-      "source": "已在浏览器打开登录页；完成后点击这里刷新状态。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/layouts/MainLayout.vue",
-          "line": 82,
-          "column": 12
-        }
-      ]
-    },
     "d5b42940b065ce4a": {
       "source": "停止服务",
       "kind": "text",
@@ -5548,7 +5979,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 143,
+          "line": 110,
           "column": 14
         }
       ]
@@ -5571,14 +6002,14 @@
       "placeholders": 0,
       "refs": [
         {
+          "file": "src/composables/useUsageData.js",
+          "line": 19,
+          "column": 12
+        },
+        {
           "file": "src/views/Activation.vue",
           "line": 46,
           "column": 25
-        },
-        {
-          "file": "src/views/Usage.vue",
-          "line": 34,
-          "column": 12
         }
       ]
     },
@@ -5594,6 +6025,18 @@
         }
       ]
     },
+    "d6fcedf802a6f864": {
+      "source": "上游渠道",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Relay.vue",
+          "line": 171,
+          "column": 93
+        }
+      ]
+    },
     "d7889896c5b7732a": {
       "source": "Anthropic 额外参数 JSON",
       "kind": "text",
@@ -5606,15 +6049,15 @@
         }
       ]
     },
-    "d8ca372a00baef6d": {
-      "source": "登录后插件市场可用",
+    "d7ba7f8c2c063c7b": {
+      "source": "关闭本地中继",
       "kind": "text",
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/layouts/MainLayout.vue",
-          "line": 73,
-          "column": 10
+          "file": "src/components/cursor/RelayModeCard.vue",
+          "line": 17,
+          "column": 14
         }
       ]
     },
@@ -5636,14 +6079,14 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/Relay.vue",
-          "line": 70,
+          "file": "src/components/cursor/CursorStatCards.vue",
+          "line": 24,
           "column": 37
         },
         {
-          "file": "src/views/Relay.vue",
-          "line": 272,
-          "column": 21
+          "file": "src/components/cursor/CursorStatCards.vue",
+          "line": 56,
+          "column": 19
         }
       ]
     },
@@ -5659,23 +6102,6 @@
         }
       ]
     },
-    "da336fdc0dbd1818": {
-      "source": "上一步",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/clients/TakeoverWizard.vue",
-          "line": 290,
-          "column": 57
-        },
-        {
-          "file": "src/components/clients/TakeoverWizard.vue",
-          "line": 310,
-          "column": 78
-        }
-      ]
-    },
     "da5441880b6ea69c": {
       "source": "检测到漂移,已重新应用接管配置",
       "kind": "text",
@@ -5683,7 +6109,7 @@
       "refs": [
         {
           "file": "src/components/clients/TakeoverControls.vue",
-          "line": 94,
+          "line": 98,
           "column": 23
         }
       ]
@@ -5706,9 +6132,9 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/Usage.vue",
-          "line": 447,
-          "column": 36
+          "file": "src/components/usage/UsageDailyTable.vue",
+          "line": 22,
+          "column": 32
         }
       ]
     },
@@ -5729,6 +6155,18 @@
         }
       ]
     },
+    "db19e2ebbf3f0af5": {
+      "source": "渠道池里还没有{0}的渠道。",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/components/clients/steps/StepChannel.vue",
+          "line": 26,
+          "column": 34
+        }
+      ]
+    },
     "dbb4b5be9b5723dc": {
       "source": "{0} 的推理强度仅支持 low、medium、high、xhigh、max",
       "kind": "template",
@@ -5738,6 +6176,18 @@
           "file": "src/state/appState.js",
           "line": 671,
           "column": 14
+        }
+      ]
+    },
+    "dbcf57da36c5ffc2": {
+      "source": "客户端里的名字",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/AliasTranslatorStrip.vue",
+          "line": 53,
+          "column": 84
         }
       ]
     },
@@ -5755,6 +6205,18 @@
           "file": "src/state/appState.js",
           "line": 659,
           "column": 14
+        }
+      ]
+    },
+    "dbf7501b871ac13a": {
+      "source": "服务没启动，客户端会连不上本机",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/steps/StepApply.vue",
+          "line": 43,
+          "column": 64
         }
       ]
     },
@@ -5788,8 +6250,8 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/Usage.vue",
-          "line": 279,
+          "file": "src/components/usage/UsagePanel.vue",
+          "line": 28,
           "column": 19
         }
       ]
@@ -5801,8 +6263,32 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1371,
+          "line": 1374,
           "column": 5
+        }
+      ]
+    },
+    "dc86fc199078db76": {
+      "source": "接管启用且服务运行时写入扩展标记；关闭只移除本应用写入的标记。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/ClientSecondarySettings.vue",
+          "line": 20,
+          "column": 97
+        }
+      ]
+    },
+    "dcb03ca73782f6b1": {
+      "source": "接管并验证",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 289,
+          "column": 9
         }
       ]
     },
@@ -5818,18 +6304,6 @@
         }
       ]
     },
-    "dd454777af37ab8f": {
-      "source": "未能解析,请检查主 Provider 的启用模型",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/clients/TierMappingTable.vue",
-          "line": 97,
-          "column": 75
-        }
-      ]
-    },
     "dd57357b38b586d0": {
       "source": "原始快照",
       "kind": "text",
@@ -5837,32 +6311,8 @@
       "refs": [
         {
           "file": "src/components/clients/TakeoverControls.vue",
-          "line": 133,
+          "line": 137,
           "column": 74
-        }
-      ]
-    },
-    "dda15a818cc76eec": {
-      "source": "覆写",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/clients/TierMappingTable.vue",
-          "line": 104,
-          "column": 13
-        }
-      ]
-    },
-    "ddab0426977ce948": {
-      "source": "首字",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/clients/TakeoverWizard.vue",
-          "line": 303,
-          "column": 68
         }
       ]
     },
@@ -5921,7 +6371,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 251,
+          "line": 204,
           "column": 15
         },
         {
@@ -5954,21 +6404,9 @@
           "column": 21
         },
         {
-          "file": "src/views/Usage.vue",
-          "line": 443,
-          "column": 97
-        }
-      ]
-    },
-    "e026c6693dc517e4": {
-      "source": "未绑定",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/clients/ClientRail.vue",
-          "line": 38,
-          "column": 44
+          "file": "src/components/usage/UsageDailyTable.vue",
+          "line": 18,
+          "column": 93
         }
       ]
     },
@@ -5978,9 +6416,9 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/Usage.vue",
-          "line": 441,
-          "column": 70
+          "file": "src/components/usage/UsageDailyTable.vue",
+          "line": 16,
+          "column": 66
         }
       ]
     },
@@ -5996,6 +6434,18 @@
         }
       ]
     },
+    "e298e519b5964e62": {
+      "source": "Codex 只有这一个",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/AliasTranslatorStrip.vue",
+          "line": 36,
+          "column": 44
+        }
+      ]
+    },
     "e32467a66a7d679e": {
       "source": "未检测到本机 Codex 登录；在终端执行 codex login 后点「重新检测」。",
       "kind": "text",
@@ -6005,6 +6455,42 @@
           "file": "src/components/providers/LocalAccountCard.vue",
           "line": 130,
           "column": 91
+        }
+      ]
+    },
+    "e3509af861af5d4f": {
+      "source": "名称匹配",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/tierMapping.js",
+          "line": 20,
+          "column": 44
+        }
+      ]
+    },
+    "e3ab9fc8ba662f63": {
+      "source": "Cursor 已关闭本地中继，正直连官方上游 —— 去 Cursor 页调整 →",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Relay.vue",
+          "line": 200,
+          "column": 1
+        }
+      ]
+    },
+    "e4d562c86edafb34": {
+      "source": "去新增渠道",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/steps/StepChannel.vue",
+          "line": 41,
+          "column": 59
         }
       ]
     },
@@ -6020,15 +6506,15 @@
         }
       ]
     },
-    "e5372314ceac8388": {
-      "source": "客户端当前已指向本地地址(可能是此前接管残留),无需收录,直接进入下一步。",
-      "kind": "text",
-      "placeholders": 0,
+    "e52fe3050cbd69e8": {
+      "source": "{0}\n可以点上方「检测并修复」重试。",
+      "kind": "template",
+      "placeholders": 1,
       "refs": [
         {
-          "file": "src/components/clients/TakeoverWizard.vue",
-          "line": 246,
-          "column": 1
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 143,
+          "column": 16
         }
       ]
     },
@@ -6051,8 +6537,8 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 187,
-          "column": 76
+          "line": 157,
+          "column": 60
         }
       ]
     },
@@ -6062,33 +6548,33 @@
       "placeholders": 2,
       "refs": [
         {
-          "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 59,
+          "file": "src/components/clients/ClientSummaryBar.vue",
+          "line": 32,
           "column": 10
         }
       ]
     },
-    "ea2a8c3454236790": {
-      "source": "价格按公开档位估算，以 Provider 账单为准",
+    "e8fa5a97efd32514": {
+      "source": "主渠道模型",
       "kind": "text",
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/Usage.vue",
-          "line": 501,
-          "column": 17
+          "file": "src/state/tierMapping.js",
+          "line": 24,
+          "column": 59
         }
       ]
     },
-    "ea349739877f422b": {
-      "source": "去新增 Provider",
+    "e9250b4debbc82dc": {
+      "source": "请先安装",
       "kind": "text",
       "placeholders": 0,
       "refs": [
         {
           "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 245,
-          "column": 63
+          "line": 241,
+          "column": 48
         }
       ]
     },
@@ -6098,9 +6584,21 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 210,
-          "column": 67
+          "file": "src/components/clients/ClientSummaryBar.vue",
+          "line": 48,
+          "column": 56
+        }
+      ]
+    },
+    "eb22a619fa02293c": {
+      "source": "管理客户端 →",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Relay.vue",
+          "line": 219,
+          "column": 1
         }
       ]
     },
@@ -6128,6 +6626,18 @@
         }
       ]
     },
+    "ec7812873a962a8d": {
+      "source": "改这一档",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/TierMappingTable.vue",
+          "line": 108,
+          "column": 13
+        }
+      ]
+    },
     "ec99e5c45d648fd6": {
       "source": "更新失败",
       "kind": "text",
@@ -6135,32 +6645,8 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1391,
+          "line": 1394,
           "column": 16
-        }
-      ]
-    },
-    "ed093f191391c33d": {
-      "source": "切换到直连模式",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Relay.vue",
-          "line": 105,
-          "column": 14
-        }
-      ]
-    },
-    "ed52d5751c295b3c": {
-      "source": "),可直接进入下一步。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/clients/TakeoverWizard.vue",
-          "line": 243,
-          "column": 40
         }
       ]
     },
@@ -6207,7 +6693,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 51,
+          "line": 63,
           "column": 35
         }
       ]
@@ -6236,15 +6722,27 @@
         }
       ]
     },
-    "f33e47d9cc2979d0": {
-      "source": "已开启接管并写入客户端配置",
-      "kind": "text",
-      "placeholders": 0,
+    "f25ed673995e13ff": {
+      "source": "{0} 个档位已对上{1}，其中 {2} 档是你单独指定的",
+      "kind": "template",
+      "placeholders": 3,
       "refs": [
         {
-          "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 125,
-          "column": 21
+          "file": "src/state/tierMapping.js",
+          "line": 107,
+          "column": 7
+        }
+      ]
+    },
+    "f2dfe09f5df61648": {
+      "source": "{0} 个档位现在都指向同一个模型，分档实际不起作用",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/state/tierMapping.js",
+          "line": 103,
+          "column": 12
         }
       ]
     },
@@ -6313,18 +6811,6 @@
         }
       ]
     },
-    "f41f9988b0ab25f0": {
-      "source": "已停用接管并恢复原始配置",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 111,
-          "column": 23
-        }
-      ]
-    },
     "f474a4108aba4c4c": {
       "source": "关闭服务",
       "kind": "text",
@@ -6332,8 +6818,32 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1351,
+          "line": 1354,
           "column": 38
+        }
+      ]
+    },
+    "f4a50a1da88d1cfb": {
+      "source": "服务未运行",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Relay.vue",
+          "line": 210,
+          "column": 21
+        }
+      ]
+    },
+    "f4d3846b1c2f26b7": {
+      "source": "已回退",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/tierMapping.js",
+          "line": 20,
+          "column": 80
         }
       ]
     },
@@ -6405,7 +6915,7 @@
       "refs": [
         {
           "file": "src/components/clients/TakeoverControls.vue",
-          "line": 68,
+          "line": 72,
           "column": 12
         }
       ]
@@ -6445,11 +6955,6 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/components/clients/TakeoverWizard.vue",
-          "line": 196,
-          "column": 42
-        },
-        {
           "file": "src/composables/useClientVerification.js",
           "line": 41,
           "column": 78
@@ -6462,8 +6967,8 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/Usage.vue",
-          "line": 36,
+          "file": "src/composables/useUsageData.js",
+          "line": 21,
           "column": 12
         }
       ]
@@ -6480,6 +6985,23 @@
         }
       ]
     },
+    "f95ba7637584887e": {
+      "source": "还没接管",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 68,
+          "column": 32
+        },
+        {
+          "file": "src/components/clients/steps/StepApply.vue",
+          "line": 36,
+          "column": 93
+        }
+      ]
+    },
     "f993855e2189cc58": {
       "source": "任意模型",
       "kind": "text",
@@ -6492,15 +7014,20 @@
         }
       ]
     },
-    "fa4825566c0a26ec": {
-      "source": "恢复跟随",
+    "fa3d2a111155a2df": {
+      "source": "经本地中继",
       "kind": "text",
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/components/clients/TierMappingTable.vue",
-          "line": 127,
-          "column": 12
+          "file": "src/components/cursor/RelayModeCard.vue",
+          "line": 36,
+          "column": 1
+        },
+        {
+          "file": "src/components/cursor/RelayModeCard.vue",
+          "line": 46,
+          "column": 7
         }
       ]
     },
@@ -6531,7 +7058,7 @@
         },
         {
           "file": "src/state/appState.js",
-          "line": 1410,
+          "line": 1413,
           "column": 12
         }
       ]
@@ -6542,8 +7069,8 @@
       "placeholders": 1,
       "refs": [
         {
-          "file": "src/views/Usage.vue",
-          "line": 305,
+          "file": "src/components/usage/UsagePanel.vue",
+          "line": 45,
           "column": 19
         }
       ]
@@ -6554,9 +7081,9 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/Usage.vue",
-          "line": 377,
-          "column": 74
+          "file": "src/components/usage/UsagePanel.vue",
+          "line": 81,
+          "column": 84
         }
       ]
     },
@@ -6576,19 +7103,19 @@
           "column": 67
         },
         {
-          "file": "src/views/Usage.vue",
-          "line": 243,
-          "column": 14
+          "file": "src/components/usage/UsageDailyTable.vue",
+          "line": 52,
+          "column": 52
         },
         {
-          "file": "src/views/Usage.vue",
-          "line": 381,
-          "column": 102
+          "file": "src/components/usage/UsagePanel.vue",
+          "line": 85,
+          "column": 100
         },
         {
-          "file": "src/views/Usage.vue",
-          "line": 477,
-          "column": 56
+          "file": "src/composables/useUsageData.js",
+          "line": 195,
+          "column": 26
         }
       ]
     },
@@ -6599,7 +7126,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1349,
+          "line": 1352,
           "column": 40
         }
       ]
@@ -6616,6 +7143,30 @@
         }
       ]
     },
+    "fca499867c2f0aa3": {
+      "source": "Cursor 已切回本地中继",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/cursor/RelayModeCard.vue",
+          "line": 28,
+          "column": 29
+        }
+      ]
+    },
+    "fcbafd4c8fcf988c": {
+      "source": "换渠道只改中间这一格，{0} 那边零改动，也不用重启。",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/components/clients/AliasTranslatorStrip.vue",
+          "line": 39,
+          "column": 35
+        }
+      ]
+    },
     "fd828bff71af5512": {
       "source": "修复失败",
       "kind": "text",
@@ -6623,7 +7174,7 @@
       "refs": [
         {
           "file": "src/components/clients/TakeoverControls.vue",
-          "line": 104,
+          "line": 108,
           "column": 10
         }
       ]
@@ -6657,15 +7208,39 @@
         }
       ]
     },
-    "ffb989c001b793a3": {
-      "source": "缓存读取 /（缓存读取 + 非缓存输入）。打开右下角开关会把缓存创建也计入分母。中继页那张卡是「累计」口径，时间段不同数值自然不同。",
+    "fea405f9b01d1416": {
+      "source": "概览",
       "kind": "text",
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/Usage.vue",
-          "line": 394,
-          "column": 22
+          "file": "src/views/CursorClient.vue",
+          "line": 18,
+          "column": 12
+        }
+      ]
+    },
+    "fed3b007753487b8": {
+      "source": "你的渠道，随时可换",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/AliasTranslatorStrip.vue",
+          "line": 103,
+          "column": 94
+        }
+      ]
+    },
+    "ffe32f81d7cd9fa7": {
+      "source": "全部请求",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/tierMapping.js",
+          "line": 11,
+          "column": 9
         }
       ]
     }

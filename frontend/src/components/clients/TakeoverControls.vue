@@ -13,6 +13,9 @@ import { computed, onMounted, onUnmounted, ref } from "vue";
 
 const props = defineProps({
   clientId: { type: String, required: true },
+  // suspended:接管写盘的窗口期。config 已说接管、live 文件还没改,
+  // 这个瞬间探测到的漂移是自己造成的假警报,不该弹给用户。
+  suspended: { type: Boolean, default: false },
 });
 
 const message = useMessage();
@@ -34,6 +37,7 @@ const snapshotAtText = computed(() => {
 });
 
 async function refreshStatus() {
+  if (props.suspended) return;
   try {
     status.value = await detectClientDrift(props.clientId);
   } catch (_error) {
@@ -120,7 +124,7 @@ onUnmounted(() => {
       <div class="text-[12px] font-bold text-danger-ink">快照记录已损坏</div>
       <div class="mt-0.5 text-[11px] leading-5 text-danger-ink">自动恢复不可用。请从 ~/.cursorhub/clients/backups/ 手工取回配置文件,删除 ~/.cursorhub/clients/original/manifest.json 后重新接管。</div>
     </div>
-    <div v-if="drifted" class="rounded-lg border border-warn bg-warn-tint px-3 py-2.5">
+    <div v-if="drifted && !suspended" class="rounded-lg border border-warn bg-warn-tint px-3 py-2.5">
       <div class="text-[12px] font-bold text-warn-ink">配置被外部修改</div>
       <div class="mt-0.5 text-[11px] leading-5 text-warn-ink">客户端配置与接管预期不一致(可能被外部配置管理工具或手工编辑改动)。</div>
       <div class="mt-2 flex gap-2">

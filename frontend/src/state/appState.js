@@ -1173,6 +1173,9 @@ export const appState = reactive({
   providers: cachedConfig.providers,
   modelAdapters: cachedConfig.modelAdapters,
   clients: cachedConfig.clients,
+  // 接管客户端的引擎探测态(漂移 / 快照损坏),由侧栏心跳统一写入,
+  // 中继页与客户端页共读同一份,避免每个页面各起一条 10 秒轮询。
+  clientTakeoverStates: {},
   modelAdapterTestResults: {},
   configBackendListenAddr: cachedConfig.backendListenAddr,
   configProxyListenAddr: cachedConfig.proxyListenAddr,
