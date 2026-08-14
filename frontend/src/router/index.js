@@ -5,6 +5,7 @@ import ModelEditor from "@/views/ModelEditor.vue";
 import ClientConfig from "@/views/ClientConfig.vue";
 import Activation from "@/views/Activation.vue";
 import { resolveLegacyClientEditorRedirect } from "@/router/clientRedirect";
+import About from "@/views/About.vue";
 import { appState, ensureLicenseChecked } from "@/state/appState";
 
 const router = createRouter({
@@ -18,6 +19,7 @@ const router = createRouter({
     // /client-editor 已并入 /client-config 的主从分栏,保留兼容重定向,
     // 避免托盘菜单/历史书签等既有跳转失效。
     { path: "/client-editor", redirect: (to) => resolveLegacyClientEditorRedirect(to.query) },
+    { path: "/about", component: About },
   ],
 });
 

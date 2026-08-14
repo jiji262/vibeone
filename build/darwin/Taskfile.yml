@@ -219,23 +219,60 @@ tasks:
       APP_BUNDLE: '{{.APP_BUNDLE | default (printf "%s.app" .APP_NAME)}}'
       DMG_NAME: '{{.DMG_NAME | default (printf "%s.dmg" .APP_NAME)}}'
       STAGING_DIR: '{{.BIN_DIR}}/.dmg-{{.ARCH | default ARCH}}'
+      BG_DIR: '{{.BIN_DIR}}/.dmgbg-{{.ARCH | default ARCH}}'
+      FIX_SCRIPT: 提示损坏？点我.command
+      # 窗口与图标坐标须与 build/dmg-extras/make_background.py 里的常量一致
+      WIN_W: 640
+      WIN_H: 500          # 窗口外框高；背景图按 500-28 出
+      ICON_SIZE: 120
+      APP_X: 170
+      APP_Y: 214
+      DROP_X: 470
+      DROP_Y: 214
+      FIX_X: 150
+      FIX_Y: 374
     cmds:
-      - rm -rf "{{.STAGING_DIR}}"
+      - rm -rf "{{.STAGING_DIR}}" "{{.BG_DIR}}"
       - mkdir -p "{{.STAGING_DIR}}"
       - cp -R "{{.BIN_DIR}}/{{.APP_BUNDLE}}" "{{.STAGING_DIR}}/{{.APP_NAME}}.app"
       - |
-        if [ -f "build/dmg-extras/提示损坏？点我.command" ]; then
-          cp "build/dmg-extras/提示损坏？点我.command" "{{.STAGING_DIR}}/提示损坏？点我.command"
-          chmod +x "{{.STAGING_DIR}}/提示损坏？点我.command"
+        if [ -f "build/dmg-extras/{{.FIX_SCRIPT}}" ]; then
+          cp "build/dmg-extras/{{.FIX_SCRIPT}}" "{{.STAGING_DIR}}/{{.FIX_SCRIPT}}"
+          chmod +x "{{.STAGING_DIR}}/{{.FIX_SCRIPT}}"
+        fi
+      # 1x + @2x 合成多分辨率 TIFF，Retina 屏下背景不糊
+      - |
+        if [ -f "build/dmg-extras/background@2x.png" ]; then
+          mkdir -p "{{.BG_DIR}}"
+          tiffutil -cathidpicheck "build/dmg-extras/background.png" \
+            "build/dmg-extras/background@2x.png" -out "{{.BG_DIR}}/background.tiff" >/dev/null
         fi
       - |
         if command -v create-dmg >/dev/null 2>&1; then
           rm -f "{{.BIN_DIR}}/{{.DMG_NAME}}"
-          create-dmg --volname "{{.APP_NAME}}" --window-size 600 400 --icon-size 100 --app-drop-link 450 200 "{{.BIN_DIR}}/{{.DMG_NAME}}" "{{.STAGING_DIR}}"
+          set -- --volname "{{.APP_NAME}}" \
+                 --window-pos 320 160 \
+                 --window-size {{.WIN_W}} {{.WIN_H}} \
+                 --icon-size {{.ICON_SIZE}} \
+                 --text-size 12 \
+                 --icon "{{.APP_NAME}}.app" {{.APP_X}} {{.APP_Y}} \
+                 --hide-extension "{{.APP_NAME}}.app" \
+                 --app-drop-link {{.DROP_X}} {{.DROP_Y}} \
+                 --no-internet-enable
+          if [ -f "build/darwin/icons.icns" ]; then
+            set -- "$@" --volicon "build/darwin/icons.icns"
+          fi
+          if [ -f "{{.BG_DIR}}/background.tiff" ]; then
+            set -- "$@" --background "{{.BG_DIR}}/background.tiff"
+          fi
+          if [ -f "{{.STAGING_DIR}}/{{.FIX_SCRIPT}}" ]; then
+            set -- "$@" --icon "{{.FIX_SCRIPT}}" {{.FIX_X}} {{.FIX_Y}}
+          fi
+          create-dmg "$@" "{{.BIN_DIR}}/{{.DMG_NAME}}" "{{.STAGING_DIR}}"
         else
           hdiutil create -volname "{{.APP_NAME}}" -srcfolder "{{.STAGING_DIR}}" -ov -format UDZO "{{.BIN_DIR}}/{{.DMG_NAME}}"
         fi
-      - rm -rf "{{.STAGING_DIR}}"
+      - rm -rf "{{.STAGING_DIR}}" "{{.BG_DIR}}"
 
   create:archive:
     summary: 生成 macOS updater tar.gz 归档
