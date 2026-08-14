@@ -35,7 +35,7 @@ function installed(clientID) {
 // subtitle:绑定后显示 Provider 显示名,未绑定显示「— 未绑定 —」(spec Phase0 §4 语义统一)。
 function subtitle(clientID) {
   const provider = primaryProvider(clientID);
-  return provider ? provider.displayName : "— 未绑定 —";
+  return provider ? provider.displayName : "未绑定";
 }
 
 // protocolBadge:协议类型改图标角标,不再占用副标题(spec Phase0 §4)。

@@ -210,9 +210,7 @@ onMounted(() => {
     <header class="flex flex-wrap items-end gap-x-5 gap-y-3 px-6 pb-[18px] pt-6 xl:px-10">
       <div class="min-w-0">
         <h1 class="text-[26px] font-semibold tracking-[-0.02em]">用量</h1>
-        <div class="mt-[5px] text-[14px] text-ink-2">
-          从本机历史记录扫描汇总，不上传任何内容<template v-if="updatedAtText"> · 更新于 {{ updatedAtText }}</template>
-        </div>
+        <div v-if="updatedAtText" class="mt-[5px] text-[14px] text-ink-2">更新于 {{ updatedAtText }}</div>
       </div>
       <div class="ml-auto flex items-center gap-2.5">
         <SegmentedControl v-model="activeRange" :options="RANGE_OPTIONS" aria-label="统计时间段" />
@@ -318,7 +316,7 @@ onMounted(() => {
       <div class="flex min-h-0 flex-1 flex-col overflow-hidden rounded-3xl bg-card shadow-card">
         <div class="flex items-baseline gap-3.5 px-[26px] pb-3 pt-[18px]">
           <span class="text-[17px] font-semibold tracking-[-0.01em]">按天</span>
-          <span class="text-[13px] text-ink-3">按日期倒序 · 点行展开构成</span>
+          <span class="text-[13px] text-ink-3">点行展开构成</span>
           <span class="ml-auto font-num text-[11.5px] font-medium tracking-[0.14em] text-ink-3">合计 {{ formatUSD(cost.total) }}</span>
         </div>
         <div class="grid grid-cols-[1fr_72px_1fr_88px_96px_30px] xl:grid-cols-[1.2fr_96px_84px_1fr_96px_104px_30px] gap-3.5 px-[26px] pb-2.5 font-num text-[11.5px] font-medium tracking-[0.12em] text-ink-3">
@@ -377,8 +375,8 @@ onMounted(() => {
         </div>
 
         <div class="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-hairline bg-foot px-[26px] py-[11px] text-[13px] text-ink-3">
-          <span>价格按各模型公开档位估算，仅供参考；真实账单以 Provider 控制台为准。</span>
-          <span class="xl:ml-auto">按 UTC 日期归档 · usage.json 无模型维度，故按天汇总</span>
+          <span>价格按公开档位估算，以 Provider 账单为准</span>
+          <span class="xl:ml-auto">日期按 UTC 归档</span>
         </div>
       </div>
     </div>

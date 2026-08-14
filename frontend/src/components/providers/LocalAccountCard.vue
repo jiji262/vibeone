@@ -7,7 +7,7 @@ import { Browser } from "@wailsio/runtime";
 import dayjs from "dayjs";
 import { computed, onMounted, ref, watch } from "vue";
 
-const emit = defineEmits(["state", "edit", "add-provider"]);
+const emit = defineEmits(["state", "edit"]);
 
 // account 是契约的 LocalAccountStatus(codex + claude 两半),不含任何 token 原文。
 const account = ref(null);
@@ -115,11 +115,6 @@ async function handleOpenConsole() {
   }
 }
 
-// 拿到 Console API Key 后直接开新增 Anthropic Provider 的抽屉,免去用户自己回列表页找预设。
-function handleAddAnthropicProvider() {
-  emit("add-provider", "anthropic");
-}
-
 onMounted(refresh);
 </script>
 
@@ -150,10 +145,8 @@ onMounted(refresh);
     </div>
     <div v-if="claude?.detected" class="mt-3.5 border-t border-hairline pt-3 text-[13px] leading-[1.7] text-ink-2">
       <div>已登录 Claude Code：{{ claudeAccountLabel }}。Claude 订阅额度不支持第三方中继，请使用 Console API Key。</div>
-      <div class="mt-1 text-[12.5px] text-ink-3">以上仅表示本机曾登录 Claude Code，不代表登录态当前仍有效；若已登出，请忽略本提示。</div>
       <div class="mt-2.5 flex flex-wrap items-center gap-2">
         <Button variant="secondary" size="sm" @click="handleOpenConsole">前往控制台 ↗</Button>
-        <Button variant="secondary" size="sm" @click="handleAddAnthropicProvider">去添加 Anthropic 渠道</Button>
       </div>
     </div>
   </div>

@@ -128,11 +128,9 @@ onUnmounted(() => {
         <Button variant="default" :disabled="busy" @click="handleDisable">停用接管</Button>
       </div>
     </div>
-    <div class="flex items-center gap-3 rounded-lg bg-well px-4 py-2.5">
-      <span class="min-w-0 text-[13px] text-ink-2">
-        <template v-if="snapshotAtText">原始快照 <span class="font-num">{{ snapshotAtText }}</span></template>
-        <template v-else>接管后会自动留一份原始配置快照</template>
-      </span>
+    <!-- 未接管且没有快照时没有可修的东西，不占一条 -->
+    <div v-if="binding?.enabled || snapshotAtText" class="flex items-center gap-3 rounded-lg bg-well px-4 py-2.5">
+      <span v-if="snapshotAtText" class="min-w-0 text-[13px] text-ink-2">原始快照 <span class="font-num">{{ snapshotAtText }}</span></span>
       <Button class="ml-auto" variant="secondary" size="sm" :disabled="busy" @click="handleRepair">检测并修复</Button>
     </div>
   </div>

@@ -39,7 +39,6 @@ const steps = [
   <div class="flex h-full min-h-0 flex-col overflow-y-auto px-6 xl:px-10 [&>*]:shrink-0">
     <header class="pb-5 pt-[26px]">
       <h1 class="text-[26px] font-semibold tracking-[-0.02em]">指南</h1>
-      <div class="mt-[5px] text-[14px] text-ink-2">三分钟看懂 CursorHub 怎么工作</div>
     </header>
 
     <div class="flex flex-col gap-4 pb-8">
@@ -74,11 +73,12 @@ const steps = [
         </div>
       </div>
 
-      <section class="flex items-center gap-[18px] rounded-3xl bg-card px-[30px] py-[22px] shadow-card">
+      <!-- 窄窗口三步竖排：横排到 900px 以下每步都会折成两行，读起来更费劲 -->
+      <section class="flex flex-col gap-4 rounded-3xl bg-card px-[30px] py-[22px] shadow-card xl:flex-row xl:items-center xl:gap-[18px]">
         <span class="shrink-0 font-num text-[11.5px] font-medium tracking-[0.16em] text-ink-3">上手三步</span>
-        <div class="flex flex-1 items-center gap-3.5">
+        <div class="flex flex-1 flex-col gap-3 xl:flex-row xl:items-center xl:gap-3.5">
           <template v-for="(step, index) in steps" :key="step.n">
-            <span v-if="index > 0" class="atr-wire h-[1.5px] w-9 shrink-0"></span>
+            <span v-if="index > 0" class="atr-wire hidden h-[1.5px] w-9 shrink-0 xl:block"></span>
             <span class="flex flex-1 items-center gap-3">
               <span class="grid size-[30px] shrink-0 place-items-center rounded-full bg-accent font-num text-[13px] font-semibold text-accent-on">
                 {{ step.n }}

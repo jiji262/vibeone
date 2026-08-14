@@ -18,6 +18,7 @@ import {
   updateViewState,
 } from "@/state/appState";
 import { CLIENT_IDS } from "@/state/clientBindings";
+import { CLIENT_META } from "@/components/clients/clientMeta";
 import {
   cacheHitRates,
   deriveTokens,
@@ -41,9 +42,12 @@ const providerCount = computed(() => appState.providers.length);
 // Providers 是权威状态，模型数直接由它数，不依赖 ModelAdapters 这份派生投影。
 const enabledModelCount = computed(() =>
   appState.providers.reduce((total, provider) => total + provider.models.filter((model) => model.enabled).length, 0));
-const takenOverCount = computed(() => CLIENT_IDS.filter((clientID) => appState.clients?.[clientID]?.enabled).length);
 
-const clientTitle = computed(() => (takenOverCount.value > 0 ? `Cursor + ${takenOverCount.value} 个 CLI` : "Cursor"));
+// A 格列出真正在走中继的客户端：Cursor 恒在，CLI 看接管开关。
+const relayClients = computed(() => [
+  "Cursor",
+  ...CLIENT_IDS.filter((clientID) => appState.clients?.[clientID]?.enabled).map((clientID) => CLIENT_META[clientID].name),
+]);
 
 const relayStatus = computed(() => {
   if (directMode.value) return { tone: "warn", text: "已旁路" };
@@ -157,10 +161,7 @@ onMounted(() => {
 <template>
   <div class="h-full min-h-0 overflow-y-auto">
     <header class="flex flex-wrap items-center gap-x-5 gap-y-3 px-6 pb-[22px] pt-[26px] xl:px-10">
-      <div class="min-w-0">
-        <h1 class="text-[26px] font-semibold tracking-[-0.02em]">中继</h1>
-        <div class="mt-[5px] text-[14px] text-ink-2">Cursor 的模型请求正经本机转发到你的 Provider</div>
-      </div>
+      <h1 class="min-w-0 text-[26px] font-semibold tracking-[-0.02em]">中继</h1>
       <div class="ml-auto flex items-center gap-3">
         <span
           v-if="appState.netProxyUsingSystem"
@@ -178,27 +179,29 @@ onMounted(() => {
       <!-- 信号路径 A → B → C -->
       <section class="overflow-hidden rounded-3xl bg-card shadow-raise">
         <div class="flex items-center gap-3 px-7 pt-[18px]">
-          <span class="font-num text-[11.5px] font-medium tracking-[0.14em] text-ink-3">SIGNAL PATH</span>
           <Badge :tone="relayStatus.tone" :pulse="relayStatus.tone === 'accent'" size="sm">{{ relayStatus.text }}</Badge>
-          <span class="ml-auto font-num text-[13px] text-ink-3">
-            {{ appState.serviceRunning ? "本地服务模式" : "未启动" }}
-          </span>
         </div>
 
         <!-- 窄于 xl 时整条路径转竖排：设计稿按 1440 画，内容区不足 1000 横排会把文字挤断行 -->
         <div class="flex flex-col items-stretch px-7 pb-[30px] pt-[26px] xl:flex-row xl:items-center">
           <div class="min-w-0 flex-1 rounded-xl bg-well px-[22px] py-4 xl:py-5">
             <div class="flex flex-wrap items-baseline gap-x-3 xl:block">
-              <span class="font-num text-[11.5px] font-medium tracking-[0.14em] text-ink-3">A · 客户端</span>
-              <span class="truncate text-[20px] font-semibold xl:mt-3 xl:block">{{ clientTitle }}</span>
+              <span class="font-num text-[11.5px] font-medium tracking-[0.14em] text-ink-3">客户端</span>
+              <span class="truncate text-[20px] font-semibold xl:mt-3 xl:block">{{ relayClients[0] }}</span>
             </div>
-            <div class="mt-1 text-[13.5px] text-ink-2 xl:mt-1.5">安装目录未改动 · 仅改用户配置</div>
+            <div v-if="relayClients.length > 1" class="mt-2 flex flex-wrap gap-1.5 xl:mt-2.5">
+              <span
+                v-for="name in relayClients.slice(1)"
+                :key="name"
+                class="center-row h-[28px] rounded bg-card px-[9px] font-num text-[12px] text-ink-2"
+              >{{ name }}</span>
+            </div>
           </div>
 
           <div class="flex shrink-0 flex-col items-center gap-[7px] py-2 xl:w-[76px] xl:py-0">
             <span class="font-num text-[11.5px] text-ink-3">{{ todayCalls }} 次/日</span>
             <span class="atr-wire hidden w-full xl:block" :class="{ 'atr-wire-live': pipelineLive }"></span>
-            <span class="atr-wire-v h-5 xl:hidden" :class="{ 'atr-wire-live': pipelineLive }"></span>
+            <span class="atr-wire-v h-7 xl:hidden" :class="{ 'atr-wire-live': pipelineLive }"></span>
           </div>
 
           <div
@@ -208,7 +211,7 @@ onMounted(() => {
               : 'bg-well border-[1.5px] border-transparent'"
           >
             <div class="font-num text-[11.5px] font-medium tracking-[0.14em]" :class="pipelineLive ? 'text-accent-ink' : 'text-ink-3'">
-              B · 本地代理
+              本地代理
             </div>
             <div class="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-2 xl:mt-3">
               <span class="whitespace-nowrap text-[20px] font-semibold">{{ appState.serviceRunning ? "运行中" : "未启动" }}</span>
@@ -233,24 +236,17 @@ onMounted(() => {
                 <span class="whitespace-nowrap font-num text-[18px] font-medium">{{ formatFull(appState.homeMetrics.providerCallsTotal) }}</span>
                 <span class="whitespace-nowrap text-[12.5px] text-ink-2">累计转发</span>
               </span>
-              <span class="flex flex-col gap-[2px]">
-                <span class="whitespace-nowrap font-num text-[18px] font-medium">
-                  {{ takenOverCount + 1 }}<span class="text-[12px] text-ink-3"> 个</span>
-                </span>
-                <span class="whitespace-nowrap text-[12.5px] text-ink-2">已接管客户端</span>
-              </span>
             </div>
           </div>
 
           <div class="flex shrink-0 flex-col items-center gap-[7px] py-2 xl:w-[76px] xl:py-0">
-            <span class="font-num text-[11.5px] text-ink-3">{{ providerCount }} 路</span>
             <span class="atr-wire hidden w-full xl:block" :class="{ 'atr-wire-live': pipelineLive }"></span>
-            <span class="atr-wire-v h-5 xl:hidden" :class="{ 'atr-wire-live': pipelineLive }"></span>
+            <span class="atr-wire-v h-7 xl:hidden" :class="{ 'atr-wire-live': pipelineLive }"></span>
           </div>
 
           <div class="min-w-0 flex-1 rounded-xl bg-well px-[22px] py-4 xl:py-5">
             <div class="flex flex-wrap items-baseline gap-x-3 xl:block">
-              <span class="font-num text-[11.5px] font-medium tracking-[0.14em] text-ink-3">C · 上游</span>
+              <span class="font-num text-[11.5px] font-medium tracking-[0.14em] text-ink-3">上游</span>
               <span class="text-[20px] font-semibold xl:mt-3 xl:block">{{ providerCount }} 个 Provider</span>
             </div>
             <div class="mt-2 flex flex-wrap gap-1.5 xl:mt-2.5">
@@ -303,7 +299,7 @@ onMounted(() => {
             <span class="block h-full rounded-full bg-accent transition-[width] duration-300" :style="{ width: `${(cacheHitRate || 0) * 100}%` }"></span>
           </div>
           <button type="button" class="mt-2 text-[13px] text-ink-3 transition-colors hover:text-accent-ink" @click="handleToggleCacheScope">
-            {{ includeCacheWrite ? "计入缓存创建" : "默认口径" }} · 累计 · 点击切换
+            累计 · {{ includeCacheWrite ? "计入缓存创建" : "默认口径" }}
           </button>
         </div>
 
@@ -334,7 +330,6 @@ onMounted(() => {
 
       <!-- 本机文件 -->
       <div class="flex items-center gap-3.5 rounded-2xl bg-well px-6 py-4">
-        <span class="text-[14px] text-ink-2">本机文件</span>
         <button
           type="button"
           class="center-row h-[32px] gap-2 rounded bg-card px-[13px] text-[13.5px] font-medium transition-colors hover:text-accent-ink"

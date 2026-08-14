@@ -97,7 +97,7 @@ onUnmounted(() => {
       <div class="mb-5 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 class="text-[26px] font-semibold tracking-[-0.02em]">客户端</h1>
-          <p class="mt-[5px] text-[14px] text-ink-2">把 Claude Code / Codex 接到本地中继，共享统一 Provider 池，切换免重启热生效。</p>
+          <p class="mt-[5px] text-[14px] text-ink-2">把 Claude Code / Codex 接到本地中继</p>
         </div>
         <div class="font-num text-[13px] text-ink-3">
           {{ headerStatsText }}

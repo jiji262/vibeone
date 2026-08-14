@@ -36,7 +36,7 @@
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 343,
+          "line": 338,
           "column": 1
         }
       ]
@@ -101,7 +101,7 @@
       "refs": [
         {
           "file": "src/views/Usage.vue",
-          "line": 325,
+          "line": 323,
           "column": 116
         }
       ]
@@ -137,12 +137,12 @@
       "refs": [
         {
           "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 147,
+          "line": 142,
           "column": 138
         },
         {
           "file": "src/views/Models.vue",
-          "line": 354,
+          "line": 350,
           "column": 12
         }
       ]
@@ -159,7 +159,7 @@
         },
         {
           "file": "src/views/Activation.vue",
-          "line": 224,
+          "line": 223,
           "column": 15
         }
       ]
@@ -183,7 +183,7 @@
       "refs": [
         {
           "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 152,
+          "line": 147,
           "column": 52
         }
       ]
@@ -195,7 +195,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 354,
+          "line": 349,
           "column": 57
         }
       ]
@@ -219,7 +219,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 50,
+          "line": 54,
           "column": 58
         }
       ]
@@ -231,20 +231,8 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 199,
+          "line": 202,
           "column": 78
-        }
-      ]
-    },
-    "09c7804e4ff80d4f": {
-      "source": "路",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Relay.vue",
-          "line": 246,
-          "column": 81
         }
       ]
     },
@@ -351,7 +339,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 316,
+          "line": 312,
           "column": 1
         }
       ]
@@ -387,7 +375,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 321,
+          "line": 317,
           "column": 47
         }
       ]
@@ -399,7 +387,7 @@
       "refs": [
         {
           "file": "src/views/Guide.vue",
-          "line": 50,
+          "line": 49,
           "column": 1
         }
       ]
@@ -411,7 +399,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 297,
+          "line": 293,
           "column": 1
         },
         {
@@ -421,7 +409,7 @@
         },
         {
           "file": "src/views/Usage.vue",
-          "line": 275,
+          "line": 273,
           "column": 1
         }
       ]
@@ -457,12 +445,12 @@
       "refs": [
         {
           "file": "src/views/Usage.vue",
-          "line": 305,
+          "line": 303,
           "column": 15
         },
         {
           "file": "src/views/Usage.vue",
-          "line": 310,
+          "line": 308,
           "column": 1
         }
       ]
@@ -522,7 +510,7 @@
       "refs": [
         {
           "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 155,
+          "line": 149,
           "column": 74
         }
       ]
@@ -563,7 +551,7 @@
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 172,
+          "line": 173,
           "column": 14
         }
       ]
@@ -664,7 +652,7 @@
         },
         {
           "file": "src/views/Activation.vue",
-          "line": 233,
+          "line": 232,
           "column": 15
         }
       ]
@@ -681,6 +669,18 @@
         }
       ]
     },
+    "1cf11a4d597ccffd": {
+      "source": "本地代理",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Relay.vue",
+          "line": 214,
+          "column": 1
+        }
+      ]
+    },
     "1d2d833e4ca12c06": {
       "source": "主 Provider · 点卡即切",
       "kind": "text",
@@ -688,7 +688,7 @@
       "refs": [
         {
           "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 233,
+          "line": 232,
           "column": 54
         }
       ]
@@ -729,17 +729,17 @@
         },
         {
           "file": "src/views/Usage.vue",
-          "line": 262,
+          "line": 260,
           "column": 104
         },
         {
           "file": "src/views/Usage.vue",
-          "line": 292,
+          "line": 290,
           "column": 56
         },
         {
           "file": "src/views/Usage.vue",
-          "line": 360,
+          "line": 358,
           "column": 56
         }
       ]
@@ -751,7 +751,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 107,
+          "line": 111,
           "column": 20
         }
       ]
@@ -763,7 +763,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 214,
+          "line": 217,
           "column": 76
         }
       ]
@@ -777,18 +777,6 @@
           "file": "src/components/clients/TakeoverWizard.vue",
           "line": 243,
           "column": 1
-        }
-      ]
-    },
-    "1fdce8e2c81b00c8": {
-      "source": "C · 上游",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Relay.vue",
-          "line": 253,
-          "column": 93
         }
       ]
     },
@@ -811,7 +799,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 254,
+          "line": 250,
           "column": 92
         }
       ]
@@ -828,12 +816,12 @@
         },
         {
           "file": "src/views/Usage.vue",
-          "line": 263,
+          "line": 261,
           "column": 105
         },
         {
           "file": "src/views/Usage.vue",
-          "line": 352,
+          "line": 350,
           "column": 56
         }
       ]
@@ -901,7 +889,7 @@
       "refs": [
         {
           "file": "src/views/Guide.vue",
-          "line": 53,
+          "line": 52,
           "column": 1
         }
       ]
@@ -925,20 +913,8 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 71,
+          "line": 75,
           "column": 48
-        }
-      ]
-    },
-    "21ec643fef2c8cc4": {
-      "source": ")的 Provider;点卡即切,热生效无需重启客户端。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 243,
-          "column": 91
         }
       ]
     },
@@ -988,12 +964,12 @@
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 130,
+          "line": 134,
           "column": 27
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 138,
+          "line": 142,
           "column": 27
         }
       ]
@@ -1044,18 +1020,6 @@
         }
       ]
     },
-    "277aa7d1f23144e9": {
-      "source": "只列出协议兼容(",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 243,
-          "column": 60
-        }
-      ]
-    },
     "281eb6d08c9960d0": {
       "source": "{0} 的思考预算 Token 必须为正整数",
       "kind": "template",
@@ -1087,7 +1051,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 316,
+          "line": 312,
           "column": 71
         }
       ]
@@ -1147,7 +1111,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 331,
+          "line": 327,
           "column": 56
         }
       ]
@@ -1159,7 +1123,7 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 306,
+          "line": 302,
           "column": 1
         }
       ]
@@ -1271,18 +1235,6 @@
         }
       ]
     },
-    "2d51b0bcdd419771": {
-      "source": "按 UTC 日期归档 · usage.json 无模型维度，故按天汇总",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Usage.vue",
-          "line": 381,
-          "column": 36
-        }
-      ]
-    },
     "2d8143e0daf2c8d7": {
       "source": "已接管 · 未能解析当前生效渠道",
       "kind": "text",
@@ -1292,18 +1244,6 @@
           "file": "src/components/clients/ClientDetailPanel.vue",
           "line": 58,
           "column": 23
-        }
-      ]
-    },
-    "2d999c0df04a87b2": {
-      "source": "— 未绑定 —",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/clients/ClientRail.vue",
-          "line": 38,
-          "column": 44
         }
       ]
     },
@@ -1326,7 +1266,7 @@
       "refs": [
         {
           "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 225,
+          "line": 224,
           "column": 1
         }
       ]
@@ -1338,7 +1278,7 @@
       "refs": [
         {
           "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 136,
+          "line": 131,
           "column": 95
         }
       ]
@@ -1379,18 +1319,6 @@
         }
       ]
     },
-    "30147884cc48cdce": {
-      "source": "去添加 Anthropic 渠道",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 156,
-          "column": 83
-        }
-      ]
-    },
     "309cd9a9c2438b4e": {
       "source": "重新应用失败",
       "kind": "text",
@@ -1410,7 +1338,7 @@
       "refs": [
         {
           "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 267,
+          "line": 266,
           "column": 62
         },
         {
@@ -1427,7 +1355,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 70,
+          "line": 74,
           "column": 3
         }
       ]
@@ -1471,15 +1399,15 @@
         }
       ]
     },
-    "33761b64993500e3": {
-      "source": "输入激活码后本机会启动中继服务。密钥只保存在这台机器上，不改 Cursor 的安装目录。",
+    "3334807f2142a5bb": {
+      "source": "只列出",
       "kind": "text",
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/Activation.vue",
-          "line": 135,
-          "column": 1
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 242,
+          "column": 60
         }
       ]
     },
@@ -1490,7 +1418,7 @@
       "refs": [
         {
           "file": "src/views/Usage.vue",
-          "line": 259,
+          "line": 257,
           "column": 53
         }
       ]
@@ -1555,7 +1483,7 @@
         },
         {
           "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 145,
+          "line": 140,
           "column": 14
         }
       ]
@@ -1567,12 +1495,12 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 230,
+          "line": 233,
           "column": 74
         },
         {
           "file": "src/views/Usage.vue",
-          "line": 369,
+          "line": 367,
           "column": 1
         }
       ]
@@ -1596,7 +1524,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 106,
+          "line": 110,
           "column": 16
         }
       ]
@@ -1654,20 +1582,8 @@
       "refs": [
         {
           "file": "src/views/Usage.vue",
-          "line": 325,
+          "line": 323,
           "column": 67
-        }
-      ]
-    },
-    "3a116815bc9da10d": {
-      "source": "个",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Relay.vue",
-          "line": 238,
-          "column": 81
         }
       ]
     },
@@ -1731,7 +1647,7 @@
       "refs": [
         {
           "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 271,
+          "line": 270,
           "column": 1
         },
         {
@@ -1770,18 +1686,6 @@
         }
       ]
     },
-    "3baa953cccde1441": {
-      "source": "从本机历史记录扫描汇总，不上传任何内容",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Usage.vue",
-          "line": 214,
-          "column": 1
-        }
-      ]
-    },
     "3bf8512aa520ed21": {
       "source": "本地服务模式",
       "kind": "text",
@@ -1791,11 +1695,6 @@
           "file": "src/state/appState.js",
           "line": 64,
           "column": 12
-        },
-        {
-          "file": "src/views/Relay.vue",
-          "line": 184,
-          "column": 16
         }
       ]
     },
@@ -1823,8 +1722,8 @@
       "refs": [
         {
           "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 223,
-          "column": 112
+          "line": 222,
+          "column": 118
         }
       ]
     },
@@ -1953,18 +1852,6 @@
         }
       ]
     },
-    "4194ce5a831c51a7": {
-      "source": "Cursor 的模型请求正经本机转发到你的 Provider",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Relay.vue",
-          "line": 162,
-          "column": 54
-        }
-      ]
-    },
     "42723e8b498c601c": {
       "source": "用量",
       "kind": "text",
@@ -1989,7 +1876,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 278,
+          "line": 274,
           "column": 92
         }
       ]
@@ -2001,7 +1888,7 @@
       "refs": [
         {
           "file": "src/views/Usage.vue",
-          "line": 369,
+          "line": 367,
           "column": 48
         }
       ]
@@ -2068,6 +1955,11 @@
           "file": "src/views/ClientConfig.vue",
           "line": 99,
           "column": 68
+        },
+        {
+          "file": "src/views/Relay.vue",
+          "line": 189,
+          "column": 93
         }
       ]
     },
@@ -2090,7 +1982,7 @@
       "refs": [
         {
           "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 271,
+          "line": 270,
           "column": 52
         },
         {
@@ -2119,7 +2011,7 @@
       "refs": [
         {
           "file": "src/views/Usage.vue",
-          "line": 325,
+          "line": 323,
           "column": 101
         }
       ]
@@ -2133,6 +2025,18 @@
           "file": "src/state/appState.js",
           "line": 668,
           "column": 14
+        }
+      ]
+    },
+    "496590bd2413b4b9": {
+      "source": "本机已检测到安装",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 213,
+          "column": 12
         }
       ]
     },
@@ -2155,7 +2059,7 @@
       "refs": [
         {
           "file": "src/views/Usage.vue",
-          "line": 260,
+          "line": 258,
           "column": 100
         }
       ]
@@ -2179,12 +2083,12 @@
       "refs": [
         {
           "file": "src/views/Usage.vue",
-          "line": 269,
+          "line": 267,
           "column": 1
         },
         {
           "file": "src/views/Usage.vue",
-          "line": 375,
+          "line": 373,
           "column": 1
         }
       ]
@@ -2317,20 +2221,8 @@
         },
         {
           "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 134,
+          "line": 129,
           "column": 59
-        }
-      ]
-    },
-    "57e565c49e01f70f": {
-      "source": "以上仅表示本机曾登录 Claude Code，不代表登录态当前仍有效；若已登出，请忽略本提示。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 153,
-          "column": 50
         }
       ]
     },
@@ -2341,7 +2233,7 @@
       "refs": [
         {
           "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 152,
+          "line": 147,
           "column": 12
         }
       ]
@@ -2389,7 +2281,7 @@
       "refs": [
         {
           "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 140,
+          "line": 135,
           "column": 75
         }
       ]
@@ -2401,7 +2293,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 72,
+          "line": 76,
           "column": 3
         }
       ]
@@ -2444,18 +2336,6 @@
           "file": "src/components/providers/ProviderDrawer.vue",
           "line": 213,
           "column": 14
-        }
-      ]
-    },
-    "60442eaa3522af80": {
-      "source": "一个激活码可绑定 3 台设备，可在此页释放名额。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Activation.vue",
-          "line": 211,
-          "column": 48
         }
       ]
     },
@@ -2517,7 +2397,7 @@
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 122,
+          "line": 126,
           "column": 27
         },
         {
@@ -2546,8 +2426,20 @@
       "refs": [
         {
           "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 277,
+          "line": 276,
           "column": 60
+        }
+      ]
+    },
+    "64544653bf47b39e": {
+      "source": "把 Claude Code / Codex 接到本地中继",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/ClientConfig.vue",
+          "line": 100,
+          "column": 54
         }
       ]
     },
@@ -2558,7 +2450,7 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 309,
+          "line": 305,
           "column": 71
         }
       ]
@@ -2623,7 +2515,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 366,
+          "line": 361,
           "column": 52
         }
       ]
@@ -2659,7 +2551,7 @@
       "refs": [
         {
           "file": "src/views/Usage.vue",
-          "line": 218,
+          "line": 216,
           "column": 74
         }
       ]
@@ -2671,7 +2563,7 @@
       "refs": [
         {
           "file": "src/views/Usage.vue",
-          "line": 296,
+          "line": 294,
           "column": 56
         }
       ]
@@ -2683,12 +2575,12 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 277,
+          "line": 273,
           "column": 1
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 285,
+          "line": 281,
           "column": 13
         }
       ]
@@ -2700,7 +2592,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 245,
+          "line": 244,
           "column": 84
         }
       ]
@@ -2727,12 +2619,12 @@
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 84,
+          "line": 88,
           "column": 30
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 84,
+          "line": 88,
           "column": 48
         }
       ]
@@ -2744,7 +2636,7 @@
       "refs": [
         {
           "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 240,
+          "line": 239,
           "column": 16
         }
       ]
@@ -2758,6 +2650,18 @@
           "file": "src/layouts/MainLayout.vue",
           "line": 279,
           "column": 15
+        }
+      ]
+    },
+    "6e13810ea00be337": {
+      "source": "协议的 Provider",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 242,
+          "column": 88
         }
       ]
     },
@@ -2809,7 +2713,7 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 368,
+          "line": 364,
           "column": 26
         }
       ]
@@ -2821,7 +2725,7 @@
       "refs": [
         {
           "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 245,
+          "line": 244,
           "column": 80
         }
       ]
@@ -2833,7 +2737,7 @@
       "refs": [
         {
           "file": "src/views/Usage.vue",
-          "line": 325,
+          "line": 323,
           "column": 17
         }
       ]
@@ -2850,6 +2754,18 @@
         }
       ]
     },
+    "7153f0918a937aac": {
+      "source": "更新于",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Usage.vue",
+          "line": 213,
+          "column": 75
+        }
+      ]
+    },
     "715ce81251a45319": {
       "source": "中继",
       "kind": "text",
@@ -2862,8 +2778,20 @@
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 161,
-          "column": 66
+          "line": 164,
+          "column": 72
+        }
+      ]
+    },
+    "72196b1494c2aa39": {
+      "source": "密钥只保存在这台机器上，不改 Cursor 的安装目录。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Activation.vue",
+          "line": 135,
+          "column": 1
         }
       ]
     },
@@ -2874,7 +2802,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 71,
+          "line": 75,
           "column": 3
         }
       ]
@@ -2910,7 +2838,7 @@
       "refs": [
         {
           "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 145,
+          "line": 140,
           "column": 14
         }
       ]
@@ -2922,7 +2850,7 @@
       "refs": [
         {
           "file": "src/components/clients/TakeoverControls.vue",
-          "line": 136,
+          "line": 134,
           "column": 100
         }
       ]
@@ -2934,7 +2862,7 @@
       "refs": [
         {
           "file": "src/views/Guide.vue",
-          "line": 50,
+          "line": 49,
           "column": 27
         }
       ]
@@ -2946,7 +2874,7 @@
       "refs": [
         {
           "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 240,
+          "line": 239,
           "column": 16
         }
       ]
@@ -2963,18 +2891,6 @@
         }
       ]
     },
-    "7608f67d9a5262c3": {
-      "source": "一份连接信息接入多个渠道。勾选的模型会出现在 Cursor 的模型列表里。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Models.vue",
-          "line": 261,
-          "column": 54
-        }
-      ]
-    },
     "768353d97be2889a": {
       "source": "已旁路",
       "kind": "text",
@@ -2982,7 +2898,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 49,
+          "line": 53,
           "column": 54
         }
       ]
@@ -3006,13 +2922,13 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 70,
+          "line": 74,
           "column": 48
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 306,
-          "column": 16
+          "line": 302,
+          "column": 21
         }
       ]
     },
@@ -3028,7 +2944,7 @@
         },
         {
           "file": "src/views/Activation.vue",
-          "line": 218,
+          "line": 217,
           "column": 1
         }
       ]
@@ -3081,7 +2997,7 @@
       "refs": [
         {
           "file": "src/views/Usage.vue",
-          "line": 369,
+          "line": 367,
           "column": 83
         }
       ]
@@ -3110,7 +3026,7 @@
         },
         {
           "file": "src/views/Models.vue",
-          "line": 273,
+          "line": 270,
           "column": 103
         }
       ]
@@ -3122,7 +3038,7 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 439,
+          "line": 435,
           "column": 1
         }
       ]
@@ -3206,7 +3122,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 92,
+          "line": 96,
           "column": 27
         }
       ]
@@ -3300,7 +3216,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 234,
+          "line": 237,
           "column": 74
         }
       ]
@@ -3314,6 +3230,18 @@
           "file": "src/components/providers/ProviderDrawer.vue",
           "line": 40,
           "column": 38
+        }
+      ]
+    },
+    "85bf080eaf88f180": {
+      "source": "本机未检测到安装",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 213,
+          "column": 12
         }
       ]
     },
@@ -3423,7 +3351,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 219,
+          "line": 222,
           "column": 17
         }
       ]
@@ -3495,7 +3423,7 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 368,
+          "line": 364,
           "column": 26
         }
       ]
@@ -3639,7 +3567,7 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 271,
+          "line": 268,
           "column": 14
         }
       ]
@@ -3651,7 +3579,7 @@
       "refs": [
         {
           "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 276,
+          "line": 275,
           "column": 52
         }
       ]
@@ -3675,7 +3603,7 @@
       "refs": [
         {
           "file": "src/views/Usage.vue",
-          "line": 364,
+          "line": 362,
           "column": 56
         }
       ]
@@ -3735,7 +3663,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 144,
+          "line": 148,
           "column": 37
         }
       ]
@@ -3764,7 +3692,7 @@
         },
         {
           "file": "src/views/Models.vue",
-          "line": 278,
+          "line": 275,
           "column": 70
         }
       ]
@@ -3822,30 +3750,6 @@
         }
       ]
     },
-    "98c72e21be91eac9": {
-      "source": "按日期倒序 · 点行展开构成",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Usage.vue",
-          "line": 321,
-          "column": 48
-        }
-      ]
-    },
-    "9a826c471646e646": {
-      "source": "B · 本地代理",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Relay.vue",
-          "line": 211,
-          "column": 1
-        }
-      ]
-    },
     "9a8f672eba86789c": {
       "source": "按 Opus 价格估算",
       "kind": "text",
@@ -3853,7 +3757,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 329,
+          "line": 325,
           "column": 47
         }
       ]
@@ -3889,7 +3793,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 116,
+          "line": 120,
           "column": 29
         }
       ]
@@ -3949,7 +3853,7 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 423,
+          "line": 419,
           "column": 16
         }
       ]
@@ -4014,7 +3918,7 @@
       "refs": [
         {
           "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 148,
+          "line": 143,
           "column": 116
         }
       ]
@@ -4045,18 +3949,6 @@
           "file": "src/state/appState.js",
           "line": 1367,
           "column": 87
-        }
-      ]
-    },
-    "a27da726852051b5": {
-      "source": "未接管 · 本机未检测到安装",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 213,
-          "column": 12
         }
       ]
     },
@@ -4135,18 +4027,6 @@
         }
       ]
     },
-    "a6f4714ee5fab13a": {
-      "source": "未接管 · 本机已检测到安装",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 213,
-          "column": 12
-        }
-      ]
-    },
     "a805192dec6754c5": {
       "source": "口径切换未能保存",
       "kind": "text",
@@ -4183,18 +4063,6 @@
         }
       ]
     },
-    "a91febbd92b7acb9": {
-      "source": "已接管客户端",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Relay.vue",
-          "line": 240,
-          "column": 74
-        }
-      ]
-    },
     "a98585871c5313ff": {
       "source": "显示名称",
       "kind": "text",
@@ -4209,6 +4077,18 @@
           "file": "src/components/providers/ProviderDrawer.vue",
           "line": 257,
           "column": 49
+        }
+      ]
+    },
+    "a9ab292ea9feecdc": {
+      "source": "上游",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Relay.vue",
+          "line": 249,
+          "column": 93
         }
       ]
     },
@@ -4277,7 +4157,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 99,
+          "line": 103,
           "column": 19
         }
       ]
@@ -4318,7 +4198,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 280,
+          "line": 276,
           "column": 58
         }
       ]
@@ -4330,7 +4210,7 @@
       "refs": [
         {
           "file": "src/views/Usage.vue",
-          "line": 311,
+          "line": 309,
           "column": 40
         }
       ]
@@ -4378,7 +4258,7 @@
       "refs": [
         {
           "file": "src/views/Guide.vue",
-          "line": 60,
+          "line": 59,
           "column": 1
         }
       ]
@@ -4465,18 +4345,6 @@
         }
       ]
     },
-    "b2ddc50804f5568c": {
-      "source": "· 更新于",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Usage.vue",
-          "line": 214,
-          "column": 62
-        }
-      ]
-    },
     "b3b905c08a55932e": {
       "source": "未检测到需要修复的问题",
       "kind": "text",
@@ -4508,7 +4376,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 116,
+          "line": 120,
           "column": 50
         }
       ]
@@ -4544,7 +4412,7 @@
       "refs": [
         {
           "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 137,
+          "line": 132,
           "column": 103
         }
       ]
@@ -4616,7 +4484,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 169,
+          "line": 170,
           "column": 61
         }
       ]
@@ -4652,12 +4520,12 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 258,
+          "line": 257,
           "column": 29
         },
         {
           "file": "src/views/Guide.vue",
-          "line": 64,
+          "line": 63,
           "column": 29
         }
       ]
@@ -4698,6 +4566,18 @@
         }
       ]
     },
+    "bece7c1e4565527a": {
+      "source": "累计 ·",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Relay.vue",
+          "line": 302,
+          "column": 1
+        }
+      ]
+    },
     "bef280f9eb392495": {
       "source": "对话轮次",
       "kind": "text",
@@ -4705,7 +4585,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 311,
+          "line": 307,
           "column": 47
         },
         {
@@ -4751,18 +4631,6 @@
         }
       ]
     },
-    "c05182c3c4f2efa0": {
-      "source": "接管后会自动留一份原始配置快照",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/clients/TakeoverControls.vue",
-          "line": 134,
-          "column": 26
-        }
-      ]
-    },
     "c0b3fbff51ccc40b": {
       "source": "完成",
       "kind": "text",
@@ -4782,7 +4650,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 172,
+          "line": 173,
           "column": 14
         }
       ]
@@ -4830,7 +4698,7 @@
       "refs": [
         {
           "file": "src/views/Usage.vue",
-          "line": 219,
+          "line": 217,
           "column": 70
         }
       ]
@@ -4844,6 +4712,18 @@
           "file": "src/state/appState.js",
           "line": 1531,
           "column": 32
+        }
+      ]
+    },
+    "c4df808039f7d6aa": {
+      "source": "日期按 UTC 归档",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Usage.vue",
+          "line": 379,
+          "column": 36
         }
       ]
     },
@@ -4878,7 +4758,7 @@
       "refs": [
         {
           "file": "src/views/Usage.vue",
-          "line": 326,
+          "line": 324,
           "column": 71
         }
       ]
@@ -4890,7 +4770,7 @@
       "refs": [
         {
           "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 245,
+          "line": 244,
           "column": 50
         }
       ]
@@ -4919,18 +4799,6 @@
         }
       ]
     },
-    "c8ba484effa08699": {
-      "source": "本机文件",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Relay.vue",
-          "line": 337,
-          "column": 46
-        }
-      ]
-    },
     "c8c14507b2d37395": {
       "source": "推理强度",
       "kind": "text",
@@ -4955,8 +4823,20 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 287,
+          "line": 284,
           "column": 74
+        }
+      ]
+    },
+    "c929b363a1248901": {
+      "source": "点行展开构成",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Usage.vue",
+          "line": 319,
+          "column": 48
         }
       ]
     },
@@ -5014,17 +4894,17 @@
         },
         {
           "file": "src/views/Models.vue",
-          "line": 260,
-          "column": 66
+          "line": 259,
+          "column": 72
         },
         {
           "file": "src/views/Models.vue",
-          "line": 345,
+          "line": 341,
           "column": 49
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 264,
+          "line": 260,
           "column": 41
         }
       ]
@@ -5048,7 +4928,7 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 310,
+          "line": 306,
           "column": 80
         }
       ]
@@ -5077,7 +4957,7 @@
         },
         {
           "file": "src/views/Models.vue",
-          "line": 430,
+          "line": 426,
           "column": 16
         }
       ]
@@ -5149,7 +5029,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 113,
+          "line": 117,
           "column": 27
         }
       ]
@@ -5238,7 +5118,7 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 304,
+          "line": 300,
           "column": 72
         }
       ]
@@ -5260,7 +5140,7 @@
         },
         {
           "file": "src/views/Models.vue",
-          "line": 408,
+          "line": 404,
           "column": 20
         }
       ]
@@ -5308,7 +5188,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 172,
+          "line": 173,
           "column": 14
         }
       ]
@@ -5378,18 +5258,6 @@
         }
       ]
     },
-    "d902fb888dfc821e": {
-      "source": "价格按各模型公开档位估算，仅供参考；真实账单以 Provider 控制台为准。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Usage.vue",
-          "line": 380,
-          "column": 17
-        }
-      ]
-    },
     "d94a725b69f7a1f7": {
       "source": "搜索 {0} 个模型",
       "kind": "template",
@@ -5409,13 +5277,13 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 70,
+          "line": 74,
           "column": 37
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 306,
-          "column": 16
+          "line": 302,
+          "column": 21
         }
       ]
     },
@@ -5426,7 +5294,7 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 284,
+          "line": 281,
           "column": 11
         }
       ]
@@ -5479,7 +5347,7 @@
       "refs": [
         {
           "file": "src/views/Usage.vue",
-          "line": 326,
+          "line": 324,
           "column": 36
         }
       ]
@@ -5498,18 +5366,6 @@
           "file": "src/state/appState.js",
           "line": 432,
           "column": 49
-        }
-      ]
-    },
-    "db505bcde82868a8": {
-      "source": "A · 客户端",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Relay.vue",
-          "line": 192,
-          "column": 93
         }
       ]
     },
@@ -5549,7 +5405,7 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 359,
+          "line": 355,
           "column": 13
         }
       ]
@@ -5610,7 +5466,7 @@
         {
           "file": "src/components/clients/TakeoverControls.vue",
           "line": 133,
-          "column": 41
+          "column": 74
         }
       ]
     },
@@ -5662,18 +5518,6 @@
         }
       ]
     },
-    "df4c3274a628460b": {
-      "source": "· 累计 · 点击切换",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Relay.vue",
-          "line": 306,
-          "column": 57
-        }
-      ]
-    },
     "dfb802238b38fbd4": {
       "source": "已启用",
       "kind": "text",
@@ -5698,8 +5542,20 @@
         },
         {
           "file": "src/views/Usage.vue",
-          "line": 322,
+          "line": 320,
           "column": 97
+        }
+      ]
+    },
+    "e026c6693dc517e4": {
+      "source": "未绑定",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/ClientRail.vue",
+          "line": 38,
+          "column": 44
         }
       ]
     },
@@ -5710,20 +5566,8 @@
       "refs": [
         {
           "file": "src/views/Usage.vue",
-          "line": 320,
+          "line": 318,
           "column": 70
-        }
-      ]
-    },
-    "e1b4119e78559921": {
-      "source": "流量经本地中继,切换 Provider 免重启热生效。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 222,
-          "column": 80
         }
       ]
     },
@@ -5746,32 +5590,8 @@
       "refs": [
         {
           "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 135,
+          "line": 130,
           "column": 91
-        }
-      ]
-    },
-    "e3bbdc060facd005": {
-      "source": "安装目录未改动 · 仅改用户配置",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Relay.vue",
-          "line": 195,
-          "column": 66
-        }
-      ]
-    },
-    "e4ca261dc7113cb3": {
-      "source": "把 Claude Code / Codex 接到本地中继，共享统一 Provider 池，切换免重启热生效。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/ClientConfig.vue",
-          "line": 100,
-          "column": 54
         }
       ]
     },
@@ -5811,18 +5631,6 @@
         }
       ]
     },
-    "e5d423b3a4fdf3e0": {
-      "source": "Cursor + {0} 个 CLI",
-      "kind": "template",
-      "placeholders": 1,
-      "refs": [
-        {
-          "file": "src/views/Relay.vue",
-          "line": 46,
-          "column": 64
-        }
-      ]
-    },
     "e6fc5eb8c3b83c01": {
       "source": "未启动",
       "kind": "text",
@@ -5830,12 +5638,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 184,
-          "column": 16
-        },
-        {
-          "file": "src/views/Relay.vue",
-          "line": 214,
+          "line": 217,
           "column": 76
         }
       ]
@@ -5852,6 +5655,18 @@
         }
       ]
     },
+    "ea2a8c3454236790": {
+      "source": "价格按公开档位估算，以 Provider 账单为准",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Usage.vue",
+          "line": 378,
+          "column": 17
+        }
+      ]
+    },
     "ea349739877f422b": {
       "source": "去新增 Provider",
       "kind": "text",
@@ -5859,7 +5674,7 @@
       "refs": [
         {
           "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 246,
+          "line": 245,
           "column": 63
         }
       ]
@@ -5919,7 +5734,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 105,
+          "line": 109,
           "column": 14
         }
       ]
@@ -5955,7 +5770,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 350,
+          "line": 345,
           "column": 1
         }
       ]
@@ -5967,7 +5782,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 51,
+          "line": 55,
           "column": 35
         }
       ]
@@ -5993,18 +5808,6 @@
           "file": "src/views/Activation.vue",
           "line": 36,
           "column": 20
-        }
-      ]
-    },
-    "f26b114500692750": {
-      "source": "三分钟看懂 CursorHub 怎么工作",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Guide.vue",
-          "line": 42,
-          "column": 52
         }
       ]
     },
@@ -6315,7 +6118,7 @@
       "refs": [
         {
           "file": "src/views/Usage.vue",
-          "line": 260,
+          "line": 258,
           "column": 74
         }
       ]
@@ -6332,12 +6135,12 @@
         },
         {
           "file": "src/views/Usage.vue",
-          "line": 264,
+          "line": 262,
           "column": 102
         },
         {
           "file": "src/views/Usage.vue",
-          "line": 356,
+          "line": 354,
           "column": 56
         }
       ]
@@ -6402,7 +6205,7 @@
         },
         {
           "file": "src/views/Models.vue",
-          "line": 271,
+          "line": 268,
           "column": 14
         }
       ]
@@ -6414,7 +6217,7 @@
       "refs": [
         {
           "file": "src/views/Usage.vue",
-          "line": 277,
+          "line": 275,
           "column": 22
         }
       ]

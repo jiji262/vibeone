@@ -132,7 +132,7 @@ async function handleRetryOnline() {
         用你自己的 Key，<br />接管 Cursor 的模型
       </h1>
       <p class="mt-5 max-w-[420px] text-[16px] leading-[1.75] text-ink-2">
-        输入激活码后本机会启动中继服务。密钥只保存在这台机器上，不改 Cursor 的安装目录。
+        密钥只保存在这台机器上，不改 Cursor 的安装目录。
       </p>
 
       <!-- 授权到期：只能续期，重新校验或重输同一张码都无济于事 -->
@@ -208,7 +208,6 @@ async function handleRetryOnline() {
         >
           {{ busy ? "激活中..." : "激活并启动服务" }}
         </button>
-        <span class="text-[13.5px] text-ink-3">一个激活码可绑定 3 台设备，可在此页释放名额。</span>
       </div>
 
       <div class="mt-auto flex items-center gap-[18px] pt-10 text-[13.5px] text-ink-3">

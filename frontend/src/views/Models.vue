@@ -256,10 +256,7 @@ onMounted(async () => {
 <template>
   <div class="flex h-full min-h-0 flex-col">
     <header class="flex flex-wrap items-end gap-x-5 gap-y-3 px-6 pb-5 pt-[26px] xl:px-10">
-      <div class="min-w-0">
-        <h1 class="text-[26px] font-semibold tracking-[-0.02em]">模型</h1>
-        <div class="mt-[5px] text-[14px] text-ink-2">一份连接信息接入多个渠道。勾选的模型会出现在 Cursor 的模型列表里。</div>
-      </div>
+      <h1 class="min-w-0 text-[26px] font-semibold tracking-[-0.02em]">模型</h1>
       <div class="ml-auto flex items-center gap-2.5">
         <Button
           variant="secondary"
@@ -276,7 +273,7 @@ onMounted(async () => {
 
     <div class="flex flex-wrap items-center gap-3 px-6 pb-3 xl:px-10">
       <SegmentedControl v-model="activeType" :options="typeSegments" aria-label="Provider 类型" />
-      <div class="center-row h-[38px] min-w-[180px] flex-1 gap-2.5 rounded bg-field px-3.5 text-[14px] xl:max-w-[320px]">
+      <div class="center-row h-[38px] min-w-[180px] max-w-[320px] flex-1 gap-2.5 rounded bg-field px-3.5 text-[14px]">
         <span class="icon-[mdi--magnify] shrink-0 text-[15px] text-ink-3"></span>
         <input
           v-model="searchQuery"
@@ -292,7 +289,6 @@ onMounted(async () => {
       <LocalAccountCard
         @state="(state) => (localAccountState = state)"
         @edit="openDrawer"
-        @add-provider="(type) => { activeType = type; openDrawer(-1); }"
       />
 
       <!-- 空态：还没有 Provider -->

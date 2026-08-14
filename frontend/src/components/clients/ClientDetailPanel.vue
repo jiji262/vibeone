@@ -210,7 +210,7 @@ onMounted(async () => {
         <Switch compact :enabled="binding.enabled" :busy="saving" label="接管" enabled-text="已接管" disabled-text="未接管" @change="handleToggleEnabled" />
       </div>
       <div class="mt-2 font-num text-[11.5px] font-bold tracking-[0.02em]" :class="binding.enabled ? 'text-accent-ink' : 'text-ink-3'">
-        {{ binding.enabled ? currentEffectiveText : (installed ? "未接管 · 本机已检测到安装" : "未接管 · 本机未检测到安装") }}
+        {{ binding.enabled ? currentEffectiveText : (installed ? "本机已检测到安装" : "本机未检测到安装") }}
       </div>
     </section>
 
@@ -219,8 +219,7 @@ onMounted(async () => {
     <!-- 未接管:单一 CTA,不重复展示接管说明(spec Phase0 §4 文案去重) -->
     <section v-if="!binding.enabled" class="rounded-lg border border-dashed border-hairline-strong bg-canvas p-6 text-center">
       <div class="text-[13px] font-bold text-ink">{{ installed ? `把 ${meta.name} 接入本地中继` : `请先安装 ${meta.name}` }}</div>
-      <p class="mx-auto mt-1.5 max-w-[380px] text-[12px] leading-5 text-ink-2">流量经本地中继,切换 Provider 免重启热生效。</p>
-      <Button v-if="installed" class="mt-4" variant="primary" :disabled="saving" @click="wizardVisible = true">开始接管 → 打开向导</Button>
+            <Button v-if="installed" class="mt-4" variant="primary" :disabled="saving" @click="wizardVisible = true">开始接管 → 打开向导</Button>
       <button v-else type="button" class="mt-4 border border-hairline px-3 py-2 text-[11.5px] font-semibold text-ink-2 transition-colors hover:border-ink hover:text-ink" @click="handleOpenInstallURL">
         官方安装指引 ↗
       </button>
@@ -240,7 +239,7 @@ onMounted(async () => {
             {{ verification.verifying.value ? "验证中..." : "测试连通" }}
           </button>
         </div>
-        <p class="mt-1 text-[11.5px] leading-5 text-ink-3">只列出协议兼容({{ providerTypeLabel }})的 Provider;点卡即切,热生效无需重启客户端。</p>
+        <p class="mt-1 text-[12.5px] leading-5 text-ink-3">只列出 {{ providerTypeLabel }} 协议的 Provider</p>
         <div v-if="compatibleProviders.length === 0" class="rounded-lg mt-4 flex flex-col items-start gap-3 border border-dashed border-hairline-strong bg-canvas p-4">
           <span class="text-[12.5px] text-ink-2">统一池里还没有{{ providerTypeLabel }}型 Provider。</span>
           <Button variant="primary" @click="goCreateProvider">去新增 Provider</Button>
