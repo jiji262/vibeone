@@ -58,12 +58,12 @@ async function refreshUIStatus() {
 
 function selectClient(clientID) {
   if (clientID === selectedClientId.value) return;
-  router.push({ path: "/client-config", query: { id: clientID } });
+  router.push({ path: "/clients", query: { id: clientID } });
 }
 
 // handleWizardOpened:向导已按 query.wizard=1 自动打开,清掉该 query 避免刷新时重复触发。
 function handleWizardOpened() {
-  router.replace({ path: "/client-config", query: { id: selectedClientId.value } });
+  router.replace({ path: "/clients", query: { id: selectedClientId.value } });
 }
 
 function handleCompactChange(event) {
@@ -92,7 +92,7 @@ onUnmounted(() => {
 
 <template>
   <div class="h-full min-h-0 overflow-y-auto">
-    <div class="px-10 pb-8 pt-[26px]">
+    <div class="px-6 pb-8 pt-[26px] xl:px-10">
       <!-- 页头 -->
       <div class="mb-5 flex flex-wrap items-end justify-between gap-4">
         <div>

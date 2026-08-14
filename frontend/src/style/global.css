@@ -237,6 +237,25 @@ body,
   animation: atr-flow 1.4s linear infinite;
 }
 
+/* 窄窗口下信号路径转竖排，虚线也跟着立起来 */
+.atr-wire-v {
+  width: 2px;
+  background-image: linear-gradient(180deg, rgb(var(--atr-dash)) 60%, transparent 60%);
+  background-size: 2px 11px;
+  background-repeat: repeat-y;
+}
+
+.atr-wire-v.atr-wire-live {
+  background-image: linear-gradient(180deg, rgb(var(--atr-accent)) 60%, transparent 60%);
+  animation: atr-flow-v 1.4s linear infinite;
+}
+
+@keyframes atr-flow-v {
+  to {
+    background-position: 0 22px;
+  }
+}
+
 .atr-spin {
   animation: atr-spin 0.9s linear infinite;
 }
@@ -288,6 +307,7 @@ body,
 @media (prefers-reduced-motion: reduce) {
   .atr-pulse,
   .atr-wire-live,
+  .atr-wire-v.atr-wire-live,
   .atr-spin {
     animation: none !important;
   }

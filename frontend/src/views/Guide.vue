@@ -36,7 +36,7 @@ const steps = [
 </script>
 
 <template>
-  <div class="flex h-full min-h-0 flex-col overflow-y-auto px-10">
+  <div class="flex h-full min-h-0 flex-col overflow-y-auto px-6 xl:px-10 [&>*]:shrink-0">
     <header class="pb-5 pt-[26px]">
       <h1 class="text-[26px] font-semibold tracking-[-0.02em]">指南</h1>
       <div class="mt-[5px] text-[14px] text-ink-2">三分钟看懂 CursorHub 怎么工作</div>
@@ -44,7 +44,7 @@ const steps = [
 
     <div class="flex flex-col gap-4 pb-8">
       <section class="flex items-center overflow-hidden rounded-3xl bg-card shadow-card">
-        <div class="flex-1 py-9 pl-10 pr-2">
+        <div class="min-w-[300px] flex-1 py-9 pl-10 pr-2">
           <div class="font-num text-[11.5px] font-medium tracking-[0.16em] text-accent-ink">LOCAL RELAY</div>
           <h2 class="mt-3.5 max-w-[400px] text-[30px] font-semibold leading-[1.25] tracking-[-0.02em]">
             把你自己的模型，<br />接进 Cursor
@@ -60,10 +60,11 @@ const steps = [
             接入第一个 Provider →
           </button>
         </div>
-        <img :src="heroArt" alt="本机中继示意" class="atr-art mr-4 w-[560px] shrink-0" />
+        <!-- 插画随窗口收缩，否则标题列会被挤到每行三四个字 -->
+        <img :src="heroArt" alt="本机中继示意" class="atr-art mr-4 w-[360px] shrink-0 lg:w-[440px] xl:w-[560px]" />
       </section>
 
-      <div class="grid grid-cols-3 gap-4">
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
         <div v-for="feature in features" :key="feature.title" class="flex flex-col rounded-3xl bg-card px-[26px] py-6 shadow-card">
           <div class="grid h-[118px] place-items-center rounded-xl bg-well-2">
             <img :src="feature.art" :alt="feature.alt" class="atr-art h-24" />

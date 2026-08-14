@@ -33,18 +33,19 @@ const RANGE_OPTIONS = [
 const CHART_MAX_DAYS = 14;
 
 const activeRange = ref("7d");
+const rangeLabel = computed(() => RANGE_OPTIONS.find((option) => option.value === activeRange.value)?.label || "");
 const expandedDate = ref("");
 
+// 按日桶由 Go 侧以 UTC 日期归档（usage_store.go），这里的时间段筛选必须同口径，
+// 否则本地时区跨零点时会把同一天的量算到相邻两格里。
 function shiftDate(dateText, days) {
-  const date = new Date(`${dateText}T00:00:00`);
-  date.setDate(date.getDate() + days);
+  const date = new Date(`${dateText}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
   return date.toISOString().slice(0, 10);
 }
 
-function localToday() {
-  const now = new Date();
-  const offset = now.getTimezoneOffset() * 60000;
-  return new Date(now.getTime() - offset).toISOString().slice(0, 10);
+function utcToday() {
+  return new Date().toISOString().slice(0, 10);
 }
 
 // 每一天都补齐派生口径：非缓存输入与输出都是从 prompt/request 合计反推的。
@@ -69,10 +70,10 @@ function daysWithin(endDate, length) {
   return days.value.filter((day) => day.date >= start && day.date <= endDate);
 }
 
-const selectedDays = computed(() => daysWithin(localToday(), rangeLength.value));
+const selectedDays = computed(() => daysWithin(utcToday(), rangeLength.value));
 const previousDays = computed(() => {
   if (rangeLength.value <= 0) return [];
-  return daysWithin(shiftDate(localToday(), -rangeLength.value), rangeLength.value);
+  return daysWithin(shiftDate(utcToday(), -rangeLength.value), rangeLength.value);
 });
 
 // 「全部」用 usage.json 的总计，它比按日桶更权威（按日桶可能被裁剪过）。
@@ -206,7 +207,7 @@ onMounted(() => {
 
 <template>
   <div class="flex h-full min-h-0 flex-col">
-    <header class="flex items-end gap-5 px-10 pb-[18px] pt-6">
+    <header class="flex flex-wrap items-end gap-x-5 gap-y-3 px-6 pb-[18px] pt-6 xl:px-10">
       <div class="min-w-0">
         <h1 class="text-[26px] font-semibold tracking-[-0.02em]">用量</h1>
         <div class="mt-[5px] text-[14px] text-ink-2">
@@ -222,13 +223,14 @@ onMounted(() => {
       </div>
     </header>
 
-    <div class="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto px-10 pb-7">
+    <!-- [&>*]:shrink-0：滚动容器是 flex column，不锁死收缩的话卡片会被压扁而不是撑出滚动条 -->
+    <div class="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto px-6 pb-7 xl:px-10 [&>*]:shrink-0">
       <div v-if="appState.homeMetricsError" class="rounded-lg bg-danger-surface px-4 py-3 text-[13.5px] text-danger-ink">
         {{ appState.homeMetricsError }}
       </div>
 
       <!-- KPI -->
-      <div class="grid grid-cols-4 gap-3.5">
+      <div class="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
         <div v-for="kpi in kpis" :key="kpi.key" class="flex flex-col gap-2 rounded-2xl bg-card px-5 pb-3.5 pt-4 shadow-card">
           <div class="flex items-center text-[13px] text-ink-2">
             {{ kpi.label }}
@@ -251,7 +253,7 @@ onMounted(() => {
       </div>
 
       <!-- 每日构成 + 缓存命中率 -->
-      <div class="grid grid-cols-[1fr_330px] gap-3.5">
+      <div class="grid grid-cols-1 gap-3.5 lg:grid-cols-[1fr_330px]">
         <div class="flex flex-col rounded-3xl bg-card px-[26px] pb-[18px] pt-5 shadow-card">
           <div class="flex items-baseline gap-3.5">
             <span class="text-[15px] font-semibold">Token 构成 · 每日</span>
@@ -271,15 +273,18 @@ onMounted(() => {
         <div class="flex flex-col rounded-3xl bg-card px-6 pb-[18px] pt-5 shadow-card">
           <div class="center-row gap-2 text-[15px] font-semibold">
             缓存命中率
-            <Tooltip content="缓存读取 /（缓存读取 + 非缓存输入）。打开右下角开关会把缓存创建也计入分母。" />
+            <span class="font-num text-[11.5px] font-medium tracking-[0.1em] text-ink-3">{{ rangeLabel }}</span>
+            <Tooltip content="缓存读取 /（缓存读取 + 非缓存输入）。打开右下角开关会把缓存创建也计入分母。中继页那张卡是「累计」口径，时间段不同数值自然不同。" />
           </div>
           <div class="mt-4 flex items-center gap-5">
             <span
               class="grid size-[108px] shrink-0 place-items-center rounded-full"
               :style="{ background: `conic-gradient(rgb(var(--atr-accent)) 0 ${(currentHitRate || 0) * 100}%, rgb(var(--atr-track)) ${(currentHitRate || 0) * 100}% 100%)` }"
             >
-              <span class="grid size-[82px] place-items-center rounded-full bg-card font-num text-[23px] font-medium tracking-[-0.02em]">
-                {{ formatPercent(currentHitRate) }}<span class="text-[12px] text-ink-3">%</span>
+              <span class="grid size-[82px] place-items-center rounded-full bg-card">
+                <span class="whitespace-nowrap font-num text-[23px] font-medium tracking-[-0.02em]">
+                  {{ formatPercent(currentHitRate) }}<span class="text-[12px] text-ink-3">%</span>
+                </span>
               </span>
             </span>
             <div class="flex min-w-0 flex-col gap-2.5">
@@ -316,8 +321,8 @@ onMounted(() => {
           <span class="text-[13px] text-ink-3">按日期倒序 · 点行展开构成</span>
           <span class="ml-auto font-num text-[11.5px] font-medium tracking-[0.14em] text-ink-3">合计 {{ formatUSD(cost.total) }}</span>
         </div>
-        <div class="grid grid-cols-[1.2fr_96px_84px_1fr_96px_104px_30px] gap-3.5 px-[26px] pb-2.5 font-num text-[11.5px] font-medium tracking-[0.12em] text-ink-3">
-          <span>日期</span><span class="text-right">请求</span><span class="text-right">轮次</span><span>TOKEN 占比</span>
+        <div class="grid grid-cols-[1fr_72px_1fr_88px_96px_30px] xl:grid-cols-[1.2fr_96px_84px_1fr_96px_104px_30px] gap-3.5 px-[26px] pb-2.5 font-num text-[11.5px] font-medium tracking-[0.12em] text-ink-3">
+          <span>日期</span><span class="hidden text-right xl:block">请求</span><span class="text-right">轮次</span><span>TOKEN 占比</span>
           <span class="text-right">命中率</span><span class="text-right">估算</span><span></span>
         </div>
 
@@ -325,11 +330,11 @@ onMounted(() => {
           <div v-for="day in tableRows" :key="day.date">
             <button
               type="button"
-              class="grid w-full grid-cols-[1.2fr_96px_84px_1fr_96px_104px_30px] items-center gap-3.5 border-t border-grid px-[26px] py-3 text-left transition-colors hover:bg-well"
+              class="grid w-full grid-cols-[1fr_72px_1fr_88px_96px_30px] xl:grid-cols-[1.2fr_96px_84px_1fr_96px_104px_30px] items-center gap-3.5 border-t border-grid px-[26px] py-3 text-left transition-colors hover:bg-well"
               @click="toggleRow(day.date)"
             >
               <span class="font-num text-[14px] font-medium">{{ day.date }}</span>
-              <span class="text-right font-num text-[14px]">{{ day.providerCalls }}</span>
+              <span class="hidden text-right font-num text-[14px] xl:block">{{ day.providerCalls }}</span>
               <span class="text-right font-num text-[14px]">{{ day.turnsTotal }}</span>
               <span class="h-[7px] overflow-hidden rounded-full bg-track-2">
                 <span class="block h-full rounded-full bg-accent" :style="{ width: `${shareOfTotal(day)}%` }"></span>
@@ -371,9 +376,9 @@ onMounted(() => {
           </div>
         </div>
 
-        <div class="flex items-center border-t border-hairline bg-foot px-[26px] py-[11px] text-[13px] text-ink-3">
-          价格按各模型公开档位估算，仅供参考；真实账单以 Provider 控制台为准。
-          <span class="ml-auto text-ink-2">本机 usage.json 无模型维度，故按天而非按模型汇总</span>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-hairline bg-foot px-[26px] py-[11px] text-[13px] text-ink-3">
+          <span>价格按各模型公开档位估算，仅供参考；真实账单以 Provider 控制台为准。</span>
+          <span class="xl:ml-auto">按 UTC 日期归档 · usage.json 无模型维度，故按天汇总</span>
         </div>
       </div>
     </div>

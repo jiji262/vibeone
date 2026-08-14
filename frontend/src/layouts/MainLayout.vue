@@ -72,9 +72,20 @@ const accountName = computed(() => {
   return cursorAccountWaiting.value ? "等待浏览器登录" : "未连接账号";
 });
 const accountHint = computed(() => {
-  if (cursorAccountSignedIn.value) return "控制面已登录";
-  if (cursorAccountWaiting.value) return "在浏览器里完成登录";
-  return "点击登录 Cursor 控制面";
+  if (cursorAccountSignedIn.value) return "插件与 MCP 可用";
+  if (cursorAccountWaiting.value) return "在浏览器完成后点这里";
+  return "登录后插件市场可用";
+});
+// 这个登录态只喂 Cursor 控制面路由（插件市场 / MCP 注册表），
+// 未登录时那些请求走 404 兜底，模型中继不受影响。
+const accountTitle = computed(() => {
+  if (cursorAccountSignedIn.value) {
+    return `${accountName.value}\nCursorHub 自己保存的 Cursor 身份，只用于插件市场、Skills 与 MCP 的控制面请求。点击退出登录。`;
+  }
+  if (cursorAccountWaiting.value) {
+    return "已在浏览器打开登录页；完成后点击这里刷新状态。";
+  }
+  return "登录后 Cursor 里的插件市场、Skills 与 MCP 才能经本机中继正常加载；不影响模型转发，也不会改变 Cursor 客户端当前账号。";
 });
 const accountInitial = computed(() => (accountName.value[0] || "?").toUpperCase());
 
@@ -109,6 +120,11 @@ async function refreshCursorAccount() {
 
 async function handleAccountClick() {
   if (cursorAccountBusy.value) return;
+  // 等待态点击是「我登完了，去查一下」，不该再开一次浏览器。
+  if (cursorAccountWaiting.value) {
+    await refreshCursorAccount().catch(() => {});
+    return;
+  }
   cursorAccountBusy.value = true;
   try {
     if (cursorAccountSignedIn.value) {
@@ -240,6 +256,7 @@ onUnmounted(() => {
         class="flex h-[52px] w-full items-center gap-[10px] rounded-md bg-canvas px-3 text-left transition-colors hover:bg-card"
         style="--wails-draggable: no-drag"
         :disabled="cursorAccountBusy"
+        :title="accountTitle"
         @click="handleAccountClick"
       >
         <span

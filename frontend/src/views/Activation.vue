@@ -122,7 +122,7 @@ async function handleRetryOnline() {
     style="--wails-draggable: drag"
   >
     <!-- 左：只有一件事要做 -->
-    <div class="flex min-h-0 flex-col overflow-y-auto px-[72px] pb-16 pt-[88px]" style="--wails-draggable: no-drag">
+    <div class="flex min-h-0 flex-col overflow-y-auto px-[72px] pb-16 pt-[88px] [&>*]:shrink-0" style="--wails-draggable: no-drag">
       <div class="flex items-center gap-3">
         <span class="grid size-[34px] place-items-center rounded-lg bg-accent text-[16px] font-semibold text-accent-on">C</span>
         <span class="text-[17px] font-semibold tracking-[-0.01em]">CursorHub</span>
@@ -241,7 +241,7 @@ async function handleRetryOnline() {
     </div>
 
     <!-- 右：激活后三步上手 -->
-    <div class="flex min-h-0 flex-col gap-[18px] overflow-y-auto bg-sidebar px-16 pb-16 pt-[88px]">
+    <div class="flex min-h-0 flex-col gap-[18px] overflow-y-auto bg-sidebar px-16 pb-16 pt-[88px] [&>*]:shrink-0">
       <div class="font-num text-[11.5px] font-medium tracking-[0.14em] text-ink-3">激活后三步上手</div>
       <div class="flex flex-col gap-3">
         <div v-for="step in steps" :key="step.n" class="flex gap-[18px] rounded-2xl bg-card px-6 py-[22px] shadow-card">

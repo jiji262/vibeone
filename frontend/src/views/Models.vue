@@ -255,7 +255,7 @@ onMounted(async () => {
 
 <template>
   <div class="flex h-full min-h-0 flex-col">
-    <header class="flex items-end gap-5 px-10 pb-5 pt-[26px]">
+    <header class="flex flex-wrap items-end gap-x-5 gap-y-3 px-6 pb-5 pt-[26px] xl:px-10">
       <div class="min-w-0">
         <h1 class="text-[26px] font-semibold tracking-[-0.02em]">模型</h1>
         <div class="mt-[5px] text-[14px] text-ink-2">一份连接信息接入多个渠道。勾选的模型会出现在 Cursor 的模型列表里。</div>
@@ -274,9 +274,9 @@ onMounted(async () => {
       </div>
     </header>
 
-    <div class="flex items-center gap-3.5 px-10 pb-3">
+    <div class="flex flex-wrap items-center gap-3 px-6 pb-3 xl:px-10">
       <SegmentedControl v-model="activeType" :options="typeSegments" aria-label="Provider 类型" />
-      <div class="center-row h-[38px] min-w-[220px] gap-2.5 rounded bg-field px-3.5 text-[14px]">
+      <div class="center-row h-[38px] min-w-[180px] flex-1 gap-2.5 rounded bg-field px-3.5 text-[14px] xl:max-w-[320px]">
         <span class="icon-[mdi--magnify] shrink-0 text-[15px] text-ink-3"></span>
         <input
           v-model="searchQuery"
@@ -287,7 +287,8 @@ onMounted(async () => {
       <span v-if="batchTesting" class="ml-auto text-[13.5px] text-ink-3">正在测试 {{ batchCompleted }} / {{ batchTotal }}</span>
     </div>
 
-    <div class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-10 pb-8 pt-3">
+    <!-- [&>*]:shrink-0：滚动容器是 flex column，不锁死收缩的话卡片会被压扁而不是撑出滚动条 -->
+    <div class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-6 pb-8 pt-3 xl:px-10 [&>*]:shrink-0">
       <LocalAccountCard
         @state="(state) => (localAccountState = state)"
         @edit="openDrawer"
@@ -326,7 +327,8 @@ onMounted(async () => {
             <span class="mt-[3px] block truncate font-num text-[13.5px] text-ink-3">{{ providerSubtitle(provider) }}</span>
           </span>
 
-          <span v-if="expandedProviderKey !== providerKey(provider)" class="flex shrink-0 gap-1.5">
+          <!-- 窄窗口把模型胶囊收成计数，否则会把 host · key 那行挤到省略号 -->
+          <span v-if="expandedProviderKey !== providerKey(provider)" class="hidden shrink-0 gap-1.5 xl:flex">
             <span
               v-for="model in enabledModels(provider).slice(0, 3)"
               :key="model.id || model.modelID"
@@ -337,6 +339,10 @@ onMounted(async () => {
               class="center-row h-[26px] rounded-sm border border-dashed border-dash px-2.5 font-num text-[13px] text-ink-3"
             >+{{ enabledModels(provider).length - 3 }}</span>
           </span>
+          <span
+            v-if="expandedProviderKey !== providerKey(provider) && enabledModels(provider).length"
+            class="center-row h-[26px] shrink-0 rounded-sm bg-chip px-2.5 font-num text-[13px] text-ink-2 xl:hidden"
+          >{{ enabledModels(provider).length }} 模型</span>
 
           <Badge :tone="providerStatus(provider).tone" size="md">{{ providerStatus(provider).text }}</Badge>
 
@@ -375,19 +381,20 @@ onMounted(async () => {
               : 'rounded-lg bg-card px-4 py-3.5'"
           >
             <div class="flex items-center gap-3.5">
+              <!-- 未测试用中性圆点，别用打勾框：这些模型已经启用，不是待勾选项 -->
               <span
                 class="grid size-[22px] shrink-0 place-items-center rounded-sm text-[12px]"
                 :class="{
                   'bg-accent text-accent-on': row.status === 'success',
                   'bg-danger text-danger-on': row.status === 'error',
-                  'bg-chip text-ink-3': row.status === 'idle',
+                  'bg-chip': row.status === 'idle',
                   'bg-warn text-danger-on': row.status === 'running',
                 }"
               >
                 <span v-if="row.status === 'success'" class="icon-[mdi--check]"></span>
                 <span v-else-if="row.status === 'error'">!</span>
                 <span v-else-if="row.status === 'running'" class="icon-[mingcute--loading-fill] atr-spin"></span>
-                <span v-else class="icon-[mdi--check] opacity-40"></span>
+                <span v-else class="size-[6px] rounded-full bg-dot"></span>
               </span>
               <span class="min-w-0 flex-1">
                 <span class="block truncate text-[15px] font-semibold" :class="row.status === 'error' ? 'text-danger-deepink' : ''">

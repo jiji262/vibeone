@@ -128,17 +128,12 @@ onUnmounted(() => {
         <Button variant="default" :disabled="busy" @click="handleDisable">停用接管</Button>
       </div>
     </div>
-    <div class="flex items-center gap-3">
-      <button
-        type="button"
-        class="grid size-[27px] shrink-0 place-items-center border border-hairline text-ink-3 transition-colors hover:border-ink hover:text-ink disabled:opacity-45"
-        title="检测并修复"
-        :disabled="busy"
-        @click="handleRepair"
-      >
-        <span class="icon-[mdi--auto-fix] text-[13px]"></span>
-      </button>
-      <span v-if="snapshotAtText" class="font-num text-[10px] text-ink-3">原始快照:{{ snapshotAtText }}</span>
+    <div class="flex items-center gap-3 rounded-lg bg-well px-4 py-2.5">
+      <span class="min-w-0 text-[13px] text-ink-2">
+        <template v-if="snapshotAtText">原始快照 <span class="font-num">{{ snapshotAtText }}</span></template>
+        <template v-else>接管后会自动留一份原始配置快照</template>
+      </span>
+      <Button class="ml-auto" variant="secondary" size="sm" :disabled="busy" @click="handleRepair">检测并修复</Button>
     </div>
   </div>
 </template>
