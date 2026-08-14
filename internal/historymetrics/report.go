@@ -14,15 +14,15 @@ type Summary struct {
 	UpdatedAt string `json:"updatedAt"`
 	// Daily 按日期升序，用量页的时间段切换 / 每日构成图 / 环比都基于它。
 	Daily []DayBucket `json:"daily"`
+	// Models 按 token 从多到少；schema 3 起才记录，更早的请求没有模型归属。
+	Models []ModelBucket `json:"models"`
 }
 
-// DayBucket 是 usage.json 里的单日用量桶。
-type DayBucket struct {
-	Date               string   `json:"date"`
+// ModelBucket 是按模型聚合的用量。
+type ModelBucket struct {
+	Model              string   `json:"model"`
+	Provider           string   `json:"provider"`
 	ProviderCalls      int      `json:"providerCalls"`
-	TurnsTotal         int      `json:"turnsTotal"`
-	ValidTurnsTotal    int      `json:"validTurnsTotal"`
-	InvalidTurnsTotal  int      `json:"invalidTurnsTotal"`
 	InputTokens        int64    `json:"inputTokens"`
 	OutputTokens       int64    `json:"outputTokens"`
 	CacheReadTokens    int64    `json:"cacheReadTokens"`
@@ -31,6 +31,24 @@ type DayBucket struct {
 	PromptTokensTotal  int64    `json:"promptTokensTotal"`
 	RequestTokensTotal int64    `json:"requestTokensTotal"`
 	CacheHitRate       *float64 `json:"cacheHitRate"`
+}
+
+// DayBucket 是 usage.json 里的单日用量桶。
+type DayBucket struct {
+	Date               string        `json:"date"`
+	ProviderCalls      int           `json:"providerCalls"`
+	TurnsTotal         int           `json:"turnsTotal"`
+	ValidTurnsTotal    int           `json:"validTurnsTotal"`
+	InvalidTurnsTotal  int           `json:"invalidTurnsTotal"`
+	InputTokens        int64         `json:"inputTokens"`
+	OutputTokens       int64         `json:"outputTokens"`
+	CacheReadTokens    int64         `json:"cacheReadTokens"`
+	CacheWriteTokens   int64         `json:"cacheWriteTokens"`
+	TotalTokens        int64         `json:"totalTokens"`
+	PromptTokensTotal  int64         `json:"promptTokensTotal"`
+	RequestTokensTotal int64         `json:"requestTokensTotal"`
+	CacheHitRate       *float64      `json:"cacheHitRate"`
+	Models             []ModelBucket `json:"models"`
 }
 
 type Totals struct {

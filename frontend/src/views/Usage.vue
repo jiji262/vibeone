@@ -5,6 +5,7 @@ import Switch from "@/components/ui/Switch.vue";
 import Tooltip from "@/components/ui/Tooltip.vue";
 import Sparkline from "@/components/usage/Sparkline.vue";
 import UsageBarChart from "@/components/usage/UsageBarChart.vue";
+import ModelBreakdown from "@/components/usage/ModelBreakdown.vue";
 import { useMessage } from "@/composables/useMessage";
 import { showModal } from "@/composables/useModal";
 import { appState, saveIncludeCacheWriteInHitRate, syncHomeMetrics } from "@/state/appState";
@@ -19,6 +20,7 @@ import {
   rate,
   splitCompact,
   sumDays,
+  sumModels,
 } from "@/state/usageMetrics";
 import copyTextToClipboard from "copy-text-to-clipboard";
 import { computed, onMounted, ref } from "vue";
@@ -80,6 +82,8 @@ const previousDays = computed(() => {
 const currentTotals = computed(() =>
   activeRange.value === "all" ? appState.homeMetrics : sumDays(selectedDays.value));
 const currentTokens = computed(() => deriveTokens(currentTotals.value));
+const currentModels = computed(() =>
+  activeRange.value === "all" ? appState.homeMetrics.models || [] : sumModels(selectedDays.value));
 const previousTokens = computed(() => deriveTokens(sumDays(previousDays.value)));
 
 const includeCacheWrite = computed(() => appState.includeCacheWriteInHitRate);
@@ -124,6 +128,17 @@ const kpis = computed(() => {
     : null;
   const tokens = splitCompact(currentTokens.value.request);
   return [
+    {
+      key: "calls",
+      label: "请求数",
+      value: formatFull(currentTotals.value.providerCalls ?? sumDays(selectedDays.value).providerCalls),
+      unit: "",
+      delta: deltaText(
+        currentTotals.value.providerCalls ?? 0,
+        sumDays(previousDays.value).providerCalls,
+      ),
+      spark: sparkValues((day) => day.providerCalls),
+    },
     {
       key: "turns",
       label: "对话轮次",
@@ -228,7 +243,7 @@ onMounted(() => {
       </div>
 
       <!-- KPI -->
-      <div class="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+      <div class="grid grid-cols-2 gap-3.5 lg:grid-cols-3 xl:grid-cols-5">
         <div v-for="kpi in kpis" :key="kpi.key" class="flex flex-col gap-2 rounded-2xl bg-card px-5 pb-3.5 pt-4 shadow-card">
           <div class="flex items-center text-[13px] text-ink-2">
             {{ kpi.label }}
@@ -311,6 +326,8 @@ onMounted(() => {
           </div>
         </div>
       </div>
+
+      <ModelBreakdown :models="currentModels" />
 
       <!-- 按天 -->
       <div class="flex min-h-0 flex-1 flex-col overflow-hidden rounded-3xl bg-card shadow-card">

@@ -20,14 +20,22 @@ type usageFileCounters struct {
 	TotalTokens       int64 `json:"total_tokens"`
 }
 
+type usageFileModel struct {
+	Model    string `json:"model"`
+	Provider string `json:"provider"`
+	usageFileCounters
+}
+
 type usageFileDay struct {
-	Date string `json:"date"`
+	Date   string           `json:"date"`
+	Models []usageFileModel `json:"models"`
 	usageFileCounters
 }
 
 type usageFileDocument struct {
 	UpdatedAt string            `json:"updated_at"`
 	Totals    usageFileCounters `json:"totals"`
+	Models    []usageFileModel  `json:"models"`
 	Daily     []usageFileDay    `json:"daily"`
 }
 
@@ -62,6 +70,7 @@ func LoadUsageSummary(path string) (Summary, error) {
 		CacheWriteTokens:   totals.CacheWriteTokens,
 		CacheHitRate:       cacheHitRateFromTotals(totals),
 		UpdatedAt:          doc.UpdatedAt,
+		Models:             modelBuckets(doc.Models),
 		Daily:              dailyBuckets(doc.Daily),
 	}, nil
 }
@@ -97,8 +106,43 @@ func dailyBuckets(days []usageFileDay) []DayBucket {
 			PromptTokensTotal:  totals.PromptTokensTotal,
 			RequestTokensTotal: totals.RequestTokensTotal,
 			CacheHitRate:       cacheHitRateFromTotals(totals),
+			Models:             modelBuckets(day.Models),
 		})
 	}
 	sort.Slice(buckets, func(i, j int) bool { return buckets[i].Date < buckets[j].Date })
+	return buckets
+}
+
+// modelBuckets 按 token 总量从多到少排，界面直接照序渲染排行。
+func modelBuckets(models []usageFileModel) []ModelBucket {
+	if len(models) == 0 {
+		return nil
+	}
+	buckets := make([]ModelBucket, 0, len(models))
+	for _, model := range models {
+		counters := model.usageFileCounters
+		totals := Totals{
+			InputTokens:        counters.InputTokens,
+			OutputTokens:       counters.OutputTokens,
+			CacheReadTokens:    counters.CacheReadTokens,
+			CacheWriteTokens:   counters.CacheWriteTokens,
+			PromptTokensTotal:  counters.InputTokens + counters.CacheReadTokens + counters.CacheWriteTokens,
+			RequestTokensTotal: counters.TotalTokens,
+		}
+		buckets = append(buckets, ModelBucket{
+			Model:              model.Model,
+			Provider:           model.Provider,
+			ProviderCalls:      int(counters.ProviderCalls),
+			InputTokens:        counters.InputTokens,
+			OutputTokens:       counters.OutputTokens,
+			CacheReadTokens:    counters.CacheReadTokens,
+			CacheWriteTokens:   counters.CacheWriteTokens,
+			TotalTokens:        counters.TotalTokens,
+			PromptTokensTotal:  totals.PromptTokensTotal,
+			RequestTokensTotal: totals.RequestTokensTotal,
+			CacheHitRate:       cacheHitRateFromTotals(totals),
+		})
+	}
+	sort.Slice(buckets, func(i, j int) bool { return buckets[i].TotalTokens > buckets[j].TotalTokens })
 	return buckets
 }

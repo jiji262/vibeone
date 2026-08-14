@@ -12,7 +12,7 @@ import (
 
 const (
 	usageFileName          = "usage.json"
-	usageFileSchemaVersion = 2
+	usageFileSchemaVersion = 3
 	usageRecentEventLimit  = 500
 
 	usageEventKindProvider = "provider_call"
@@ -28,6 +28,7 @@ type usageFileDocument struct {
 	SchemaVersion int                       `json:"schema_version"`
 	UpdatedAt     time.Time                 `json:"updated_at"`
 	Totals        usageFileTotals           `json:"totals"`
+	Models        []usageFileModel          `json:"models,omitempty"`
 	Daily         []usageFileDaily          `json:"daily"`
 	RecentEvents  []usageFileEvent          `json:"recent_events"`
 	EventIndex    map[string]usageFileEvent `json:"event_index,omitempty"`
@@ -45,23 +46,38 @@ type usageFileTotals struct {
 	TotalTokens       int64 `json:"total_tokens"`
 }
 
+// usageFileModel 是按模型的用量桶；schema 3 起才有，之前的历史请求没有模型归属。
+type usageFileModel struct {
+	Model            string `json:"model"`
+	Provider         string `json:"provider,omitempty"`
+	ProviderCalls    int64  `json:"provider_calls"`
+	InputTokens      int64  `json:"input_tokens"`
+	OutputTokens     int64  `json:"output_tokens"`
+	CacheReadTokens  int64  `json:"cache_read_tokens"`
+	CacheWriteTokens int64  `json:"cache_write_tokens"`
+	TotalTokens      int64  `json:"total_tokens"`
+}
+
 type usageFileDaily struct {
-	Date              string `json:"date"`
-	ProviderCalls     int64  `json:"provider_calls"`
-	TurnsTotal        int64  `json:"turns_total"`
-	ValidTurnsTotal   int64  `json:"valid_turns_total"`
-	InvalidTurnsTotal int64  `json:"invalid_turns_total"`
-	InputTokens       int64  `json:"input_tokens"`
-	OutputTokens      int64  `json:"output_tokens"`
-	CacheReadTokens   int64  `json:"cache_read_tokens"`
-	CacheWriteTokens  int64  `json:"cache_write_tokens"`
-	TotalTokens       int64  `json:"total_tokens"`
+	Date              string           `json:"date"`
+	ProviderCalls     int64            `json:"provider_calls"`
+	TurnsTotal        int64            `json:"turns_total"`
+	ValidTurnsTotal   int64            `json:"valid_turns_total"`
+	InvalidTurnsTotal int64            `json:"invalid_turns_total"`
+	InputTokens       int64            `json:"input_tokens"`
+	OutputTokens      int64            `json:"output_tokens"`
+	CacheReadTokens   int64            `json:"cache_read_tokens"`
+	CacheWriteTokens  int64            `json:"cache_write_tokens"`
+	TotalTokens       int64            `json:"total_tokens"`
+	Models            []usageFileModel `json:"models,omitempty"`
 }
 
 type usageFileEvent struct {
 	EventID          string    `json:"event_id"`
 	Kind             string    `json:"kind,omitempty"`
 	Status           string    `json:"status,omitempty"`
+	Model            string    `json:"model,omitempty"`
+	Provider         string    `json:"provider,omitempty"`
 	At               time.Time `json:"at"`
 	InputTokens      int64     `json:"input_tokens"`
 	OutputTokens     int64     `json:"output_tokens"`
@@ -97,6 +113,8 @@ func (store *UsageFileStore) UpsertEvent(event usageFileEvent) error {
 	}
 	event.Kind = normalizeUsageEventKind(event.Kind)
 	event.Status = strings.TrimSpace(event.Status)
+	event.Model = strings.TrimSpace(event.Model)
+	event.Provider = strings.TrimSpace(event.Provider)
 	if event.At.IsZero() {
 		event.At = time.Now().UTC()
 	} else {
@@ -126,9 +144,10 @@ func (store *UsageFileStore) UpsertEvent(event usageFileEvent) error {
 	}
 	oldEvent, found := doc.EventIndex[event.EventID]
 	if found {
-		applyUsageFileDelta(&doc, oldEvent.At, negateUsageFileDelta(usageFileEventDelta(oldEvent)))
+		// 同一个 event 可能被改写（补上 usage、换了模型），先按旧值整体减回去。
+		applyUsageFileDelta(&doc, oldEvent, negateUsageFileDelta(usageFileEventDelta(oldEvent)))
 	}
-	applyUsageFileDelta(&doc, event.At, usageFileEventDelta(event))
+	applyUsageFileDelta(&doc, event, usageFileEventDelta(event))
 	doc.RecentEvents = upsertRecentUsageEvent(doc.RecentEvents, event)
 	doc.RecentEvents = trimRecentUsageEvents(doc.RecentEvents, usageRecentEventLimit)
 	doc.EventIndex = buildUsageEventIndex(doc.RecentEvents)
@@ -293,10 +312,11 @@ func negateUsageFileDelta(value usageFileDelta) usageFileDelta {
 	}
 }
 
-func applyUsageFileDelta(doc *usageFileDocument, at time.Time, delta usageFileDelta) {
+func applyUsageFileDelta(doc *usageFileDocument, event usageFileEvent, delta usageFileDelta) {
 	if doc == nil {
 		return
 	}
+	at := event.At
 	doc.Totals.ProviderCalls = clampNonNegativeInt64(doc.Totals.ProviderCalls + delta.providerCalls)
 	doc.Totals.TurnsTotal = clampNonNegativeInt64(doc.Totals.TurnsTotal + delta.turnsTotal)
 	doc.Totals.ValidTurnsTotal = clampNonNegativeInt64(doc.Totals.ValidTurnsTotal + delta.validTurnsTotal)
@@ -307,17 +327,58 @@ func applyUsageFileDelta(doc *usageFileDocument, at time.Time, delta usageFileDe
 	doc.Totals.CacheWriteTokens = clampNonNegativeInt64(doc.Totals.CacheWriteTokens + delta.cacheWriteTokens)
 	doc.Totals.TotalTokens = clampNonNegativeInt64(doc.Totals.TotalTokens + delta.totalTokens)
 
+	doc.Models = applyUsageModelDelta(doc.Models, event, delta)
+
 	date := at.UTC().Format("2006-01-02")
 	for index := range doc.Daily {
 		if doc.Daily[index].Date != date {
 			continue
 		}
 		applyUsageDailyDelta(&doc.Daily[index], delta)
+		doc.Daily[index].Models = applyUsageModelDelta(doc.Daily[index].Models, event, delta)
 		return
 	}
 	item := usageFileDaily{Date: date}
 	applyUsageDailyDelta(&item, delta)
+	item.Models = applyUsageModelDelta(item.Models, event, delta)
 	doc.Daily = append(doc.Daily, item)
+}
+
+// applyUsageModelDelta 只处理带模型名的 provider_call；回合事件没有模型，
+// 不该造出一个空名的桶。
+func applyUsageModelDelta(items []usageFileModel, event usageFileEvent, delta usageFileDelta) []usageFileModel {
+	model := strings.TrimSpace(event.Model)
+	if model == "" {
+		return items
+	}
+	for index := range items {
+		if items[index].Model != model {
+			continue
+		}
+		if provider := strings.TrimSpace(event.Provider); provider != "" {
+			items[index].Provider = provider
+		}
+		applyUsageModelCounters(&items[index], delta)
+		return items
+	}
+	if delta.totalTokens <= 0 && delta.providerCalls <= 0 {
+		return items
+	}
+	item := usageFileModel{Model: model, Provider: strings.TrimSpace(event.Provider)}
+	applyUsageModelCounters(&item, delta)
+	return append(items, item)
+}
+
+func applyUsageModelCounters(item *usageFileModel, delta usageFileDelta) {
+	if item == nil {
+		return
+	}
+	item.ProviderCalls = clampNonNegativeInt64(item.ProviderCalls + delta.providerCalls)
+	item.InputTokens = clampNonNegativeInt64(item.InputTokens + delta.inputTokens)
+	item.OutputTokens = clampNonNegativeInt64(item.OutputTokens + delta.outputTokens)
+	item.CacheReadTokens = clampNonNegativeInt64(item.CacheReadTokens + delta.cacheReadTokens)
+	item.CacheWriteTokens = clampNonNegativeInt64(item.CacheWriteTokens + delta.cacheWriteTokens)
+	item.TotalTokens = clampNonNegativeInt64(item.TotalTokens + delta.totalTokens)
 }
 
 func applyUsageDailyDelta(item *usageFileDaily, delta usageFileDelta) {

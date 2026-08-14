@@ -20,15 +20,15 @@ type HomeMetricsSummary struct {
 	UpdatedAt string `json:"updatedAt"`
 	// Daily 按日期升序，用量页的时间段切换与每日构成图直接消费它。
 	Daily []HomeMetricsDay `json:"daily"`
+	// Models 按 token 从多到少；只覆盖记录了模型归属之后的请求。
+	Models []HomeMetricsModel `json:"models"`
 }
 
-// HomeMetricsDay 是单日用量构成。
-type HomeMetricsDay struct {
-	Date               string   `json:"date"`
+// HomeMetricsModel 是按模型聚合的用量。
+type HomeMetricsModel struct {
+	Model              string   `json:"model"`
+	Provider           string   `json:"provider"`
 	ProviderCalls      int      `json:"providerCalls"`
-	TurnsTotal         int      `json:"turnsTotal"`
-	ValidTurnsTotal    int      `json:"validTurnsTotal"`
-	InvalidTurnsTotal  int      `json:"invalidTurnsTotal"`
 	InputTokens        int64    `json:"inputTokens"`
 	OutputTokens       int64    `json:"outputTokens"`
 	CacheReadTokens    int64    `json:"cacheReadTokens"`
@@ -37,6 +37,24 @@ type HomeMetricsDay struct {
 	PromptTokensTotal  int64    `json:"promptTokensTotal"`
 	RequestTokensTotal int64    `json:"requestTokensTotal"`
 	CacheHitRate       *float64 `json:"cacheHitRate"`
+}
+
+// HomeMetricsDay 是单日用量构成。
+type HomeMetricsDay struct {
+	Date               string             `json:"date"`
+	ProviderCalls      int                `json:"providerCalls"`
+	TurnsTotal         int                `json:"turnsTotal"`
+	ValidTurnsTotal    int                `json:"validTurnsTotal"`
+	InvalidTurnsTotal  int                `json:"invalidTurnsTotal"`
+	InputTokens        int64              `json:"inputTokens"`
+	OutputTokens       int64              `json:"outputTokens"`
+	CacheReadTokens    int64              `json:"cacheReadTokens"`
+	CacheWriteTokens   int64              `json:"cacheWriteTokens"`
+	TotalTokens        int64              `json:"totalTokens"`
+	PromptTokensTotal  int64              `json:"promptTokensTotal"`
+	RequestTokensTotal int64              `json:"requestTokensTotal"`
+	CacheHitRate       *float64           `json:"cacheHitRate"`
+	Models             []HomeMetricsModel `json:"models"`
 }
 
 // MetricsService 定义首页统计相关的 Wails service。
@@ -69,7 +87,31 @@ func (service *MetricsService) GetHomeMetricsSummary() (HomeMetricsSummary, erro
 		CacheHitRate:       summary.CacheHitRate,
 		UpdatedAt:          summary.UpdatedAt,
 		Daily:              homeMetricsDays(summary.Daily),
+		Models:             homeMetricsModels(summary.Models),
 	}, nil
+}
+
+func homeMetricsModels(models []historymetrics.ModelBucket) []HomeMetricsModel {
+	if len(models) == 0 {
+		return nil
+	}
+	result := make([]HomeMetricsModel, 0, len(models))
+	for _, model := range models {
+		result = append(result, HomeMetricsModel{
+			Model:              model.Model,
+			Provider:           model.Provider,
+			ProviderCalls:      model.ProviderCalls,
+			InputTokens:        model.InputTokens,
+			OutputTokens:       model.OutputTokens,
+			CacheReadTokens:    model.CacheReadTokens,
+			CacheWriteTokens:   model.CacheWriteTokens,
+			TotalTokens:        model.TotalTokens,
+			PromptTokensTotal:  model.PromptTokensTotal,
+			RequestTokensTotal: model.RequestTokensTotal,
+			CacheHitRate:       model.CacheHitRate,
+		})
+	}
+	return result
 }
 
 func homeMetricsDays(days []historymetrics.DayBucket) []HomeMetricsDay {
@@ -92,6 +134,7 @@ func homeMetricsDays(days []historymetrics.DayBucket) []HomeMetricsDay {
 			PromptTokensTotal:  day.PromptTokensTotal,
 			RequestTokensTotal: day.RequestTokensTotal,
 			CacheHitRate:       day.CacheHitRate,
+			Models:             homeMetricsModels(day.Models),
 		})
 	}
 	return result

@@ -745,6 +745,7 @@ function createEmptyHomeMetrics() {
     cacheHitRate: null,
     updatedAt: "",
     daily: [],
+    models: [],
   };
 }
 
@@ -805,6 +806,23 @@ function asNullableRate(value) {
 
 // 轮次口径按 usage.json 原样透出：valid = 回合正常收尾，invalid = 中途出错，
 // 两者都是真实信号，用量页与中继页都直接依赖它们，不再折算成 providerCalls。
+function normalizeHomeMetricsModel(source) {
+  const raw = source && typeof source === "object" ? source : {};
+  return {
+    model: asString(raw.model),
+    provider: asString(raw.provider),
+    providerCalls: asPositiveInteger(raw.providerCalls),
+    inputTokens: asPositiveInteger(raw.inputTokens),
+    outputTokens: asPositiveInteger(raw.outputTokens),
+    cacheReadTokens: asPositiveInteger(raw.cacheReadTokens),
+    cacheWriteTokens: asPositiveInteger(raw.cacheWriteTokens),
+    totalTokens: asPositiveInteger(raw.totalTokens),
+    promptTokensTotal: asPositiveInteger(raw.promptTokensTotal),
+    requestTokensTotal: asPositiveInteger(raw.requestTokensTotal),
+    cacheHitRate: asNullableRate(raw.cacheHitRate),
+  };
+}
+
 function normalizeHomeMetricsDay(source) {
   const raw = source && typeof source === "object" ? source : {};
   return {
@@ -821,6 +839,7 @@ function normalizeHomeMetricsDay(source) {
     promptTokensTotal: asPositiveInteger(raw.promptTokensTotal),
     requestTokensTotal: asPositiveInteger(raw.requestTokensTotal),
     cacheHitRate: asNullableRate(raw.cacheHitRate),
+    models: asArray(raw.models).map((model) => normalizeHomeMetricsModel(model)),
   };
 }
 
@@ -838,6 +857,7 @@ function normalizeHomeMetrics(source) {
     cacheHitRate: asNullableRate(raw.cacheHitRate),
     updatedAt: asString(raw.updatedAt),
     daily: asArray(raw.daily).map((day) => normalizeHomeMetricsDay(day)),
+    models: asArray(raw.models).map((model) => normalizeHomeMetricsModel(model)),
   };
 }
 

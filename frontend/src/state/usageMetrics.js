@@ -112,3 +112,48 @@ export function splitCompact(value) {
   const match = text.match(/^(-?[\d.,]+)([A-Z])?$/);
   return match ? { value: match[1], unit: match[2] || "" } : { value: text, unit: "" };
 }
+
+// 模型分布用的分类色板：全部取自界面既有 token，最多 6 段，其余并成「其他」。
+export const MODEL_SEGMENT_COLORS = [
+  "rgb(var(--atr-accent))",
+  "rgb(var(--atr-info))",
+  "rgb(var(--atr-chart-in))",
+  "rgb(var(--atr-warn))",
+  "rgb(var(--atr-danger))",
+  "rgb(var(--atr-spark-mid))",
+];
+export const MODEL_SEGMENT_REST = "rgb(var(--atr-ink-4))";
+
+// 把若干天的模型桶按模型名合并，用量页的时间段切换靠它。
+export function sumModels(days) {
+  const merged = new Map();
+  for (const day of days || []) {
+    for (const model of day.models || []) {
+      const key = model.model;
+      if (!key) continue;
+      const current = merged.get(key) || {
+        model: key,
+        provider: model.provider,
+        providerCalls: 0,
+        inputTokens: 0,
+        outputTokens: 0,
+        cacheReadTokens: 0,
+        cacheWriteTokens: 0,
+        totalTokens: 0,
+        promptTokensTotal: 0,
+        requestTokensTotal: 0,
+      };
+      current.provider = current.provider || model.provider;
+      current.providerCalls += toNumber(model.providerCalls);
+      current.inputTokens += toNumber(model.inputTokens);
+      current.outputTokens += toNumber(model.outputTokens);
+      current.cacheReadTokens += toNumber(model.cacheReadTokens);
+      current.cacheWriteTokens += toNumber(model.cacheWriteTokens);
+      current.totalTokens += toNumber(model.totalTokens);
+      current.promptTokensTotal += toNumber(model.promptTokensTotal);
+      current.requestTokensTotal += toNumber(model.requestTokensTotal);
+      merged.set(key, current);
+    }
+  }
+  return [...merged.values()].sort((left, right) => right.totalTokens - left.totalTokens);
+}
