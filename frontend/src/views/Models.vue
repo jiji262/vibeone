@@ -77,10 +77,8 @@ function providerKey(provider) {
   return provider.id || `${provider.baseURL}-${provider.displayName}`;
 }
 
-function providerAbbr(provider) {
-  const letters = String(provider.displayName || "").replace(/[^A-Za-z0-9]/g, "");
-  if (letters.length >= 2) return letters.slice(0, 2).toUpperCase();
-  return provider.type === "anthropic" ? "AN" : "OA";
+function protocolIcon(provider) {
+  return provider.type === "anthropic" ? "icon-[logos--claude-icon]" : "icon-[bxl--openai]";
 }
 
 function formatHost(value) {
@@ -211,14 +209,15 @@ async function executeAdapterTest(adapter) {
   }
 }
 
-async function runTestQueue(adapters, concurrency) {
+// track=false 用于单渠道 / 单模型测试：它们有各自的行内进度，不该动页头的总计数。
+async function runTestQueue(adapters, concurrency, track = true) {
   const queue = adapters.slice();
   const workers = Array.from({ length: Math.min(concurrency, queue.length) }, async () => {
     while (queue.length > 0) {
       const adapter = queue.shift();
       if (!adapter) return;
       await executeAdapterTest(adapter);
-      batchCompleted.value += 1;
+      if (track) batchCompleted.value += 1;
     }
   });
   await Promise.all(workers);
@@ -242,6 +241,17 @@ async function handleRetestOne(row) {
   if (row.running) return;
   await executeAdapterTest(row.adapter);
   await refreshModelAdapterTestResults().catch(() => {});
+}
+
+function isProviderTesting(provider) {
+  return providerTestRows(provider).some((row) => row.running);
+}
+
+// 单渠道测试：把这份 Base URL + Key 下的模型全跑一遍，用来判断这条渠道是否还有效。
+async function handleTestProvider(provider) {
+  const adapters = flattenProvidersToModelAdapters([provider]);
+  if (adapters.length === 0 || batchTesting.value || isProviderTesting(provider)) return;
+  await runTestQueue(adapters, 6, false);
 }
 
 onMounted(async () => {
@@ -315,9 +325,11 @@ onMounted(async () => {
       >
         <div class="flex items-center gap-4 px-[22px] py-[18px]">
           <span
-            class="grid size-10 shrink-0 place-items-center rounded-xl font-num text-[12.5px] font-medium"
-            :class="provider.type === 'anthropic' ? 'bg-danger-surface text-danger-ink' : 'bg-chip text-ink-2'"
-          >{{ providerAbbr(provider) }}</span>
+            class="grid size-10 shrink-0 place-items-center rounded-xl bg-chip"
+            :title="provider.type === 'anthropic' ? 'Anthropic 协议' : 'OpenAI 兼容协议'"
+          >
+            <span :class="protocolIcon(provider)" class="text-[19px]"></span>
+          </span>
           <span class="min-w-0 flex-1">
             <span class="block truncate text-[16.5px] font-semibold">{{ provider.displayName }}</span>
             <span class="mt-[3px] block truncate font-num text-[13.5px] text-ink-3">{{ providerSubtitle(provider) }}</span>
@@ -341,6 +353,20 @@ onMounted(async () => {
           >{{ enabledModels(provider).length }} 模型</span>
 
           <Badge :tone="providerStatus(provider).tone" size="md">{{ providerStatus(provider).text }}</Badge>
+
+          <button
+            type="button"
+            class="grid size-8 shrink-0 place-items-center rounded text-ink-3 transition-colors hover:bg-chip hover:text-warn-ink disabled:opacity-40"
+            :title="`测试 ${provider.displayName} 的全部模型`"
+            :disabled="batchTesting || isProviderTesting(provider) || providerTestRows(provider).length === 0"
+            @click="handleTestProvider(provider)"
+          >
+            <span
+              v-if="isProviderTesting(provider)"
+              class="icon-[mingcute--loading-fill] atr-spin text-[16px]"
+            ></span>
+            <span v-else class="icon-[mdi--flash-outline] text-[16px]"></span>
+          </button>
 
           <Button
             v-if="expandedProviderKey === providerKey(provider)"
@@ -417,13 +443,24 @@ onMounted(async () => {
                 :disabled="row.running"
                 @click="handleRetestOne(row)"
               >重测</Button>
-              <Button
-                v-else
-                variant="ghost"
-                size="sm"
-                class="!bg-chip"
-                @click="openDrawer(appState.providers.indexOf(provider))"
-              >调参</Button>
+              <template v-else>
+                <button
+                  type="button"
+                  class="grid size-[30px] shrink-0 place-items-center rounded bg-chip text-ink-2 transition-colors hover:text-warn-ink disabled:opacity-40"
+                  title="测试这个模型"
+                  :disabled="row.running || batchTesting"
+                  @click="handleRetestOne(row)"
+                >
+                  <span v-if="row.running" class="icon-[mingcute--loading-fill] atr-spin text-[14px]"></span>
+                  <span v-else class="icon-[mdi--flash-outline] text-[14px]"></span>
+                </button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  class="!bg-chip"
+                  @click="openDrawer(appState.providers.indexOf(provider))"
+                >调参</Button>
+              </template>
             </div>
             <pre
               v-if="row.status === 'error'"

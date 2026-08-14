@@ -143,10 +143,15 @@ onMounted(refresh);
         <Button v-if="cardState !== 'enabled'" variant="secondary" size="sm" :disabled="checking" @click="refresh">重新检测</Button>
       </div>
     </div>
-    <div v-if="claude?.detected" class="mt-3.5 border-t border-hairline pt-3 text-[13px] leading-[1.7] text-ink-2">
+    <div v-if="claude?.detected" class="mt-3.5 flex gap-3 border-t border-hairline pt-3 text-[13px] leading-[1.7] text-ink-2">
+      <span class="mt-0.5 grid size-7 shrink-0 place-items-center rounded-lg bg-chip">
+        <span class="icon-[logos--claude-icon] text-[15px]"></span>
+      </span>
+      <div class="min-w-0">
       <div>已登录 Claude Code：{{ claudeAccountLabel }}。Claude 订阅额度不支持第三方中继，请使用 Console API Key。</div>
       <div class="mt-2.5 flex flex-wrap items-center gap-2">
         <Button variant="secondary" size="sm" @click="handleOpenConsole">前往控制台 ↗</Button>
+      </div>
       </div>
     </div>
   </div>

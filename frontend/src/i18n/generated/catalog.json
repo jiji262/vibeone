@@ -137,7 +137,7 @@
         },
         {
           "file": "src/views/Models.vue",
-          "line": 350,
+          "line": 376,
           "column": 12
         }
       ]
@@ -173,7 +173,7 @@
       "refs": [
         {
           "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 147,
+          "line": 151,
           "column": 52
         }
       ]
@@ -488,7 +488,7 @@
       "refs": [
         {
           "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 149,
+          "line": 153,
           "column": 74
         }
       ]
@@ -543,6 +543,18 @@
           "file": "src/components/providers/ProviderDrawer.vue",
           "line": 55,
           "column": 82
+        }
+      ]
+    },
+    "19a549c5078b44b0": {
+      "source": "Anthropic 协议",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Models.vue",
+          "line": 329,
+          "column": 21
         }
       ]
     },
@@ -954,7 +966,7 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 148,
+          "line": 146,
           "column": 50
         }
       ]
@@ -1101,7 +1113,7 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 302,
+          "line": 312,
           "column": 1
         }
       ]
@@ -1268,7 +1280,7 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 193,
+          "line": 191,
           "column": 18
         }
       ]
@@ -1548,7 +1560,7 @@
         },
         {
           "file": "src/views/Models.vue",
-          "line": 156,
+          "line": 154,
           "column": 67
         }
       ]
@@ -1601,7 +1613,7 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 104,
+          "line": 102,
           "column": 61
         }
       ]
@@ -1784,7 +1796,7 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 191,
+          "line": 189,
           "column": 12
         }
       ]
@@ -1986,6 +1998,18 @@
           "file": "src/components/clients/ClientDetailPanel.vue",
           "line": 162,
           "column": 19
+        }
+      ]
+    },
+    "486b24499895f84c": {
+      "source": "OpenAI 兼容协议",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Models.vue",
+          "line": 329,
+          "column": 21
         }
       ]
     },
@@ -2242,7 +2266,7 @@
       "refs": [
         {
           "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 147,
+          "line": 151,
           "column": 12
         }
       ]
@@ -2483,7 +2507,7 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 305,
+          "line": 315,
           "column": 71
         }
       ]
@@ -2560,7 +2584,7 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 151,
+          "line": 149,
           "column": 35
         }
       ]
@@ -2744,7 +2768,7 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 364,
+          "line": 390,
           "column": 26
         }
       ]
@@ -2929,7 +2953,7 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 88,
+          "line": 86,
           "column": 21
         }
       ]
@@ -3069,7 +3093,7 @@
         },
         {
           "file": "src/views/Models.vue",
-          "line": 270,
+          "line": 280,
           "column": 103
         }
       ]
@@ -3081,7 +3105,7 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 435,
+          "line": 472,
           "column": 1
         }
       ]
@@ -3252,7 +3276,7 @@
         },
         {
           "file": "src/views/Models.vue",
-          "line": 159,
+          "line": 157,
           "column": 7
         }
       ]
@@ -3300,12 +3324,12 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 149,
+          "line": 147,
           "column": 62
         },
         {
           "file": "src/views/Models.vue",
-          "line": 150,
+          "line": 148,
           "column": 50
         }
       ]
@@ -3327,7 +3351,7 @@
         },
         {
           "file": "src/views/Models.vue",
-          "line": 156,
+          "line": 154,
           "column": 78
         }
       ]
@@ -3483,7 +3507,7 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 364,
+          "line": 390,
           "column": 26
         }
       ]
@@ -3632,7 +3656,7 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 268,
+          "line": 278,
           "column": 14
         }
       ]
@@ -3757,7 +3781,7 @@
         },
         {
           "file": "src/views/Models.vue",
-          "line": 275,
+          "line": 285,
           "column": 70
         }
       ]
@@ -3846,7 +3870,7 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 143,
+          "line": 141,
           "column": 58
         }
       ]
@@ -3918,7 +3942,7 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 419,
+          "line": 445,
           "column": 16
         }
       ]
@@ -4094,12 +4118,12 @@
         },
         {
           "file": "src/views/Models.vue",
-          "line": 156,
+          "line": 154,
           "column": 44
         },
         {
           "file": "src/views/Models.vue",
-          "line": 160,
+          "line": 158,
           "column": 42
         }
       ]
@@ -4198,7 +4222,7 @@
         },
         {
           "file": "src/views/Models.vue",
-          "line": 156,
+          "line": 154,
           "column": 31
         }
       ]
@@ -4405,7 +4429,7 @@
         },
         {
           "file": "src/views/Models.vue",
-          "line": 156,
+          "line": 154,
           "column": 55
         }
       ]
@@ -4739,7 +4763,7 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 199,
+          "line": 197,
           "column": 30
         }
       ]
@@ -4893,6 +4917,18 @@
         }
       ]
     },
+    "c85abacdad762dbd": {
+      "source": "测试这个模型",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Models.vue",
+          "line": 450,
+          "column": 19
+        }
+      ]
+    },
     "c8ba484effa08699": {
       "source": "本机文件",
       "kind": "text",
@@ -4929,7 +4965,7 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 284,
+          "line": 294,
           "column": 74
         }
       ]
@@ -4988,12 +5024,12 @@
         },
         {
           "file": "src/views/Models.vue",
-          "line": 259,
+          "line": 269,
           "column": 72
         },
         {
           "file": "src/views/Models.vue",
-          "line": 341,
+          "line": 353,
           "column": 49
         },
         {
@@ -5022,7 +5058,7 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 306,
+          "line": 316,
           "column": 80
         }
       ]
@@ -5051,8 +5087,8 @@
         },
         {
           "file": "src/views/Models.vue",
-          "line": 426,
-          "column": 16
+          "line": 462,
+          "column": 18
         }
       ]
     },
@@ -5111,7 +5147,7 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 192,
+          "line": 190,
           "column": 14
         }
       ]
@@ -5212,7 +5248,7 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 300,
+          "line": 310,
           "column": 72
         }
       ]
@@ -5234,7 +5270,7 @@
         },
         {
           "file": "src/views/Models.vue",
-          "line": 404,
+          "line": 430,
           "column": 20
         }
       ]
@@ -5388,7 +5424,7 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 281,
+          "line": 291,
           "column": 11
         }
       ]
@@ -5499,7 +5535,7 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 355,
+          "line": 381,
           "column": 13
         }
       ]
@@ -5621,6 +5657,18 @@
           "file": "src/views/Settings.vue",
           "line": 202,
           "column": 58
+        }
+      ]
+    },
+    "df279cb521178899": {
+      "source": "测试 {0} 的全部模型",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/views/Models.vue",
+          "line": 360,
+          "column": 21
         }
       ]
     },
@@ -5881,7 +5929,7 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 167,
+          "line": 165,
           "column": 26
         }
       ]
@@ -5965,7 +6013,7 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 160,
+          "line": 158,
           "column": 10
         }
       ]
@@ -6323,12 +6371,12 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 145,
+          "line": 143,
           "column": 49
         },
         {
           "file": "src/views/Models.vue",
-          "line": 268,
+          "line": 278,
           "column": 14
         }
       ]
