@@ -330,7 +330,7 @@ onMounted(() => {
       <ModelBreakdown :models="currentModels" />
 
       <!-- 按天 -->
-      <div class="flex min-h-0 flex-1 flex-col overflow-hidden rounded-3xl bg-card shadow-card">
+      <div class="flex flex-col overflow-hidden rounded-3xl bg-card shadow-card">
         <div class="flex items-baseline gap-3.5 px-[26px] pb-3 pt-[18px]">
           <span class="text-[17px] font-semibold tracking-[-0.01em]">按天</span>
           <span class="text-[13px] text-ink-3">点行展开构成</span>
@@ -341,7 +341,7 @@ onMounted(() => {
           <span class="text-right">命中率</span><span class="text-right">估算</span><span></span>
         </div>
 
-        <div class="min-h-0 flex-1 overflow-y-auto pb-2">
+        <div class="pb-2">
           <div v-for="day in tableRows" :key="day.date">
             <button
               type="button"

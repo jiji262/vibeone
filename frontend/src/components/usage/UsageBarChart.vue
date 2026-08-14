@@ -108,7 +108,7 @@ const bars = computed(() =>
             <span class="rounded-b-[2px] bg-accent" :style="{ height: `${bar.cacheRead}px` }"></span>
           </span>
           <span
-            class="absolute -bottom-6 font-num text-[12px]"
+            class="absolute -bottom-6 whitespace-nowrap font-num text-[12px]"
             :class="hoveredIndex === bar.index ? 'font-medium text-ink-1' : 'text-ink-3'"
           >{{ bar.label }}</span>
         </span>
