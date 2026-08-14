@@ -1,25 +1,34 @@
 import { createRouter, createWebHashHistory } from "vue-router";
-import Home from "@/views/Home.vue";
-import ModelConfig from "@/views/ModelConfig.vue";
-import ModelEditor from "@/views/ModelEditor.vue";
+import Relay from "@/views/Relay.vue";
+import Models from "@/views/Models.vue";
+import Usage from "@/views/Usage.vue";
+import Guide from "@/views/Guide.vue";
 import ClientConfig from "@/views/ClientConfig.vue";
 import Activation from "@/views/Activation.vue";
 import { resolveLegacyClientEditorRedirect } from "@/router/clientRedirect";
-import About from "@/views/About.vue";
 import { appState, ensureLicenseChecked } from "@/state/appState";
 
 const router = createRouter({
   history: createWebHashHistory(),
   routes: [
     { path: "/activate", component: Activation },
-    { path: "/", component: Home },
-    { path: "/model-config", component: ModelConfig },
-    { path: "/model-editor", component: ModelEditor },
-    { path: "/client-config", component: ClientConfig },
-    // /client-editor 已并入 /client-config 的主从分栏,保留兼容重定向,
-    // 避免托盘菜单/历史书签等既有跳转失效。
+    { path: "/relay", component: Relay },
+    { path: "/models", component: Models },
+    { path: "/usage", component: Usage },
+    { path: "/clients", component: ClientConfig },
+    { path: "/guide", component: Guide },
+    // 旧路由保留重定向：托盘菜单、Go 侧独立窗口与历史书签仍在用这些地址。
+    { path: "/", redirect: "/relay" },
+    { path: "/model-config", redirect: "/models" },
+    // Provider 编辑从整页跳转改为右侧抽屉，index 透传成 /models?edit=N。
+    {
+      path: "/model-editor",
+      redirect: (to) => ({ path: "/models", query: { edit: String(to.query.index ?? "-1") } }),
+    },
+    { path: "/client-config", redirect: "/clients" },
     { path: "/client-editor", redirect: (to) => resolveLegacyClientEditorRedirect(to.query) },
-    { path: "/about", component: About },
+    { path: "/about", redirect: "/guide" },
+    { path: "/:pathMatch(.*)*", redirect: "/relay" },
   ],
 });
 
@@ -28,7 +37,7 @@ router.beforeEach(async (to) => {
   await ensureLicenseChecked();
   const activated = appState.licenseState === "active";
   if (activated) {
-    return to.path === "/activate" ? "/" : true;
+    return to.path === "/activate" ? "/relay" : true;
   }
   return to.path === "/activate" ? true : "/activate";
 });

@@ -1,54 +1,93 @@
 <script setup>
 import { Window } from "@wailsio/runtime";
 import LocaleSelect from "@/components/LocaleSelect.vue";
-import { useMessage } from "@/composables/useMessage";
 import {
   appState,
   deactivateLicense,
-  appViewState,
-  checkForAppUpdates,
   openConfigWindow,
   syncLicenseStatus,
   syncServiceState,
   toUserError,
-  updateViewState,
 } from "@/state/appState";
-import { currentTheme, toggleTheme } from "@/state/theme";
+import { CLIENT_IDS } from "@/state/clientBindings";
+import {
+  disconnectCursorAccount,
+  getCursorAccountStatus,
+  startCursorAccountLogin,
+} from "@/services/clientApi";
+import { currentTheme, setTheme } from "@/state/theme";
 import { showModal } from "@/composables/useModal";
 import { isWindows } from "@/utils/isWindows";
-import { computed, onMounted, onUnmounted } from "vue";
+import { computed, onMounted, onUnmounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 const route = useRoute();
 const router = useRouter();
-const message = useMessage();
 let proxyStateTimer = null;
 const proxyStatePollIntervalMs = 10000;
 
-const navItems = [
-  { n: "01", label: "总览", path: "/", match: ["/"] },
-  { n: "02", label: "模型接入", path: "/model-config", match: ["/model-config", "/model-editor"] },
-  { n: "03", label: "客户端接入", path: "/client-config", match: ["/client-config"] },
-  { n: "04", label: "功能介绍", path: "/about", match: ["/about"] },
-];
+const cursorAccount = ref({ state: "signed_out", authId: "", email: "", error: "" });
+const cursorAccountBusy = ref(false);
 
-const proxyBadgeText = computed(() => {
-  if (appState.netProxyUsingSystem) {
-    return "已识别系统代理";
+const relayLive = computed(() => appState.serviceRunning && appState.routingMode !== "upstream");
+// Providers 是权威状态，模型数直接由它数，不依赖 ModelAdapters 这份派生投影。
+const enabledModelCount = computed(() =>
+  appState.providers.reduce((total, provider) => total + provider.models.filter((model) => model.enabled).length, 0));
+// 已接管 CLI 客户端数：Cursor 走 MITM 恒在，CLI 按 ClientBinding.enabled 聚合。
+const takenOverCount = computed(() => CLIENT_IDS.filter((clientID) => appState.clients?.[clientID]?.enabled).length);
+
+const navItems = computed(() => [
+  {
+    label: "中继",
+    path: "/relay",
+    dot: relayLive.value ? "accent" : "idle",
+    pulse: relayLive.value,
+    badge: appState.serviceRunning ? "ON" : "",
+    badgeTone: "accent",
+  },
+  {
+    label: "模型",
+    path: "/models",
+    dot: "idle",
+    badge: enabledModelCount.value ? String(enabledModelCount.value) : "",
+    badgeTone: "muted",
+  },
+  {
+    label: "客户端",
+    path: "/clients",
+    dot: "idle",
+    badge: takenOverCount.value ? String(takenOverCount.value) : "",
+    badgeTone: "muted",
+  },
+  { label: "用量", path: "/usage", dot: "idle", badge: "", badgeTone: "muted" },
+  { label: "指南", path: "/guide", dot: "idle", badge: "", badgeTone: "muted" },
+]);
+
+const cursorAccountSignedIn = computed(() => cursorAccount.value.state === "signed_in");
+const cursorAccountWaiting = computed(() => cursorAccount.value.state === "waiting");
+const accountName = computed(() => {
+  if (cursorAccountSignedIn.value) {
+    return cursorAccount.value.email || cursorAccount.value.authId || "Cursor 账号";
   }
-  return "";
+  return cursorAccountWaiting.value ? "等待浏览器登录" : "未连接账号";
 });
+const accountHint = computed(() => {
+  if (cursorAccountSignedIn.value) return "控制面已登录";
+  if (cursorAccountWaiting.value) return "在浏览器里完成登录";
+  return "点击登录 Cursor 控制面";
+});
+const accountInitial = computed(() => (accountName.value[0] || "?").toUpperCase());
 
-// 标题栏右侧的服务状态：与总览页状态点同一数据源。
-const statusDotClass = computed(() => {
-  const tone = appViewState.serviceStatusTone;
-  if (tone === "running") return "bg-ok";
-  if (tone === "partial") return "bg-warn";
-  return "bg-ink-faint";
+// 授权状态：有效 / 待校验 / 失效。
+const licenseBadge = computed(() => {
+  if (appState.licenseExpired) return { text: "已到期", cls: "text-danger-ink" };
+  if (appState.licenseState !== "active") return { text: "未激活", cls: "text-danger-ink" };
+  if (appState.licenseVerifySoon) return { text: "待校验", cls: "text-warn-ink" };
+  return { text: "已激活", cls: "text-accent-ink" };
 });
 
 function isNavActive(item) {
-  return item.match.includes(route.path);
+  return route.path === item.path;
 }
 
 function goNav(item) {
@@ -56,26 +95,52 @@ function goNav(item) {
   router.push(item.path);
 }
 
-// 授权状态徽章：有效 / 待校验 / 失效。
-const licenseBadge = computed(() => {
-  if (appState.licenseExpired) return { text: "已到期", cls: "text-danger" };
-  if (appState.licenseState !== "active") return { text: "未激活", cls: "text-danger" };
-  if (appState.licenseVerifySoon) return { text: "待校验", cls: "text-warn" };
-  return { text: "已激活", cls: "text-ok" };
-});
+async function showActionError(title, error) {
+  await showModal({
+    title,
+    content: String(error || "服务错误").trim() || "服务错误",
+    showCancel: false,
+  });
+}
+
+async function refreshCursorAccount() {
+  cursorAccount.value = await getCursorAccountStatus();
+}
+
+async function handleAccountClick() {
+  if (cursorAccountBusy.value) return;
+  cursorAccountBusy.value = true;
+  try {
+    if (cursorAccountSignedIn.value) {
+      const confirmed = await showModal({
+        title: "退出登录",
+        content: "只会退出 CursorHub 中的 Cursor 账号，不会退出 Cursor 客户端。是否继续？",
+        confirmText: "退出登录",
+      });
+      if (!confirmed) return;
+      cursorAccount.value = await disconnectCursorAccount();
+      return;
+    }
+    cursorAccount.value = await startCursorAccountLogin();
+  } catch (error) {
+    await showActionError("操作失败", toUserError(error));
+    await refreshCursorAccount().catch(() => {});
+  } finally {
+    cursorAccountBusy.value = false;
+  }
+}
 
 async function handleDeactivate() {
   const confirmed = await showModal({
     title: "解绑本机",
     content: "解绑后本机将停止中继服务并回到激活页，激活码名额会归还。是否继续？",
     confirmText: "解绑",
-    cancelText: "取消",
-    showCancel: true,
+    danger: true,
   });
   if (!confirmed) return;
   const result = await deactivateLicense();
   if (!result.ok) {
-    await showModal({ title: "解绑失败", content: result.error, showCancel: false });
+    await showActionError("解绑失败", result.error);
     return;
   }
   router.replace("/activate");
@@ -85,11 +150,7 @@ async function handleOpenSettingsDir() {
   try {
     await openConfigWindow();
   } catch (error) {
-    await showModal({
-      title: "打开失败",
-      content: toUserError(error),
-      showCancel: false,
-    });
+    await showActionError("打开失败", toUserError(error));
   }
 }
 
@@ -102,23 +163,13 @@ async function closeWindow() {
   await Window.Hide();
 }
 
-async function handleCheckForUpdates() {
-  if (updateViewState.footerBusy || updateViewState.footerDownloading) {
-    return;
-  }
-  const loadingMessageID = message.loading("检查更新中...");
-  try {
-    await checkForAppUpdates();
-  } finally {
-    if (loadingMessageID) {
-      message.remove(loadingMessageID);
-    }
-  }
-}
-
 onMounted(() => {
+  void refreshCursorAccount().catch(() => {});
   proxyStateTimer = window.setInterval(() => {
     void syncServiceState().catch(() => {});
+    if (cursorAccountWaiting.value) {
+      void refreshCursorAccount().catch(() => {});
+    }
     // 后台心跳可能在运行期把授权作废（撤销 / 封禁 / 到期）。
     // 不主动同步的话，界面会停在「已激活」而服务其实已被停掉。
     void syncLicenseStatus()
@@ -140,137 +191,144 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="flex h-screen w-screen flex-col overflow-hidden bg-surface-base text-ink">
-    <div class="flex min-h-0 flex-1">
-      <!-- ── 侧栏：无标题栏，整体作为窗口拖拽区，顶部为 macOS 交通灯留白 ── -->
-      <aside
-        class="flex w-[184px] shrink-0 flex-col gap-[2px] border-r border-edge-strong bg-surface-side px-[10px] pb-[12px]"
-        :class="isWindows ? 'pt-[14px]' : 'pt-[40px]'"
-        style="--wails-draggable: drag"
-      >
-        <div class="flex items-center gap-[10px] px-[8px] pb-[14px] pt-[2px]">
-          <div class="grid size-[30px] shrink-0 place-items-center bg-brand text-[14px] font-extrabold text-brand-on">C</div>
-          <div class="min-w-0">
-            <div class="whitespace-nowrap text-[13px] font-bold leading-[1.2] text-ink">CursorHub</div>
-            <div class="mt-[2px] whitespace-nowrap font-num text-[8.5px] tracking-[0.18em] text-ink-faint">LOCAL RELAY</div>
-          </div>
-        </div>
+  <div class="flex h-screen w-screen overflow-hidden bg-canvas text-ink">
+    <!-- ── 侧栏：无标题栏，整体作为窗口拖拽区，顶部为 macOS 交通灯留白 ── -->
+    <aside
+      class="flex w-[232px] shrink-0 flex-col bg-sidebar px-[14px] pb-[18px]"
+      :class="isWindows ? 'pt-[16px]' : 'pt-[16px]'"
+      style="--wails-draggable: drag"
+    >
+      <div v-if="!isWindows" class="h-[12px] pb-[22px]"></div>
 
+      <div class="flex items-center gap-3 px-2 pb-[26px]">
+        <span class="grid size-[34px] shrink-0 place-items-center rounded-lg bg-accent text-[16px] font-semibold text-accent-on">C</span>
+        <span class="min-w-0">
+          <span class="block text-[16px] font-semibold tracking-[-0.01em]">CursorHub</span>
+          <span class="mt-px block font-num text-[11.5px] tracking-[0.12em] text-ink-3">LOCAL RELAY</span>
+        </span>
+      </div>
+
+      <nav class="flex flex-col gap-[3px]">
         <button
           v-for="item in navItems"
           :key="item.path"
           type="button"
-          class="flex h-[36px] w-full items-center gap-[10px] border-l-[3px] px-[10px] text-[13px] font-semibold transition-colors"
+          class="flex h-[42px] w-full items-center gap-3 rounded-md px-3 text-[15px] transition-colors"
           :class="isNavActive(item)
-            ? 'border-brand bg-brand-tint text-ink'
-            : 'border-transparent text-ink-mute hover:text-ink'"
+            ? 'bg-card font-semibold text-ink shadow-card'
+            : 'font-medium text-ink-nav hover:bg-card/60'"
           style="--wails-draggable: no-drag"
           @click="goNav(item)"
         >
-          <span class="shrink-0 font-num text-[9px] tracking-[0.08em]" :class="isNavActive(item) ? 'text-brand' : 'text-ink-faint'">{{ item.n }}</span>
+          <span
+            class="size-[6px] shrink-0 rounded-full"
+            :class="[item.dot === 'accent' ? 'bg-accent' : 'bg-dot', item.pulse ? 'atr-pulse' : '']"
+          ></span>
           <span>{{ item.label }}</span>
+          <span
+            v-if="item.badge"
+            class="ml-auto font-num font-medium"
+            :class="item.badgeTone === 'accent' ? 'text-[11.5px] text-accent' : 'text-[12.5px] text-ink-3'"
+          >{{ item.badge }}</span>
         </button>
+      </nav>
 
-        <div class="flex-1"></div>
+      <div class="flex-1"></div>
 
-        <button
-          type="button"
-          class="flex h-[34px] w-full items-center justify-between px-[10px] text-[12.5px] font-semibold text-ink-mute transition-colors hover:bg-surface-hover hover:text-ink"
-          style="--wails-draggable: no-drag"
-          :title="appState.licenseMaskedKey ? `激活码 ${appState.licenseMaskedKey} · 点击解绑本机` : '解绑本机'"
-          @click="handleDeactivate"
-        >
-          <span>授权</span>
-          <span class="font-num text-[9px] font-bold tracking-[0.12em]" :class="licenseBadge.cls">{{ licenseBadge.text }}</span>
-        </button>
-        <button
-          type="button"
-          class="flex h-[34px] w-full items-center justify-between px-[10px] text-[12.5px] font-semibold text-ink-mute transition-colors hover:bg-surface-hover hover:text-ink"
-          style="--wails-draggable: no-drag"
-          @click="toggleTheme"
-        >
-          <span>主题</span>
-          <span class="border border-edge-strong px-[8px] py-[3px] font-num text-[9px] font-bold tracking-[0.14em]">◐ {{ currentTheme === "paper" ? "PAPER" : "INK" }}</span>
-        </button>
-        <div class="mx-[4px] my-[8px] border-t border-edge-soft"></div>
-        <button
-          type="button"
-          class="flex h-[34px] w-full items-center gap-[10px] px-[10px] text-[12.5px] font-semibold text-ink-mute transition-colors hover:bg-surface-hover hover:text-ink"
-          style="--wails-draggable: no-drag"
-          @click="handleOpenSettingsDir"
-        >
-          <span class="icon-[mdi--folder-cog-outline] text-[14px]"></span>
-          <span>设置目录</span>
-        </button>
-      </aside>
-
-      <!-- ── 内容区 ── -->
-      <main class="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-surface-base">
-        <div class="absolute inset-x-0 top-0 z-9999 h-[14px]" style="--wails-draggable: drag"></div>
-        <div
-          v-if="isWindows"
-          class="absolute right-[10px] top-[8px] z-99999 center-row gap-[1px]"
-        >
-          <button
-            class="text-[20px] center-row justify-center w-[30px] h-[23px] text-ink-faint hover:bg-surface-hover hover:text-ink cursor-pointer"
-            @click="minimizeWindow"
-          >
-            <span class="icon-[ic--round-minus]"></span>
-          </button>
-          <button
-            class="text-[20px] center-row justify-center w-[30px] h-[23px] text-ink-faint hover:bg-surface-hover hover:text-ink cursor-pointer"
-            @click="closeWindow"
-          >
-            <span class="icon-[ic--round-close]"></span>
-          </button>
-        </div>
-        <router-view />
-      </main>
-    </div>
-
-    <!-- ── 状态条 ── -->
-    <footer
-      class="flex h-[28px] shrink-0 items-center gap-[14px] border-t border-edge-strong bg-surface-side px-[16px] font-num text-[9px] tracking-[0.1em] text-ink-faint"
-    >
-      <span class="center-row shrink-0 gap-[6px] whitespace-nowrap">
-        <span class="size-[5px]" :class="statusDotClass"></span>
-        <span>{{ updateViewState.footerVersionLabel }}</span>
-      </span>
       <button
-        v-if="!updateViewState.footerDownloading"
         type="button"
-        class="shrink-0 cursor-pointer whitespace-nowrap text-ink-mute transition-colors hover:text-brand"
-        :disabled="updateViewState.footerBusy"
-        @click="handleCheckForUpdates"
+        class="flex h-[52px] w-full items-center gap-[10px] rounded-md bg-canvas px-3 text-left transition-colors hover:bg-card"
+        style="--wails-draggable: no-drag"
+        :disabled="cursorAccountBusy"
+        @click="handleAccountClick"
       >
-        检查更新 ↗
+        <span
+          class="grid size-[28px] shrink-0 place-items-center rounded-full text-[12px] font-semibold"
+          :class="cursorAccountSignedIn ? 'bg-info text-info-on' : 'bg-chip text-ink-3'"
+        >{{ accountInitial }}</span>
+        <span class="min-w-0">
+          <span class="block truncate text-[13.5px] font-semibold">{{ accountName }}</span>
+          <span class="block truncate text-[12.5px] text-ink-3">{{ accountHint }}</span>
+        </span>
       </button>
-      <div
-        v-if="updateViewState.footerDownloading"
-        class="flex min-w-0 flex-1 items-center gap-[10px]"
+
+      <button
+        type="button"
+        class="flex h-[38px] w-full items-center justify-between rounded-sm px-3 text-[13.5px] text-ink-2 transition-colors hover:bg-card"
+        style="--wails-draggable: no-drag"
+        :title="appState.licenseMaskedKey ? `激活码 ${appState.licenseMaskedKey} · 点击解绑本机` : '解绑本机'"
+        @click="handleDeactivate"
       >
-        <div class="center-row min-w-0 gap-[8px]">
-          <div class="h-[5px] w-[120px] overflow-hidden border border-edge bg-surface-base">
-            <div class="h-full bg-brand" :style="updateViewState.footerProgressStyle"></div>
-          </div>
-          <span class="shrink-0 text-ink">{{ updateViewState.footerProgressText }}</span>
-        </div>
+        <span>授权</span>
+        <span class="text-[13px] font-semibold" :class="licenseBadge.cls">{{ licenseBadge.text }}</span>
+      </button>
+
+      <div class="flex h-[38px] w-full items-center justify-between px-3 text-[13.5px] text-ink-2">
+        <span>主题</span>
+        <span class="inline-flex gap-[2px] rounded-full bg-track p-[2px]" style="--wails-draggable: no-drag">
+          <button
+            type="button"
+            class="grid h-[22px] w-[26px] place-items-center rounded-full text-[11px] transition-colors"
+            :class="currentTheme === 'day' ? 'bg-card text-ink shadow-card' : 'text-ink-3'"
+            aria-label="日光主题"
+            @click="setTheme('day')"
+          >
+            <span class="icon-[mdi--weather-sunny]"></span>
+          </button>
+          <button
+            type="button"
+            class="grid h-[22px] w-[26px] place-items-center rounded-full text-[11px] transition-colors"
+            :class="currentTheme === 'night' ? 'bg-card text-ink shadow-card' : 'text-ink-3'"
+            aria-label="夜幕主题"
+            @click="setTheme('night')"
+          >
+            <span class="icon-[mdi--weather-night]"></span>
+          </button>
+        </span>
       </div>
-      <div v-if="proxyBadgeText" class="center-row shrink-0 gap-[4px] leading-none" aria-live="polite">
-        <span class="icon-[mdi--wifi] text-[12px]"></span>
-        <span class="truncate">{{ proxyBadgeText }}</span>
+
+      <div class="flex h-[38px] w-full items-center justify-between px-3 text-[13.5px] text-ink-2">
+        <span>语言</span>
+        <span style="--wails-draggable: no-drag">
+          <LocaleSelect
+            :border="false"
+            aria-label="界面语言"
+            wrapper-class="w-auto"
+            button-class="h-[26px] bg-transparent px-1 text-[13px] !text-ink-2"
+            menu-class="text-[13.5px]"
+          />
+        </span>
       </div>
-      <span class="flex-1"></span>
-      <span v-if="appState.serviceRunning && appState.relayRunning" class="shrink-0 whitespace-nowrap">中继 {{ appState.relayListenAddr }}</span>
-      <span v-if="appState.serviceRunning" class="shrink-0 whitespace-nowrap">代理 {{ appState.proxyListenAddr }}</span>
-      <span class="shrink-0 whitespace-nowrap tracking-[0.22em]">LOCAL RELAY</span>
-      <LocaleSelect
-        :border="false"
-        aria-label="界面语言"
-        wrapper-class="w-auto"
-        button-class="h-[22px] bg-transparent px-1 text-[11px] !text-ink-mute !hover:text-ink"
-        menu-class="text-[12px]"
-      />
-    </footer>
+
+      <button
+        type="button"
+        class="flex h-[38px] w-full items-center justify-between rounded-sm px-3 text-[13.5px] text-ink-2 transition-colors hover:bg-card"
+        style="--wails-draggable: no-drag"
+        @click="handleOpenSettingsDir"
+      >
+        <span>设置目录</span>
+        <span class="icon-[mdi--open-in-new] text-[14px] text-ink-3"></span>
+      </button>
+    </aside>
+
+    <!-- ── 内容区 ── -->
+    <main class="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-canvas">
+      <div class="absolute inset-x-0 top-0 z-999 h-[14px]" style="--wails-draggable: drag"></div>
+      <div v-if="isWindows" class="absolute right-[10px] top-[8px] z-99999 center-row gap-[1px]">
+        <button
+          class="center-row h-[23px] w-[30px] cursor-pointer justify-center rounded-sm text-[20px] text-ink-3 transition-colors hover:bg-chip hover:text-ink"
+          @click="minimizeWindow"
+        >
+          <span class="icon-[ic--round-minus]"></span>
+        </button>
+        <button
+          class="center-row h-[23px] w-[30px] cursor-pointer justify-center rounded-sm text-[20px] text-ink-3 transition-colors hover:bg-chip hover:text-ink"
+          @click="closeWindow"
+        >
+          <span class="icon-[ic--round-close]"></span>
+        </button>
+      </div>
+      <router-view />
+    </main>
   </div>
 </template>

@@ -1,6 +1,6 @@
 <script setup></script>
 <template>
-  <div class="border border-edge-strong bg-surface p-4 shadow-print">
+  <div class="rounded-3xl bg-card p-6 shadow-card">
     <slot />
   </div>
 </template>

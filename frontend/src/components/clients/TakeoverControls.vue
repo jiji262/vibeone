@@ -116,13 +116,13 @@ onUnmounted(() => {
 
 <template>
   <div class="flex flex-col gap-3">
-    <div v-if="snapshotBroken" class="border border-danger-edge bg-danger-tint px-3 py-2.5">
-      <div class="text-[12px] font-bold text-danger-soft">快照记录已损坏</div>
-      <div class="mt-0.5 text-[11px] leading-5 text-danger-soft">自动恢复不可用。请从 ~/.cursorhub/clients/backups/ 手工取回配置文件,删除 ~/.cursorhub/clients/original/manifest.json 后重新接管。</div>
+    <div v-if="snapshotBroken" class="rounded-lg border border-danger-edge bg-danger-surface px-3 py-2.5">
+      <div class="text-[12px] font-bold text-danger-ink">快照记录已损坏</div>
+      <div class="mt-0.5 text-[11px] leading-5 text-danger-ink">自动恢复不可用。请从 ~/.cursorhub/clients/backups/ 手工取回配置文件,删除 ~/.cursorhub/clients/original/manifest.json 后重新接管。</div>
     </div>
-    <div v-if="drifted" class="border border-warn-edge bg-warn-tint px-3 py-2.5">
-      <div class="text-[12px] font-bold text-warn">配置被外部修改</div>
-      <div class="mt-0.5 text-[11px] leading-5 text-warn">客户端配置与接管预期不一致(可能被外部配置管理工具或手工编辑改动)。</div>
+    <div v-if="drifted" class="rounded-lg border border-warn bg-warn-tint px-3 py-2.5">
+      <div class="text-[12px] font-bold text-warn-ink">配置被外部修改</div>
+      <div class="mt-0.5 text-[11px] leading-5 text-warn-ink">客户端配置与接管预期不一致(可能被外部配置管理工具或手工编辑改动)。</div>
       <div class="mt-2 flex gap-2">
         <Button variant="primary" :disabled="busy" @click="handleReapply">重新应用</Button>
         <Button variant="default" :disabled="busy" @click="handleDisable">停用接管</Button>
@@ -131,14 +131,14 @@ onUnmounted(() => {
     <div class="flex items-center gap-3">
       <button
         type="button"
-        class="grid size-[27px] shrink-0 place-items-center border border-edge text-ink-faint transition-colors hover:border-edge-ink hover:text-ink disabled:opacity-45"
+        class="grid size-[27px] shrink-0 place-items-center border border-hairline text-ink-3 transition-colors hover:border-ink hover:text-ink disabled:opacity-45"
         title="检测并修复"
         :disabled="busy"
         @click="handleRepair"
       >
         <span class="icon-[mdi--auto-fix] text-[13px]"></span>
       </button>
-      <span v-if="snapshotAtText" class="font-num text-[10px] text-ink-faint">原始快照:{{ snapshotAtText }}</span>
+      <span v-if="snapshotAtText" class="font-num text-[10px] text-ink-3">原始快照:{{ snapshotAtText }}</span>
     </div>
   </div>
 </template>

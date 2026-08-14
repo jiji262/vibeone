@@ -117,7 +117,7 @@ onBeforeUnmount(() => {
     <button
       ref="triggerRef"
       type="button"
-      class="center-row h-[20px] w-[20px] shrink-0 cursor-help justify-center rounded-full text-ink-faint transition-colors duration-150 hover:text-ink"
+      class="center-row h-[20px] w-[20px] shrink-0 cursor-help justify-center rounded-full text-ink-3 transition-colors duration-150 hover:text-ink"
       @mouseenter="showTooltip"
       @mouseleave="scheduleHideTooltip"
       @focus="showTooltip"
@@ -130,7 +130,7 @@ onBeforeUnmount(() => {
       <div
         v-if="isOpen"
         ref="tooltipRef"
-        class="fixed z-[10000] flex max-h-[320px] max-w-[420px] flex-col overflow-hidden rounded-lg border border-edge bg-surface-raised px-3 py-2 text-left text-[12px] leading-relaxed text-ink shadow-popover"
+        class="fixed z-[10000] flex max-h-[320px] max-w-[420px] flex-col overflow-hidden rounded-xl bg-inverse px-[14px] py-[11px] text-left text-[13px] leading-[1.6] text-inverse-ink shadow-pop"
         :style="tooltipStyle"
         @mouseenter="showTooltip"
         @mouseleave="scheduleHideTooltip"
@@ -138,7 +138,7 @@ onBeforeUnmount(() => {
         <div v-if="showCopyButton" class="mb-2 flex shrink-0 justify-end">
           <button
             type="button"
-            class="center-row gap-1 rounded-md border border-edge bg-surface px-2 py-1 text-[11px] text-ink transition-colors duration-150 hover:border-edge-strong hover:bg-surface-hover"
+            class="center-row gap-1 rounded-sm bg-inverse-ink2/25 px-2 py-1 text-[12px] text-inverse-ink transition-colors duration-150 hover:bg-inverse-ink2/40"
             @click="handleCopy"
           >
             <span :class="copied ? 'icon-[mdi--check]' : 'icon-[mdi--content-copy]'" class="text-[13px]"></span>

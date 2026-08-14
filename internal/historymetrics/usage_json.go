@@ -5,20 +5,30 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"sort"
 )
 
+type usageFileCounters struct {
+	ProviderCalls     int64 `json:"provider_calls"`
+	TurnsTotal        int64 `json:"turns_total"`
+	ValidTurnsTotal   int64 `json:"valid_turns_total"`
+	InvalidTurnsTotal int64 `json:"invalid_turns_total"`
+	InputTokens       int64 `json:"input_tokens"`
+	OutputTokens      int64 `json:"output_tokens"`
+	CacheReadTokens   int64 `json:"cache_read_tokens"`
+	CacheWriteTokens  int64 `json:"cache_write_tokens"`
+	TotalTokens       int64 `json:"total_tokens"`
+}
+
+type usageFileDay struct {
+	Date string `json:"date"`
+	usageFileCounters
+}
+
 type usageFileDocument struct {
-	Totals struct {
-		ProviderCalls     int64 `json:"provider_calls"`
-		TurnsTotal        int64 `json:"turns_total"`
-		ValidTurnsTotal   int64 `json:"valid_turns_total"`
-		InvalidTurnsTotal int64 `json:"invalid_turns_total"`
-		InputTokens       int64 `json:"input_tokens"`
-		OutputTokens      int64 `json:"output_tokens"`
-		CacheReadTokens   int64 `json:"cache_read_tokens"`
-		CacheWriteTokens  int64 `json:"cache_write_tokens"`
-		TotalTokens       int64 `json:"total_tokens"`
-	} `json:"totals"`
+	UpdatedAt string            `json:"updated_at"`
+	Totals    usageFileCounters `json:"totals"`
+	Daily     []usageFileDay    `json:"daily"`
 }
 
 func LoadUsageSummary(path string) (Summary, error) {
@@ -51,5 +61,44 @@ func LoadUsageSummary(path string) (Summary, error) {
 		CacheReadTokens:    totals.CacheReadTokens,
 		CacheWriteTokens:   totals.CacheWriteTokens,
 		CacheHitRate:       cacheHitRateFromTotals(totals),
+		UpdatedAt:          doc.UpdatedAt,
+		Daily:              dailyBuckets(doc.Daily),
 	}, nil
+}
+
+// dailyBuckets 把文件里的按日记录整理成界面直接可用的升序序列。
+// 写入端不保证顺序，图表要按时间轴画，所以在这里排一次序。
+func dailyBuckets(days []usageFileDay) []DayBucket {
+	if len(days) == 0 {
+		return nil
+	}
+	buckets := make([]DayBucket, 0, len(days))
+	for _, day := range days {
+		counters := day.usageFileCounters
+		totals := Totals{
+			InputTokens:        counters.InputTokens,
+			OutputTokens:       counters.OutputTokens,
+			CacheReadTokens:    counters.CacheReadTokens,
+			CacheWriteTokens:   counters.CacheWriteTokens,
+			PromptTokensTotal:  counters.InputTokens + counters.CacheReadTokens + counters.CacheWriteTokens,
+			RequestTokensTotal: counters.TotalTokens,
+		}
+		buckets = append(buckets, DayBucket{
+			Date:               day.Date,
+			ProviderCalls:      int(counters.ProviderCalls),
+			TurnsTotal:         int(counters.TurnsTotal),
+			ValidTurnsTotal:    int(counters.ValidTurnsTotal),
+			InvalidTurnsTotal:  int(counters.InvalidTurnsTotal),
+			InputTokens:        counters.InputTokens,
+			OutputTokens:       counters.OutputTokens,
+			CacheReadTokens:    counters.CacheReadTokens,
+			CacheWriteTokens:   counters.CacheWriteTokens,
+			TotalTokens:        counters.TotalTokens,
+			PromptTokensTotal:  totals.PromptTokensTotal,
+			RequestTokensTotal: totals.RequestTokensTotal,
+			CacheHitRate:       cacheHitRateFromTotals(totals),
+		})
+	}
+	sort.Slice(buckets, func(i, j int) bool { return buckets[i].Date < buckets[j].Date })
+	return buckets
 }

@@ -85,44 +85,44 @@ function resetOverride(tier) {
 
 <template>
   <div class="flex flex-col gap-2">
-    <div v-for="row in rows" :key="row.tier" class="border border-edge bg-surface-base">
+    <div v-for="row in rows" :key="row.tier" class="rounded-lg border border-hairline bg-canvas">
       <div class="flex flex-wrap items-center gap-3 px-3 py-2.5">
         <span class="w-[132px] shrink-0 font-num text-[11px] font-bold text-ink">{{ row.alias }}</span>
-        <span class="shrink-0 font-num text-[10px] text-ink-faint">→</span>
+        <span class="shrink-0 font-num text-[10px] text-ink-3">→</span>
         <span
           v-if="row.modelId"
-          class="min-w-0 flex-1 truncate font-num text-[11px] text-ink-mute"
+          class="min-w-0 flex-1 truncate font-num text-[11px] text-ink-2"
           :title="`${row.providerName} / ${row.modelId}`"
         >{{ row.providerHost }} / {{ row.modelId }}</span>
-        <span v-else class="min-w-0 flex-1 text-[11.5px] text-danger-soft">未能解析,请检查主 Provider 的启用模型</span>
-        <span v-if="row.overridden" class="shrink-0 border border-warn-edge bg-warn-tint px-1.5 py-[2px] font-num text-[9px] font-bold tracking-[0.08em] text-warn">已覆写</span>
-        <span v-else class="shrink-0 px-1.5 py-[2px] text-[10.5px] text-ink-faint">跟随主 Provider</span>
+        <span v-else class="min-w-0 flex-1 text-[11.5px] text-danger-ink">未能解析,请检查主 Provider 的启用模型</span>
+        <span v-if="row.overridden" class="rounded-lg shrink-0 border border-warn bg-warn-tint px-1.5 py-[2px] font-num text-[9px] font-bold tracking-[0.08em] text-warn-ink">已覆写</span>
+        <span v-else class="shrink-0 px-1.5 py-[2px] text-[10.5px] text-ink-3">跟随主 Provider</span>
         <button
           type="button"
-          class="shrink-0 border border-edge px-2 py-1 text-[11px] font-semibold text-ink-mute transition-colors hover:border-edge-ink hover:text-ink"
+          class="shrink-0 border border-hairline px-2 py-1 text-[11px] font-semibold text-ink-2 transition-colors hover:border-ink hover:text-ink"
           @click="openOverride(row)"
         >{{ expandedTier === row.tier ? "收起" : "覆写" }}</button>
       </div>
-      <div v-if="expandedTier === row.tier" class="flex flex-wrap items-end gap-3 border-t border-edge-soft bg-brand-tint px-3 py-3">
+      <div v-if="expandedTier === row.tier" class="flex flex-wrap items-end gap-3 border-t border-hairline bg-accent-tint px-3 py-3">
         <label class="flex min-w-[180px] flex-1 flex-col gap-1">
-          <span class="text-[11px] text-ink-mute">覆写 Provider</span>
+          <span class="text-[11px] text-ink-2">覆写 Provider</span>
           <Select :model-value="draftProviderId" :options="providerOptions" placeholder="选择 Provider" @update:model-value="handleDraftProviderChange" />
         </label>
         <label class="flex min-w-[180px] flex-1 flex-col gap-1">
-          <span class="text-[11px] text-ink-mute">覆写模型</span>
+          <span class="text-[11px] text-ink-2">覆写模型</span>
           <Select v-model="draftModelId" :options="modelOptions" placeholder="选择模型" />
         </label>
         <div class="flex shrink-0 gap-2">
           <button
             type="button"
-            class="border border-edge-strong px-3 py-2 text-[11.5px] font-semibold text-ink-mute transition-colors hover:border-edge-ink hover:text-ink disabled:opacity-45"
+            class="border border-hairline-strong px-3 py-2 text-[11.5px] font-semibold text-ink-2 transition-colors hover:border-ink hover:text-ink disabled:opacity-45"
             :disabled="!draftProviderId || !draftModelId"
             @click="confirmOverride(row.tier)"
           >应用覆写</button>
           <button
             v-if="row.overridden"
             type="button"
-            class="border border-edge px-3 py-2 text-[11.5px] text-ink-mute transition-colors hover:text-ink"
+            class="border border-hairline px-3 py-2 text-[11.5px] text-ink-2 transition-colors hover:text-ink"
             @click="resetOverride(row.tier)"
           >恢复跟随</button>
         </div>

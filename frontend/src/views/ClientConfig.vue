@@ -92,22 +92,21 @@ onUnmounted(() => {
 
 <template>
   <div class="h-full min-h-0 overflow-y-auto">
-    <div class="mx-auto max-w-[1180px] px-[30px] pb-12 pt-[26px]">
+    <div class="px-10 pb-8 pt-[26px]">
       <!-- 页头 -->
-      <div class="mb-4 flex flex-wrap items-end justify-between gap-4">
+      <div class="mb-5 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <div class="font-num text-[9px] font-semibold tracking-[0.22em] text-ink-faint">CLIENTS</div>
-          <h1 class="mt-1.5 text-[19px] font-bold leading-[1.2] tracking-[-0.01em] text-white">客户端接入</h1>
-          <p class="mt-1 text-[12.5px] text-ink-mute">把 Claude Code / Codex 接到本地中继,共享统一 Provider 池,切换免重启热生效。</p>
+          <h1 class="text-[26px] font-semibold tracking-[-0.02em]">客户端</h1>
+          <p class="mt-[5px] text-[14px] text-ink-2">把 Claude Code / Codex 接到本地中继，共享统一 Provider 池，切换免重启热生效。</p>
         </div>
-        <div class="font-num text-[11px] font-bold tracking-[0.04em] text-ink-mute">
+        <div class="font-num text-[13px] text-ink-3">
           {{ headerStatsText }}
         </div>
       </div>
 
       <!-- 全局态:服务未运行(spec Phase0 §3,不再逐卡标红) -->
-      <div v-if="!appState.relayRunning" class="mb-4 border border-danger-edge bg-danger-tint px-3.5 py-2.5 text-[12px] font-semibold text-danger-soft">
-        中继服务未运行,已接管客户端暂时无法通过本地网关生效。
+      <div v-if="!appState.relayRunning" class="mb-4 rounded-lg bg-danger-surface px-4 py-3 text-[13.5px] font-semibold text-danger-ink">
+        中继服务未运行，已接管客户端暂时无法通过本地网关生效。
       </div>
 
       <div class="flex gap-4" :class="compactNav ? 'flex-col' : 'flex-row items-start'">
@@ -129,8 +128,8 @@ onUnmounted(() => {
         />
       </div>
 
-      <div class="mt-4 border border-edge bg-surface px-4 py-3 text-xs leading-5 text-ink-mute">
-        接管前会自动快照客户端原始配置;停用接管或退出应用时恢复,客户端即回到官方直连。
+      <div class="mt-4 rounded-2xl bg-well px-6 py-4 text-[13.5px] leading-[1.7] text-ink-2">
+        接管前会自动快照客户端原始配置；停用接管或退出应用时恢复，客户端即回到官方直连。
       </div>
     </div>
   </div>

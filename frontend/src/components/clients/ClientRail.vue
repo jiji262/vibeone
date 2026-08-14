@@ -15,8 +15,8 @@ const props = defineProps({
 });
 const emit = defineEmits(["select"]);
 
-const TONE_DOT_CLASS = { ok: "bg-ok", warn: "bg-warn", danger: "bg-danger", idle: "bg-edge-strong" };
-const TONE_TEXT_CLASS = { ok: "text-ok", warn: "text-warn", danger: "text-danger-soft", idle: "text-ink-faint" };
+const TONE_DOT_CLASS = { ok: "bg-accent", warn: "bg-warn", danger: "bg-danger", idle: "bg-dot" };
+const TONE_TEXT_CLASS = { ok: "text-accent-ink", warn: "text-warn-ink", danger: "text-danger-ink", idle: "text-ink-3" };
 
 function binding(clientID) {
   return appState.clients?.[clientID] ?? null;
@@ -77,28 +77,28 @@ function select(clientID) {
     aria-label="选择客户端"
     @update:model-value="select"
   />
-  <div v-else class="flex w-[208px] shrink-0 flex-col gap-2">
+  <div v-else class="flex w-[232px] shrink-0 flex-col gap-1.5">
     <button
       v-for="clientID in CLIENT_IDS"
       :key="clientID"
       type="button"
-      class="flex items-start gap-2.5 border-l-[3px] px-2.5 py-2.5 text-left transition-colors"
-      :class="clientID === selectedClientId ? 'border-brand bg-brand-tint' : 'border-transparent hover:bg-surface-hover'"
+      class="flex items-start gap-3 rounded-xl px-3 py-3 text-left transition-colors"
+      :class="clientID === selectedClientId ? 'bg-card shadow-card' : 'hover:bg-card/60'"
       :title="activityTitle(clientID)"
       @click="select(clientID)"
     >
-      <div class="relative grid size-[30px] shrink-0 place-items-center border border-edge bg-surface-base">
-        <span :class="CLIENT_META[clientID].icon" class="text-[14px]"></span>
-        <span class="absolute -right-1 -top-1 border border-edge-strong bg-surface px-[3px] font-num text-[7px] font-bold leading-[10px] text-ink-faint">
+      <div class="relative grid size-[34px] shrink-0 place-items-center rounded-lg bg-chip">
+        <span :class="CLIENT_META[clientID].icon" class="text-[16px]"></span>
+        <span class="absolute -right-1.5 -top-1.5 rounded-badge bg-card px-1 font-num text-[8px] font-semibold leading-[12px] text-ink-3 shadow-card">
           {{ protocolBadge(clientID) }}
         </span>
       </div>
       <div class="min-w-0 flex-1">
-        <div class="truncate text-[13px] font-bold">{{ CLIENT_META[clientID].name }}</div>
-        <div class="mt-px truncate font-num text-[10px] text-ink-faint">{{ subtitle(clientID) }}</div>
+        <div class="truncate text-[14.5px] font-semibold">{{ CLIENT_META[clientID].name }}</div>
+        <div class="mt-px truncate font-num text-[12px] text-ink-3">{{ subtitle(clientID) }}</div>
         <div class="mt-1 flex items-center gap-[5px]">
-          <span class="size-[5px] shrink-0" :class="TONE_DOT_CLASS[tone(clientID)]"></span>
-          <span class="truncate font-num text-[10px] font-bold tracking-[0.04em]" :class="TONE_TEXT_CLASS[tone(clientID)]">
+          <span class="size-[6px] shrink-0 rounded-full" :class="TONE_DOT_CLASS[tone(clientID)]"></span>
+          <span class="truncate text-[12.5px] font-medium" :class="TONE_TEXT_CLASS[tone(clientID)]">
             {{ statusText(clientID) }}
           </span>
         </div>

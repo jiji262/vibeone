@@ -1,30 +1,42 @@
 <script setup>
-defineProps({
+import { computed } from "vue";
+
+// Atrium 按钮：primary = accent 底；default/secondary = card 底 + 描边；
+// ghost/text = 无底无边；danger = 危险主按钮。高度 30/34/38，radius 8。
+const props = defineProps({
   variant: {
     type: String,
     default: "default",
-    validator: (v) => ["default", "primary", "danger", "text"].includes(v),
+    validator: (value) => ["default", "secondary", "primary", "danger", "ghost", "text"].includes(value),
+  },
+  size: {
+    type: String,
+    default: "md",
+    validator: (value) => ["sm", "md", "lg"].includes(value),
   },
 });
+
+const sizeClass = computed(() => ({
+  sm: "h-[30px] px-3 text-[13.5px]",
+  md: "h-[34px] px-[14px] text-[14px]",
+  lg: "h-[38px] px-[18px] text-[14.5px]",
+}[props.size]));
+
+const variantClass = computed(() => ({
+  default: "bg-card text-ink border border-hairline-strong shadow-card hover:bg-well",
+  secondary: "bg-card text-ink border border-hairline-strong shadow-card hover:bg-well",
+  primary: "bg-accent text-accent-on shadow-card hover:brightness-[1.06]",
+  danger: "bg-danger text-danger-on shadow-card hover:brightness-[1.06]",
+  ghost: "bg-transparent text-ink-2 hover:bg-chip hover:text-ink",
+  text: "bg-transparent text-ink-2 hover:text-ink",
+}[props.variant]));
 </script>
 
 <template>
   <button
-    v-if="variant === 'text'"
     type="button"
-    class="!whitespace-nowrap shrink-0 cursor-pointer px-1 text-sm text-ink-mute outline-none transition-colors hover:text-ink focus-visible:ring-2 focus-visible:ring-[var(--v-acEdge)] active:text-brand disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:text-ink-mute"
-  >
-    <slot />
-  </button>
-  <button
-    v-else
-    type="button"
-    class="!whitespace-nowrap center-row min-h-[30px] shrink-0 justify-center gap-1 px-[13px] py-[4px] text-sm font-semibold outline-none transition-all focus-visible:ring-2 focus-visible:ring-[var(--v-acEdge)] disabled:pointer-events-none disabled:opacity-50"
-    :class="{
-      'border-[1.5px] border-edge-ink text-ink hover:bg-ink hover:text-[color:var(--v-card)] active:translate-x-px active:translate-y-px': variant === 'default',
-      'bg-brand text-brand-on shadow-print-sm hover:bg-brand-deep active:translate-x-px active:translate-y-px active:shadow-none': variant === 'primary',
-      'bg-danger text-brand-on shadow-print-sm hover:opacity-90 active:translate-x-px active:translate-y-px active:shadow-none': variant === 'danger',
-    }"
+    class="center-row shrink-0 cursor-pointer justify-center gap-2 whitespace-nowrap rounded font-semibold outline-none transition focus-visible:shadow-ring disabled:pointer-events-none disabled:opacity-50"
+    :class="[sizeClass, variantClass]"
   >
     <slot />
   </button>

@@ -6,10 +6,8 @@ import { appState, discoverProviderModels, saveProviderAt, toUserError } from "@
 import { Browser } from "@wailsio/runtime";
 import dayjs from "dayjs";
 import { computed, onMounted, ref, watch } from "vue";
-import { useRouter } from "vue-router";
 
-const emit = defineEmits(["state"]);
-const router = useRouter();
+const emit = defineEmits(["state", "edit", "add-provider"]);
 
 // account 是契约的 LocalAccountStatus(codex + claude 两半),不含任何 token 原文。
 const account = ref(null);
@@ -54,9 +52,9 @@ const claudeAccountLabel = computed(() => {
   return email || org || "未知账号";
 });
 const spineClass = computed(() => {
-  if (cardState.value === "enabled") return "bg-ok";
+  if (cardState.value === "enabled") return "bg-accent";
   if (cardState.value === "invalid" || cardState.value === "enabled-invalid") return "bg-danger";
-  return "bg-edge-strong";
+  return "bg-hairline-strong";
 });
 
 // 父组件(ModelConfig)用该状态决定空态块显隐,避免「卡片 + 空态」同屏。
@@ -106,7 +104,7 @@ async function handleEnable() {
 
 function openEditor() {
   if (localProviderIndex.value < 0) return;
-  router.push({ path: "/model-editor", query: { index: String(localProviderIndex.value) } });
+  emit("edit", localProviderIndex.value);
 }
 
 async function handleOpenConsole() {
@@ -117,43 +115,45 @@ async function handleOpenConsole() {
   }
 }
 
-// 拿到 Console API Key 后直接跳到新增 Anthropic Provider 的编辑器,免去用户自己回列表页找预设。
+// 拿到 Console API Key 后直接开新增 Anthropic Provider 的抽屉,免去用户自己回列表页找预设。
 function handleAddAnthropicProvider() {
-  router.push({ path: "/model-editor", query: { index: "-1", type: "anthropic" } });
+  emit("add-provider", "anthropic");
 }
 
 onMounted(refresh);
 </script>
 
 <template>
-  <div class="relative mb-4 border border-edge-strong bg-surface pb-4 pl-[28px] pr-6 pt-[15px] shadow-print">
-    <div class="absolute bottom-0 left-0 top-0 w-[3px]" :class="spineClass"></div>
-    <div class="flex flex-wrap items-center gap-[13px]">
-      <div class="grid size-[34px] shrink-0 place-items-center border border-edge bg-surface-base">
-        <span class="icon-[bxl--openai] text-[16px]"></span>
+  <div class="relative overflow-hidden rounded-2xl bg-card px-[22px] py-[18px] shadow-card">
+    <div class="absolute inset-y-0 left-0 w-[3px]" :class="spineClass"></div>
+    <div class="flex flex-wrap items-center gap-4">
+      <div class="grid size-10 shrink-0 place-items-center rounded-xl bg-chip">
+        <span class="icon-[bxl--openai] text-[18px] text-ink-2"></span>
       </div>
       <div class="min-w-0 flex-1">
-        <div class="truncate text-[14px] font-bold">本机 Codex 账号</div>
-        <div v-if="cardState === 'not-logged-in'" class="mt-px text-[11px] text-ink-faint">未检测到本机 Codex 登录;在终端执行 codex login 后点「重新检测」。</div>
-        <div v-else-if="cardState === 'invalid'" class="mt-px text-[11px] text-danger-soft">登录态已失效;在终端重新执行 codex login 后点「重新检测」。</div>
-        <div v-else-if="cardState === 'enabled-invalid'" class="mt-px text-[11px] text-danger-soft">该渠道已启用,但本机登录态已失效;在终端重新执行 codex login 后点「重新检测」,失效期间的请求会返回 401。</div>
-        <div v-else-if="cardState === 'enabled'" class="mt-px truncate font-num text-[10.5px] text-ink-faint">{{ lastCallText }}</div>
-        <div v-else class="mt-px truncate font-num text-[10.5px] text-ink-faint">
+        <div class="truncate text-[16.5px] font-semibold">本机 Codex 账号</div>
+        <div v-if="cardState === 'not-logged-in'" class="mt-[3px] text-[13px] text-ink-3">未检测到本机 Codex 登录；在终端执行 codex login 后点「重新检测」。</div>
+        <div v-else-if="cardState === 'invalid'" class="mt-[3px] text-[13px] text-danger-ink">登录态已失效；在终端重新执行 codex login 后点「重新检测」。</div>
+        <div v-else-if="cardState === 'enabled-invalid'" class="mt-[3px] text-[13px] text-danger-ink">该渠道已启用，但本机登录态已失效；失效期间的请求会返回 401。</div>
+        <div v-else-if="cardState === 'enabled'" class="mt-[3px] truncate font-num text-[13.5px] text-ink-3">{{ lastCallText }}</div>
+        <div v-else class="mt-[3px] truncate font-num text-[13.5px] text-ink-3">
           {{ codex?.planType || "unknown" }}<template v-if="expiresText"> · 令牌至 {{ expiresText }}</template>
         </div>
       </div>
       <div class="ml-auto flex shrink-0 items-center gap-2">
-        <Button v-if="cardState === 'ok'" variant="primary" :disabled="enabling" @click="handleEnable">{{ enabling ? "正在拉取模型..." : "启用为渠道" }}</Button>
-        <Button v-else-if="cardState === 'enabled' || cardState === 'enabled-invalid'" variant="default" @click="openEditor">进入编辑器</Button>
-        <Button v-if="cardState !== 'enabled'" variant="default" :disabled="checking" @click="refresh">重新检测</Button>
+        <Button v-if="cardState === 'ok'" variant="primary" size="sm" :disabled="enabling" @click="handleEnable">
+          {{ enabling ? "正在拉取模型..." : "启用为渠道" }}
+        </Button>
+        <Button v-else-if="cardState === 'enabled' || cardState === 'enabled-invalid'" variant="secondary" size="sm" @click="openEditor">编辑</Button>
+        <Button v-if="cardState !== 'enabled'" variant="secondary" size="sm" :disabled="checking" @click="refresh">重新检测</Button>
       </div>
     </div>
-    <div v-if="claude?.detected" class="mt-2.5 border-t border-edge-soft pt-2.5 text-[11.5px] leading-5 text-ink-mute">
-      <div>已登录 Claude Code:{{ claudeAccountLabel }}。Claude 订阅额度不支持第三方中继,请使用 Console API Key。</div>
-      <div class="mt-1 text-[10.5px] text-ink-faint">以上仅表示本机曾登录 Claude Code,不代表登录态当前仍有效;若已登出,请忽略本提示。</div>
-      <div class="mt-1.5 flex flex-wrap items-center gap-2">
-        <button type="button" class="border border-edge px-1.5 py-[1px] text-[11px] font-semibold text-ink-mute transition-colors hover:border-edge-ink hover:text-ink" @click="handleOpenConsole">前往控制台 ↗</button>
-        <button type="button" class="border border-edge px-1.5 py-[1px] text-[11px] font-semibold text-ink-mute transition-colors hover:border-edge-ink hover:text-ink" @click="handleAddAnthropicProvider">去添加 Anthropic 渠道</button>
+    <div v-if="claude?.detected" class="mt-3.5 border-t border-hairline pt-3 text-[13px] leading-[1.7] text-ink-2">
+      <div>已登录 Claude Code：{{ claudeAccountLabel }}。Claude 订阅额度不支持第三方中继，请使用 Console API Key。</div>
+      <div class="mt-1 text-[12.5px] text-ink-3">以上仅表示本机曾登录 Claude Code，不代表登录态当前仍有效；若已登出，请忽略本提示。</div>
+      <div class="mt-2.5 flex flex-wrap items-center gap-2">
+        <Button variant="secondary" size="sm" @click="handleOpenConsole">前往控制台 ↗</Button>
+        <Button variant="secondary" size="sm" @click="handleAddAnthropicProvider">去添加 Anthropic 渠道</Button>
       </div>
     </div>
   </div>

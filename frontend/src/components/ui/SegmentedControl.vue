@@ -1,6 +1,7 @@
 <script setup>
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 
+// Atrium 分段控件：chip 底 radius 10 padding 3，选中片 card 底 + 卡片投影。
 const props = defineProps({
   modelValue: { type: String, default: "" },
   options: {
@@ -35,7 +36,7 @@ function updateIndicator() {
   indicatorStyle.value = {
     opacity: 1,
     width: `${activeEl.offsetWidth}px`,
-    transform: `translateX(${activeEl.offsetLeft}px)`,
+    transform: `translateX(${activeEl.offsetLeft - 3}px)`,
   };
 }
 
@@ -72,11 +73,11 @@ watch(
     ref="trackRef"
     role="tablist"
     :aria-label="ariaLabel || undefined"
-    class="relative inline-flex min-h-[34px] items-center border-[1.5px] border-edge-ink bg-surface"
+    class="relative inline-flex items-center gap-[2px] rounded-lg bg-chip p-[3px]"
     :class="{ 'opacity-60': disabled }"
   >
     <div
-      class="pointer-events-none absolute inset-y-0 left-0 bg-ink transition-all duration-200 ease-out"
+      class="pointer-events-none absolute inset-y-[3px] left-[3px] rounded-sm bg-card shadow-card transition-all duration-200 ease-out"
       :style="indicatorStyle"
     ></div>
 
@@ -88,16 +89,16 @@ watch(
       role="tab"
       :aria-selected="option.value === modelValue"
       :disabled="disabled"
-      class="relative z-10 center-row min-h-[31px] shrink-0 justify-center gap-1.5 px-3.5 text-sm font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--v-acEdge)] disabled:cursor-not-allowed"
-      :class="option.value === modelValue ? 'text-[color:var(--v-card)]' : 'text-ink-mute hover:text-ink'"
+      class="relative z-10 center-row h-[32px] shrink-0 justify-center gap-2 whitespace-nowrap rounded-sm px-[14px] text-[14px] outline-none transition-colors disabled:cursor-not-allowed"
+      :class="option.value === modelValue ? 'font-semibold text-ink' : 'font-medium text-ink-2 hover:text-ink'"
       @click="selectOption(option)"
     >
       <span v-if="option.icon" :class="[option.icon, 'text-[15px]']" aria-hidden="true"></span>
       <span>{{ option.label }}</span>
       <span
         v-if="option.badge !== undefined && option.badge !== null && option.badge !== ''"
-        class="px-1 font-num text-[11px] leading-none"
-        :class="option.value === modelValue ? 'text-[color:var(--v-card)] opacity-70' : 'text-ink-faint'"
+        class="font-num text-[12.5px] font-medium leading-none"
+        :class="option.value === modelValue ? 'text-accent' : 'text-ink-3'"
       >
         {{ option.badge }}
       </span>

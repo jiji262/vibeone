@@ -10,6 +10,27 @@ type Summary struct {
 	CacheReadTokens    int64    `json:"cacheReadTokens"`
 	CacheWriteTokens   int64    `json:"cacheWriteTokens"`
 	CacheHitRate       *float64 `json:"cacheHitRate"`
+	// UpdatedAt 是 usage.json 自带的写入时间（RFC3339），界面用来标注数据新鲜度。
+	UpdatedAt string `json:"updatedAt"`
+	// Daily 按日期升序，用量页的时间段切换 / 每日构成图 / 环比都基于它。
+	Daily []DayBucket `json:"daily"`
+}
+
+// DayBucket 是 usage.json 里的单日用量桶。
+type DayBucket struct {
+	Date               string   `json:"date"`
+	ProviderCalls      int      `json:"providerCalls"`
+	TurnsTotal         int      `json:"turnsTotal"`
+	ValidTurnsTotal    int      `json:"validTurnsTotal"`
+	InvalidTurnsTotal  int      `json:"invalidTurnsTotal"`
+	InputTokens        int64    `json:"inputTokens"`
+	OutputTokens       int64    `json:"outputTokens"`
+	CacheReadTokens    int64    `json:"cacheReadTokens"`
+	CacheWriteTokens   int64    `json:"cacheWriteTokens"`
+	TotalTokens        int64    `json:"totalTokens"`
+	PromptTokensTotal  int64    `json:"promptTokensTotal"`
+	RequestTokensTotal int64    `json:"requestTokensTotal"`
+	CacheHitRate       *float64 `json:"cacheHitRate"`
 }
 
 type Totals struct {

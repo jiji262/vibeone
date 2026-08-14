@@ -1,0 +1,381 @@
+<script setup>
+import Button from "@/components/ui/Button.vue";
+import SegmentedControl from "@/components/ui/SegmentedControl.vue";
+import Switch from "@/components/ui/Switch.vue";
+import Tooltip from "@/components/ui/Tooltip.vue";
+import Sparkline from "@/components/usage/Sparkline.vue";
+import UsageBarChart from "@/components/usage/UsageBarChart.vue";
+import { useMessage } from "@/composables/useMessage";
+import { showModal } from "@/composables/useModal";
+import { appState, saveIncludeCacheWriteInHitRate, syncHomeMetrics } from "@/state/appState";
+import {
+  cacheHitRates,
+  deriveTokens,
+  estimateCost,
+  formatCompact,
+  formatFull,
+  formatPercent,
+  formatUSD,
+  rate,
+  splitCompact,
+  sumDays,
+} from "@/state/usageMetrics";
+import copyTextToClipboard from "copy-text-to-clipboard";
+import { computed, onMounted, ref } from "vue";
+
+const message = useMessage();
+
+const RANGE_OPTIONS = [
+  { label: "今天", value: "today" },
+  { label: "近 7 天", value: "7d" },
+  { label: "全部", value: "all" },
+];
+const CHART_MAX_DAYS = 14;
+
+const activeRange = ref("7d");
+const expandedDate = ref("");
+
+function shiftDate(dateText, days) {
+  const date = new Date(`${dateText}T00:00:00`);
+  date.setDate(date.getDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+function localToday() {
+  const now = new Date();
+  const offset = now.getTimezoneOffset() * 60000;
+  return new Date(now.getTime() - offset).toISOString().slice(0, 10);
+}
+
+// 每一天都补齐派生口径：非缓存输入与输出都是从 prompt/request 合计反推的。
+const days = computed(() =>
+  (appState.homeMetrics.daily || []).map((day) => {
+    const tokens = deriveTokens(day);
+    return {
+      ...day,
+      ...tokens,
+      total: tokens.request,
+      hitRate: cacheHitRates(tokens).default,
+      cost: estimateCost(tokens).total,
+    };
+  }),
+);
+
+const rangeLength = computed(() => (activeRange.value === "today" ? 1 : activeRange.value === "7d" ? 7 : 0));
+
+function daysWithin(endDate, length) {
+  if (length <= 0) return days.value;
+  const start = shiftDate(endDate, -(length - 1));
+  return days.value.filter((day) => day.date >= start && day.date <= endDate);
+}
+
+const selectedDays = computed(() => daysWithin(localToday(), rangeLength.value));
+const previousDays = computed(() => {
+  if (rangeLength.value <= 0) return [];
+  return daysWithin(shiftDate(localToday(), -rangeLength.value), rangeLength.value);
+});
+
+// 「全部」用 usage.json 的总计，它比按日桶更权威（按日桶可能被裁剪过）。
+const currentTotals = computed(() =>
+  activeRange.value === "all" ? appState.homeMetrics : sumDays(selectedDays.value));
+const currentTokens = computed(() => deriveTokens(currentTotals.value));
+const previousTokens = computed(() => deriveTokens(sumDays(previousDays.value)));
+
+const includeCacheWrite = computed(() => appState.includeCacheWriteInHitRate);
+const hitRates = computed(() => cacheHitRates(currentTokens.value));
+const currentHitRate = computed(() => (includeCacheWrite.value ? hitRates.value.withWrite : hitRates.value.default));
+const altHitRate = computed(() => (includeCacheWrite.value ? hitRates.value.default : hitRates.value.withWrite));
+const cost = computed(() => estimateCost(currentTokens.value));
+const previousCost = computed(() => estimateCost(previousTokens.value));
+
+const chartDays = computed(() => {
+  const list = activeRange.value === "all" ? days.value.slice(-CHART_MAX_DAYS) : selectedDays.value;
+  return list.length > 0 ? list : [];
+});
+const chartTruncated = computed(() => activeRange.value === "all" && days.value.length > CHART_MAX_DAYS);
+
+const tableRows = computed(() => [...selectedDays.value].reverse());
+const updatedAtText = computed(() => {
+  const raw = appState.homeMetrics.updatedAt;
+  if (!raw) return "";
+  const date = new Date(raw);
+  if (Number.isNaN(date.getTime())) return "";
+  return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+});
+
+function deltaText(current, previous, unit = "%") {
+  if (!previousDays.value.length || !Number.isFinite(previous) || previous <= 0) return null;
+  const delta = ((current - previous) / previous) * 100;
+  if (!Number.isFinite(delta)) return null;
+  const sign = delta >= 0 ? "+" : "−";
+  return { text: `${sign}${Math.abs(delta).toFixed(1)}${unit}`, up: delta >= 0 };
+}
+
+function sparkValues(pick) {
+  return days.value.slice(-7).map(pick);
+}
+
+const kpis = computed(() => {
+  const previousTurns = sumDays(previousDays.value).turnsTotal;
+  const previousHit = cacheHitRates(previousTokens.value).default;
+  const hitDelta = previousDays.value.length && previousHit !== null && currentHitRate.value !== null
+    ? { text: `${currentHitRate.value >= previousHit ? "+" : "−"}${Math.abs((currentHitRate.value - previousHit) * 100).toFixed(1)}pt`, up: currentHitRate.value >= previousHit }
+    : null;
+  const tokens = splitCompact(currentTokens.value.request);
+  return [
+    {
+      key: "turns",
+      label: "对话轮次",
+      value: formatFull(currentTotals.value.turnsTotal),
+      unit: "",
+      delta: deltaText(currentTotals.value.turnsTotal, previousTurns),
+      spark: sparkValues((day) => day.turnsTotal),
+    },
+    {
+      key: "tokens",
+      label: "Token 总量",
+      value: tokens.value,
+      unit: tokens.unit,
+      delta: deltaText(currentTokens.value.request, previousTokens.value.request),
+      spark: sparkValues((day) => day.total),
+    },
+    {
+      key: "cost",
+      label: "估算成本",
+      value: formatUSD(cost.value.total),
+      unit: "",
+      delta: deltaText(cost.value.total, previousCost.value.total),
+      spark: sparkValues((day) => day.cost),
+    },
+    {
+      key: "hit",
+      label: "缓存命中率",
+      value: formatPercent(currentHitRate.value),
+      unit: "%",
+      delta: hitDelta,
+      spark: sparkValues((day) => (day.hitRate || 0) * 100),
+      progress: currentHitRate.value,
+    },
+  ];
+});
+
+async function handleRefresh() {
+  await syncHomeMetrics().catch(() => {});
+  message.success("已重新扫描本机记录");
+}
+
+async function handleToggleScope(value) {
+  const result = await saveIncludeCacheWriteInHitRate(value);
+  if (!result?.ok) {
+    await showModal({ title: "保存失败", content: result?.error || "口径切换未能保存", showCancel: false });
+  }
+}
+
+function handleCopyCSV() {
+  const header = "date,provider_calls,turns,valid_turns,invalid_turns,input,output,cache_read,cache_write,total,est_cost_usd";
+  const lines = tableRows.value.map((day) => [
+    day.date,
+    day.providerCalls,
+    day.turnsTotal,
+    day.validTurnsTotal,
+    day.invalidTurnsTotal,
+    day.input,
+    day.output,
+    day.cacheRead,
+    day.cacheWrite,
+    day.total,
+    day.cost.toFixed(4),
+  ].join(","));
+  copyTextToClipboard([header, ...lines].join("\n"));
+  message.success(`已复制 ${lines.length} 行 CSV 到剪贴板`);
+}
+
+function toggleRow(date) {
+  expandedDate.value = expandedDate.value === date ? "" : date;
+}
+
+function shareOfTotal(day) {
+  const total = selectedDays.value.reduce((sum, item) => sum + item.total, 0);
+  return total > 0 ? Math.round((day.total / total) * 100) : 0;
+}
+
+onMounted(() => {
+  void syncHomeMetrics().catch(() => {});
+});
+</script>
+
+<template>
+  <div class="flex h-full min-h-0 flex-col">
+    <header class="flex items-end gap-5 px-10 pb-[18px] pt-6">
+      <div class="min-w-0">
+        <h1 class="text-[26px] font-semibold tracking-[-0.02em]">用量</h1>
+        <div class="mt-[5px] text-[14px] text-ink-2">
+          从本机历史记录扫描汇总，不上传任何内容<template v-if="updatedAtText"> · 更新于 {{ updatedAtText }}</template>
+        </div>
+      </div>
+      <div class="ml-auto flex items-center gap-2.5">
+        <SegmentedControl v-model="activeRange" :options="RANGE_OPTIONS" aria-label="统计时间段" />
+        <Button variant="secondary" size="md" @click="handleCopyCSV">复制 CSV</Button>
+        <Button variant="secondary" size="md" :disabled="appState.homeMetricsLoading" @click="handleRefresh">
+          <span class="icon-[mdi--refresh] text-[15px]" :class="{ 'atr-spin': appState.homeMetricsLoading }"></span>
+        </Button>
+      </div>
+    </header>
+
+    <div class="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto px-10 pb-7">
+      <div v-if="appState.homeMetricsError" class="rounded-lg bg-danger-surface px-4 py-3 text-[13.5px] text-danger-ink">
+        {{ appState.homeMetricsError }}
+      </div>
+
+      <!-- KPI -->
+      <div class="grid grid-cols-4 gap-3.5">
+        <div v-for="kpi in kpis" :key="kpi.key" class="flex flex-col gap-2 rounded-2xl bg-card px-5 pb-3.5 pt-4 shadow-card">
+          <div class="flex items-center text-[13px] text-ink-2">
+            {{ kpi.label }}
+            <span
+              v-if="kpi.delta"
+              class="center-row ml-auto h-5 rounded-full px-2 font-num text-[11.5px] font-medium"
+              :class="kpi.delta.up ? 'bg-accent-tint text-accent-deepink' : 'bg-chip text-ink-2'"
+            >{{ kpi.delta.text }}</span>
+          </div>
+          <div class="flex items-end gap-3">
+            <span class="font-num text-[26px] font-medium leading-none tracking-[-0.02em]">
+              {{ kpi.value }}<span v-if="kpi.unit" class="text-[15px] text-ink-3">{{ kpi.unit }}</span>
+            </span>
+            <span v-if="kpi.progress !== undefined" class="ml-auto mb-[7px] h-[7px] w-[96px] overflow-hidden rounded-full bg-track-2">
+              <span class="block h-full rounded-full bg-accent" :style="{ width: `${(kpi.progress || 0) * 100}%` }"></span>
+            </span>
+            <Sparkline v-else class="ml-auto" :values="kpi.spark" />
+          </div>
+        </div>
+      </div>
+
+      <!-- 每日构成 + 缓存命中率 -->
+      <div class="grid grid-cols-[1fr_330px] gap-3.5">
+        <div class="flex flex-col rounded-3xl bg-card px-[26px] pb-[18px] pt-5 shadow-card">
+          <div class="flex items-baseline gap-3.5">
+            <span class="text-[15px] font-semibold">Token 构成 · 每日</span>
+            <span v-if="chartTruncated" class="text-[12.5px] text-ink-3">只画最近 {{ CHART_MAX_DAYS }} 天</span>
+            <span class="ml-auto flex gap-3.5 text-[13px] text-ink-2">
+              <span class="center-row gap-1.5"><span class="size-[9px] rounded-[3px] bg-accent"></span>缓存读取</span>
+              <span class="center-row gap-1.5"><span class="size-[9px] rounded-[3px] bg-chartIn"></span>输入</span>
+              <span class="center-row gap-1.5"><span class="size-[9px] rounded-[3px] bg-info"></span>输出</span>
+            </span>
+          </div>
+          <UsageBarChart v-if="chartDays.length" :days="chartDays" />
+          <div v-else class="flex flex-1 items-center justify-center py-12 text-[13.5px] text-ink-3">
+            这个时间段还没有记录
+          </div>
+        </div>
+
+        <div class="flex flex-col rounded-3xl bg-card px-6 pb-[18px] pt-5 shadow-card">
+          <div class="center-row gap-2 text-[15px] font-semibold">
+            缓存命中率
+            <Tooltip content="缓存读取 /（缓存读取 + 非缓存输入）。打开右下角开关会把缓存创建也计入分母。" />
+          </div>
+          <div class="mt-4 flex items-center gap-5">
+            <span
+              class="grid size-[108px] shrink-0 place-items-center rounded-full"
+              :style="{ background: `conic-gradient(rgb(var(--atr-accent)) 0 ${(currentHitRate || 0) * 100}%, rgb(var(--atr-track)) ${(currentHitRate || 0) * 100}% 100%)` }"
+            >
+              <span class="grid size-[82px] place-items-center rounded-full bg-card font-num text-[23px] font-medium tracking-[-0.02em]">
+                {{ formatPercent(currentHitRate) }}<span class="text-[12px] text-ink-3">%</span>
+              </span>
+            </span>
+            <div class="flex min-w-0 flex-col gap-2.5">
+              <span class="flex flex-col gap-0.5">
+                <span class="text-[12.5px] text-ink-2">缓存读取</span>
+                <span class="font-num text-[15px] font-medium">{{ formatCompact(currentTokens.cacheRead) }}</span>
+              </span>
+              <span class="flex flex-col gap-0.5">
+                <span class="text-[12.5px] text-ink-2">非缓存输入</span>
+                <span class="font-num text-[15px] font-medium">{{ formatCompact(currentTokens.input) }}</span>
+              </span>
+            </div>
+          </div>
+          <div class="mt-auto flex items-center gap-3 pt-3.5">
+            <Switch
+              bare
+              compact
+              label="把缓存创建计入分母"
+              :enabled="includeCacheWrite"
+              @change="handleToggleScope"
+            />
+            <span class="text-[13px] leading-[1.45] text-ink-2">
+              把缓存创建计入分母<br />
+              <span class="text-ink-3">口径切换后为 {{ formatPercent(altHitRate) }}%</span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 按天 -->
+      <div class="flex min-h-0 flex-1 flex-col overflow-hidden rounded-3xl bg-card shadow-card">
+        <div class="flex items-baseline gap-3.5 px-[26px] pb-3 pt-[18px]">
+          <span class="text-[17px] font-semibold tracking-[-0.01em]">按天</span>
+          <span class="text-[13px] text-ink-3">按日期倒序 · 点行展开构成</span>
+          <span class="ml-auto font-num text-[11.5px] font-medium tracking-[0.14em] text-ink-3">合计 {{ formatUSD(cost.total) }}</span>
+        </div>
+        <div class="grid grid-cols-[1.2fr_96px_84px_1fr_96px_104px_30px] gap-3.5 px-[26px] pb-2.5 font-num text-[11.5px] font-medium tracking-[0.12em] text-ink-3">
+          <span>日期</span><span class="text-right">请求</span><span class="text-right">轮次</span><span>TOKEN 占比</span>
+          <span class="text-right">命中率</span><span class="text-right">估算</span><span></span>
+        </div>
+
+        <div class="min-h-0 flex-1 overflow-y-auto pb-2">
+          <div v-for="day in tableRows" :key="day.date">
+            <button
+              type="button"
+              class="grid w-full grid-cols-[1.2fr_96px_84px_1fr_96px_104px_30px] items-center gap-3.5 border-t border-grid px-[26px] py-3 text-left transition-colors hover:bg-well"
+              @click="toggleRow(day.date)"
+            >
+              <span class="font-num text-[14px] font-medium">{{ day.date }}</span>
+              <span class="text-right font-num text-[14px]">{{ day.providerCalls }}</span>
+              <span class="text-right font-num text-[14px]">{{ day.turnsTotal }}</span>
+              <span class="h-[7px] overflow-hidden rounded-full bg-track-2">
+                <span class="block h-full rounded-full bg-accent" :style="{ width: `${shareOfTotal(day)}%` }"></span>
+              </span>
+              <span class="text-right font-num text-[14px] text-accent-ink">
+                {{ day.hitRate === null ? "—" : `${formatPercent(day.hitRate)}%` }}
+              </span>
+              <span class="text-right font-num text-[14px] font-medium">{{ formatUSD(day.cost) }}</span>
+              <span class="text-center text-[11px] text-ink-2">{{ expandedDate === day.date ? "▲" : "▼" }}</span>
+            </button>
+
+            <div v-if="expandedDate === day.date" class="mx-3 mb-2 rounded-xl bg-well-2 px-3.5 py-3.5">
+              <div class="grid grid-cols-4 gap-2.5">
+                <span class="flex flex-col gap-0.5 rounded-lg bg-card px-3.5 py-2.5">
+                  <span class="text-[12px] text-ink-3">输入</span>
+                  <span class="font-num text-[15px] font-medium">{{ formatCompact(day.input) }}</span>
+                </span>
+                <span class="flex flex-col gap-0.5 rounded-lg bg-card px-3.5 py-2.5">
+                  <span class="text-[12px] text-ink-3">输出</span>
+                  <span class="font-num text-[15px] font-medium">{{ formatCompact(day.output) }}</span>
+                </span>
+                <span class="flex flex-col gap-0.5 rounded-lg bg-card px-3.5 py-2.5">
+                  <span class="text-[12px] text-ink-3">缓存读取</span>
+                  <span class="font-num text-[15px] font-medium text-accent-ink">{{ formatCompact(day.cacheRead) }}</span>
+                </span>
+                <span class="flex flex-col gap-0.5 rounded-lg bg-card px-3.5 py-2.5">
+                  <span class="text-[12px] text-ink-3">缓存创建</span>
+                  <span class="font-num text-[15px] font-medium">{{ formatCompact(day.cacheWrite) }}</span>
+                </span>
+              </div>
+              <div class="mt-2.5 text-[13px] text-ink-2">
+                有效轮次 {{ day.validTurnsTotal }} · 异常轮次 {{ day.invalidTurnsTotal }} · 合计 {{ formatCompact(day.total) }} token
+              </div>
+            </div>
+          </div>
+
+          <div v-if="tableRows.length === 0" class="px-[26px] py-10 text-center text-[13.5px] text-ink-3">
+            这个时间段还没有记录
+          </div>
+        </div>
+
+        <div class="flex items-center border-t border-hairline bg-foot px-[26px] py-[11px] text-[13px] text-ink-3">
+          价格按各模型公开档位估算，仅供参考；真实账单以 Provider 控制台为准。
+          <span class="ml-auto text-ink-2">本机 usage.json 无模型维度，故按天而非按模型汇总</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
