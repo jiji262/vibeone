@@ -171,3 +171,10 @@
 - **根因**:`classifyAndOrderTargets` 按 mtime 新在前。未扫的新会话文件永远插队,已 checkpoint 的垫底;每轮启动都从最重的开始,中途被打断(装包重启/暂停)时能秒跳的从没轮到。进度条每次从 0 慢慢爬 = 观感"从头扫"。
 - **修法**:排序首键改为「已有 checkpoint 的候选在前」(`CheckpointScopeLister` 一次取全量 scope 集,包装链透传)。启动后进度条先秒冲已扫部分,再啃新文件;每轮重启的有效推进也最大化。
 - **教训**:增量系统的排序要按「能否续跑」分层,不能只按数据新旧。"新在前"对首扫直觉正确,对断点续扫是反的。诊断口径:`skipped` 长期为 0 而 checkpoint 在涨 = 排序问题,不是增量失效。
+
+### 长阶段的产物攒到末尾一次性持久化,中断即全部作废
+
+- **现象**:「每次打开都从头扫」在排序修复后依然存在。真根因:claude 的 prepare 阶段(几千个新文件的全文读+SHA256+逐行解码)把 inspection 结果攒到批量 `CommitRecordStages` 才写 discovery_index;中途被打断(重启/暂停)→ `abortPlannedStages` 清掉全部 staging → 下次几千个文件的预检从零重来。这一两个小时里进度条纹丝不动。
+- **对照**:codex collector 本来就逐条 Upsert——所以真机上 codex 早早扫完,坑只在 claude。
+- **修法**:每个候选的 inspection 完成即 `Upsert` 单行 entry(幂等,fail-open);`loadPersistentInspection` 靠它复用,重启后已检文件秒过。staging/winner 的批量生命周期不动(批量 commit 里的 upsert 保留为正确性锚点,每 entry 写两次是刻意冗余)。为什么不逐个 commit stage:每次 CommitRecordStages 都全量重建整个 source 的 winner 投影(30 万行级),逐文件 commit 5800 次不可行。
+- **规则**:任何按小时计的批处理阶段,其昂贵的中间产物必须逐单元幂等落盘,「大事务保证一致性」与「进度可恢复」要分开设计。诊断口径:重启后同一批文件被再次全文读取(fullReads 不为 0)= 恢复路径断了。

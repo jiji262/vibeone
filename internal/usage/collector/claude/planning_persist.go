@@ -75,6 +75,13 @@ func (collector *Collector) stageInspection(ctx context.Context, candidate base.
 	}
 	commit := base.DiscoveryRecordCommit{Stage: stage,
 		Entry: base.DiscoveryIndexEntry{Metadata: stage.Metadata, Payload: payload}}
+	// inspection 完成即持久化(单行幂等写),不等批量 CommitRecordStages。首扫的
+	// prepare 阶段要一两个小时,攒到最后才写的话,中途被打断(重启/暂停)就全部
+	// 作废,下次几千个文件的全文预检从零重来——真机上这就是「每次打开都从头扫」。
+	// 失败只降级为"这次没提前存",批量 commit 里的 upsert 仍是正确性锚点。
+	if repository := collector.options.DiscoveryIndex; repository != nil {
+		_ = repository.Upsert(ctx, []base.DiscoveryIndexEntry{commit.Entry})
+	}
 	return plannedInspection{inspection: inspection, commit: &commit}, nil
 }
 

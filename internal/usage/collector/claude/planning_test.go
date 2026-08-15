@@ -58,8 +58,9 @@ func TestPrepareScanReusesPersistentInspectionAfterRestart(t *testing.T) {
 	if _, err := first.PrepareScan(context.Background(), firstCandidate); err != nil {
 		t.Fatal(err)
 	}
-	if repository.upserts != 1 {
-		t.Fatalf("persistent inspection upserts = %d", repository.upserts)
+	// 每个 inspection 写两次:完成即早写(中断恢复用)+ 批量 commit 内的正确性锚点。
+	if repository.upserts != 2 {
+		t.Fatalf("persistent inspection upserts = %d, want 2 (early + commit)", repository.upserts)
 	}
 	second := newPlanningCollector(t, repository)
 	fullReads := 0
