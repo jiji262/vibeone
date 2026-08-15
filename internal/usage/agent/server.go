@@ -29,27 +29,29 @@ const (
 )
 
 const (
-	methodGetDashboard   = "GetUsageDashboard"
-	methodListSessions   = "ListUsageSessions"
-	methodGetSession     = "GetUsageSession"
-	methodListRequests   = "ListUsageRequests"
-	methodGetRequest     = "GetUsageRequest"
-	methodGetArtifact    = "GetUsageArtifact"
-	methodSearch         = "SearchUsage"
-	methodGetSettings    = "GetUsageSettings"
-	methodUpdateSettings = "UpdateUsageSettings"
-	methodRunScan        = "RunUsageScan"
-	methodExport         = "ExportUsage"
-	methodDelete         = "DeleteUsage"
-	methodGetHealth      = "GetUsageHealth"
-	methodSetAgent       = "SetUsageAgentEnabled"
-	methodSetOTel        = "SetUsageOTelEnabled"
-	methodCheckPrice     = "CheckUsagePriceCatalogUpdate"
+	methodGetDashboard     = "GetUsageDashboard"
+	methodListSessions     = "ListUsageSessions"
+	methodListDailyRecords = "ListUsageDailyRecords"
+	methodGetSession       = "GetUsageSession"
+	methodListRequests     = "ListUsageRequests"
+	methodGetRequest       = "GetUsageRequest"
+	methodGetArtifact      = "GetUsageArtifact"
+	methodSearch           = "SearchUsage"
+	methodGetSettings      = "GetUsageSettings"
+	methodUpdateSettings   = "UpdateUsageSettings"
+	methodRunScan          = "RunUsageScan"
+	methodExport           = "ExportUsage"
+	methodDelete           = "DeleteUsage"
+	methodGetHealth        = "GetUsageHealth"
+	methodSetAgent         = "SetUsageAgentEnabled"
+	methodSetOTel          = "SetUsageOTelEnabled"
+	methodCheckPrice       = "CheckUsagePriceCatalogUpdate"
 )
 
 type Service interface {
 	GetDashboard(context.Context, usage.DashboardFilter) (usage.Dashboard, error)
 	ListSessions(context.Context, usage.ListSessionsQuery) (usage.ListSessionsResult, error)
+	ListDailyRecords(context.Context, usage.ListDailyRecordsQuery) (usage.ListDailyRecordsResult, error)
 	GetSession(context.Context, string) (usage.SessionDetail, error)
 	ListRequests(context.Context, usage.ListRequestsQuery) (usage.ListRequestsResult, error)
 	GetRequest(context.Context, string) (usage.RequestDetail, error)
@@ -181,7 +183,8 @@ func (server *Server) rpcHandler(service Service) http.HandlerFunc {
 func rpcMethods(service Service, eventConnected func() bool, now func() time.Time) map[string]rpcHandler {
 	methods := map[string]rpcHandler{
 		methodGetDashboard: invoke(service.GetDashboard), methodListSessions: invoke(service.ListSessions),
-		methodGetSession: invokeID(service.GetSession), methodListRequests: invoke(service.ListRequests),
+		methodListDailyRecords: invoke(service.ListDailyRecords),
+		methodGetSession:       invokeID(service.GetSession), methodListRequests: invoke(service.ListRequests),
 		methodGetRequest: invokeID(service.GetRequest), methodGetArtifact: invoke(service.GetArtifact),
 		methodSearch: invoke(service.Search), methodGetSettings: invokeEmpty(service.GetSettings),
 		methodUpdateSettings: invoke(service.UpdateSettings), methodRunScan: invoke(service.RunScan),

@@ -12,6 +12,7 @@ import (
 
 type StoreRepository interface {
 	GetDashboard(context.Context, usage.DashboardFilter, store.QueryOptions) (usage.Dashboard, error)
+	ListDailyRecords(context.Context, usage.ListDailyRecordsQuery) (usage.ListDailyRecordsResult, error)
 	ListSessions(context.Context, usage.ListSessionsQuery, store.PriceProjector) (usage.ListSessionsResult, error)
 	GetSession(context.Context, string, store.PriceProjector) (usage.SessionDetail, error)
 	ListRequests(context.Context, usage.ListRequestsQuery, store.PriceProjector) (usage.ListRequestsResult, error)
@@ -40,6 +41,13 @@ func (repository *Repository) GetDashboard(ctx context.Context, filter usage.Das
 		return usage.Dashboard{}, err
 	}
 	return repository.store.GetDashboard(ctx, filter, store.QueryOptions{PriceProjector: repository.projector})
+}
+
+func (repository *Repository) ListDailyRecords(ctx context.Context, query usage.ListDailyRecordsQuery) (usage.ListDailyRecordsResult, error) {
+	if err := contextError(ctx); err != nil {
+		return usage.ListDailyRecordsResult{}, err
+	}
+	return repository.store.ListDailyRecords(ctx, query)
 }
 
 func (repository *Repository) ListSessions(ctx context.Context, query usage.ListSessionsQuery) (usage.ListSessionsResult, error) {

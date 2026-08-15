@@ -87,11 +87,20 @@ function createInvoker(bindings) {
   };
 }
 
+function recordsResult(result) {
+  return {
+    items: Array.isArray(result?.items) ? result.items : [],
+    nextCursor: typeof result?.nextCursor === "string" ? result.nextCursor : "",
+    total: Number.isFinite(Number(result?.total)) ? Number(result.total) : 0,
+  };
+}
+
 export function createUsageApi(bindings = generatedUsageBindings) {
   const invoke = createInvoker(bindings);
   return {
     dashboard: async (filter) => dashboardResult(await invoke("GetUsageDashboard", filter)),
     sessions: (query) => invoke("ListUsageSessions", listQuery(query)).then(listResult),
+    dailyRecords: (query) => invoke("ListUsageDailyRecords", listQuery(query)).then(recordsResult),
     session: (id) => invoke("GetUsageSession", id),
     requests: (query) => invoke("ListUsageRequests", listQuery(query, true)).then(listResult),
     request: (id) => invoke("GetUsageRequest", id),

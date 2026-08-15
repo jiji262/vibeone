@@ -51,6 +51,12 @@ func (client *inProcessUsageClient) GetDashboard(ctx context.Context, filter usa
 	})
 }
 
+func (client *inProcessUsageClient) ListDailyRecords(ctx context.Context, query usage.ListDailyRecordsQuery) (usage.ListDailyRecordsResult, error) {
+	return inProcessCall(client, ctx, func(service agent.Service) (usage.ListDailyRecordsResult, error) {
+		return service.ListDailyRecords(ctx, query)
+	})
+}
+
 func (client *inProcessUsageClient) ListSessions(ctx context.Context, query usage.ListSessionsQuery) (usage.ListSessionsResult, error) {
 	return inProcessCall(client, ctx, func(service agent.Service) (usage.ListSessionsResult, error) {
 		return service.ListSessions(ctx, query)

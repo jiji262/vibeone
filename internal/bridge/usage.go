@@ -26,6 +26,7 @@ const (
 type UsageAgentClient interface {
 	GetDashboard(context.Context, usage.DashboardFilter) (usage.Dashboard, error)
 	ListSessions(context.Context, usage.ListSessionsQuery) (usage.ListSessionsResult, error)
+	ListDailyRecords(context.Context, usage.ListDailyRecordsQuery) (usage.ListDailyRecordsResult, error)
 	GetSession(context.Context, string) (usage.SessionDetail, error)
 	ListRequests(context.Context, usage.ListRequestsQuery) (usage.ListRequestsResult, error)
 	GetRequest(context.Context, string) (usage.RequestDetail, error)
@@ -162,6 +163,12 @@ func bridgeCall[T any](service *UsageService, timeout time.Duration, operation f
 func (service *UsageService) GetUsageDashboard(filter usage.DashboardFilter) (usage.Dashboard, error) {
 	return bridgeCall(service, service.queryTimeout, func(ctx context.Context) (usage.Dashboard, error) {
 		return service.client.GetDashboard(ctx, filter)
+	})
+}
+
+func (service *UsageService) ListUsageDailyRecords(query usage.ListDailyRecordsQuery) (usage.ListDailyRecordsResult, error) {
+	return bridgeCall(service, service.queryTimeout, func(ctx context.Context) (usage.ListDailyRecordsResult, error) {
+		return service.client.ListDailyRecords(ctx, query)
 	})
 }
 

@@ -7,8 +7,8 @@ import (
 	"time"
 
 	"cursor/internal/appdata"
-	"cursor/internal/usage/store"
 	usageruntime "cursor/internal/usage/runtime"
+	"cursor/internal/usage/store"
 )
 
 func TestProbeStoreOpenPhases(t *testing.T) {

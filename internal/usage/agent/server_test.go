@@ -27,6 +27,10 @@ func (stub *serviceStub) GetDashboard(context.Context, usage.DashboardFilter) (u
 func (stub *serviceStub) ListSessions(context.Context, usage.ListSessionsQuery) (usage.ListSessionsResult, error) {
 	return usage.ListSessionsResult{}, nil
 }
+
+func (stub *serviceStub) ListDailyRecords(context.Context, usage.ListDailyRecordsQuery) (usage.ListDailyRecordsResult, error) {
+	return usage.ListDailyRecordsResult{}, nil
+}
 func (stub *serviceStub) GetSession(context.Context, string) (usage.SessionDetail, error) {
 	return usage.SessionDetail{}, nil
 }
@@ -162,10 +166,10 @@ func TestServerSerializesCommittedDeleteWithPendingMaintenance(t *testing.T) {
 	}
 }
 
-func TestServerRegistersExactlySixteenOperationsAndLimitsBodies(t *testing.T) {
+func TestServerRegistersExactlySeventeenOperationsAndLimitsBodies(t *testing.T) {
 	stub := &serviceStub{}
-	if got := len(rpcMethods(stub, func() bool { return false }, func() time.Time { return time.Unix(1, 0) })); got != 16 {
-		t.Fatalf("RPC method count = %d, want 16", got)
+	if got := len(rpcMethods(stub, func() bool { return false }, func() time.Time { return time.Unix(1, 0) })); got != 17 {
+		t.Fatalf("RPC method count = %d, want 17", got)
 	}
 	server, err := NewServer(ServerConfig{Service: stub, Token: strings.Repeat("d", 43)})
 	if err != nil {

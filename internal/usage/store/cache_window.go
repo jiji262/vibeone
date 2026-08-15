@@ -131,7 +131,8 @@ func cachedRowsFromFacts(items []aggregateFact, location *time.Location, version
 			metrics := cachedBucketMetrics{MetricsVersion: cachedBucketMetricsVersion, Bucket: bucket,
 				Kpis: kpis[key], PriceCoverage: coverage[key], LatencyMillis: latencies[key]}
 			metrics.Kpis.P95LatencyMillis = percentile95(append([]int64(nil), metrics.LatencyMillis...))
-			rows = append(rows, cachedRow{dimensions.source, dimensions.model, dimensions.project, metrics})
+			rows = append(rows, cachedRow{source: dimensions.source, model: dimensions.model,
+				project: dimensions.project, terminal: dimensions.terminal, metrics: metrics})
 		}
 	}
 	return rows

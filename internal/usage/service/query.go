@@ -29,6 +29,16 @@ func (service *Service) ListSessions(ctx context.Context, query usage.ListSessio
 	})
 }
 
+func (service *Service) ListDailyRecords(ctx context.Context, query usage.ListDailyRecordsQuery) (usage.ListDailyRecordsResult, error) {
+	normalized, err := normalizeDailyRecordsQuery(query)
+	if err != nil {
+		return usage.ListDailyRecordsResult{}, inputError("daily records query")
+	}
+	return withQuery(service, ctx, "list usage daily records", func(queryContext context.Context) (usage.ListDailyRecordsResult, error) {
+		return service.repository.ListDailyRecords(queryContext, normalized)
+	})
+}
+
 func (service *Service) GetSession(ctx context.Context, id string) (usage.SessionDetail, error) {
 	if err := validateIdentity(id); err != nil {
 		return usage.SessionDetail{}, inputError("session identity")
@@ -72,6 +82,26 @@ func (service *Service) GetHealth(ctx context.Context) (usage.Health, error) {
 		result, err := service.repository.GetHealth(queryContext)
 		return sanitizeHealth(result), err
 	})
+}
+
+func normalizeDailyRecordsQuery(query usage.ListDailyRecordsQuery) (usage.ListDailyRecordsQuery, error) {
+	filter, err := normalizedFilter(query.Filter)
+	if err != nil {
+		return usage.ListDailyRecordsQuery{}, err
+	}
+	limit, err := normalizedLimit(query.Limit)
+	if err != nil {
+		return usage.ListDailyRecordsQuery{}, err
+	}
+	if err := validateCursor(query.Cursor); err != nil {
+		return usage.ListDailyRecordsQuery{}, err
+	}
+	version, err := normalizedAggregationVersion(query.AggregationVersion)
+	if err != nil {
+		return usage.ListDailyRecordsQuery{}, err
+	}
+	return usage.ListDailyRecordsQuery{Filter: filter, Cursor: query.Cursor, Limit: limit,
+		AggregationVersion: version}, nil
 }
 
 func normalizeSessionsQuery(query usage.ListSessionsQuery) (usage.ListSessionsQuery, error) {

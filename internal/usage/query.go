@@ -128,6 +128,36 @@ type ListRequestsResult struct {
 	NextCursor string           `json:"nextCursor,omitempty"`
 }
 
+// ListDailyRecordsQuery pages the day × dimension-combination usage ledger.
+type ListDailyRecordsQuery struct {
+	Filter             DashboardFilter `json:"filter"`
+	Cursor             string          `json:"cursor,omitempty"`
+	Limit              int             `json:"limit,omitempty"`
+	AggregationVersion string          `json:"aggregationVersion,omitempty"`
+}
+
+// DailyUsageRecord is one day of one (tool, model, project, terminal) combination.
+// Input 只含非缓存输入,Cache 是全部缓存分量,与 vibe-usage 的表列口径一致
+// (KPI 卡的「输入 Token」则把缓存并进输入,两者刻意不同)。
+type DailyUsageRecord struct {
+	Date                  string `json:"date"` // 本地时区日,YYYY-MM-DD
+	SourceTool            string `json:"sourceTool"`
+	Model                 string `json:"model"`
+	Project               string `json:"project,omitempty"`
+	Terminal              string `json:"terminal,omitempty"`
+	InputTokens           int64  `json:"inputTokens"`
+	OutputTokens          int64  `json:"outputTokens"`
+	CacheTokens           int64  `json:"cacheTokens"`
+	EstimatedCostMicroUSD *int64 `json:"estimatedCostMicroUsd,omitempty"`
+}
+
+// ListDailyRecordsResult is one stable page plus the exact total for the pager.
+type ListDailyRecordsResult struct {
+	Items      []DailyUsageRecord `json:"items"`
+	NextCursor string             `json:"nextCursor,omitempty"`
+	Total      int                `json:"total"`
+}
+
 // SearchQuery searches indexed local usage evidence within a shared filter.
 type SearchQuery struct {
 	Filter DashboardFilter `json:"filter"`

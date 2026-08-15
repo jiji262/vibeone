@@ -129,6 +129,11 @@
           "file": "src/components/usage/usageChartModel.js",
           "line": 4,
           "column": 80
+        },
+        {
+          "file": "src/state/usageLocalModel.js",
+          "line": 20,
+          "column": 16
         }
       ]
     },
@@ -283,6 +288,11 @@
           "file": "src/components/usage/usageKpiModel.js",
           "line": 15,
           "column": 17
+        },
+        {
+          "file": "src/state/usageLocalModel.js",
+          "line": 66,
+          "column": 17
         }
       ]
     },
@@ -307,6 +317,18 @@
           "file": "src/composables/useCursorAccount.js",
           "line": 57,
           "column": 32
+        }
+      ]
+    },
+    "0c5675ae98f8880a": {
+      "source": "项目分布",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageLocalModel.js",
+          "line": 203,
+          "column": 34
         }
       ]
     },
@@ -517,6 +539,18 @@
         }
       ]
     },
+    "153d99eb0d122044": {
+      "source": "输入 TOKEN",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/local/RecordsTable.vue",
+          "line": 77,
+          "column": 58
+        }
+      ]
+    },
     "154839832f75e915": {
       "source": "停用接管失败",
       "kind": "text",
@@ -538,6 +572,18 @@
           "file": "src/components/providers/ProviderDrawer.vue",
           "line": 265,
           "column": 18
+        }
+      ]
+    },
+    "1714d600c4b807ce": {
+      "source": "分时活跃",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/local/HeatmapCard.vue",
+          "line": 28,
+          "column": 52
         }
       ]
     },
@@ -647,6 +693,18 @@
         }
       ]
     },
+    "1940119f05716460": {
+      "source": "多",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/local/HeatmapCard.vue",
+          "line": 58,
+          "column": 1
+        }
+      ]
+    },
     "1954c4a327f80941": {
       "source": "检测到它现在连着 {0}",
       "kind": "template",
@@ -656,6 +714,18 @@
           "file": "src/components/clients/AdoptExistingBar.vue",
           "line": 46,
           "column": 33
+        }
+      ]
+    },
+    "198b7e38a4ff3f56": {
+      "source": "正在扫描本地历史 ·",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/UsageLocal.vue",
+          "line": 115,
+          "column": 44
         }
       ]
     },
@@ -947,6 +1017,11 @@
       "placeholders": 0,
       "refs": [
         {
+          "file": "src/components/usage/local/TrendCard.vue",
+          "line": 27,
+          "column": 97
+        },
+        {
           "file": "src/components/usage/RecentEvents.vue",
           "line": 53,
           "column": 34
@@ -970,6 +1045,11 @@
           "file": "src/composables/useUsageData.js",
           "line": 194,
           "column": 25
+        },
+        {
+          "file": "src/state/usageLocalModel.js",
+          "line": 159,
+          "column": 19
         }
       ]
     },
@@ -1309,6 +1389,18 @@
         }
       ]
     },
+    "2961168962be301a": {
+      "source": "周三",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageLocalModel.js",
+          "line": 24,
+          "column": 43
+        }
+      ]
+    },
     "296a785db0a6c98c": {
       "source": "已停用接管，原配置已还原",
       "kind": "text",
@@ -1462,6 +1554,11 @@
           "file": "src/components/usage/usageKpiModel.js",
           "line": 16,
           "column": 19
+        },
+        {
+          "file": "src/state/usageLocalModel.js",
+          "line": 67,
+          "column": 19
         }
       ]
     },
@@ -1528,6 +1625,18 @@
           "file": "src/components/clients/ClientDetailPanel.vue",
           "line": 242,
           "column": 78
+        }
+      ]
+    },
+    "2eb2bf7c6597ab9a": {
+      "source": "详细记录",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/local/RecordsTable.vue",
+          "line": 62,
+          "column": 52
         }
       ]
     },
@@ -1822,6 +1931,11 @@
           "file": "src/components/usage/ModelBreakdown.vue",
           "line": 97,
           "column": 47
+        },
+        {
+          "file": "src/state/usageLocalModel.js",
+          "line": 202,
+          "column": 32
         }
       ]
     },
@@ -1961,6 +2075,11 @@
         {
           "file": "src/components/usage/usageKpiModel.js",
           "line": 13,
+          "column": 17
+        },
+        {
+          "file": "src/state/usageLocalModel.js",
+          "line": 64,
           "column": 17
         }
       ]
@@ -2108,9 +2227,19 @@
       "placeholders": 0,
       "refs": [
         {
+          "file": "src/layouts/MainLayout.vue",
+          "line": 64,
+          "column": 16
+        },
+        {
           "file": "src/views/CursorClient.vue",
           "line": 19,
           "column": 12
+        },
+        {
+          "file": "src/views/UsageLocal.vue",
+          "line": 84,
+          "column": 54
         }
       ]
     },
@@ -2219,6 +2348,35 @@
           "file": "src/components/usage/usageKpiModel.js",
           "line": 20,
           "column": 18
+        },
+        {
+          "file": "src/state/usageLocalModel.js",
+          "line": 71,
+          "column": 18
+        }
+      ]
+    },
+    "46a0710e6512b754": {
+      "source": "此范围内没有记录。调宽时间范围,或点「立即扫描」采集本地历史。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/local/RecordsTable.vue",
+          "line": 102,
+          "column": 77
+        }
+      ]
+    },
+    "46ca86da52b3db5c": {
+      "source": "暂无记录",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageLocalModel.js",
+          "line": 257,
+          "column": 22
         }
       ]
     },
@@ -2241,7 +2399,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 66,
+          "line": 73,
           "column": 12
         },
         {
@@ -2423,8 +2581,18 @@
       "placeholders": 0,
       "refs": [
         {
+          "file": "src/components/usage/local/RecordsTable.vue",
+          "line": 80,
+          "column": 53
+        },
+        {
           "file": "src/components/usage/usageKpiModel.js",
           "line": 11,
+          "column": 29
+        },
+        {
+          "file": "src/state/usageLocalModel.js",
+          "line": 62,
           "column": 29
         }
       ]
@@ -2482,6 +2650,18 @@
           "file": "src/views/Activation.vue",
           "line": 44,
           "column": 26
+        }
+      ]
+    },
+    "4eafa9e925b30bcd": {
+      "source": "自定义",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/local/RangePills.vue",
+          "line": 9,
+          "column": 14
         }
       ]
     },
@@ -2586,6 +2766,18 @@
         }
       ]
     },
+    "572388f3b096b817": {
+      "source": "周五",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageLocalModel.js",
+          "line": 24,
+          "column": 55
+        }
+      ]
+    },
     "5777fe28fd1297ed": {
       "source": "跟随主渠道，以后换主渠道会按模型名自动跟着换",
       "kind": "text",
@@ -2606,6 +2798,11 @@
         {
           "file": "src/components/usage/usageKpiModel.js",
           "line": 18,
+          "column": 13
+        },
+        {
+          "file": "src/state/usageLocalModel.js",
+          "line": 69,
           "column": 13
         }
       ]
@@ -2745,6 +2942,23 @@
         }
       ]
     },
+    "5ca6730d44152201": {
+      "source": "工具",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/local/RecordsTable.vue",
+          "line": 74,
+          "column": 47
+        },
+        {
+          "file": "src/views/UsageLocal.vue",
+          "line": 102,
+          "column": 21
+        }
+      ]
+    },
     "5de87784573ccb1c": {
       "source": "最近请求",
       "kind": "text",
@@ -2841,6 +3055,18 @@
         }
       ]
     },
+    "604986cd8672d74a": {
+      "source": "显示 {0}-{1} 条, 共 {2} 条",
+      "kind": "template",
+      "placeholders": 3,
+      "refs": [
+        {
+          "file": "src/state/usageLocalModel.js",
+          "line": 258,
+          "column": 10
+        }
+      ]
+    },
     "61a697f8625a83c2": {
       "source": "可接管",
       "kind": "text",
@@ -2896,6 +3122,18 @@
           "file": "src/components/clients/ClientDetailPanel.vue",
           "line": 175,
           "column": 14
+        }
+      ]
+    },
+    "62f99c9a0c50d790": {
+      "source": "少",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/local/HeatmapCard.vue",
+          "line": 51,
+          "column": 1
         }
       ]
     },
@@ -3215,6 +3453,18 @@
           "file": "src/components/cursor/CursorAccountCard.vue",
           "line": 23,
           "column": 14
+        }
+      ]
+    },
+    "6ead13cb69c653ce": {
+      "source": "立即扫描",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/UsageLocal.vue",
+          "line": 94,
+          "column": 1
         }
       ]
     },
@@ -3591,6 +3841,23 @@
         }
       ]
     },
+    "79f326be4409d51f": {
+      "source": "项目",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/local/RecordsTable.vue",
+          "line": 76,
+          "column": 47
+        },
+        {
+          "file": "src/views/UsageLocal.vue",
+          "line": 104,
+          "column": 21
+        }
+      ]
+    },
     "7a335a828b2123b9": {
       "source": "解绑本机",
       "kind": "text",
@@ -3767,6 +4034,18 @@
         }
       ]
     },
+    "7ee61150b8f7580b": {
+      "source": "此范围内没有可分布的数据。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/local/DonutCard.vue",
+          "line": 44,
+          "column": 51
+        }
+      ]
+    },
     "7f076897613daf8c": {
       "source": "{0} 至少需要启用一个模型",
       "kind": "template",
@@ -3814,9 +4093,24 @@
       "placeholders": 0,
       "refs": [
         {
+          "file": "src/components/usage/local/DonutCard.vue",
+          "line": 23,
+          "column": 64
+        },
+        {
+          "file": "src/components/usage/local/DonutCard.vue",
+          "line": 30,
+          "column": 68
+        },
+        {
           "file": "src/components/usage/usageChartModel.js",
           "line": 4,
           "column": 60
+        },
+        {
+          "file": "src/state/usageLocalModel.js",
+          "line": 19,
+          "column": 12
         }
       ]
     },
@@ -4135,6 +4429,18 @@
           "file": "src/components/ui/Switch.vue",
           "line": 14,
           "column": 41
+        }
+      ]
+    },
+    "8a8542f6964852dc": {
+      "source": "下一页",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/local/RecordsTable.vue",
+          "line": 120,
+          "column": 8
         }
       ]
     },
@@ -4457,6 +4763,11 @@
           "file": "src/components/usage/usageKpiModel.js",
           "line": 12,
           "column": 11
+        },
+        {
+          "file": "src/state/usageLocalModel.js",
+          "line": 63,
+          "column": 11
         }
       ]
     },
@@ -4611,6 +4922,11 @@
           "file": "src/components/usage/usageKpiModel.js",
           "line": 17,
           "column": 18
+        },
+        {
+          "file": "src/state/usageLocalModel.js",
+          "line": 68,
+          "column": 18
         }
       ]
     },
@@ -4754,6 +5070,11 @@
         {
           "file": "src/components/usage/usageKpiModel.js",
           "line": 14,
+          "column": 18
+        },
+        {
+          "file": "src/state/usageLocalModel.js",
+          "line": 65,
           "column": 18
         }
       ]
@@ -5173,6 +5494,18 @@
         }
       ]
     },
+    "adbb78f881627a6d": {
+      "source": "每日趋势",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageLocalModel.js",
+          "line": 149,
+          "column": 30
+        }
+      ]
+    },
     "ae5a738238463a92": {
       "source": "隐藏访问密钥",
       "kind": "text",
@@ -5558,6 +5891,18 @@
         }
       ]
     },
+    "be6cbb16af2abba1": {
+      "source": "日期 ↓",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/local/RecordsTable.vue",
+          "line": 72,
+          "column": 47
+        }
+      ]
+    },
     "beb20f8aea31ed96": {
       "source": "解绑其中一台即可在本机继续激活。",
       "kind": "text",
@@ -5707,6 +6052,18 @@
         }
       ]
     },
+    "c26e3306c1373574": {
+      "source": "输出 TOKEN",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/local/RecordsTable.vue",
+          "line": 78,
+          "column": 58
+        }
+      ]
+    },
     "c2bbe1a141e2ef6b": {
       "source": "{0} 中存在空的模型标识",
       "kind": "template",
@@ -5757,6 +6114,18 @@
           "file": "src/state/appState.js",
           "line": 1570,
           "column": 32
+        }
+      ]
+    },
+    "c430f4c12eaa146a": {
+      "source": "周一",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageLocalModel.js",
+          "line": 24,
+          "column": 31
         }
       ]
     },
@@ -5935,6 +6304,11 @@
           "column": 51
         },
         {
+          "file": "src/components/usage/local/RecordsTable.vue",
+          "line": 75,
+          "column": 47
+        },
+        {
           "file": "src/components/usage/RecentEvents.vue",
           "line": 52,
           "column": 30
@@ -5988,6 +6362,23 @@
           "file": "src/views/Relay.vue",
           "line": 182,
           "column": 41
+        },
+        {
+          "file": "src/views/UsageLocal.vue",
+          "line": 103,
+          "column": 21
+        }
+      ]
+    },
+    "c9b9ae7a61444ab7": {
+      "source": "上一页",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/local/RecordsTable.vue",
+          "line": 114,
+          "column": 8
         }
       ]
     },
@@ -6188,6 +6579,18 @@
         }
       ]
     },
+    "d1378a68e620b1cc": {
+      "source": "周二",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageLocalModel.js",
+          "line": 24,
+          "column": 37
+        }
+      ]
+    },
     "d1d044826a45ef65": {
       "source": "加载失败",
       "kind": "text",
@@ -6234,6 +6637,18 @@
         }
       ]
     },
+    "d2909f1647e7c891": {
+      "source": "其他",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageLocalModel.js",
+          "line": 222,
+          "column": 38
+        }
+      ]
+    },
     "d301bc1258334c7c": {
       "source": "关闭提示",
       "kind": "text",
@@ -6255,6 +6670,18 @@
           "file": "src/state/appState.js",
           "line": 1658,
           "column": 14
+        }
+      ]
+    },
+    "d330a421ce9e83b0": {
+      "source": "{0}月{1}日",
+      "kind": "template",
+      "placeholders": 2,
+      "refs": [
+        {
+          "file": "src/state/usageLocalModel.js",
+          "line": 248,
+          "column": 27
         }
       ]
     },
@@ -6328,6 +6755,18 @@
         }
       ]
     },
+    "d40e843a27eb6b64": {
+      "source": "每周趋势",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageLocalModel.js",
+          "line": 149,
+          "column": 21
+        }
+      ]
+    },
     "d473ff6aa4a653fb": {
       "source": "只列出{0}的渠道 —— 协议对不上的连不通，这里不会列出来",
       "kind": "template",
@@ -6381,6 +6820,11 @@
       "kind": "text",
       "placeholders": 0,
       "refs": [
+        {
+          "file": "src/components/usage/local/RangePills.vue",
+          "line": 4,
+          "column": 13
+        },
         {
           "file": "src/composables/useUsageData.js",
           "line": 19,
@@ -6544,6 +6988,18 @@
           "file": "src/components/clients/steps/StepChannel.vue",
           "line": 26,
           "column": 34
+        }
+      ]
+    },
+    "db4869672c8a3555": {
+      "source": "终端分布",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageLocalModel.js",
+          "line": 204,
+          "column": 35
         }
       ]
     },
@@ -6763,7 +7219,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 204,
+          "line": 211,
           "column": 15
         },
         {
@@ -6814,6 +7270,18 @@
         }
       ]
     },
+    "e27a9050124c6d4e": {
+      "source": "所选范围内没有用量。调宽时间范围,或点「立即扫描」采集本地历史。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/local/TrendCard.vue",
+          "line": 63,
+          "column": 56
+        }
+      ]
+    },
     "e28be7098db113cb": {
       "source": "刷新列表",
       "kind": "text",
@@ -6835,6 +7303,23 @@
           "file": "src/components/clients/AliasTranslatorStrip.vue",
           "line": 36,
           "column": 44
+        }
+      ]
+    },
+    "e2a76ef1f12e147f": {
+      "source": "终端",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/local/RecordsTable.vue",
+          "line": 73,
+          "column": 47
+        },
+        {
+          "file": "src/views/UsageLocal.vue",
+          "line": 105,
+          "column": 21
         }
       ]
     },
@@ -6871,6 +7356,23 @@
           "file": "src/views/Relay.vue",
           "line": 200,
           "column": 1
+        }
+      ]
+    },
+    "e3ca04a9cb133d2f": {
+      "source": "缓存",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/local/TrendCard.vue",
+          "line": 28,
+          "column": 96
+        },
+        {
+          "file": "src/state/usageLocalModel.js",
+          "line": 160,
+          "column": 19
         }
       ]
     },
@@ -6970,6 +7472,30 @@
         }
       ]
     },
+    "e95b5ecc435b8cca": {
+      "source": "工具分布",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageLocalModel.js",
+          "line": 201,
+          "column": 31
+        }
+      ]
+    },
+    "e9d3b01a5a00f1af": {
+      "source": "周四",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageLocalModel.js",
+          "line": 24,
+          "column": 49
+        }
+      ]
+    },
     "ea878d5d090510da": {
       "source": "接管",
       "kind": "text",
@@ -7063,6 +7589,11 @@
           "file": "src/components/usage/usageKpiModel.js",
           "line": 19,
           "column": 19
+        },
+        {
+          "file": "src/state/usageLocalModel.js",
+          "line": 70,
+          "column": 19
         }
       ]
     },
@@ -7087,6 +7618,18 @@
           "file": "src/views/Settings.vue",
           "line": 168,
           "column": 47
+        }
+      ]
+    },
+    "ee239f3943293f87": {
+      "source": "周日",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageLocalModel.js",
+          "line": 24,
+          "column": 25
         }
       ]
     },
@@ -7159,6 +7702,18 @@
           "file": "src/state/tierMapping.js",
           "line": 103,
           "column": 12
+        }
+      ]
+    },
+    "f32d0eefd75e99e8": {
+      "source": "本机历史 · claude-code / codex",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/UsageLocal.vue",
+          "line": 85,
+          "column": 53
         }
       ]
     },
@@ -7401,6 +7956,18 @@
         }
       ]
     },
+    "f822668af4515567": {
+      "source": "缓存 TOKEN",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/local/RecordsTable.vue",
+          "line": 79,
+          "column": 58
+        }
+      ]
+    },
     "f949b060ed9dd01d": {
       "source": "已报告请求",
       "kind": "text",
@@ -7439,6 +8006,18 @@
           "file": "src/views/Guide.vue",
           "line": 25,
           "column": 10
+        }
+      ]
+    },
+    "f9aa11dbb15ce647": {
+      "source": "周六",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageLocalModel.js",
+          "line": 24,
+          "column": 61
         }
       ]
     },
@@ -7521,6 +8100,11 @@
       "placeholders": 0,
       "refs": [
         {
+          "file": "src/components/usage/local/TrendCard.vue",
+          "line": 26,
+          "column": 94
+        },
+        {
           "file": "src/components/usage/RecentEvents.vue",
           "line": 53,
           "column": 68
@@ -7544,6 +8128,11 @@
           "file": "src/composables/useUsageData.js",
           "line": 195,
           "column": 26
+        },
+        {
+          "file": "src/state/usageLocalModel.js",
+          "line": 158,
+          "column": 19
         }
       ]
     },

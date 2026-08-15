@@ -31,6 +31,10 @@ func (repo *fakeRepository) GetDashboard(ctx context.Context, filter usage.Dashb
 func (repo *fakeRepository) ListSessions(ctx context.Context, query usage.ListSessionsQuery) (usage.ListSessionsResult, error) {
 	return repo.sessionsFn(ctx, query)
 }
+
+func (repository *fakeRepository) ListDailyRecords(context.Context, usage.ListDailyRecordsQuery) (usage.ListDailyRecordsResult, error) {
+	return usage.ListDailyRecordsResult{}, nil
+}
 func (repo *fakeRepository) GetSession(ctx context.Context, id string) (usage.SessionDetail, error) {
 	return repo.sessionFn(ctx, id)
 }

@@ -1,0 +1,259 @@
+// 本机用量页(/usage)的纯视图模型:把 dashboard 载荷折成趋势柱/热力格/环形段/
+// 记录行。不碰 DOM 与 Vue,node --test 直接可测。
+// 相对路径而非 @ 别名:本模块被 node --test 直接加载,别名只在 vite 里解析。
+import { formatDuration, formatMoney, formatTokens } from "./usageFormat.js";
+// 与 usageMetrics.MODEL_SEGMENT_COLORS 同值;不 import 它——那个模块经 "@/utils"
+// 别名引依赖,node --test 解析不了。两处都是 Atrium CSS 变量名,漂移会被样式审查发现。
+const SEGMENT_COLORS = [
+  "rgb(var(--atr-accent))",
+  "rgb(var(--atr-info))",
+  "rgb(var(--atr-chart-in))",
+  "rgb(var(--atr-warn))",
+  "rgb(var(--atr-danger))",
+  "rgb(var(--atr-spark-mid))",
+];
+const SEGMENT_REST = "rgb(var(--atr-ink-4))";
+
+export const LOCAL_METRICS = [
+  ["token", "Token"],
+  ["cost", "费用"],
+  ["duration", "时长"],
+];
+
+const WEEKLY_THRESHOLD_DAYS = 45;
+const WEEKDAY_LABELS = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
+
+function positive(value) {
+  const number = Number(value);
+  return Number.isFinite(number) && number > 0 ? number : 0;
+}
+
+function tokenParts(kpis) {
+  const tokens = kpis?.tokenUsage || {};
+  return {
+    output: positive(tokens.outputNonReasoning) + positive(tokens.outputReasoning),
+    input: positive(tokens.inputNonCached),
+    cache: positive(tokens.inputCacheRead) + positive(tokens.inputCacheWrite) +
+      positive(tokens.inputCacheWrite5m) + positive(tokens.inputCacheWrite1h) +
+      positive(tokens.inputCacheWriteUnknown),
+  };
+}
+
+function metricAmount(kpis, cost, metric) {
+  if (metric === "cost") return positive(cost) / 1e6;
+  if (metric === "duration") return positive(kpis?.activeSeconds);
+  const parts = tokenParts(kpis);
+  return parts.output + parts.input + parts.cache;
+}
+
+export function formatMetric(metric, value) {
+  if (metric === "cost") return formatMoney(value);
+  if (metric === "duration") return formatDuration(value);
+  return formatTokens(value);
+}
+
+// ---- KPI ---------------------------------------------------------------
+
+const KPI_ROWS = [
+  ["estimated_cost_micro_usd", "tokens", "input_tokens", "output_tokens", "cache_tokens"],
+  ["active_seconds", "total_seconds", "sessions", "total_messages", "user_messages"],
+];
+const KPI_LABELS = {
+  estimated_cost_micro_usd: "预估费用",
+  tokens: "总 Token",
+  input_tokens: "输入 Token",
+  output_tokens: "输出 Token",
+  cache_tokens: "缓存 Token",
+  active_seconds: "活跃时长",
+  total_seconds: "总时长",
+  sessions: "会话数",
+  total_messages: "总消息数",
+  user_messages: "用户消息数",
+};
+// vibecafe 的取色语义:费用绿、活跃时长蓝、缓存弱化;映射到 Atrium 的对应 token。
+const KPI_TONES = {
+  estimated_cost_micro_usd: "text-accent-ink",
+  active_seconds: "text-info",
+  cache_tokens: "text-ink-3",
+};
+
+function kpiText(key, kpi) {
+  if (!kpi || kpi.known === false) return "—";
+  const value = Number(kpi.value);
+  if (!Number.isFinite(value)) return "—";
+  if (key === "estimated_cost_micro_usd") return formatMoney(value / 1e6);
+  if (key.endsWith("_seconds")) return formatDuration(value);
+  if (key.endsWith("tokens") || key === "tokens") return formatTokens(value);
+  return new Intl.NumberFormat("en-US").format(Math.round(value));
+}
+
+export function localKpiRows(kpis) {
+  const byKey = Object.create(null);
+  for (const kpi of Array.isArray(kpis) ? kpis : []) {
+    if (kpi && typeof kpi.key === "string") byKey[kpi.key] = kpi;
+  }
+  return KPI_ROWS.map((row) => row.map((key) => ({
+    key,
+    label: KPI_LABELS[key],
+    value: kpiText(key, byKey[key]),
+    tone: KPI_TONES[key] || "text-ink",
+  })));
+}
+
+// ---- 趋势(自适应日/周) ------------------------------------------------
+
+function localDayKey(iso, timezone) {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit" })
+    .format(new Date(iso));
+}
+
+function shortLabel(dayKey) {
+  const [, month, day] = dayKey.split("-");
+  return `${Number(month)}/${Number(day)}`;
+}
+
+// 与 vibecafe 一致:≤45 天按日出柱(标签 8/9),更长按周聚合(标签 5/17-5/23),
+// 标题跟着粒度变。周从周日起,与分时活跃的行序一致。
+export function localTrendModel(dailyBuckets, metric = "token", timezone = "UTC") {
+  const days = (Array.isArray(dailyBuckets) ? dailyBuckets : []).map((bucket) => ({
+    key: localDayKey(bucket.startAt, timezone),
+    date: new Date(bucket.startAt),
+    kpis: bucket.kpis,
+    cost: bucket.estimatedCostMicroUsd,
+  }));
+  const weekly = days.length > WEEKLY_THRESHOLD_DAYS;
+  const groups = new Map();
+  for (const day of days) {
+    let label = shortLabel(day.key);
+    let order = day.key;
+    if (weekly) {
+      const start = new Date(day.date);
+      start.setUTCDate(start.getUTCDate() - start.getUTCDay());
+      const end = new Date(start);
+      end.setUTCDate(end.getUTCDate() + 6);
+      const startKey = localDayKey(start.toISOString(), "UTC");
+      label = `${shortLabel(startKey)}-${shortLabel(localDayKey(end.toISOString(), "UTC"))}`;
+      order = startKey;
+    }
+    const group = groups.get(order) || { label, output: 0, input: 0, cache: 0, amount: 0 };
+    const parts = tokenParts(day.kpis);
+    group.output += parts.output;
+    group.input += parts.input;
+    group.cache += parts.cache;
+    group.amount += metricAmount(day.kpis, day.cost, metric);
+    groups.set(order, group);
+  }
+  const bars = [...groups.entries()].sort(([left], [right]) => (left < right ? -1 : 1)).map(([, group]) => group);
+  const max = Math.max(1, ...bars.map((bar) => (metric === "token" ? bar.output + bar.input + bar.cache : bar.amount)));
+  return {
+    title: weekly ? "每周趋势" : "每日趋势",
+    weekly,
+    max,
+    bars: bars.map((bar) => ({
+      label: bar.label,
+      total: metric === "token" ? bar.output + bar.input + bar.cache : bar.amount,
+      // token 档三段堆叠,沿用 Atrium 既有语义:输出=info 蓝、输入=chartIn、缓存=accent 绿。
+      segments: metric === "token"
+        ? [
+          { name: "输出", cls: "bg-info", value: bar.output },
+          { name: "输入", cls: "bg-chartIn", value: bar.input },
+          { name: "缓存", cls: "bg-accent", value: bar.cache },
+        ]
+        : [{ name: LOCAL_METRICS.find(([key]) => key === metric)?.[1] || metric, cls: "bg-accent", value: bar.amount }],
+    })),
+  };
+}
+
+// ---- 分时活跃热力 -------------------------------------------------------
+
+function weekdayIndex(iso, timezone) {
+  const name = new Intl.DateTimeFormat("en-US", { timeZone: timezone, weekday: "short" }).format(new Date(iso));
+  return ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(name);
+}
+
+// 7×24 网格;强度分 6 级(0=空),级差按最大值线性切,签名元素用 accent 透明度渐变。
+export function localHeatmapModel(cells, metric = "token", timezone = "UTC") {
+  const grid = Array.from({ length: 7 }, () => Array.from({ length: 24 }, () => 0));
+  for (const cell of Array.isArray(cells) ? cells : []) {
+    const day = weekdayIndex(cell.startAt, timezone);
+    const hour = Number(cell.hour);
+    if (day < 0 || !Number.isInteger(hour) || hour < 0 || hour > 23) continue;
+    grid[day][hour] += metricAmount(cell.kpis, cell.estimatedCostMicroUsd, metric);
+  }
+  const max = Math.max(...grid.flat());
+  return {
+    max,
+    rows: grid.map((hours, day) => ({
+      label: WEEKDAY_LABELS[day],
+      cells: hours.map((value, hour) => ({
+        hour,
+        value,
+        level: max <= 0 || value <= 0 ? 0 : Math.min(5, 1 + Math.floor((value / max) * 5)),
+        title: `${WEEKDAY_LABELS[day]} ${String(hour).padStart(2, "0")}:00 · ${formatMetric(metric, value)}`,
+      })),
+    })),
+  };
+}
+
+// ---- 维度分布环形 -------------------------------------------------------
+
+export const LOCAL_DIMENSIONS = [
+  { dimension: "tool", title: "工具分布", icon: "icon-[mdi--console-line]" },
+  { dimension: "model", title: "模型分布", icon: "icon-[mdi--brain]" },
+  { dimension: "project", title: "项目分布", icon: "icon-[mdi--folder-text-outline]" },
+  { dimension: "terminal", title: "终端分布", icon: "icon-[mdi--monitor]" },
+];
+const DONUT_TOP = 6;
+
+export function localDonutModel(rankings, dimension, metric = "token") {
+  const rows = (Array.isArray(rankings) ? rankings : [])
+    .filter((ranking) => ranking?.dimension === dimension)
+    .map((ranking) => ({
+      key: ranking.key,
+      value: metric === "cost"
+        ? positive(ranking.estimatedCostMicroUsd) / 1e6
+        : metricAmount(ranking.kpis, ranking.estimatedCostMicroUsd, "token"),
+    }))
+    .filter((row) => row.value > 0)
+    .sort((left, right) => right.value - left.value);
+  const top = rows.slice(0, DONUT_TOP);
+  const rest = rows.slice(DONUT_TOP).reduce((total, row) => total + row.value, 0);
+  const segments = top.map((row, index) => ({ ...row, color: SEGMENT_COLORS[index % SEGMENT_COLORS.length] }));
+  if (rest > 0) segments.push({ key: "其他", value: rest, color: SEGMENT_REST });
+  const total = segments.reduce((sum, segment) => sum + segment.value, 0);
+  let cursor = 0;
+  const stops = segments.map((segment) => {
+    const start = total > 0 ? (cursor / total) * 100 : 0;
+    cursor += segment.value;
+    const end = total > 0 ? (cursor / total) * 100 : 0;
+    return `${segment.color} ${start}% ${end}%`;
+  });
+  return {
+    total,
+    totalText: formatMetric(metric, total),
+    gradient: segments.length ? `conic-gradient(${stops.join(", ")})` : "",
+    segments: segments.map((segment) => ({
+      ...segment,
+      valueText: formatMetric(metric, segment.value),
+      shareText: total > 0 ? `${((segment.value / total) * 100).toFixed(1)}%` : "0%",
+    })),
+  };
+}
+
+// ---- 详细记录 -----------------------------------------------------------
+
+export function localRecordRows(items) {
+  return (Array.isArray(items) ? items : []).map((item) => ({
+    ...item,
+    dateText: item.date ? `${Number(item.date.slice(5, 7))}月${Number(item.date.slice(8, 10))}日` : "—",
+    inputText: formatTokens(item.inputTokens),
+    outputText: formatTokens(item.outputTokens),
+    cacheText: item.cacheTokens > 0 ? formatTokens(item.cacheTokens) : "—",
+    costText: item.estimatedCostMicroUsd == null ? "—" : formatMoney(item.estimatedCostMicroUsd / 1e6),
+  }));
+}
+
+export function recordsPagerText(offset, count, total) {
+  if (!total) return "暂无记录";
+  return `显示 ${offset + 1}-${offset + count} 条, 共 ${total} 条`;
+}

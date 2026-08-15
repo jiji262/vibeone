@@ -30,6 +30,10 @@ func (stub *bridgeClientStub) GetDashboard(ctx context.Context, _ usage.Dashboar
 func (*bridgeClientStub) ListSessions(context.Context, usage.ListSessionsQuery) (usage.ListSessionsResult, error) {
 	return usage.ListSessionsResult{}, nil
 }
+
+func (stub *bridgeClientStub) ListDailyRecords(context.Context, usage.ListDailyRecordsQuery) (usage.ListDailyRecordsResult, error) {
+	return usage.ListDailyRecordsResult{}, nil
+}
 func (*bridgeClientStub) GetSession(context.Context, string) (usage.SessionDetail, error) {
 	return usage.SessionDetail{}, nil
 }
@@ -114,7 +118,7 @@ func newBridgeForTest(t *testing.T, client UsageAgentClient, control UsageAgentC
 	return service
 }
 
-func TestUsageServiceExportsExactlySixteenMethods(t *testing.T) {
+func TestUsageServiceExportsExactlySeventeenMethods(t *testing.T) {
 	typeOf := reflect.TypeOf((*UsageService)(nil))
 	methods := make([]string, 0, typeOf.NumMethod())
 	for index := 0; index < typeOf.NumMethod(); index++ {
@@ -124,7 +128,7 @@ func TestUsageServiceExportsExactlySixteenMethods(t *testing.T) {
 	want := []string{
 		"CheckUsagePriceCatalogUpdate", "DeleteUsage", "ExportUsage", "GetUsageArtifact",
 		"GetUsageDashboard", "GetUsageHealth", "GetUsageRequest", "GetUsageSession",
-		"GetUsageSettings", "ListUsageRequests", "ListUsageSessions", "RunUsageScan",
+		"GetUsageSettings", "ListUsageDailyRecords", "ListUsageRequests", "ListUsageSessions", "RunUsageScan",
 		"SearchUsage", "SetUsageAgentEnabled", "SetUsageOTelEnabled", "UpdateUsageSettings",
 	}
 	sort.Strings(want)

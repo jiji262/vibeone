@@ -100,6 +100,10 @@ func (stub *repositoryStub) ListSessions(context.Context, usage.ListSessionsQuer
 	return usage.ListSessionsResult{}, nil
 }
 
+func (stub *repositoryStub) ListDailyRecords(context.Context, usage.ListDailyRecordsQuery) (usage.ListDailyRecordsResult, error) {
+	return usage.ListDailyRecordsResult{}, nil
+}
+
 func (stub *repositoryStub) GetSession(context.Context, string, store.PriceProjector) (usage.SessionDetail, error) {
 	stub.projectorCalls++
 	return usage.SessionDetail{}, nil

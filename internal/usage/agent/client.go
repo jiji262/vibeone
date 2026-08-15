@@ -84,6 +84,10 @@ func (client *Client) ListSessions(ctx context.Context, query usage.ListSessions
 	return callRPC[usage.ListSessionsResult](client, ctx, methodListSessions, query)
 }
 
+func (client *Client) ListDailyRecords(ctx context.Context, query usage.ListDailyRecordsQuery) (usage.ListDailyRecordsResult, error) {
+	return callRPC[usage.ListDailyRecordsResult](client, ctx, methodListDailyRecords, query)
+}
+
 func (client *Client) GetSession(ctx context.Context, id string) (usage.SessionDetail, error) {
 	return callRPC[usage.SessionDetail](client, ctx, methodGetSession, idRequest{ID: id})
 }

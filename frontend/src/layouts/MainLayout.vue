@@ -60,6 +60,13 @@ const navGroups = computed(() => [
         badge: enabledModelCount.value ? String(enabledModelCount.value) : "",
         badgeTone: "muted",
       },
+      {
+        label: "用量",
+        path: "/usage",
+        tone: "idle",
+        badge: "",
+        badgeTone: "muted",
+      },
     ],
   },
   {
