@@ -33,6 +33,16 @@ func (store *Store) GetDashboard(ctx context.Context, filter usage.DashboardFilt
 	if err != nil {
 		return usage.Dashboard{}, err
 	}
+	// 快速通道:完整管线尚未消化的文件先以轻解析计数顶数,让首扫几分钟内出数;
+	// checkpoint 落地一个文件,它的 quick 行即让位,数字逐文件从估计收敛为台账。
+	quick, err := quickTallyRows(ctx, tx, filter, location, version)
+	if err != nil {
+		return usage.Dashboard{}, err
+	}
+	rows = append(rows, quick...)
+	for _, row := range quick {
+		mergeTokenUsage(&totals.TokenUsage, row.metrics.Kpis.TokenUsage)
+	}
 	buckets := collapseCachedBuckets(rows)
 	rankings := rankingsFromCachedRows(rows)
 	latencies := groupCachedLatencies(rows, location)

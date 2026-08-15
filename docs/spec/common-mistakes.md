@@ -157,3 +157,10 @@
 - **现象**:详细记录表报 `could not parse argument #0: unknown JSON field "range"`。
 - **根因**:`ListDailyRecordsQuery.Filter` 是 `DashboardFilter`(DisallowUnknownFields 严格解码),而视图直接把 `toUsageParams(query)` 的输出传了过去——它含 `range` 等前端态字段。同批还犯了第二个同类错:`scan` 传了不存在的 `mode:"incremental"`(合法值只有 `scan`/`rebuild_index`)。
 - **规则**:凡是发往 usage 后端的 filter/request,一律经 `transportFilter`/`scanRequest` 等清洗 helper,不手拼字面量。severity 不是"字段被忽略"而是"整个请求被拒"——严格解码是刻意的,别绕。
+
+### 把「出数字」绑在「存证据」的流水线上,首扫数小时无数可看
+
+- **对照**:vibe-usage 每文件只做一遍轻解析(抽 token 行→30 分钟桶,内存聚合),9.5GB/1.4 万文件**8.9 秒**出全量数字;完整管线(证据 CAS/逐行 discovery/事实/索引/定价)同样数据要数小时。两者不是优化差距,是工作量差一个量级——把用户要的"快速看到数字"绑在后者上是架构错位。
+- **解法**:双通道。quick_tally 表存轻解析桶行(migration 009,quicktally 包),扫描开始与完整管线并行跑;dashboard 查询把 quick 行折成 cachedRow 合入。**收敛规则是设计核心**:文件一旦有 collector_cursors checkpoint,它的 quick 行即被 `NOT EXISTS` 排除——完整数据逐文件顶替估计值,零删除簿记,天然不重复计数。
+- **边界**:quick 只有 token 维度(无费用/会话/时长,这些 KPI 随完整管线渐进);文件部分消化期间该文件短暂低估(checkpoint 首页落地即让位),分钟级收敛,可接受。
+- **教训**:用户说"vibe-usage 很快出结果"时,先对齐它**做了多少事**再谈优化——在五层管线里抠常数,不如给出数路径单开一条轻通道。

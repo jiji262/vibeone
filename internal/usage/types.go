@@ -310,6 +310,22 @@ type Health struct {
 	GeneratedAt  time.Time              `json:"generatedAt"` // UTC
 }
 
+// QuickTallyRow 是快速通道的一行:单文件×模型×30 分钟桶的轻解析 token 计数。
+// 完整管线消化该文件(checkpoint 落地)后,查询侧自动排除这些行。
+type QuickTallyRow struct {
+	Path             string    `json:"path"`
+	SourceTool       string    `json:"sourceTool"`
+	Model            string    `json:"model"`
+	Project          string    `json:"project"`
+	Terminal         string    `json:"terminal,omitempty"`
+	BucketStart      time.Time `json:"bucketStart"` // UTC
+	InputTokens      int64     `json:"inputTokens"`
+	CacheReadTokens  int64     `json:"cacheReadTokens"`
+	CacheWriteTokens int64     `json:"cacheWriteTokens"`
+	OutputTokens     int64     `json:"outputTokens"`
+	ReasoningTokens  int64     `json:"reasoningTokens"`
+}
+
 // ScanProgressSnapshot 单位与 CollectReport 一致:候选文件数。
 type ScanProgressSnapshot struct {
 	SourceID            string    `json:"sourceId"`

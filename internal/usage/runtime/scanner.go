@@ -63,21 +63,31 @@ func (coordinator CollectorCoordinator) Run(ctx context.Context, settings usage.
 	return runner.Run(ctx, settings)
 }
 
+// QuickTallySink 接收快速通道(vibe-usage 式轻解析)的桶行;store 侧按 checkpoint
+// 排除已被完整管线消化的文件,数字逐文件从估计收敛为台账。
+type QuickTallySink interface {
+	ReplaceQuickTally(ctx context.Context, sourceTool string, rows []usage.QuickTallyRow) error
+}
+
 type ScannerConfig struct {
 	Settings       ScanSettingsLoader
 	Coordinator    Coordinator
 	Collectors     []collector.Collector
 	IndexRebuilder IndexRebuilder
+	QuickTally     QuickTallySink
+	QuickCollect   func(context.Context) []usage.QuickTallyRow
 	Now            func() time.Time
 }
 
 // Scanner is the production agent.Scanner implementation.
 type Scanner struct {
-	settings    ScanSettingsLoader
-	coordinator Coordinator
-	collectors  []collector.Collector
-	rebuilder   IndexRebuilder
-	now         func() time.Time
+	settings     ScanSettingsLoader
+	coordinator  Coordinator
+	collectors   []collector.Collector
+	rebuilder    IndexRebuilder
+	quickTally   QuickTallySink
+	quickCollect func(context.Context) []usage.QuickTallyRow
+	now          func() time.Time
 }
 
 func NewScanner(config ScannerConfig) (*Scanner, error) {
@@ -94,6 +104,7 @@ func NewScanner(config ScannerConfig) (*Scanner, error) {
 	}
 	return &Scanner{
 		settings: config.Settings, coordinator: config.Coordinator,
+		quickTally: config.QuickTally, quickCollect: config.QuickCollect,
 		collectors: append([]collector.Collector(nil), config.Collectors...),
 		rebuilder:  config.IndexRebuilder, now: config.Now,
 	}, nil
@@ -130,6 +141,20 @@ func (scanner *Scanner) collect(ctx context.Context, job agent.ScanJob) ([]usage
 	sources, err := scanner.selectCollectors(job)
 	if err != nil {
 		return nil, err
+	}
+	// 快速通道与完整扫描并行:轻解析几分钟内让 KPI/趋势/分布先出数。
+	// 尽力而为——失败只意味着首扫期间少了估计值,不影响扫描本身。
+	if scanner.quickTally != nil && scanner.quickCollect != nil {
+		go func() {
+			rows := scanner.quickCollect(ctx)
+			bySource := map[string][]usage.QuickTallyRow{"claude-code": {}, "codex": {}}
+			for _, row := range rows {
+				bySource[row.SourceTool] = append(bySource[row.SourceTool], row)
+			}
+			for sourceTool, sourceRows := range bySource {
+				_ = scanner.quickTally.ReplaceQuickTally(ctx, sourceTool, sourceRows)
+			}
+		}()
 	}
 	reports, err := scanner.coordinator.Run(ctx, settings, sources)
 	if err != nil {

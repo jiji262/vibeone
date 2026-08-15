@@ -7,13 +7,16 @@ import (
 
 	"cursor/internal/appdata"
 	"cursor/internal/logger"
+	"cursor/internal/usage"
 	"cursor/internal/usage/agent"
 	"cursor/internal/usage/otel"
 	"cursor/internal/usage/overlay"
+	"cursor/internal/usage/quicktally"
 	"cursor/internal/usage/realtime"
 	usageruntime "cursor/internal/usage/runtime"
 	"cursor/internal/usage/service"
 	"cursor/internal/usage/store"
+	"os"
 )
 
 type (
@@ -176,7 +179,15 @@ func buildUsageCollection(input usageCollectionInput) (*usageruntime.SettingsAda
 	scanner, err := usageruntime.NewScanner(usageruntime.ScannerConfig{Settings: settings,
 		Coordinator: usageruntime.CollectorCoordinator{Store: input.ingest,
 			BackfillSpaceGuard: usageruntime.NewProductionBackfillSpaceGuard()},
-		Collectors: sources, IndexRebuilder: rebuilder})
+		Collectors: sources, IndexRebuilder: rebuilder,
+		// 快速通道:轻解析先出数,完整管线逐文件顶替(查询侧按 checkpoint 排除)。
+		QuickTally: input.database, QuickCollect: func(ctx context.Context) []usage.QuickTallyRow {
+			home, err := os.UserHomeDir()
+			if err != nil {
+				return nil
+			}
+			return quicktally.Collect(ctx, home)
+		}})
 	if err != nil {
 		return nil, nil, nil, err
 	}
