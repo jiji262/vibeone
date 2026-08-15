@@ -51,6 +51,8 @@ function setView(next) {
   void router.replace({ query: { ...route.query, view: next === "records" ? "records" : undefined } });
 }
 const showSkeleton = computed(() => scanSkeletonActive(scanRows.value, kpiRows.value));
+// 快速统计出数后,扫描横幅降调为「后台补全」——数字已在,进度只关乎精确化。
+const scanRefining = computed(() => scanRows.value.length > 0 && !showSkeleton.value);
 
 function setRange(range) {
   store.setQuery({ ...store.query, range });
@@ -166,7 +168,7 @@ onBeforeUnmount(() => {
       {{ scanError || store.error }}
     </div>
 
-    <ScanBanner :rows="scanPaused ? [] : scanRows" :paused="scanPaused" :busy="scanBusy" @pause="pauseScan" @resume="scanNow" />
+    <ScanBanner :rows="scanPaused ? [] : scanRows" :paused="scanPaused" :busy="scanBusy" :refining="scanRefining" @pause="pauseScan" @resume="scanNow" />
 
     <template v-if="view === 'overview'">
     <div v-for="(row, rowIndex) in kpiRows" :key="rowIndex" class="grid grid-cols-2 gap-3.5 lg:grid-cols-5">

@@ -214,6 +214,18 @@
         }
       ]
     },
+    "0969a388900dee92": {
+      "source": "快速统计正在出数;之后每次启动只增量扫描变化的文件。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/local/ScanBanner.vue",
+          "line": 20,
+          "column": 101
+        }
+      ]
+    },
     "0977840135f0f598": {
       "source": "转发中",
       "kind": "text",
@@ -623,6 +635,18 @@
         }
       ]
     },
+    "1831999d0b90f748": {
+      "source": "正在后台补全精确明细",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/local/ScanBanner.vue",
+          "line": 19,
+          "column": 110
+        }
+      ]
+    },
     "1844ebcaacae86ab": {
       "source": "前往控制台 ↗",
       "kind": "text",
@@ -1006,7 +1030,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 141,
+          "line": 143,
           "column": 79
         }
       ]
@@ -2279,7 +2303,7 @@
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 126,
+          "line": 128,
           "column": 54
         }
       ]
@@ -2877,6 +2901,18 @@
         }
       ]
     },
+    "580f244d0dbda8c2": {
+      "source": "总量数字已由快速统计给出;费用、会话数与详细记录正在按文件补全,完成后自动精确化。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/local/ScanBanner.vue",
+          "line": 20,
+          "column": 101
+        }
+      ]
+    },
     "588478d6f7861866": {
       "source": "已登录 Claude Code：",
       "kind": "text",
@@ -2995,7 +3031,7 @@
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 158,
+          "line": 160,
           "column": 21
         }
       ]
@@ -3504,7 +3540,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 150,
+          "line": 152,
           "column": 1
         }
       ]
@@ -3894,7 +3930,7 @@
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 160,
+          "line": 162,
           "column": 21
         }
       ]
@@ -4123,8 +4159,8 @@
       "refs": [
         {
           "file": "src/components/usage/local/ScanBanner.vue",
-          "line": 18,
-          "column": 89
+          "line": 20,
+          "column": 101
         }
       ]
     },
@@ -4333,8 +4369,8 @@
       "refs": [
         {
           "file": "src/components/usage/local/ScanBanner.vue",
-          "line": 17,
-          "column": 98
+          "line": 19,
+          "column": 110
         }
       ]
     },
@@ -4605,7 +4641,7 @@
       "refs": [
         {
           "file": "src/components/usage/local/ScanBanner.vue",
-          "line": 27,
+          "line": 29,
           "column": 12
         }
       ]
@@ -4766,8 +4802,8 @@
       "refs": [
         {
           "file": "src/components/usage/local/ScanBanner.vue",
-          "line": 17,
-          "column": 98
+          "line": 19,
+          "column": 110
         }
       ]
     },
@@ -5327,7 +5363,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 135,
+          "line": 137,
           "column": 80
         }
       ]
@@ -6259,7 +6295,7 @@
       "refs": [
         {
           "file": "src/components/usage/local/ScanBanner.vue",
-          "line": 27,
+          "line": 29,
           "column": 12
         }
       ]
@@ -6500,7 +6536,7 @@
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 159,
+          "line": 161,
           "column": 21
         }
       ]
@@ -7323,18 +7359,6 @@
         }
       ]
     },
-    "de904db384b85766": {
-      "source": "首次全量扫描较慢,数据会边扫边出;之后每次启动只增量扫描变化的文件。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/usage/local/ScanBanner.vue",
-          "line": 18,
-          "column": 89
-        }
-      ]
-    },
     "deb6bc341c43b578": {
       "source": "CursorHub 怎么工作",
       "kind": "text",
@@ -7465,7 +7489,7 @@
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 161,
+          "line": 163,
           "column": 21
         }
       ]
@@ -7876,7 +7900,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 127,
+          "line": 129,
           "column": 53
         }
       ]
