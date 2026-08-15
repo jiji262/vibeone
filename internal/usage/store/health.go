@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"cursor/internal/usage"
+	"time"
 )
 
 // GetHealth returns persisted source diagnostics and gap facts.
@@ -30,7 +31,11 @@ func healthFrom(ctx context.Context, db sqlQueryer) (usage.Health, error) {
 	if err != nil {
 		return usage.Health{}, err
 	}
-	health := usage.Health{ID: "local", Sources: sources, Gaps: gaps, GeneratedAt: nowUTC()}
+	progress, err := scanProgressFrom(ctx, db)
+	if err != nil {
+		return usage.Health{}, err
+	}
+	health := usage.Health{ID: "local", Sources: sources, Gaps: gaps, ScanProgress: progress, GeneratedAt: nowUTC()}
 	for _, source := range sources {
 		if source.LastSuccessAt.After(health.Agent.LastSuccessAt) {
 			health.Agent.LastSuccessAt = source.LastSuccessAt
@@ -93,6 +98,30 @@ func dataGapsFrom(ctx context.Context, db sqlQueryer) ([]usage.DataGap, error) {
 		}
 		item.Recoverable, item.Exact = recoverable != 0, exact != 0
 		item.From, item.To, item.RecordedAt = timeFromMicros(from), timeFromMicros(to), timeFromMicros(recorded)
+		items = append(items, item)
+	}
+	return items, rows.Err()
+}
+
+// scanProgressFrom 只投影"新鲜且未完成"的扫描快照:完成(completed>=discovered)
+// 或超过 10 分钟没更新的行都不算进行中——后者兜底进程被杀后残留的快照。
+func scanProgressFrom(ctx context.Context, db sqlQueryer) ([]usage.ScanProgressSnapshot, error) {
+	cutoff := timestamp(nowUTC().Add(-10 * time.Minute))
+	rows, err := db.QueryContext(ctx, `SELECT source_tool,discovered,completed_candidates,updated_at
+		FROM scan_progress WHERE completed_candidates < discovered AND updated_at >= ?
+		ORDER BY source_tool`, cutoff)
+	if err != nil {
+		return nil, fmt.Errorf("query usage scan progress: %w", err)
+	}
+	defer rows.Close()
+	items := make([]usage.ScanProgressSnapshot, 0)
+	for rows.Next() {
+		var item usage.ScanProgressSnapshot
+		var updated int64
+		if err := rows.Scan(&item.SourceID, &item.Discovered, &item.CompletedCandidates, &updated); err != nil {
+			return nil, err
+		}
+		item.UpdatedAt = timeFromMicros(updated)
 		items = append(items, item)
 	}
 	return items, rows.Err()

@@ -298,11 +298,22 @@ type StorageHealth struct {
 
 // Health combines local agent, collector, storage, and irrecoverable-gap status.
 type Health struct {
-	ID          string         `json:"id"`
-	Action      string         `json:"action,omitempty"`
-	Agent       AgentHealth    `json:"agent"`
-	Sources     []SourceHealth `json:"sources"`
-	Gaps        []DataGap      `json:"gaps"`
-	Storage     StorageHealth  `json:"storage"`
-	GeneratedAt time.Time      `json:"generatedAt"` // UTC
+	ID      string         `json:"id"`
+	Action  string         `json:"action,omitempty"`
+	Agent   AgentHealth    `json:"agent"`
+	Sources []SourceHealth `json:"sources"`
+	Gaps    []DataGap      `json:"gaps"`
+	Storage StorageHealth  `json:"storage"`
+	// ScanProgress 是"进行中"的扫描快照:让新打开的页面不必等下一条节流事件
+	// 就能恢复进度横幅。终态由 Sources(collector_health)承载,这里只有未完成的。
+	ScanProgress []ScanProgressSnapshot `json:"scanProgress,omitempty"`
+	GeneratedAt  time.Time              `json:"generatedAt"` // UTC
+}
+
+// ScanProgressSnapshot 单位与 CollectReport 一致:候选文件数。
+type ScanProgressSnapshot struct {
+	SourceID            string    `json:"sourceId"`
+	Discovered          int       `json:"discovered"`
+	CompletedCandidates int       `json:"completedCandidates"`
+	UpdatedAt           time.Time `json:"updatedAt"` // UTC
 }

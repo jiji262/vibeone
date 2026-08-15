@@ -65,6 +65,21 @@ export function formatEta(seconds) {
   return `剩余约 ${hours} 小时 ${minutes % 60} 分钟`;
 }
 
+// 把 Health.scanProgress 快照并进事件态:页面刚打开时事件流还没来,快照先把
+// 横幅立起来;两边都有时取更大的 completed(事件流可能领先快照,反之亦然)。
+export function mergeScanSources(eventProgress, healthSnapshots) {
+  const merged = {};
+  for (const [sourceID, progress] of Object.entries(eventProgress || {})) {
+    if (progress && progress.total > 0) merged[sourceID] = { completed: progress.completed, total: progress.total };
+  }
+  for (const snapshot of healthSnapshots || []) {
+    const existing = merged[snapshot.sourceId];
+    const candidate = { completed: snapshot.completedCandidates, total: snapshot.discovered };
+    if (!existing || candidate.completed > existing.completed) merged[snapshot.sourceId] = candidate;
+  }
+  return merged;
+}
+
 // 首扫尚未产出任何数据时,KPI 区显示骨架而非一排 "—"。
 export function scanSkeletonActive(scanRows, kpiRows) {
   if (!scanRows.length) return false;

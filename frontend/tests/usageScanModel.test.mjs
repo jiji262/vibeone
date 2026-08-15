@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import "./wailsSetup.mjs";
-import { createScanTracker, formatEta, scanSkeletonActive } from "../src/state/usageScanModel.js";
+import { createScanTracker, formatEta, mergeScanSources, scanSkeletonActive } from "../src/state/usageScanModel.js";
 
 test("速率经 EMA 平滑并给出 ETA;完成的 source 不出行", () => {
   let clock = 0;
@@ -42,4 +42,17 @@ test("骨架只在扫描中且 KPI 全为 — 时出现", () => {
   assert.equal(scanSkeletonActive(scanning, emptyKpis), true);
   assert.equal(scanSkeletonActive(scanning, someData), false);
   assert.equal(scanSkeletonActive([], emptyKpis), false);
+});
+
+test("Health 快照与事件流合并:无事件时快照立横幅,同 source 取更大的 completed", () => {
+  const fromSnapshotOnly = mergeScanSources({}, [
+    { sourceId: "claude-code", discovered: 9000, completedCandidates: 1405 },
+  ]);
+  assert.deepEqual(fromSnapshotOnly, { "claude-code": { completed: 1405, total: 9000 } });
+
+  const merged = mergeScanSources(
+    { "claude-code": { completed: 1500, total: 9000 } },
+    [{ sourceId: "claude-code", discovered: 9000, completedCandidates: 1405 }],
+  );
+  assert.equal(merged["claude-code"].completed, 1500); // 事件流领先时不回退
 });

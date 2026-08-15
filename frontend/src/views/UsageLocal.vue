@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { useRoute, useRouter } from "vue-router";
 import FilterMenu from "@/components/usage/FilterMenu.vue";
 import DonutCard from "@/components/usage/local/DonutCard.vue";
 import HeatmapCard from "@/components/usage/local/HeatmapCard.vue";
@@ -10,7 +11,7 @@ import TrendCard from "@/components/usage/local/TrendCard.vue";
 import { usageApi } from "@/services/usageApi.js";
 import { scanRequest, transportFilter } from "@/state/usageDashboard.js";
 import { LOCAL_DIMENSIONS, localKpiRows } from "@/state/usageLocalModel.js";
-import { createScanTracker, scanSkeletonActive } from "@/state/usageScanModel.js";
+import { createScanTracker, mergeScanSources, scanSkeletonActive } from "@/state/usageScanModel.js";
 import { toUsageParams } from "@/state/usageQuery.js";
 import { createUsageStore } from "@/state/usageState.js";
 
@@ -30,9 +31,24 @@ const recordsFilter = computed(() => JSON.parse(JSON.stringify(transportFilter(t
 
 const scanTracker = createScanTracker();
 const scanRows = ref([]);
-watch(() => JSON.stringify(store.scanProgress), () => {
-  scanRows.value = scanTracker.update(store.scanProgress);
+// 事件流 + Health 快照双源:打开页面时快照先把横幅立起来,事件流随后接管。
+watch(() => JSON.stringify([store.scanProgress, store.health?.scanProgress]), () => {
+  scanRows.value = scanTracker.update(mergeScanSources(store.scanProgress, store.health?.scanProgress));
 }, { immediate: true });
+
+// 总览/明细双视图,经路由 query 同步,右上角切换。
+const route = useRoute();
+const router = useRouter();
+const view = ref(route.query.view === "records" ? "records" : "overview");
+// 路由复用同一组件,query 变化不重跑 setup;外部导航(深链/前进后退)靠 watch 同步。
+watch(() => route.query.view, (value) => {
+  view.value = value === "records" ? "records" : "overview";
+});
+function setView(next) {
+  if (view.value === next) return;
+  view.value = next;
+  void router.replace({ query: { ...route.query, view: next === "records" ? "records" : undefined } });
+}
 const showSkeleton = computed(() => scanSkeletonActive(scanRows.value, kpiRows.value));
 
 function setRange(range) {
@@ -69,7 +85,7 @@ let refreshTimer = null;
 watch(scanRows, (entries) => {
   // 扫描进行中每 5s 刷一次总览;结束后停止。事件流本身会推进 scanProgress。
   if (entries.length > 0 && !refreshTimer) {
-    refreshTimer = setInterval(() => void store.loadDashboard(), 5000);
+    refreshTimer = setInterval(() => { void store.loadDashboard(); void store.loadHealth(); }, 5000);
   } else if (entries.length === 0 && refreshTimer) {
     clearInterval(refreshTimer);
     refreshTimer = null;
@@ -79,6 +95,7 @@ watch(scanRows, (entries) => {
 
 onMounted(() => {
   void store.loadDashboard();
+  void store.loadHealth();
   void store.reconnectEvents?.();
 });
 onBeforeUnmount(() => {
@@ -93,6 +110,20 @@ onBeforeUnmount(() => {
       <h1 class="text-[19px] font-semibold text-ink">用量</h1>
       <span class="font-num text-[12px] text-ink-3">本机历史 · claude-code / codex</span>
       <div class="ml-auto flex items-center gap-2.5">
+        <div class="flex items-center gap-0.5 rounded-full bg-chip p-0.5">
+          <button
+            type="button"
+            class="center-row gap-1.5 rounded-full px-3.5 py-1.5 text-[12.5px] transition-colors"
+            :class="view === 'overview' ? 'bg-ink text-card' : 'text-ink-2 hover:text-ink'"
+            @click="setView('overview')"
+          ><span class="icon-[mdi--view-dashboard-outline] text-[14px]"></span>总览</button>
+          <button
+            type="button"
+            class="center-row gap-1.5 rounded-full px-3.5 py-1.5 text-[12.5px] transition-colors"
+            :class="view === 'records' ? 'bg-ink text-card' : 'text-ink-2 hover:text-ink'"
+            @click="setView('records')"
+          ><span class="icon-[mdi--file-document-outline] text-[14px]"></span>明细</button>
+        </div>
         <button
           type="button"
           class="center-row h-[36px] gap-1.5 rounded bg-accent px-4 text-[13.5px] font-medium text-accent-on transition-opacity disabled:opacity-60"
@@ -121,6 +152,7 @@ onBeforeUnmount(() => {
 
     <ScanBanner :rows="scanRows" />
 
+    <template v-if="view === 'overview'">
     <div v-for="(row, rowIndex) in kpiRows" :key="rowIndex" class="grid grid-cols-2 gap-3.5 lg:grid-cols-5">
       <div v-for="kpi in row" :key="kpi.key" class="flex flex-col gap-2 rounded-2xl bg-card px-5 pb-3.5 pt-4 shadow-card">
         <div class="text-[13px] text-ink-2">{{ kpi.label }}</div>
@@ -144,7 +176,7 @@ onBeforeUnmount(() => {
         :icon="item.icon"
       />
     </div>
-
-    <RecordsTable :api="usageApi" :filter="recordsFilter" />
+    </template>
+    <RecordsTable v-else :api="usageApi" :filter="recordsFilter" />
   </div>
 </template>

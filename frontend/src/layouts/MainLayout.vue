@@ -35,7 +35,8 @@ const enabledModelCount = computed(() =>
   appState.providers.reduce((total, provider) => total + provider.models.filter((model) => model.enabled).length, 0));
 
 // 「用量」项的扫描脉冲:直接听 usage:scan-progress 事件,不依赖用量页是否打开。
-// 10s 收不到新事件自动熄灭,容错事件流中断或扫描结束时的终态事件丢失。
+// 静默窗口 60s:进度事件只在候选完成后节流上报,大文件处理中可达分钟级无事件,
+// 窗口太短会闪烁;仍保留自动熄灭,容错事件流中断或终态事件丢失。
 const scanActive = ref(false);
 let scanQuietTimer = null;
 let offScanProgress = null;
@@ -44,7 +45,7 @@ function noteScanEvent(payload) {
   const running = Number(data.total) > 0 && Number(data.completed) < Number(data.total);
   scanActive.value = running;
   if (scanQuietTimer) window.clearTimeout(scanQuietTimer);
-  scanQuietTimer = running ? window.setTimeout(() => { scanActive.value = false; }, 10_000) : null;
+  scanQuietTimer = running ? window.setTimeout(() => { scanActive.value = false; }, 60_000) : null;
 }
 
 const cursorTone = computed(() => cursorStatusTone(appState.serviceRunning, appState.routingMode));
