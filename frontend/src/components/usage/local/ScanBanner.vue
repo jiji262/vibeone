@@ -35,7 +35,9 @@ defineEmits(["pause", "resume"]);
           <span class="w-28 shrink-0 text-[13px] font-medium text-accent-deep">{{ row.label }}</span>
           <span class="font-num text-[12.5px] text-accent-ink">{{ row.completed.toLocaleString() }} / {{ row.total.toLocaleString() }}</span>
           <span class="font-num text-[12.5px] text-accent-ink">{{ row.percent }}%</span>
-          <span v-if="row.etaText" class="ml-auto font-num text-[12px] text-accent-ink">{{ row.etaText }}</span>
+          <!-- 补全态不显示 ETA:数字已出,精确化时长不该占据焦点;速率在秒跳段与慢啃段
+               之间摆动,这个外推也不可信。 -->
+          <span v-if="row.etaText && !refining" class="ml-auto font-num text-[12px] text-accent-ink">{{ row.etaText }}</span>
         </div>
         <div class="mt-1.5 h-2 overflow-hidden rounded-full bg-card">
           <div class="h-full rounded-full bg-accent transition-[width] duration-700" :style="{ width: `${row.percent}%` }"></div>
