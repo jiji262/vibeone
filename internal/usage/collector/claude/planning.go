@@ -8,6 +8,8 @@ import (
 
 	"cursor/internal/usage"
 	base "cursor/internal/usage/collector"
+	"runtime"
+	"sync"
 )
 
 type plannedFile struct {
@@ -103,31 +105,85 @@ func (collector *Collector) prepareScanRunLocked(ctx context.Context, candidates
 	return nil
 }
 
+// planCandidates 并行做预检:大头是整文件读取+SHA256+逐行 JSON 解码(纯 CPU,
+// 首扫实测约 35% 墙钟),worker 把它们摊到多核;discovery staging 的 SQL 写自带
+// 全局互斥(store 的 usageMutationMu / 内存版的 mu),并发调用只是排队,不需要
+// 额外协调。出错取消其余 worker,但已产出的 stage 必须全部返回——调用方靠返回值
+// 做 abortPlannedStages,吞掉会泄漏 staging 行。
 func (collector *Collector) planCandidates(ctx context.Context,
 	candidates []base.Candidate,
 ) ([]plannedFile, error) {
-	planned := make([]plannedFile, 0, len(candidates))
-	for _, candidate := range candidates {
-		source, found := collector.discoveredSource(candidate)
-		if !found {
-			return planned, errors.New("Claude candidate was not part of the latest discovery")
-		}
-		if prepared, reusable := collector.preparedCandidate(candidate); reusable {
-			planned = append(planned, collector.reusePrepared(source, prepared))
-			continue
-		}
-		inspection, err := collector.loadInspectionPlan(ctx, candidate, source)
-		if err != nil {
-			return planned, err
-		}
-		prepared, err := prepareCandidate(candidate, source, inspection.inspection)
-		if err != nil {
-			return planned, err
-		}
-		planned = append(planned, plannedFile{source: source, inspection: inspection.inspection,
-			candidate: prepared, commit: inspection.commit})
+	type slot struct {
+		planned plannedFile
+		filled  bool
 	}
-	return planned, nil
+	results := make([]slot, len(candidates))
+	planCtx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	indexes := make(chan int)
+	var wait sync.WaitGroup
+	var errMu sync.Mutex
+	var firstErr error
+	fail := func(err error) {
+		errMu.Lock()
+		if firstErr == nil {
+			firstErr = err
+		}
+		errMu.Unlock()
+		cancel()
+	}
+	workers := min(4, max(1, runtime.GOMAXPROCS(0)))
+	for range workers {
+		wait.Add(1)
+		go func() {
+			defer wait.Done()
+			for index := range indexes {
+				planned, err := collector.planOneCandidate(planCtx, candidates[index])
+				if err != nil {
+					fail(err)
+					return
+				}
+				results[index] = slot{planned: planned, filled: true}
+			}
+		}()
+	}
+	for index := range candidates {
+		if planCtx.Err() != nil {
+			break
+		}
+		indexes <- index
+	}
+	close(indexes)
+	wait.Wait()
+	planned := make([]plannedFile, 0, len(candidates))
+	for _, result := range results {
+		if result.filled {
+			planned = append(planned, result.planned)
+		}
+	}
+	return planned, firstErr
+}
+
+func (collector *Collector) planOneCandidate(ctx context.Context,
+	candidate base.Candidate,
+) (plannedFile, error) {
+	source, found := collector.discoveredSource(candidate)
+	if !found {
+		return plannedFile{}, errors.New("Claude candidate was not part of the latest discovery")
+	}
+	if prepared, reusable := collector.preparedCandidate(candidate); reusable {
+		return collector.reusePrepared(source, prepared), nil
+	}
+	inspection, err := collector.loadInspectionPlan(ctx, candidate, source)
+	if err != nil {
+		return plannedFile{}, err
+	}
+	prepared, err := prepareCandidate(candidate, source, inspection.inspection)
+	if err != nil {
+		return plannedFile{}, err
+	}
+	return plannedFile{source: source, inspection: inspection.inspection,
+		candidate: prepared, commit: inspection.commit}, nil
 }
 
 func prepareCandidate(candidate base.Candidate, source sourceFile,

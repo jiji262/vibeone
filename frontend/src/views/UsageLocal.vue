@@ -4,11 +4,13 @@ import FilterMenu from "@/components/usage/FilterMenu.vue";
 import DonutCard from "@/components/usage/local/DonutCard.vue";
 import HeatmapCard from "@/components/usage/local/HeatmapCard.vue";
 import RangePills from "@/components/usage/local/RangePills.vue";
+import ScanBanner from "@/components/usage/local/ScanBanner.vue";
 import RecordsTable from "@/components/usage/local/RecordsTable.vue";
 import TrendCard from "@/components/usage/local/TrendCard.vue";
 import { usageApi } from "@/services/usageApi.js";
 import { scanRequest, transportFilter } from "@/state/usageDashboard.js";
 import { LOCAL_DIMENSIONS, localKpiRows } from "@/state/usageLocalModel.js";
+import { createScanTracker, scanSkeletonActive } from "@/state/usageScanModel.js";
 import { toUsageParams } from "@/state/usageQuery.js";
 import { createUsageStore } from "@/state/usageState.js";
 
@@ -26,8 +28,12 @@ const scanError = ref("");
 // pricingMode 等前端态传过去会整个请求被拒。深拷贝防止子组件 watch 引用比较失真。
 const recordsFilter = computed(() => JSON.parse(JSON.stringify(transportFilter(toUsageParams(store.query)))));
 
-const scanEntries = computed(() => Object.entries(store.scanProgress || {})
-  .filter(([, progress]) => progress && progress.total > 0 && progress.completed < progress.total));
+const scanTracker = createScanTracker();
+const scanRows = ref([]);
+watch(() => JSON.stringify(store.scanProgress), () => {
+  scanRows.value = scanTracker.update(store.scanProgress);
+}, { immediate: true });
+const showSkeleton = computed(() => scanSkeletonActive(scanRows.value, kpiRows.value));
 
 function setRange(range) {
   store.setQuery({ ...store.query, range });
@@ -60,7 +66,7 @@ async function scanNow() {
 }
 
 let refreshTimer = null;
-watch(scanEntries, (entries) => {
+watch(scanRows, (entries) => {
   // 扫描进行中每 5s 刷一次总览;结束后停止。事件流本身会推进 scanProgress。
   if (entries.length > 0 && !refreshTimer) {
     refreshTimer = setInterval(() => void store.loadDashboard(), 5000);
@@ -113,19 +119,13 @@ onBeforeUnmount(() => {
       {{ scanError || store.error }}
     </div>
 
-    <div v-for="[sourceID, progress] in scanEntries" :key="sourceID" class="flex items-center gap-3 rounded-xl bg-well px-4 py-2.5">
-      <span class="icon-[mingcute--loading-fill] animate-spin text-[15px] text-accent-ink"></span>
-      <span class="text-[13px] text-ink-1">正在扫描本地历史 · {{ sourceID }}</span>
-      <span class="ml-auto font-num text-[12.5px] text-ink-2">{{ progress.completed }}/{{ progress.total }}</span>
-      <span class="h-[6px] w-40 overflow-hidden rounded-full bg-track-2">
-        <span class="block h-full rounded-full bg-accent transition-[width]" :style="{ width: `${Math.min(100, (progress.completed / progress.total) * 100)}%` }"></span>
-      </span>
-    </div>
+    <ScanBanner :rows="scanRows" />
 
     <div v-for="(row, rowIndex) in kpiRows" :key="rowIndex" class="grid grid-cols-2 gap-3.5 lg:grid-cols-5">
       <div v-for="kpi in row" :key="kpi.key" class="flex flex-col gap-2 rounded-2xl bg-card px-5 pb-3.5 pt-4 shadow-card">
         <div class="text-[13px] text-ink-2">{{ kpi.label }}</div>
-        <span class="font-num text-[24px] font-medium leading-none tracking-[-0.02em]" :class="kpi.tone">{{ kpi.value }}</span>
+        <span v-if="showSkeleton && kpi.value === '—'" class="h-6 w-24 animate-pulse rounded bg-track-2"></span>
+        <span v-else class="font-num text-[24px] font-medium leading-none tracking-[-0.02em]" :class="kpi.tone">{{ kpi.value }}</span>
       </div>
     </div>
 

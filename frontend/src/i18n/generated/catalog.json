@@ -717,18 +717,6 @@
         }
       ]
     },
-    "198b7e38a4ff3f56": {
-      "source": "正在扫描本地历史 ·",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/UsageLocal.vue",
-          "line": 118,
-          "column": 44
-        }
-      ]
-    },
     "19a549c5078b44b0": {
       "source": "Anthropic 协议",
       "kind": "text",
@@ -1370,6 +1358,18 @@
         }
       ]
     },
+    "28b207720a9e1826": {
+      "source": "剩余约 {0} 分钟",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/state/usageScanModel.js",
+          "line": 63,
+          "column": 28
+        }
+      ]
+    },
     "28cb644df147b03b": {
       "source": "· 异常",
       "kind": "text",
@@ -1564,6 +1564,18 @@
           "file": "src/state/usageLocalModel.js",
           "line": 67,
           "column": 19
+        }
+      ]
+    },
+    "2c9f297526cf58fa": {
+      "source": "剩余约 {0} 小时 {1} 分钟",
+      "kind": "template",
+      "placeholders": 2,
+      "refs": [
+        {
+          "file": "src/state/usageScanModel.js",
+          "line": 65,
+          "column": 10
         }
       ]
     },
@@ -1789,6 +1801,18 @@
           "file": "src/components/clients/ClientDetailPanel.vue",
           "line": 65,
           "column": 26
+        }
+      ]
+    },
+    "35cbe62da6b6f0b9": {
+      "source": "剩余不到 2 分钟",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageScanModel.js",
+          "line": 61,
+          "column": 28
         }
       ]
     },
@@ -2233,7 +2257,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 64,
+          "line": 77,
           "column": 16
         },
         {
@@ -2243,7 +2267,7 @@
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 87,
+          "line": 93,
           "column": 54
         }
       ]
@@ -2404,7 +2428,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 73,
+          "line": 87,
           "column": 12
         },
         {
@@ -2959,7 +2983,7 @@
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 105,
+          "line": 111,
           "column": 21
         }
       ]
@@ -3468,7 +3492,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 97,
+          "line": 103,
           "column": 1
         }
       ]
@@ -3581,7 +3605,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 49,
+          "line": 62,
           "column": 16
         },
         {
@@ -3858,7 +3882,7 @@
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 107,
+          "line": 113,
           "column": 21
         }
       ]
@@ -4478,6 +4502,18 @@
         }
       ]
     },
+    "8b9e3f6df1d4c1d9": {
+      "source": "历史归档",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageScanModel.js",
+          "line": 7,
+          "column": 23
+        }
+      ]
+    },
     "8ba4d93bac24e511": {
       "source": "未知系统",
       "kind": "text",
@@ -4672,6 +4708,18 @@
           "file": "src/views/Relay.vue",
           "line": 47,
           "column": 73
+        }
+      ]
+    },
+    "9310efa6eda74850": {
+      "source": "正在扫描本地历史",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/local/ScanBanner.vue",
+          "line": 13,
+          "column": 60
         }
       ]
     },
@@ -5359,7 +5407,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 46,
+          "line": 59,
           "column": 12
         }
       ]
@@ -6335,7 +6383,7 @@
         },
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 57,
+          "line": 70,
           "column": 16
         },
         {
@@ -6380,7 +6428,7 @@
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 106,
+          "line": 112,
           "column": 21
         }
       ]
@@ -7203,6 +7251,18 @@
         }
       ]
     },
+    "de904db384b85766": {
+      "source": "首次全量扫描较慢,数据会边扫边出;之后每次启动只增量扫描变化的文件。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/local/ScanBanner.vue",
+          "line": 14,
+          "column": 51
+        }
+      ]
+    },
     "deb6bc341c43b578": {
       "source": "CursorHub 怎么工作",
       "kind": "text",
@@ -7234,7 +7294,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 211,
+          "line": 228,
           "column": 15
         },
         {
@@ -7333,7 +7393,7 @@
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 108,
+          "line": 114,
           "column": 21
         }
       ]
@@ -7744,7 +7804,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 88,
+          "line": 94,
           "column": 53
         }
       ]

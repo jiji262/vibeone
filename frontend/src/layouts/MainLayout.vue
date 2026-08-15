@@ -1,5 +1,5 @@
 <script setup>
-import { Window } from "@wailsio/runtime";
+import { Events, Window } from "@wailsio/runtime";
 import BrandMark from "@/components/BrandMark.vue";
 import { CLIENT_META } from "@/components/clients/clientMeta";
 import {
@@ -13,7 +13,7 @@ import { UI_CLIENT_CURSOR, cursorStatusTone } from "@/state/uiClients";
 import { getClientTakeoverStates } from "@/services/clientApi";
 import { isSecondaryWindow } from "@/utils/bootRoute";
 import { isWindows } from "@/utils/isWindows";
-import { computed, onMounted, onUnmounted } from "vue";
+import { computed, onMounted, onUnmounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 const route = useRoute();
@@ -33,6 +33,19 @@ const relayLive = computed(() => appState.serviceRunning && appState.routingMode
 // Providers 是权威状态，模型数直接由它数，不依赖 ModelAdapters 这份派生投影。
 const enabledModelCount = computed(() =>
   appState.providers.reduce((total, provider) => total + provider.models.filter((model) => model.enabled).length, 0));
+
+// 「用量」项的扫描脉冲:直接听 usage:scan-progress 事件,不依赖用量页是否打开。
+// 10s 收不到新事件自动熄灭,容错事件流中断或扫描结束时的终态事件丢失。
+const scanActive = ref(false);
+let scanQuietTimer = null;
+let offScanProgress = null;
+function noteScanEvent(payload) {
+  const data = payload?.data ?? payload ?? {};
+  const running = Number(data.total) > 0 && Number(data.completed) < Number(data.total);
+  scanActive.value = running;
+  if (scanQuietTimer) window.clearTimeout(scanQuietTimer);
+  scanQuietTimer = running ? window.setTimeout(() => { scanActive.value = false; }, 10_000) : null;
+}
 
 const cursorTone = computed(() => cursorStatusTone(appState.serviceRunning, appState.routingMode));
 
@@ -63,7 +76,8 @@ const navGroups = computed(() => [
       {
         label: "用量",
         path: "/usage",
-        tone: "idle",
+        tone: scanActive.value ? "ok" : "idle",
+        pulse: scanActive.value,
         badge: "",
         badgeTone: "muted",
       },
@@ -126,6 +140,7 @@ async function closeWindow() {
 }
 
 onMounted(() => {
+  offScanProgress = Events.On("usage:scan-progress", noteScanEvent);
   void refreshTakeoverStates();
   proxyStateTimer = window.setInterval(() => {
     void syncServiceState().catch(() => {});
@@ -143,6 +158,8 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
+  offScanProgress?.();
+  if (scanQuietTimer) window.clearTimeout(scanQuietTimer);
   if (proxyStateTimer) {
     window.clearInterval(proxyStateTimer);
     proxyStateTimer = null;
