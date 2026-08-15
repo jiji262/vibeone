@@ -46,6 +46,26 @@ func (store *Store) IsTombstoned(ctx context.Context, identity string) (bool, er
 }
 
 // RecordCollectorOutcome atomically persists a scan, latest health, and its gaps.
+// ListCheckpointScopes 一次取回该 collector 全部已有 checkpoint 的 scope,
+// 供扫描排序把可续跑的候选排到最前。
+func (store *Store) ListCheckpointScopes(ctx context.Context, collectorID string) (map[string]struct{}, error) {
+	rows, err := store.db.QueryContext(ctx,
+		`SELECT scope FROM collector_cursors WHERE collector_id=?`, collectorID)
+	if err != nil {
+		return nil, fmt.Errorf("list usage checkpoint scopes: %w", err)
+	}
+	defer rows.Close()
+	scopes := make(map[string]struct{})
+	for rows.Next() {
+		var scope string
+		if err := rows.Scan(&scope); err != nil {
+			return nil, err
+		}
+		scopes[scope] = struct{}{}
+	}
+	return scopes, rows.Err()
+}
+
 func (store *Store) RecordCollectorOutcome(ctx context.Context, report usage.CollectReport, health usage.SourceHealth, gaps []usage.DataGap) error {
 	if store == nil || store.db == nil {
 		return fmt.Errorf("usage store is closed")

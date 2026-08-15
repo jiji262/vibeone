@@ -30,6 +30,15 @@ func (ingest *IndexedIngest) Ingest(ctx context.Context, batch usage.IngestBatch
 	return ingest.next.Ingest(ctx, batch)
 }
 
+// ListCheckpointScopes 透传:排序用的可选能力,不透传 coordinator 探不到。
+func (ingest *IndexedIngest) ListCheckpointScopes(ctx context.Context, collectorID string) (map[string]struct{}, error) {
+	lister, ok := ingest.next.(collector.CheckpointScopeLister)
+	if !ok {
+		return nil, nil
+	}
+	return lister.ListCheckpointScopes(ctx, collectorID)
+}
+
 // DrainSearchIndex 消费堆积的搜索索引 job;扫描收尾与启动恢复共用。
 func (ingest *IndexedIngest) DrainSearchIndex(ctx context.Context) error {
 	return ingest.indexer.DrainPending(ctx)

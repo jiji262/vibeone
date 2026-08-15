@@ -11,6 +11,7 @@ import (
 type scanTarget struct {
 	candidate Candidate
 	backfill  bool
+	resumable bool
 }
 
 type candidateRunState struct {

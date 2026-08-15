@@ -42,7 +42,7 @@ func (coordinator *Coordinator) handleDiscoveredCandidates(ctx context.Context, 
 		return coordinator.finishEmptyCollector(ctx, report, gaps, diagnosticErrors)
 	}
 	return coordinator.runCandidates(ctx, source, candidateRun{
-		targets: classifyAndOrderTargets(source, candidates, cutoff),
+		targets: classifyAndOrderTargets(ctx, coordinator.store, source, candidates, cutoff),
 		report:  report, gaps: gaps, errors: diagnosticErrors,
 	})
 }

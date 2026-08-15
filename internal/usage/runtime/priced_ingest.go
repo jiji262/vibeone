@@ -68,6 +68,15 @@ var _ realtime.DiagnosticGapRecorder = (*PricedIngest)(nil)
 // RecordScanProgress forwards intermediate scan progress to the wrapped store.
 // Without this pass-through collector.NewCoordinator cannot detect the sink
 // behind the pricing/indexing wrappers and the progress strip stays frozen.
+// ListCheckpointScopes 透传,同 SearchIndexDrainer 的理由。
+func (ingest *PricedIngest) ListCheckpointScopes(ctx context.Context, collectorID string) (map[string]struct{}, error) {
+	lister, ok := ingest.next.(collector.CheckpointScopeLister)
+	if !ok {
+		return nil, nil
+	}
+	return lister.ListCheckpointScopes(ctx, collectorID)
+}
+
 // SearchIndexDrainer 由扫描收尾探测;包装链不透传的话 scanner 探不到内层能力。
 type SearchIndexDrainer interface {
 	DrainSearchIndex(context.Context) error
