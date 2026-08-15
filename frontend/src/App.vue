@@ -7,9 +7,11 @@
     :visible="modalState.visible"
     :title="modalState.title"
     :content="modalState.content"
+    :kicker="modalState.kicker"
     :confirm-text="modalState.confirmText"
     :cancel-text="modalState.cancelText"
     :show-cancel="modalState.showCancel"
+    :danger="modalState.danger"
     :confirm-disabled="modalState.confirmDisabled"
     @confirm="resolveModal(true)"
     @cancel="resolveModal(false)"
@@ -51,6 +53,6 @@ import { computed } from "vue";
 import { useRoute } from "vue-router";
 
 const route = useRoute();
-const isMainWindow = computed(() => route.path === "/");
+const isMainWindow = computed(() => route.path === "/relay");
 const isActivationRoute = computed(() => route.path === "/activate");
 </script>

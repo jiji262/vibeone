@@ -28,10 +28,16 @@ test("生效确认不依赖 lastRelayRequestUnix", () => {
   assert.doesNotMatch(panelSource, /lastRelayRequestUnix/);
 });
 
-test("ClientDetailPanel 挂载了「测试连通」按钮并接入 useClientVerification", () => {
+// 「测试连通」按钮已并入台阶 ③ 的验收清单(「渠道能回包」那一条),
+// 入口从独立按钮改为 StepApply 的 verify 事件,但仍是同一条 useClientVerification 链路。
+const applyPath = fileURLToPath(new URL("../src/components/clients/steps/StepApply.vue", import.meta.url));
+const applySource = readFileSync(applyPath, "utf8");
+
+test("ClientDetailPanel 把验证接到验收清单，仍走 useClientVerification", () => {
   assert.match(panelSource, /useClientVerification\(/);
-  assert.match(panelSource, /测试连通/);
-  assert.match(panelSource, /@click="verification\.verify"/);
+  assert.match(panelSource, /@verify="verification\.verify"/);
+  assert.match(applySource, /渠道能回包/);
+  assert.match(applySource, /emit\("verify"\)/);
 });
 
 // finding:handleOverrideChange(档位覆写)与 handleToggleEnabled 的关闭分支

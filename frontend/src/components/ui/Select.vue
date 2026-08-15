@@ -261,11 +261,11 @@ onBeforeUnmount(() => {
       ref="buttonRef"
       type="button"
       :disabled="disabled"
-      class="flex h-9 items-center rounded-md bg-surface-sunken px-3 text-left text-sm text-ink outline-none transition-colors disabled:cursor-not-allowed disabled:opacity-60"
+      class="flex h-[38px] items-center rounded bg-field px-[14px] text-left text-[14.5px] text-ink outline-none transition disabled:cursor-not-allowed disabled:opacity-60"
       :class="[
         border
-          ? 'w-full justify-between gap-2 border border-edge focus:border-brand'
-          : 'w-auto justify-start gap-2 border border-transparent focus-visible:ring-2 focus-visible:ring-[var(--v-acEdge)]',
+          ? 'w-full justify-between gap-2 border-[1.5px] border-transparent focus:border-accent focus:bg-card focus:shadow-ring'
+          : 'w-auto justify-start gap-2 border-[1.5px] border-transparent focus-visible:shadow-ring',
         buttonClass,
       ]"
       :aria-expanded="isOpen"
@@ -280,7 +280,7 @@ onBeforeUnmount(() => {
           border ? 'flex-1' : 'shrink-0',
           selectedOption
             ? (border ? 'text-ink' : 'text-current')
-            : 'text-ink-faint',
+            : 'text-ink-3',
         ]"
       >
         <span v-if="selectedOption?.icon" :class="[selectedOption.icon, 'text-[16px] shrink-0']" aria-hidden="true"></span>
@@ -288,7 +288,7 @@ onBeforeUnmount(() => {
       </span>
       <span
         class="pointer-events-none center-row transition-transform duration-200"
-        :class="[border ? 'text-ink-mute' : 'text-current', isOpen ? 'rotate-180' : '']"
+        :class="[border ? 'text-ink-3' : 'text-current', isOpen ? 'rotate-180' : '']"
       >
         <span class="icon-[mdi--chevron-down] text-[18px]"></span>
       </span>
@@ -307,7 +307,7 @@ onBeforeUnmount(() => {
       <div
         v-if="isOpen"
         ref="menuRef"
-        class="fixed z-[999] overflow-hidden rounded-lg border border-edge bg-surface-raised p-1 shadow-popover"
+        class="fixed z-[999] overflow-hidden rounded-xl bg-card p-[6px] shadow-pop"
         :class="menuClass"
         :style="menuStyle"
       >
@@ -317,12 +317,12 @@ onBeforeUnmount(() => {
               :ref="(el) => setOptionRef(el, index)"
               type="button"
               role="option"
-              class="flex w-full items-center rounded-md px-3 py-2 text-left text-sm outline-none transition-colors"
+              class="flex w-full items-center rounded-md px-3 py-[9px] text-left text-[14px] outline-none transition-colors"
               :class="[
                 option.value === modelValue
-                  ? 'bg-brand-tint text-brand-soft'
-                  : 'text-ink hover:bg-surface-hover',
-                activeIndex === index ? 'bg-surface-hover' : '',
+                  ? 'bg-accent-sel font-semibold text-accent-ink'
+                  : 'text-ink hover:bg-chip',
+                activeIndex === index ? 'bg-chip' : '',
               ]"
               :aria-selected="option.value === modelValue"
               tabindex="0"

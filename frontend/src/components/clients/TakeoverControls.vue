@@ -13,6 +13,9 @@ import { computed, onMounted, onUnmounted, ref } from "vue";
 
 const props = defineProps({
   clientId: { type: String, required: true },
+  // suspended:接管写盘的窗口期。config 已说接管、live 文件还没改,
+  // 这个瞬间探测到的漂移是自己造成的假警报,不该弹给用户。
+  suspended: { type: Boolean, default: false },
 });
 
 const message = useMessage();
@@ -34,6 +37,7 @@ const snapshotAtText = computed(() => {
 });
 
 async function refreshStatus() {
+  if (props.suspended) return;
   try {
     status.value = await detectClientDrift(props.clientId);
   } catch (_error) {
@@ -116,29 +120,22 @@ onUnmounted(() => {
 
 <template>
   <div class="flex flex-col gap-3">
-    <div v-if="snapshotBroken" class="border border-danger-edge bg-danger-tint px-3 py-2.5">
-      <div class="text-[12px] font-bold text-danger-soft">快照记录已损坏</div>
-      <div class="mt-0.5 text-[11px] leading-5 text-danger-soft">自动恢复不可用。请从 ~/.cursorhub/clients/backups/ 手工取回配置文件,删除 ~/.cursorhub/clients/original/manifest.json 后重新接管。</div>
+    <div v-if="snapshotBroken" class="rounded-lg border border-danger-edge bg-danger-surface px-3 py-2.5">
+      <div class="text-[12px] font-bold text-danger-ink">快照记录已损坏</div>
+      <div class="mt-0.5 text-[11px] leading-5 text-danger-ink">自动恢复不可用。请从 ~/.cursorhub/clients/backups/ 手工取回配置文件,删除 ~/.cursorhub/clients/original/manifest.json 后重新接管。</div>
     </div>
-    <div v-if="drifted" class="border border-warn-edge bg-warn-tint px-3 py-2.5">
-      <div class="text-[12px] font-bold text-warn">配置被外部修改</div>
-      <div class="mt-0.5 text-[11px] leading-5 text-warn">客户端配置与接管预期不一致(可能被外部配置管理工具或手工编辑改动)。</div>
+    <div v-if="drifted && !suspended" class="rounded-lg border border-warn bg-warn-tint px-3 py-2.5">
+      <div class="text-[12px] font-bold text-warn-ink">配置被外部修改</div>
+      <div class="mt-0.5 text-[11px] leading-5 text-warn-ink">客户端配置与接管预期不一致(可能被外部配置管理工具或手工编辑改动)。</div>
       <div class="mt-2 flex gap-2">
         <Button variant="primary" :disabled="busy" @click="handleReapply">重新应用</Button>
         <Button variant="default" :disabled="busy" @click="handleDisable">停用接管</Button>
       </div>
     </div>
-    <div class="flex items-center gap-3">
-      <button
-        type="button"
-        class="grid size-[27px] shrink-0 place-items-center border border-edge text-ink-faint transition-colors hover:border-edge-ink hover:text-ink disabled:opacity-45"
-        title="检测并修复"
-        :disabled="busy"
-        @click="handleRepair"
-      >
-        <span class="icon-[mdi--auto-fix] text-[13px]"></span>
-      </button>
-      <span v-if="snapshotAtText" class="font-num text-[10px] text-ink-faint">原始快照:{{ snapshotAtText }}</span>
+    <!-- 未接管且没有快照时没有可修的东西，不占一条 -->
+    <div v-if="binding?.enabled || snapshotAtText" class="flex items-center gap-3 rounded-lg bg-well px-4 py-2.5">
+      <span v-if="snapshotAtText" class="min-w-0 text-[13px] text-ink-2">原始快照 <span class="font-num">{{ snapshotAtText }}</span></span>
+      <Button class="ml-auto" variant="secondary" size="sm" :disabled="busy" @click="handleRepair">检测并修复</Button>
     </div>
   </div>
 </template>

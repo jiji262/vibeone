@@ -40,33 +40,34 @@ function onEnter(event) {
     <Transition name="modal-mask">
       <div
         v-show="visible"
-        class="modal-mask-layer fixed inset-0 z-999 flex items-center justify-center bg-black/50 p-4"
+        class="modal-mask-layer fixed inset-0 z-999 flex items-center justify-center p-4"
+        style="background: var(--atr-scrim)"
         @click.self="onMaskClick"
       >
         <Transition name="modal-content">
           <div
             v-show="visible"
-            class="relative z-10 w-full max-w-[400px] overflow-hidden rounded-lg border border-edge bg-surface-raised shadow-sheet"
+            class="relative z-10 w-full max-w-[480px] overflow-hidden rounded-3xl bg-card shadow-modal"
             @click.stop
           >
-            <div class="p-5">
-              <h3 class="mb-3 text-base font-medium text-ink">
+            <div class="p-[26px]">
+              <h3 class="mb-3 text-[20px] font-semibold tracking-[-0.015em] text-ink">
                 {{ title }}
               </h3>
-              <p class="mb-3 text-sm leading-relaxed text-ink-mute">
+              <p class="mb-4 text-[15px] leading-[1.7] text-ink-2">
                 {{ content }}
               </p>
               <input
                 :value="modelValue"
                 :placeholder="placeholder"
                 type="text"
-                class="mb-5 h-9 w-full rounded-md border border-edge bg-surface-sunken px-3 text-sm text-ink outline-none focus:border-brand"
+                class="mb-6 h-[38px] w-full rounded border-[1.5px] border-transparent bg-field px-[14px] text-[14.5px] text-ink outline-none transition focus:border-accent focus:bg-card focus:shadow-ring"
                 @input="onInput"
                 @keydown.enter="onEnter"
               />
-              <div class="flex justify-end gap-2">
-                <Button variant="default" @click="handleCancel">取消</Button>
-                <Button variant="primary" @click="handleConfirm">确定</Button>
+              <div class="flex justify-end gap-[10px]">
+                <Button variant="ghost" size="lg" @click="handleCancel">取消</Button>
+                <Button variant="primary" size="lg" @click="handleConfirm">确定</Button>
               </div>
             </div>
           </div>

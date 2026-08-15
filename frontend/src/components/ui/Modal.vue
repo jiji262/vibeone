@@ -1,13 +1,16 @@
 <script setup>
 import Button from "@/components/ui/Button.vue";
 
-const props = defineProps({
+// Atrium 确认弹窗：520 宽、radius 16，遮罩与抽屉同一档。
+defineProps({
   visible: { type: Boolean, default: false },
   title: { type: String, default: "提示" },
   content: { type: String, default: "" },
+  kicker: { type: String, default: "需要确认" },
   confirmText: { type: String, default: "确定" },
   cancelText: { type: String, default: "取消" },
   showCancel: { type: Boolean, default: true },
+  danger: { type: Boolean, default: false },
   confirmDisabled: { type: Boolean, default: false },
 });
 
@@ -22,37 +25,37 @@ function handleCancel() {
   emit("cancel");
   emit("update:visible", false);
 }
-
-function onMaskClick() {
-  handleCancel();
-}
 </script>
 
 <template>
   <Teleport to="body">
-    <Transition name="modal-mask">
+    <Transition name="atr-fade">
       <div
         v-show="visible"
-        class="modal-mask-layer fixed inset-0 z-999 flex items-center justify-center bg-black/50 p-4 "
-        @click.self="onMaskClick"
+        class="fixed inset-0 z-999 flex items-center justify-center p-4"
+        style="background: var(--atr-scrim)"
+        @click.self="handleCancel"
       >
-        <Transition name="modal-content">
+        <Transition name="atr-pop">
           <div
             v-show="visible"
-            class="relative z-10 w-full max-w-[400px] overflow-hidden rounded-lg border border-edge bg-surface-raised shadow-sheet"
+            class="relative z-10 w-full max-w-[520px] overflow-hidden rounded-3xl bg-card p-[26px] shadow-modal"
             @click.stop
           >
-            <div class="p-5">
-              <h3 class="mb-3 text-base font-medium text-ink">
-                {{ title }}
-              </h3>
-              <p class="mb-5 max-h-[55vh] overflow-y-auto whitespace-pre-wrap break-words text-sm leading-relaxed text-ink-mute">
-                {{ content }}
-              </p>
-              <div class="flex justify-end gap-2">
-                <Button v-if="showCancel" variant="default" @click="handleCancel">{{ cancelText }}</Button>
-                <Button variant="primary" :disabled="confirmDisabled" @click="handleConfirm">{{ confirmText }}</Button>
-              </div>
+            <span
+              v-if="kicker"
+              class="center-row h-[26px] w-fit gap-2 rounded-full px-[11px] text-[13px] font-semibold"
+              :class="danger ? 'bg-danger-tint text-danger-ink' : 'bg-warn-tint text-warn-ink'"
+            >{{ kicker }}</span>
+            <h3 class="mt-[14px] text-[20px] font-semibold tracking-[-0.015em] text-ink">{{ title }}</h3>
+            <p class="mt-[10px] max-h-[55vh] overflow-y-auto whitespace-pre-wrap break-words text-[15px] leading-[1.7] text-ink-2">
+              {{ content }}
+            </p>
+            <div class="mt-6 flex justify-end gap-[10px]">
+              <Button v-if="showCancel" variant="ghost" size="lg" @click="handleCancel">{{ cancelText }}</Button>
+              <Button :variant="danger ? 'danger' : 'primary'" size="lg" :disabled="confirmDisabled" @click="handleConfirm">
+                {{ confirmText }}
+              </Button>
             </div>
           </div>
         </Transition>
@@ -62,23 +65,22 @@ function onMaskClick() {
 </template>
 
 <style scoped>
-.modal-mask-enter-active,
-.modal-mask-leave-active {
-  transition: opacity 0.25s ease, backdrop-filter 0.25s ease;
+.atr-fade-enter-active,
+.atr-fade-leave-active {
+  transition: opacity 0.22s ease;
 }
-.modal-mask-enter-from,
-.modal-mask-leave-to {
+.atr-fade-enter-from,
+.atr-fade-leave-to {
   opacity: 0;
-  backdrop-filter: blur(0);
 }
 
-.modal-content-enter-active,
-.modal-content-leave-active {
+.atr-pop-enter-active,
+.atr-pop-leave-active {
   transition: opacity 0.18s ease-out, transform 0.18s ease-out;
 }
-.modal-content-enter-from,
-.modal-content-leave-to {
+.atr-pop-enter-from,
+.atr-pop-leave-to {
   opacity: 0;
-  transform: scale(0.96) translateY(4px);
+  transform: scale(0.97) translateY(6px);
 }
 </style>

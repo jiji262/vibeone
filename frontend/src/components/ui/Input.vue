@@ -5,11 +5,15 @@ defineOptions({
   inheritAttrs: false,
 });
 
+// Atrium 输入框：凹陷式（field 底、无边框），聚焦换 card 底 + accent 边 + 焦环。
 const props = defineProps({
   modelValue: { type: String, default: "" },
   type: { type: String, default: "text" },
   placeholder: { type: String, default: "" },
   disabled: { type: Boolean, default: false },
+  invalid: { type: Boolean, default: false },
+  mono: { type: Boolean, default: false },
+  size: { type: String, default: "md", validator: (value) => ["sm", "md", "lg"].includes(value) },
   allowVisibilityToggle: { type: Boolean, default: false },
 });
 
@@ -24,6 +28,18 @@ const inputType = computed(() => {
   }
   return isPasswordVisible.value ? "text" : "password";
 });
+
+const sizeClass = computed(() => ({
+  sm: "h-[34px] rounded-sm px-3 text-[14px]",
+  md: "h-[38px] rounded px-[14px] text-[14.5px]",
+  lg: "h-[52px] rounded-lg px-[18px] text-[18px] tracking-[0.06em]",
+}[props.size]));
+
+const toneClass = computed(() =>
+  props.invalid
+    ? "bg-card border-[1.5px] border-danger shadow-ring-danger"
+    : "border-[1.5px] border-transparent bg-field focus:border-accent focus:bg-card focus:shadow-ring",
+);
 
 watch(
   () => [props.type, props.allowVisibilityToggle],
@@ -55,15 +71,15 @@ function toggleVisibility() {
       :type="inputType"
       :placeholder="placeholder"
       :disabled="disabled"
-      class="h-9 w-full rounded-md border border-edge bg-surface-sunken px-3 text-sm text-ink outline-none transition-colors focus:border-brand disabled:cursor-not-allowed disabled:opacity-60"
-      :class="canToggleVisibility ? 'pr-10' : ''"
+      class="w-full text-ink outline-none transition placeholder:text-ink-3 disabled:cursor-not-allowed disabled:opacity-60"
+      :class="[sizeClass, toneClass, mono ? 'font-num' : '', canToggleVisibility ? 'pr-11' : '']"
       @input="handleInput"
     />
 
     <button
       v-if="canToggleVisibility"
       type="button"
-      class="absolute inset-y-0 right-0 center-row px-3 text-ink-mute transition-colors hover:text-ink focus:text-ink focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+      class="absolute inset-y-0 right-0 center-row px-3 text-ink-3 transition-colors hover:text-ink focus:text-ink focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
       :aria-label="isPasswordVisible ? '隐藏访问密钥' : '显示访问密钥'"
       :aria-pressed="isPasswordVisible"
       :disabled="disabled"
@@ -72,7 +88,7 @@ function toggleVisibility() {
       <span
         :class="[
           isPasswordVisible ? 'icon-[mdi--eye-off-outline]' : 'icon-[mdi--eye-outline]',
-          'text-[18px]',
+          'text-[17px]',
         ]"
       ></span>
     </button>

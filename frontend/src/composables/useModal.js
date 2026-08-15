@@ -4,9 +4,11 @@ export const modalState = reactive({
   visible: false,
   title: "提示",
   content: "",
+  kicker: "需要确认",
   confirmText: "确定",
   cancelText: "取消",
   showCancel: true,
+  danger: false,
   confirmDisabled: false,
   _resolve: null,
 });
@@ -23,7 +25,9 @@ export function showModal(options = {}) {
     modalState.content = options.content ?? "";
     modalState.confirmText = options.confirmText ?? "确定";
     modalState.cancelText = options.cancelText ?? "取消";
+    modalState.kicker = options.kicker ?? "需要确认";
     modalState.showCancel = options.showCancel ?? true;
+    modalState.danger = options.danger ?? false;
     modalState.confirmDisabled = options.confirmDisabled ?? false;
     modalState._resolve = resolve;
   });

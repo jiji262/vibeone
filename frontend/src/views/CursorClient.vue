@@ -1,0 +1,73 @@
+<script setup>
+import Badge from "@/components/ui/Badge.vue";
+import SegmentedControl from "@/components/ui/SegmentedControl.vue";
+import CursorAccessCard from "@/components/cursor/CursorAccessCard.vue";
+import CursorAccountCard from "@/components/cursor/CursorAccountCard.vue";
+import CursorStatCards from "@/components/cursor/CursorStatCards.vue";
+import RelayModeCard from "@/components/cursor/RelayModeCard.vue";
+import UsagePanel from "@/components/usage/UsagePanel.vue";
+import { appState, syncHomeMetrics, syncServiceState } from "@/state/appState";
+import { cursorStatusText, cursorStatusTone } from "@/state/uiClients";
+import { computed, onMounted, ref } from "vue";
+import { useRoute, useRouter } from "vue-router";
+
+const route = useRoute();
+const router = useRouter();
+
+const TAB_OPTIONS = [
+  { label: "概览", value: "overview" },
+  { label: "用量", value: "usage" },
+];
+const TONE_BADGE = { ok: "accent", warn: "warn", idle: "neutral" };
+
+const relayCardRef = ref(null);
+
+const activeTab = computed(() => (route.path.endsWith("/usage") ? "usage" : "overview"));
+const tone = computed(() => cursorStatusTone(appState.serviceRunning, appState.routingMode));
+const statusText = computed(() => cursorStatusText(appState.serviceRunning, appState.routingMode));
+
+function selectTab(value) {
+  router.push(value === "usage" ? "/clients/cursor/usage" : "/clients/cursor");
+}
+
+// 窄窗下「经本地中继」卡会滚出首屏，点状态徽标直接定位过去——旁路是最该被看见的状态。
+function scrollToRelayCard() {
+  if (tone.value !== "warn") return;
+  relayCardRef.value?.$el?.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+onMounted(async () => {
+  await syncServiceState().catch(() => {});
+  void syncHomeMetrics().catch(() => {});
+});
+</script>
+
+<template>
+  <div class="flex h-full min-h-0 flex-col">
+    <header class="flex flex-wrap items-center gap-x-5 gap-y-3 px-6 pb-[18px] pt-[26px] xl:px-10">
+      <div class="min-w-0">
+        <h1 class="text-[26px] font-semibold tracking-[-0.02em]">Cursor</h1>
+        <p class="mt-[5px] text-[14px] text-ink-2">代理接入 · 服务运行时自动生效，没有单独的接管开关</p>
+      </div>
+      <div class="ml-auto flex items-center gap-3">
+        <button type="button" :disabled="tone !== 'warn'" @click="scrollToRelayCard">
+          <Badge :tone="TONE_BADGE[tone]" :pulse="tone === 'ok'" size="sm">{{ statusText }}</Badge>
+        </button>
+        <SegmentedControl :model-value="activeTab" :options="TAB_OPTIONS" aria-label="Cursor 页签" @update:model-value="selectTab" />
+      </div>
+    </header>
+
+    <div class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 pb-8 xl:px-10 [&>*]:shrink-0">
+      <template v-if="activeTab === 'overview'">
+        <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <CursorAccessCard />
+          <CursorAccountCard />
+        </div>
+        <RelayModeCard ref="relayCardRef" />
+        <CursorStatCards />
+      </template>
+
+      <UsagePanel v-else />
+    </div>
+  </div>
+</template>

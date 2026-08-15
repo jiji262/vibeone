@@ -1,0 +1,374 @@
+<script setup>
+import Badge from "@/components/ui/Badge.vue";
+import Button from "@/components/ui/Button.vue";
+import Drawer from "@/components/ui/Drawer.vue";
+import Input from "@/components/ui/Input.vue";
+import SegmentedControl from "@/components/ui/SegmentedControl.vue";
+import Select from "@/components/ui/Select.vue";
+import Switch from "@/components/ui/Switch.vue";
+import ProviderModelRow from "@/components/providers/ProviderModelRow.vue";
+import { findPresetByBaseURL, presetHasPlaceholder, PROVIDER_PRESETS } from "@/data/providerPresets";
+import { getLocalAccountStatus } from "@/services/clientApi";
+import {
+  ANTHROPIC_THINKING_EFFORT_DEFAULT,
+  appState,
+  createEmptyProvider,
+  createEmptyProviderModel,
+  CUSTOM_HEADERS_DEFAULT_JSON,
+  discoverProviderModels,
+  normalizeProvider,
+  OPENAI_ENDPOINT_RESPONSES,
+  saveProviderAt,
+  toUserError,
+  validateProviders,
+} from "@/state/appState";
+import { computed, reactive, ref, watch } from "vue";
+
+// Provider 编辑抽屉：两步（① 连接 ② 模型），保存即刻生效，列表始终可见。
+const props = defineProps({
+  visible: { type: Boolean, default: false },
+  index: { type: Number, default: -1 },
+  defaultType: { type: String, default: "openai" },
+});
+
+const emit = defineEmits(["close", "saved"]);
+
+const providerTypes = [
+  { label: "OpenAI 兼容", value: "openai" },
+  { label: "Anthropic", value: "anthropic" },
+];
+const presetRegionLabels = { global: "国际", cn: "国内", relay: "中转" };
+
+const draft = reactive(createEmptyProvider());
+const selectedPresetId = ref("");
+const searchQuery = ref("");
+const manualModelID = ref("");
+const expandedModelID = ref("");
+const discoveryLoading = ref(false);
+const discoveryError = ref("");
+const discoveredEndpoint = ref("");
+const saveError = ref("");
+const localAccount = ref(null);
+
+const isNew = computed(() => props.index < 0);
+const isLocalAccount = computed(() => draft.credentialSource === "local-codex");
+const title = computed(() => (isNew.value ? "新增 Provider" : draft.displayName || "管理 Provider"));
+const selectedModels = computed(() => draft.models.filter((model) => model.enabled));
+const visibleModels = computed(() => {
+  const query = searchQuery.value.trim().toLowerCase();
+  if (!query) return draft.models;
+  return draft.models.filter((model) =>
+    model.modelID.toLowerCase().includes(query) || model.displayName.toLowerCase().includes(query));
+});
+const presetOptions = computed(() =>
+  PROVIDER_PRESETS.map((preset) => ({
+    label: `${preset.name} · ${presetRegionLabels[preset.region]}`,
+    value: preset.id,
+  })),
+);
+const presetPlaceholderHint = computed(() => {
+  const preset = PROVIDER_PRESETS.find((item) => item.id === selectedPresetId.value);
+  return presetHasPlaceholder(preset) ? "该预设地址含 {} 占位符，请替换为厂商分配的值再保存。" : "";
+});
+const connectionVerified = computed(() => Boolean(draft.baseURL && (draft.apiKey || isLocalAccount.value)));
+const baseURLPlaceholder = computed(() =>
+  draft.type === "anthropic" ? "https://api.anthropic.com" : "https://api.openai.com/v1");
+
+watch(
+  () => [props.visible, props.index],
+  ([visible]) => {
+    if (!visible) return;
+    resetDraft();
+  },
+  { immediate: true },
+);
+
+watch(isLocalAccount, async (isLocal) => {
+  if (!isLocal || localAccount.value) return;
+  localAccount.value = await getLocalAccountStatus().catch(() => null);
+});
+
+function resetDraft() {
+  const source = props.index >= 0 ? appState.providers[props.index] : null;
+  Object.assign(draft, source ? normalizeProvider(source) : { ...createEmptyProvider(), type: props.defaultType });
+  if (!draft.type) draft.type = "openai";
+  if (!draft.customHeadersJSON) draft.customHeadersJSON = CUSTOM_HEADERS_DEFAULT_JSON;
+  selectedPresetId.value = findPresetByBaseURL(draft.baseURL)?.id || "";
+  searchQuery.value = "";
+  manualModelID.value = "";
+  expandedModelID.value = "";
+  discoveryError.value = "";
+  discoveredEndpoint.value = "";
+  saveError.value = "";
+}
+
+function applyPreset(presetId) {
+  selectedPresetId.value = presetId;
+  const preset = PROVIDER_PRESETS.find((item) => item.id === presetId);
+  if (!preset) return;
+  if (draft.type !== preset.type) handleProviderTypeChange(preset.type);
+  draft.baseURL = preset.baseURL;
+  if (!draft.displayName) draft.displayName = preset.name;
+}
+
+function handleProviderTypeChange(type) {
+  if (draft.type === type) return;
+  draft.type = type;
+  draft.models = draft.models.map((model) => ({
+    ...createEmptyProviderModel(model.modelID, model.displayName),
+    ...model,
+    reasoningEffort: type === "openai" ? (model.reasoningEffort || "medium") : "medium",
+    openAIEndpoint: type === "openai" ? (model.openAIEndpoint || OPENAI_ENDPOINT_RESPONSES) : "",
+    anthropicThinkingEffort: type === "anthropic"
+      ? (model.anthropicThinkingEffort || ANTHROPIC_THINKING_EFFORT_DEFAULT)
+      : "",
+  }));
+  discoveryError.value = "";
+  discoveredEndpoint.value = "";
+}
+
+function mergeDiscoveredModels(options) {
+  const existing = new Map(draft.models.map((model) => [model.modelID, model]));
+  const next = options.map((option) => {
+    const current = existing.get(option.id);
+    if (current) {
+      existing.delete(option.id);
+      return {
+        ...current,
+        displayName: current.displayName || option.displayName || option.id,
+        tooltipData: current.tooltipData || option.displayName || option.id,
+      };
+    }
+    return { ...createEmptyProviderModel(option.id, option.displayName || option.id), enabled: false };
+  });
+  // 手工添加与上游暂时缺失的模型都保留，避免刷新一次就丢配置。
+  for (const model of existing.values()) next.push(model);
+  draft.models = next;
+}
+
+async function handleDiscoverModels() {
+  discoveryError.value = "";
+  saveError.value = "";
+  discoveryLoading.value = true;
+  try {
+    const result = await discoverProviderModels(draft);
+    const options = Array.isArray(result?.models) ? result.models : [];
+    mergeDiscoveredModels(options);
+    discoveredEndpoint.value = String(result?.endpoint || "");
+    if (options.length === 0) {
+      discoveryError.value = "接口返回成功，但没有发现可用模型；可以手工添加模型标识。";
+    }
+  } catch (error) {
+    discoveryError.value = toUserError(error);
+  } finally {
+    discoveryLoading.value = false;
+  }
+}
+
+function addManualModel() {
+  const modelID = manualModelID.value.trim();
+  if (!modelID) return;
+  const existing = draft.models.find((model) => model.modelID === modelID);
+  if (existing) {
+    existing.enabled = true;
+    expandedModelID.value = existing.modelID;
+  } else {
+    draft.models.push(createEmptyProviderModel(modelID, modelID));
+    expandedModelID.value = modelID;
+  }
+  manualModelID.value = "";
+  searchQuery.value = "";
+}
+
+function toggleModel(model) {
+  model.enabled = !model.enabled;
+  if (!model.enabled && expandedModelID.value === model.modelID) expandedModelID.value = "";
+}
+
+function toggleExpand(model) {
+  expandedModelID.value = expandedModelID.value === model.modelID ? "" : model.modelID;
+}
+
+async function handleSave() {
+  Object.assign(draft, normalizeProvider(draft));
+  const validationError = validateProviders([draft]);
+  if (validationError) {
+    saveError.value = validationError;
+    return;
+  }
+  const result = await saveProviderAt(props.index, draft);
+  if (!result.ok) {
+    saveError.value = result.error;
+    return;
+  }
+  saveError.value = "";
+  emit("saved", result.index);
+  emit("close");
+}
+</script>
+
+<template>
+  <Drawer
+    :visible="visible"
+    :kicker="isNew ? '新增 PROVIDER' : '编辑 PROVIDER'"
+    :title="title"
+    @close="emit('close')"
+  >
+    <template #status>
+      <Badge :tone="selectedModels.length ? 'accent' : 'neutral'" size="sm">
+        {{ selectedModels.length ? "已选模型" : "尚未选模型" }}
+      </Badge>
+      <span class="text-[13.5px] text-ink-3">{{ selectedModels.length }} / {{ draft.models.length }} 已启用</span>
+    </template>
+
+    <div class="flex flex-col gap-[22px]">
+      <!-- ① 连接 -->
+      <section class="flex flex-col gap-3.5">
+        <div class="flex items-center gap-2.5">
+          <span class="grid size-5 place-items-center rounded-sm bg-accent font-num text-[11px] font-medium text-accent-on">1</span>
+          <span class="text-[15px] font-semibold">连接</span>
+          <span class="ml-auto text-[13px]" :class="connectionVerified ? 'text-accent-ink' : 'text-ink-3'">
+            {{ connectionVerified ? "已填写" : "待填写" }}
+          </span>
+        </div>
+
+        <label v-if="isNew" class="flex flex-col gap-2">
+          <span class="text-[14px] font-medium">从预设开始 <span class="font-normal text-ink-3">可选</span></span>
+          <Select
+            :model-value="selectedPresetId"
+            :options="presetOptions"
+            placeholder="选择常用厂商 / 中转站…"
+            aria-label="Provider 预设"
+            @update:model-value="applyPreset"
+          />
+          <span v-if="presetPlaceholderHint" class="text-[13px] text-warn-ink">{{ presetPlaceholderHint }}</span>
+        </label>
+
+        <SegmentedControl
+          :model-value="draft.type"
+          :options="providerTypes"
+          :disabled="isLocalAccount"
+          aria-label="Provider 类型"
+          class="w-full [&>button]:flex-1"
+          @update:model-value="handleProviderTypeChange"
+        />
+
+        <label class="flex flex-col gap-2">
+          <span class="text-[14px] font-medium">显示名称</span>
+          <Input v-model="draft.displayName" placeholder="例如：OpenAI 官方" />
+        </label>
+
+        <div v-if="isLocalAccount" class="flex flex-col gap-1.5 rounded-lg bg-well px-4 py-3.5">
+          <div class="center-row gap-2 text-[14px] font-semibold">
+            本机 Codex 账号（只读）
+            <Badge v-if="localAccount" :tone="localAccount?.codex?.status === 'ok' ? 'accent' : 'danger'" size="sm">
+              {{ localAccount?.codex?.status === "ok" ? "健康" : "失效" }}
+            </Badge>
+          </div>
+          <div class="text-[13px] leading-[1.6] text-ink-2">
+            凭据由本机 Codex 登录提供，无需填写 API Key 与 Base URL。该渠道不支持采样参数。
+          </div>
+        </div>
+
+        <template v-else>
+          <label class="flex flex-col gap-2">
+            <span class="text-[14px] font-medium">Base URL</span>
+            <Input v-model="draft.baseURL" mono :placeholder="baseURLPlaceholder" />
+          </label>
+          <label class="flex flex-col gap-2">
+            <span class="text-[14px] font-medium">API Key</span>
+            <Input v-model="draft.apiKey" type="password" allow-visibility-toggle autocomplete="off" placeholder="sk-..." />
+          </label>
+        </template>
+
+        <label class="flex flex-col gap-2">
+          <span class="text-[14px] font-medium">模型列表地址 <span class="font-normal text-ink-3">可选</span></span>
+          <Input v-model="draft.modelsURL" mono placeholder="留空自动使用 /v1/models" />
+        </label>
+
+        <div class="flex items-center gap-2.5 text-[13.5px] text-ink-2">
+          <Switch
+            bare
+            compact
+            label="自定义请求头"
+            :enabled="Boolean(draft.customHeadersEnabled)"
+            @change="(value) => (draft.customHeadersEnabled = value)"
+          />
+          自定义请求头
+        </div>
+        <textarea
+          v-if="draft.customHeadersEnabled"
+          v-model="draft.customHeadersJSON"
+          rows="4"
+          spellcheck="false"
+          class="w-full resize-y rounded bg-field px-3 py-2 font-num text-[12.5px] leading-[1.6] outline-none transition focus:shadow-ring"
+        ></textarea>
+      </section>
+
+      <!-- ② 模型 -->
+      <section class="flex flex-col gap-3 border-t border-hairline pt-5">
+        <div class="flex items-center gap-2.5">
+          <span class="grid size-5 place-items-center rounded-sm bg-accent font-num text-[11px] font-medium text-accent-on">2</span>
+          <span class="text-[15px] font-semibold">模型</span>
+          <Button class="ml-auto" variant="secondary" size="sm" :disabled="discoveryLoading" @click="handleDiscoverModels">
+            <span class="icon-[mdi--refresh] text-[14px]" :class="{ 'atr-spin': discoveryLoading }"></span>
+            {{ discoveryLoading ? "拉取中..." : draft.models.length ? "刷新列表" : "拉取模型列表" }}
+          </Button>
+        </div>
+
+        <div v-if="discoveredEndpoint" class="truncate font-num text-[12.5px] text-accent-ink" :title="discoveredEndpoint">
+          {{ discoveredEndpoint }}
+        </div>
+        <div v-if="discoveryError" class="rounded bg-danger-surface px-3 py-2 text-[13px] leading-[1.6] text-danger-ink">
+          {{ discoveryError }}
+        </div>
+
+        <div class="center-row h-9 gap-2.5 rounded bg-field px-3.5 text-[14px]">
+          <span class="icon-[mdi--magnify] shrink-0 text-[15px] text-ink-3"></span>
+          <input
+            v-model="searchQuery"
+            class="min-w-0 flex-1 bg-transparent outline-none placeholder:text-ink-3"
+            :placeholder="`搜索 ${draft.models.length} 个模型`"
+          />
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <ProviderModelRow
+            v-for="model in visibleModels"
+            :key="model.id || model.modelID"
+            :model="model"
+            :provider-type="draft.type"
+            :expanded="expandedModelID === model.modelID"
+            @toggle="toggleModel(model)"
+            @expand="toggleExpand(model)"
+          />
+          <div v-if="visibleModels.length === 0" class="rounded-md bg-well px-4 py-8 text-center text-[13.5px] leading-[1.7] text-ink-3">
+            {{ draft.models.length ? "没有匹配的模型" : "先拉取模型列表，或在下面手工添加 model ID" }}
+          </div>
+        </div>
+
+        <div class="flex gap-2">
+          <input
+            v-model="manualModelID"
+            class="h-9 min-w-0 flex-1 rounded bg-field px-3.5 font-num text-[13.5px] outline-none transition placeholder:text-ink-3 focus:shadow-ring"
+            placeholder="手工添加：输入真实 model ID"
+            @keydown.enter.prevent="addManualModel"
+          />
+          <Button variant="secondary" size="sm" @click="addManualModel">添加</Button>
+        </div>
+
+        <div v-if="saveError" class="rounded bg-danger-surface px-3 py-2 text-[13px] leading-[1.6] text-danger-ink">
+          {{ saveError }}
+        </div>
+      </section>
+    </div>
+
+    <template #footer>
+      <span class="text-[13.5px] text-ink-2">保存即刻生效</span>
+      <Button class="ml-auto" variant="ghost" size="lg" @click="emit('close')">取消</Button>
+      <Button variant="primary" size="lg" :disabled="appState.configSaving" @click="handleSave">
+        {{ appState.configSaving ? "保存中..." : `保存 ${selectedModels.length} 个模型` }}
+      </Button>
+    </template>
+  </Drawer>
+</template>

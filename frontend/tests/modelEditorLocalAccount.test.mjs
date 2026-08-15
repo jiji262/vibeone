@@ -10,13 +10,14 @@ import { fileURLToPath } from "node:url";
 // 这里改为对源码做定向静态断言:直接锁定「Provider 类型」SegmentedControl
 // 那个模板块,确认它绑定了 :disabled="isLocalAccount",而不是泛泛搜索整份
 // 文件里是否出现过 isLocalAccount 字样。
-const modelEditorPath = fileURLToPath(new URL("../src/views/ModelEditor.vue", import.meta.url));
+// Provider 编辑从整页 ModelEditor.vue 改成了右侧抽屉 ProviderDrawer.vue,断言随之搬家。
+const modelEditorPath = fileURLToPath(new URL("../src/components/providers/ProviderDrawer.vue", import.meta.url));
 
 function extractProviderTypeControlBlock(source) {
-  const anchor = source.indexOf("Provider 类型</span>");
-  assert.ok(anchor >= 0, "未找到「Provider 类型」标签,ModelEditor.vue 结构可能已变化");
-  const controlStart = source.indexOf("<SegmentedControl", anchor);
-  assert.ok(controlStart >= 0, "「Provider 类型」标签后未找到 SegmentedControl");
+  const controlStart = source.indexOf("<SegmentedControl");
+  assert.ok(controlStart >= 0, "未找到 SegmentedControl,ProviderDrawer.vue 结构可能已变化");
+  assert.ok(source.indexOf('aria-label="Provider 类型"', controlStart) >= 0,
+    "第一个 SegmentedControl 不是「Provider 类型」控件,断言锚点需要更新");
   const controlEnd = source.indexOf("/>", controlStart);
   assert.ok(controlEnd >= 0, "SegmentedControl 标签未正常闭合");
   return source.slice(controlStart, controlEnd);

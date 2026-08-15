@@ -9,149 +9,160 @@ const iconSafelist = [
   "icon-[ic--round-minus]",
   "icon-[logos--claude-icon]",
   "icon-[mdi--alert-circle]",
+  "icon-[mdi--alert-circle-outline]",
   "icon-[mdi--api]",
+  "icon-[mdi--arrow-right]",
   "icon-[mdi--brain]",
   "icon-[mdi--check]",
   "icon-[mdi--chevron-down]",
+  "icon-[mdi--chevron-up]",
   "icon-[mdi--content-copy]",
+  "icon-[mdi--delete-outline]",
   "icon-[mdi--eye-off-outline]",
   "icon-[mdi--eye-outline]",
   "icon-[mdi--file-document-outline]",
+  "icon-[mdi--flash-outline]",
   "icon-[mdi--folder-cog-outline]",
   "icon-[mdi--folder-text-outline]",
   "icon-[mdi--head-cog-outline]",
   "icon-[mdi--head-lightbulb-outline]",
   "icon-[mdi--head-outline]",
   "icon-[mdi--information-outline]",
+  "icon-[mdi--magnify]",
+  "icon-[mdi--menu-down]",
   "icon-[mdi--message-text-outline]",
+  "icon-[mdi--open-in-new]",
   "icon-[mdi--pause]",
   "icon-[mdi--play]",
+  "icon-[mdi--plus]",
   "icon-[mdi--refresh]",
+  "icon-[mdi--tune-variant]",
+  "icon-[mdi--weather-night]",
+  "icon-[mdi--weather-sunny]",
   "icon-[mdi--wifi]",
   "icon-[mingcute--loading-fill]",
 ];
+
+// token 取值统一走 CSS 变量（global.css 里按 :root / [data-theme="night"] 定义），
+// 通道三元组写法让 tailwind 的 /alpha 修饰符（如 bg-accent/12）继续可用。
+const atr = (name) => `rgb(var(--atr-${name}) / <alpha-value>)`;
 
 module.exports = {
   content: ["./index.html", "./src/**/*.{vue,js,jsx,ts,tsx}"],
   safelist: [...iconSafelist, "z-999", "z-9999", "z-99999"],
   theme: {
-    // Vibe 对齐（2026-08-12 经用户明确批准）：恢复真实圆角标尺。
-    // 此前为「印刷式方角全局归零」，CLAUDE.md 第 4 条已同步更新。
-    borderRadius: {
-      none: "0",
-      sm: "4px",
-      DEFAULT: "6px",
-      md: "8px",
-      lg: "12px",
-      xl: "16px",
-      "2xl": "20px",
-      "3xl": "24px",
-      full: "9999px",
-    },
     extend: {
-      // 设计 token（v6 纸墨工程图纸风）：全部界面颜色经 CSS 变量取值，
-      // 变量在 global.css 按 [data-theme="paper"/"ink"] 双主题定义。
-      // 语义沿用旧名以保持模板兼容：surface(面层)/edge(线)/ink(字)/brand(朱红强调)。
+      // Atrium 设计 token。语义命名与设计稿一致；模板禁止裸 hex。
       colors: {
-        surface: {
-          base: "var(--v-bg)",
-          sunken: "var(--v-bg)",
-          DEFAULT: "var(--v-card)",
-          raised: "var(--v-card)",
-          hover: "var(--v-lns)",
-          active: "var(--v-lnp)",
-          side: "var(--v-bg2)",
+        canvas: atr("canvas"),
+        sidebar: atr("sidebar"),
+        card: atr("card"),
+        well: {
+          DEFAULT: atr("well"),
+          2: atr("well-2"),
         },
-        edge: {
-          soft: "var(--v-lns)",
-          DEFAULT: "var(--v-lnp)",
-          strong: "var(--v-ln)",
-          ink: "var(--v-ink)",
+        field: atr("field"),
+        chip: atr("chip"),
+        foot: atr("foot"),
+        hairline: {
+          DEFAULT: atr("hairline"),
+          strong: atr("hairline-strong"),
+        },
+        grid: atr("grid"),
+        axis: atr("axis"),
+        dot: atr("dot"),
+        dash: atr("dash"),
+        track: {
+          DEFAULT: atr("track"),
+          2: atr("track-2"),
         },
         ink: {
-          DEFAULT: "var(--v-ink)",
-          mute: "var(--v-mut)",
-          faint: "var(--v-fnt)",
+          DEFAULT: atr("ink"),
+          1: atr("ink-1"),
+          2: atr("ink-2"),
+          3: atr("ink-3"),
+          4: atr("ink-4"),
+          nav: atr("nav-idle"),
         },
-        // 说明：本界面里 white 一直被当作「最强文字」语义使用，
-        // 纸主题下映射到墨色而非纯白，避免逐处改模板。
-        white: "var(--v-ink)",
-        brand: {
-          DEFAULT: "var(--v-ac)",
-          hi: "var(--v-ac)",
-          deep: "var(--v-acDeep)",
-          soft: "var(--v-acSoft)",
-          tint: "var(--v-acTint)",
-          edge: "var(--v-acEdge)",
-          on: "var(--v-onAc)",
-        },
-        ok: {
-          DEFAULT: "var(--v-ok)",
-          soft: "var(--v-ok)",
-          tint: "var(--v-okTint)",
-          edge: "var(--v-okEdge)",
+        accent: {
+          DEFAULT: atr("accent"),
+          ink: atr("accent-ink"),
+          deepink: atr("accent-ink-deep"),
+          tint: atr("accent-tint"),
+          sel: atr("accent-sel"),
+          deep: atr("accent-deep"),
+          on: atr("on-accent"),
         },
         danger: {
-          DEFAULT: "var(--v-bad)",
-          hi: "var(--v-bad)",
-          soft: "var(--v-badSoft)",
-          tint: "var(--v-badTint)",
-          edge: "var(--v-badEdge)",
+          DEFAULT: atr("danger"),
+          ink: atr("danger-ink"),
+          deepink: atr("danger-ink-deep"),
+          softink: atr("danger-ink-soft"),
+          tint: atr("danger-tint"),
+          surface: atr("danger-surface"),
+          code: atr("danger-code"),
+          edge: atr("danger-edge"),
+          on: atr("on-danger"),
+        },
+        info: {
+          DEFAULT: atr("info"),
+          on: atr("on-info"),
         },
         warn: {
-          DEFAULT: "var(--v-warn)",
-          tint: "var(--v-warnTint)",
-          edge: "var(--v-warnEdge)",
+          DEFAULT: atr("warn"),
+          ink: atr("warn-ink"),
+          tint: atr("warn-tint"),
         },
-        // Vibe 对齐：关键数值的语义强调色（时长走蓝、环比涨跌走绿/红）。
-        info: {
-          DEFAULT: "var(--v-info)",
+        chartIn: atr("chart-in"),
+        spark: {
+          DEFAULT: atr("spark"),
+          mid: atr("spark-mid"),
         },
-        delta: {
-          up: "var(--v-deltaUp)",
-          down: "var(--v-deltaDown)",
+        inverse: {
+          DEFAULT: atr("inverse"),
+          ink: atr("inverse-ink"),
+          ink2: atr("inverse-ink-2"),
+          line: atr("inverse-line"),
         },
       },
-      // 印刷式偏移实心阴影（v6 卡片），浮层沿用更大的偏移量。
+      borderRadius: {
+        none: "0",
+        badge: "5px",
+        sm: "6px",
+        DEFAULT: "8px",
+        md: "9px",
+        lg: "10px",
+        xl: "12px",
+        "2xl": "14px",
+        "3xl": "16px",
+        full: "999px",
+      },
       boxShadow: {
-        print: "3px 3px 0 var(--v-shadow)",
-        "print-sm": "2px 2px 0 var(--v-shadow)",
-        popover: "4px 4px 0 var(--v-shadow)",
-        sheet: "6px 6px 0 var(--v-shadow)",
-        // Vibe 对齐：卡片用柔和投影，控制类元素仍可用上面的偏移实心阴影。
-        card: "var(--v-cardShadow)",
+        card: "var(--atr-shadow-card)",
+        raise: "var(--atr-shadow-raise)",
+        pop: "var(--atr-shadow-pop)",
+        drawer: "var(--atr-shadow-drawer)",
+        modal: "var(--atr-shadow-modal)",
+        ring: "0 0 0 3px rgb(var(--atr-accent) / 0.14)",
+        "ring-danger": "0 0 0 3px rgb(var(--atr-danger) / 0.14)",
       },
       transitionDuration: {
-        DEFAULT: "170ms",
+        DEFAULT: "180ms",
       },
       transitionTimingFunction: {
-        DEFAULT: "cubic-bezier(0.25, 0.1, 0.25, 1)",
+        DEFAULT: "cubic-bezier(0.16, 0.84, 0.44, 1)",
       },
       fontFamily: {
-        // 等宽担任展示字：数字/地址/模型 ID/眉标（v6 的字体态度）。
-        num: [
-          "\"JetBrains Mono\"",
-          "\"SF Mono\"",
-          "SFMono-Regular",
-          "ui-monospace",
-          "Menlo",
-          "Consolas",
-          "monospace",
-        ],
-        mono: [
-          "\"JetBrains Mono\"",
-          "\"SF Mono\"",
-          "SFMono-Regular",
-          "ui-monospace",
-          "Menlo",
-          "Consolas",
-          "monospace",
-        ],
+        sans: ["\"Public Sans\"", "\"PingFang-Medium\"", "\"PingFang SC\"", "system-ui", "-apple-system", "sans-serif"],
+        // 数字 / model id / URL / 端口 / SECTION 小标题一律等宽
+        num: ["\"Roboto Mono\"", "ui-monospace", "SFMono-Regular", "Menlo", "Consolas", "monospace"],
+        mono: ["\"Roboto Mono\"", "ui-monospace", "SFMono-Regular", "Menlo", "Consolas", "monospace"],
       },
       fontSize: {
         xs: ["12px", { lineHeight: "16px" }],
         sm: ["13px", { lineHeight: "18px" }],
-        lg: ["20px", { lineHeight: "28px" }],
+        base: ["14px", { lineHeight: "20px" }],
+        lg: ["16.5px", { lineHeight: "24px" }],
       },
       zIndex: {
         999: "999",

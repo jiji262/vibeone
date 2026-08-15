@@ -1,38 +1,55 @@
 import { createRouter, createWebHashHistory } from "vue-router";
-import Home from "@/views/Home.vue";
-import ModelConfig from "@/views/ModelConfig.vue";
-import ModelEditor from "@/views/ModelEditor.vue";
-import ClientConfig from "@/views/ClientConfig.vue";
+import Relay from "@/views/Relay.vue";
+import Models from "@/views/Models.vue";
+import CursorClient from "@/views/CursorClient.vue";
+import TakeoverClient from "@/views/TakeoverClient.vue";
+import Guide from "@/views/Guide.vue";
+import Settings from "@/views/Settings.vue";
 import Activation from "@/views/Activation.vue";
-import UsageDashboard from "@/views/UsageDashboard.vue";
-import UsageRequestDetail from "@/views/UsageRequestDetail.vue";
-import UsageSettings from "@/views/UsageSettings.vue";
-import { resolveLegacyClientEditorRedirect } from "@/router/clientRedirect";
+import { resolveClientRoute } from "@/router/clientRedirect";
 import { appState, ensureLicenseChecked } from "@/state/appState";
+import { CLIENT_IDS } from "@/state/clientBindings";
 
 const router = createRouter({
   history: createWebHashHistory(),
   routes: [
     { path: "/activate", component: Activation },
-    { path: "/", component: Home },
-    { path: "/model-config", component: ModelConfig },
-    { path: "/model-editor", component: ModelEditor },
-    { path: "/client-config", component: ClientConfig },
-    { path: "/usage", component: UsageDashboard },
-    { path: "/usage/settings", component: UsageSettings },
-    { path: "/usage/requests/:id", component: UsageRequestDetail },
-    // /client-editor 已并入 /client-config 的主从分栏,保留兼容重定向,
-    // 避免托盘菜单/历史书签等既有跳转失效。
-    { path: "/client-editor", redirect: (to) => resolveLegacyClientEditorRedirect(to.query) },
+    { path: "/relay", component: Relay },
+    { path: "/models", component: Models },
+    // Cursor 的用量是子路径而非 query,深链稳定,且后端补上客户端维度后能原地翻转成 /usage?client=cursor。
+    { path: "/clients/cursor", component: CursorClient },
+    { path: "/clients/cursor/usage", component: CursorClient },
+    {
+      path: "/clients/:clientId",
+      component: TakeoverClient,
+      beforeEnter: (to) => (CLIENT_IDS.includes(String(to.params.clientId)) ? true : resolveClientRoute({})),
+    },
+    { path: "/guide", component: Guide },
+    { path: "/settings", component: Settings },
+    // 旧路由保留重定向:托盘菜单、Go 侧独立窗口与历史书签仍在用这些地址。
+    { path: "/", redirect: "/relay" },
+    { path: "/model-config", redirect: "/models" },
+    // Provider 编辑从整页跳转改为右侧抽屉,index 透传成 /models?edit=N。
+    {
+      path: "/model-editor",
+      redirect: (to) => ({ path: "/models", query: { edit: String(to.query.index ?? "-1") } }),
+    },
+    // 用量下沉进 Cursor 页:它的每个数字都只来自 Cursor(MITM)流量。
+    { path: "/usage", redirect: "/clients/cursor/usage" },
+    { path: "/clients", redirect: (to) => resolveClientRoute(to.query) },
+    { path: "/client-config", redirect: (to) => resolveClientRoute(to.query) },
+    { path: "/client-editor", redirect: (to) => resolveClientRoute(to.query) },
+    { path: "/about", redirect: "/guide" },
+    { path: "/:pathMatch(.*)*", redirect: "/relay" },
   ],
 });
 
-// 未激活时强制停留在激活页；已激活时不允许再回到激活页。
+// 未激活时强制停留在激活页;已激活时不允许再回到激活页。
 router.beforeEach(async (to) => {
   await ensureLicenseChecked();
   const activated = appState.licenseState === "active";
   if (activated) {
-    return to.path === "/activate" ? "/" : true;
+    return to.path === "/activate" ? "/relay" : true;
   }
   return to.path === "/activate" ? true : "/activate";
 });

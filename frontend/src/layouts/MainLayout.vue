@@ -1,63 +1,98 @@
 <script setup>
 import { Window } from "@wailsio/runtime";
-import LocaleSelect from "@/components/LocaleSelect.vue";
-import { useMessage } from "@/composables/useMessage";
+import BrandMark from "@/components/BrandMark.vue";
+import { CLIENT_META } from "@/components/clients/clientMeta";
 import {
   appState,
-  deactivateLicense,
-  appViewState,
-  checkForAppUpdates,
-  openConfigWindow,
   syncLicenseStatus,
   syncServiceState,
-  toUserError,
-  updateViewState,
 } from "@/state/appState";
-import { currentTheme, toggleTheme } from "@/state/theme";
-import { createUsageStore } from "@/state/usageState";
-import { createUsageRouteState, isUsageRoute, refreshUsageRouteConnection, startUsageRouteState } from "@/router/usageRoute";
-import { showModal } from "@/composables/useModal";
+import { CLIENT_IDS } from "@/state/clientBindings";
+import { clientStatusTone } from "@/state/clientUiSelectors";
+import { UI_CLIENT_CURSOR, cursorStatusTone } from "@/state/uiClients";
+import { getClientTakeoverStates } from "@/services/clientApi";
+import { isSecondaryWindow } from "@/utils/bootRoute";
 import { isWindows } from "@/utils/isWindows";
-import { computed, onMounted, onUnmounted, provide } from "vue";
+import { computed, onMounted, onUnmounted } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 const route = useRoute();
 const router = useRouter();
-const message = useMessage();
 let proxyStateTimer = null;
 const proxyStatePollIntervalMs = 10000;
-const usageHealthPollIntervalMs = 5000;
-const usageStore = createUsageStore();
-let stopUsageRouteState = null;
-const usageRouteState = createUsageRouteState(usageStore);
 
-provide("usageStore", usageStore);
+// 四态色映射与 ClientRail 时期同源:ok/warn/danger/idle,新增 warn 与 danger 两个分支,
+// 让配置漂移、快照损坏在任何页面都看得见,而不必先进客户端页。
+const TONE_DOT_CLASS = { ok: "bg-accent", warn: "bg-warn", danger: "bg-danger", idle: "bg-dot" };
 
-const navItems = [
-  { n: "01", label: "总览", path: "/", match: ["/"] },
-  { n: "02", label: "模型接入", path: "/model-config", match: ["/model-config", "/model-editor"] },
-  { n: "03", label: "客户端接入", path: "/client-config", match: ["/client-config"] },
-  { n: "04", label: "用量", path: "/usage", match: ["/usage"] },
-];
+// 接管状态只在主窗口轮询:独立「模型配置」窗口加载同一个 SPA,
+// 不跳过的话每 10 秒会对每个客户端多做一次文件探测。
+// 结果写进 appState.clientTakeoverStates,中继页与客户端页共读,不各起一条轮询。
 
-const proxyBadgeText = computed(() => {
-  if (appState.netProxyUsingSystem) {
-    return "已识别系统代理";
-  }
-  return "";
-});
+const relayLive = computed(() => appState.serviceRunning && appState.routingMode !== "upstream");
+// Providers 是权威状态，模型数直接由它数，不依赖 ModelAdapters 这份派生投影。
+const enabledModelCount = computed(() =>
+  appState.providers.reduce((total, provider) => total + provider.models.filter((model) => model.enabled).length, 0));
 
-// 标题栏右侧的服务状态：与总览页状态点同一数据源。
-const statusDotClass = computed(() => {
-  const tone = appViewState.serviceStatusTone;
-  if (tone === "running") return "bg-ok";
-  if (tone === "partial") return "bg-warn";
-  return "bg-ink-faint";
-});
+const cursorTone = computed(() => cursorStatusTone(appState.serviceRunning, appState.routingMode));
 
+function takeoverTone(clientID) {
+  return clientStatusTone(appState.clients?.[clientID], appState.clientTakeoverStates?.[clientID]);
+}
+
+// 侧栏分两组:上面是所有客户端共用的中继与模型池,下面是每个客户端各自的接入与配置。
+const navGroups = computed(() => [
+  {
+    title: "共用",
+    items: [
+      {
+        label: "中继",
+        path: "/relay",
+        tone: relayLive.value ? "ok" : (appState.serviceRunning ? "warn" : "idle"),
+        pulse: relayLive.value,
+        badge: appState.serviceRunning ? "ON" : "",
+        badgeTone: "accent",
+      },
+      {
+        label: "模型",
+        path: "/models",
+        tone: "idle",
+        badge: enabledModelCount.value ? String(enabledModelCount.value) : "",
+        badgeTone: "muted",
+      },
+    ],
+  },
+  {
+    title: "客户端",
+    items: [
+      {
+        label: CLIENT_META[UI_CLIENT_CURSOR].name,
+        path: "/clients/cursor",
+        tone: cursorTone.value,
+        pulse: cursorTone.value === "ok",
+        badge: "",
+        badgeTone: "muted",
+      },
+      ...CLIENT_IDS.map((clientID) => ({
+        label: CLIENT_META[clientID].name,
+        path: `/clients/${clientID}`,
+        tone: takeoverTone(clientID),
+        pulse: false,
+        badge: "",
+        badgeTone: "muted",
+      })),
+    ],
+  },
+]);
+
+// 授权异常时在「设置」入口点一个红点，详情在设置页里看。
+const licenseBadge = computed(() => ({
+  alert: appState.licenseExpired || appState.licenseState !== "active" || appState.licenseVerifySoon,
+}));
+
+// 前缀匹配:Cursor 页的用量子路由(/clients/cursor/usage)也要让侧栏项保持高亮。
 function isNavActive(item) {
-  if (item.path === "/usage") return isUsageRoute(route);
-  return item.match.includes(route.path);
+  return route.path === item.path || route.path.startsWith(`${item.path}/`);
 }
 
 function goNav(item) {
@@ -65,40 +100,12 @@ function goNav(item) {
   router.push(item.path);
 }
 
-// 授权状态徽章：有效 / 待校验 / 失效。
-const licenseBadge = computed(() => {
-  if (appState.licenseExpired) return { text: "已到期", cls: "text-danger" };
-  if (appState.licenseState !== "active") return { text: "未激活", cls: "text-danger" };
-  if (appState.licenseVerifySoon) return { text: "待校验", cls: "text-warn" };
-  return { text: "已激活", cls: "text-ok" };
-});
-
-async function handleDeactivate() {
-  const confirmed = await showModal({
-    title: "解绑本机",
-    content: "解绑后本机将停止中继服务并回到激活页，激活码名额会归还。是否继续？",
-    confirmText: "解绑",
-    cancelText: "取消",
-    showCancel: true,
-  });
-  if (!confirmed) return;
-  const result = await deactivateLicense();
-  if (!result.ok) {
-    await showModal({ title: "解绑失败", content: result.error, showCancel: false });
-    return;
-  }
-  router.replace("/activate");
-}
-
-async function handleOpenSettingsDir() {
+async function refreshTakeoverStates() {
+  if (isSecondaryWindow) return;
   try {
-    await openConfigWindow();
-  } catch (error) {
-    await showModal({
-      title: "打开失败",
-      content: toUserError(error),
-      showCancel: false,
-    });
+    appState.clientTakeoverStates = await getClientTakeoverStates();
+  } catch (_error) {
+    // 探测失败保持上一次状态，不影响导航可用。
   }
 }
 
@@ -111,24 +118,11 @@ async function closeWindow() {
   await Window.Hide();
 }
 
-async function handleCheckForUpdates() {
-  if (updateViewState.footerBusy || updateViewState.footerDownloading) {
-    return;
-  }
-  const loadingMessageID = message.loading("检查更新中...");
-  try {
-    await checkForAppUpdates();
-  } finally {
-    if (loadingMessageID) {
-      message.remove(loadingMessageID);
-    }
-  }
-}
-
 onMounted(() => {
-  stopUsageRouteState = startUsageRouteState(usageStore, usageHealthPollIntervalMs);
+  void refreshTakeoverStates();
   proxyStateTimer = window.setInterval(() => {
     void syncServiceState().catch(() => {});
+    void refreshTakeoverStates();
     // 后台心跳可能在运行期把授权作废（撤销 / 封禁 / 到期）。
     // 不主动同步的话，界面会停在「已激活」而服务其实已被停掉。
     void syncLicenseStatus()
@@ -146,154 +140,90 @@ onUnmounted(() => {
     window.clearInterval(proxyStateTimer);
     proxyStateTimer = null;
   }
-  stopUsageRouteState?.();
 });
 </script>
 
 <template>
-  <div class="flex h-screen w-screen flex-col overflow-hidden bg-surface-base text-ink">
-    <div class="flex min-h-0 flex-1">
-      <!-- ── 侧栏：无标题栏，整体作为窗口拖拽区，顶部为 macOS 交通灯留白 ── -->
-      <aside
-        class="flex w-[184px] shrink-0 flex-col gap-[2px] border-r border-edge-strong bg-surface-side px-[10px] pb-[12px]"
-        :class="isWindows ? 'pt-[14px]' : 'pt-[40px]'"
-        style="--wails-draggable: drag"
-      >
-        <div class="flex items-center gap-[10px] px-[8px] pb-[14px] pt-[2px]">
-          <div class="grid size-[30px] shrink-0 place-items-center bg-brand text-[14px] font-extrabold text-brand-on">C</div>
-          <div class="min-w-0">
-            <div class="whitespace-nowrap text-[13px] font-bold leading-[1.2] text-ink">CursorHub</div>
-            <div class="mt-[2px] whitespace-nowrap font-num text-[8.5px] tracking-[0.18em] text-ink-faint">LOCAL RELAY</div>
-          </div>
-        </div>
+  <div class="flex h-screen w-screen overflow-hidden bg-canvas text-ink">
+    <!-- ── 侧栏：无标题栏，整体作为窗口拖拽区，顶部为 macOS 交通灯留白 ── -->
+    <aside
+      class="flex w-[232px] shrink-0 flex-col bg-sidebar px-[14px] pb-[18px] pt-[16px]"
+      style="--wails-draggable: drag"
+    >
+      <div v-if="!isWindows" class="h-[12px] pb-[22px]"></div>
 
+      <div class="flex items-center gap-3 px-2 pb-[22px]">
+        <BrandMark :size="34" />
+        <span class="min-w-0">
+          <span class="block text-[16px] font-semibold tracking-[-0.01em]">CursorHub</span>
+          <span class="mt-px block font-num text-[11.5px] tracking-[0.12em] text-ink-3">LOCAL RELAY</span>
+        </span>
+      </div>
+
+      <nav v-for="group in navGroups" :key="group.title" class="flex flex-col gap-[3px] pb-2">
+        <div class="center-row gap-2 px-3 pb-1.5">
+          <span class="font-num text-[11px] font-medium tracking-[0.16em] text-ink-3">{{ group.title }}</span>
+          <span class="h-px flex-1 bg-hairline"></span>
+        </div>
         <button
-          v-for="item in navItems"
+          v-for="item in group.items"
           :key="item.path"
           type="button"
-          class="flex h-[36px] w-full items-center gap-[10px] border-l-[3px] px-[10px] text-[13px] font-semibold transition-colors"
+          class="flex h-[40px] w-full items-center gap-3 rounded-md px-3 text-[15px] transition-colors"
           :class="isNavActive(item)
-            ? 'border-brand bg-brand-tint text-ink'
-            : 'border-transparent text-ink-mute hover:text-ink'"
+            ? 'bg-card font-semibold text-ink shadow-card'
+            : 'font-medium text-ink-nav hover:bg-card/60'"
           style="--wails-draggable: no-drag"
           @click="goNav(item)"
         >
-          <span class="shrink-0 font-num text-[9px] tracking-[0.08em]" :class="isNavActive(item) ? 'text-brand' : 'text-ink-faint'">{{ item.n }}</span>
-          <span>{{ item.label }}</span>
+          <span
+            class="size-[6px] shrink-0 rounded-full"
+            :class="[TONE_DOT_CLASS[item.tone], item.pulse ? 'atr-pulse' : '']"
+          ></span>
+          <span class="truncate">{{ item.label }}</span>
+          <span
+            v-if="item.badge"
+            class="ml-auto font-num font-medium"
+            :class="item.badgeTone === 'accent' ? 'text-[11.5px] text-accent' : 'text-[12.5px] text-ink-3'"
+          >{{ item.badge }}</span>
         </button>
+      </nav>
 
-        <div class="flex-1"></div>
+      <div class="flex-1"></div>
 
-        <button
-          type="button"
-          class="flex h-[34px] w-full items-center justify-between px-[10px] text-[12.5px] font-semibold text-ink-mute transition-colors hover:bg-surface-hover hover:text-ink"
-          style="--wails-draggable: no-drag"
-          :title="appState.licenseMaskedKey ? `激活码 ${appState.licenseMaskedKey} · 点击解绑本机` : '解绑本机'"
-          @click="handleDeactivate"
-        >
-          <span>授权</span>
-          <span class="font-num text-[9px] font-bold tracking-[0.12em]" :class="licenseBadge.cls">{{ licenseBadge.text }}</span>
-        </button>
-        <button
-          type="button"
-          class="flex h-[34px] w-full items-center justify-between px-[10px] text-[12.5px] font-semibold text-ink-mute transition-colors hover:bg-surface-hover hover:text-ink"
-          style="--wails-draggable: no-drag"
-          @click="toggleTheme"
-        >
-          <span>主题</span>
-          <span class="border border-edge-strong px-[8px] py-[3px] font-num text-[9px] font-bold tracking-[0.14em]">◐ {{ currentTheme === "paper" ? "PAPER" : "INK" }}</span>
-        </button>
-        <div class="mx-[4px] my-[8px] border-t border-edge-soft"></div>
-        <button
-          type="button"
-          class="flex h-[34px] w-full items-center gap-[10px] px-[10px] text-[12.5px] font-semibold text-ink-mute transition-colors hover:bg-surface-hover hover:text-ink"
-          style="--wails-draggable: no-drag"
-          @click="handleOpenSettingsDir"
-        >
-          <span class="icon-[mdi--folder-cog-outline] text-[14px]"></span>
-          <span>设置目录</span>
-        </button>
-      </aside>
-
-      <!-- ── 内容区 ── -->
-      <main class="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-surface-base">
-        <div class="absolute inset-x-0 top-0 z-9999 h-[14px]" style="--wails-draggable: drag"></div>
-        <div
-          v-if="isWindows"
-          class="absolute right-[10px] top-[8px] z-99999 center-row gap-[1px]"
-        >
-          <button
-            class="text-[20px] center-row justify-center w-[30px] h-[23px] text-ink-faint hover:bg-surface-hover hover:text-ink cursor-pointer"
-            @click="minimizeWindow"
-          >
-            <span class="icon-[ic--round-minus]"></span>
-          </button>
-          <button
-            class="text-[20px] center-row justify-center w-[30px] h-[23px] text-ink-faint hover:bg-surface-hover hover:text-ink cursor-pointer"
-            @click="closeWindow"
-          >
-            <span class="icon-[ic--round-close]"></span>
-          </button>
-        </div>
-        <router-view />
-      </main>
-    </div>
-
-    <!-- ── 状态条 ── -->
-    <footer
-      class="flex h-[28px] shrink-0 items-center gap-[14px] border-t border-edge-strong bg-surface-side px-[16px] font-num text-[9px] tracking-[0.1em] text-ink-faint"
-    >
-      <span class="center-row shrink-0 gap-[6px] whitespace-nowrap">
-        <span class="size-[5px]" :class="statusDotClass"></span>
-        <span>{{ updateViewState.footerVersionLabel }}</span>
-      </span>
       <button
-        v-if="!updateViewState.footerDownloading"
         type="button"
-        class="shrink-0 cursor-pointer whitespace-nowrap text-ink-mute transition-colors hover:text-brand"
-        :disabled="updateViewState.footerBusy"
-        @click="handleCheckForUpdates"
+        class="flex h-[42px] w-full items-center gap-3 rounded-md px-3 text-[14.5px] transition-colors"
+        :class="route.path === '/settings'
+          ? 'bg-card font-semibold text-ink shadow-card'
+          : 'font-medium text-ink-nav hover:bg-card/60'"
+        style="--wails-draggable: no-drag"
+        @click="router.push('/settings')"
       >
-        检查更新 ↗
+        <span class="icon-[mdi--cog-outline] text-[16px]"></span>
+        <span>设置</span>
+        <span v-if="licenseBadge.alert" class="ml-auto size-[6px] rounded-full bg-danger"></span>
       </button>
-      <div
-        v-if="updateViewState.footerDownloading"
-        class="flex min-w-0 flex-1 items-center gap-[10px]"
-      >
-        <div class="center-row min-w-0 gap-[8px]">
-          <div class="h-[5px] w-[120px] overflow-hidden border border-edge bg-surface-base">
-            <div class="h-full bg-brand" :style="updateViewState.footerProgressStyle"></div>
-          </div>
-          <span class="shrink-0 text-ink">{{ updateViewState.footerProgressText }}</span>
-        </div>
+    </aside>
+
+    <!-- ── 内容区 ── -->
+    <main class="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-canvas">
+      <div class="absolute inset-x-0 top-0 z-999 h-[14px]" style="--wails-draggable: drag"></div>
+      <div v-if="isWindows" class="absolute right-[10px] top-[8px] z-99999 center-row gap-[1px]">
+        <button
+          class="center-row h-[23px] w-[30px] cursor-pointer justify-center rounded-sm text-[20px] text-ink-3 transition-colors hover:bg-chip hover:text-ink"
+          @click="minimizeWindow"
+        >
+          <span class="icon-[ic--round-minus]"></span>
+        </button>
+        <button
+          class="center-row h-[23px] w-[30px] cursor-pointer justify-center rounded-sm text-[20px] text-ink-3 transition-colors hover:bg-chip hover:text-ink"
+          @click="closeWindow"
+        >
+          <span class="icon-[ic--round-close]"></span>
+        </button>
       </div>
-      <div v-if="proxyBadgeText" class="center-row shrink-0 gap-[4px] leading-none" aria-live="polite">
-        <span class="icon-[mdi--wifi] text-[12px]"></span>
-        <span class="truncate">{{ proxyBadgeText }}</span>
-      </div>
-      <span class="shrink-0 whitespace-nowrap">{{ usageRouteState.agentText }}</span>
-      <span class="shrink-0 whitespace-nowrap">{{ usageRouteState.eventText }}</span>
-      <span class="shrink-0 whitespace-nowrap">{{ usageRouteState.freshnessText }}</span>
-      <span class="shrink-0 whitespace-nowrap">{{ usageRouteState.gapText }}</span>
-      <button
-        v-if="usageRouteState.canReconnect"
-        type="button"
-        class="shrink-0 cursor-pointer whitespace-nowrap text-ink-mute transition-colors hover:text-brand"
-        @click="refreshUsageRouteConnection(usageStore)"
-      >
-        检查重连
-      </button>
-      <span class="flex-1"></span>
-      <span v-if="appState.serviceRunning && appState.relayRunning" class="shrink-0 whitespace-nowrap">中继 {{ appState.relayListenAddr }}</span>
-      <span v-if="appState.serviceRunning" class="shrink-0 whitespace-nowrap">代理 {{ appState.proxyListenAddr }}</span>
-      <span class="shrink-0 whitespace-nowrap tracking-[0.22em]">LOCAL RELAY</span>
-      <LocaleSelect
-        :border="false"
-        aria-label="界面语言"
-        wrapper-class="w-auto"
-        button-class="h-[22px] bg-transparent px-1 text-[11px] !text-ink-mute !hover:text-ink"
-        menu-class="text-[12px]"
-      />
-    </footer>
+      <router-view />
+    </main>
   </div>
 </template>
