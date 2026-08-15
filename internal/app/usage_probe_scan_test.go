@@ -155,6 +155,22 @@ func TestProbeRealScanHotPath(t *testing.T) {
 	}
 	t.Log("profile: go tool pprof -top -nodecount=30 /tmp/cursorhub-scan-cpu.prof")
 
+	// 二遍扫描:同一个库立刻再 Run 一次,量增量路径(discovery index + checkpoint)
+	// 是否生效。健康状态下第二遍应为秒级——所有候选被指纹/游标跳过。
+	if os.Getenv("CURSORHUB_PROBE_SCAN_SECOND_PASS") != "" && runErr == nil {
+		secondStarted := time.Now()
+		secondReports, secondErr := collector.NewCoordinator(pricedIngest, newUsageCollectors(database)...).
+			Run(ctx, usage.DefaultSettings())
+		secondElapsed := time.Since(secondStarted)
+		var secondCompleted, secondImported int
+		for _, report := range secondReports {
+			secondCompleted += report.CompletedCandidates
+			secondImported += int(report.Imported)
+		}
+		t.Logf("SECOND-PASS elapsed=%s completed=%d imported=%d err=%v",
+			secondElapsed, secondCompleted, secondImported, secondErr)
+	}
+
 	// 扫完把库拷出来,好在 t.TempDir() 清理前查表大小与字段分布。
 	if keep := os.Getenv("CURSORHUB_PROBE_SCAN_DB"); keep != "" {
 		if err := database.Close(); err != nil {

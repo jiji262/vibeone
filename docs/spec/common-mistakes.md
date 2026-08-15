@@ -151,3 +151,9 @@
 - **根因**:Go 的 `os.File.Sync()` 在 darwin 上发 `F_FULLFSYNC`(强制磁盘缓存落盘,每次 10-30ms)。每个 blob 写完 Sync 一次,大文件的候选一个就要多花数秒。
 - **判定它多余的依据**(缺一不可,新增 fsync 前也按这四条想):① 该数据是派生缓存,损坏按既定原则整体重建;② 内容寻址 + gzip CRC,截断可在读取/对账时检测;③ `FinalizeUsageAtomic` 在 rename 前本就做普通 `unix.Fsync` + rename 后 fsync 父目录,顺序保障没变;④ usage.db 本体只是 `synchronous(NORMAL)`,单给 blob 做全量落盘换不来整体一致性。
 - **吞吐对比的坑**:探针扫的是活的 ~/.claude 历史,当天的会话文件又大又新、排在队首,跨天的 per-candidate 数字不可比;按 imported/s 对比才有意义。
+
+### 前端拼后端参数没走清洗层,撞上严格解码整个请求被拒
+
+- **现象**:详细记录表报 `could not parse argument #0: unknown JSON field "range"`。
+- **根因**:`ListDailyRecordsQuery.Filter` 是 `DashboardFilter`(DisallowUnknownFields 严格解码),而视图直接把 `toUsageParams(query)` 的输出传了过去——它含 `range` 等前端态字段。同批还犯了第二个同类错:`scan` 传了不存在的 `mode:"incremental"`(合法值只有 `scan`/`rebuild_index`)。
+- **规则**:凡是发往 usage 后端的 filter/request,一律经 `transportFilter`/`scanRequest` 等清洗 helper,不手拼字面量。severity 不是"字段被忽略"而是"整个请求被拒"——严格解码是刻意的,别绕。

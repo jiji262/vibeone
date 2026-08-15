@@ -135,12 +135,17 @@ export function localTrendModel(dailyBuckets, metric = "token", timezone = "UTC"
       label = `${shortLabel(startKey)}-${shortLabel(localDayKey(end.toISOString(), "UTC"))}`;
       order = startKey;
     }
-    const group = groups.get(order) || { label, output: 0, input: 0, cache: 0, amount: 0 };
+    const group = groups.get(order) || { label, output: 0, input: 0, cache: 0, amount: 0, costMicroUsd: 0, costKnown: false, activeSeconds: 0 };
     const parts = tokenParts(day.kpis);
     group.output += parts.output;
     group.input += parts.input;
     group.cache += parts.cache;
     group.amount += metricAmount(day.kpis, day.cost, metric);
+    if (positive(day.cost) > 0) {
+      group.costMicroUsd += positive(day.cost);
+      group.costKnown = true;
+    }
+    group.activeSeconds += positive(day.kpis?.activeSeconds);
     groups.set(order, group);
   }
   const bars = [...groups.entries()].sort(([left], [right]) => (left < right ? -1 : 1)).map(([, group]) => group);
@@ -152,6 +157,7 @@ export function localTrendModel(dailyBuckets, metric = "token", timezone = "UTC"
     bars: bars.map((bar) => ({
       label: bar.label,
       total: metric === "token" ? bar.output + bar.input + bar.cache : bar.amount,
+      detail: trendBarDetail(bar),
       // token 档三段堆叠,沿用 Atrium 既有语义:输出=info 蓝、输入=chartIn、缓存=accent 绿。
       segments: metric === "token"
         ? [
@@ -162,6 +168,24 @@ export function localTrendModel(dailyBuckets, metric = "token", timezone = "UTC"
         : [{ name: LOCAL_METRICS.find(([key]) => key === metric)?.[1] || metric, cls: "bg-accent", value: bar.amount }],
     })),
   };
+}
+
+// hover 明细与 vibecafe 同款:总 Token + 三段拆分 + 费用(绿色)。整数用千分位
+// 全量数字,不用 K/M 缩写——明细的意义就是给精确值。时长仅在有活跃时间时追加。
+function fullNumber(value) {
+  return new Intl.NumberFormat("en-US").format(Math.round(value));
+}
+
+function trendBarDetail(bar) {
+  const rows = [
+    { label: "总 Token", value: fullNumber(bar.output + bar.input + bar.cache) },
+    { label: "输入", value: fullNumber(bar.input) },
+    { label: "输出", value: fullNumber(bar.output) },
+    { label: "缓存", value: fullNumber(bar.cache) },
+  ];
+  if (bar.activeSeconds > 0) rows.push({ label: "活跃", value: formatDuration(bar.activeSeconds) });
+  if (bar.costKnown) rows.push({ label: "费用", value: formatMoney(bar.costMicroUsd / 1e6), tone: "cost" });
+  return rows;
 }
 
 // ---- 分时活跃热力 -------------------------------------------------------

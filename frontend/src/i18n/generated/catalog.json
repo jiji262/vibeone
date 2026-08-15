@@ -327,7 +327,7 @@
       "refs": [
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 203,
+          "line": 227,
           "column": 34
         }
       ]
@@ -724,7 +724,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 115,
+          "line": 118,
           "column": 44
         }
       ]
@@ -1048,8 +1048,13 @@
         },
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 159,
+          "line": 165,
           "column": 19
+        },
+        {
+          "file": "src/state/usageLocalModel.js",
+          "line": 182,
+          "column": 14
         }
       ]
     },
@@ -1934,7 +1939,7 @@
         },
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 202,
+          "line": 226,
           "column": 32
         }
       ]
@@ -2238,7 +2243,7 @@
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 84,
+          "line": 87,
           "column": 54
         }
       ]
@@ -2375,7 +2380,7 @@
       "refs": [
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 257,
+          "line": 281,
           "column": 22
         }
       ]
@@ -2954,7 +2959,7 @@
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 102,
+          "line": 105,
           "column": 21
         }
       ]
@@ -3062,7 +3067,7 @@
       "refs": [
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 258,
+          "line": 282,
           "column": 10
         }
       ]
@@ -3463,7 +3468,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 94,
+          "line": 97,
           "column": 1
         }
       ]
@@ -3853,7 +3858,7 @@
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 104,
+          "line": 107,
           "column": 21
         }
       ]
@@ -4111,6 +4116,11 @@
           "file": "src/state/usageLocalModel.js",
           "line": 19,
           "column": 12
+        },
+        {
+          "file": "src/state/usageLocalModel.js",
+          "line": 187,
+          "column": 41
         }
       ]
     },
@@ -4768,6 +4778,11 @@
           "file": "src/state/usageLocalModel.js",
           "line": 63,
           "column": 11
+        },
+        {
+          "file": "src/state/usageLocalModel.js",
+          "line": 181,
+          "column": 14
         }
       ]
     },
@@ -5501,7 +5516,7 @@
       "refs": [
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 149,
+          "line": 154,
           "column": 30
         }
       ]
@@ -6365,7 +6380,7 @@
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 103,
+          "line": 106,
           "column": 21
         }
       ]
@@ -6644,7 +6659,7 @@
       "refs": [
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 222,
+          "line": 246,
           "column": 38
         }
       ]
@@ -6680,7 +6695,7 @@
       "refs": [
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 248,
+          "line": 272,
           "column": 27
         }
       ]
@@ -6762,7 +6777,7 @@
       "refs": [
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 149,
+          "line": 154,
           "column": 21
         }
       ]
@@ -6998,7 +7013,7 @@
       "refs": [
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 204,
+          "line": 228,
           "column": 35
         }
       ]
@@ -7277,7 +7292,7 @@
       "refs": [
         {
           "file": "src/components/usage/local/TrendCard.vue",
-          "line": 63,
+          "line": 68,
           "column": 56
         }
       ]
@@ -7318,7 +7333,7 @@
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 105,
+          "line": 108,
           "column": 21
         }
       ]
@@ -7371,8 +7386,13 @@
         },
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 160,
+          "line": 166,
           "column": 19
+        },
+        {
+          "file": "src/state/usageLocalModel.js",
+          "line": 184,
+          "column": 14
         }
       ]
     },
@@ -7448,6 +7468,18 @@
         }
       ]
     },
+    "e85e590b63fe54b5": {
+      "source": "活跃",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageLocalModel.js",
+          "line": 186,
+          "column": 49
+        }
+      ]
+    },
     "e8fa5a97efd32514": {
       "source": "主渠道模型",
       "kind": "text",
@@ -7479,7 +7511,7 @@
       "refs": [
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 201,
+          "line": 225,
           "column": 31
         }
       ]
@@ -7712,7 +7744,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 85,
+          "line": 88,
           "column": 53
         }
       ]
@@ -8131,8 +8163,13 @@
         },
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 158,
+          "line": 164,
           "column": 19
+        },
+        {
+          "file": "src/state/usageLocalModel.js",
+          "line": 183,
+          "column": 14
         }
       ]
     },

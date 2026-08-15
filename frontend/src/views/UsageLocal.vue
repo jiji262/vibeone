@@ -7,6 +7,7 @@ import RangePills from "@/components/usage/local/RangePills.vue";
 import RecordsTable from "@/components/usage/local/RecordsTable.vue";
 import TrendCard from "@/components/usage/local/TrendCard.vue";
 import { usageApi } from "@/services/usageApi.js";
+import { scanRequest, transportFilter } from "@/state/usageDashboard.js";
 import { LOCAL_DIMENSIONS, localKpiRows } from "@/state/usageLocalModel.js";
 import { toUsageParams } from "@/state/usageQuery.js";
 import { createUsageStore } from "@/state/usageState.js";
@@ -20,8 +21,10 @@ const timezone = computed(() => store.query.timezone);
 const scanBusy = ref(false);
 const scanError = ref("");
 
-// 详细记录与后端共享同一套筛选参数;深拷贝防止子组件 watch 引用比较失真。
-const recordsFilter = computed(() => JSON.parse(JSON.stringify(toUsageParams(store.query))));
+// 详细记录与 dashboard 用同一份清洗后的 filter:后端是 DisallowUnknownFields 的
+// 严格解码,transportFilter 只保留 DashboardFilter 认识的字段——直接把 range/
+// pricingMode 等前端态传过去会整个请求被拒。深拷贝防止子组件 watch 引用比较失真。
+const recordsFilter = computed(() => JSON.parse(JSON.stringify(transportFilter(toUsageParams(store.query)))));
 
 const scanEntries = computed(() => Object.entries(store.scanProgress || {})
   .filter(([, progress]) => progress && progress.total > 0 && progress.completed < progress.total));
@@ -48,7 +51,7 @@ async function scanNow() {
   scanBusy.value = true;
   scanError.value = "";
   try {
-    await usageApi.scan({ sourceIDs: [], mode: "incremental" });
+    await usageApi.scan(scanRequest());
   } catch (error) {
     scanError.value = error instanceof Error ? error.message : String(error);
   } finally {

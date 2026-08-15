@@ -41,9 +41,14 @@ function barHeight(value) {
         >
           <div
             v-if="hovered === index"
-            class="absolute bottom-full left-1/2 z-[2] mb-2 -translate-x-1/2 whitespace-nowrap rounded-xl bg-inverse px-3 py-2 font-num text-[11.5px] text-card shadow-pop"
+            class="absolute bottom-full z-[2] mb-2 whitespace-nowrap rounded-xl bg-inverse px-3.5 py-2.5 shadow-pop"
+            :class="index < model.bars.length / 2 ? 'left-0' : 'right-0'"
           >
-            {{ bar.label }} · {{ formatMetric(metric, bar.total) }}
+            <p class="font-num text-[12.5px] font-semibold text-card">{{ bar.label }}</p>
+            <p v-for="row in bar.detail" :key="row.label" class="mt-1 flex justify-between gap-4 font-num text-[11.5px]" :class="row.tone === 'cost' ? 'text-accent' : 'text-card'">
+              <span class="opacity-70" :class="row.tone === 'cost' ? 'opacity-100' : ''">{{ row.label }}:</span>
+              <span>{{ row.value }}</span>
+            </p>
           </div>
           <span
             v-for="segment in bar.segments"

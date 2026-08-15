@@ -117,3 +117,23 @@ test("分页文案与 vibecafe 同款", () => {
   assert.equal(recordsPagerText(0, 100, 1106), "显示 1-100 条, 共 1106 条");
   assert.equal(recordsPagerText(0, 0, 0), "暂无记录");
 });
+
+test("hover 明细与 vibecafe 同款:总 Token/输入/输出/缓存 全量数字 + 绿色费用", () => {
+  const model = localTrendModel([
+    bucket("2026-08-11T00:00:00Z", { inputNonCached: 114_045_639, outputNonReasoning: 13_872_722,
+      inputCacheRead: 4_329_662_577 }, 2_789_170_000),
+  ], "token", "UTC");
+  const detail = model.bars[0].detail;
+  const byLabel = Object.fromEntries(detail.map((row) => [row.label, row]));
+  assert.equal(byLabel["总 Token"].value, "4,457,580,938");
+  assert.equal(byLabel["输入"].value, "114,045,639");
+  assert.equal(byLabel["输出"].value, "13,872,722");
+  assert.equal(byLabel["缓存"].value, "4,329,662,577");
+  assert.equal(byLabel["费用"].tone, "cost");
+  assert.match(byLabel["费用"].value, /^\$2,?789\.17|^\$2789\.17/);
+});
+
+test("hover 明细在费用未知时不出费用行", () => {
+  const model = localTrendModel([bucket("2026-08-11T00:00:00Z", TOKENS, null)], "cost", "UTC");
+  assert.ok(!model.bars[0].detail.some((row) => row.label === "费用"));
+});
