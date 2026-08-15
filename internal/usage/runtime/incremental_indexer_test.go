@@ -73,6 +73,9 @@ func TestIndexedIngestIndexesCurrentBatchWithoutManualRebuild(t *testing.T) {
 	if err := ingest.Ingest(context.Background(), batch); err != nil {
 		t.Fatal(err)
 	}
+	if err := ingest.DrainSearchIndex(context.Background()); err != nil {
+		t.Fatal(err)
+	}
 	if next.calls != 1 || len(repository.jobs) != 0 {
 		t.Fatalf("downstream calls/jobs = %d/%d", next.calls, len(repository.jobs))
 	}

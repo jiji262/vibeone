@@ -88,6 +88,10 @@ func (client *Client) ListDailyRecords(ctx context.Context, query usage.ListDail
 	return callRPC[usage.ListDailyRecordsResult](client, ctx, methodListDailyRecords, query)
 }
 
+func (client *Client) StopScan(ctx context.Context) (bool, error) {
+	return callRPC[bool](client, ctx, methodStopScan, struct{}{})
+}
+
 func (client *Client) GetSession(ctx context.Context, id string) (usage.SessionDetail, error) {
 	return callRPC[usage.SessionDetail](client, ctx, methodGetSession, idRequest{ID: id})
 }

@@ -40,6 +40,15 @@ type CollectorCoordinator struct {
 	BackfillSpaceGuard *collector.BackfillSpaceGuard
 }
 
+// DrainSearchIndex 把扫描期间入队的搜索索引 job 交给 store 侧消费。
+func (coordinator CollectorCoordinator) DrainSearchIndex(ctx context.Context) error {
+	drainer, ok := coordinator.Store.(SearchIndexDrainer)
+	if !ok {
+		return nil
+	}
+	return drainer.DrainSearchIndex(ctx)
+}
+
 func (coordinator CollectorCoordinator) Run(ctx context.Context, settings usage.Settings, sources []collector.Collector) ([]usage.CollectReport, error) {
 	if coordinator.Store == nil {
 		return nil, errors.New("usage collector coordinator requires a store")
@@ -122,7 +131,20 @@ func (scanner *Scanner) collect(ctx context.Context, job agent.ScanJob) ([]usage
 	if err != nil {
 		return nil, err
 	}
-	return scanner.coordinator.Run(ctx, settings, sources)
+	reports, err := scanner.coordinator.Run(ctx, settings, sources)
+	if err != nil {
+		return reports, err
+	}
+	// 扫描完成后统一消费搜索索引 job:索引不再挡在扫描关键路径上,搜索晚一步
+	// 可用。索引失败不改变扫描结果——job 是持久的,下次扫描或启动恢复会重试。
+	if drainer, ok := scanner.coordinator.(interface {
+		DrainSearchIndex(context.Context) error
+	}); ok {
+		if drainErr := drainer.DrainSearchIndex(ctx); drainErr != nil {
+			return reports, nil
+		}
+	}
+	return reports, nil
 }
 
 func (scanner *Scanner) selectCollectors(job agent.ScanJob) ([]collector.Collector, error) {

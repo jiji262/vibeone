@@ -3,15 +3,29 @@
 // 首扫要跑很久,这块的职责是让用户确信「扫描正在进行、数据会边扫边出」。
 defineProps({
   rows: { type: Array, default: () => [] },
+  paused: { type: Boolean, default: false },
+  busy: { type: Boolean, default: false },
 });
+defineEmits(["pause", "resume"]);
 </script>
 
 <template>
-  <section v-if="rows.length" class="rounded-3xl bg-accent-tint px-[26px] py-5">
+  <section v-if="rows.length || paused" class="rounded-3xl px-[26px] py-5" :class="paused ? 'bg-well' : 'bg-accent-tint'">
     <div class="flex items-center gap-3">
-      <span class="icon-[mingcute--loading-fill] animate-spin text-[18px] text-accent-ink"></span>
-      <h2 class="text-[15px] font-medium text-accent-deep">正在扫描本地历史</h2>
-      <span class="text-[12.5px] text-accent-ink">首次全量扫描较慢,数据会边扫边出;之后每次启动只增量扫描变化的文件。</span>
+      <span v-if="paused" class="icon-[mdi--pause] text-[18px] text-ink-2"></span>
+      <span v-else class="icon-[mingcute--loading-fill] animate-spin text-[18px] text-accent-ink"></span>
+      <h2 class="text-[15px] font-medium" :class="paused ? 'text-ink-1' : 'text-accent-deep'">{{ paused ? "扫描已暂停" : "正在扫描本地历史" }}</h2>
+      <span class="text-[12.5px]" :class="paused ? 'text-ink-2' : 'text-accent-ink'">{{ paused ? "进度已保存;继续扫描会从上次停下的文件接着跑。" : "首次全量扫描较慢,数据会边扫边出;之后每次启动只增量扫描变化的文件。" }}</span>
+      <button
+        type="button"
+        class="center-row ml-auto h-8 gap-1.5 rounded-full px-3.5 font-num text-[12.5px] transition-colors disabled:opacity-50"
+        :class="paused ? 'bg-accent text-accent-on' : 'bg-card text-ink-1 hover:text-ink'"
+        :disabled="busy"
+        @click="$emit(paused ? 'resume' : 'pause')"
+      >
+        <span :class="paused ? 'icon-[mdi--play]' : 'icon-[mdi--pause]'" class="text-[14px]"></span>
+        {{ paused ? "继续扫描" : "暂停" }}
+      </button>
     </div>
     <div class="mt-4 space-y-3">
       <div v-for="row in rows" :key="row.sourceID">

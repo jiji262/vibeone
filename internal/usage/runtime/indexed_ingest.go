@@ -23,14 +23,16 @@ func NewIndexedIngest(next collector.IngestStore, indexer *IncrementalIndexer) (
 }
 
 func (ingest *IndexedIngest) Ingest(ctx context.Context, batch usage.IngestBatch) error {
-	if err := ingest.next.Ingest(ctx, batch); err != nil {
-		return err
-	}
-	ids := make([]string, 0, len(batch.Artifacts))
-	for _, artifact := range batch.Artifacts {
-		ids = append(ids, artifact.ID)
-	}
-	return ingest.indexer.IndexArtifacts(ctx, ids)
+	// 只入队不消费:store.Ingest 已把待索引工作写进持久 job 表,这里不再同步
+	// IndexArtifacts。全文索引曾在扫描关键路径上逐批执行(且与 ingest 抢同一把
+	// usageMutationMu),是首扫 vibe-usage 没有的最大额外成本之一;挪到扫描结束后
+	// 由 DrainSearchIndex 统一消费,搜索晚一步可用,dashboard 不依赖它。
+	return ingest.next.Ingest(ctx, batch)
+}
+
+// DrainSearchIndex 消费堆积的搜索索引 job;扫描收尾与启动恢复共用。
+func (ingest *IndexedIngest) DrainSearchIndex(ctx context.Context) error {
+	return ingest.indexer.DrainPending(ctx)
 }
 
 // RecordDiagnosticGap forwards durable capture diagnostics without indexing.

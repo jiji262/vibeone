@@ -109,6 +109,7 @@ export function createUsageApi(bindings = generatedUsageBindings) {
     settings: async () => settingsResult(await invoke("GetUsageSettings")),
     saveSettings: (payload) => invoke("UpdateUsageSettings", payload),
     scan: (request) => invoke("RunUsageScan", scanRequest(request)),
+    stopScan: () => invoke("StopUsageScan"),
     exportData: (request) => invoke("ExportUsage", exportRequest(request)),
     remove: (scope) => invoke("DeleteUsage", scope),
     health: async () => healthResult(await invoke("GetUsageHealth")),

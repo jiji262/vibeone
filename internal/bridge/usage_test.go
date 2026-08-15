@@ -34,6 +34,8 @@ func (*bridgeClientStub) ListSessions(context.Context, usage.ListSessionsQuery) 
 func (stub *bridgeClientStub) ListDailyRecords(context.Context, usage.ListDailyRecordsQuery) (usage.ListDailyRecordsResult, error) {
 	return usage.ListDailyRecordsResult{}, nil
 }
+
+func (stub *bridgeClientStub) StopScan(context.Context) (bool, error) { return false, nil }
 func (*bridgeClientStub) GetSession(context.Context, string) (usage.SessionDetail, error) {
 	return usage.SessionDetail{}, nil
 }
@@ -118,7 +120,7 @@ func newBridgeForTest(t *testing.T, client UsageAgentClient, control UsageAgentC
 	return service
 }
 
-func TestUsageServiceExportsExactlySeventeenMethods(t *testing.T) {
+func TestUsageServiceExportsExactlyEighteenMethods(t *testing.T) {
 	typeOf := reflect.TypeOf((*UsageService)(nil))
 	methods := make([]string, 0, typeOf.NumMethod())
 	for index := 0; index < typeOf.NumMethod(); index++ {
@@ -129,7 +131,7 @@ func TestUsageServiceExportsExactlySeventeenMethods(t *testing.T) {
 		"CheckUsagePriceCatalogUpdate", "DeleteUsage", "ExportUsage", "GetUsageArtifact",
 		"GetUsageDashboard", "GetUsageHealth", "GetUsageRequest", "GetUsageSession",
 		"GetUsageSettings", "ListUsageDailyRecords", "ListUsageRequests", "ListUsageSessions", "RunUsageScan",
-		"SearchUsage", "SetUsageAgentEnabled", "SetUsageOTelEnabled", "UpdateUsageSettings",
+		"SearchUsage", "SetUsageAgentEnabled", "StopUsageScan", "SetUsageOTelEnabled", "UpdateUsageSettings",
 	}
 	sort.Strings(want)
 	if !reflect.DeepEqual(methods, want) {

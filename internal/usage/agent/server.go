@@ -32,6 +32,7 @@ const (
 	methodGetDashboard     = "GetUsageDashboard"
 	methodListSessions     = "ListUsageSessions"
 	methodListDailyRecords = "ListUsageDailyRecords"
+	methodStopScan         = "StopUsageScan"
 	methodGetSession       = "GetUsageSession"
 	methodListRequests     = "ListUsageRequests"
 	methodGetRequest       = "GetUsageRequest"
@@ -52,6 +53,7 @@ type Service interface {
 	GetDashboard(context.Context, usage.DashboardFilter) (usage.Dashboard, error)
 	ListSessions(context.Context, usage.ListSessionsQuery) (usage.ListSessionsResult, error)
 	ListDailyRecords(context.Context, usage.ListDailyRecordsQuery) (usage.ListDailyRecordsResult, error)
+	StopScan(context.Context) (bool, error)
 	GetSession(context.Context, string) (usage.SessionDetail, error)
 	ListRequests(context.Context, usage.ListRequestsQuery) (usage.ListRequestsResult, error)
 	GetRequest(context.Context, string) (usage.RequestDetail, error)
@@ -184,6 +186,7 @@ func rpcMethods(service Service, eventConnected func() bool, now func() time.Tim
 	methods := map[string]rpcHandler{
 		methodGetDashboard: invoke(service.GetDashboard), methodListSessions: invoke(service.ListSessions),
 		methodListDailyRecords: invoke(service.ListDailyRecords),
+		methodStopScan:         invokeEmpty(service.StopScan),
 		methodGetSession:       invokeID(service.GetSession), methodListRequests: invoke(service.ListRequests),
 		methodGetRequest: invokeID(service.GetRequest), methodGetArtifact: invoke(service.GetArtifact),
 		methodSearch: invoke(service.Search), methodGetSettings: invokeEmpty(service.GetSettings),

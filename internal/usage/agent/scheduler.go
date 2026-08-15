@@ -88,6 +88,17 @@ func (scheduler *Scheduler) cleanupFailedRuntime(queue *ScanQueue, ticker Schedu
 	_ = queue.Shutdown(ctx)
 }
 
+// StopActive 暂停当前扫描(取消 run + 清空排队),队列与定时器保持存活:
+// 下个调度周期或用户手动提交都会正常续跑(增量语义,已扫候选被跳过)。
+func (scheduler *Scheduler) StopActive() bool {
+	scheduler.mu.Lock()
+	defer scheduler.mu.Unlock()
+	if !scheduler.activeLocked() {
+		return false
+	}
+	return scheduler.queue.StopActive()
+}
+
 func (scheduler *Scheduler) SubmitManual(request usage.ScanRequest) (ScanSubmission, error) {
 	scheduler.mu.Lock()
 	defer scheduler.mu.Unlock()

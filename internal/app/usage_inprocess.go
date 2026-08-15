@@ -57,6 +57,12 @@ func (client *inProcessUsageClient) ListDailyRecords(ctx context.Context, query 
 	})
 }
 
+func (client *inProcessUsageClient) StopScan(ctx context.Context) (bool, error) {
+	return inProcessCall(client, ctx, func(service agent.Service) (bool, error) {
+		return service.StopScan(ctx)
+	})
+}
+
 func (client *inProcessUsageClient) ListSessions(ctx context.Context, query usage.ListSessionsQuery) (usage.ListSessionsResult, error) {
 	return inProcessCall(client, ctx, func(service agent.Service) (usage.ListSessionsResult, error) {
 		return service.ListSessions(ctx, query)

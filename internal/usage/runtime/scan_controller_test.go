@@ -148,6 +148,8 @@ func (scheduler *recordingScheduler) SubmitManual(request usage.ScanRequest) (ag
 	return scheduler.submission, scheduler.err
 }
 
+func (scheduler *recordingScheduler) StopActive() bool { return false }
+
 type queueProbeScanner struct {
 	started       chan agent.ScanJob
 	releaseRecent chan struct{}

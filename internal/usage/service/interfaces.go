@@ -82,6 +82,7 @@ type ScanSubmission struct {
 
 type ScanController interface {
 	Submit(context.Context, usage.ScanRequest) (ScanSubmission, error)
+	Stop(context.Context) (bool, error)
 }
 
 type PricingUpdater interface {

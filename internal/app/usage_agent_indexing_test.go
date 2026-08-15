@@ -17,7 +17,7 @@ import (
 	"cursor/internal/usage/store"
 )
 
-func TestUsageAgentIngestIndexesCurrentArtifactBeforeReturning(t *testing.T) {
+func TestUsageAgentIngestDefersIndexingUntilDrain(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	ctx, database, adapters := productionUsageTest(t)
 	at := time.Date(2026, 8, 12, 12, 0, 0, 0, time.UTC)
@@ -37,12 +37,24 @@ func TestUsageAgentIngestIndexesCurrentArtifactBeforeReturning(t *testing.T) {
 		t.Fatal(err)
 	}
 	filter := usage.DashboardFilter{FromUTC: at.Add(-time.Hour), ToUTC: at.Add(time.Hour), Timezone: "UTC"}
+	// 新契约:Ingest 只入队。全文索引曾在扫描关键路径上逐批执行(且与 ingest 抢同一把
+	// 锁),现在由扫描收尾的 DrainSearchIndex 统一消费,搜索晚一步可用。
+	early, err := database.Search(ctx, usage.SearchQuery{Filter: filter, Text: "production-index-sentinel", Limit: 20})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(early.Items) != 0 {
+		t.Fatal("ingest indexed synchronously; the scan hot path should only enqueue")
+	}
+	if err := adapters.ingest.DrainSearchIndex(ctx); err != nil {
+		t.Fatal(err)
+	}
 	result, err := database.Search(ctx, usage.SearchQuery{Filter: filter, Text: "production-index-sentinel", Limit: 20})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(result.Items) == 0 {
-		t.Fatal("production ingest returned before indexing the current artifact")
+		t.Fatal("drained index still cannot find the artifact")
 	}
 	for _, item := range result.Items {
 		if item.EntityType != "request" || item.EntityID != "request" {

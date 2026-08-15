@@ -83,7 +83,10 @@ func writeBlobTemp(ctx context.Context, source io.Reader) (relative, id string, 
 		}
 	}()
 	digest := sha256.New()
-	zipper := gzip.NewWriter(file)
+	// BestSpeed:原始证据压缩在扫描关键路径上(每个候选的 raw body 都要过这里),
+	// 默认级别(6)的 deflate 在 150s 剖析里吃 2.6s CPU;降到 1 快 3-5 倍,体积多
+	// ~10%,对派生缓存是正确的取舍。
+	zipper, _ := gzip.NewWriterLevel(file, gzip.BestSpeed)
 	size, copyErr := io.Copy(io.MultiWriter(zipper, digest), contextReader{ctx: ctx, reader: source})
 	if err := errors.Join(copyErr, zipper.Close()); err != nil {
 		return "", "", 0, fmt.Errorf("compress usage blob: %w", err)

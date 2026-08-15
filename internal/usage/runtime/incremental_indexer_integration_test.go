@@ -31,11 +31,17 @@ func TestIndexedIngestSearchesSegmentOwnersAndLegacyRealtimeImmediately(t *testi
 	if err := ingest.Ingest(ctx, batch); err != nil {
 		t.Fatal(err)
 	}
+	if err := ingest.DrainSearchIndex(ctx); err != nil {
+		t.Fatal(err)
+	}
 	filter := incrementalSearchFilter(at)
 	assertSearchOwner(t, db, filter, "alpha-owner-sentinel", "request-a")
 	assertSearchOwner(t, db, filter, "beta-owner-sentinel", "request-b")
 	replacement := replacementSearchBatch(t, at.Add(2*time.Minute), batch.ArtifactManifests[0])
 	if err := ingest.Ingest(ctx, replacement); err != nil {
+		t.Fatal(err)
+	}
+	if err := ingest.DrainSearchIndex(ctx); err != nil {
 		t.Fatal(err)
 	}
 	assertSearchMissing(t, db, filter, "alpha-owner-sentinel")
@@ -48,6 +54,9 @@ func TestIndexedIngestSearchesSegmentOwnersAndLegacyRealtimeImmediately(t *testi
 		ArtifactID: artifact.ID}
 	if err := ingest.Ingest(ctx, usage.IngestBatch{Status: usage.CollectStatusComplete,
 		Artifacts: []usage.Artifact{artifact}, Events: []usage.Event{event}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := ingest.DrainSearchIndex(ctx); err != nil {
 		t.Fatal(err)
 	}
 	assertSearchOwner(t, db, filter, "realtime-singleton-sentinel", "request-b")
@@ -65,6 +74,9 @@ func TestDeleteSegmentOwnerClearsOnlyItsIncrementalTerms(t *testing.T) {
 	ingest, _ := NewIndexedIngest(db, indexer)
 	at := time.Date(2026, 8, 11, 1, 0, 0, 0, time.UTC)
 	if err := ingest.Ingest(ctx, segmentedSearchBatch(t, at)); err != nil {
+		t.Fatal(err)
+	}
+	if err := ingest.DrainSearchIndex(ctx); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := db.Delete(ctx, usage.DeleteRequest{Scope: usage.DeleteScope{

@@ -162,6 +162,8 @@ func (controller *fakeScanController) Submit(_ context.Context, request usage.Sc
 	return controller.result, controller.err
 }
 
+func (controller *fakeScanController) Stop(context.Context) (bool, error) { return false, nil }
+
 type fakeControl struct {
 	mu     sync.Mutex
 	values []bool

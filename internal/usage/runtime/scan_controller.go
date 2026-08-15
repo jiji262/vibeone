@@ -9,9 +9,10 @@ import (
 	usageService "cursor/internal/usage/service"
 )
 
-// ScanScheduler is deliberately the Scheduler's one queue-backed entrypoint.
+// ScanScheduler is deliberately the Scheduler's queue-backed entrypoint.
 type ScanScheduler interface {
 	SubmitManual(usage.ScanRequest) (agent.ScanSubmission, error)
+	StopActive() bool
 }
 
 // ScanController adapts the agent scheduler to service.ScanController.
@@ -45,6 +46,16 @@ func (controller *ScanController) Submit(ctx context.Context, request usage.Scan
 func cloneScanRequest(request usage.ScanRequest) usage.ScanRequest {
 	request.SourceIDs = append([]string(nil), request.SourceIDs...)
 	return request
+}
+
+func (controller *ScanController) Stop(ctx context.Context) (bool, error) {
+	if ctx == nil {
+		return false, errors.New("usage scan context is required")
+	}
+	if err := ctx.Err(); err != nil {
+		return false, err
+	}
+	return controller.scheduler.StopActive(), nil
 }
 
 var _ usageService.ScanController = (*ScanController)(nil)

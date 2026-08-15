@@ -22,6 +22,13 @@ func (service *Service) RunScan(ctx context.Context, request usage.ScanRequest) 
 	})
 }
 
+// StopScan 暂停当前扫描;返回是否有扫描被停下。继续扫描 = 再次 RunScan(增量续跑)。
+func (service *Service) StopScan(ctx context.Context) (bool, error) {
+	return withMutation(service, ctx, "stop usage scan", func(operationContext context.Context) (bool, error) {
+		return service.scans.Stop(operationContext)
+	})
+}
+
 func (service *Service) Export(ctx context.Context, request usage.ExportRequest) (usage.ExportResult, error) {
 	normalized, err := normalizeExport(request)
 	if err != nil {

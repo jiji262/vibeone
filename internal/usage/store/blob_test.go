@@ -273,7 +273,9 @@ func writeCompressedFixture(t *testing.T, path string, payload []byte) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	zipper := gzip.NewWriter(file)
+	// 与 writeBlobTemp 同级别:该 fixture 靠"重写后同尺寸"构造同 identity 场景,
+	// 级别不一致尺寸就对不上。
+	zipper, _ := gzip.NewWriterLevel(file, gzip.BestSpeed)
 	if _, err := zipper.Write(payload); err != nil {
 		t.Fatal(err)
 	}

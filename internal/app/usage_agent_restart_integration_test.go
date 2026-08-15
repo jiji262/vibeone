@@ -42,7 +42,7 @@ func TestProductionUsageRestartReusesDiscoveryAndIndexesAppend(t *testing.T) {
 
 	second := openProductionStoreAt(t, databasePath)
 	defer second.Close()
-	coordinator := runProductionCollector(t, second, usage.SourceClaude)
+	runProductionCollector(t, second, usage.SourceClaude)
 	afterGenerations, afterRequests := usageRestartCounts(t, databasePath)
 	if afterGenerations != beforeGenerations || afterRequests != beforeRequests {
 		t.Fatalf("unchanged restart generations/requests = %d/%d, want %d/%d",
@@ -50,9 +50,8 @@ func TestProductionUsageRestartReusesDiscoveryAndIndexesAppend(t *testing.T) {
 	}
 	appendix := productionClaudeSearchUsage("restart-search-request", "restartsearchsentinel", 7)
 	appendUsageFixture(t, path, appendix)
-	if _, err := coordinator.Run(context.Background(), usage.DefaultSettings()); err != nil {
-		t.Fatal(err)
-	}
+	// 与生产一致:每轮扫描(含 append 增量)结束都由收尾 drain 消费索引 job。
+	runProductionCollector(t, second, usage.SourceClaude)
 	assertProductionRestartResult(t, productionRestartExpectation{database: second, databasePath: databasePath,
 		content: []byte(content + appendix), wantRequests: beforeRequests + 1})
 }
@@ -77,6 +76,11 @@ func runProductionCollector(t *testing.T, database *store.Store,
 	source := productionCollector(t, newUsageCollectors(database), sourceID)
 	coordinator := collector.NewCoordinator(adapters.ingest, source)
 	if _, err := coordinator.Run(context.Background(), usage.DefaultSettings()); err != nil {
+		t.Fatal(err)
+	}
+	// 生产路径里由 Scanner 在扫描收尾统一消费索引 job;这里直接驱动 coordinator,
+	// 需要手动补同一步。
+	if err := adapters.ingest.DrainSearchIndex(context.Background()); err != nil {
 		t.Fatal(err)
 	}
 	return coordinator

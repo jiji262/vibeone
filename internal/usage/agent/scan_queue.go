@@ -17,6 +17,7 @@ type scanEntry struct {
 	result     ScanResult
 	err        error
 	done       chan struct{}
+	runCancel  context.CancelFunc
 }
 
 type scanCompletion struct {
@@ -173,15 +174,34 @@ func (queue *ScanQueue) newEntryLocked(job ScanJob) *scanEntry {
 func (queue *ScanQueue) startLocked(entry *scanEntry) {
 	entry.submission.State = ScanStateRunning
 	entry.submission.RunToken = nextScanToken("run")
+	runCtx, runCancel := context.WithCancel(queue.ctx)
+	entry.runCancel = runCancel
 	queue.running = entry
 	queue.wg.Add(1)
-	go queue.execute(entry)
+	go queue.execute(runCtx, entry)
 }
 
-func (queue *ScanQueue) execute(entry *scanEntry) {
+// StopActive 是「暂停扫描」:取消正在跑的 run(扫描在候选边界即停,checkpoint 已落,
+// 重新 Submit 即续跑)并清空排队任务。队列保持打开——继续 = 再提交一次。
+func (queue *ScanQueue) StopActive() bool {
+	queue.mu.Lock()
+	defer queue.mu.Unlock()
+	stopped := false
+	if queue.running != nil && queue.running.runCancel != nil {
+		queue.running.runCancel()
+		stopped = true
+	}
+	if len(queue.pending) > 0 {
+		queue.cancelPendingLocked(context.Canceled)
+		stopped = true
+	}
+	return stopped
+}
+
+func (queue *ScanQueue) execute(runCtx context.Context, entry *scanEntry) {
 	defer queue.wg.Done()
 	startedAt := queue.now().UTC()
-	reports, err := queue.scanner.Scan(queue.ctx, cloneScanJob(entry.submission.Job))
+	reports, err := queue.scanner.Scan(runCtx, cloneScanJob(entry.submission.Job))
 	finishedAt := queue.now().UTC()
 	queue.mu.Lock()
 	queue.completeLocked(entry, scanCompletion{reports: reports, err: err, startedAt: startedAt, finishedAt: finishedAt})

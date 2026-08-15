@@ -23,6 +23,7 @@ const dashboard = computed(() => store.dashboard || {});
 const timezone = computed(() => store.query.timezone);
 const scanBusy = ref(false);
 const scanError = ref("");
+const scanPaused = ref(false);
 
 // 详细记录与 dashboard 用同一份清洗后的 filter:后端是 DisallowUnknownFields 的
 // 严格解码,transportFilter 只保留 DashboardFilter 认识的字段——直接把 range/
@@ -74,6 +75,21 @@ async function scanNow() {
   scanError.value = "";
   try {
     await usageApi.scan(scanRequest());
+    scanPaused.value = false;
+  } catch (error) {
+    scanError.value = error instanceof Error ? error.message : String(error);
+  } finally {
+    scanBusy.value = false;
+  }
+}
+
+async function pauseScan() {
+  if (scanBusy.value) return;
+  scanBusy.value = true;
+  scanError.value = "";
+  try {
+    await usageApi.stopScan();
+    scanPaused.value = true;
   } catch (error) {
     scanError.value = error instanceof Error ? error.message : String(error);
   } finally {
@@ -150,7 +166,7 @@ onBeforeUnmount(() => {
       {{ scanError || store.error }}
     </div>
 
-    <ScanBanner :rows="scanRows" />
+    <ScanBanner :rows="scanPaused ? [] : scanRows" :paused="scanPaused" :busy="scanBusy" @pause="pauseScan" @resume="scanNow" />
 
     <template v-if="view === 'overview'">
     <div v-for="(row, rowIndex) in kpiRows" :key="rowIndex" class="grid grid-cols-2 gap-3.5 lg:grid-cols-5">
