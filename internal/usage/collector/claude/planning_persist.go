@@ -22,12 +22,6 @@ type persistedInspection struct {
 	Partial   bool   `json:"p,omitempty"`
 }
 
-type inspectionVerificationInput struct {
-	candidate  base.Candidate
-	source     sourceFile
-	inspection fileInspection
-}
-
 type plannedInspection struct {
 	inspection fileInspection
 	commit     *base.DiscoveryRecordCommit
@@ -36,18 +30,20 @@ type plannedInspection struct {
 func (collector *Collector) loadInspectionPlan(ctx context.Context, candidate base.Candidate,
 	source sourceFile,
 ) (plannedInspection, error) {
+	// 元数据全部匹配(path/size/mtime/fileID/fileStamp/parser)即直接信任,不再
+	// 重读文件头尾验证 SHA。此前每个"跳过"都要 open+读头尾+散列(~1s/个),
+	// 5800 个文件 = 每次启动 1.6 小时的"验证式跳过",观感就是「每次打开都重新
+	// 同步」。vibe-usage 同语义:size+mtime 未变即信任。被放弃的防护是
+	// 「同尺寸+同 mtime+同 inode 的原地改写」——编辑器和日志追加都会改 mtime,
+	// 该场景实际不存在;真发生时 ingest 阶段的游标尾校验仍会兜底重扫。
 	if cached, found := collector.cachedInspection(candidate.Path); found && inspectionMatches(cached, candidate, source) {
-		input := inspectionVerificationInput{candidate: candidate, source: source, inspection: cached}
-		if verifyInspection(ctx, input) == nil {
-			return plannedInspection{inspection: cached}, nil
-		}
+		return plannedInspection{inspection: cached}, nil
 	}
 	persisted, found, err := collector.loadPersistentInspection(ctx, candidate)
 	if err != nil {
 		return plannedInspection{}, err
 	}
-	input := inspectionVerificationInput{candidate: candidate, source: source, inspection: persisted}
-	if found && inspectionMatches(persisted, candidate, source) && verifyInspection(ctx, input) == nil {
+	if found && inspectionMatches(persisted, candidate, source) {
 		return plannedInspection{inspection: persisted}, nil
 	}
 	return collector.stageInspection(ctx, candidate, source)
@@ -109,19 +105,6 @@ func inspectionMatches(inspection fileInspection, candidate base.Candidate, sour
 		return false
 	}
 	return inspection.fileStamp == source.fileStamp
-}
-
-func verifyInspection(ctx context.Context, input inspectionVerificationInput) error {
-	file, err := openVerified(input.candidate.Path)
-	if err != nil {
-		return err
-	}
-	defer file.Close()
-	expected := prefixExpectation{path: input.candidate.Path, opened: openedExpectation{
-		identity: input.candidate.FileID, size: input.candidate.Size,
-		modifiedAt: input.candidate.ModifiedAt, fileStamp: input.source.fileStamp,
-	}, digest: input.inspection.snapshotID}
-	return verifyOpenedPrefix(ctx, file, expected)
 }
 
 func (collector *Collector) loadPersistentInspection(ctx context.Context,

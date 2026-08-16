@@ -29,9 +29,13 @@ type projectedAttempt struct {
 
 func dashboardPricing(ctx context.Context, tx *sql.Tx, filter usage.DashboardFilter,
 	projector PriceProjector, location *time.Location, buckets []usage.UsageBucket,
-	rankings []usage.Ranking) (*int64, usage.PriceCoverage, error) {
+	rankings []usage.Ranking, rankingSourceRows []cachedRow) (*int64, usage.PriceCoverage, error) {
 	if filter.PricingMode != usage.PricingModeCurrent {
-		return queryDashboardCost(ctx, tx, filter, projector)
+		// 快照价(默认)从桶缓存聚合,不碰事实表——那条全表聚合在首扫完成后的
+		// 5.9G 库上同样是十秒级。current(当前官方价)必须逐 attempt 重定价,
+		// 保留事实表路径,显式切换才走。
+		cost, coverage := snapshotCostFromCachedRows(rankingSourceRows)
+		return cost, coverage, nil
 	}
 	current, err := prepareCurrentProjector(ctx, filter.PricingMode, projector)
 	if err != nil {

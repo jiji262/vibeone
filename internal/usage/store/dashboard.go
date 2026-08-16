@@ -24,10 +24,6 @@ func (store *Store) GetDashboard(ctx context.Context, filter usage.DashboardFilt
 		return usage.Dashboard{}, err
 	}
 	defer tx.Rollback()
-	totals, err := queryDashboardTotals(ctx, tx, filter)
-	if err != nil {
-		return usage.Dashboard{}, err
-	}
 	location, _ := time.LoadLocation(filter.Timezone)
 	rows, err := readDashboardRows(ctx, tx, dashboardRowsQuery{filter, version, location})
 	if err != nil {
@@ -40,13 +36,15 @@ func (store *Store) GetDashboard(ctx context.Context, filter usage.DashboardFilt
 		return usage.Dashboard{}, err
 	}
 	rows = append(rows, quick...)
-	for _, row := range quick {
-		mergeTokenUsage(&totals.TokenUsage, row.metrics.Kpis.TokenUsage)
-	}
+	// KPI totals 从桶缓存行内存聚合,与 rankings 同源同口径。此前 totals 直接对
+	// 41 万行事实表跑 4 条聚合 SQL:首扫完成后单条 attempt totals 实测 20.8s
+	// (5.9G 库冷页随机读),15s 查询预算直接爆,整页 context deadline exceeded。
+	// 桶缓存行只有数千,毫秒级。pricingMode=current(重定价)仍走事实表原路。
+	totals := totalsFromCachedRows(rows)
 	buckets := collapseCachedBuckets(rows)
 	rankings := rankingsFromCachedRows(rows)
 	latencies := groupCachedLatencies(rows, location)
-	cost, coverage, err := dashboardPricing(ctx, tx, filter, options.PriceProjector, location, buckets, rankings)
+	cost, coverage, err := dashboardPricing(ctx, tx, filter, options.PriceProjector, location, buckets, rankings, rows)
 	if err != nil {
 		return usage.Dashboard{}, err
 	}

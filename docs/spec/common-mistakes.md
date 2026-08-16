@@ -185,3 +185,10 @@
 - **根因**:quick 合成的排除条件 `NOT EXISTS (SELECT 1 FROM collector_cursors c WHERE c.path=q.path)`——`collector_cursors` 的 PK 是 (collector_id, scope),`path` 无索引。首扫完成 = cursor 行涨到 7 千+,1.4 万 quick 行的相关子查询实测 **39.9s**,15s 查询预算直接爆。扫描期间 cursor 行少,没暴露。
 - **修法**:migration 010 补 `collector_cursors(path)` 索引;回归测试断言 `EXPLAIN QUERY PLAN` 命中该索引——"慢"没法单测,查询计划可以。
 - **规则**:新增任何 JOIN/EXISTS 条件时,核对被反查列有没有索引,并想一遍「这张表在数据量到位后有多大」——开发期的小库测不出这类退化。
+
+### KPI totals 直查事实表 + 跳过要重读文件:库到位后双双超时
+
+- **现象**:首扫完成当天,打开应用整页报 `usage agent is unavailable / context deadline exceeded`;横幅又显示从 0 开始"重新同步"。
+- **根因 A(查询)**:dashboard 顶部 KPI 的 totals 直接对 41 万行事实表跑 4 条聚合 SQL——单条 attempt totals 在 5.9G 库上实测 20.8s(冷页随机读,CPU 仅 9%),15s 预算爆。而 rankings/趋势早就走数千行的桶缓存毫秒级。**修法**:totals/快照价费用全部改从桶缓存行内存聚合(`totalsFromCachedRows`/`snapshotCostFromCachedRows`),与 rankings 同源同口径;`pricingMode=current` 重定价保留事实表路径。
+- **根因 B(跳过)**:预检对元数据完全匹配的文件仍要 open+读头尾+SHA 验证(~1s/个),5800 个文件=每次启动 1.6 小时的"验证式跳过"。**修法**:对齐 vibe-usage 语义——path/size/mtime/fileID/fileStamp 全部匹配即直接信任,实测二遍 0.8ms/文件,启动跳过 1.6h→约 5s。被放弃的防护是「同尺寸+同 mtime+同 inode 原地改写」,现实中编辑/追加都会改 mtime;真发生时 ingest 游标尾校验仍兜底。
+- **教训**:①「精确口径」与「桶投影口径」双轨并存时,所有整页查询必须走同一轨(桶),事实表只留给下钻;②增量系统的"跳过"必须是零 IO 的,任何 per-file 读验证都会把启动成本变回 O(全库)。

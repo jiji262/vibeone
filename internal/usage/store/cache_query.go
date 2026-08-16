@@ -133,3 +133,36 @@ func mergeCachedRanking(grouped map[rankingKey]usage.Ranking, dimension, key str
 	}
 	grouped[index] = item
 }
+
+// totalsFromCachedRows 把 dashboard 顶部 KPI 从桶缓存行聚合出来:与 rankings
+// 完全同源同口径。避免对事实表的全量聚合——那在首扫完成后的 5.9G 库上会超时。
+func totalsFromCachedRows(rows []cachedRow) usage.DashboardKPIs {
+	var totals usage.DashboardKPIs
+	latencies := make([]int64, 0)
+	for _, row := range rows {
+		mergeDashboardKPIs(&totals, row.metrics.Kpis)
+		mergeTokenUsage(&totals.TokenUsage, usageTokens(row.metrics.Bucket.TokenUsage))
+		mergeTokenUsage(&totals.TokenUsage, row.metrics.Kpis.TokenUsage)
+		latencies = append(latencies, row.metrics.LatencyMillis...)
+	}
+	totals.P95LatencyMillis = percentile95(latencies)
+	return totals
+}
+
+// snapshotCostFromCachedRows 聚合快照价口径的顶部费用与覆盖率,同样只走桶缓存。
+func snapshotCostFromCachedRows(rows []cachedRow) (*int64, usage.PriceCoverage) {
+	var coverage usage.PriceCoverage
+	var cost int64
+	known := false
+	for _, row := range rows {
+		mergePriceCoverage(&coverage, row.metrics.PriceCoverage)
+		if row.metrics.Bucket.CostMicroUSD != nil {
+			cost = saturatingAdd(cost, *row.metrics.Bucket.CostMicroUSD)
+			known = true
+		}
+	}
+	if !known {
+		return nil, coverage
+	}
+	return usage.Int64(cost), coverage
+}
