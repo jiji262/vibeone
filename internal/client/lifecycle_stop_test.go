@@ -83,7 +83,7 @@ func newRunningBackendAndRelay(t *testing.T, store *serverconfig.Store) (*backen
 	if err != nil {
 		t.Fatalf("new backend host: %v", err)
 	}
-	if err := backendHost.Start(); err != nil {
+	if err := backendHost.Start(context.Background()); err != nil {
 		t.Fatalf("start backend host: %v", err)
 	}
 	relayHost, err := relay.NewHost(backendHost.ConfigManager())

@@ -82,8 +82,15 @@ func (s *ProxyService) StopProxy() (ProxyState, error) {
 	return state, restoreErr
 }
 
-// ShutdownForQuit 用于处理与 ShutdownForQuit 相关的逻辑。
+// ShutdownForQuit 在应用退出时执行完整 teardown。
+// 顺序契约:先置 quitting(拒绝新启动)、取消在途启动(长阶段立即放弃),
+// 再拿 lifecycleMu 等启动流程退出——teardown 与启动绝不并发交错,
+// 否则会关掉启动侧刚绑定的 listener,留下半启动残骸。
 func (s *ProxyService) ShutdownForQuit() {
+	s.quitting.Store(true)
+	s.cancelInflightStart()
+	s.lifecycleMu.Lock()
+	defer s.lifecycleMu.Unlock()
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	var finalErr error

@@ -2,6 +2,7 @@ package backend
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net"
 	"net/http"
@@ -10,6 +11,7 @@ import (
 	"os"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 
 	"cursor/internal/appdata"
@@ -23,6 +25,13 @@ import (
 )
 
 const healthPath = "/healthz"
+
+// 快速 quit→relaunch 时旧实例可能晚至 shutdown 尾声才释放端口:
+// 监听遇到 EADDRINUSE 按该窗口退避重试,等旧实例退干净,而非立刻失败。
+const (
+	listenRetryWindow   = 12 * time.Second
+	listenRetryInterval = 300 * time.Millisecond
+)
 
 // tabServerEnv 指定自建 Cursor Tab 服务地址（例如 https://tab.example.com）。
 // 留空则 Tab 补全请求按常规上游转发，不经任何第三方服务。
@@ -136,30 +145,63 @@ func (host *Host) LastRunError() error {
 	return host.lastRunErr
 }
 
-func (host *Host) Start() error {
+// listenWithRetry 在端口被占(EADDRINUSE)时按退避窗口等待释放;
+// 其余错误(非法地址等)是永久性的,立即返回。ctx 取消(应用退出)立即放弃。
+func listenWithRetry(ctx context.Context, listenAddr string) (net.Listener, error) {
+	deadline := time.Now().Add(listenRetryWindow)
+	for {
+		listener, err := net.Listen("tcp", listenAddr)
+		if err == nil {
+			return listener, nil
+		}
+		if !errors.Is(err, syscall.EADDRINUSE) || time.Now().After(deadline) {
+			return nil, err
+		}
+		logger.Infof("内置后端端口被占,等待释放后重试 listen_addr=%s", listenAddr)
+		select {
+		case <-ctx.Done():
+			return nil, fmt.Errorf("%w: %w", ctx.Err(), err)
+		case <-time.After(listenRetryInterval):
+		}
+	}
+}
+
+func (host *Host) Start(ctx context.Context) error {
 	if host == nil {
 		return fmt.Errorf("backend host is nil")
 	}
 	cfg := host.configs.Current()
 
+	// 阶段一:锁内完成重建与地址快照。监听重试可能耗十几秒,放到锁外,
+	// 避免状态读接口(ListenAddr/IsRunning)在整个等待期被卡住。
 	host.runMu.Lock()
-	defer host.runMu.Unlock()
 	if host.httpServer != nil {
+		host.runMu.Unlock()
 		return fmt.Errorf("backend is already running")
 	}
 	if err := host.rebuildLocked(cfg); err != nil {
+		host.runMu.Unlock()
 		return err
 	}
+	listenAddr := host.listenAddr
+	host.runMu.Unlock()
 
+	listener, err := listenWithRetry(ctx, listenAddr)
+
+	host.runMu.Lock()
+	defer host.runMu.Unlock()
+	if err != nil {
+		host.lastRunErr = fmt.Errorf("监听内置后端 %s 失败: %w", listenAddr, err)
+		return host.lastRunErr
+	}
+	if host.httpServer != nil {
+		_ = listener.Close()
+		return fmt.Errorf("backend is already running")
+	}
 	httpServer := &http.Server{
-		Addr:              host.listenAddr,
+		Addr:              listenAddr,
 		Handler:           host.mux,
 		ReadHeaderTimeout: 10 * time.Second,
-	}
-	listener, err := net.Listen("tcp", host.listenAddr)
-	if err != nil {
-		host.lastRunErr = fmt.Errorf("监听内置后端 %s 失败: %w", host.listenAddr, err)
-		return host.lastRunErr
 	}
 	host.listenAddr = listener.Addr().String()
 	host.httpServer = httpServer

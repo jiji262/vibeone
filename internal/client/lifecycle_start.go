@@ -16,6 +16,19 @@ func (s *ProxyService) StartProxy() (ProxyState, error) {
 	logger.Infof("start service requested config_path=%s logs_root=%s", s.configPath, s.logsRoot)
 	s.lifecycleMu.Lock()
 	defer s.lifecycleMu.Unlock()
+	// 退出置位可能发生在本调用排队等锁期间(ShutdownForQuit 先置位再拿锁),
+	// 拿到锁后必须重查,否则会在 teardown 之后把服务重新拉起来。
+	if s.quitting.Load() {
+		err := errors.New("应用正在退出，取消启动")
+		logger.Errorf("start service failed step=quitting err=%v", err)
+		return s.GetState(), err
+	}
+	startCtx, cancelStart := context.WithCancel(context.Background())
+	s.registerStartCancel(cancelStart)
+	defer func() {
+		s.clearStartCancel()
+		cancelStart()
+	}()
 	// rollback=true 时把本轮已启动的 proxy/relayHost/backendHost 全部停掉,
 	// 避免半启动态无法通过 UI 停止(只有 backendHost 已起、后续步骤才失败时
 	// 才有实际资源要停;Stop() 对未运行的服务是安全的空操作,见各 Host.Stop 实现)。
@@ -51,13 +64,13 @@ func (s *ProxyService) StartProxy() (ProxyState, error) {
 	}
 	if !s.backendHost.IsRunning() {
 		logger.Infof("starting embedded backend listen_addr=%s", s.backendHost.ListenAddr())
-		if err := s.backendHost.Start(); err != nil {
+		if err := s.backendHost.Start(startCtx); err != nil {
 			return fail("start_backend", err, false)
 		}
 	} else {
 		logger.Infof("embedded backend already running listen_addr=%s", s.backendHost.ListenAddr())
 	}
-	healthCtx, healthCancel := context.WithTimeout(context.Background(), backendReadyTimeout)
+	healthCtx, healthCancel := context.WithTimeout(startCtx, backendReadyTimeout)
 	defer healthCancel()
 	if err := s.waitForBackend(healthCtx); err != nil {
 		return fail("wait_backend_ready", err, false)

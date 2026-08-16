@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"path/filepath"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"cursor/internal/appdata"
@@ -49,12 +50,21 @@ type ProxyService struct {
 	// license 持有本机激活凭据，决定本地代理服务是否允许启动。
 	license *license.Manager
 
-	// lifecycleMu 串行化 StartProxy / StopProxy。
+	// lifecycleMu 串行化 StartProxy / StopProxy / ShutdownForQuit。
 	// 自启动、托盘、界面三个入口互相独立，自动启动耗时可达十几秒，
 	// 期间用户手动点启动会并发进入同一套流程：两边都要注入宿主 Cursor 配置、
 	// 装 CA、写环境变量，且启动失败分支会回滚停服——不串行化就会出现
-	// 后失败的一方把先成功的一方停掉。
+	// 后失败的一方把先成功的一方停掉。退出 teardown 同样必须串行:
+	// 曾出现退出钩子插进启动中途执行,关掉刚绑定的 listener,启动侧
+	// 健康检查报出误导性的「进程内成功但 loopback 拒连」。
 	lifecycleMu sync.Mutex
+	// quitting 置位后拒绝新的 StartProxy;ShutdownForQuit 先置位再等锁,
+	// 保证排队中的启动请求醒来后自行放弃。
+	quitting atomic.Bool
+	// startCancelMu 保护 startCancel:在途 StartProxy 注册的取消回调,
+	// 退出时先取消(让长阶段——端口等待/健康轮询——立即放弃),再等 lifecycleMu。
+	startCancelMu sync.Mutex
+	startCancel   context.CancelFunc
 
 	// mu 表示当前声明中的 mu。
 	mu sync.RWMutex
@@ -199,6 +209,28 @@ func (s *ProxyService) ensureProxy(cfg serverconfig.Config) error {
 	}
 	s.proxy = proxyServer
 	return nil
+}
+
+// registerStartCancel 记录在途 StartProxy 的取消回调,供退出时打断长阶段。
+func (s *ProxyService) registerStartCancel(cancel context.CancelFunc) {
+	s.startCancelMu.Lock()
+	defer s.startCancelMu.Unlock()
+	s.startCancel = cancel
+}
+
+func (s *ProxyService) clearStartCancel() {
+	s.startCancelMu.Lock()
+	defer s.startCancelMu.Unlock()
+	s.startCancel = nil
+}
+
+func (s *ProxyService) cancelInflightStart() {
+	s.startCancelMu.Lock()
+	cancel := s.startCancel
+	s.startCancelMu.Unlock()
+	if cancel != nil {
+		cancel()
+	}
 }
 
 func (s *ProxyService) waitForBackend(ctx context.Context) error {
