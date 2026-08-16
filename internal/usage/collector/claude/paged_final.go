@@ -29,6 +29,18 @@ func (collector *Collector) emitClaudePagedFinal(input claudePagedFinalInput) er
 		return err
 	}
 	session := claudePagedSession(input.candidate, input.result.state.Session, false)
+	// facts-only:解析阶段没有留 raw 段(与 parseClaudePagedRange 的 retainRaw
+	// 同一开关),收尾也不得构建 manifest——空 segments 配全长 TotalBytes 必然
+	// 校验失败;与非分页路径(makeBatch 的 rawRetained=false)同构,只发
+	// session + checkpoint。
+	if !usage.RetainRawEvidence || input.setup.meta.partial {
+		checkpoint := collector.checkpoint(input.candidate, input.result.state)
+		batch := usage.IngestBatch{Status: usage.CollectStatusComplete,
+			Sessions: []usage.Session{session}, Checkpoint: &checkpoint}
+		report := input.writer.report(usage.CollectStatusComplete)
+		report.Imported = 1
+		return input.writer.emit(batch, report)
+	}
 	root := claudeRawRoot(claudeRawRootInput{path: input.candidate.Path, rootID: input.result.state.RawRootID,
 		size: input.candidate.Size, capture: session.CaptureLevel})
 	root.CapturedAt = input.candidate.ModifiedAt.UTC()

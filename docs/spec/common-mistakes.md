@@ -248,3 +248,10 @@
 
 - 跳过一个未变化文件的成本上限是「一次 stat」:TokenTracker 6000 文件级的 sync 常态是全量 readdir+stat(百毫秒)+ 零字节读取;ccusage 干脆不做增量,把全量扫描压到 330ms。任何 per-file DB 点查/文件重开都不达标。
 - UI 永远读聚合快照,扫描不可见:两者都没有「进度条挂 19 分钟」的概念。进度 UI 只该在有真实摄入时出现。
+
+### facts-only 只改了解析端开关,分页收尾仍按全长构建空 manifest
+
+- **现象**:facts-only 上线后真机每轮 claude 扫描 failed:`build Claude raw manifest: artifact manifest ranges do not cover total bytes`,有新内容的文件全部摄入失败(codex 侧同洞,只是恰好没有变化文件没暴露)。
+- **根因**:`RetainRawEvidence=false` 只接进了解析阶段(retainRaw 不再累积 raw 段),分页收尾 emitClaudePagedFinal/emitPagedFinal 仍无条件构建 manifest——空 segments 配全长 TotalBytes 必然校验失败。测试没接住:全部分页测试都 `usagetest.WithRawEvidence(t)` 跑在旧模式下,facts-only 的分页收尾零覆盖。
+- **修法**:两侧分页收尾加与解析端同一开关的门:不保留 raw 时只发 session + checkpoint(与非分页路径 makeBatch 的 rawRetained=false 同构);新增两条 facts-only 契约测试(不开 WithRawEvidence)。
+- **规则**:加行为开关时,沿数据流把«生产者-消费者»两端一起改;为旧行为保留的测试开关(WithRawEvidence)会让默认路径失去覆盖——每个开关的«默认档»必须至少有一条端到端测试。
