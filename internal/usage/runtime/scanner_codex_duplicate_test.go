@@ -11,6 +11,8 @@ import (
 	"cursor/internal/usage/agent"
 	"cursor/internal/usage/collector"
 	"cursor/internal/usage/collector/codex"
+
+	"cursor/internal/usage/usagetest"
 )
 
 type historyDuplicateStore struct {
@@ -39,6 +41,7 @@ func (*historyDuplicateStore) RecordCollectorOutcome(
 }
 
 func TestScannerHistoryPreservesCodexCompleteDuplicateSelection(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	now := time.Date(2026, 8, 12, 12, 0, 0, 0, time.UTC)
 	home := materializeCodexDuplicateHistory(t, now)
 	t.Setenv("CODEX_HOME", filepath.Join(t.TempDir(), "empty"))

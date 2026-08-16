@@ -70,7 +70,7 @@ func TestUsageAndTakeoverToggleOrdersRestoreOriginal(t *testing.T) {
 		if err := takeover.disable(manager, paths.ClaudeSettings); err != nil {
 			t.Fatal(err)
 		}
-		assertClaudeOverlay(t, paths.ClaudeSettings, manager.options.RawBodyRoot)
+		assertClaudeOverlay(t, paths.ClaudeSettings)
 		if err := manager.Disable(Claude); err != nil {
 			t.Fatal(err)
 		}
@@ -250,7 +250,7 @@ func TestSuspendedExternalBaseResumesOverlayAfterRestart(t *testing.T) {
 	if err != nil || !enabled {
 		t.Fatalf("enabled=%v err=%v", enabled, err)
 	}
-	assertClaudeOverlay(t, paths.ClaudeSettings, restarted.options.RawBodyRoot)
+	assertClaudeOverlay(t, paths.ClaudeSettings)
 	resumed, err := os.ReadFile(paths.ClaudeManifest)
 	if err != nil || bytes.Contains(resumed, []byte(`"suspended": true`)) {
 		t.Fatalf("resumed manifest=%s err=%v", resumed, err)

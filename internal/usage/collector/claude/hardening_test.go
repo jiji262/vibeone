@@ -13,6 +13,8 @@ import (
 
 	"cursor/internal/usage"
 	usagecollector "cursor/internal/usage/collector"
+
+	"cursor/internal/usage/usagetest"
 )
 
 func TestCompleteMalformedJSONWarnsAndAdvancesCheckpoint(t *testing.T) {
@@ -84,6 +86,7 @@ func TestSameSizePrefixRewriteWithUnchangedTailReplays(t *testing.T) {
 }
 
 func TestRawEvidenceContainsSensitiveTextButStructuredFactsDoNot(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	batches, _ := scanRoots(t, []string{fixturePath("sensitive")})
 	batch := batches[0]
 	raw := string(batch.Artifacts[0].Content)

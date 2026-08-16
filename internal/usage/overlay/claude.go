@@ -44,9 +44,17 @@ func applyClaude(data []byte, options Options) ([]byte, json.RawMessage, error) 
 		return nil, nil, err
 	}
 	owned := captureClaudeOwnership(document, env)
-	for key, value := range claudeOverlayValues(options) {
+	applied := claudeOverlayValues(options)
+	for key, value := range applied {
 		encoded, _ := json.Marshal(value)
 		env[key] = encoded
+	}
+	// 归我们管但不再注入的 key(如已停用的 raw-bodies 开关)要从存量配置里清除,
+	// 否则老用户的 Claude Code 会继续按残留 env 落盘原文。
+	for _, key := range claudeOwnedKeys {
+		if _, keep := applied[key]; !keep {
+			delete(env, key)
+		}
 	}
 	if err := setClaudeDocumentEnv(document, env); err != nil {
 		return nil, nil, err
@@ -71,7 +79,15 @@ func restoreClaude(data []byte, raw json.RawMessage, options Options) ([]byte, [
 	conflicts := make([]string, 0)
 	applied := claudeOverlayValues(options)
 	for _, key := range claudeOwnedKeys {
-		if !claudeValueMatches(env[key], applied[key]) {
+		expected, managed := applied[key]
+		// 不再注入的 key:apply 已删除,env 里应当不存在;若用户自己又设了值,
+		// 视为外部改动,不回写快照。
+		if !managed {
+			if env[key] != nil {
+				conflicts = append(conflicts, key)
+				continue
+			}
+		} else if !claudeValueMatches(env[key], expected) {
 			conflicts = append(conflicts, key)
 			continue
 		}
@@ -151,10 +167,12 @@ func claudeOverlayValues(options Options) map[string]string {
 		"OTEL_EXPORTER_OTLP_METRICS_HEADERS":  header,
 		"OTEL_EXPORTER_OTLP_LOGS_HEADERS":     header,
 		"OTEL_EXPORTER_OTLP_TRACES_HEADERS":   header,
-		"OTEL_LOG_USER_PROMPTS":               "1",
-		"OTEL_LOG_TOOL_DETAILS":               "1",
-		"OTEL_LOG_TOOL_CONTENT":               "1",
-		"OTEL_LOG_RAW_API_BODIES":             "file:" + options.RawBodyRoot,
+		// facts-only:不再注入 OTEL_LOG_USER_PROMPTS / OTEL_LOG_TOOL_CONTENT /
+		// OTEL_LOG_RAW_API_BODIES——它们让 Claude Code 把 prompt 原文、工具输入输出
+		// 与完整 API body 写进本机(raw-bodies 目录曾积到 11GB 且永不清理)。
+		// token/费用统计只需要 OTLP metrics 与轻量 details,与这三项无关。
+		// 三个 key 仍留在 claudeOwnedKeys 里:apply 时会把历史注入的残留清掉。
+		"OTEL_LOG_TOOL_DETAILS": "1",
 	}
 }
 

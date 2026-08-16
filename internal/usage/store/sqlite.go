@@ -101,7 +101,31 @@ func (store *Store) initialize(ctx context.Context) error {
 	if err := store.migrate(ctx); err != nil {
 		return err
 	}
+	if err := store.vacuumIfBloated(ctx); err != nil {
+		return err
+	}
 	return secureSQLiteFiles(store.path)
+}
+
+// vacuumIfBloated 在空闲页占比超过 1/5 时整库 VACUUM 回收文件体积。
+// 011 迁移清掉证据/搜索层后,存量库有约七成页面进入 freelist——不 VACUUM
+// 文件不会缩小。用 WithoutCancel:启动 ctx 可能带短超时,而大库回收要分钟级;
+// 中断也安全(VACUUM 事务性,进程被杀只是放弃本次)。
+func (store *Store) vacuumIfBloated(ctx context.Context) error {
+	var pageCount, freeCount int64
+	if err := store.db.QueryRowContext(ctx, "PRAGMA page_count").Scan(&pageCount); err != nil {
+		return fmt.Errorf("read usage page count: %w", err)
+	}
+	if err := store.db.QueryRowContext(ctx, "PRAGMA freelist_count").Scan(&freeCount); err != nil {
+		return fmt.Errorf("read usage freelist: %w", err)
+	}
+	if pageCount == 0 || freeCount*5 < pageCount {
+		return nil
+	}
+	if _, err := store.db.ExecContext(context.WithoutCancel(ctx), "VACUUM"); err != nil {
+		return fmt.Errorf("vacuum usage database: %w", err)
+	}
+	return nil
 }
 
 func (store *Store) migrate(ctx context.Context) error {

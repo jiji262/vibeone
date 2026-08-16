@@ -16,6 +16,8 @@ import (
 	"cursor/internal/usage"
 	base "cursor/internal/usage/collector"
 	"cursor/internal/usage/store"
+
+	"cursor/internal/usage/usagetest"
 )
 
 const (
@@ -25,6 +27,7 @@ const (
 )
 
 func TestCodexPagedAppendStreams128MiB(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	home, path := writeHomeSession(t, baseRollout("append-memory"))
 	t.Setenv("CODEX_HOME", home)
 	t.Setenv("HOME", t.TempDir())

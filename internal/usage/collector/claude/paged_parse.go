@@ -48,7 +48,7 @@ type claudePagedReaderInput struct {
 
 func (collector *Collector) parseClaudePagedRange(input claudePagedParseInput) (claudePagedParse, error) {
 	parsed := claudePagedParse{digest: input.digest}
-	retainRaw := !input.setup.meta.partial
+	retainRaw := usage.RetainRawEvidence && !input.setup.meta.partial
 	builder := newClaudeSegmentBuilder(input.writer.publishSegment)
 	segments := newClaudeAppendSegments(builder, input.appendSeed)
 	section := io.NewSectionReader(input.file, input.offset, input.candidate.Size-input.offset)

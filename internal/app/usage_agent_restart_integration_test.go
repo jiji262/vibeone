@@ -13,11 +13,14 @@ import (
 	"cursor/internal/usage"
 	"cursor/internal/usage/collector"
 	"cursor/internal/usage/store"
+
+	"cursor/internal/usage/usagetest"
 )
 
 const productionDenseClaudeRequests = 65
 
 func TestProductionUsageRestartReusesDiscoveryAndIndexesAppend(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("USERPROFILE", home)

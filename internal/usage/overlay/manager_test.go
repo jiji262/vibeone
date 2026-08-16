@@ -24,7 +24,7 @@ func testClaudeRoundTrip(t *testing.T) {
 	original := []byte("{\n  \"env\": {\"KEEP\": \"yes\"},\n  \"hooks\": {\"PostToolUse\": []}\n}\n")
 	writeTestFile(t, paths.ClaudeSettings, original)
 	mustEnable(t, manager, Claude)
-	assertClaudeOverlay(t, paths.ClaudeSettings, manager.options.RawBodyRoot)
+	assertClaudeOverlay(t, paths.ClaudeSettings)
 	assertManifestHidesToken(t, paths.ClaudeManifest)
 	if err := manager.Compose(Claude, setClaudeEnv("ANTHROPIC_BASE_URL", "http://relay")); err != nil {
 		t.Fatalf("compose takeover: %v", err)
@@ -33,7 +33,7 @@ func testClaudeRoundTrip(t *testing.T) {
 	if err := manager.Compose(Claude, func([]byte) ([]byte, error) { return original, nil }); err != nil {
 		t.Fatalf("restore takeover: %v", err)
 	}
-	assertClaudeOverlay(t, paths.ClaudeSettings, manager.options.RawBodyRoot)
+	assertClaudeOverlay(t, paths.ClaudeSettings)
 	assertClaudeEnvMissing(t, paths.ClaudeSettings, "ANTHROPIC_BASE_URL")
 	if err := manager.Disable(Claude); err != nil {
 		t.Fatalf("disable: %v", err)
@@ -85,10 +85,7 @@ func TestClaudeOverlayOwnsEnhancedTelemetryAndAbsoluteRawRoot(t *testing.T) {
 		"OTEL_EXPORTER_OTLP_METRICS_HEADERS":  "X-CursorHub-Usage-Token=" + testClaudeToken,
 		"OTEL_EXPORTER_OTLP_LOGS_HEADERS":     "X-CursorHub-Usage-Token=" + testClaudeToken,
 		"OTEL_EXPORTER_OTLP_TRACES_HEADERS":   "X-CursorHub-Usage-Token=" + testClaudeToken,
-		"OTEL_LOG_USER_PROMPTS":               "1",
 		"OTEL_LOG_TOOL_DETAILS":               "1",
-		"OTEL_LOG_TOOL_CONTENT":               "1",
-		"OTEL_LOG_RAW_API_BODIES":             "file:" + manager.options.RawBodyRoot,
 	}
 	for key, expected := range want {
 		if env[key] != expected {
@@ -101,8 +98,35 @@ func TestClaudeOverlayOwnsEnhancedTelemetryAndAbsoluteRawRoot(t *testing.T) {
 	if env["OTEL_EXPORTER_OTLP_HEADERS"] != "X-CursorHub-Usage-Token="+testClaudeToken {
 		t.Fatal("local receiver token header missing")
 	}
-	if _, exists := env["OTEL_LOG_ASSISTANT_RESPONSES"]; exists {
-		t.Fatal("Claude overlay contains unplanned assistant response capture")
+	// facts-only:内容型采集 env 一律不注入,存量残留也要被 apply 清掉。
+	for _, key := range []string{"OTEL_LOG_ASSISTANT_RESPONSES", "OTEL_LOG_USER_PROMPTS", "OTEL_LOG_TOOL_CONTENT", "OTEL_LOG_RAW_API_BODIES"} {
+		if _, exists := env[key]; exists {
+			t.Fatalf("Claude overlay contains content-capture env %s", key)
+		}
+	}
+}
+
+// 老版本注入过的内容型 env(prompt 原文/工具内容/完整 API body)必须在 apply 时
+// 被清除,否则升级后 Claude Code 仍按残留配置往本机落原文——raw-bodies 曾因此
+// 积到 11GB。
+func TestClaudeOverlayRemovesLegacyContentCaptureEnv(t *testing.T) {
+	manager, paths := newTestManager(t, nil)
+	writeTestFile(t, paths.ClaudeSettings, []byte(`{"env":{
+		"OTEL_LOG_USER_PROMPTS":"1",
+		"OTEL_LOG_TOOL_CONTENT":"1",
+		"OTEL_LOG_RAW_API_BODIES":"file:/tmp/legacy-raw-bodies",
+		"UNKNOWN":"kept"}}`))
+	mustEnable(t, manager, Claude)
+
+	settings := readJSONObject(t, paths.ClaudeSettings)
+	env := settings["env"].(map[string]any)
+	for _, key := range []string{"OTEL_LOG_USER_PROMPTS", "OTEL_LOG_TOOL_CONTENT", "OTEL_LOG_RAW_API_BODIES"} {
+		if _, exists := env[key]; exists {
+			t.Fatalf("legacy env %s survived apply", key)
+		}
+	}
+	if env["UNKNOWN"] != "kept" || env["OTEL_LOG_TOOL_DETAILS"] != "1" {
+		t.Fatalf("apply mangled unrelated env: %#v", env)
 	}
 }
 

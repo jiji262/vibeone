@@ -71,10 +71,11 @@ func appendBytes(suffix string) Mutation {
 	}
 }
 
-func assertClaudeOverlay(t *testing.T, path, rawRoot string) {
+func assertClaudeOverlay(t *testing.T, path string) {
 	t.Helper()
 	assertClaudeEnv(t, path, "CLAUDE_CODE_ENABLE_TELEMETRY", "1")
-	assertClaudeEnv(t, path, "OTEL_LOG_RAW_API_BODIES", "file:"+rawRoot)
+	// facts-only:内容型采集 env 不注入且残留必须被清除。
+	assertClaudeEnvMissing(t, path, "OTEL_LOG_RAW_API_BODIES")
 }
 
 func assertClaudeEnv(t *testing.T, path, key, expected string) {

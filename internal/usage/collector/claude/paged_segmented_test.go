@@ -9,9 +9,12 @@ import (
 
 	"cursor/internal/usage"
 	base "cursor/internal/usage/collector"
+
+	"cursor/internal/usage/usagetest"
 )
 
 func TestPagedScanRetainsOwnerAlignedRawManifest(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	root := t.TempDir()
 	path := filepath.Join(root, "projects", "p", "segmented.jsonl")
 	content := `{"type":"user","timestamp":"2026-08-12T01:00:00Z","message":{"content":"prompt"}}` + "\n" +
@@ -38,6 +41,7 @@ func TestPagedScanRetainsOwnerAlignedRawManifest(t *testing.T) {
 }
 
 func TestPagedScanRetainsSnapshotsAboveLegacyRawLimit(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	root := t.TempDir()
 	path := filepath.Join(root, "projects", "p", "large.jsonl")
 	writeDenseClaudeJSONL(t, path, 65)

@@ -15,6 +15,8 @@ import (
 	"cursor/internal/usage"
 	"cursor/internal/usage/collector"
 	"cursor/internal/usage/store"
+
+	"cursor/internal/usage/usagetest"
 )
 
 func TestUsageAgentIngestDefersIndexingUntilDrain(t *testing.T) {
@@ -64,6 +66,7 @@ func TestUsageAgentIngestDefersIndexingUntilDrain(t *testing.T) {
 }
 
 func TestProductionUsageCollectorsPersistCodexRawAppend(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("CODEX_HOME", home)
@@ -94,6 +97,7 @@ func TestProductionUsageCollectorsPersistCodexRawAppend(t *testing.T) {
 }
 
 func TestProductionUsageCollectorsPersistClaudeRawAppend(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	path := filepath.Join(home, ".claude", "projects", "p", "production-claude.jsonl")

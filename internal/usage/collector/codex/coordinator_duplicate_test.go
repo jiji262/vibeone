@@ -9,6 +9,8 @@ import (
 
 	"cursor/internal/usage"
 	base "cursor/internal/usage/collector"
+
+	"cursor/internal/usage/usagetest"
 )
 
 type duplicateCoordinatorStore struct {
@@ -37,6 +39,7 @@ func (*duplicateCoordinatorStore) RecordCollectorOutcome(
 }
 
 func TestCoordinatorSelectsCompleteArchiveBeforeNewerLiveDuplicate(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	home := t.TempDir()
 	t.Setenv("CODEX_HOME", filepath.Join(t.TempDir(), "empty"))
 	filename := "rollout-coordinator-duplicate.jsonl"

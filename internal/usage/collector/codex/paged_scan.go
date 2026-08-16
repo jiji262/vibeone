@@ -157,7 +157,7 @@ func (collector *Collector) parsePagedRange(input codexPagedParseInput) (pagedPa
 	result := pagedParseResult{state: input.state, hash: input.digest}
 	builder := newRawSegmentBuilder(input.writer.publishSegment)
 	segments := newCodexAppendSegments(builder, input.appendSeed)
-	retainRaw := !input.snapshot.index.Partial
+	retainRaw := usage.RetainRawEvidence && !input.snapshot.index.Partial
 	startDuplicates, startSkipped := input.state.DuplicateCount, input.state.SkippedTokenCount
 	consumer := codexPagedLineConsumer{input: input, result: &result,
 		segments: segments, retainRaw: retainRaw}

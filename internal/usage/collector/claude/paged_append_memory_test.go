@@ -16,11 +16,14 @@ import (
 	"cursor/internal/usage"
 	base "cursor/internal/usage/collector"
 	"cursor/internal/usage/store"
+
+	"cursor/internal/usage/usagetest"
 )
 
 const maxClaudeAppendHeapGrowth = 96 << 20
 
 func TestClaudeAppendStreams128MiBWithoutWholeDelta(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("USERPROFILE", home)
@@ -60,6 +63,7 @@ func TestClaudeAppendStreams128MiBWithoutWholeDelta(t *testing.T) {
 }
 
 func TestClaudeAppendSeedMismatchRebuildsFromZeroWithNewLineage(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	home, root, path := claudeAppendTestPaths(t)
 	t.Setenv("HOME", home)
 	t.Setenv("USERPROFILE", home)

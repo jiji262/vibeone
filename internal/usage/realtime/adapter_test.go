@@ -11,6 +11,8 @@ import (
 	"time"
 
 	"cursor/internal/usage"
+
+	"cursor/internal/usage/usagetest"
 )
 
 func TestAdapterRejectsSequenceBeyondSQLiteRange(t *testing.T) {
@@ -92,6 +94,7 @@ func TestAdapterRecentIdentityCacheIsBounded(t *testing.T) {
 }
 
 func TestAdapterRetriesAfterClientFailureAndMapsEvidenceSafely(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	client := &recordingIngestClient{fail: errors.New("temporary")}
 	evidence := &recordingEvidenceStore{artifact: usage.Artifact{ID: usage.ComputeArtifactID([]byte("raw")), SizeBytes: 3}}
 	adapter := NewAdapter(client, evidence)
@@ -124,6 +127,7 @@ func TestAdapterRetriesAfterClientFailureAndMapsEvidenceSafely(t *testing.T) {
 }
 
 func TestAdapterStoresByteExactEvidenceBeforeIngest(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	client := &recordingIngestClient{}
 	artifactID := usage.ComputeArtifactID([]byte("stored evidence"))
 	evidence := &recordingEvidenceStore{artifact: usage.Artifact{ID: artifactID, SourceID: "cas-default", SizeBytes: 321}}
@@ -160,6 +164,7 @@ func TestAdapterStoresByteExactEvidenceBeforeIngest(t *testing.T) {
 }
 
 func TestAdapterStoresKnownEmptyPayloadAsEvidence(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	client := &recordingIngestClient{}
 	evidence := &recordingEvidenceStore{artifact: usage.Artifact{ID: usage.ComputeArtifactID(nil)}}
 	adapter := NewAdapter(client, evidence)
@@ -174,6 +179,7 @@ func TestAdapterStoresKnownEmptyPayloadAsEvidence(t *testing.T) {
 }
 
 func TestAdapterEvidenceFailureNeverCallsIngest(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	client := &recordingIngestClient{}
 	evidence := &recordingEvidenceStore{fail: errors.New("CAS unavailable")}
 	adapter := NewAdapter(client, evidence)
@@ -188,6 +194,7 @@ func TestAdapterEvidenceFailureNeverCallsIngest(t *testing.T) {
 }
 
 func TestAdapterMapsSemanticRecordsToDistinctFactsSharingArtifact(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	client := &recordingIngestClient{}
 	artifactID := usage.ComputeArtifactID([]byte("one raw payload"))
 	evidence := &recordingEvidenceStore{artifact: usage.Artifact{ID: artifactID, SizeBytes: 15}}
@@ -214,6 +221,7 @@ func TestAdapterMapsSemanticRecordsToDistinctFactsSharingArtifact(t *testing.T) 
 }
 
 func TestReplayKeepsEnvelopePendingUntilEvidenceAndIngestCommit(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	spool, err := openCaptureSpool(t.TempDir(), SegmentSizeLimit)
 	if err != nil {
 		t.Fatal(err)

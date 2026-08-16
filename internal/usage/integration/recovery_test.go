@@ -17,9 +17,12 @@ import (
 	"cursor/internal/usage/store"
 
 	_ "modernc.org/sqlite"
+
+	"cursor/internal/usage/usagetest"
 )
 
 func TestRecoverySkipsUnchangedAppendAndKeepsPartialTailCheckpoint(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	corpus := materializeFrozenCorpus(t)
 	settings, sources := corpusSources(t, corpus)
 	database, databasePath := openIntegrationStore(t)

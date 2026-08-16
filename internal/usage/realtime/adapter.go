@@ -99,6 +99,10 @@ func (adapter *Adapter) rememberIdentity(key string) {
 }
 
 func (adapter *Adapter) storeEvidence(ctx context.Context, envelope CaptureEnvelope) (*usage.Artifact, error) {
+	// facts-only:不落盘 transport 级原文证据,语义记录(provider_usage 等)照常入库。
+	if !usage.RetainRawEvidence {
+		return nil, nil
+	}
 	if !hasEvidence(envelope) {
 		return nil, nil
 	}

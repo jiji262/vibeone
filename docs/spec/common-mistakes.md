@@ -221,3 +221,11 @@
 - **为什么之前没发现**:正常操作下启动只需 1-2 秒,quit 不会撞进启动窗口;只有高负载(启动膨胀到 20s+)叠加立即 quit 才触发。
 - **修法**:①退出顺序契约——先置 `quitting`(新启动拒绝)、`cancelInflightStart()`(在途启动的长阶段立即放弃),再拿 `lifecycleMu` 执行 teardown;`StartProxy` 拿锁后重查 quitting。②`Host.Start(ctx)` 端口被占按 12s 窗口退避重试,永久性错误立即失败,ctx 取消立即放弃。③时间敏感断言直接打在 `listenWithRetry` 单元上,别隔着 rebuild 的十几秒测计时。
 - **规则**:凡是「启动流程」与「退出/停止流程」共享资源(端口、全局配置注入、系统设置)的,两者必须在同一把生命周期锁下串行,且退出要能取消在途启动——"退出时各 Stop 都是 no-op 所以不用锁"的推理在启动尚未完成时不成立。
+
+### 用量数据把同一份 session 存了四遍,29GB 全是衍生拷贝
+
+- **现象**:~/.cursorhub 膨胀到 31GB。构成:blobs CAS 12G(session JSONL 原文切段 gzip)+ claude-raw-bodies 11G(经 settings.json 注入 OTEL_LOG_RAW_API_BODIES 让 Claude Code 自己落的完整 API body,写后永不清理)+ usage.db 6G(其中搜索/FTS 层 4G,search_origin_documents.content 又存了 2G 原文)。加上 ~/.claude/~/.codex 源文件,同一数据在盘上四份。
+- **对照**:vibe-usage 全部本地落盘 31MB——config 111B + 上传去重哈希 1MB + codex 聚合缓存 30MB,零原文拷贝。
+- **关键验证**:token/费用/明细全部只依赖事实表(logical_requests/network_attempts/sessions 的 token 列)+ quicktally 轻解析;blobs/raw-bodies/FTS 不参与任何用户可见功能(搜索与 artifact 下钻在前端均为死代码)。
+- **修法(facts-only)**:①`usage.RetainRawEvidence=false` 截断三条写入路径(collector retainRaw、adapter storeEvidence、overlay 不再注入三个内容型 env 且 apply 清除存量残留);②迁移 011 用标记表一次性清空证据/搜索表(迁移文件每次启动重放,无条件 DELETE 会在每次重开库时误删——已踩);③迁移后 freelist>20% 触发 VACUUM 收缩文件。保留路径测试用 usagetest.WithRawEvidence 翻开维持覆盖。
+- **规则**:凡是"从用户已有数据衍生"的存储(拷贝/索引/证据),先问三件事:谁读它、删了什么功能会坏、有没有 retention。三个答案都拿不出的落盘一律不写;只删文件不改写入侧是白删——下次扫描会原样灌回。

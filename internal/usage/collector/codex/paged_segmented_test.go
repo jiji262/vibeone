@@ -10,6 +10,8 @@ import (
 
 	"cursor/internal/usage"
 	base "cursor/internal/usage/collector"
+
+	"cursor/internal/usage/usagetest"
 )
 
 type capturedScanPage struct {
@@ -18,6 +20,7 @@ type capturedScanPage struct {
 }
 
 func TestPagedScanBuildsExactOwnerAlignedRawManifest(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	content := baseMeta("owned-session") + "\n" +
 		turnAndUsage("2026-08-09T04:00:01Z", 10, 2, 12) +
 		turnAndUsage("2026-08-09T04:01:01Z", 20, 4, 24)
@@ -73,6 +76,7 @@ func TestPagedScanPropagatesEmitErrorWithoutCheckpoint(t *testing.T) {
 }
 
 func TestPagedScanLimitsChunkPublishPageForDenseHistory(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	home, path := writeHomeSession(t, baseMeta("dense-session")+"\n")
 	file, err := os.OpenFile(path, os.O_APPEND|os.O_WRONLY, 0)
 	if err != nil {

@@ -67,7 +67,7 @@ func readVerifiedSnapshot(ctx context.Context, candidate usagecollector.Candidat
 		return snapshot{}, fmt.Errorf("Claude candidate content changed after discovery")
 	}
 	partial := len(content) > 0 && content[len(content)-1] != '\n'
-	return snapshot{artifactID: artifactID, content: content, rawRetained: true, partial: partial}, nil
+	return snapshot{artifactID: artifactID, content: content, rawRetained: usage.RetainRawEvidence, partial: partial}, nil
 }
 
 func verifyCandidateStamp(ctx context.Context, candidate usagecollector.Candidate, meta fileMeta) error {

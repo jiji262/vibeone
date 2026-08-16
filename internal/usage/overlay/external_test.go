@@ -21,7 +21,7 @@ func TestComposeExternalReappliesOverlayAfterRelayRestore(t *testing.T) {
 	}, func() error { return nil }); err != nil {
 		t.Fatalf("compose external restore: %v", err)
 	}
-	assertClaudeOverlay(t, paths.ClaudeSettings, manager.options.RawBodyRoot)
+	assertClaudeOverlay(t, paths.ClaudeSettings)
 	assertClaudeEnv(t, paths.ClaudeSettings, "KEEP", "yes")
 }
 
@@ -46,7 +46,7 @@ func TestComposeExternalFailureDoesNotReapplyOrChangeManifest(t *testing.T) {
 	if !rolledBack {
 		t.Fatal("failed callback did not invoke rollback")
 	}
-	assertClaudeOverlay(t, paths.ClaudeSettings, manager.options.RawBodyRoot)
+	assertClaudeOverlay(t, paths.ClaudeSettings)
 	manifestAfter, _ := os.ReadFile(paths.ClaudeManifest)
 	if !bytes.Equal(manifestAfter, manifestBefore) {
 		t.Fatal("failed callback changed overlay manifest")

@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"cursor/internal/usage"
+
+	"cursor/internal/usage/usagetest"
 )
 
 type recordingAppendPlanner struct {
@@ -34,6 +36,7 @@ func (planner *recordingAppendPlanner) prepare(_ context.Context,
 }
 
 func TestHundredAppendsKeepGenerationObservationAndExactRoot(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	home, path := writeHomeSession(t, baseRollout("hundred-appends"))
 	t.Setenv("CODEX_HOME", home)
 	planner := &recordingAppendPlanner{}
@@ -66,6 +69,7 @@ func TestHundredAppendsKeepGenerationObservationAndExactRoot(t *testing.T) {
 }
 
 func TestSameSizeRewriteStartsNewRawGeneration(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	home, path := writeHomeSession(t, baseRollout("raw-rewrite"))
 	t.Setenv("CODEX_HOME", home)
 	planner := &recordingAppendPlanner{}
@@ -120,6 +124,7 @@ func requireCodexRebuild(t *testing.T, rebuilt usage.ArtifactManifest, expected 
 }
 
 func TestAppendSeedMismatchRebuildsFromZeroWithNewLineage(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	home, path := writeHomeSession(t, baseRollout("seed-mismatch"))
 	t.Setenv("CODEX_HOME", home)
 	planner := &recordingAppendPlanner{}
@@ -137,6 +142,7 @@ func TestAppendSeedMismatchRebuildsFromZeroWithNewLineage(t *testing.T) {
 }
 
 func TestPartialAppendDoesNotEmitManifestOrCheckpoint(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	home, path := writeHomeSession(t, baseRollout("partial-append"))
 	t.Setenv("CODEX_HOME", home)
 	collector := NewPersistent(nil, nil)

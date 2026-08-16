@@ -12,6 +12,8 @@ import (
 
 	"cursor/internal/usage"
 	usagecollector "cursor/internal/usage/collector"
+
+	"cursor/internal/usage/usagetest"
 )
 
 type goldenSession struct {
@@ -33,6 +35,7 @@ type goldenSession struct {
 }
 
 func TestFixtureMatchesVibeSemantics(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	root := fixturePath("projects")
 	batches, reports := scanRoots(t, []string{root})
 	if len(batches) != 1 || len(reports) != 1 {

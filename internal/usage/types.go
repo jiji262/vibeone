@@ -20,6 +20,13 @@ const (
 	RelayCaptureEnabled        = true
 )
 
+// RetainRawEvidence 控制是否落盘原文证据(blobs CAS 段、transport 级完整 body、
+// 全文搜索语料)。facts-only 模式下恒为 false:token/费用/明细全部来自事实表,
+// 原始 session 数据的唯一权威副本是 ~/.claude 与 ~/.codex 本身——本应用不再
+// 保存第二份。真机曾因三重拷贝(raw-bodies 11GB + blobs 12GB + FTS 原文 2GB)
+// 膨胀到 29GB。var 而非 const:保留路径的测试可临时翻开以维持覆盖。
+var RetainRawEvidence = false
+
 // DeviceIdentity is a stable local device dimension for usage facts.
 type DeviceIdentity struct {
 	ID   string `json:"id"`
