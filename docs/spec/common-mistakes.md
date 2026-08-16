@@ -255,3 +255,10 @@
 - **根因**:`RetainRawEvidence=false` 只接进了解析阶段(retainRaw 不再累积 raw 段),分页收尾 emitClaudePagedFinal/emitPagedFinal 仍无条件构建 manifest——空 segments 配全长 TotalBytes 必然校验失败。测试没接住:全部分页测试都 `usagetest.WithRawEvidence(t)` 跑在旧模式下,facts-only 的分页收尾零覆盖。
 - **修法**:两侧分页收尾加与解析端同一开关的门:不保留 raw 时只发 session + checkpoint(与非分页路径 makeBatch 的 rawRetained=false 同构);新增两条 facts-only 契约测试(不开 WithRawEvidence)。
 - **规则**:加行为开关时,沿数据流把«生产者-消费者»两端一起改;为旧行为保留的测试开关(WithRawEvidence)会让默认路径失去覆盖——每个开关的«默认档»必须至少有一条端到端测试。
+
+### 定价三重设计叠加成「费用永远为空」:严格 nil 拒算 × 摄入冻结价 × 无补价通道
+
+- **现象**:预估费用恒为「—」。25 万条 attempts(全部 anthropic 系)cost 为 NULL,`cost_unknown_reason='canonical_usage_unknown'`,而目录里模型与费率齐全。
+- **根因**:三个各自合理的设计叠加成死局。①定价器要求条目每个费率对应的 token 分量**非 nil**,而 claude-code 数据源结构上就没有 reasoning 输出拆分(output_tokens 即总输出,与 reasoning 同价)和「未分类缓存写」字段——每条 attempt 被一票否决;②摄入冻结价策略(ingest_merge 无条件保留旧 cost)让引擎修复只作用于新数据;③没有任何历史补价通道,目录更新也没有重算钩子。
+- **修法**:①引擎内 `canonicalizeUsageShape` 把「结构性缺失」与「未知量」区分:同价维度缺失按 0(reasoning),anthropic 旧格式总量转未分类走 TTL 区间;全字段缺失仍拒算。②新增独立补价通道 `RepriceStored`(绕开 Ingest,复用摄入侧同一 priceAttempt 逻辑)+ store 的 `ApplyRepricedAttempts`(同事务写回冻结价+落快照+重建桶缓存——桶里的 cost 是快照拷贝,不重建就"价变桶没变");agent 启动 hook 后台自愈,真机一次补齐 251,665 条。
+- **规则**:①「严格拒算」的每个必填分量都要对照真实数据源核对:数据源结构上给不出的字段,拒算就是把整个功能判死;上线前先对真库查一把 `GROUP BY cost_unknown_reason`。②凡有「冻结/只写一次」语义的数据,必须同时设计补写通道,否则上游任何修复都到不了存量。
