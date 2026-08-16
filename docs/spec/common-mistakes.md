@@ -206,3 +206,10 @@
 - **根因**:每次 skip 无条件回写 checkpoint(unchangedBatch 恒带 Checkpoint),经 store.Ingest 走一遍完整写事务;与 Relay/OTLP 采集共用 `usageMutationMu` 写锁,采集活跃时每笔写都要排队。「跳过」的成本从读变成了写。
 - **修法**:①`stateFromMetadata` 判定 stored 指纹与当前逐字节一致 → `stateClean`,skip 不带 checkpoint;旧 `sha256:` 格式仅升级那一次回写。②`IngestBatch.Empty()` 短路:空批在 coordinator 层直接 return,连写锁都不碰。契约测试:`TestSkipUpgradesLegacyWinnerDigestThenGoesWriteFree`。
 - **规则**:fast path 的判据要落到「零 IO + 零写事务」双零;任何"每单元一笔小写"在有并发写方(采集/摄入)的系统里都会被写锁放大成主要成本。
+
+### 用系统 sqlite3 直接打开应用正开着的 WAL 库,应用 SIGBUS 崩溃
+
+- **现象**:验证期间应用三次"静默退出",无崩溃报告、app.log 停在启动完成。前台启动才抓到 `fatal error: fault / SIGBUS`,栈在 modernc sqlite `_walFindFrame` 读 WAL-index。
+- **根因**:modernc/sqlite mmap 了 `-shm`(WAL-index)。外部 sqlite3 CLI 打开同一 live 库(哪怕 `-readonly`)可能触发 WAL recovery / shm 重建,应用侧 mmap 视图被截断 → SIGBUS → 整个进程死。崩溃时机与 CLI 采样一一对应。
+- **修法(验证协议)**:永远不用 CLI 碰 live 库。采样一律「cp usage.db + -wal + -shm 到临时目录,查副本」;cp 是纯读,不 attach shm,安全。
+- **另记**:连着快速 quit→relaunch 会踩 18090 端口交接竞态(旧实例未释放,新实例 loopback 自检拒连后退出)——重装脚本必须等端口释放再 open。
