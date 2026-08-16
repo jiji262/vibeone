@@ -50,10 +50,19 @@ function scanRow(sourceID, progress, rate) {
     label: SOURCE_LABELS[sourceID] || sourceID,
     completed: progress.completed,
     total: progress.total,
+    imported: progress.imported || 0,
     percent: Math.min(100, Math.floor((progress.completed / progress.total) * 100)),
     etaText: rate > 0.01 ? formatEta(remaining / rate) : "",
     lastError: progress.lastError || "",
   };
+}
+
+// 纯跳过型扫描不打横幅:数据已在,进度全是「确认无变化」,横幅只会造成
+// 「每次打开都在扫」的误解(同类工具一致:UI 读快照,扫描只在有真实
+// 摄入时可见)。首扫(骨架期,还没有任何数字)仍显示进度;有错误的行也保留。
+export function visibleScanRows(rows, skeletonActive) {
+  if (skeletonActive) return rows;
+  return (rows || []).filter((row) => row.imported > 0 || row.lastError);
 }
 
 export function formatEta(seconds) {
@@ -70,11 +79,17 @@ export function formatEta(seconds) {
 export function mergeScanSources(eventProgress, healthSnapshots) {
   const merged = {};
   for (const [sourceID, progress] of Object.entries(eventProgress || {})) {
-    if (progress && progress.total > 0) merged[sourceID] = { completed: progress.completed, total: progress.total };
+    if (progress && progress.total > 0)
+      merged[sourceID] = { completed: progress.completed, total: progress.total, imported: progress.imported || 0 };
   }
   for (const snapshot of healthSnapshots || []) {
     const existing = merged[snapshot.sourceId];
-    const candidate = { completed: snapshot.completedCandidates, total: snapshot.discovered };
+    // Health 快照没有 imported 维度,合并时保留事件流侧的值。
+    const candidate = {
+      completed: snapshot.completedCandidates,
+      total: snapshot.discovered,
+      imported: existing?.imported || 0,
+    };
     if (!existing || candidate.completed > existing.completed) merged[snapshot.sourceId] = candidate;
   }
   return merged;

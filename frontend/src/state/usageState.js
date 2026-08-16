@@ -42,6 +42,7 @@ function progressRecord(previous, payload, cursor) {
     phase: typeof payload.phase === "string" ? payload.phase : previous?.phase || "",
     completed: Number.isFinite(payload.completed) ? payload.completed : previous?.completed || 0,
     total: Number.isFinite(payload.total) ? payload.total : previous?.total || 0,
+    imported: Number.isFinite(payload.imported) ? payload.imported : previous?.imported || 0,
     lastError: typeof payload.lastError === "string" ? payload.lastError : previous?.lastError || "",
     eventCursor: cursor ?? previous?.eventCursor ?? null,
   };

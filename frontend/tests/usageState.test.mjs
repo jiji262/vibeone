@@ -102,7 +102,7 @@ test("scan progress 按 source 合并并对重放 cursor 幂等", () => {
   store.applyScanProgress({ sourceID: "codex", completed: 10, eventCursor: "7", raw: "replayed" });
 
   assert.deepEqual(store.scanProgress.codex, {
-    sourceID: "codex", phase: "backfill", completed: 9, total: 10, lastError: "", eventCursor: "7",
+    sourceID: "codex", phase: "backfill", completed: 9, total: 10, imported: 0, lastError: "", eventCursor: "7",
   });
   assert.equal(JSON.stringify(store).includes("secret"), false);
 });

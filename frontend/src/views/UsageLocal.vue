@@ -11,7 +11,7 @@ import TrendCard from "@/components/usage/local/TrendCard.vue";
 import { usageApi } from "@/services/usageApi.js";
 import { scanRequest, transportFilter } from "@/state/usageDashboard.js";
 import { LOCAL_DIMENSIONS, localKpiRows } from "@/state/usageLocalModel.js";
-import { createScanTracker, mergeScanSources, scanSkeletonActive } from "@/state/usageScanModel.js";
+import { createScanTracker, mergeScanSources, scanSkeletonActive, visibleScanRows } from "@/state/usageScanModel.js";
 import { toUsageParams } from "@/state/usageQuery.js";
 import { createUsageStore } from "@/state/usageState.js";
 
@@ -51,12 +51,15 @@ function setView(next) {
   void router.replace({ query: { ...route.query, view: next === "records" ? "records" : undefined } });
 }
 const showSkeleton = computed(() => scanSkeletonActive(scanRows.value, kpiRows.value));
+// 纯跳过型扫描(imported=0)不打横幅:数据已在,「确认无变化」不该看起来像重扫。
+const bannerRows = computed(() => visibleScanRows(scanRows.value, showSkeleton.value));
 // 快速统计出数后,扫描横幅降调为「后台补全」——数字已在,进度只关乎精确化。
-const scanRefining = computed(() => scanRows.value.length > 0 && !showSkeleton.value);
+const scanRefining = computed(() => bannerRows.value.length > 0 && !showSkeleton.value);
 // 扫描收尾提示:横幅从「有进度」变为「无进度」时亮一条完成横幅,10s 自淡出。
+// 盯的是可见行:横幅根本没出现过的静默扫描,不值得一条"完成"提示。
 const scanFinished = ref(false);
 let finishedTimer = null;
-watch(scanRows, (entries, previous) => {
+watch(bannerRows, (entries, previous) => {
   if ((previous?.length || 0) > 0 && entries.length === 0 && !scanPaused.value) {
     scanFinished.value = true;
     if (finishedTimer) window.clearTimeout(finishedTimer);
@@ -179,7 +182,7 @@ onBeforeUnmount(() => {
       {{ scanError || store.error }}
     </div>
 
-    <ScanBanner :rows="scanPaused ? [] : scanRows" :paused="scanPaused" :busy="scanBusy" :refining="scanRefining" @pause="pauseScan" @resume="scanNow" />
+    <ScanBanner :rows="scanPaused ? [] : bannerRows" :paused="scanPaused" :busy="scanBusy" :refining="scanRefining" @pause="pauseScan" @resume="scanNow" />
 
     <div v-if="scanFinished" class="flex items-center gap-2.5 rounded-3xl bg-accent-tint px-[26px] py-3.5">
       <span class="icon-[mdi--check] text-[17px] text-accent-ink"></span>

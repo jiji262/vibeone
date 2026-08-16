@@ -1030,7 +1030,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 154,
+          "line": 157,
           "column": 79
         }
       ]
@@ -1401,7 +1401,7 @@
       "refs": [
         {
           "file": "src/state/usageScanModel.js",
-          "line": 63,
+          "line": 72,
           "column": 28
         }
       ]
@@ -1610,7 +1610,7 @@
       "refs": [
         {
           "file": "src/state/usageScanModel.js",
-          "line": 65,
+          "line": 74,
           "column": 10
         }
       ]
@@ -1847,7 +1847,7 @@
       "refs": [
         {
           "file": "src/state/usageScanModel.js",
-          "line": 61,
+          "line": 70,
           "column": 28
         }
       ]
@@ -2303,7 +2303,7 @@
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 139,
+          "line": 142,
           "column": 54
         }
       ]
@@ -3031,7 +3031,7 @@
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 171,
+          "line": 174,
           "column": 21
         }
       ]
@@ -3540,7 +3540,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 187,
+          "line": 190,
           "column": 51
         }
       ]
@@ -3552,7 +3552,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 163,
+          "line": 166,
           "column": 1
         }
       ]
@@ -3942,7 +3942,7 @@
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 173,
+          "line": 176,
           "column": 21
         }
       ]
@@ -5375,7 +5375,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 148,
+          "line": 151,
           "column": 80
         }
       ]
@@ -6182,7 +6182,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 186,
+          "line": 189,
           "column": 64
         }
       ]
@@ -6560,7 +6560,7 @@
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 172,
+          "line": 175,
           "column": 21
         }
       ]
@@ -7513,7 +7513,7 @@
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 174,
+          "line": 177,
           "column": 21
         }
       ]
@@ -7924,7 +7924,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 140,
+          "line": 143,
           "column": 53
         }
       ]
