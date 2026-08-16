@@ -200,6 +200,8 @@ func (watcher *RawBodyWatcher) capture(ctx context.Context, root *rawBodyRoot, f
 		return err
 	}
 	if exists {
+		// 已消化过的残留文件直接清掉:老版本 watcher 只读不删,该目录曾积到 11GB。
+		_ = os.Remove(file.path)
 		return nil
 	}
 	envelope, reason, err := watcher.prepareEnvelope(ctx, rawBodyCapture{file: file, cursor: cursor, payload: payload})
@@ -223,6 +225,10 @@ func (watcher *RawBodyWatcher) capture(ctx context.Context, root *rawBodyRoot, f
 		watcher.gap(ctx, file.relative, "cursor_write", err)
 		return err
 	}
+	// 消化完即删源文件:raw body 已进 durable spool,原文件只是运行中的旧
+	// Claude Code 会话(env 残留)还在产出的过渡垃圾。失败不致命,下轮 exists
+	// 分支兜底。
+	_ = os.Remove(file.path)
 	return ctx.Err()
 }
 func (watcher *RawBodyWatcher) readStable(ctx context.Context, root *rawBodyRoot, expected rawBodySnapshot) ([]byte, RawBodyCursor, error) {
