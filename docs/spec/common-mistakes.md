@@ -213,3 +213,11 @@
 - **根因**:modernc/sqlite mmap 了 `-shm`(WAL-index)。外部 sqlite3 CLI 打开同一 live 库(哪怕 `-readonly`)可能触发 WAL recovery / shm 重建,应用侧 mmap 视图被截断 → SIGBUS → 整个进程死。崩溃时机与 CLI 采样一一对应。
 - **修法(验证协议)**:永远不用 CLI 碰 live 库。采样一律「cp usage.db + -wal + -shm 到临时目录,查副本」;cp 是纯读,不 attach shm,安全。
 - **另记**:连着快速 quit→relaunch 会踩 18090 端口交接竞态(旧实例未释放,新实例 loopback 自检拒连后退出)——重装脚本必须等端口释放再 open。
+
+### 退出钩子不与启动流程串行,teardown 插进启动中途执行
+
+- **现象**:快速 quit→relaunch 后应用"打不开"。日志:启动的 `net.Listen` 前置构建在高负载下跑了 23s,期间 quit 到达,`clearSystemNodeExtraCACerts` 等 teardown 先跑了,随后启动继续完成端口绑定,teardown 又把刚绑定的 listener 关掉 → 健康轮询报出误导性的「进程内健康检查成功,但 loopback 拒连」→ 进程随 quit 退出,看起来像静默崩溃。
+- **根因**:`ShutdownForQuit` 不拿 `lifecycleMu`,与持锁执行中的 `StartProxy` 完全并发;且 `Host.Start` 的 `net.Listen` 遇 EADDRINUSE(旧实例晚释放端口)立即失败,无重试。
+- **为什么之前没发现**:正常操作下启动只需 1-2 秒,quit 不会撞进启动窗口;只有高负载(启动膨胀到 20s+)叠加立即 quit 才触发。
+- **修法**:①退出顺序契约——先置 `quitting`(新启动拒绝)、`cancelInflightStart()`(在途启动的长阶段立即放弃),再拿 `lifecycleMu` 执行 teardown;`StartProxy` 拿锁后重查 quitting。②`Host.Start(ctx)` 端口被占按 12s 窗口退避重试,永久性错误立即失败,ctx 取消立即放弃。③时间敏感断言直接打在 `listenWithRetry` 单元上,别隔着 rebuild 的十几秒测计时。
+- **规则**:凡是「启动流程」与「退出/停止流程」共享资源(端口、全局配置注入、系统设置)的,两者必须在同一把生命周期锁下串行,且退出要能取消在途启动——"退出时各 Stop 都是 no-op 所以不用锁"的推理在启动尚未完成时不成立。
