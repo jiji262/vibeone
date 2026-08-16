@@ -178,3 +178,10 @@
 - **对照**:codex collector 本来就逐条 Upsert——所以真机上 codex 早早扫完,坑只在 claude。
 - **修法**:每个候选的 inspection 完成即 `Upsert` 单行 entry(幂等,fail-open);`loadPersistentInspection` 靠它复用,重启后已检文件秒过。staging/winner 的批量生命周期不动(批量 commit 里的 upsert 保留为正确性锚点,每 entry 写两次是刻意冗余)。为什么不逐个 commit stage:每次 CommitRecordStages 都全量重建整个 source 的 winner 投影(30 万行级),逐文件 commit 5800 次不可行。
 - **规则**:任何按小时计的批处理阶段,其昂贵的中间产物必须逐单元幂等落盘,「大事务保证一致性」与「进度可恢复」要分开设计。诊断口径:重启后同一批文件被再次全文读取(fullReads 不为 0)= 恢复路径断了。
+
+### 相关子查询按无索引列反查,数据量到位后整页超时
+
+- **现象**:首扫完成后 dashboard 报 `context deadline exceeded`,整页无数据。扫描期间一直正常。
+- **根因**:quick 合成的排除条件 `NOT EXISTS (SELECT 1 FROM collector_cursors c WHERE c.path=q.path)`——`collector_cursors` 的 PK 是 (collector_id, scope),`path` 无索引。首扫完成 = cursor 行涨到 7 千+,1.4 万 quick 行的相关子查询实测 **39.9s**,15s 查询预算直接爆。扫描期间 cursor 行少,没暴露。
+- **修法**:migration 010 补 `collector_cursors(path)` 索引;回归测试断言 `EXPLAIN QUERY PLAN` 命中该索引——"慢"没法单测,查询计划可以。
+- **规则**:新增任何 JOIN/EXISTS 条件时,核对被反查列有没有索引,并想一遍「这张表在数据量到位后有多大」——开发期的小库测不出这类退化。

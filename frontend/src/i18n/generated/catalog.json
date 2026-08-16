@@ -1030,7 +1030,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 143,
+          "line": 154,
           "column": 79
         }
       ]
@@ -2303,7 +2303,7 @@
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 128,
+          "line": 139,
           "column": 54
         }
       ]
@@ -3031,7 +3031,7 @@
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 160,
+          "line": 171,
           "column": 21
         }
       ]
@@ -3533,6 +3533,18 @@
         }
       ]
     },
+    "6e8f308bc516d84f": {
+      "source": "全部数字已精确化;之后每次启动只增量扫描变化的文件。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/UsageLocal.vue",
+          "line": 187,
+          "column": 51
+        }
+      ]
+    },
     "6ead13cb69c653ce": {
       "source": "立即扫描",
       "kind": "text",
@@ -3540,7 +3552,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 152,
+          "line": 163,
           "column": 1
         }
       ]
@@ -3930,7 +3942,7 @@
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 162,
+          "line": 173,
           "column": 21
         }
       ]
@@ -5363,7 +5375,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 137,
+          "line": 148,
           "column": 80
         }
       ]
@@ -6163,6 +6175,18 @@
         }
       ]
     },
+    "c17634d353f286cd": {
+      "source": "本地历史扫描完成",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/UsageLocal.vue",
+          "line": 186,
+          "column": 64
+        }
+      ]
+    },
     "c1fd812f81cab441": {
       "source": "处理中...",
       "kind": "text",
@@ -6536,7 +6560,7 @@
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 161,
+          "line": 172,
           "column": 21
         }
       ]
@@ -7489,7 +7513,7 @@
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 163,
+          "line": 174,
           "column": 21
         }
       ]
@@ -7900,7 +7924,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 129,
+          "line": 140,
           "column": 53
         }
       ]

@@ -53,6 +53,16 @@ function setView(next) {
 const showSkeleton = computed(() => scanSkeletonActive(scanRows.value, kpiRows.value));
 // 快速统计出数后,扫描横幅降调为「后台补全」——数字已在,进度只关乎精确化。
 const scanRefining = computed(() => scanRows.value.length > 0 && !showSkeleton.value);
+// 扫描收尾提示:横幅从「有进度」变为「无进度」时亮一条完成横幅,10s 自淡出。
+const scanFinished = ref(false);
+let finishedTimer = null;
+watch(scanRows, (entries, previous) => {
+  if ((previous?.length || 0) > 0 && entries.length === 0 && !scanPaused.value) {
+    scanFinished.value = true;
+    if (finishedTimer) window.clearTimeout(finishedTimer);
+    finishedTimer = window.setTimeout(() => { scanFinished.value = false; }, 10_000);
+  }
+});
 
 function setRange(range) {
   store.setQuery({ ...store.query, range });
@@ -118,6 +128,7 @@ onMounted(() => {
 });
 onBeforeUnmount(() => {
   if (refreshTimer) clearInterval(refreshTimer);
+  if (finishedTimer) window.clearTimeout(finishedTimer);
   store.dispose();
 });
 </script>
@@ -169,6 +180,15 @@ onBeforeUnmount(() => {
     </div>
 
     <ScanBanner :rows="scanPaused ? [] : scanRows" :paused="scanPaused" :busy="scanBusy" :refining="scanRefining" @pause="pauseScan" @resume="scanNow" />
+
+    <div v-if="scanFinished" class="flex items-center gap-2.5 rounded-3xl bg-accent-tint px-[26px] py-3.5">
+      <span class="icon-[mdi--check] text-[17px] text-accent-ink"></span>
+      <span class="text-[13.5px] font-medium text-accent-deep">本地历史扫描完成</span>
+      <span class="text-[12.5px] text-accent-ink">全部数字已精确化;之后每次启动只增量扫描变化的文件。</span>
+      <button type="button" class="center-row ml-auto size-6 rounded-full text-accent-ink hover:bg-card" @click="scanFinished = false">
+        <span class="icon-[ic--round-close] text-[15px]"></span>
+      </button>
+    </div>
 
     <template v-if="view === 'overview'">
     <div v-for="(row, rowIndex) in kpiRows" :key="rowIndex" class="grid grid-cols-2 gap-3.5 lg:grid-cols-5">
