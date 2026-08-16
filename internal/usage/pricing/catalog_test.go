@@ -28,18 +28,18 @@ func TestEmbeddedCatalogMatchesExactModelsAndExplicitAliases(t *testing.T) {
 	}
 }
 
+// 官方已明确 2/10 的介绍价即长期价,原定 2026-09-01 的涨价取消
+// (platform.claude.com/docs/en/about-claude/pricing 注释)。
 func TestEmbeddedCatalogSelectsSonnet5EffectivePrice(t *testing.T) {
 	catalog := loadCatalog(t)
-	promoAt := time.Date(2026, 8, 31, 23, 59, 59, 0, time.UTC)
-	standardAt := time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC)
-
-	promo, ok := catalog.Lookup(pricing.LookupInput{Provider: "anthropic", BillingSurface: "api", Model: "claude-sonnet-5", At: promoAt})
-	if !ok || rate(promo.Rates.Input) != "2" || rate(promo.Rates.Output) != "10" {
-		t.Fatalf("promo entry = %#v, %v", promo, ok)
-	}
-	standard, ok := catalog.Lookup(pricing.LookupInput{Provider: "anthropic", BillingSurface: "api", Model: "claude-sonnet-5", At: standardAt})
-	if !ok || rate(standard.Rates.Input) != "3" || rate(standard.Rates.Output) != "15" {
-		t.Fatalf("standard entry = %#v, %v", standard, ok)
+	for _, at := range []time.Time{
+		time.Date(2026, 8, 31, 23, 59, 59, 0, time.UTC),
+		time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC),
+	} {
+		entry, ok := catalog.Lookup(pricing.LookupInput{Provider: "anthropic", BillingSurface: "api", Model: "claude-sonnet-5", At: at})
+		if !ok || rate(entry.Rates.Input) != "2" || rate(entry.Rates.Output) != "10" {
+			t.Fatalf("sonnet-5 at %s = %#v, %v (涨价已取消,应恒为 2/10)", at, entry, ok)
+		}
 	}
 }
 
@@ -91,6 +91,19 @@ func assertOfficialProvenance(t *testing.T, provider, model string, entry pricin
 	}
 }
 
+// entryWithEffectiveTo 基于内嵌 opus-5 条目构造一个带失效时间的合成条目。
+func entryWithEffectiveTo(t *testing.T) pricing.Entry {
+	t.Helper()
+	catalog := loadCatalog(t)
+	entry, ok := catalog.Lookup(pricing.LookupInput{Provider: "anthropic", BillingSurface: "api", Model: "claude-opus-5", At: catalogDate})
+	if !ok {
+		t.Fatal("opus-5 entry missing from embedded catalog")
+	}
+	until := entry.EffectiveFrom.AddDate(1, 0, 0)
+	entry.EffectiveTo = &until
+	return entry
+}
+
 func TestLookupReturnsDeepCopyOfBillingEntry(t *testing.T) {
 	catalog := loadCatalog(t)
 	entry, _ := catalog.Lookup(pricing.LookupInput{Provider: "openai", BillingSurface: "api", Model: "gpt-5.6-sol", At: catalogDate})
@@ -106,9 +119,14 @@ func TestLookupReturnsDeepCopyOfBillingEntry(t *testing.T) {
 	if fresh.LongContext.InputMultiplier != "2" || len(fresh.SourceURLs) != len(entry.SourceURLs)-1 {
 		t.Fatalf("lookup leaked nested mutation: %#v", fresh)
 	}
-	sonnet, _ := catalog.Lookup(pricing.LookupInput{Provider: "anthropic", BillingSurface: "api", Model: "claude-sonnet-5", At: catalogDate})
-	*sonnet.EffectiveTo = sonnet.EffectiveFrom
-	unchanged, _ := catalog.Lookup(pricing.LookupInput{Provider: "anthropic", BillingSurface: "api", Model: "claude-sonnet-5", At: catalogDate})
+	// EffectiveTo 指针深拷贝:用带 effectiveTo 的合成目录验证(内嵌目录已无此类条目)。
+	bounded := entryWithEffectiveTo(t)
+	syntheticCatalog := pricing.Catalog{Version: "synthetic", Entries: []pricing.Entry{bounded}}
+	mutable, _ := syntheticCatalog.Lookup(pricing.LookupInput{Provider: bounded.Provider,
+		BillingSurface: bounded.BillingSurface, Model: bounded.CanonicalModel, At: bounded.EffectiveFrom})
+	*mutable.EffectiveTo = mutable.EffectiveFrom
+	unchanged, _ := syntheticCatalog.Lookup(pricing.LookupInput{Provider: bounded.Provider,
+		BillingSurface: bounded.BillingSurface, Model: bounded.CanonicalModel, At: bounded.EffectiveFrom})
 	if !unchanged.EffectiveTo.After(unchanged.EffectiveFrom) {
 		t.Fatal("lookup leaked effective date pointer mutation")
 	}
@@ -120,7 +138,7 @@ func loadCatalog(t *testing.T) pricing.Catalog {
 	if err != nil {
 		t.Fatalf("load embedded catalog: %v", err)
 	}
-	if catalog.Version != "2026-08-09" {
+	if catalog.Version != "2026-08-16" {
 		t.Fatalf("catalog version = %q", catalog.Version)
 	}
 	return catalog

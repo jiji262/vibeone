@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-//go:embed catalog/2026-08-09.json
+//go:embed catalog/2026-08-16.json
 var embeddedCatalog []byte
 
 // Catalog is one immutable, versioned collection of official list prices.

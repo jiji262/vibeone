@@ -159,8 +159,41 @@ func composeUsageAgent(input usageAgentCompositionInput) (agent.RunnerConfig, er
 		return agent.RunnerConfig{}, fmt.Errorf("resolve usage IPC paths: %w", err)
 	}
 	hooks = append([]agent.LifecycleHook{input.owner}, hooks...)
+	hooks = append(hooks, &repriceHook{pricing: adapters.pricing, store: input.database})
 	return agent.RunnerConfig{Paths: paths, Service: serviceInstance, Events: adapters.events,
 		Scheduler: scheduler, Hooks: hooks}, nil
+}
+
+// repriceHook 在 agent 启动后后台给历史上未定价的 attempts 补价。
+// 摄入冻结价策略让引擎/目录升级只作用于新数据,存量 canonical_usage_unknown
+// 行靠这条启动自愈路径追平;没有可补的行时只花一次分页只读扫描。
+type repriceHook struct {
+	pricing *usageruntime.Pricing
+	store   *store.Store
+	cancel  context.CancelFunc
+}
+
+func (hook *repriceHook) Start(context.Context) error {
+	ctx, cancel := context.WithCancel(context.Background())
+	hook.cancel = cancel
+	go func() {
+		count, err := hook.pricing.RepriceStored(ctx, hook.store)
+		if err != nil && ctx.Err() == nil {
+			logger.Errorf("历史用量补价失败: %v", err)
+			return
+		}
+		if count > 0 {
+			logger.Infof("历史用量补价完成 repriced=%d", count)
+		}
+	}()
+	return nil
+}
+
+func (hook *repriceHook) Shutdown(context.Context) error {
+	if hook.cancel != nil {
+		hook.cancel()
+	}
+	return nil
 }
 
 func buildUsageCollection(input usageCollectionInput) (*usageruntime.SettingsAdapter, *agent.Scheduler, *usageruntime.ScanController, error) {

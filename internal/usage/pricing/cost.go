@@ -40,6 +40,7 @@ func Estimate(catalog Catalog, attempt Attempt) Result {
 		result.Rule = "rate_unavailable"
 		return result
 	}
+	attempt = canonicalizeUsageShape(entry, attempt)
 	if !validUsage(attempt) {
 		result.Rule = "invalid_token_usage"
 		return result
@@ -126,6 +127,42 @@ func overlapsCacheWrites(usage TokenBreakdown) bool {
 		return false
 	}
 	return positive(usage.CacheWrite5m) || positive(usage.CacheWrite1h)
+}
+
+// canonicalizeUsageShape 把「数据源结构性缺失」补成规范值,与「未知量」区分开:
+//   - reasoning 输出与非 reasoning 同价,数据源不拆分时缺失即 0——不影响可精确
+//     计算的费用(真机曾因此把两万条 anthropic attempts 全判 canonical_usage_unknown)。
+//   - anthropic 旧格式只报缓存写总量:总量已知但 TTL 未知,记为未分类,
+//     走既有的 5m..1h 区间路径而非拒算。
+//   - 缓存写分桶已知而未分类字段缺失:未分类为 0。
+func canonicalizeUsageShape(entry Entry, attempt Attempt) Attempt {
+	usage := &attempt.Usage
+	if usage.OutputNonReasoning != nil && usage.OutputReasoning == nil {
+		usage.OutputReasoning = knownInt64(0)
+	}
+	if entry.Provider != "anthropic" {
+		return attempt
+	}
+	ttlKnown := usage.CacheWrite5m != nil || usage.CacheWrite1h != nil
+	if !ttlKnown && usage.CacheWrite != nil && entry.Rates.CacheWrite == nil {
+		if attempt.UnclassifiedCacheWriteTokens == nil {
+			attempt.UnclassifiedCacheWriteTokens = usage.CacheWrite
+		}
+		usage.CacheWrite = nil
+		ttlKnown = true
+	}
+	if ttlKnown {
+		if usage.CacheWrite5m == nil {
+			usage.CacheWrite5m = knownInt64(0)
+		}
+		if usage.CacheWrite1h == nil {
+			usage.CacheWrite1h = knownInt64(0)
+		}
+		if attempt.UnclassifiedCacheWriteTokens == nil {
+			attempt.UnclassifiedCacheWriteTokens = knownInt64(0)
+		}
+	}
+	return attempt
 }
 
 func requiredUsageKnown(entry Entry, attempt Attempt) bool {

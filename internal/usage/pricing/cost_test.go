@@ -129,8 +129,23 @@ func TestCostUsesFixedPointNanoUSDWithoutFloatAccumulation(t *testing.T) {
 	assertExactCost(t, result, costExpectation{microUSD: 4, nanoUSD: 4_275})
 }
 
+// 用「同一模型两个生效窗口」的合成目录验证:按日期重估不改写历史结果,
+// 且不同计费窗口产出条目级的 snapshot ID。(内嵌目录里 sonnet-5 涨价已取消,
+// 不再有真实的分段价可依赖。)
 func TestEstimatingNewDateDoesNotMutateHistoricalResult(t *testing.T) {
-	catalog := loadCatalog(t)
+	embedded := loadCatalog(t)
+	base, ok := embedded.Lookup(pricing.LookupInput{Provider: "anthropic", BillingSurface: "api", Model: "claude-sonnet-5", At: catalogDate})
+	if !ok {
+		t.Fatal("sonnet-5 entry missing from embedded catalog")
+	}
+	cutover := time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC)
+	early, late := base, base
+	early.EffectiveTo = &cutover
+	lateInput, lateOutput := "3", "15"
+	late.EffectiveFrom = cutover
+	late.Rates.Input, late.Rates.Output = &lateInput, &lateOutput
+	catalog := pricing.Catalog{Version: "2026-08-16", Entries: []pricing.Entry{early, late}}
+
 	oldAttempt := pricing.Attempt{
 		Provider: "anthropic", BillingSurface: "api", Model: "claude-sonnet-5",
 		At: catalogDate, Usage: known(1_000_000, 0, 0, 0, 0, 0, 0),
@@ -140,12 +155,12 @@ func TestEstimatingNewDateDoesNotMutateHistoricalResult(t *testing.T) {
 	oldCost := *historical.CostMicroUSD
 
 	newAttempt := oldAttempt
-	newAttempt.At = time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC)
+	newAttempt.At = cutover
 	current := pricing.Estimate(catalog, newAttempt)
 	if *historical.CostMicroUSD != oldCost || oldCost != 2_000_000 {
 		t.Fatalf("historical result mutated: %#v", historical)
 	}
-	if *current.CostMicroUSD != 3_000_000 || current.CatalogVersion != "2026-08-09" {
+	if *current.CostMicroUSD != 3_000_000 || current.CatalogVersion != "2026-08-16" {
 		t.Fatalf("current result = %#v", current)
 	}
 	if historical.Family == "" || historical.Rule == "" || historical.SourceURL == "" {
@@ -212,12 +227,24 @@ func TestUnknownRequiredComponentsDoNotGetExactCoverage(t *testing.T) {
 	if openAI.Coverage || openAI.CostMicroUSD != nil {
 		t.Fatalf("unknown generic cache write priced exactly: %#v", openAI)
 	}
+	// 缓存写分桶已知(哪怕为 0)时,未分类字段缺失按 0 规范化,可精确定价——
+	// claude-code 数据源只在有剩余量时才写该字段,缺失即"没有剩余"。
 	anthropic := pricing.Estimate(catalog, pricing.Attempt{
 		Provider: "anthropic", BillingSurface: "api", Model: "claude-opus-4-8",
 		At: catalogDate, Usage: known(1_000, 0, 0, 0, 0, 0, 0),
 	})
-	if anthropic.Coverage || anthropic.CostMicroUSD != nil {
-		t.Fatalf("unknown unclassified Anthropic writes priced exactly: %#v", anthropic)
+	if !anthropic.Coverage || anthropic.CostMicroUSD == nil {
+		t.Fatalf("known TTL buckets with absent unclassified must price: %#v", anthropic)
+	}
+	// 真正的未知:缓存写所有字段全缺——不能臆断为零,仍拒算。
+	allUnknown := known(1_000, 0, 0, 0, 0, 0, 0)
+	allUnknown.CacheWrite, allUnknown.CacheWrite5m, allUnknown.CacheWrite1h = nil, nil, nil
+	rejected := pricing.Estimate(catalog, pricing.Attempt{
+		Provider: "anthropic", BillingSurface: "api", Model: "claude-opus-4-8",
+		At: catalogDate, Usage: allUnknown,
+	})
+	if rejected.Coverage || rejected.CostMicroUSD != nil {
+		t.Fatalf("fully unknown Anthropic cache writes priced exactly: %#v", rejected)
 	}
 }
 
