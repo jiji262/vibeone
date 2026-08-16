@@ -67,6 +67,8 @@ func (coordinator CollectorCoordinator) Run(ctx context.Context, settings usage.
 // 排除已被完整管线消化的文件,数字逐文件从估计收敛为台账。
 type QuickTallySink interface {
 	ReplaceQuickTally(ctx context.Context, sourceTool string, rows []usage.QuickTallyRow) error
+	// ListCheckpointPaths 给出已被完整管线消化的文件集合,快速通道整体跳过。
+	ListCheckpointPaths(ctx context.Context) (map[string]struct{}, error)
 }
 
 type ScannerConfig struct {
@@ -75,7 +77,7 @@ type ScannerConfig struct {
 	Collectors     []collector.Collector
 	IndexRebuilder IndexRebuilder
 	QuickTally     QuickTallySink
-	QuickCollect   func(context.Context) []usage.QuickTallyRow
+	QuickCollect   func(context.Context, map[string]struct{}) []usage.QuickTallyRow
 	Now            func() time.Time
 }
 
@@ -86,7 +88,7 @@ type Scanner struct {
 	collectors   []collector.Collector
 	rebuilder    IndexRebuilder
 	quickTally   QuickTallySink
-	quickCollect func(context.Context) []usage.QuickTallyRow
+	quickCollect func(context.Context, map[string]struct{}) []usage.QuickTallyRow
 	now          func() time.Time
 }
 
@@ -143,10 +145,16 @@ func (scanner *Scanner) collect(ctx context.Context, job agent.ScanJob) ([]usage
 		return nil, err
 	}
 	// 快速通道与完整扫描并行:轻解析几分钟内让 KPI/趋势/分布先出数。
-	// 尽力而为——失败只意味着首扫期间少了估计值,不影响扫描本身。
+	// 已 checkpoint 的文件整体排除——收敛后这条通道只剩零星新文件,
+	// 不再每次扫描重读整个语料库。尽力而为——失败只意味着排除集为空
+	// 退化为全量轻扫,或首扫期间少了估计值,不影响扫描本身。
 	if scanner.quickTally != nil && scanner.quickCollect != nil {
 		go func() {
-			rows := scanner.quickCollect(ctx)
+			exclude, excludeErr := scanner.quickTally.ListCheckpointPaths(ctx)
+			if excludeErr != nil {
+				exclude = nil
+			}
+			rows := scanner.quickCollect(ctx, exclude)
 			bySource := map[string][]usage.QuickTallyRow{"claude-code": {}, "codex": {}}
 			for _, row := range rows {
 				bySource[row.SourceTool] = append(bySource[row.SourceTool], row)

@@ -51,6 +51,30 @@ func (store *Store) ReplaceQuickTally(ctx context.Context, sourceTool string, ro
 	return tx.Commit()
 }
 
+// ListCheckpointPaths 返回已被完整管线消化(有 checkpoint)的文件集合。
+// 快速通道用它排除这些文件——精确数据已在事实表,重读浪费;查询侧本来就按
+// checkpoint 排除其快速行,读了也不可见。
+func (store *Store) ListCheckpointPaths(ctx context.Context) (map[string]struct{}, error) {
+	rows, err := store.db.QueryContext(ctx,
+		`SELECT DISTINCT path FROM collector_cursors WHERE path<>''`)
+	if err != nil {
+		return nil, fmt.Errorf("list checkpoint paths: %w", err)
+	}
+	defer rows.Close()
+	paths := make(map[string]struct{})
+	for rows.Next() {
+		var path string
+		if err := rows.Scan(&path); err != nil {
+			return nil, fmt.Errorf("scan checkpoint path: %w", err)
+		}
+		paths[path] = struct{}{}
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate checkpoint paths: %w", err)
+	}
+	return paths, nil
+}
+
 // quickTallyRows 读出仍未被完整管线覆盖的快速行,折成 cachedRow 并入 dashboard。
 // 排除规则:该 path 已有任意 checkpoint 即让位(文件部分消化期间会短暂低估,可接受)。
 func quickTallyRows(ctx context.Context, db sqlQueryer, filter usage.DashboardFilter,

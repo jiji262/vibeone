@@ -20,7 +20,7 @@ func TestProbeRealQuickTally(t *testing.T) {
 		t.Fatal(err)
 	}
 	started := time.Now()
-	rows := Collect(context.Background(), home)
+	rows := Collect(context.Background(), home, nil)
 	elapsed := time.Since(started)
 	var tokens int64
 	sources := map[string]int{}
