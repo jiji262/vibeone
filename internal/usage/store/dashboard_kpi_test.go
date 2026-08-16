@@ -27,19 +27,21 @@ func TestDashboardKPIsProjectsEveryOverviewMetric(t *testing.T) {
 	for key, want := range map[string]float64{
 		"estimated_cost_micro_usd": 1_500_000,
 		"tokens":                   775,
-		"input_tokens":             350,
-		"output_tokens":            425,
-		"cache_tokens":             250,
-		"active_seconds":           60,
-		"total_seconds":            120,
-		"sessions":                 7,
-		"total_messages":           90,
-		"user_messages":            30,
-		"requests":                 11,
-		"attempts":                 13,
-		"errors":                   2,
-		"retries":                  3,
-		"p95_latency_millis":       450,
+		// 三张 token 卡互斥且相加等于总量:输入(非缓存 100 + 缓存写 50)、
+		// 输出(400+25)、缓存读 200 —— 150+425+200=775。
+		"input_tokens":       150,
+		"output_tokens":      425,
+		"cache_tokens":       200,
+		"active_seconds":     60,
+		"total_seconds":      120,
+		"sessions":           7,
+		"total_messages":     90,
+		"user_messages":      30,
+		"requests":           11,
+		"attempts":           13,
+		"errors":             2,
+		"retries":            3,
+		"p95_latency_millis": 450,
 	} {
 		if got[key] != want {
 			t.Fatalf("kpi %q = %v, want %v", key, got[key], want)

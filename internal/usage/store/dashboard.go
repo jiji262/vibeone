@@ -73,12 +73,13 @@ func dashboardKPIs(totals usage.DashboardKPIs, cost *int64) []usage.KPI {
 }
 
 // tokenKPIs splits the total into the input/output/cache cards the overview
-// shows next to it. Cache is counted inside input because every cached part is
-// an input component; tokens stays the mutually exclusive sum.
+// shows next to it. 三张卡互斥且相加等于总量:缓存卡只算缓存读(命中,单价最低),
+// 缓存写按输入计价故并入输入卡。此前把全部缓存并进输入,导致「输入」99% 是缓存
+// 命中、与「缓存」卡重复,与同类工具(vibecafe/ccusage)也无法逐卡对账。
 func tokenKPIs(tokens usage.TokenUsage) []usage.KPI {
-	cache := sumTokenParts(tokens.InputCacheRead, tokens.InputCacheWrite,
+	cache := sumTokenParts(tokens.InputCacheRead)
+	input := sumTokenParts(tokens.InputNonCached, tokens.InputCacheWrite,
 		tokens.InputCacheWrite5m, tokens.InputCacheWrite1h, tokens.InputCacheWriteUnknown)
-	input := saturatingAdd(sumTokenParts(tokens.InputNonCached), cache)
 	output := sumTokenParts(tokens.OutputNonReasoning, tokens.OutputReasoning)
 	return []usage.KPI{
 		{Key: "tokens", Value: float64(tokenTotal(tokens)), Known: true},
