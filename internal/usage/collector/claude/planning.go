@@ -74,7 +74,53 @@ func (collector *Collector) PrepareScanRun(ctx context.Context, candidates []bas
 	}
 	collector.planMu.Lock()
 	defer collector.planMu.Unlock()
-	return collector.prepareScanRunLocked(ctx, candidates)
+	if err := collector.prepareScanRunLocked(ctx, candidates); err != nil {
+		return err
+	}
+	// 快照必须在 planning 提交(CommitRecordStages)之后拍:此后本轮只有
+	// 「变化文件」的摄入会再改 winners,而那些文件在指纹核对之前就已因
+	// size/mtime/snapshotID 不匹配走了重扫路径,不会消费这份快照。
+	collector.preloadSkipDigests(ctx)
+	return nil
+}
+
+// winnerDigestBulkLister 可选:一条 GROUP BY 算出整个 scope 全部路径的聚合指纹。
+type winnerDigestBulkLister interface {
+	WinnerDigests(ctx context.Context, scope base.DiscoveryIndexScope) (map[string]string, error)
+}
+
+// preloadSkipDigests 每轮扫描重建跳过判定用的指纹快照;失败回退逐文件查询。
+func (collector *Collector) preloadSkipDigests(ctx context.Context) {
+	collector.digestMu.Lock()
+	collector.skipDigests, collector.skipDigestsOK = nil, false
+	collector.digestMu.Unlock()
+	lister, ok := collector.records.(winnerDigestBulkLister)
+	if !ok {
+		return
+	}
+	digests, err := lister.WinnerDigests(ctx, claudeDiscoveryScope())
+	if err != nil {
+		return
+	}
+	collector.digestMu.Lock()
+	collector.skipDigests, collector.skipDigestsOK = digests, true
+	collector.digestMu.Unlock()
+}
+
+// skipWinnerDigest 是 stateFromMetadata 专用的指纹读取:快照命中零 SQL;
+// 快照里没有该路径 = 该文件没有任何 winner 行 = 空聚合指纹。
+func (collector *Collector) skipWinnerDigest(ctx context.Context, path string, endOffset int64) (string, error) {
+	collector.digestMu.RLock()
+	digests, ok := collector.skipDigests, collector.skipDigestsOK
+	collector.digestMu.RUnlock()
+	if !ok {
+		return collector.winnerDigest(ctx, path, endOffset)
+	}
+	digest, found := digests[path]
+	if !found {
+		return "agg1:0-0-0-0", nil
+	}
+	return digest, nil
 }
 
 func (collector *Collector) ensurePrepared(ctx context.Context,

@@ -45,6 +45,14 @@ type Collector struct {
 	observeInspection func(string, bool)
 	appendPlanner     rawAppendPlanner
 	records           usagecollector.DiscoveryRecordRepository
+
+	// skipDigests 是本轮扫描的全量 winner 指纹快照(PrepareScanRun 时一条
+	// GROUP BY 算出),只供 stateFromMetadata 的跳过判定消费——该路径保证
+	// offset==size(全文件语义)且文件未变(winners 自快照后不会被改写)。
+	// 摄入后回写 checkpoint 等需要新鲜值的调用点仍走逐文件查询。
+	digestMu      sync.RWMutex
+	skipDigests   map[string]string
+	skipDigestsOK bool
 }
 
 type fileMeta struct {

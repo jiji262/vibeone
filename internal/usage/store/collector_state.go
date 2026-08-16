@@ -46,6 +46,48 @@ func (store *Store) IsTombstoned(ctx context.Context, identity string) (bool, er
 }
 
 // RecordCollectorOutcome atomically persists a scan, latest health, and its gaps.
+// ListCheckpoints 整批取回该 collector 的全部 checkpoint,按 scope 建索引。
+// 逐文件 LoadCheckpoint 点查在 5800 个候选的跳过循环里是主要往返成本,
+// run 开始一次装入内存后每候选只剩 map 查找。
+func (store *Store) ListCheckpoints(ctx context.Context, collectorID string) (map[string]usage.CollectorCheckpoint, error) {
+	rows, err := store.db.QueryContext(ctx, `SELECT collector_id, scope, cursor, path, offset, tail_hash, updated_at
+		FROM collector_cursors WHERE collector_id=?`, collectorID)
+	if err != nil {
+		return nil, fmt.Errorf("list collector checkpoints: %w", err)
+	}
+	defer rows.Close()
+	checkpoints := make(map[string]usage.CollectorCheckpoint)
+	for rows.Next() {
+		var item usage.CollectorCheckpoint
+		var updatedAt int64
+		if err := rows.Scan(&item.CollectorID, &item.Scope, &item.Cursor, &item.Path,
+			&item.Offset, &item.TailHash, &updatedAt); err != nil {
+			return nil, fmt.Errorf("scan collector checkpoint: %w", err)
+		}
+		item.UpdatedAt = time.UnixMicro(updatedAt).UTC()
+		checkpoints[item.Scope] = item
+	}
+	return checkpoints, rows.Err()
+}
+
+// ListTombstones 整批取回全部墓碑 canonical_id。墓碑只在用户删除数据时写入,量级很小。
+func (store *Store) ListTombstones(ctx context.Context) (map[string]struct{}, error) {
+	rows, err := store.db.QueryContext(ctx, `SELECT canonical_id FROM tombstones`)
+	if err != nil {
+		return nil, fmt.Errorf("list usage tombstones: %w", err)
+	}
+	defer rows.Close()
+	identities := make(map[string]struct{})
+	for rows.Next() {
+		var identity string
+		if err := rows.Scan(&identity); err != nil {
+			return nil, fmt.Errorf("scan usage tombstone: %w", err)
+		}
+		identities[identity] = struct{}{}
+	}
+	return identities, rows.Err()
+}
+
 // ListCheckpointScopes 一次取回该 collector 全部已有 checkpoint 的 scope,
 // 供扫描排序把可续跑的候选排到最前。
 func (store *Store) ListCheckpointScopes(ctx context.Context, collectorID string) (map[string]struct{}, error) {

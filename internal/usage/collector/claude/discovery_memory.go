@@ -197,6 +197,34 @@ func (repository *ephemeralDiscoveryRecords) WinnerDigest(ctx context.Context,
 		query.AfterLine = page[len(page)-1].LineNumber
 	}
 }
+
+// WinnerDigests 与 store 版同构:一次给出全部路径的全文件聚合指纹。
+func (repository *ephemeralDiscoveryRecords) WinnerDigests(ctx context.Context,
+	scope base.DiscoveryIndexScope,
+) (map[string]string, error) {
+	repository.mu.Lock()
+	defer repository.mu.Unlock()
+	type aggregate struct{ count, sumLine, sumOffset, sumScore int64 }
+	totals := map[string]*aggregate{}
+	for _, winner := range repository.winners[scope] {
+		total := totals[winner.path]
+		if total == nil {
+			total = &aggregate{}
+			totals[winner.path] = total
+		}
+		total.count++
+		total.sumLine += winner.record.LineNumber
+		total.sumOffset += winner.record.EndOffset
+		total.sumScore += winner.record.Score
+	}
+	digests := make(map[string]string, len(totals))
+	for path, total := range totals {
+		digests[path] = fmt.Sprintf("agg1:%d-%d-%d-%d",
+			total.count, total.sumLine, total.sumOffset, total.sumScore)
+	}
+	return digests, contextError(ctx)
+}
+
 func (repository *ephemeralDiscoveryRecords) staging(stage base.DiscoveryRecordStage) (*ephemeralDiscoveryStage, error) {
 	stored, found := repository.stages[stage.ID]
 	if !found || stored.complete || !sameDiscoveryIndexMetadata(stored.metadata, stage.Metadata) {

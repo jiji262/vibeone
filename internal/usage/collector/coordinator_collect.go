@@ -11,12 +11,29 @@ import (
 func (coordinator *Coordinator) runCollector(ctx context.Context, source Collector, settings usage.Settings) (usage.CollectReport, error) {
 	startedAt := coordinator.now().UTC()
 	report := coordinator.newReport(source.ID(), startedAt)
+	coordinator.preloadBulkState(ctx, source.ID())
 	candidates, err := source.Discover(ctx, settings)
 	diagnostics := takeDiscoveryDiagnostics(source)
 	if err != nil {
 		return coordinator.handleDiscoveryFailure(ctx, source.ID(), diagnostics, report, err)
 	}
 	return coordinator.handleDiscoveredCandidates(ctx, source, candidates, report, diagnostics, startedAt.AddDate(0, 0, -settings.BackfillDays))
+}
+
+// preloadBulkState 把 checkpoint/墓碑整批装进内存,失败回退逐文件点查(fail-open)。
+func (coordinator *Coordinator) preloadBulkState(ctx context.Context, collectorID string) {
+	coordinator.bulkCursors, coordinator.bulkCursorsOK = nil, false
+	coordinator.bulkTombstones, coordinator.bulkTombstonesOK = nil, false
+	if lister, ok := coordinator.store.(CheckpointBulkLister); ok {
+		if cursors, err := lister.ListCheckpoints(ctx, collectorID); err == nil {
+			coordinator.bulkCursors, coordinator.bulkCursorsOK = cursors, true
+		}
+	}
+	if lister, ok := coordinator.store.(TombstoneBulkLister); ok {
+		if tombstones, err := lister.ListTombstones(ctx); err == nil {
+			coordinator.bulkTombstones, coordinator.bulkTombstonesOK = tombstones, true
+		}
+	}
 }
 
 func (coordinator *Coordinator) handleDiscoveryFailure(ctx context.Context, sourceID string, diagnostics []DiscoveryDiagnostic, report usage.CollectReport, err error) (usage.CollectReport, error) {

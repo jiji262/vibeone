@@ -132,7 +132,7 @@ func (collector *Collector) stateFromMetadata(ctx context.Context,
 		input.cursor.Offset != input.candidate.Size || state.SnapshotDigest != input.meta.snapshotID {
 		return checkpointState{}, metadataMatch{}, nil
 	}
-	digest, err := collector.winnerDigest(ctx, input.candidate.Path, input.cursor.Offset)
+	digest, err := collector.skipWinnerDigest(ctx, input.candidate.Path, input.cursor.Offset)
 	if err != nil || !winnerStateMatches(digest, state.WinnerDigest) {
 		return checkpointState{}, metadataMatch{}, err
 	}

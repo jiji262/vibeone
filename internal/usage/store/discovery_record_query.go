@@ -63,6 +63,45 @@ func (repository *DiscoveryIndexRepository) WinnerDigest(ctx context.Context,
 	return fmt.Sprintf("agg1:%d-%d-%d-%d", count, sumLine, sumOffset, sumScore), nil
 }
 
+// WinnerDigests 一条 GROUP BY 算出整个 scope 全部路径的全文件聚合指纹,
+// 供跳过判定整批预加载:逐文件 WinnerDigest 要对每个候选各跑一次索引扫描,
+// 5800 个文件的往返和行扫加起来仍是分钟级;整批一次只过一遍索引。
+func (repository *DiscoveryIndexRepository) WinnerDigests(ctx context.Context,
+	scope collector.DiscoveryIndexScope,
+) (map[string]string, error) {
+	if err := repository.ready(ctx); err != nil {
+		return nil, err
+	}
+	if err := collector.ValidateDiscoveryIndexScope(scope); err != nil {
+		return nil, err
+	}
+	rows, err := repository.store.db.QueryContext(ctx, `SELECT paths.path, COUNT(*),
+		COALESCE(SUM(w.line_number),0), COALESCE(SUM(w.end_offset),0), COALESCE(SUM(w.score),0)
+		FROM discovery_winners w
+		JOIN discovery_scopes scopes ON scopes.scope_id=w.scope_id
+		JOIN discovery_scope_paths paths ON paths.path_id=w.path_id
+		WHERE scopes.source_id=? AND scopes.index_version=? AND scopes.parser_version=?
+		GROUP BY paths.path`,
+		scope.SourceID, scope.IndexVersion, scope.ParserVersion)
+	if err != nil {
+		return nil, fmt.Errorf("aggregate discovery winner fingerprints: %w", err)
+	}
+	defer rows.Close()
+	digests := make(map[string]string)
+	for rows.Next() {
+		var path string
+		var count, sumLine, sumOffset, sumScore int64
+		if err := rows.Scan(&path, &count, &sumLine, &sumOffset, &sumScore); err != nil {
+			return nil, fmt.Errorf("scan discovery winner fingerprint: %w", err)
+		}
+		digests[path] = fmt.Sprintf("agg1:%d-%d-%d-%d", count, sumLine, sumOffset, sumScore)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate discovery winner fingerprints: %w", err)
+	}
+	return digests, nil
+}
+
 const discoveryWinnerPageSQL = `SELECT entries.ordinal,winners.record_key,winners.end_offset,
 	winners.line_number,winners.score FROM discovery_winners winners
 	JOIN discovery_scopes scopes ON scopes.scope_id=winners.scope_id

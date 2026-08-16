@@ -50,3 +50,29 @@ func TestSkipUpgradesLegacyWinnerDigestThenGoesWriteFree(t *testing.T) {
 		t.Fatalf("post-upgrade skip = %#v/%#v/%v, want write-free", clean.Checkpoint, report, err)
 	}
 }
+
+// 预加载指纹快照后的跳过必须与逐文件查询同判:快照命中零 SQL 是 5800 文件
+// 秒级跳过的前提,快照与逐文件分歧会导致全量重扫。
+func TestSkipStillCleanWithPreloadedDigestSnapshot(t *testing.T) {
+	instance, candidate := largeStreamingFixture(t, "skip-snapshot")
+	first, _, err := instance.Scan(context.Background(), candidate, usagecollector.Cursor{})
+	if err != nil || first.Checkpoint == nil {
+		t.Fatalf("initial scan checkpoint/error = %#v/%v", first.Checkpoint, err)
+	}
+
+	// 走真实入口:PrepareScanRun 触发指纹快照预加载(内存 records 已实现批量接口)。
+	if err := instance.PrepareScanRun(context.Background(), nil); err != nil {
+		t.Fatal(err)
+	}
+	instance.digestMu.RLock()
+	populated := instance.skipDigestsOK
+	instance.digestMu.RUnlock()
+	if !populated {
+		t.Fatal("PrepareScanRun 后指纹快照应已填充")
+	}
+
+	batch, report, err := instance.Scan(context.Background(), candidate, *first.Checkpoint)
+	if err != nil || report.Skipped != 1 || batch.Checkpoint != nil {
+		t.Fatalf("snapshot skip = %#v/%#v/%v, want clean write-free skip", batch.Checkpoint, report, err)
+	}
+}

@@ -236,3 +236,15 @@
 - **坑 2(特殊命令形态)**:FTS5 的 `INSERT INTO fts(fts) VALUES('delete-all')` 不能写成 `INSERT..SELECT..WHERE` 来附加条件——不被识别为特殊命令,在应用内直接报错、整个迁移事务回滚,店面表现为"用量库根本没打开"。条件化的特殊命令只能放 Go 侧按标记执行。
 - **坑 3(墓碑放大)**:external-content FTS 由 AFTER DELETE 触发器逐行同步,而 fts5 的行删除=把原文再索引一遍作为删除记录——真机 883MB 倒排删完反涨到 1.5GB。正确顺序:先 DELETE 内容表(触发器随它去),收尾对整表发一次 'delete-all' 复位。
 - **验证方式**:动真机库前先在副本上彩排——env 门禁的 probe 测试(`CURSORHUB_PROBE_PRUNE_DB=<copy> go test -run TestProbePruneRealCopy`)直接调用 store.Open 走真实迁移+VACUUM,拿到 6161MB→1266MB/5min 的实测再上真机。
+
+### 「本轮快照」拍在写入它的阶段之前,快照永远是旧的
+
+- **现象**:winner 指纹批量预加载上线后,集成测试里未变化文件全部被误判为"变了"重新解析。
+- **根因**:快照在 `PrepareScanRun` 入口拍,而 planning 阶段(`CommitRecordStages`)随后才把本轮的 winners 提交进仓库——无持久 discovery index 的场景(集成 fixture 的内存仓库、异常恢复)下,快照拍到的是空仓库,跳过判定全部 mismatch。生产库因 winners 跨进程持久而偶然掩盖了这个时序错误。
+- **修法**:快照挪到 planning 提交之后。此后本轮只有「变化文件」的摄入会再改 winners,而这些文件在指纹核对之前就因 size/mtime/snapshotID 不匹配走了重扫路径,不会消费快照——快照的一致性窗口与消费方的前置条件对齐。
+- **规则**:做批量预加载快照时,先画清楚「本轮还有谁会写这份数据、写发生在哪个阶段」,快照必须拍在最后一个会被快照消费方观察到的写之后;「生产库上测不出」的时序错误要靠无持久层的 fixture 暴露。
+
+### 研究同类项目的结论(2026-08-16,ccusage/TokenTracker/vibe-usage)
+
+- 跳过一个未变化文件的成本上限是「一次 stat」:TokenTracker 6000 文件级的 sync 常态是全量 readdir+stat(百毫秒)+ 零字节读取;ccusage 干脆不做增量,把全量扫描压到 330ms。任何 per-file DB 点查/文件重开都不达标。
+- UI 永远读聚合快照,扫描不可见:两者都没有「进度条挂 19 分钟」的概念。进度 UI 只该在有真实摄入时出现。

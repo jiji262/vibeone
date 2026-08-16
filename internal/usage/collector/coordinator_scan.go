@@ -31,7 +31,7 @@ func (coordinator *Coordinator) scanCandidate(ctx context.Context, source Collec
 		return coordinator.candidateFailure(candidateFailureInput{source.ID(), candidate, GapReasonDiscovery, err})
 	}
 	candidate = prepared
-	tombstoned, err := coordinator.store.IsTombstoned(ctx, string(candidate.Identity))
+	tombstoned, err := coordinator.isTombstoned(ctx, string(candidate.Identity))
 	if err != nil {
 		return coordinator.candidateFailure(candidateFailureInput{source.ID(), candidate, GapReasonStorage, err})
 	}
@@ -104,7 +104,7 @@ func (coordinator *Coordinator) candidateFailure(input candidateFailureInput) (u
 
 func (coordinator *Coordinator) loadCursor(ctx context.Context, collectorID string, candidate Candidate) (Cursor, error) {
 	scope := candidateScope(candidate)
-	cursor, found, err := coordinator.store.LoadCheckpoint(ctx, collectorID, scope)
+	cursor, found, err := coordinator.loadCheckpoint(ctx, collectorID, scope)
 	if err != nil {
 		return Cursor{}, err
 	}
@@ -112,6 +112,22 @@ func (coordinator *Coordinator) loadCursor(ctx context.Context, collectorID stri
 		cursor = usage.CollectorCheckpoint{CollectorID: collectorID, Scope: scope, Path: candidate.Path}
 	}
 	return cursor, nil
+}
+
+func (coordinator *Coordinator) loadCheckpoint(ctx context.Context, collectorID, scope string) (usage.CollectorCheckpoint, bool, error) {
+	if coordinator.bulkCursorsOK {
+		cursor, found := coordinator.bulkCursors[scope]
+		return cursor, found, nil
+	}
+	return coordinator.store.LoadCheckpoint(ctx, collectorID, scope)
+}
+
+func (coordinator *Coordinator) isTombstoned(ctx context.Context, identity string) (bool, error) {
+	if coordinator.bulkTombstonesOK {
+		_, tombstoned := coordinator.bulkTombstones[identity]
+		return tombstoned, nil
+	}
+	return coordinator.store.IsTombstoned(ctx, identity)
 }
 
 func (coordinator *Coordinator) prepareCheckpoint(input checkpointPreparation) error {

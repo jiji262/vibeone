@@ -22,6 +22,19 @@ type ScanProgressSink interface {
 	RecordScanProgress(context.Context, usage.CollectReport) error
 }
 
+// CheckpointBulkLister 可选:一次取回该 collector 全部 checkpoint。
+// 跳过 5800 个未变化文件时,逐文件 LoadCheckpoint 点查是主要往返成本之一;
+// run 开始整批装入内存后,每候选只剩 map 查找。
+type CheckpointBulkLister interface {
+	ListCheckpoints(ctx context.Context, collectorID string) (map[string]usage.CollectorCheckpoint, error)
+}
+
+// TombstoneBulkLister 可选:一次取回全部墓碑。墓碑只在用户删除数据时写入,
+// run 内快照化不会漏删——刚删除的文件最多被多扫一次,ingest 侧仍按墓碑过滤。
+type TombstoneBulkLister interface {
+	ListTombstones(ctx context.Context) (map[string]struct{}, error)
+}
+
 // Coordinator orders collectors and persists only store-committed checkpoints.
 type Coordinator struct {
 	store      IngestStore
@@ -33,6 +46,13 @@ type Coordinator struct {
 	guardMu    sync.RWMutex
 	spaceGuard *BackfillSpaceGuard
 	progress   ScanProgressSink
+
+	// 每 source 的批量预加载快照(runCollector 开头填充,候选循环只读):
+	// ok=false 表示未预加载(store 不支持或查询失败),回退逐文件点查。
+	bulkCursors      map[string]usage.CollectorCheckpoint
+	bulkCursorsOK    bool
+	bulkTombstones   map[string]struct{}
+	bulkTombstonesOK bool
 }
 
 func NewCoordinator(store IngestStore, collectors ...Collector) *Coordinator {
