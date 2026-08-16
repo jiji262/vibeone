@@ -2,7 +2,6 @@ package claude
 
 import (
 	"context"
-	"strings"
 
 	base "cursor/internal/usage/collector"
 )
@@ -23,7 +22,8 @@ func newDiscoveryRecordWriter(ctx context.Context, repository base.DiscoveryReco
 }
 
 func (writer *discoveryRecordWriter) Add(line inspectionLine, record rawRecord) error {
-	if record.Type != "assistant" || strings.TrimSpace(record.UUID) == "" {
+	key := record.usageKey()
+	if record.Type != "assistant" || key == "" {
 		return nil
 	}
 	tokens, err := normalizeUsage(record.Message.Usage)
@@ -34,7 +34,7 @@ func (writer *discoveryRecordWriter) Add(line inspectionLine, record rawRecord) 
 	if err != nil || score <= 0 {
 		return nil
 	}
-	next := base.DiscoveryRecord{Ordinal: writer.ordinal, Key: record.UUID,
+	next := base.DiscoveryRecord{Ordinal: writer.ordinal, Key: key,
 		EndOffset: line.end, LineNumber: line.line, Score: score}
 	if base.ValidateDiscoveryRecord(next) != nil {
 		return nil

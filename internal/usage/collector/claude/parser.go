@@ -234,7 +234,7 @@ func (collector *Collector) consumeUsageRecord(
 	if !normalized.ok {
 		return nil
 	}
-	wins, err := input.consume.winners.Wins(result.state.Session.LineCount, record.UUID, normalized.score)
+	wins, err := input.consume.winners.Wins(result.state.Session.LineCount, record.usageKey(), normalized.score)
 	if err != nil {
 		return err
 	}
@@ -275,14 +275,17 @@ type recordUsageStoreInput struct {
 }
 
 func storeRecordUsage(input recordUsageStoreInput, result *scanResult) error {
-	inferred := strings.TrimSpace(input.record.UUID) != "" && input.hasTime
+	// nativeID 用 API 调用身份而非行 uuid:同一次调用的多行折成一条请求,
+	// 跨文件(fork/resume 复制历史)也能靠 canonical id 收敛成同一条。
+	callKey := input.record.usageKey()
+	inferred := callKey != "" && input.hasTime
 	if err := result.state.Session.addUsage(input.normalized.tokens, input.normalized.model, inferred); err != nil {
 		result.skipUsage(result.state.Session.LineCount, err)
 		return nil
 	}
 	if inferred {
 		result.requests = append(result.requests, makeRequest(requestInput{sessionID: input.sessionID,
-			nativeID: input.record.UUID, model: input.normalized.model, at: input.at,
+			nativeID: callKey, model: input.normalized.model, at: input.at,
 			tokens: input.normalized.tokens}))
 	}
 	return nil

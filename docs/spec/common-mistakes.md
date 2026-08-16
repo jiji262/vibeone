@@ -262,3 +262,17 @@
 - **根因**:三个各自合理的设计叠加成死局。①定价器要求条目每个费率对应的 token 分量**非 nil**,而 claude-code 数据源结构上就没有 reasoning 输出拆分(output_tokens 即总输出,与 reasoning 同价)和「未分类缓存写」字段——每条 attempt 被一票否决;②摄入冻结价策略(ingest_merge 无条件保留旧 cost)让引擎修复只作用于新数据;③没有任何历史补价通道,目录更新也没有重算钩子。
 - **修法**:①引擎内 `canonicalizeUsageShape` 把「结构性缺失」与「未知量」区分:同价维度缺失按 0(reasoning),anthropic 旧格式总量转未分类走 TTL 区间;全字段缺失仍拒算。②新增独立补价通道 `RepriceStored`(绕开 Ingest,复用摄入侧同一 priceAttempt 逻辑)+ store 的 `ApplyRepricedAttempts`(同事务写回冻结价+落快照+重建桶缓存——桶里的 cost 是快照拷贝,不重建就"价变桶没变");agent 启动 hook 后台自愈,真机一次补齐 251,665 条。
 - **规则**:①「严格拒算」的每个必填分量都要对照真实数据源核对:数据源结构上给不出的字段,拒算就是把整个功能判死;上线前先对真库查一把 `GROUP BY cost_unknown_reason`。②凡有「冻结/只写一次」语义的数据,必须同时设计补写通道,否则上游任何修复都到不了存量。
+
+### 按 JSONL 行计数 = 把一次 API 调用算 N 次(Claude 虚高 2 倍)
+
+- **现象**:同机与 vibe-usage 对账,30 天总量 32.86B vs 51.9B。逐层拆解后发现两边都错,方向相反。
+- **Claude 侧(我们错)**:Claude Code 把一次 API 调用按 content block 拆成多行 JSONL,每行 uuid 不同,却带**同一份** usage(或流式中途快照:input/cache 完全相同、output 从 5 递增到 90)。我们的 discovery record key 是行 uuid(`discovery_records.go`),于是同一次调用的输入/缓存被重复累加。真机 30 天:按行 28.09B,按 uuid 去重 23.65B,按 (message.id, requestId) 去重 **11.86B**。修法:record key 改 `message.id+requestId`(ccusage 等的事实标准),winner 机制按 score 自动选中最终那条完整记录;两者都缺才回退行 uuid。
+- **Codex 侧(vibe 错,我们对)**:subagent 会话有独立 rollout 文件,其 token_count 事件与父会话文件中的**逐字节相同**(实测重合 99.4%),只是外层时间戳不同。我们的内容级去重收敛到 8.28B,与全局按 info 载荷去重的 8.17B 吻合;vibe 的前缀式 replay-skip 抓不到这种形态,虚高约 3.6 倍。
+- **规则**:①「一行 = 一次调用」是错的假设——去重键必须取**上游返回的调用身份**(message id / request id),不是日志行标识;②对账要**逐来源拆开**,总量接近可能是两个方向相反的错误互相抵消。
+
+### 迁移里写死当时的版本号,又每次开库重放
+
+- **现象**:索引版本升到 v3 后,重启永远复用不了 discovery 索引,每个文件重新全量预检。
+- **根因**:`006_discovery_records.sql` 有一句 `DELETE FROM discovery_index WHERE index_version <> 'claude-discovery-v2'`,本意是一次性清理 v1 残留,但迁移文件每次开库重放——新写入的 v3 行每次启动被删光。
+- **修法**:该清理钉上一次性标记表(与 011/012 同一模式);回归测试断言「当前版本行跨重复开库存活」。
+- **规则**:每次重放的迁移里,任何带**具体版本号/时间点**的清理都必须用标记表钉成一次性,否则它会在未来某次升版时变成静默的数据橡皮擦。

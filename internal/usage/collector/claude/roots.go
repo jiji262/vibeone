@@ -16,8 +16,8 @@ import (
 )
 
 const (
-	parserVersion         = "claude-jsonl-v1"
-	discoveryIndexVersion = "claude-discovery-v2"
+	parserVersion         = "claude-jsonl-v2"
+	discoveryIndexVersion = "claude-discovery-v3"
 	maxDesktopSearchDepth = 8
 )
 

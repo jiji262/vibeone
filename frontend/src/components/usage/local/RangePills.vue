@@ -76,7 +76,7 @@ watch(() => props.modelValue, (value) => {
     </div>
     <div
       v-if="pickerOpen"
-      class="absolute left-0 top-full z-30 mt-2 flex items-end gap-3 rounded-2xl bg-card p-4 shadow-card"
+      class="absolute left-0 top-full z-30 mt-2 flex w-max flex-nowrap items-end gap-3 rounded-2xl bg-card p-4 shadow-card"
     >
       <label class="flex flex-col gap-1.5">
         <span class="text-[12px] text-ink-2">开始日期</span>
@@ -99,7 +99,7 @@ watch(() => props.modelValue, (value) => {
       </label>
       <button
         type="button"
-        class="center-row h-8 rounded-full bg-accent px-4 text-[12.5px] font-medium text-accent-on transition-opacity disabled:opacity-50"
+        class="center-row h-8 shrink-0 whitespace-nowrap rounded-full bg-accent px-4 text-[12.5px] font-medium text-accent-on transition-opacity disabled:opacity-50"
         :disabled="!customBoundsFromDates(fromDate, toDate)"
         @click="apply"
       >应用</button>
