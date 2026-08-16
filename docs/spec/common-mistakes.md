@@ -229,3 +229,10 @@
 - **关键验证**:token/费用/明细全部只依赖事实表(logical_requests/network_attempts/sessions 的 token 列)+ quicktally 轻解析;blobs/raw-bodies/FTS 不参与任何用户可见功能(搜索与 artifact 下钻在前端均为死代码)。
 - **修法(facts-only)**:①`usage.RetainRawEvidence=false` 截断三条写入路径(collector retainRaw、adapter storeEvidence、overlay 不再注入三个内容型 env 且 apply 清除存量残留);②迁移 011 用标记表一次性清空证据/搜索表(迁移文件每次启动重放,无条件 DELETE 会在每次重开库时误删——已踩);③迁移后 freelist>20% 触发 VACUUM 收缩文件。保留路径测试用 usagetest.WithRawEvidence 翻开维持覆盖。
 - **规则**:凡是"从用户已有数据衍生"的存储(拷贝/索引/证据),先问三件事:谁读它、删了什么功能会坏、有没有 retention。三个答案都拿不出的落盘一律不写;只删文件不改写入侧是白删——下次扫描会原样灌回。
+
+### FTS5 大规模清空的三个坑(011 迁移返工两次)
+
+- **坑 1(迁移重放)**:本仓迁移文件每次启动全量重放,清理类 DML 必须用标记表限定一次,否则每次重开库都会误删运行期数据——store 的 crash/reopen 测试当场抓出。
+- **坑 2(特殊命令形态)**:FTS5 的 `INSERT INTO fts(fts) VALUES('delete-all')` 不能写成 `INSERT..SELECT..WHERE` 来附加条件——不被识别为特殊命令,在应用内直接报错、整个迁移事务回滚,店面表现为"用量库根本没打开"。条件化的特殊命令只能放 Go 侧按标记执行。
+- **坑 3(墓碑放大)**:external-content FTS 由 AFTER DELETE 触发器逐行同步,而 fts5 的行删除=把原文再索引一遍作为删除记录——真机 883MB 倒排删完反涨到 1.5GB。正确顺序:先 DELETE 内容表(触发器随它去),收尾对整表发一次 'delete-all' 复位。
+- **验证方式**:动真机库前先在副本上彩排——env 门禁的 probe 测试(`CURSORHUB_PROBE_PRUNE_DB=<copy> go test -run TestProbePruneRealCopy`)直接调用 store.Open 走真实迁移+VACUUM,拿到 6161MB→1266MB/5min 的实测再上真机。
