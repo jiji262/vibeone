@@ -192,3 +192,10 @@
 - **根因 A(查询)**:dashboard 顶部 KPI 的 totals 直接对 41 万行事实表跑 4 条聚合 SQL——单条 attempt totals 在 5.9G 库上实测 20.8s(冷页随机读,CPU 仅 9%),15s 预算爆。而 rankings/趋势早就走数千行的桶缓存毫秒级。**修法**:totals/快照价费用全部改从桶缓存行内存聚合(`totalsFromCachedRows`/`snapshotCostFromCachedRows`),与 rankings 同源同口径;`pricingMode=current` 重定价保留事实表路径。
 - **根因 B(跳过)**:预检对元数据完全匹配的文件仍要 open+读头尾+SHA 验证(~1s/个),5800 个文件=每次启动 1.6 小时的"验证式跳过"。**修法**:对齐 vibe-usage 语义——path/size/mtime/fileID/fileStamp 全部匹配即直接信任,实测二遍 0.8ms/文件,启动跳过 1.6h→约 5s。被放弃的防护是「同尺寸+同 mtime+同 inode 原地改写」,现实中编辑/追加都会改 mtime;真发生时 ingest 游标尾校验仍兜底。
 - **教训**:①「精确口径」与「桶投影口径」双轨并存时,所有整页查询必须走同一轨(桶),事实表只留给下钻;②增量系统的"跳过"必须是零 IO 的,任何 per-file 读验证都会把启动成本变回 O(全库)。
+
+### 「跳过」路径里的完整性指纹按行读全量数据,skip 比想象慢一千倍
+
+- **现象**:零 IO 元数据信任上线后,扫描进度仍 ~18s/文件——「所有数据都有了,为什么还这么慢」。
+- **根因**:元数据信任跳过前要核对 winner 指纹,而旧 `WinnerDigest` 是把该文件全部 discovery winner 行分页读出、逐行 SHA256。大会话文件上万 winner 行,一次 skip 读几万行 → 跳过成本回到 O(该文件历史行数),比被它守护的"零 IO 跳过"贵三个数量级。
+- **修法**:指纹改为单条聚合 SQL `agg1:count-sumLine-sumOffset-sumScore`(COUNT/SUM 在索引内完成,O(1) 往返),对行增删、胜者切换、行号/偏移漂移都敏感;内存态 discovery 同格式。存量 checkpoint 里的旧 `sha256:` 值由 collector 侧 `winnerStateMatches` 升级信任(非 agg1 前缀=旧格式,直接视为匹配),unchangedBatch 的 checkpoint 回写自动升格,避免为换指纹格式触发全量重扫。
+- **规则**:防护性校验自身的成本必须远小于它防护的操作;fast path 里任何"读 N 行做校验"都要换成聚合/常数级指纹。换指纹格式时优先「旧格式信任 + 顺路升级」,不做迁移、不触发重扫。

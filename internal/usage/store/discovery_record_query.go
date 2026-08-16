@@ -2,11 +2,8 @@ package store
 
 import (
 	"context"
-	"crypto/sha256"
 	"database/sql"
-	"encoding/hex"
 	"fmt"
-	"strconv"
 
 	"cursor/internal/usage/collector"
 )
@@ -45,29 +42,27 @@ func (repository *DiscoveryIndexRepository) WinnerDigest(ctx context.Context,
 	if err := collector.ValidateDiscoveryWinnerQuery(query); err != nil {
 		return "", err
 	}
-	hash := sha256.New()
-	_, _ = hash.Write([]byte("claude-winners-v2\x00"))
-	for {
-		page, err := repository.LoadWinnerPage(ctx, query)
-		if err != nil {
-			return "", err
-		}
-		for _, record := range page {
-			writeDiscoveryWinnerDigest(hash, record)
-		}
-		if len(page) < query.Limit {
-			break
-		}
-		query.AfterLine = page[len(page)-1].LineNumber
+	// O(1) 聚合指纹(agg1:count-sumLine-sumOffset-sumScore),取代逐行读+SHA。
+	// 旧算法每次 skip 要分页读出该文件全部 winner 行再散列——大会话文件上万行,
+	// 真机实测十几秒/文件,5800 个文件的"跳过"比重扫还慢。聚合在索引内完成,
+	// 对行增删/胜者切换/行号或偏移变化都敏感。旧 sha 格式的存量 checkpoint 由
+	// collector 侧升级信任(见 claude 的 winnerStateMatches)。
+	row := repository.store.db.QueryRowContext(ctx, `SELECT COUNT(*),
+		COALESCE(SUM(w.line_number),0), COALESCE(SUM(w.end_offset),0), COALESCE(SUM(w.score),0)
+		FROM discovery_winners w
+		JOIN discovery_scopes scopes ON scopes.scope_id=w.scope_id
+		JOIN discovery_scope_paths paths ON paths.path_id=w.path_id
+		WHERE scopes.source_id=? AND scopes.index_version=? AND scopes.parser_version=?
+			AND paths.path=? AND (?=0 OR w.end_offset<=?)`,
+		query.SourceID, query.IndexVersion, query.ParserVersion,
+		query.Path, query.EndOffset, query.EndOffset)
+	var count, sumLine, sumOffset, sumScore int64
+	if err := row.Scan(&count, &sumLine, &sumOffset, &sumScore); err != nil {
+		return "", fmt.Errorf("aggregate discovery winner fingerprint: %w", err)
 	}
-	if err := ctx.Err(); err != nil {
-		return "", err
-	}
-	return "sha256:" + hex.EncodeToString(hash.Sum(nil)), nil
+	return fmt.Sprintf("agg1:%d-%d-%d-%d", count, sumLine, sumOffset, sumScore), nil
 }
 
-// 宽键已驻留(migrations/007): scope 与 path 都经查找表换成整数, 这里改走 JOIN。
-// 找不到对应的 scope/path 时 JOIN 自然为空, 语义与旧的字符串等值过滤一致。
 const discoveryWinnerPageSQL = `SELECT entries.ordinal,winners.record_key,winners.end_offset,
 	winners.line_number,winners.score FROM discovery_winners winners
 	JOIN discovery_scopes scopes ON scopes.scope_id=winners.scope_id
@@ -97,15 +92,4 @@ func scanDiscoveryWinnerPage(rows *sql.Rows) ([]collector.DiscoveryRecord, error
 		return nil, fmt.Errorf("iterate discovery winner page: %w", err)
 	}
 	return records, nil
-}
-
-type discoveryDigestWriter interface{ Write([]byte) (int, error) }
-
-func writeDiscoveryWinnerDigest(hash discoveryDigestWriter, record collector.DiscoveryRecord) {
-	for _, value := range []string{
-		strconv.FormatInt(record.LineNumber, 10), record.Key, strconv.FormatInt(record.Score, 10),
-	} {
-		_, _ = hash.Write([]byte(value))
-		_, _ = hash.Write([]byte{0})
-	}
 }

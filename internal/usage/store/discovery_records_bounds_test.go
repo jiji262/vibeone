@@ -2,7 +2,6 @@ package store
 
 import (
 	"context"
-	"crypto/sha256"
 	"errors"
 	"fmt"
 	"testing"
@@ -186,11 +185,15 @@ func loadDiscoveryWinners(t *testing.T, repository *DiscoveryIndexRepository,
 	return rows
 }
 
+// 新契约:O(1) 聚合指纹(agg1:count-sumLine-sumOffset-sumScore)。逐行 SHA 的旧
+// 算法每次 skip 要读全部 winner 行,大文件十几秒,已被替换。
 func expectedDiscoveryWinnerDigest(records []collector.DiscoveryRecord) string {
-	hash := sha256.New()
-	_, _ = hash.Write([]byte("claude-winners-v2\x00"))
+	var count, sumLine, sumOffset, sumScore int64
 	for _, record := range records {
-		writeDiscoveryWinnerDigest(hash, record)
+		count++
+		sumLine += record.LineNumber
+		sumOffset += record.EndOffset
+		sumScore += record.Score
 	}
-	return fmt.Sprintf("sha256:%x", hash.Sum(nil))
+	return fmt.Sprintf("agg1:%d-%d-%d-%d", count, sumLine, sumOffset, sumScore)
 }

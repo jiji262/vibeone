@@ -2,12 +2,9 @@ package claude
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"sort"
-	"strconv"
 	"sync"
 
 	base "cursor/internal/usage/collector"
@@ -181,27 +178,25 @@ func (repository *ephemeralDiscoveryRecords) LoadWinnerPage(ctx context.Context,
 func (repository *ephemeralDiscoveryRecords) WinnerDigest(ctx context.Context,
 	query base.DiscoveryWinnerQuery,
 ) (string, error) {
-	hash := sha256.New()
-	_, _ = hash.Write([]byte("claude-winners-v2\x00"))
+	// 与 store 实现同构:O(1) 语义的聚合指纹(内存版仍遍历,但无 IO)。
+	var count, sumLine, sumOffset, sumScore int64
 	for {
 		page, err := repository.LoadWinnerPage(ctx, query)
 		if err != nil {
 			return "", err
 		}
 		for _, record := range page {
-			for _, value := range []string{strconv.FormatInt(record.LineNumber, 10), record.Key,
-				strconv.FormatInt(record.Score, 10)} {
-				_, _ = hash.Write([]byte(value))
-				_, _ = hash.Write([]byte{0})
-			}
+			count++
+			sumLine += record.LineNumber
+			sumOffset += record.EndOffset
+			sumScore += record.Score
 		}
 		if len(page) < query.Limit {
-			return "sha256:" + hex.EncodeToString(hash.Sum(nil)), nil
+			return fmt.Sprintf("agg1:%d-%d-%d-%d", count, sumLine, sumOffset, sumScore), nil
 		}
 		query.AfterLine = page[len(page)-1].LineNumber
 	}
 }
-
 func (repository *ephemeralDiscoveryRecords) staging(stage base.DiscoveryRecordStage) (*ephemeralDiscoveryStage, error) {
 	stored, found := repository.stages[stage.ID]
 	if !found || stored.complete || !sameDiscoveryIndexMetadata(stored.metadata, stage.Metadata) {

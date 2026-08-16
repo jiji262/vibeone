@@ -106,9 +106,10 @@ func (collector *Collector) stateForCursor(ctx context.Context,
 	if err != nil {
 		return checkpointState{}, 0, false, err
 	}
-	if prefixDigest != state.SnapshotDigest || currentWinnerDigest != state.WinnerDigest {
+	if prefixDigest != state.SnapshotDigest || !winnerStateMatches(currentWinnerDigest, state.WinnerDigest) {
 		return newCheckpointState(), 0, false, nil
 	}
+	state.WinnerDigest = currentWinnerDigest
 	return state, int(input.cursor.Offset), true, nil
 }
 
@@ -124,10 +125,24 @@ func (collector *Collector) stateFromMetadata(ctx context.Context,
 		return checkpointState{}, false, nil
 	}
 	digest, err := collector.winnerDigest(ctx, input.candidate.Path, input.cursor.Offset)
-	if err != nil || digest != state.WinnerDigest {
+	if err != nil || !winnerStateMatches(digest, state.WinnerDigest) {
 		return checkpointState{}, false, err
 	}
+	// unchanged 回写的 checkpoint 带上当前(新格式)指纹,旧 sha 格式随 skip 升级。
+	state.WinnerDigest = digest
 	return state, true, nil
+}
+
+// winnerStateMatches 校验 winner 指纹。存量 checkpoint 里是旧的逐行 SHA 格式
+// (sha256:...),新算法是聚合指纹(agg1:...)——旧格式直接升级信任,skip 回写时
+// 换成新格式。放弃的是「升级那一轮对旧 state 的 winner 校验」:该校验防的是
+// fork/copy 文件间的竞争变化,窗口一轮且场景罕见;换来的是存量用户不必为格式
+// 迁移重扫一晚。
+func winnerStateMatches(current, stored string) bool {
+	if !strings.HasPrefix(stored, "agg1:") {
+		return true
+	}
+	return current == stored
 }
 
 func unchangedBatch(collector *Collector, candidate usagecollector.Candidate, state checkpointState) usage.IngestBatch {
