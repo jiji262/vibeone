@@ -101,10 +101,45 @@ func (store *Store) initialize(ctx context.Context) error {
 	if err := store.migrate(ctx); err != nil {
 		return err
 	}
+	if err := store.factsOnlyPruneFinalize(ctx); err != nil {
+		return err
+	}
 	if err := store.vacuumIfBloated(ctx); err != nil {
 		return err
 	}
 	return secureSQLiteFiles(store.path)
+}
+
+// factsOnlyPruneFinalize 是 011 迁移的收尾:内容表删除经触发器给 FTS 倒排追加
+// 了同体量的墓碑,这里对两张 FTS 整表 'delete-all' 复位并落一次性标记。
+// 特殊命令与条件标记没法写进纯 SQL 迁移(迁移每次启动重放),故收尾在 Go 侧。
+func (store *Store) factsOnlyPruneFinalize(ctx context.Context) error {
+	var done bool
+	if err := store.db.QueryRowContext(ctx,
+		`SELECT EXISTS (SELECT 1 FROM facts_only_prune_done)`).Scan(&done); err != nil {
+		return fmt.Errorf("read facts-only prune marker: %w", err)
+	}
+	if done {
+		return nil
+	}
+	tx, err := store.db.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("begin facts-only prune finalize: %w", err)
+	}
+	for _, statement := range []string{
+		`INSERT INTO usage_origin_fts(usage_origin_fts) VALUES('delete-all')`,
+		`INSERT INTO usage_fts(usage_fts) VALUES('delete-all')`,
+		`INSERT INTO facts_only_prune_done(done) VALUES (1)`,
+	} {
+		if _, err := tx.ExecContext(ctx, statement); err != nil {
+			_ = tx.Rollback()
+			return fmt.Errorf("finalize facts-only prune: %w", err)
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("commit facts-only prune finalize: %w", err)
+	}
+	return nil
 }
 
 // vacuumIfBloated 在空闲页占比超过 1/5 时整库 VACUUM 回收文件体积。
