@@ -77,7 +77,8 @@ func TestUnchangedLargeScanAcceptsAppendOnlyGrowth(t *testing.T) {
 		t.Fatal(err)
 	}
 	batch, report, err := instance.Scan(context.Background(), candidate, *first.Checkpoint)
-	if err != nil || report.Skipped != 1 || batch.Checkpoint == nil {
+	// 状态与存量 checkpoint 一致的跳过是零写入的:不回写 checkpoint。
+	if err != nil || report.Skipped != 1 || batch.Checkpoint != nil {
 		t.Fatalf("append-only fixed prefix = %#v/%#v/%v", batch.Checkpoint, report, err)
 	}
 }

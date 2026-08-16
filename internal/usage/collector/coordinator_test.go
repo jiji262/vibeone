@@ -114,8 +114,9 @@ func TestCoordinatorNeverAdvancesNonCompleteBatchCheckpoint(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if len(store.ingested) != 1 || store.ingested[0].Checkpoint != nil {
-				t.Fatalf("ingested batch = %#v, non-complete checkpoint must be removed", store.ingested)
+			// checkpoint 被剥除后批次已空,连 Ingest 都不该发生(零写入)。
+			if len(store.ingested) != 0 {
+				t.Fatalf("ingested batch = %#v, stripped-empty batch must not be ingested", store.ingested)
 			}
 		})
 	}

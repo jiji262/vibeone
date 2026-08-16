@@ -199,3 +199,10 @@
 - **根因**:元数据信任跳过前要核对 winner 指纹,而旧 `WinnerDigest` 是把该文件全部 discovery winner 行分页读出、逐行 SHA256。大会话文件上万 winner 行,一次 skip 读几万行 → 跳过成本回到 O(该文件历史行数),比被它守护的"零 IO 跳过"贵三个数量级。
 - **修法**:指纹改为单条聚合 SQL `agg1:count-sumLine-sumOffset-sumScore`(COUNT/SUM 在索引内完成,O(1) 往返),对行增删、胜者切换、行号/偏移漂移都敏感;内存态 discovery 同格式。存量 checkpoint 里的旧 `sha256:` 值由 collector 侧 `winnerStateMatches` 升级信任(非 agg1 前缀=旧格式,直接视为匹配),unchangedBatch 的 checkpoint 回写自动升格,避免为换指纹格式触发全量重扫。
 - **规则**:防护性校验自身的成本必须远小于它防护的操作;fast path 里任何"读 N 行做校验"都要换成聚合/常数级指纹。换指纹格式时优先「旧格式信任 + 顺路升级」,不做迁移、不触发重扫。
+
+### 跳过路径每文件仍写两笔事务,写锁争抢把 skip 拖回秒级
+
+- **现象**:聚合指纹上线后实测聚合查询仅 ~5ms/文件,但扫描仍 ~2s/文件。
+- **根因**:每次 skip 无条件回写 checkpoint(unchangedBatch 恒带 Checkpoint),经 store.Ingest 走一遍完整写事务;与 Relay/OTLP 采集共用 `usageMutationMu` 写锁,采集活跃时每笔写都要排队。「跳过」的成本从读变成了写。
+- **修法**:①`stateFromMetadata` 判定 stored 指纹与当前逐字节一致 → `stateClean`,skip 不带 checkpoint;旧 `sha256:` 格式仅升级那一次回写。②`IngestBatch.Empty()` 短路:空批在 coordinator 层直接 return,连写锁都不碰。契约测试:`TestSkipUpgradesLegacyWinnerDigestThenGoesWriteFree`。
+- **规则**:fast path 的判据要落到「零 IO + 零写事务」双零;任何"每单元一笔小写"在有并发写方(采集/摄入)的系统里都会被写锁放大成主要成本。

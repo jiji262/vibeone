@@ -28,7 +28,7 @@ func (collector *Collector) ScanPages(
 		return err
 	}
 	if setup.unchanged {
-		return emit(unchangedBatch(collector, prepared, setup.state),
+		return emit(unchangedBatch(collector, prepared, setup),
 			usage.CollectReport{Status: usage.CollectStatusComplete, Skipped: 1})
 	}
 	changed := claudeChangedPageInput{candidate: prepared, cursor: input.Cursor,

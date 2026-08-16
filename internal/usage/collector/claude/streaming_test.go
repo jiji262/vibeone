@@ -75,7 +75,8 @@ func TestLargeSparseSnapshotStreamsFactsWithoutPhantomEvidence(t *testing.T) {
 		t.Fatal(err)
 	}
 	unchanged, report, err := instance.Scan(context.Background(), candidate, *batch.Checkpoint)
-	if err != nil || len(unchanged.Sessions) != 0 || report.Skipped != 1 || unchanged.Checkpoint == nil {
+	// 幂等重扫的状态与 checkpoint 完全一致 → 零写入,不再回写 checkpoint。
+	if err != nil || len(unchanged.Sessions) != 0 || report.Skipped != 1 || unchanged.Checkpoint != nil {
 		t.Fatalf("large idempotent scan = %#v/%#v/%v", unchanged, report, err)
 	}
 }

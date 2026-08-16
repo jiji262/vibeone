@@ -212,3 +212,12 @@ type IngestBatch struct {
 	PricingSnapshots  []PricingSnapshot    `json:"pricingSnapshots,omitempty"`
 	Checkpoint        *CollectorCheckpoint `json:"checkpoint,omitempty"`
 }
+
+// Empty reports whether the batch carries no persistable payload at all.
+// 空批直接短路,不进写锁——skip 路径靠它做到零写入。
+func (batch IngestBatch) Empty() bool {
+	return len(batch.Sessions) == 0 && len(batch.Requests) == 0 && len(batch.Attempts) == 0 &&
+		len(batch.Events) == 0 && len(batch.Artifacts) == 0 && len(batch.ArtifactManifests) == 0 &&
+		len(batch.Observations) == 0 && len(batch.LegacyDaily) == 0 &&
+		len(batch.PricingSnapshots) == 0 && batch.Checkpoint == nil
+}

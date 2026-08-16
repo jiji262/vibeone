@@ -209,7 +209,7 @@ func newScanningCollector(t *testing.T, modifiedAt time.Time) *scanningCollector
 		t.Fatal(err)
 	}
 	return &scanningCollector{candidate: collector.Candidate{
-		Path: "/source.jsonl", Identity: identity, Size: 100, ModifiedAt: modifiedAt,
+		Path: "/source.jsonl", Scope: "source", Identity: identity, Size: 100, ModifiedAt: modifiedAt,
 	}}
 }
 
@@ -219,7 +219,10 @@ func (source *scanningCollector) Discover(context.Context, usage.Settings) ([]co
 }
 func (source *scanningCollector) Scan(context.Context, collector.Candidate, collector.Cursor) (usage.IngestBatch, usage.CollectReport, error) {
 	source.scanCalls++
-	return usage.IngestBatch{Status: usage.CollectStatusComplete}, usage.CollectReport{Status: usage.CollectStatusComplete}, nil
+	// 带 checkpoint 让批次非空:空批会被零写入短路,测不到 ingest。
+	checkpoint := usage.CollectorCheckpoint{CollectorID: usage.SourceCodex, Scope: "source", Path: "/source.jsonl", Offset: 100}
+	return usage.IngestBatch{Status: usage.CollectStatusComplete, Checkpoint: &checkpoint},
+		usage.CollectReport{Status: usage.CollectStatusComplete}, nil
 }
 
 type recordingIngestStore struct {

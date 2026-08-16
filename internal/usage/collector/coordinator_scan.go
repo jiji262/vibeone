@@ -63,6 +63,10 @@ func (coordinator *Coordinator) scanUntombstonedCandidate(ctx context.Context, s
 		return coordinator.candidateFailure(candidateFailureInput{source.ID(), candidate, GapReasonParse, err})
 	}
 	usage.NormalizeIngestBatchUTC(&batch)
+	// 空批(零写入 skip)不进 Ingest:连写锁都不碰,跳过才是真 O(读)。
+	if batch.Empty() {
+		return report, nil, nil
+	}
 	if err := coordinator.store.Ingest(ctx, batch); err != nil {
 		return coordinator.candidateFailure(candidateFailureInput{source.ID(), candidate, GapReasonStorage, err})
 	}

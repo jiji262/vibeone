@@ -36,9 +36,10 @@ type metadataCursorInput struct {
 }
 
 type scanSetup struct {
-	meta      fileMeta
-	state     checkpointState
-	unchanged bool
+	meta       fileMeta
+	state      checkpointState
+	unchanged  bool
+	stateClean bool
 }
 
 type walkCandidateInput struct {
@@ -70,7 +71,7 @@ func (collector *Collector) Scan(ctx context.Context, candidate usagecollector.C
 		return usage.IngestBatch{}, usage.CollectReport{}, err
 	}
 	if setup.unchanged {
-		return unchangedBatch(collector, candidate, setup.state), usage.CollectReport{
+		return unchangedBatch(collector, candidate, setup), usage.CollectReport{
 			Status: usage.CollectStatusComplete, Skipped: 1,
 		}, nil
 	}
@@ -81,14 +82,14 @@ func (collector *Collector) Scan(ctx context.Context, candidate usagecollector.C
 func (collector *Collector) prepareScan(ctx context.Context, candidate usagecollector.Candidate, cursor usagecollector.Cursor) (scanSetup, error) {
 	meta := collector.scanContext(candidate.Path)
 	input := metadataCursorInput{candidate: candidate, cursor: cursor, meta: meta}
-	state, unchanged, err := collector.stateFromMetadata(ctx, input)
-	if err != nil || !unchanged {
+	state, match, err := collector.stateFromMetadata(ctx, input)
+	if err != nil || !match.unchanged {
 		return scanSetup{meta: meta, state: state}, err
 	}
 	if err := verifyCandidateStamp(ctx, candidate, meta); err != nil {
 		return scanSetup{}, err
 	}
-	return scanSetup{meta: meta, state: state, unchanged: true}, nil
+	return scanSetup{meta: meta, state: state, unchanged: true, stateClean: match.clean}, nil
 }
 
 func (collector *Collector) stateForCursor(ctx context.Context,
@@ -113,24 +114,33 @@ func (collector *Collector) stateForCursor(ctx context.Context,
 	return state, int(input.cursor.Offset), true, nil
 }
 
+// metadataMatch 描述元数据信任的判定结果:unchanged=可跳过;clean=存量 checkpoint
+// 与当前状态逐字节一致,跳过时无需回写(零写入 skip 的前提)。
+type metadataMatch struct {
+	unchanged bool
+	clean     bool
+}
+
 func (collector *Collector) stateFromMetadata(ctx context.Context,
 	input metadataCursorInput,
-) (checkpointState, bool, error) {
+) (checkpointState, metadataMatch, error) {
 	state, valid := loadState(input.cursor.Cursor)
 	if !valid || filepath.Clean(input.cursor.Path) != filepath.Clean(input.candidate.Path) {
-		return checkpointState{}, false, nil
+		return checkpointState{}, metadataMatch{}, nil
 	}
 	if input.meta.snapshotID == "" || input.meta.partial ||
 		input.cursor.Offset != input.candidate.Size || state.SnapshotDigest != input.meta.snapshotID {
-		return checkpointState{}, false, nil
+		return checkpointState{}, metadataMatch{}, nil
 	}
 	digest, err := collector.winnerDigest(ctx, input.candidate.Path, input.cursor.Offset)
 	if err != nil || !winnerStateMatches(digest, state.WinnerDigest) {
-		return checkpointState{}, false, err
+		return checkpointState{}, metadataMatch{}, err
 	}
-	// unchanged 回写的 checkpoint 带上当前(新格式)指纹,旧 sha 格式随 skip 升级。
+	// unchanged 回写的 checkpoint 带上当前(新格式)指纹,旧 sha 格式随 skip 升级;
+	// 已是新格式且一致的,标记 clean,跳过时不再回写。
+	clean := state.WinnerDigest == digest
 	state.WinnerDigest = digest
-	return state, true, nil
+	return state, metadataMatch{unchanged: true, clean: clean}, nil
 }
 
 // winnerStateMatches 校验 winner 指纹。存量 checkpoint 里是旧的逐行 SHA 格式
@@ -145,8 +155,13 @@ func winnerStateMatches(current, stored string) bool {
 	return current == stored
 }
 
-func unchangedBatch(collector *Collector, candidate usagecollector.Candidate, state checkpointState) usage.IngestBatch {
-	checkpoint := collector.checkpoint(candidate, state)
+func unchangedBatch(collector *Collector, candidate usagecollector.Candidate, setup scanSetup) usage.IngestBatch {
+	// checkpoint 与当前状态一致时不回写:skip 必须是零写入的,任何 per-file 写
+	// 事务都会在写锁上与采集/摄入争抢,把整轮跳过拖回分钟级。
+	if setup.stateClean {
+		return usage.IngestBatch{Status: usage.CollectStatusComplete}
+	}
+	checkpoint := collector.checkpoint(candidate, setup.state)
 	return usage.IngestBatch{Status: usage.CollectStatusComplete, Checkpoint: &checkpoint}
 }
 

@@ -104,6 +104,9 @@ func (state *pageScanState) ingest(batch usage.IngestBatch) error {
 		return fmt.Errorf("validate scan page: %w", err)
 	}
 	usage.NormalizeIngestBatchUTC(&batch)
+	if batch.Empty() {
+		return nil
+	}
 	if err := state.coordinator.store.Ingest(state.ctx, batch); err != nil {
 		return &pageStorageError{err: err}
 	}
