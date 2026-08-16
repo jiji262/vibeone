@@ -2,6 +2,7 @@ package claude
 
 import (
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"cursor/internal/usage"
@@ -37,5 +38,43 @@ func TestPagedFinalFactsOnlyEmitsNoRawEvidence(t *testing.T) {
 	}
 	if checkpoint.Offset != candidate.Size {
 		t.Fatalf("checkpoint offset = %d, want %d", checkpoint.Offset, candidate.Size)
+	}
+}
+
+// 真机事故第二层:会话转录里出现 >8MB 的单行(巨型工具结果),分页解析硬失败,
+// 整个文件乃至整轮扫描标 failed。facts-only 下没有 raw 段覆盖约束,超长行应
+// 与非分页路径(walkLines)同构:跳过该行、记警告、继续消化其余内容。
+func TestPagedFactsOnlySkipsOversizedLineAndFinishes(t *testing.T) {
+	root := t.TempDir()
+	path := filepath.Join(root, "projects", "p", "oversized.jsonl")
+	huge := `{"type":"assistant","timestamp":"2026-08-12T01:00:30Z","pad":"` +
+		strings.Repeat("x", maxClaudeLineBytes) + `"}`
+	content := usageLine("before-oversized", 3) + "\n" + huge + "\n" + usageLine("after-oversized", 5) + "\n"
+	writeClaudeFile(t, path, content)
+	instance, candidate := pagedClaudeCollector(t, root)
+
+	pages := captureClaudePages(t, instance, base.ScanPageRequest{Candidate: candidate})
+
+	var checkpoint *usage.CollectorCheckpoint
+	requests, warned := 0, false
+	for _, page := range pages {
+		requests += len(page.batch.Requests)
+		if page.batch.Checkpoint != nil {
+			checkpoint = page.batch.Checkpoint
+		}
+		for _, warning := range page.report.Warnings {
+			if strings.Contains(warning, "oversized") || strings.Contains(warning, "exceeds") {
+				warned = true
+			}
+		}
+	}
+	if requests != 2 {
+		t.Fatalf("requests around oversized line = %d, want 2", requests)
+	}
+	if checkpoint == nil || checkpoint.Offset != candidate.Size {
+		t.Fatalf("checkpoint = %#v, want offset %d", checkpoint, candidate.Size)
+	}
+	if !warned {
+		t.Fatal("oversized line must surface a warning")
 	}
 }

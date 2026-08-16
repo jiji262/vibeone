@@ -85,7 +85,17 @@ func (collector *Collector) readClaudePagedLines(input claudePagedReaderInput) (
 			return position, err
 		}
 		if tooLong {
-			return position, fmt.Errorf("Claude JSONL line exceeds %d bytes", maxClaudeLineBytes)
+			// 保留 raw 时跳行会在 manifest 上留下无法覆盖的字节洞,只能硬失败;
+			// facts-only 与非分页路径(walkLines)同构:跳过超长行继续消化,
+			// 一个巨型工具结果不该废掉整个文件的摄入。
+			if input.retainRaw {
+				return position, fmt.Errorf("Claude JSONL line exceeds %d bytes", maxClaudeLineBytes)
+			}
+			// 与 walkLines 一致:超长行不计入 LineCount,状态在两条解析路径间保持同构。
+			input.result.addWarning("skipped oversized JSONL line at byte %d (exceeds %d bytes)",
+				position, maxClaudeLineBytes)
+			position += consumed
+			continue
 		}
 		consume := claudePagedConsumeInput{line: claudePagedLine{raw: line, offset: position},
 			setup: input.setup, result: input.result, writer: input.writer, segments: input.segments,
