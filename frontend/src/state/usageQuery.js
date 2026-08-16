@@ -110,3 +110,27 @@ export function queryFromRoute(routeQuery = {}) {
 export function deleteScope(identities) {
   return { identities: uniqueText(identities) };
 }
+
+// customBoundsFromDates 把本地日期(YYYY-MM-DD)转成 [起日 00:00, 迄日次日 00:00)
+// 的 UTC ISO 界——迄日按「包含当天」理解,与 vibecafe 的自定义范围语义一致。
+export function customBoundsFromDates(fromDate, toDate) {
+  const pattern = /^\d{4}-\d{2}-\d{2}$/;
+  if (!pattern.test(fromDate || "") || !pattern.test(toDate || "")) return null;
+  const from = new Date(`${fromDate}T00:00:00`);
+  const to = new Date(`${toDate}T00:00:00`);
+  if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime())) return null;
+  to.setDate(to.getDate() + 1);
+  if (!(from.getTime() < to.getTime())) return null;
+  return { fromUTC: from.toISOString(), toUTC: to.toISOString() };
+}
+
+// datesFromCustomBounds 反向:把 UTC 界转回本地日期对,用于回填选择器。
+export function datesFromCustomBounds(fromUTC, toUTC) {
+  const from = new Date(fromUTC || "");
+  const to = new Date(toUTC || "");
+  if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime())) return null;
+  to.setDate(to.getDate() - 1);
+  const key = (date) =>
+    `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  return { fromDate: key(from), toDate: key(to) };
+}

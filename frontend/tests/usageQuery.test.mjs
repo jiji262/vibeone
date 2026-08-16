@@ -3,6 +3,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createUsageApi } from "../src/services/usageApi.js";
 import {
+  customBoundsFromDates,
+  datesFromCustomBounds,
   defaultUsageQuery,
   deleteScope,
   normalizeUsageQuery,
@@ -169,4 +171,30 @@ test("删除 scope 从 query helper 到 UsageService 保持 identity-only shape"
 
   assert.deepEqual(received, { identities: ["request:r1", "session:s1"] });
   assert.equal("filter" in received, false);
+});
+
+test("自定义日期对转 UTC 界:迄日含当天;非法输入拒绝", () => {
+  const bounds = customBoundsFromDates("2026-08-01", "2026-08-16");
+  assert.ok(bounds);
+  assert.ok(new Date(bounds.fromUTC).getTime() < new Date(bounds.toUTC).getTime());
+  // 迄日次日零点:范围里应包含 2026-08-16 全天
+  const span = new Date(bounds.toUTC).getTime() - new Date(bounds.fromUTC).getTime();
+  assert.equal(span, 16 * 86400000);
+  assert.equal(customBoundsFromDates("2026-08-16", "2026-08-01"), null); // 倒序
+  assert.equal(customBoundsFromDates("2026-8-1", "2026-08-16"), null); // 非法格式
+  assert.equal(customBoundsFromDates("", ""), null);
+  // 同一天:含当天,合法
+  assert.ok(customBoundsFromDates("2026-08-16", "2026-08-16"));
+  // 往返一致
+  const back = datesFromCustomBounds(bounds.fromUTC, bounds.toUTC);
+  assert.deepEqual(back, { fromDate: "2026-08-01", toDate: "2026-08-16" });
+});
+
+test("normalize 接受自定义界并透传给 rangeBounds", () => {
+  const bounds = customBoundsFromDates("2026-08-01", "2026-08-16");
+  const query = normalizeUsageQuery({ range: "custom", ...bounds });
+  assert.equal(query.range, "custom");
+  const resolved = rangeBounds(query);
+  assert.equal(resolved.fromUTC, bounds.fromUTC);
+  assert.equal(resolved.toUTC, bounds.toUTC);
 });

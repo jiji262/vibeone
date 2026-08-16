@@ -1030,7 +1030,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 157,
+          "line": 163,
           "column": 79
         }
       ]
@@ -2303,7 +2303,7 @@
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 142,
+          "line": 148,
           "column": 54
         }
       ]
@@ -2725,7 +2725,7 @@
       "refs": [
         {
           "file": "src/components/usage/local/RangePills.vue",
-          "line": 9,
+          "line": 13,
           "column": 14
         }
       ]
@@ -3031,7 +3031,7 @@
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 174,
+          "line": 186,
           "column": 21
         }
       ]
@@ -3269,6 +3269,18 @@
           "file": "src/components/usage/ModelBreakdown.vue",
           "line": 22,
           "column": 12
+        }
+      ]
+    },
+    "63c73c4730f4473e": {
+      "source": "应用",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/local/RangePills.vue",
+          "line": 105,
+          "column": 8
         }
       ]
     },
@@ -3540,7 +3552,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 190,
+          "line": 202,
           "column": 51
         }
       ]
@@ -3552,7 +3564,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 166,
+          "line": 172,
           "column": 1
         }
       ]
@@ -3812,6 +3824,18 @@
         }
       ]
     },
+    "760506491eef1467": {
+      "source": "开始日期",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/local/RangePills.vue",
+          "line": 82,
+          "column": 46
+        }
+      ]
+    },
     "768353d97be2889a": {
       "source": "已旁路",
       "kind": "text",
@@ -3942,7 +3966,7 @@
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 176,
+          "line": 188,
           "column": 21
         }
       ]
@@ -4523,6 +4547,18 @@
           "file": "src/components/clients/TakeoverControls.vue",
           "line": 73,
           "column": 14
+        }
+      ]
+    },
+    "895cd52fbbb64cd4": {
+      "source": "结束日期",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/local/RangePills.vue",
+          "line": 92,
+          "column": 46
         }
       ]
     },
@@ -5375,7 +5411,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 151,
+          "line": 157,
           "column": 80
         }
       ]
@@ -6182,7 +6218,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 189,
+          "line": 201,
           "column": 64
         }
       ]
@@ -6560,7 +6596,7 @@
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 175,
+          "line": 187,
           "column": 21
         }
       ]
@@ -7017,7 +7053,7 @@
       "refs": [
         {
           "file": "src/components/usage/local/RangePills.vue",
-          "line": 4,
+          "line": 8,
           "column": 13
         },
         {
@@ -7513,7 +7549,7 @@
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 177,
+          "line": 189,
           "column": 21
         }
       ]
@@ -7924,7 +7960,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 143,
+          "line": 149,
           "column": 53
         }
       ]

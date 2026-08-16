@@ -72,6 +72,12 @@ function setRange(range) {
   void store.loadDashboard();
 }
 
+// 自定义范围:面板「应用」后带上起止 UTC 界;normalize 校验不过会静默回落 7d。
+function setCustomRange(bounds) {
+  store.setQuery({ ...store.query, range: "custom", ...bounds });
+  void store.loadDashboard();
+}
+
 function setDimension(key, values) {
   store.setQuery({ ...store.query, [key]: values });
   void store.loadDashboard();
@@ -169,7 +175,13 @@ onBeforeUnmount(() => {
     </div>
 
     <div class="flex flex-wrap items-center gap-2.5">
-      <RangePills :model-value="store.query.range" @update:model-value="setRange" />
+      <RangePills
+        :model-value="store.query.range"
+        :fromUTC="store.query.fromUTC || ''"
+        :toUTC="store.query.toUTC || ''"
+        @update:model-value="setRange"
+        @apply-custom="setCustomRange"
+      />
       <div class="ml-auto flex flex-wrap items-center gap-2.5">
         <FilterMenu label="工具" :options="optionsFor('tool')" :model-value="store.query.tools" @update:model-value="setDimension('tools', $event)" />
         <FilterMenu label="模型" :options="optionsFor('model')" :model-value="store.query.models" @update:model-value="setDimension('models', $event)" />
