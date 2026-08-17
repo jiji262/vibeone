@@ -65,6 +65,12 @@ type LookupInput struct {
 	At             time.Time
 }
 
+// Match is one catalog hit plus whether its price was extrapolated backwards.
+type Match struct {
+	Entry        Entry
+	Extrapolated bool
+}
+
 // LoadEmbedded parses and validates the built-in catalog without shared state.
 func LoadEmbedded() (Catalog, error) {
 	return ParseCatalog(embeddedCatalog)
@@ -73,18 +79,50 @@ func LoadEmbedded() (Catalog, error) {
 // Lookup matches only an exact model or alias on the normalized pricing route.
 func (catalog Catalog) Lookup(input LookupInput) (Entry, bool) {
 	for _, entry := range catalog.Entries {
-		if entry.Provider != input.Provider || entry.BillingSurface != input.BillingSurface {
-			continue
+		if matchesLookupRoute(entry, input) && effectiveAt(entry, input.At) {
+			return cloneEntry(entry), true
 		}
-		if !matchesRoute(entry, input.Region, input.Tier) {
-			continue
-		}
-		if !matchesModel(entry, input.Model) || !effectiveAt(entry, input.At) {
-			continue
-		}
-		return cloneEntry(entry), true
 	}
 	return Entry{}, false
+}
+
+// LookupEffective 先精确匹配生效区间;该模型的条目全部晚于 at 时回退到最早那条。
+// 目录只从某天开始记价,不代表更早的调用没发生、没被上游计费——按 0 记账比按
+// 最早已知价估算错得更多。模型完全不在目录里仍返回 false,model_unpriced 语义不变。
+func (catalog Catalog) LookupEffective(input LookupInput) (Match, bool) {
+	if entry, found := catalog.Lookup(input); found {
+		return Match{Entry: entry}, true
+	}
+	entry, found := catalog.earliestEntry(input)
+	return Match{Entry: entry, Extrapolated: found}, found
+}
+
+// earliestEntry 只在 at 早于该模型全部条目时给出 effectiveFrom 最早的那条。
+// 只要有一条的生效起点不晚于 at,就说明 at 落在「价格已下线」而非「目录晚建」,
+// 那是真实的目录缺口,不能拿别的计费窗口的价来顶。
+func (catalog Catalog) earliestEntry(input LookupInput) (Entry, bool) {
+	var earliest Entry
+	found := false
+	for _, entry := range catalog.Entries {
+		if !matchesLookupRoute(entry, input) {
+			continue
+		}
+		if !input.At.Before(entry.EffectiveFrom) {
+			return Entry{}, false
+		}
+		if !found || entry.EffectiveFrom.Before(earliest.EffectiveFrom) {
+			earliest, found = entry, true
+		}
+	}
+	if !found {
+		return Entry{}, false
+	}
+	return cloneEntry(earliest), true
+}
+
+func matchesLookupRoute(entry Entry, input LookupInput) bool {
+	return entry.Provider == input.Provider && entry.BillingSurface == input.BillingSurface &&
+		matchesRoute(entry, input.Region, input.Tier) && matchesModel(entry, input.Model)
 }
 
 func matchesRoute(entry Entry, region, tier string) bool {

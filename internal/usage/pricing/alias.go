@@ -98,22 +98,25 @@ func BuildPricingSettingsView(catalog Catalog, input SettingsProjectionInput) (P
 }
 
 // ResolveModel checks official IDs/aliases first, then user alias targets.
+// 必须与 Estimate 共用 LookupEffective:早于目录起始日时两边要落在同一条目上,
+// 否则冻结进 attempt 的 pricing_snapshot_id 会指向一条没被写入的快照,外键拒绝插入。
 func ResolveModel(catalog Catalog, input ResolveInput) (Entry, bool) {
-	entry, found := catalog.Lookup(LookupInput{
+	match, found := catalog.LookupEffective(LookupInput{
 		Provider: input.Provider, BillingSurface: input.BillingSurface, Model: input.Model,
 		Region: input.Region, Tier: input.Tier, At: input.At,
 	})
 	if found {
-		return entry, true
+		return match.Entry, true
 	}
 	target, found := input.Aliases[input.Model]
 	if !found {
 		return Entry{}, false
 	}
-	return catalog.Lookup(LookupInput{
+	match, found = catalog.LookupEffective(LookupInput{
 		Provider: input.Provider, BillingSurface: input.BillingSurface, Model: target,
 		Region: input.Region, Tier: input.Tier, At: input.At,
 	})
+	return match.Entry, found
 }
 
 // ValidateAliasesAgainstCatalog requires current canonical targets and forbids shadowing official IDs.

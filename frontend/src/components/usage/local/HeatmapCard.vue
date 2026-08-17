@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref } from "vue";
 import MetricToggle from "@/components/usage/local/MetricToggle.vue";
+import { tipSideClass, tipVerticalClass } from "@/state/usageChartHover.js";
 import { localHeatmapModel } from "@/state/usageLocalModel.js";
 
 const props = defineProps({
@@ -11,6 +12,19 @@ const props = defineProps({
 const metric = ref("token");
 const model = computed(() => localHeatmapModel(props.cells, metric.value, props.timezone));
 
+// 悬停坐标存成两个下标而非对象:十字高亮要分别判断「同一天」「同一时段」,
+// 两个数比一个对象好读,也免去每次 hover 都新建对象。
+const hoverDay = ref(-1);
+const hoverHour = ref(-1);
+function enter(day, hour) {
+  hoverDay.value = day;
+  hoverHour.value = hour;
+}
+function leave() {
+  hoverDay.value = -1;
+  hoverHour.value = -1;
+}
+
 // 签名元素:Atrium accent 绿的透明度梯度,同 GitHub 贡献图语法。
 // 级别→透明度写死成表,不做插值——6 级肉眼可分即可。
 const LEVEL_ALPHA = [0, 0.14, 0.3, 0.48, 0.68, 0.9];
@@ -18,6 +32,15 @@ const LEVEL_ALPHA = [0, 0.14, 0.3, 0.48, 0.68, 0.9];
 function cellStyle(level) {
   if (level <= 0) return {};
   return { background: `rgb(var(--atr-accent) / ${LEVEL_ALPHA[level]})` };
+}
+
+// 命中格放大加描边,同行同列保持原样,其余淡出——十字读出来就是「这一天」和
+// 「每天的这个点」两条基线,比单格高亮信息量大。
+function cellTone(day, hour) {
+  if (hoverDay.value < 0) return "";
+  if (day === hoverDay.value && hour === hoverHour.value) return "relative z-[2] scale-[1.45] ring-1 ring-ink shadow-pop";
+  if (day === hoverDay.value || hour === hoverHour.value) return "";
+  return "opacity-30";
 }
 </script>
 
@@ -30,16 +53,37 @@ function cellStyle(level) {
     </div>
 
     <div class="mt-4 flex flex-col gap-[5px]">
-      <div v-for="row in model.rows" :key="row.label" class="flex items-center gap-[5px]">
-        <span class="w-8 shrink-0 font-num text-[11px] text-ink-3">{{ row.label }}</span>
-        <span
+      <div v-for="(row, day) in model.rows" :key="row.label" class="flex items-center gap-[5px]">
+        <span class="w-8 shrink-0 font-num text-[11px] transition-colors" :class="hoverDay === day ? 'text-ink' : 'text-ink-3'">{{ row.label }}</span>
+        <div
           v-for="cell in row.cells"
           :key="cell.hour"
-          class="aspect-square min-w-0 flex-1 self-start rounded-[3px]"
-          :class="cell.level === 0 ? 'bg-track-2' : ''"
-          :style="cellStyle(cell.level)"
-          :title="cell.title"
-        ></span>
+          class="relative aspect-square min-w-0 flex-1 self-start"
+          @mouseenter="enter(day, cell.hour)"
+          @mouseleave="leave"
+        >
+          <span
+            role="img"
+            :aria-label="`${cell.label} ${cell.valueText}`"
+            class="block size-full rounded-[3px] transition duration-150"
+            :class="[cell.level === 0 ? 'bg-track-2' : '', cellTone(day, cell.hour)]"
+            :style="cellStyle(cell.level)"
+          ></span>
+          <!-- 浮层必须 pointer-events-none:格子只有十几像素,浮层一挡住就会 hover 抖动 -->
+          <div
+            v-if="hoverDay === day && hoverHour === cell.hour"
+            class="pointer-events-none absolute z-[3] whitespace-nowrap rounded-xl bg-inverse px-3 py-2 shadow-pop"
+            :class="[tipVerticalClass(day), tipSideClass(cell.hour, row.cells.length)]"
+          >
+            <p class="font-num text-[12px] font-semibold text-card">{{ cell.label }}</p>
+            <p class="mt-1 flex justify-between gap-4 font-num text-[11.5px] text-card">
+              <span class="opacity-70">{{ model.metricLabel }}:</span><span>{{ cell.valueText }}</span>
+            </p>
+            <p class="mt-0.5 flex justify-between gap-4 font-num text-[11.5px] text-card">
+              <span class="opacity-70">占比:</span><span>{{ cell.shareText }}</span>
+            </p>
+          </div>
+        </div>
       </div>
       <div class="mt-1 flex items-center gap-[5px]">
         <span class="w-8 shrink-0"></span>

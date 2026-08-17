@@ -9,9 +9,12 @@ import (
 type Confidence string
 
 const (
-	ConfidenceExact   Confidence = "exact"
-	ConfidenceLower   Confidence = "lower"
-	ConfidenceUnknown Confidence = "unknown"
+	ConfidenceExact Confidence = "exact"
+	ConfidenceLower Confidence = "lower"
+	// ConfidenceApproximate:金额算出来了,但用到了目录之外的假设(按最早已知价
+	// 外推 / 长上下文维度按未超阈值),既不是精确值,也不是 Lower 那样的单侧界。
+	ConfidenceApproximate Confidence = "approximate"
+	ConfidenceUnknown     Confidence = "unknown"
 )
 
 // TokenBreakdown contains mutually exclusive nullable token components.

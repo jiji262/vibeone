@@ -1,7 +1,8 @@
 <script setup>
 import { computed, ref } from "vue";
 import MetricToggle from "@/components/usage/local/MetricToggle.vue";
-import { formatMetric, localTrendModel } from "@/state/usageLocalModel.js";
+import { tipSideClass } from "@/state/usageChartHover.js";
+import { localTrendModel } from "@/state/usageLocalModel.js";
 
 const props = defineProps({
   buckets: { type: Array, default: () => [] },
@@ -14,6 +15,11 @@ const hovered = ref(-1);
 
 function barHeight(value) {
   return `${Math.max(value > 0 ? 2 : 0, Math.round((value / model.value.max) * 168))}px`;
+}
+
+// 明细只活在浮层里,读屏取不到;把同一份数字拼成 aria-label 兜底。
+function barAria(bar) {
+  return [bar.label, ...bar.detail.map((row) => `${row.label} ${row.value}`)].join(" · ");
 }
 </script>
 
@@ -35,14 +41,19 @@ function barHeight(value) {
         <div
           v-for="(bar, index) in model.bars"
           :key="index"
-          class="group relative flex h-full min-w-0 flex-1 flex-col items-stretch justify-end"
+          role="img"
+          :aria-label="barAria(bar)"
+          class="group relative flex h-full min-w-0 flex-1 flex-col items-stretch justify-end transition-opacity"
+          :class="hovered >= 0 && hovered !== index ? 'opacity-30' : ''"
           @mouseenter="hovered = index"
           @mouseleave="hovered = -1"
         >
+          <!-- 整列底色:柱子矮的时候光靠柱子本身看不出「鼠标在这一格」 -->
+          <span v-if="hovered === index" class="pointer-events-none absolute -inset-x-px inset-y-0 rounded-[4px] bg-track-2/70"></span>
           <div
             v-if="hovered === index"
-            class="absolute bottom-full z-[2] mb-2 whitespace-nowrap rounded-xl bg-inverse px-3.5 py-2.5 shadow-pop"
-            :class="index < model.bars.length / 2 ? 'left-0' : 'right-0'"
+            class="pointer-events-none absolute bottom-full z-[2] mb-2 whitespace-nowrap rounded-xl bg-inverse px-3.5 py-2.5 shadow-pop"
+            :class="tipSideClass(index, model.bars.length)"
           >
             <p class="font-num text-[12.5px] font-semibold text-card">{{ bar.label }}</p>
             <p v-for="row in bar.detail" :key="row.label" class="mt-1 flex justify-between gap-4 font-num text-[11.5px]" :class="row.tone === 'cost' ? 'text-accent' : 'text-card'">
@@ -50,11 +61,17 @@ function barHeight(value) {
               <span>{{ row.value }}</span>
             </p>
           </div>
+          <!-- 圆角按段序号给,不用 first:/last: —— 浮层和底色也是子元素,伪类会落错人 -->
           <span
-            v-for="segment in bar.segments"
+            v-for="(segment, segmentIndex) in bar.segments"
             :key="segment.name"
-            class="block w-full first:rounded-t-[5px] last:rounded-b-[2px]"
-            :class="[segment.cls, hovered === index ? 'opacity-100' : 'opacity-90']"
+            class="relative block w-full"
+            :class="[
+              segment.cls,
+              segmentIndex === 0 ? 'rounded-t-[5px]' : '',
+              segmentIndex === bar.segments.length - 1 ? 'rounded-b-[2px]' : '',
+              hovered === index ? 'opacity-100' : 'opacity-90',
+            ]"
             :style="{ height: barHeight(segment.value) }"
           ></span>
         </div>

@@ -28,13 +28,14 @@ type pricedComponent struct {
 // Estimate computes one attempt without mutating the catalog or older results.
 func Estimate(catalog Catalog, attempt Attempt) Result {
 	result := Result{CatalogVersion: catalog.Version, Confidence: ConfidenceUnknown, Rule: "model_unpriced"}
-	entry, found := catalog.Lookup(LookupInput{
+	match, found := catalog.LookupEffective(LookupInput{
 		Provider: attempt.Provider, BillingSurface: attempt.BillingSurface, Model: attempt.Model,
 		Region: attempt.Region, Tier: attempt.Tier, At: attempt.At,
 	})
 	if !found {
 		return result
 	}
+	entry := match.Entry
 	setProvenance(&result, catalog, entry)
 	if !hasOfficialRate(entry.Rates) {
 		result.Rule = "rate_unavailable"
@@ -62,7 +63,11 @@ func Estimate(catalog Catalog, attempt Attempt) Result {
 	if !known {
 		return result
 	}
-	return priceKnownAttempt(pricedAttempt{result: result, entry: entry, attempt: attempt, factors: factors})
+	priced := priceKnownAttempt(pricedAttempt{result: result, entry: entry, attempt: attempt, factors: factors})
+	return estimateAssumptions{
+		extrapolatedPrice:  match.Extrapolated,
+		assumedBaseContext: rule == ruleLongContextAssumedBase,
+	}.apply(priced)
 }
 
 func priceKnownAttempt(input pricedAttempt) Result {
@@ -220,7 +225,10 @@ func multipliers(entry Entry, dimensions LongContextDimensions) (priceFactors, s
 		observed = dimensions.SessionInputTokens
 	}
 	if observed == nil {
-		return priceFactors{}, "long_context_dimension_missing", false
+		// 规则语义是「超过阈值才乘倍率」,维度未知时假定未超——绝大多数请求本就在
+		// 阈值内,而这是预估费用卡:拒算等于把整块功能判死。session 作用域的维度
+		// 采集器根本算不出来,拒算就是永久为空,而不是「等数据补齐」。
+		return priceFactors{input: one, output: one}, ruleLongContextAssumedBase, true
 	}
 	if *observed <= rule.ThresholdTokens {
 		return priceFactors{input: one, output: one}, "base", true

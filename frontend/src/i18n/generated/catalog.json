@@ -132,7 +132,7 @@
         },
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 20,
+          "line": 21,
           "column": 16
         }
       ]
@@ -303,7 +303,7 @@
         },
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 66,
+          "line": 67,
           "column": 17
         }
       ]
@@ -339,7 +339,7 @@
       "refs": [
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 227,
+          "line": 242,
           "column": 34
         }
       ]
@@ -594,7 +594,7 @@
       "refs": [
         {
           "file": "src/components/usage/local/HeatmapCard.vue",
-          "line": 28,
+          "line": 51,
           "column": 52
         }
       ]
@@ -724,7 +724,7 @@
       "refs": [
         {
           "file": "src/components/usage/local/HeatmapCard.vue",
-          "line": 58,
+          "line": 102,
           "column": 1
         }
       ]
@@ -1042,7 +1042,7 @@
       "refs": [
         {
           "file": "src/components/usage/local/TrendCard.vue",
-          "line": 27,
+          "line": 33,
           "column": 97
         },
         {
@@ -1072,12 +1072,12 @@
         },
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 165,
+          "line": 166,
           "column": 19
         },
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 182,
+          "line": 183,
           "column": 14
         }
       ]
@@ -1437,7 +1437,7 @@
       "refs": [
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 24,
+          "line": 25,
           "column": 43
         }
       ]
@@ -1598,7 +1598,7 @@
         },
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 67,
+          "line": 68,
           "column": 19
         }
       ]
@@ -1999,7 +1999,7 @@
         },
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 226,
+          "line": 241,
           "column": 32
         }
       ]
@@ -2144,7 +2144,7 @@
         },
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 64,
+          "line": 65,
           "column": 17
         }
       ]
@@ -2416,7 +2416,7 @@
         },
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 71,
+          "line": 72,
           "column": 18
         }
       ]
@@ -2440,7 +2440,7 @@
       "refs": [
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 281,
+          "line": 289,
           "column": 22
         }
       ]
@@ -2657,7 +2657,7 @@
         },
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 62,
+          "line": 63,
           "column": 29
         }
       ]
@@ -2838,7 +2838,7 @@
       "refs": [
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 24,
+          "line": 25,
           "column": 55
         }
       ]
@@ -2867,7 +2867,7 @@
         },
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 69,
+          "line": 70,
           "column": 13
         }
       ]
@@ -3139,7 +3139,7 @@
       "refs": [
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 282,
+          "line": 290,
           "column": 10
         }
       ]
@@ -3209,7 +3209,7 @@
       "refs": [
         {
           "file": "src/components/usage/local/HeatmapCard.vue",
-          "line": 51,
+          "line": 95,
           "column": 1
         }
       ]
@@ -4154,7 +4154,7 @@
       "refs": [
         {
           "file": "src/components/usage/local/DonutCard.vue",
-          "line": 44,
+          "line": 82,
           "column": 51
         }
       ]
@@ -4219,13 +4219,13 @@
       "refs": [
         {
           "file": "src/components/usage/local/DonutCard.vue",
-          "line": 23,
-          "column": 64
+          "line": 22,
+          "column": 38
         },
         {
           "file": "src/components/usage/local/DonutCard.vue",
-          "line": 30,
-          "column": 68
+          "line": 32,
+          "column": 64
         },
         {
           "file": "src/components/usage/usageChartModel.js",
@@ -4234,12 +4234,12 @@
         },
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 19,
+          "line": 20,
           "column": 12
         },
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 187,
+          "line": 188,
           "column": 41
         }
       ]
@@ -4670,6 +4670,18 @@
         }
       ]
     },
+    "8c2b90bac5dee304": {
+      "source": "占比:",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/local/HeatmapCard.vue",
+          "line": 83,
+          "column": 40
+        }
+      ]
+    },
     "8ca01a9ba438675d": {
       "source": "未知设备",
       "kind": "text",
@@ -4956,12 +4968,12 @@
         },
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 63,
+          "line": 64,
           "column": 11
         },
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 181,
+          "line": 182,
           "column": 14
         }
       ]
@@ -5120,7 +5132,7 @@
         },
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 68,
+          "line": 69,
           "column": 18
         }
       ]
@@ -5269,7 +5281,7 @@
         },
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 65,
+          "line": 66,
           "column": 18
         }
       ]
@@ -5708,7 +5720,7 @@
       "refs": [
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 154,
+          "line": 155,
           "column": 30
         }
       ]
@@ -6343,7 +6355,7 @@
       "refs": [
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 24,
+          "line": 25,
           "column": 31
         }
       ]
@@ -6817,7 +6829,7 @@
       "refs": [
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 24,
+          "line": 25,
           "column": 37
         }
       ]
@@ -6875,7 +6887,7 @@
       "refs": [
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 246,
+          "line": 261,
           "column": 38
         }
       ]
@@ -6911,7 +6923,7 @@
       "refs": [
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 272,
+          "line": 280,
           "column": 27
         }
       ]
@@ -6993,7 +7005,7 @@
       "refs": [
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 154,
+          "line": 155,
           "column": 21
         }
       ]
@@ -7229,7 +7241,7 @@
       "refs": [
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 228,
+          "line": 243,
           "column": 35
         }
       ]
@@ -7501,6 +7513,18 @@
         }
       ]
     },
+    "e18516550b9a5105": {
+      "source": "无用量",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageLocalModel.js",
+          "line": 232,
+          "column": 58
+        }
+      ]
+    },
     "e27a9050124c6d4e": {
       "source": "所选范围内没有用量。调宽时间范围,或点「立即扫描」采集本地历史。",
       "kind": "text",
@@ -7508,7 +7532,7 @@
       "refs": [
         {
           "file": "src/components/usage/local/TrendCard.vue",
-          "line": 68,
+          "line": 85,
           "column": 56
         }
       ]
@@ -7597,17 +7621,17 @@
       "refs": [
         {
           "file": "src/components/usage/local/TrendCard.vue",
-          "line": 28,
+          "line": 34,
           "column": 96
         },
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 166,
+          "line": 167,
           "column": 19
         },
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 184,
+          "line": 185,
           "column": 14
         }
       ]
@@ -7691,7 +7715,7 @@
       "refs": [
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 186,
+          "line": 187,
           "column": 49
         }
       ]
@@ -7727,7 +7751,7 @@
       "refs": [
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 225,
+          "line": 240,
           "column": 31
         }
       ]
@@ -7739,7 +7763,7 @@
       "refs": [
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 24,
+          "line": 25,
           "column": 49
         }
       ]
@@ -7840,7 +7864,7 @@
         },
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 70,
+          "line": 71,
           "column": 19
         }
       ]
@@ -7876,7 +7900,7 @@
       "refs": [
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 24,
+          "line": 25,
           "column": 25
         }
       ]
@@ -8264,7 +8288,7 @@
       "refs": [
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 24,
+          "line": 25,
           "column": 61
         }
       ]
@@ -8349,7 +8373,7 @@
       "refs": [
         {
           "file": "src/components/usage/local/TrendCard.vue",
-          "line": 26,
+          "line": 32,
           "column": 94
         },
         {
@@ -8379,12 +8403,12 @@
         },
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 164,
+          "line": 165,
           "column": 19
         },
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 183,
+          "line": 184,
           "column": 14
         }
       ]

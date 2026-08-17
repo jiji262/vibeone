@@ -60,15 +60,22 @@ func TestGPT56RequestThresholdPricesWholeRequest(t *testing.T) {
 	}
 }
 
-func TestRequiredLongContextDimensionIsNotGuessed(t *testing.T) {
+// 原契约是「维度未知就拒算」,那是把规则读反了:规则说的是*超过*阈值才乘倍率,
+// 未知不等于超过。真机 67,476 条(gpt-5.4 全量 + gpt-5.5 大半)因此永远没有费用,
+// 而 session 作用域的维度采集器根本算不出来,拒算不是「等数据」而是永久为空。
+// 新契约:按基础档出价,但置信度降级、Rule 点名这条假设。
+func TestMissingLongContextDimensionFallsBackToBaseTier(t *testing.T) {
 	catalog := loadCatalog(t)
 	for _, model := range []string{"gpt-5.6-sol", "gpt-5.5", "gpt-5.4"} {
 		result := pricing.Estimate(catalog, pricing.Attempt{
 			Provider: "openai", BillingSurface: "api", Model: model,
 			At: catalogDate, Usage: known(1_000, 0, 0, 0, 0, 0, 0),
 		})
-		if result.CostMicroUSD != nil || result.Coverage || result.Confidence != pricing.ConfidenceUnknown {
+		if !result.Coverage || result.CostMicroUSD == nil {
 			t.Fatalf("%s missing context result = %#v", model, result)
+		}
+		if result.Rule != "long_context_dimension_assumed_base" || result.Confidence != pricing.ConfidenceApproximate {
+			t.Fatalf("%s assumption not disclosed: %#v", model, result)
 		}
 	}
 }

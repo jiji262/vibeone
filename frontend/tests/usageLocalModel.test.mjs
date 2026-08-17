@@ -63,7 +63,33 @@ test("热力图 7×24,级别按最大值线性分 6 级,空格为 0", () => {
   assert.equal(model.rows[0].cells[9].level, 5); // 周日 09 点是最大值
   assert.ok(model.rows[1].cells[21].level >= 1);
   assert.equal(model.rows[3].cells[0].level, 0);
-  assert.match(model.rows[0].cells[9].title, /周日 09:00/);
+  assert.equal(model.rows[0].cells[9].label, "周日 09:00-10:00");
+});
+
+test("热力格带 hover 明细:时段/口径数值/占全范围比例,空格说无用量", () => {
+  const cells = [
+    { startAt: "2026-08-09T09:00:00Z", hour: 9, kpis: { tokenUsage: { inputNonCached: 300 } } },
+    { startAt: "2026-08-10T21:00:00Z", hour: 21, kpis: { tokenUsage: { inputNonCached: 100 } } },
+  ];
+  const model = localHeatmapModel(cells, "token", "UTC");
+  assert.equal(model.metricLabel, "Token");
+  assert.equal(model.total, 400);
+  const hot = model.rows[0].cells[9];
+  assert.equal(hot.valueText, "300");
+  assert.equal(hot.shareText, "75.0%");
+  assert.equal(model.rows[1].cells[21].shareText, "25.0%");
+  const empty = model.rows[3].cells[0];
+  assert.equal(empty.valueText, "无用量");
+  assert.equal(empty.shareText, "0.0%");
+  // 23 点跨到次日 0 点,标签不能写成 24:00
+  assert.equal(model.rows[0].cells[23].label, "周日 23:00-00:00");
+});
+
+test("热力格全空时占比不除零", () => {
+  const model = localHeatmapModel([], "cost", "UTC");
+  assert.equal(model.total, 0);
+  assert.equal(model.metricLabel, "费用");
+  assert.equal(model.rows[0].cells[0].shareText, "0%");
 });
 
 test("环形分布取 top6+其他,份额相加为 100%", () => {
@@ -75,7 +101,9 @@ test("环形分布取 top6+其他,份额相加为 100%", () => {
   const model = localDonutModel(rankings, "model", "token");
   assert.equal(model.segments.length, 7); // 6 + 其他
   assert.equal(model.segments.at(-1).key, "其他");
-  assert.ok(model.gradient.startsWith("conic-gradient("));
+  // 每段自带 SVG 弧长参数(见 usageChartHover),扇区才能各自 hover
+  assert.ok(model.segments.every((segment) => typeof segment.dashArray === "string"));
+  assert.equal(model.segments[0].dashOffset, 0);
   const shares = model.segments.reduce((sum, segment) => sum + parseFloat(segment.shareText), 0);
   assert.ok(Math.abs(shares - 100) < 0.5, `shares=${shares}`);
 });

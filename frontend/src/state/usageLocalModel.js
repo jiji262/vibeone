@@ -1,6 +1,7 @@
 // 本机用量页(/usage)的纯视图模型:把 dashboard 载荷折成趋势柱/热力格/环形段/
 // 记录行。不碰 DOM 与 Vue,node --test 直接可测。
 // 相对路径而非 @ 别名:本模块被 node --test 直接加载,别名只在 vite 里解析。
+import { donutArcs } from "./usageChartHover.js";
 import { formatDuration, formatMoney, formatTokens } from "./usageFormat.js";
 // 与 usageMetrics.MODEL_SEGMENT_COLORS 同值;不 import 它——那个模块经 "@/utils"
 // 别名引依赖,node --test 解析不了。两处都是 Atrium CSS 变量名,漂移会被样式审查发现。
@@ -204,18 +205,32 @@ export function localHeatmapModel(cells, metric = "token", timezone = "UTC") {
     if (day < 0 || !Number.isInteger(hour) || hour < 0 || hour > 23) continue;
     grid[day][hour] += metricAmount(cell.kpis, cell.estimatedCostMicroUsd, metric);
   }
-  const max = Math.max(...grid.flat());
+  const flat = grid.flat();
+  const max = Math.max(...flat);
+  const total = flat.reduce((sum, value) => sum + value, 0);
   return {
     max,
+    total,
+    metricLabel: LOCAL_METRICS.find(([key]) => key === metric)?.[1] || metric,
     rows: grid.map((hours, day) => ({
       label: WEEKDAY_LABELS[day],
-      cells: hours.map((value, hour) => ({
-        hour,
-        value,
-        level: max <= 0 || value <= 0 ? 0 : Math.min(5, 1 + Math.floor((value / max) * 5)),
-        title: `${WEEKDAY_LABELS[day]} ${String(hour).padStart(2, "0")}:00 · ${formatMetric(metric, value)}`,
-      })),
+      cells: hours.map((value, hour) => heatmapCell(day, hour, value, { max, total, metric })),
     })),
+  };
+}
+
+// 每格的 hover 明细:时段(周几 + 起止整点)、当前口径数值、占全范围比例。
+// 空格也给完整文案——「这个时段没在用」本身就是信息,浮层不该在空格上消失。
+function heatmapCell(day, hour, value, { max, total, metric }) {
+  const from = String(hour).padStart(2, "0");
+  const to = String((hour + 1) % 24).padStart(2, "0");
+  return {
+    hour,
+    value,
+    level: max <= 0 || value <= 0 ? 0 : Math.min(5, 1 + Math.floor((value / max) * 5)),
+    label: `${WEEKDAY_LABELS[day]} ${from}:00-${to}:00`,
+    valueText: value > 0 ? formatMetric(metric, value) : "无用量",
+    shareText: total > 0 ? `${((value / total) * 100).toFixed(1)}%` : "0%",
   };
 }
 
@@ -245,22 +260,15 @@ export function localDonutModel(rankings, dimension, metric = "token") {
   const segments = top.map((row, index) => ({ ...row, color: SEGMENT_COLORS[index % SEGMENT_COLORS.length] }));
   if (rest > 0) segments.push({ key: "其他", value: rest, color: SEGMENT_REST });
   const total = segments.reduce((sum, segment) => sum + segment.value, 0);
-  let cursor = 0;
-  const stops = segments.map((segment) => {
-    const start = total > 0 ? (cursor / total) * 100 : 0;
-    cursor += segment.value;
-    const end = total > 0 ? (cursor / total) * 100 : 0;
-    return `${segment.color} ${start}% ${end}%`;
-  });
   return {
     total,
     totalText: formatMetric(metric, total),
-    gradient: segments.length ? `conic-gradient(${stops.join(", ")})` : "",
-    segments: segments.map((segment) => ({
+    // 弧长参数由 donutArcs 给:每段一条 SVG 圆弧,才能逐扇区 hover。
+    segments: donutArcs(segments.map((segment) => ({
       ...segment,
       valueText: formatMetric(metric, segment.value),
       shareText: total > 0 ? `${((segment.value / total) * 100).toFixed(1)}%` : "0%",
-    })),
+    }))),
   };
 }
 
