@@ -151,7 +151,7 @@ func TestEstimatingNewDateDoesNotMutateHistoricalResult(t *testing.T) {
 	lateInput, lateOutput := "3", "15"
 	late.EffectiveFrom = cutover
 	late.Rates.Input, late.Rates.Output = &lateInput, &lateOutput
-	catalog := pricing.Catalog{Version: "2026-08-16", Entries: []pricing.Entry{early, late}}
+	catalog := pricing.Catalog{Version: "2026-08-17", Entries: []pricing.Entry{early, late}}
 
 	oldAttempt := pricing.Attempt{
 		Provider: "anthropic", BillingSurface: "api", Model: "claude-sonnet-5",
@@ -167,7 +167,7 @@ func TestEstimatingNewDateDoesNotMutateHistoricalResult(t *testing.T) {
 	if *historical.CostMicroUSD != oldCost || oldCost != 2_000_000 {
 		t.Fatalf("historical result mutated: %#v", historical)
 	}
-	if *current.CostMicroUSD != 3_000_000 || current.CatalogVersion != "2026-08-16" {
+	if *current.CostMicroUSD != 3_000_000 || current.CatalogVersion != "2026-08-17" {
 		t.Fatalf("current result = %#v", current)
 	}
 	if historical.Family == "" || historical.Rule == "" || historical.SourceURL == "" {

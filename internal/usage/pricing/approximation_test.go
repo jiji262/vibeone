@@ -95,7 +95,7 @@ func assertEstimate(t *testing.T, result pricing.Result, want estimateCase) {
 // 外推只补「目录建得比调用晚」这一种情况。
 func TestWithdrawnPriceIsNotExtrapolatedForward(t *testing.T) {
 	bounded := entryWithEffectiveTo(t)
-	catalog := pricing.Catalog{Version: "2026-08-16", Entries: []pricing.Entry{bounded}}
+	catalog := pricing.Catalog{Version: "2026-08-17", Entries: []pricing.Entry{bounded}}
 	result := pricing.Estimate(catalog, pricing.Attempt{
 		Provider: bounded.Provider, BillingSurface: bounded.BillingSurface, Model: bounded.CanonicalModel,
 		At: bounded.EffectiveTo.AddDate(0, 1, 0), Usage: known(1_000_000, 0, 0, 0, 0, 0, 0),
@@ -109,7 +109,7 @@ func TestWithdrawnPriceIsNotExtrapolatedForward(t *testing.T) {
 func TestExtrapolationPicksEarliestKnownPrice(t *testing.T) {
 	early, late := splitSonnetPriceWindows(t)
 	// 故意把晚窗口排在前面,证明结果不依赖条目顺序。
-	catalog := pricing.Catalog{Version: "2026-08-16", Entries: []pricing.Entry{late, early}}
+	catalog := pricing.Catalog{Version: "2026-08-17", Entries: []pricing.Entry{late, early}}
 	result := pricing.Estimate(catalog, pricing.Attempt{
 		Provider: "anthropic", BillingSurface: "api", Model: "claude-sonnet-5",
 		At: early.EffectiveFrom.AddDate(0, -1, 0), Usage: known(1_000_000, 0, 0, 0, 0, 0, 0),

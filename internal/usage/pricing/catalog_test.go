@@ -59,6 +59,13 @@ func TestEmbeddedCatalogContainsRequiredOfficialRates(t *testing.T) {
 		{"openai", "gpt-5.6-luna", "0.2", "0.02", "0.25", "", "", "1.2"},
 		{"openai", "gpt-5.3-codex", "1.75", "0.175", "", "", "", "14"},
 		{"openai", "gpt-5.1-codex-mini", "0.25", "0.025", "", "", "", "2"},
+		// 2026-08-17 补入:真机日志里出现过但目录缺失的模型,费率经官方页核实。
+		// opus-4-6 用 1M 上下文 GA(2026-03-13)后的统一价——GA 取消了 >200K 溢价。
+		// openai 侧一律无缓存写计费,只有缓存读九折。
+		{"anthropic", "claude-opus-4-6", "5", "0.5", "", "6.25", "10", "25"},
+		{"openai", "gpt-5.2", "1.75", "0.175", "", "", "", "14"},
+		{"openai", "gpt-5.4-mini", "0.75", "0.075", "", "", "", "4.5"},
+		{"openai", "gpt-5", "1.25", "0.125", "", "", "", "10"},
 	}
 	for _, want := range wants {
 		entry, ok := catalog.Lookup(pricing.LookupInput{Provider: want.provider, BillingSurface: "api", Model: want.model, At: at})
@@ -138,7 +145,7 @@ func loadCatalog(t *testing.T) pricing.Catalog {
 	if err != nil {
 		t.Fatalf("load embedded catalog: %v", err)
 	}
-	if catalog.Version != "2026-08-16" {
+	if catalog.Version != "2026-08-17" {
 		t.Fatalf("catalog version = %q", catalog.Version)
 	}
 	return catalog
