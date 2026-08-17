@@ -139,8 +139,11 @@ func tombstoneFilterBatch() usage.IngestBatch {
 }
 
 func testSession(id, parent string, at time.Time) usage.Session {
+	// MessageCount 非零:代表一次真实会话。零活动的会话被聚合层当遥测骨架挡掉,
+	// 不会产出桶,而这些用例要验证的是摄入/桶重建本身。
 	return usage.Session{ID: id, SourceID: usage.SourceCodex, NativeID: id, ParentID: parent,
-		CaptureLevel: usage.CaptureLevelSessionOnly, StartedAt: at, EndedAt: at.Add(time.Second)}
+		CaptureLevel: usage.CaptureLevelSessionOnly, MessageCount: 1,
+		StartedAt: at, EndedAt: at.Add(time.Second)}
 }
 
 func testRequest(id, session string, at time.Time) usage.LogicalRequest {

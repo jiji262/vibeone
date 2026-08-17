@@ -142,9 +142,12 @@ func TestDashboardSessionCountIgnoresEmptyTelemetrySessions(t *testing.T) {
 	}
 
 	at := filter.FromUTC.Add(time.Minute)
+	// 首尾差一秒:遥测骨架的时间跨度只是两个事件的时间差,真机 42 个壳全是这形态,
+	// 早先把「有时长」当活动的判据会把它们整批放行。
 	empty := usage.IngestBatch{Status: usage.CollectStatusComplete,
 		Sessions: []usage.Session{{ID: "session-empty", SourceID: "otel", NativeID: "session-empty",
-			Status: "completed", CaptureLevel: usage.CaptureLevelTransportFull, StartedAt: at, EndedAt: at}}}
+			Status: "completed", CaptureLevel: usage.CaptureLevelTransportFull,
+			StartedAt: at, EndedAt: at.Add(time.Second)}}}
 	if err := db.Ingest(context.Background(), empty); err != nil {
 		t.Fatal(err)
 	}

@@ -163,13 +163,10 @@ func (store *Store) filteredRequests(ctx context.Context, filter usage.Dashboard
 // 相关性契约),结果「会话数」被虚高——真机今天 107 个会话里 42 个是这种壳。
 // 判据与来源无关:有 token、有消息、或有时长,三者居其一才算一次真实会话。
 func sessionCarriesActivity(session usage.Session) bool {
-	if session.MessageCount > 0 || session.UserMessageCount > 0 || session.ActiveSeconds > 0 {
-		return true
-	}
-	if session.EndedAt.After(session.StartedAt) {
-		return true
-	}
-	return tokenTotal(session.TokenUsage) > 0
+	// 刻意不把 EndedAt>StartedAt 当作活动:遥测骨架的首尾就是两个事件的时间差
+	// (真机实测 0~1 秒),照样能过关。会话「有多长」不能证明它「做过什么」。
+	return session.MessageCount > 0 || session.UserMessageCount > 0 ||
+		session.ActiveSeconds > 0 || tokenTotal(session.TokenUsage) > 0
 }
 
 func sessionAggregateFact(session usage.Session) aggregateFact {
