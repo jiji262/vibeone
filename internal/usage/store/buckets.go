@@ -37,6 +37,10 @@ type cachedBucketMetrics struct {
 	LatencyMillis  []int64             `json:"latencyMillis,omitempty"`
 }
 
+// bucketCacheBuildTimeout 是首次全量建桶的独立预算。真机 41 万事实行实测
+// 30~40 秒;留足余量,但仍是有界的,不至于让一次坏查询挂死写锁。
+const bucketCacheBuildTimeout = 5 * time.Minute
+
 func (store *Store) ensureBucketCache(ctx context.Context, timezone, version string) error {
 	// 快路径：时区注册后（首查之后永远命中）不抢 mutation 锁。扫描期间 ingest
 	// 几乎连续持锁,这里若排队,每个 dashboard 查询都会等到 15s 超时;WAL 读者
@@ -47,6 +51,24 @@ func (store *Store) ensureBucketCache(ctx context.Context, timezone, version str
 	if err == nil && registered == 1 {
 		return nil
 	}
+	// 传进来就已经死掉的 context 一律不动手:这是全仓 mutation 的既有契约
+	// (已取消的调用不得留下任何行),剥离 deadline 不能顺带把它也绕过去。
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	// 首次构建是 O(全库):真机 41 万事实行要 30~40 秒,而调用方(dashboard 查询)
+	// 只有 15 秒预算。继承它的 deadline 会让每次查询都在同一处超时、缓存永远
+	// 建不完——注册表一旦被清空就卡死在这个循环里。故给构建一份自己的预算,
+	// 只保留调用方的主动取消(应用退出时仍要能中断),不跟随它的查询 deadline。
+	buildCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), bucketCacheBuildTimeout)
+	defer cancel()
+	stop := context.AfterFunc(ctx, func() {
+		if ctx.Err() == context.Canceled {
+			cancel()
+		}
+	})
+	defer stop()
+	ctx = buildCtx
 	if err := usageMutationMu.LockContext(ctx); err != nil {
 		return err
 	}

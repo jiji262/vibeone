@@ -190,3 +190,29 @@ func TestTelemetryShellMigrationKeepsBucketCacheRegistered(t *testing.T) {
 		t.Fatalf("一次性标记 = %d, want 1", marker)
 	}
 }
+
+// 首次建桶缓存是 O(全库):真机 41 万事实行要 30~40 秒,而查询预算只有 15 秒。
+// 若让它继承查询的 deadline,结果是每次查询都超时、缓存永远建不完——上一版
+// 清空型迁移把注册表清掉后就卡进了这个死锁,页面连报 context deadline exceeded。
+// 契约:构建缓存用自己的预算,不被调用方的查询 deadline 掐断。
+func TestBucketCacheBuildSurvivesTightQueryDeadline(t *testing.T) {
+	db := openTestStore(t)
+	seedQueryFacts(t, db)
+	filter := latencyFilter()
+
+	// 极短的查询预算:调用进来时尚未到期,但任何继承该 deadline 的构建都会
+	// 在跑完之前被掐断(真机是 15 秒预算对上 30~40 秒的全量重建)。
+	tight, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
+	defer cancel()
+	if err := db.ensureBucketCache(tight, filter.Timezone, defaultAggregationVersion); err != nil {
+		t.Fatalf("首次建缓存被查询 deadline 掐断: %v", err)
+	}
+
+	var registered int
+	if err := db.db.QueryRow(`SELECT COUNT(*) FROM bucket_cache_timezones`).Scan(&registered); err != nil {
+		t.Fatal(err)
+	}
+	if registered == 0 {
+		t.Fatal("缓存未注册,下次查询还会重来一遍全量重建")
+	}
+}
