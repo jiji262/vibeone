@@ -1,6 +1,7 @@
 package pricing_test
 
 import (
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -156,4 +157,36 @@ func rate(value *string) string {
 		return ""
 	}
 	return *value
+}
+
+// GPT-5.x 全系的缓存输入折扣是 0.1×input(官方 prompt-caching 指南原文:
+// "Cached input tokens are billed at 0.1× the uncached input token rate")。
+// 0.25× 是 GPT-4.1 / o3 世代的旧折扣——第三方工具 ccusage 把它套用到了 GPT-5.x,
+// 导致我们与它对账时 OpenAI 侧差 2.5 倍。这条守卫防止把对方的错误回灌进目录。
+func TestGPT5CachedInputIsTenPercentOfInput(t *testing.T) {
+	catalog := loadCatalog(t)
+	at := time.Date(2026, 8, 9, 0, 0, 0, 0, time.UTC)
+	for _, model := range []string{"gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.6-luna",
+		"gpt-5.5", "gpt-5.4", "gpt-5.4-mini", "gpt-5.2", "gpt-5"} {
+		entry, ok := catalog.Lookup(pricing.LookupInput{Provider: "openai", BillingSurface: "api", Model: model, At: at})
+		if !ok {
+			t.Fatalf("missing openai/%s", model)
+		}
+		input, cached := mustRate(t, model, entry.Rates.Input), mustRate(t, model, entry.Rates.CacheRead)
+		if ratio := cached / input; ratio < 0.0999 || ratio > 0.1001 {
+			t.Fatalf("%s cached/input = %.4f (%.4f/%.4f), want 0.1", model, ratio, cached, input)
+		}
+	}
+}
+
+func mustRate(t *testing.T, model string, value *string) float64 {
+	t.Helper()
+	if value == nil {
+		t.Fatalf("%s missing rate", model)
+	}
+	parsed, err := strconv.ParseFloat(*value, 64)
+	if err != nil {
+		t.Fatalf("%s rate %q: %v", model, *value, err)
+	}
+	return parsed
 }
