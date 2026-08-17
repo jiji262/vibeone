@@ -307,3 +307,10 @@
 - **根因**:首次建桶缓存要全量重算(真机 41 万事实行 30~40 秒),但它继承了 dashboard 查询的 15 秒预算。于是每次查询都在同一处超时、事务回滚、缓存一行都没建成;下次查询重来一遍,构成死循环。注册表非空时走快路径,所以这个坑只在缓存被清空后才踩到。
 - **修法**:①构建用自己的预算(`bucketCacheBuildTimeout`),`context.WithoutCancel` 剥离调用方 deadline,再用 `context.AfterFunc` 只透传主动取消(退出时仍可中断);②进门先查 `ctx.Err()`,已死的调用照旧一行不写(全仓 mutation 的既有契约,不能被剥离 deadline 顺带绕过);③迁移改成定向删 `source_tool='otel'` 的桶行,根本不清空注册表。
 - **规则**:凡是**成本随数据量增长**的初始化(建缓存、建索引、首次投影),都不能挂在按请求计的超时下——要么给独立预算,要么挪到后台预热。判据:「这段代码的耗时会不会随用户数据长大?」是则不能共用查询预算。
+
+### Go 的 time.Local.String() 不是 IANA 时区名
+
+- **现象**:桶缓存预热跑完了,`bucket_cache_timezones` 里却是一行 `Local`;用户打开页面用 `Asia/Shanghai` 查,照样冷缓存,40 秒白花。
+- **根因**:未设 `TZ` 时 `time.Local.String()` 返回字面量 `"Local"`,而前端拿的是 `Intl.DateTimeFormat().resolvedOptions().timeZone`(IANA 名)。两侧用不同的键写/读同一份缓存。
+- **修法**:解析 `/etc/localtime` 软链接取 `/zoneinfo/` 之后的部分,并用 `time.LoadLocation` 验证;`TZ` 是 IANA 名时优先采纳,POSIX 风格(`CST-8`)不采纳;都拿不到就**跳过预热**——宁可不热身,也不建一份没人查的全量缓存。
+- **规则**:任何跨语言/跨进程共享的缓存键(时区、locale、机器标识),两侧必须用同一套命名标准,并各写一条测试钉住;`String()` 方法给的是人读的名字,不保证是协议名。

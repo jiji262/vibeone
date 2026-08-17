@@ -17,7 +17,6 @@ import (
 	"cursor/internal/usage/service"
 	"cursor/internal/usage/store"
 	"os"
-	"time"
 )
 
 type (
@@ -314,7 +313,10 @@ func (hook *bucketWarmHook) Start(context.Context) error {
 	ctx, cancel := context.WithCancel(context.Background())
 	hook.cancel = cancel
 	go func() {
-		zone := time.Local.String()
+		zone := systemIANATimezone()
+		if zone == "" {
+			return
+		}
 		if err := hook.store.WarmBucketCache(ctx, zone); err != nil && ctx.Err() == nil {
 			logger.Errorf("用量桶缓存预热失败 timezone=%s: %v", zone, err)
 		}
