@@ -264,3 +264,13 @@ func sortedBucketStarts(grouped map[int64]usage.UsageBucket) []int64 {
 	sort.Slice(keys, func(i, j int) bool { return keys[i] < keys[j] })
 	return keys
 }
+
+// WarmBucketCache 在后台预建桶缓存。首次构建是 O(全库)(真机 30~40 秒),
+// 挂在用户查询上就是「打开用量页先看一次超时错误」;启动后预热掉,
+// 用户点进去时走的是命中快路径。已注册时是零成本的存在性查询。
+func (store *Store) WarmBucketCache(ctx context.Context, timezone string) error {
+	if store == nil || store.db == nil {
+		return fmt.Errorf("usage store is closed")
+	}
+	return store.ensureBucketCache(ctx, timezone, defaultAggregationVersion)
+}

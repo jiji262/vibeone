@@ -17,6 +17,7 @@ import (
 	"cursor/internal/usage/service"
 	"cursor/internal/usage/store"
 	"os"
+	"time"
 )
 
 type (
@@ -159,7 +160,8 @@ func composeUsageAgent(input usageAgentCompositionInput) (agent.RunnerConfig, er
 		return agent.RunnerConfig{}, fmt.Errorf("resolve usage IPC paths: %w", err)
 	}
 	hooks = append([]agent.LifecycleHook{input.owner}, hooks...)
-	hooks = append(hooks, &repriceHook{pricing: adapters.pricing, store: input.database})
+	hooks = append(hooks, &repriceHook{pricing: adapters.pricing, store: input.database},
+		&bucketWarmHook{store: input.database})
 	return agent.RunnerConfig{Paths: paths, Service: serviceInstance, Events: adapters.events,
 		Scheduler: scheduler, Hooks: hooks}, nil
 }
@@ -299,4 +301,30 @@ func buildUsageAgentService(input usageAgentServiceInput) (*service.Service, []a
 			logger.Errorf("用量服务 %s 失败: %v", operation, cause)
 		}})
 	return instance, []agent.LifecycleHook{input.adapters.indexing, orphanMonitor, realtimeHook, otelControl}, err
+}
+
+// bucketWarmHook 启动后后台预建桶缓存。首次构建是 O(全库)(真机 30~40 秒),
+// 留给用户点开用量页时做,就是先看一次 15 秒超时错误;提前预热掉,点进去直接命中。
+type bucketWarmHook struct {
+	store  *store.Store
+	cancel context.CancelFunc
+}
+
+func (hook *bucketWarmHook) Start(context.Context) error {
+	ctx, cancel := context.WithCancel(context.Background())
+	hook.cancel = cancel
+	go func() {
+		zone := time.Local.String()
+		if err := hook.store.WarmBucketCache(ctx, zone); err != nil && ctx.Err() == nil {
+			logger.Errorf("用量桶缓存预热失败 timezone=%s: %v", zone, err)
+		}
+	}()
+	return nil
+}
+
+func (hook *bucketWarmHook) Shutdown(context.Context) error {
+	if hook.cancel != nil {
+		hook.cancel()
+	}
+	return nil
 }
