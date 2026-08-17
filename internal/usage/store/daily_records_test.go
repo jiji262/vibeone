@@ -160,3 +160,33 @@ func TestDashboardSessionCountIgnoresEmptyTelemetrySessions(t *testing.T) {
 		t.Fatalf("会话数 %d -> %d,零活动的遥测会话不该被计入", before.Totals.Sessions, after.Totals.Sessions)
 	}
 }
+
+// 迁移 013 只准定向删 otel 桶行,不准清空桶注册表:清空会让下一次 dashboard
+// 查询触发全量重建,真机 41 万事实行要 30~40 秒,直接打爆 15 秒查询预算
+// (上一版这么写导致页面连报 111 次 context deadline exceeded)。
+func TestTelemetryShellMigrationKeepsBucketCacheRegistered(t *testing.T) {
+	db := openTestStore(t)
+	seedQueryFacts(t, db)
+	filter := latencyFilter()
+	if _, err := db.GetDashboard(context.Background(), filter, QueryOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	var registered, buckets int
+	if err := db.db.QueryRow(`SELECT COUNT(*) FROM bucket_cache_timezones`).Scan(&registered); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.db.QueryRow(`SELECT COUNT(*) FROM usage_buckets`).Scan(&buckets); err != nil {
+		t.Fatal(err)
+	}
+	if registered == 0 || buckets == 0 {
+		t.Fatalf("注册表/桶行 = %d/%d,迁移不该清空桶缓存", registered, buckets)
+	}
+	// 标记表存在即代表迁移跑过,且上面的桶仍在。
+	var marker int
+	if err := db.db.QueryRow(`SELECT COUNT(*) FROM telemetry_shell_bucket_prune_done`).Scan(&marker); err != nil {
+		t.Fatal(err)
+	}
+	if marker != 1 {
+		t.Fatalf("一次性标记 = %d, want 1", marker)
+	}
+}
