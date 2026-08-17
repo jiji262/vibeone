@@ -50,7 +50,9 @@ func (store *Store) loadDashboardFacts(ctx context.Context, filter usage.Dashboa
 	}
 	for _, session := range sessions {
 		if !withRequests[session.ID] {
-			data.facts = append(data.facts, sessionAggregateFact(session))
+			if sessionCarriesActivity(session) {
+				data.facts = append(data.facts, sessionAggregateFact(session))
+			}
 		}
 	}
 	return data, nil
@@ -154,6 +156,20 @@ func (store *Store) filteredRequests(ctx context.Context, filter usage.Dashboard
 		items = append(items, item)
 	}
 	return items, rows.Err()
+}
+
+// sessionCarriesActivity 挡住空壳会话。OTel 遥测通道推来的事件带 session id 却
+// 不带任何活动,采集层为了让事件有父级必须把它们物化成会话(realtime 的最小
+// 相关性契约),结果「会话数」被虚高——真机今天 107 个会话里 42 个是这种壳。
+// 判据与来源无关:有 token、有消息、或有时长,三者居其一才算一次真实会话。
+func sessionCarriesActivity(session usage.Session) bool {
+	if session.MessageCount > 0 || session.UserMessageCount > 0 || session.ActiveSeconds > 0 {
+		return true
+	}
+	if session.EndedAt.After(session.StartedAt) {
+		return true
+	}
+	return tokenTotal(session.TokenUsage) > 0
 }
 
 func sessionAggregateFact(session usage.Session) aggregateFact {

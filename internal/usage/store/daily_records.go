@@ -88,6 +88,9 @@ func collapseDailyRecords(rows []cachedRow, location *time.Location) []usage.Dai
 		if !item.covered || item.attempts == 0 {
 			item.record.EstimatedCostMicroUSD = nil
 		}
+		if !recordHasUsage(item.record) {
+			continue
+		}
 		records = append(records, item.record)
 	}
 	sort.Slice(records, func(i, j int) bool {
@@ -102,6 +105,18 @@ func collapseDailyRecords(rows []cachedRow, location *time.Location) []usage.Dai
 		return dailyRecordOrderKey(records[i]) < dailyRecordOrderKey(records[j])
 	})
 	return records
+}
+
+// recordHasUsage 挡住零用量行。OTel 遥测通道推来的 user_prompt / tool_decision
+// 等事件带 session/request id 却不带 token,采集层为了让事件有父级必须把它们
+// 物化成事实(realtime 的最小相关性契约),结果「详细记录」里出现一行工具叫
+// otel、模型与项目皆空、数字全零的噪音。用量表按定义只列有用量的行——这条
+// 判据与来源无关,任何通道产出的空壳都同样挡掉。
+func recordHasUsage(record usage.DailyUsageRecord) bool {
+	if record.InputTokens > 0 || record.OutputTokens > 0 || record.CacheTokens > 0 {
+		return true
+	}
+	return record.EstimatedCostMicroUSD != nil && *record.EstimatedCostMicroUSD > 0
 }
 
 func dailyRecordOrderKey(record usage.DailyUsageRecord) string {

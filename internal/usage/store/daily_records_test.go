@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"testing"
+	"time"
 
 	"cursor/internal/usage"
 )
@@ -86,5 +87,73 @@ func TestListDailyRecordsCostFollowsCoverage(t *testing.T) {
 		if item.EstimatedCostMicroUSD != nil && *item.EstimatedCostMicroUSD < 0 {
 			t.Fatalf("negative cost: %+v", item)
 		}
+	}
+}
+
+// 真机问题(2026-08-17):OTel 遥测通道(Claude Code 通过 OTLP 推来的 user_prompt /
+// tool_decision 等事件)带 session/request id 却不带任何 token,采集层为了让事件
+// 有父级必须把它们物化成事实(见 realtime 的最小相关性契约),于是「详细记录」里
+// 冒出一行工具叫 otel、模型和项目都是空、数字全零的行。用量表只该列有用量的行。
+func TestListDailyRecordsHidesRowsWithoutUsage(t *testing.T) {
+	db := openTestStore(t)
+	seedQueryFacts(t, db)
+	at := latencyFilter().FromUTC.Add(time.Minute)
+	// 与 OTel 通道同形:只有相关性 id,没有模型、没有 token、没有费用。
+	batch := usage.IngestBatch{Status: usage.CollectStatusComplete,
+		Sessions: []usage.Session{{ID: "session-telemetry", SourceID: "otel", NativeID: "session-telemetry",
+			Status: "completed", CaptureLevel: usage.CaptureLevelTransportFull, StartedAt: at, EndedAt: at}},
+		Requests: []usage.LogicalRequest{{ID: "request-telemetry", SessionID: "session-telemetry",
+			SourceID: "otel", NativeID: "request-telemetry", Status: "completed",
+			CaptureLevel: usage.CaptureLevelTransportFull, StartedAt: at, EndedAt: at}},
+	}
+	if err := db.Ingest(context.Background(), batch); err != nil {
+		t.Fatal(err)
+	}
+
+	result, err := db.ListDailyRecords(context.Background(), usage.ListDailyRecordsQuery{
+		Filter: latencyFilter(), Limit: 50,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, item := range result.Items {
+		if item.SourceTool == "otel" {
+			t.Fatalf("零用量的遥测行不该出现在详细记录: %+v", item)
+		}
+		if item.InputTokens+item.OutputTokens+item.CacheTokens == 0 &&
+			(item.EstimatedCostMicroUSD == nil || *item.EstimatedCostMicroUSD == 0) {
+			t.Fatalf("详细记录出现零用量行: %+v", item)
+		}
+	}
+	if result.Total != len(result.Items) {
+		t.Fatalf("total=%d 应与过滤后的条目数 %d 一致", result.Total, len(result.Items))
+	}
+}
+
+// 同一来源(OTel 遥测)的空壳会话不该计入「会话数」KPI:真机今天 107 个会话里
+// 有 42 个是零消息零时长零 token 的遥测壳,把这张卡虚高了 39%。
+func TestDashboardSessionCountIgnoresEmptyTelemetrySessions(t *testing.T) {
+	db := openTestStore(t)
+	seedQueryFacts(t, db)
+	filter := latencyFilter()
+	before, err := db.GetDashboard(context.Background(), filter, QueryOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	at := filter.FromUTC.Add(time.Minute)
+	empty := usage.IngestBatch{Status: usage.CollectStatusComplete,
+		Sessions: []usage.Session{{ID: "session-empty", SourceID: "otel", NativeID: "session-empty",
+			Status: "completed", CaptureLevel: usage.CaptureLevelTransportFull, StartedAt: at, EndedAt: at}}}
+	if err := db.Ingest(context.Background(), empty); err != nil {
+		t.Fatal(err)
+	}
+
+	after, err := db.GetDashboard(context.Background(), filter, QueryOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if after.Totals.Sessions != before.Totals.Sessions {
+		t.Fatalf("会话数 %d -> %d,零活动的遥测会话不该被计入", before.Totals.Sessions, after.Totals.Sessions)
 	}
 }

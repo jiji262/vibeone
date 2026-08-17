@@ -107,6 +107,9 @@ func querySessionAggregateFactsWindow(ctx context.Context, tx *sql.Tx,
 			rows.Close()
 			return nil, err
 		}
+		if !sessionCarriesActivity(session) {
+			continue
+		}
 		fact := sessionAggregateFact(session)
 		if hasRequests {
 			fact.fact.TokenUsage = aggregate.TokenUsage{}

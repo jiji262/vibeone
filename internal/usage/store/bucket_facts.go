@@ -31,6 +31,9 @@ func queryAllAggregateFacts(ctx context.Context, tx *sql.Tx) ([]aggregateFact, e
 		if err != nil {
 			return nil, err
 		}
+		if !sessionCarriesActivity(session) {
+			continue
+		}
 		fact := sessionAggregateFact(session)
 		if hasRequests {
 			fact.fact.TokenUsage = aggregate.TokenUsage{}
