@@ -46,3 +46,37 @@ func TestClaudeLegacyCacheWriteTotalFallsBackToRange(t *testing.T) {
 		t.Fatalf("legacy cache-write range = %#v", result.CostRange)
 	}
 }
+
+// 真机形态(2026-08-17):codex 的 token_count 只报 input/cached_input/output/reasoning,
+// 结构上没有「缓存写」这个概念;而 gpt-5.6-sol 等目录条目带 cacheWrite 费率,
+// 于是 nil 被当成「未知量」拒算——19,591 条 openai attempt(2.49B token)永远无费用。
+// 契约:缓存写分量缺失即 0(真发生过就会被上报),不阻断可精确计算的费用。
+func TestOpenAIShapeWithoutCacheWritePricesExactly(t *testing.T) {
+	catalog := loadCatalog(t)
+	requestTokens := int64(1_000)
+	result := pricing.Estimate(catalog, pricing.Attempt{
+		Provider: "openai", BillingSurface: "api", Model: "gpt-5.6-sol",
+		At: catalogDate, Usage: pricing.TokenBreakdown{
+			InputNonCached: tokens(1_000_000), CacheRead: tokens(2_000_000),
+			OutputNonReasoning: tokens(100_000), OutputReasoning: tokens(0),
+		},
+		Context: pricing.LongContextDimensions{RequestInputTokens: &requestTokens},
+	})
+	// 5 + 2×0.5 + 0.1×30 = 9 USD
+	assertExactCost(t, result, costExpectation{microUSD: 9_000_000, nanoUSD: 9_000_000_000})
+}
+
+// 真的报了缓存写就照算,不能被「缺失即 0」的规范化抹掉。
+func TestReportedCacheWriteStillPriced(t *testing.T) {
+	catalog := loadCatalog(t)
+	requestTokens := int64(1_000)
+	result := pricing.Estimate(catalog, pricing.Attempt{
+		Provider: "openai", BillingSurface: "api", Model: "gpt-5.6-sol",
+		At: catalogDate, Usage: pricing.TokenBreakdown{
+			InputNonCached: tokens(0), CacheRead: tokens(0), CacheWrite: tokens(1_000_000),
+			OutputNonReasoning: tokens(0), OutputReasoning: tokens(0),
+		},
+		Context: pricing.LongContextDimensions{RequestInputTokens: &requestTokens},
+	})
+	assertExactCost(t, result, costExpectation{microUSD: 6_250_000, nanoUSD: 6_250_000_000})
+}

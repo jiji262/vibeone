@@ -146,7 +146,7 @@ func canonicalizeUsageShape(entry Entry, attempt Attempt) Attempt {
 		usage.OutputReasoning = knownInt64(0)
 	}
 	if entry.Provider != "anthropic" {
-		return attempt
+		return canonicalizeAbsentCacheWrite(entry, attempt)
 	}
 	ttlKnown := usage.CacheWrite5m != nil || usage.CacheWrite1h != nil
 	if !ttlKnown && usage.CacheWrite != nil && entry.Rates.CacheWrite == nil {
@@ -166,6 +166,23 @@ func canonicalizeUsageShape(entry Entry, attempt Attempt) Attempt {
 		if attempt.UnclassifiedCacheWriteTokens == nil {
 			attempt.UnclassifiedCacheWriteTokens = knownInt64(0)
 		}
+	}
+	return attempt
+}
+
+// canonicalizeAbsentCacheWrite 把「数据源没有缓存写这个概念」补成 0。
+// codex 的 token_count 只报 input/cached_input/output/reasoning,而 gpt-5.6-sol 等
+// 条目带 cacheWrite 费率——nil 被当未知量,真机 19,591 条 openai attempt(2.49B token)
+// 因此永远无费用。缓存写真发生过一定会被上报,缺失即没写过;只在这次调用确有其它
+// 已知分量时才补,免得把「整条 usage 都没解析出来」也伪装成可计价。
+func canonicalizeAbsentCacheWrite(entry Entry, attempt Attempt) Attempt {
+	usage := &attempt.Usage
+	if usage.InputNonCached == nil && usage.CacheRead == nil && usage.OutputNonReasoning == nil {
+		return attempt
+	}
+	if entry.Rates.CacheWrite != nil && usage.CacheWrite == nil &&
+		usage.CacheWrite5m == nil && usage.CacheWrite1h == nil {
+		usage.CacheWrite = knownInt64(0)
 	}
 	return attempt
 }
