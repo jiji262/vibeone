@@ -6,6 +6,18 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev", "--prefix", "frontend"],
       "port": 5173
+    },
+    {
+      "name": "cursorhub-dev",
+      "runtimeExecutable": "task",
+      "runtimeArgs": ["dev"],
+      "port": 9245
+    },
+    {
+      "name": "ui-preview",
+      "runtimeExecutable": "./frontend/node_modules/.bin/vite",
+      "runtimeArgs": ["--config", "/private/tmp/atrium-preview/vite.preview.config.mjs"],
+      "port": 5199
     }
   ]
 }

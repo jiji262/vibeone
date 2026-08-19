@@ -61,28 +61,3 @@ function dayLabel(bucket) {
   if (Number.isNaN(time.getTime())) return "";
   return `${time.getMonth() + 1}/${time.getDate()}`;
 }
-
-// 热力图 5 档灰阶：0 档留最浅底色，让空档位仍占格保持网格对齐。
-const HEAT_STEPS = ["bg-surface-side", "bg-ink/10", "bg-ink/25", "bg-ink/45", "bg-ink/70", "bg-ink"];
-
-export function heatStep(value, max) {
-  const ratio = max > 0 ? value / max : 0;
-  if (ratio <= 0) return HEAT_STEPS[0];
-  const index = Math.min(HEAT_STEPS.length - 1, Math.ceil(ratio * (HEAT_STEPS.length - 1)));
-  return HEAT_STEPS[index];
-}
-
-export const HEAT_LEGEND = HEAT_STEPS.slice(1);
-
-export function heatValue(cell, metric = "token") {
-  if (metric === "cost") return positive(cell?.estimatedCostMicroUsd);
-  if (metric === "duration") return positive(cell?.kpis?.activeSeconds);
-  const tokens = cell?.kpis?.tokenUsage || {};
-  return sumValues({
-    output: positive(tokens.outputNonReasoning) + positive(tokens.outputReasoning),
-    input: positive(tokens.inputNonCached),
-    cache: positive(tokens.inputCacheRead) + positive(tokens.inputCacheWrite) +
-      positive(tokens.inputCacheWrite5m) + positive(tokens.inputCacheWrite1h) +
-      positive(tokens.inputCacheWriteUnknown),
-  });
-}

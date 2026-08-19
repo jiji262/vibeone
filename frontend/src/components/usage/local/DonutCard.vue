@@ -72,7 +72,7 @@ const center = computed(() => donutCenter(model.value.segments, active.value, {
           @focus="active = index"
           @blur="active = -1"
         >
-          <span class="size-[10px] shrink-0 rounded-[3px]" :style="{ background: segment.color }"></span>
+          <span class="size-[10px] shrink-0" :style="{ background: segment.color }"></span>
           <span class="min-w-0 flex-1 truncate font-num text-[12.5px] text-ink-1" :title="segment.key">{{ segment.key }}</span>
           <span class="font-num text-[12px] text-ink-2">{{ segment.valueText }}</span>
           <span class="w-12 text-right font-num text-[12px] text-ink-3">{{ segment.shareText }}</span>

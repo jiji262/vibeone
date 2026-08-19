@@ -65,7 +65,7 @@ function cellTone(day, hour) {
           <span
             role="img"
             :aria-label="`${cell.label} ${cell.valueText}`"
-            class="block size-full rounded-[3px] transition duration-150"
+            class="block size-full transition duration-150"
             :class="[cell.level === 0 ? 'bg-track-2' : '', cellTone(day, cell.hour)]"
             :style="cellStyle(cell.level)"
           ></span>
@@ -96,7 +96,7 @@ function cellTone(day, hour) {
         <span
           v-for="level in [1, 2, 3, 4, 5]"
           :key="level"
-          class="size-[10px] rounded-[3px]"
+          class="size-[10px]"
           :style="cellStyle(level)"
         ></span>
         多

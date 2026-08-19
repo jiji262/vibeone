@@ -4,14 +4,16 @@
 import { donutArcs } from "./usageChartHover.js";
 import { formatDuration, formatMoney, formatTokens } from "./usageFormat.js";
 // 与 usageMetrics.MODEL_SEGMENT_COLORS 同值;不 import 它——那个模块经 "@/utils"
-// 别名引依赖,node --test 解析不了。两处都是 Atrium CSS 变量名,漂移会被样式审查发现。
+// 别名引依赖,node --test 解析不了。两处都是 CSS 变量名,漂移会被样式审查发现。
+// 用 series-* 序数梯度而不是角色色:角色色一色一义,紫已经表示「输出 token」,
+// 不能在同一屏里又表示「第三个模型」。
 const SEGMENT_COLORS = [
-  "rgb(var(--atr-accent))",
-  "rgb(var(--atr-info))",
-  "rgb(var(--atr-chart-in))",
-  "rgb(var(--atr-warn))",
-  "rgb(var(--atr-danger))",
-  "rgb(var(--atr-spark-mid))",
+  "rgb(var(--atr-series-1))",
+  "rgb(var(--atr-series-2))",
+  "rgb(var(--atr-series-3))",
+  "rgb(var(--atr-series-4))",
+  "rgb(var(--atr-series-5))",
+  "rgb(var(--atr-series-6))",
 ];
 const SEGMENT_REST = "rgb(var(--atr-ink-4))";
 
@@ -162,11 +164,11 @@ export function localTrendModel(dailyBuckets, metric = "token", timezone = "UTC"
       // token 档三段堆叠,沿用 Atrium 既有语义:输出=info 蓝、输入=chartIn、缓存=accent 绿。
       segments: metric === "token"
         ? [
-          { name: "输出", cls: "bg-info", value: bar.output },
+          { name: "输出", cls: "bg-chartOut", value: bar.output },
           { name: "输入", cls: "bg-chartIn", value: bar.input },
-          { name: "缓存", cls: "bg-accent", value: bar.cache },
+          { name: "缓存", cls: "bg-chartCache", value: bar.cache },
         ]
-        : [{ name: LOCAL_METRICS.find(([key]) => key === metric)?.[1] || metric, cls: "bg-accent", value: bar.amount }],
+        : [{ name: LOCAL_METRICS.find(([key]) => key === metric)?.[1] || metric, cls: "bg-cost", value: bar.amount }],
     })),
   };
 }

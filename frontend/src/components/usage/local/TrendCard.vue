@@ -29,9 +29,9 @@ function barAria(bar) {
       <span class="icon-[mdi--chart-timeline-variant] text-[17px] text-ink-2"></span>
       <h2 class="text-[15px] font-medium text-ink">{{ model.title }}</h2>
       <div v-if="metric === 'token'" class="ml-auto flex items-center gap-3 text-[12px] text-ink-2">
-        <span class="center-row gap-1.5"><span class="size-2 rounded-[2.5px] bg-info"></span>输出</span>
-        <span class="center-row gap-1.5"><span class="size-2 rounded-[2.5px] bg-chartIn"></span>输入</span>
-        <span class="center-row gap-1.5"><span class="size-2 rounded-[2.5px] bg-accent"></span>缓存</span>
+        <span class="center-row gap-1.5"><span class="size-2 bg-chartOut"></span>输出</span>
+        <span class="center-row gap-1.5"><span class="size-2 bg-chartIn"></span>输入</span>
+        <span class="center-row gap-1.5"><span class="size-2 bg-chartCache"></span>缓存</span>
       </div>
       <MetricToggle v-model="metric" :class="metric === 'token' ? '' : 'ml-auto'" />
     </div>
@@ -49,7 +49,7 @@ function barAria(bar) {
           @mouseleave="hovered = -1"
         >
           <!-- 整列底色:柱子矮的时候光靠柱子本身看不出「鼠标在这一格」 -->
-          <span v-if="hovered === index" class="pointer-events-none absolute -inset-x-px inset-y-0 rounded-[4px] bg-track-2/70"></span>
+          <span v-if="hovered === index" class="pointer-events-none absolute -inset-x-px inset-y-0 bg-track-2/70"></span>
           <div
             v-if="hovered === index"
             class="pointer-events-none absolute bottom-full z-[2] mb-2 whitespace-nowrap rounded-xl bg-inverse px-3.5 py-2.5 shadow-pop"
@@ -67,9 +67,9 @@ function barAria(bar) {
             :key="segment.name"
             class="relative block w-full"
             :class="[
-              segment.cls,
-              segmentIndex === 0 ? 'rounded-t-[5px]' : '',
-              segmentIndex === bar.segments.length - 1 ? 'rounded-b-[2px]' : '',
+ segment.cls,
+              segmentIndex === 0 ? '' : '',
+              segmentIndex === bar.segments.length - 1 ? '' : '',
               hovered === index ? 'opacity-100' : 'opacity-90',
             ]"
             :style="{ height: barHeight(segment.value) }"
