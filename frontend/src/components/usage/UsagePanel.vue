@@ -80,9 +80,9 @@ onMounted(() => {
           <span class="text-[15px] font-semibold">Token 构成 · 每日</span>
           <span v-if="usage.chartTruncated.value" class="text-[12.5px] text-ink-3">只画最近 {{ CHART_MAX_DAYS }} 天</span>
           <span class="ml-auto flex gap-3.5 text-[13px] text-ink-2">
-            <span class="center-row gap-1.5"><span class="size-[9px] rounded-[3px] bg-accent"></span>缓存读取</span>
-            <span class="center-row gap-1.5"><span class="size-[9px] rounded-[3px] bg-chartIn"></span>输入</span>
-            <span class="center-row gap-1.5"><span class="size-[9px] rounded-[3px] bg-info"></span>输出</span>
+            <span class="center-row gap-1.5"><span class="size-[9px] bg-chartCache"></span>缓存读取</span>
+            <span class="center-row gap-1.5"><span class="size-[9px] bg-chartIn"></span>输入</span>
+            <span class="center-row gap-1.5"><span class="size-[9px] bg-chartOut"></span>输出</span>
           </span>
         </div>
         <UsageBarChart v-if="usage.chartDays.value.length" :days="usage.chartDays.value" />

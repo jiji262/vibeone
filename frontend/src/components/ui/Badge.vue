@@ -18,7 +18,7 @@ const toneClass = computed(() => ({
   accent: "bg-accent-tint text-accent-deepink",
   danger: "bg-danger-tint text-danger-ink",
   warn: "bg-warn-tint text-warn-ink",
-  info: "bg-chip text-info",
+  info: "bg-info-tint text-info-ink",
 }[props.tone]));
 
 const dotClass = computed(() => ({

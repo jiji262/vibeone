@@ -39,7 +39,7 @@ function handleCopy() {
           title="点击复制代理监听地址"
           @click="handleCopy"
         >
-          {{ proxyAddr }}<span class="icon-[mdi--content-copy] text-[13px] text-accent"></span>
+          {{ proxyAddr }}<span class="icon-[mdi--content-copy] text-[13px] text-accent-ink"></span>
         </button>
         <span v-if="appState.netProxyUsingSystem" class="center-row gap-1.5 text-[13px] text-ink-3">
           <span class="icon-[mdi--wifi] text-[14px]"></span>已识别系统代理

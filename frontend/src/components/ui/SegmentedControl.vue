@@ -77,7 +77,7 @@ watch(
     :class="{ 'opacity-60': disabled }"
   >
     <div
-      class="pointer-events-none absolute inset-y-[3px] left-[3px] rounded-sm bg-card shadow-card transition-all duration-200 ease-out"
+      class="pointer-events-none absolute inset-y-[3px] left-[3px] rounded-sm border border-hairline-strong bg-card transition-all duration-200 ease-out"
       :style="indicatorStyle"
     ></div>
 
@@ -98,7 +98,7 @@ watch(
       <span
         v-if="option.badge !== undefined && option.badge !== null && option.badge !== ''"
         class="font-num text-[12.5px] font-medium leading-none"
-        :class="option.value === modelValue ? 'text-accent' : 'text-ink-3'"
+        :class="option.value === modelValue ? 'text-accent-ink' : 'text-ink-3'"
       >
         {{ option.badge }}
       </span>

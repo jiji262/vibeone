@@ -48,7 +48,7 @@ function goCreateProvider() {
         type="button"
         class="flex items-center gap-3 rounded-xl border px-4 py-3 text-left transition-colors disabled:opacity-60"
         :class="provider.id === primaryProviderId
-          ? 'border-accent bg-accent-tint shadow-card'
+          ? 'border-accent bg-accent-tint'
           : 'border-hairline-strong bg-canvas hover:border-ink'"
         :disabled="saving"
         @click="emit('select', provider.id)"

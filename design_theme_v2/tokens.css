@@ -1,0 +1,169 @@
+:root {
+  --atr-canvas: 247 247 243; /* #F7F7F3 */
+  --atr-sidebar: 239 239 234; /* #EFEFEA */
+  --atr-card: 255 255 255; /* #FFFFFF */
+  --atr-well: 242 242 237; /* #F2F2ED */
+  --atr-well-2: 248 248 246; /* #F8F8F6 */
+  --atr-field: 239 239 234; /* #EFEFEA */
+  --atr-chip: 235 235 229; /* #EBEBE5 */
+  --atr-foot: 249 249 245; /* #F9F9F5 */
+  --atr-hairline: 230 230 223; /* #E6E6DF */
+  --atr-hairline-strong: 214 214 205; /* #D6D6CD */
+  --atr-grid: 238 238 233; /* #EEEEE9 */
+  --atr-axis: 224 224 218; /* #E0E0DA */
+  --atr-dot: 166 171 162; /* #A6ABA2 */
+  --atr-dash: 220 220 212; /* #DCDCD4 */
+  --atr-track: 226 226 218; /* #E2E2DA */
+  --atr-track-2: 238 238 233; /* #EEEEE9 */
+  --atr-ink: 29 33 28; /* #1D211C */
+  --atr-ink-1: 56 61 55; /* #383D37 */
+  --atr-ink-2: 90 96 88; /* #5A6058 */
+  --atr-ink-3: 140 145 137; /* #8C9189 */
+  --atr-ink-4: 163 167 161; /* #A3A7A1 */
+  --atr-nav-idle: 75 80 73; /* #4B5049 */
+  --atr-accent: 76 177 119; /* #4CB177 */
+  --atr-accent-ink: 52 122 82; /* #347A52 */
+  --atr-accent-tint: 234 246 239; /* #EAF6EF */
+  --atr-on-accent: 29 33 28; /* #1D211C */
+  --atr-info: 94 154 230; /* #5E9AE6 */
+  --atr-info-ink: 67 109 163; /* #436DA3 */
+  --atr-info-tint: 236 243 252; /* #ECF3FC */
+  --atr-on-info: 29 33 28; /* #1D211C */
+  --atr-output: 144 120 222; /* #9078DE */
+  --atr-output-ink: 114 95 175; /* #725FAF */
+  --atr-output-tint: 242 239 251; /* #F2EFFB */
+  --atr-on-output: 29 33 28; /* #1D211C */
+  --atr-cache: 63 180 168; /* #3FB4A8 */
+  --atr-cache-ink: 42 119 111; /* #2A776F */
+  --atr-cache-tint: 232 246 245; /* #E8F6F5 */
+  --atr-on-cache: 29 33 28; /* #1D211C */
+  --atr-cost: 219 123 161; /* #DB7BA1 */
+  --atr-cost-ink: 155 87 114; /* #9B5772 */
+  --atr-cost-tint: 251 239 244; /* #FBEFF4 */
+  --atr-on-cost: 29 33 28; /* #1D211C */
+  --atr-warn: 229 172 87; /* #E5AC57 */
+  --atr-warn-ink: 137 103 52; /* #896734 */
+  --atr-warn-tint: 252 245 235; /* #FCF5EB */
+  --atr-on-warn: 29 33 28; /* #1D211C */
+  --atr-danger: 230 119 102; /* #E67766 */
+  --atr-danger-ink: 166 86 73; /* #A65649 */
+  --atr-danger-tint: 252 239 237; /* #FCEFED */
+  --atr-on-danger: 29 33 28; /* #1D211C */
+  --atr-accent-ink-deep: 43 100 67; /* #2B6443 */
+  --atr-accent-sel: 246 251 248; /* #F6FBF8 */
+  --atr-accent-deep: 76 177 119; /* #4CB177 */
+  --atr-danger-ink-deep: 136 71 60; /* #88473C */
+  --atr-danger-ink-soft: 132 90 80; /* #845A50 */
+  --atr-danger-surface: 253 244 243; /* #FDF4F3 */
+  --atr-danger-code: 254 250 249; /* #FEFAF9 */
+  --atr-danger-edge: 246 203 197; /* #F6CBC5 */
+  --atr-chart-cache: 63 180 168; /* #3FB4A8 */
+  --atr-chart-in: 94 154 230; /* #5E9AE6 */
+  --atr-chart-out: 144 120 222; /* #9078DE */
+  --atr-series-1: 76 177 119; /* #4CB177 */
+  --atr-series-2: 52 122 82; /* #347A52 */
+  --atr-series-3: 157 212 180; /* #9DD4B4 */
+  --atr-series-4: 90 96 88; /* #5A6058 */
+  --atr-series-5: 140 145 137; /* #8C9189 */
+  --atr-series-6: 192 194 190; /* #C0C2BE */
+  --atr-inverse: 38 42 36; /* #262A24 */
+  --atr-inverse-ink: 242 244 240; /* #F2F4F0 */
+  --atr-inverse-ink-2: 168 173 165; /* #A8ADA5 */
+  --atr-inverse-line: 58 63 56; /* #3A3F38 */
+  --atr-shadow: 29 33 28; /* #1D211C */
+
+  /* 直角面上打模糊柔影会糊成脏边：内联层级改由 1px 发丝线承担，
+     只有真正浮在遮罩之上的抽屉 / 弹窗 / 气泡保留最小投影。 */
+  --atr-shadow-card: 0 0 0 1px rgb(var(--atr-hairline));
+  --atr-shadow-raise: 0 0 0 1px rgb(var(--atr-hairline-strong));
+  --atr-shadow-pop: 0 0 0 1px rgb(var(--atr-hairline-strong)), 0 8px 20px -14px rgb(var(--atr-shadow) / 0.22);
+  --atr-shadow-drawer: -1px 0 0 0 rgb(var(--atr-hairline-strong)), -20px 0 44px -28px rgb(var(--atr-shadow) / 0.26);
+  --atr-shadow-modal: 0 0 0 1px rgb(var(--atr-hairline-strong)), 0 20px 48px -24px rgb(var(--atr-shadow) / 0.26);
+  --atr-scrim: rgb(var(--atr-shadow) / 0.2);
+  color-scheme: light;
+}
+
+[data-theme="night"] {
+  --atr-canvas: 19 21 19; /* #131513 */
+  --atr-sidebar: 14 16 14; /* #0E100E */
+  --atr-card: 27 29 26; /* #1B1D1A */
+  --atr-well: 23 25 22; /* #171916 */
+  --atr-well-2: 25 27 24; /* #191B18 */
+  --atr-field: 20 22 19; /* #141613 */
+  --atr-chip: 36 39 34; /* #242722 */
+  --atr-foot: 22 24 21; /* #161815 */
+  --atr-hairline: 42 45 40; /* #2A2D28 */
+  --atr-hairline-strong: 52 56 48; /* #343830 */
+  --atr-grid: 38 40 36; /* #262824 */
+  --atr-axis: 47 51 44; /* #2F332C */
+  --atr-dot: 134 140 130; /* #868C82 */
+  --atr-dash: 50 53 46; /* #32352E */
+  --atr-track: 48 52 41; /* #303429 */
+  --atr-track-2: 40 43 35; /* #282B23 */
+  --atr-ink: 234 237 231; /* #EAEDE7 */
+  --atr-ink-1: 201 205 198; /* #C9CDC6 */
+  --atr-ink-2: 161 166 157; /* #A1A69D */
+  --atr-ink-3: 112 117 109; /* #70756D */
+  --atr-ink-4: 95 99 92; /* #5F635C */
+  --atr-nav-idle: 161 166 157; /* #A1A69D */
+  --atr-accent: 111 210 147; /* #6FD293 */
+  --atr-accent-ink: 111 210 147; /* #6FD293 */
+  --atr-accent-tint: 44 65 50; /* #2C4132 */
+  --atr-on-accent: 12 14 11; /* #0C0E0B */
+  --atr-info: 127 180 245; /* #7FB4F5 */
+  --atr-info-ink: 127 180 245; /* #7FB4F5 */
+  --atr-info-tint: 47 59 70; /* #2F3B46 */
+  --atr-on-info: 12 14 11; /* #0C0E0B */
+  --atr-output: 169 143 240; /* #A98FF0 */
+  --atr-output-ink: 171 145 240; /* #AB91F0 */
+  --atr-output-tint: 55 52 69; /* #373445 */
+  --atr-on-output: 12 14 11; /* #0C0E0B */
+  --atr-cache: 85 205 191; /* #55CDBF */
+  --atr-cache-ink: 85 205 191; /* #55CDBF */
+  --atr-cache-tint: 39 64 59; /* #27403B */
+  --atr-on-cache: 12 14 11; /* #0C0E0B */
+  --atr-cost: 242 148 184; /* #F294B8 */
+  --atr-cost-ink: 242 148 184; /* #F294B8 */
+  --atr-cost-tint: 70 53 58; /* #46353A */
+  --atr-on-cost: 12 14 11; /* #0C0E0B */
+  --atr-warn: 240 190 113; /* #F0BE71 */
+  --atr-warn-ink: 240 190 113; /* #F0BE71 */
+  --atr-warn-tint: 70 61 43; /* #463D2B */
+  --atr-on-warn: 12 14 11; /* #0C0E0B */
+  --atr-danger: 245 146 128; /* #F59280 */
+  --atr-danger-ink: 245 146 128; /* #F59280 */
+  --atr-danger-tint: 71 52 46; /* #47342E */
+  --atr-on-danger: 12 14 11; /* #0C0E0B */
+  --atr-accent-ink-deep: 137 218 166; /* #89DAA6 */
+  --atr-accent-sel: 35 47 38; /* #232F26 */
+  --atr-accent-deep: 111 210 147; /* #6FD293 */
+  --atr-danger-ink-deep: 247 166 151; /* #F7A697 */
+  --atr-danger-ink-soft: 207 155 141; /* #CF9B8D */
+  --atr-danger-surface: 58 45 40; /* #3A2D28 */
+  --atr-danger-code: 47 40 35; /* #2F2823 */
+  --atr-danger-edge: 125 82 72; /* #7D5248 */
+  --atr-chart-cache: 85 205 191; /* #55CDBF */
+  --atr-chart-in: 127 180 245; /* #7FB4F5 */
+  --atr-chart-out: 169 143 240; /* #A98FF0 */
+  --atr-series-1: 111 210 147; /* #6FD293 */
+  --atr-series-2: 79 141 101; /* #4F8D65 */
+  --atr-series-3: 56 91 67; /* #385B43 */
+  --atr-series-4: 161 166 157; /* #A1A69D */
+  --atr-series-5: 112 117 109; /* #70756D */
+  --atr-series-6: 74 77 72; /* #4A4D48 */
+  --atr-inverse: 234 237 231; /* #EAEDE7 */
+  --atr-inverse-ink: 29 33 28; /* #1D211C */
+  --atr-inverse-ink-2: 90 96 88; /* #5A6058 */
+  --atr-inverse-line: 214 214 205; /* #D6D6CD */
+  --atr-shadow: 0 0 0; /* #000000 */
+
+  /* 直角面上打模糊柔影会糊成脏边：内联层级改由 1px 发丝线承担，
+     只有真正浮在遮罩之上的抽屉 / 弹窗 / 气泡保留最小投影。 */
+  --atr-shadow-card: 0 0 0 1px rgb(var(--atr-hairline));
+  --atr-shadow-raise: 0 0 0 1px rgb(var(--atr-hairline-strong));
+  --atr-shadow-pop: 0 0 0 1px rgb(var(--atr-hairline-strong)), 0 8px 20px -14px rgb(var(--atr-shadow) / 0.65);
+  --atr-shadow-drawer: -1px 0 0 0 rgb(var(--atr-hairline-strong)), -20px 0 44px -28px rgb(var(--atr-shadow) / 0.7);
+  --atr-shadow-modal: 0 0 0 1px rgb(var(--atr-hairline-strong)), 0 20px 48px -24px rgb(var(--atr-shadow) / 0.7);
+  --atr-scrim: rgb(var(--atr-shadow) / 0.62);
+  color-scheme: dark;
+}

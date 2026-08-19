@@ -48,7 +48,7 @@ function handleToggle() {
     @click="handleToggle"
   >
     <span
-      class="absolute rounded-full bg-card shadow-card transition-transform duration-200 ease-out"
+      class="absolute rounded-full border border-hairline-strong bg-card transition-transform duration-200 ease-out"
       :class="knobClass"
     />
   </button>
@@ -81,7 +81,7 @@ function handleToggle() {
       @click="handleToggle"
     >
       <span
-        class="absolute rounded-full bg-card shadow-card transition-transform duration-200 ease-out"
+        class="absolute rounded-full border border-hairline-strong bg-card transition-transform duration-200 ease-out"
         :class="knobClass"
       />
     </button>

@@ -175,7 +175,7 @@ onMounted(() => {
               <span
                 v-for="provider in appState.providers.slice(0, 3)"
                 :key="provider.id || provider.baseURL"
-                class="grid size-[28px] place-items-center rounded bg-card font-num text-[10.5px] font-medium text-ink-2"
+                class="grid size-[28px] place-items-center bg-chip font-num text-[10.5px] font-medium text-ink-2"
                 :title="provider.displayName"
               >{{ providerAbbr(provider) }}</span>
               <span class="center-row h-[28px] rounded bg-card px-[9px] font-num text-[12px] text-ink-3">
@@ -213,7 +213,7 @@ onMounted(() => {
             <span>{{ listener.label }}</span>
             <span class="font-num text-ink-1">{{ listener.addr }}</span>
             <span class="text-ink-3">{{ listener.hint }}</span>
-            <span v-if="appState.serviceRunning" class="icon-[mdi--content-copy] text-[13px] text-accent"></span>
+            <span v-if="appState.serviceRunning" class="icon-[mdi--content-copy] text-[13px] text-accent-ink"></span>
           </button>
           <button type="button" class="ml-auto text-[13.5px] text-accent-ink transition-colors hover:brightness-110" @click="router.push('/clients/cursor')">
             管理客户端 →

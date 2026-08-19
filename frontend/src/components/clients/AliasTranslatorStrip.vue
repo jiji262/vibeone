@@ -58,7 +58,7 @@ function handleCopyAlias() {
           @click="handleCopyAlias"
         >
           <span class="truncate">{{ row.alias }}</span>
-          <span class="icon-[mdi--content-copy] shrink-0 text-[12px] text-accent"></span>
+          <span class="icon-[mdi--content-copy] shrink-0 text-[12px] text-accent-ink"></span>
         </button>
         <div class="mt-1 text-[12.5px] text-ink-3">{{ tierCaption }}</div>
         <div class="mt-2 border-t border-hairline pt-2 text-[12px] leading-[1.5] text-ink-3">{{ configCaption }}</div>

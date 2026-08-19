@@ -19,9 +19,16 @@ CursorHub 是本地中继桌面应用（Go + Wails v3 + Vue 3 + Tailwind），�
    - 无广告、无作者导流、无遥测。
    - 应用更新只允许用户手动触发（`internal/updater` 不得恢复启动自检或周期轮询）。
 
-4. **界面系统（纸墨工程图纸风）**
-   - 双主题 CSS 变量定义在 `frontend/src/style/global.css`（`data-theme="paper"/"ink"`），tailwind token 全部映射到变量，模板禁止裸 hex。
-   - 圆角标尺见 `frontend/tailwind.config.cjs`：2026-08-12 起 `/usage` 对齐 Vibe Usage，radius 已从「全局归零」改为真实标尺（`rounded-lg` = 12px、`rounded-full` = 胶囊）。卡片用 `shadow-card`（柔和投影），控制类元素仍可用 `shadow-print`（偏移实心）；等宽字体担任展示字（font-num）。
+4. **界面系统（晨光 Daybreak · 控制台）**
+   - 双主题 CSS 变量定义在 `frontend/src/style/global.css`（默认 `:root` = 日光，`[data-theme="night"]` = 夜幕），tailwind token 全部映射到变量，模板禁止裸 hex。
+   - **token 是生成物**：改配色改 `design_theme_v2/build_palette.py` 的基色后跑 `python3 emit_css.py`，把输出替换进 global.css 的 token 块，不要手改 hex。脚本负责推导 `-ink`/`-tint` 并保证 AA。
+   - **语义分色**：每个功能域一个固定色，跨页面恒定 —— relay 绿（`accent`）/ input 蓝（`info`）/ output 紫 / cache 青 / cost 品红 / warn 琥珀 / danger 红 / idle 灰。图表三段、KPI 顶边、sparkline 都走这套映射。
+   - **radius 全局归零**（`tailwind.config.cjs` 的 `borderRadius` 整表为 `0`，含 `full`）。不要引入 `rounded-[Npx]` 这类任意值绕过。唯一例外是 `BrandMark.vue` 的 SVG `rx`（logo 图形本身，与 `build/appicon.py` 一致），别去「修」它。
+   - **零阴影**：内联层级靠 1px 发丝线（`shadow-card` 已被定义成 `0 0 0 1px hairline`），只有抽屉 / 弹窗 / 气泡保留最小投影。已有 `border` 的元素不要再叠 `shadow-card`，会画成 2px 复合边。
+   - **彩色底上的字一律近黑**（`--atr-on-*`），两个主题同一条规则 —— 晨光基色明度高，压白字会掉到 2 点几比一。
+   - 禁止渐变。三处例外，都是硬边色标、无色彩过渡：信号路径虚线（`global.css` 的 `linear-gradient` + `background-size`/`repeat` 拼出的短划）、命中率环与模型分布环（两处 `conic-gradient`）。
+   - **一色一义**：角色色不能兼职。模型分布环走独立的 `series-1..6` 序数梯度，不借角色色 —— 同一屏里紫已经表示「输出 token」，不能再表示「第三个模型」。
+   - 字体：Source Sans 3（UI）+ IBM Plex Mono（数值 / model id / 端口 / SECTION 小标题），已 vendor 到 `frontend/src/style/fonts/`，不接 CDN。
    - 单窗口控制台：侧栏导航 + 状态条，无自绘标题栏；编辑器经路由 `/model-editor?index=N` 进入。
    - 保留 `SegmentedControl.vue` 及其在 Provider 界面的使用。
 

@@ -104,19 +104,46 @@ module.exports = {
           edge: atr("danger-edge"),
           on: atr("on-danger"),
         },
+        // input 蓝沿用 info 命名（既有 40+ 处调用点不动）
         info: {
           DEFAULT: atr("info"),
+          ink: atr("info-ink"),
+          tint: atr("info-tint"),
           on: atr("on-info"),
         },
         warn: {
           DEFAULT: atr("warn"),
           ink: atr("warn-ink"),
           tint: atr("warn-tint"),
+          on: atr("on-warn"),
         },
+        // 语义分色新增的三个角色：输出 / 缓存 / 成本
+        output: {
+          DEFAULT: atr("output"),
+          ink: atr("output-ink"),
+          tint: atr("output-tint"),
+          on: atr("on-output"),
+        },
+        cache: {
+          DEFAULT: atr("cache"),
+          ink: atr("cache-ink"),
+          tint: atr("cache-tint"),
+          on: atr("on-cache"),
+        },
+        cost: {
+          DEFAULT: atr("cost"),
+          ink: atr("cost-ink"),
+          tint: atr("cost-tint"),
+          on: atr("on-cost"),
+        },
+        // 图表三段：缓存读 青 / 输入 蓝 / 输出 紫
+        chartCache: atr("chart-cache"),
         chartIn: atr("chart-in"),
-        spark: {
-          DEFAULT: atr("spark"),
-          mid: atr("spark-mid"),
+        chartOut: atr("chart-out"),
+        // 模型分布环的序数梯度，与角色色分开：见 usageMetrics.js 的 MODEL_SEGMENT_COLORS
+        series: {
+          1: atr("series-1"), 2: atr("series-2"), 3: atr("series-3"),
+          4: atr("series-4"), 5: atr("series-5"), 6: atr("series-6"),
         },
         inverse: {
           DEFAULT: atr("inverse"),
@@ -125,17 +152,20 @@ module.exports = {
           line: atr("inverse-line"),
         },
       },
+      // 晨光 = 印刷式直角：整表归零，含 full。
+      // 保留全部键名而不是删掉，是为了让既有的 rounded-* / rounded-full 调用点
+      // 原地失效，不必去 40 个 Vue 文件里删 200 多个 class。
       borderRadius: {
         none: "0",
-        badge: "5px",
-        sm: "6px",
-        DEFAULT: "8px",
-        md: "9px",
-        lg: "10px",
-        xl: "12px",
-        "2xl": "14px",
-        "3xl": "16px",
-        full: "999px",
+        badge: "0",
+        sm: "0",
+        DEFAULT: "0",
+        md: "0",
+        lg: "0",
+        xl: "0",
+        "2xl": "0",
+        "3xl": "0",
+        full: "0",
       },
       boxShadow: {
         card: "var(--atr-shadow-card)",
@@ -153,10 +183,10 @@ module.exports = {
         DEFAULT: "cubic-bezier(0.16, 0.84, 0.44, 1)",
       },
       fontFamily: {
-        sans: ["\"Public Sans\"", "\"PingFang-Medium\"", "\"PingFang SC\"", "system-ui", "-apple-system", "sans-serif"],
+        sans: ["\"Source Sans 3\"", "\"PingFang-Medium\"", "\"PingFang SC\"", "system-ui", "-apple-system", "sans-serif"],
         // 数字 / model id / URL / 端口 / SECTION 小标题一律等宽
-        num: ["\"Roboto Mono\"", "ui-monospace", "SFMono-Regular", "Menlo", "Consolas", "monospace"],
-        mono: ["\"Roboto Mono\"", "ui-monospace", "SFMono-Regular", "Menlo", "Consolas", "monospace"],
+        num: ["\"IBM Plex Mono\"", "ui-monospace", "SFMono-Regular", "Menlo", "Consolas", "monospace"],
+        mono: ["\"IBM Plex Mono\"", "ui-monospace", "SFMono-Regular", "Menlo", "Consolas", "monospace"],
       },
       fontSize: {
         xs: ["12px", { lineHeight: "16px" }],

@@ -23,7 +23,7 @@ const emit = defineEmits(["toggle-scope"]);
     <div class="mt-4 flex items-center gap-5">
       <span
         class="grid size-[108px] shrink-0 place-items-center rounded-full"
-        :style="{ background: `conic-gradient(rgb(var(--atr-accent)) 0 ${(hitRate || 0) * 100}%, rgb(var(--atr-track)) ${(hitRate || 0) * 100}% 100%)` }"
+        :style="{ background: `conic-gradient(rgb(var(--atr-cache)) 0 ${(hitRate || 0) * 100}%, rgb(var(--atr-track)) ${(hitRate || 0) * 100}% 100%)` }"
       >
         <span class="grid size-[82px] place-items-center rounded-full bg-card">
           <span class="whitespace-nowrap font-num text-[23px] font-medium tracking-[-0.02em]">

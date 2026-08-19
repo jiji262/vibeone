@@ -133,13 +133,15 @@ export function splitCompact(value) {
 }
 
 // 模型分布用的分类色板：全部取自界面既有 token，最多 6 段，其余并成「其他」。
+// 环图分段用自己的序数梯度（绿三档 + 中性三档），刻意不借角色色：
+// 角色色一色一义，紫在同一屏里已经表示「输出 token」，不能再兼职「第三个模型」。
 export const MODEL_SEGMENT_COLORS = [
-  "rgb(var(--atr-accent))",
-  "rgb(var(--atr-info))",
-  "rgb(var(--atr-chart-in))",
-  "rgb(var(--atr-warn))",
-  "rgb(var(--atr-danger))",
-  "rgb(var(--atr-spark-mid))",
+  "rgb(var(--atr-series-1))",
+  "rgb(var(--atr-series-2))",
+  "rgb(var(--atr-series-3))",
+  "rgb(var(--atr-series-4))",
+  "rgb(var(--atr-series-5))",
+  "rgb(var(--atr-series-6))",
 ];
 export const MODEL_SEGMENT_REST = "rgb(var(--atr-ink-4))";
 

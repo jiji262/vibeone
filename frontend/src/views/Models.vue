@@ -274,7 +274,7 @@ onMounted(async () => {
           :disabled="batchTesting || anyAdapterTesting || filteredProviders.length === 0"
           @click="handleTestAll"
         >
-          <span class="icon-[mdi--flash-outline] text-[15px] text-warn"></span>
+          <span class="icon-[mdi--flash-outline] text-[15px] text-warn-ink"></span>
           {{ batchTesting ? `测试中 ${batchCompleted}/${batchTotal}` : "测试全部" }}
         </Button>
         <Button variant="primary" size="lg" :disabled="appState.configSaving" @click="openDrawer(-1)">新增 Provider</Button>
@@ -306,7 +306,7 @@ onMounted(async () => {
         v-if="showEmptyState"
         class="rounded-2xl border border-dashed border-dash bg-well px-8 py-14 text-center"
       >
-        <div class="mx-auto grid size-14 place-items-center rounded-3xl bg-accent-tint font-num text-[20px] font-medium text-accent">+</div>
+        <div class="mx-auto grid size-14 place-items-center rounded-3xl bg-accent-tint font-num text-[20px] font-medium text-accent-ink">+</div>
         <div class="mt-5 text-[20px] font-semibold tracking-[-0.01em]">还没有 Provider</div>
         <div class="mx-auto mt-2.5 max-w-[420px] text-[15px] leading-[1.7] text-ink-2">
           填一个 Base URL 和 API Key，就能把模型列表拉进来批量勾选，不必逐个重复填。
@@ -321,7 +321,9 @@ onMounted(async () => {
         v-for="provider in filteredProviders"
         :key="providerKey(provider)"
         class="overflow-hidden rounded-2xl bg-card transition-shadow"
-        :class="expandedProviderKey === providerKey(provider) ? 'shadow-raise' : 'shadow-card'"
+        :class="expandedProviderKey === providerKey(provider)
+          ? 'shadow-[0_0_0_1.5px_rgb(var(--atr-accent))]'
+          : 'shadow-card'"
       >
         <div class="flex items-center gap-4 px-[22px] py-[18px]">
           <span

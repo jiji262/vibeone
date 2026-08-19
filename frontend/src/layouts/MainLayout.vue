@@ -194,10 +194,10 @@ onUnmounted(() => {
           v-for="item in group.items"
           :key="item.path"
           type="button"
-          class="flex h-[40px] w-full items-center gap-3 rounded-md px-3 text-[15px] transition-colors"
+          class="flex h-[40px] w-full items-center gap-3 border-l-2 px-3 text-[15px] transition-colors"
           :class="isNavActive(item)
-            ? 'bg-card font-semibold text-ink shadow-card'
-            : 'font-medium text-ink-nav hover:bg-card/60'"
+            ? 'border-l-accent bg-card font-semibold text-ink'
+            : 'border-l-transparent font-medium text-ink-nav hover:bg-card/60'"
           style="--wails-draggable: no-drag"
           @click="goNav(item)"
         >
@@ -209,7 +209,7 @@ onUnmounted(() => {
           <span
             v-if="item.badge"
             class="ml-auto font-num font-medium"
-            :class="item.badgeTone === 'accent' ? 'text-[11.5px] text-accent' : 'text-[12.5px] text-ink-3'"
+            :class="item.badgeTone === 'accent' ? 'text-[11.5px] text-accent-ink' : 'text-[12.5px] text-ink-3'"
           >{{ item.badge }}</span>
         </button>
       </nav>
@@ -218,10 +218,10 @@ onUnmounted(() => {
 
       <button
         type="button"
-        class="flex h-[42px] w-full items-center gap-3 rounded-md px-3 text-[14.5px] transition-colors"
+        class="flex h-[42px] w-full items-center gap-3 border-l-2 px-3 text-[14.5px] transition-colors"
         :class="route.path === '/settings'
-          ? 'bg-card font-semibold text-ink shadow-card'
-          : 'font-medium text-ink-nav hover:bg-card/60'"
+          ? 'border-l-accent bg-card font-semibold text-ink'
+          : 'border-l-transparent font-medium text-ink-nav hover:bg-card/60'"
         style="--wails-draggable: no-drag"
         @click="router.push('/settings')"
       >

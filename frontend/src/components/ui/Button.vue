@@ -23,10 +23,10 @@ const sizeClass = computed(() => ({
 }[props.size]));
 
 const variantClass = computed(() => ({
-  default: "bg-card text-ink border border-hairline-strong shadow-card hover:bg-well",
-  secondary: "bg-card text-ink border border-hairline-strong shadow-card hover:bg-well",
-  primary: "bg-accent text-accent-on shadow-card hover:brightness-[1.06]",
-  danger: "bg-danger text-danger-on shadow-card hover:brightness-[1.06]",
+  default: "bg-card text-ink border border-hairline-strong hover:bg-well",
+  secondary: "bg-card text-ink border border-hairline-strong hover:bg-well",
+  primary: "bg-accent text-accent-on hover:brightness-[1.06]",
+  danger: "bg-danger text-danger-on hover:brightness-[1.06]",
   ghost: "bg-transparent text-ink-2 hover:bg-chip hover:text-ink",
   text: "bg-transparent text-ink-2 hover:text-ink",
 }[props.variant]));

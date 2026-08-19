@@ -123,7 +123,7 @@ function formatValue(value) {
           :key="segment.key"
           class="flex items-center gap-3 border-t border-grid py-2.5 first:border-t-0"
         >
-          <span class="size-[10px] shrink-0 rounded-[3px]" :style="{ background: segment.color }"></span>
+          <span class="size-[10px] shrink-0" :style="{ background: segment.color }"></span>
           <span class="min-w-0 flex-1">
             <span class="block truncate font-num text-[13.5px] text-ink-1">{{ segment.label }}</span>
             <span v-if="segment.provider" class="block truncate text-[12.5px] text-ink-3">{{ segment.provider }}</span>
