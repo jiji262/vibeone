@@ -3,6 +3,7 @@
 package cursor
 
 import (
+	"context"
 	"crypto/sha1"
 	"crypto/x509"
 	"encoding/pem"
@@ -67,9 +68,7 @@ func isCACertInstalled(certPEM []byte) (bool, error) {
 }
 
 func isCACertThumbprintInstalled(thumbprint string) (bool, error) {
-	cmd := exec.Command(windowsCertutilExe, "-verifystore", windowsRootStoreName, thumbprint)
-	cmd.SysProcAttr = hideWindow()
-	output, err := cmd.CombinedOutput()
+	output, err := runCommand(context.Background(), windowsCertutilExe, "-verifystore", windowsRootStoreName, thumbprint)
 	if err != nil {
 		var exitErr *exec.ExitError
 		if errors.As(err, &exitErr) {
@@ -132,7 +131,8 @@ func runElevatedCertutil(args ...string) error {
 		strings.Join(quotedArgs, ","),
 	)
 
-	cmd := exec.Command(
+	output, err := runCommand(
+		context.Background(),
 		windowsPowerShellExe,
 		"-NoProfile",
 		"-NonInteractive",
@@ -141,8 +141,6 @@ func runElevatedCertutil(args ...string) error {
 		"-Command",
 		script,
 	)
-	cmd.SysProcAttr = hideWindow()
-	output, err := cmd.CombinedOutput()
 	if err == nil {
 		return nil
 	}

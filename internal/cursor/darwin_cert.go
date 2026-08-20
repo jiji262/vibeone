@@ -3,11 +3,11 @@
 package cursor
 
 import (
+	"context"
 	"crypto/sha1"
 	"crypto/x509"
 	"encoding/pem"
 	"fmt"
-	"os/exec"
 	"strings"
 
 	"cursor/internal/logger"
@@ -52,7 +52,7 @@ func isCACertInstalled(certPEM []byte) (bool, error) {
 }
 
 func isCACertFingerprintInstalled(fingerprint string) (bool, error) {
-	out, err := exec.Command(darwinSecurityExe, "find-certificate", "-a", "-Z", darwinLoginKeychainName).CombinedOutput()
+	out, err := runCommand(context.Background(), darwinSecurityExe, "find-certificate", "-a", "-Z", darwinLoginKeychainName)
 	if err != nil {
 		return false, fmt.Errorf("检查 macOS 登录钥匙串失败: %w: %s", err, strings.TrimSpace(string(out)))
 	}
@@ -75,13 +75,14 @@ func EnsureLegacySharedCACertRemoved() error {
 		if !installed {
 			continue
 		}
-		out, err := exec.Command(
+		out, err := runCommand(
+			context.Background(),
 			darwinSecurityExe,
 			"delete-certificate",
 			"-Z", fingerprint,
 			"-t",
 			darwinLoginKeychainName,
-		).CombinedOutput()
+		)
 		if err != nil {
 			return fmt.Errorf("从 macOS 登录钥匙串删除旧版共享 CA %s 失败: %w: %s", fingerprint, err, strings.TrimSpace(string(out)))
 		}
@@ -104,7 +105,8 @@ func installCACertToDarwinKeychain(certPEM []byte, certPath string) error {
 	}
 
 	logger.Infof("installCACertToDarwinKeychain: installing cert into login keychain, path=%s fingerprint=%s", certPath, fingerprint)
-	out, err := exec.Command(
+	out, err := runCommand(
+		context.Background(),
 		darwinSecurityExe,
 		"add-trusted-cert",
 		"-d",
@@ -112,7 +114,7 @@ func installCACertToDarwinKeychain(certPEM []byte, certPath string) error {
 		"-p", "ssl",
 		"-k", darwinLoginKeychainName,
 		certPath,
-	).CombinedOutput()
+	)
 	if err != nil {
 		return fmt.Errorf("安装 CA 到 macOS 登录钥匙串失败: %w: %s", err, strings.TrimSpace(string(out)))
 	}
