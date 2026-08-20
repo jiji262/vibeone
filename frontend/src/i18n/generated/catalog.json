@@ -31,7 +31,7 @@
       "refs": [
         {
           "file": "src/state/cursorCaSelectors.js",
-          "line": 27,
+          "line": 44,
           "column": 37
         }
       ]
@@ -221,7 +221,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 98,
+          "line": 109,
           "column": 29
         }
       ]
@@ -351,7 +351,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 86,
+          "line": 97,
           "column": 39
         }
       ]
@@ -423,8 +423,20 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 130,
+          "line": 141,
           "column": 64
+        }
+      ]
+    },
+    "0fee2047a0762af5": {
+      "source": "重新安装会先清理它们，再装当前证书。macOS 上可能连续请求多次系统授权（残留证书各一次）。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/cursor/CursorCertificateCard.vue",
+          "line": 44,
+          "column": 33
         }
       ]
     },
@@ -1468,7 +1480,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 98,
+          "line": 109,
           "column": 38
         }
       ]
@@ -1521,8 +1533,8 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 126,
-          "column": 63
+          "line": 43,
+          "column": 31
         }
       ]
     },
@@ -1730,7 +1742,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 91,
+          "line": 102,
           "column": 12
         }
       ]
@@ -1822,6 +1834,18 @@
           "file": "src/components/usage/local/RecordsTable.vue",
           "line": 62,
           "column": 52
+        }
+      ]
+    },
+    "2ed4aef082e87c92": {
+      "source": "Cursor 用私有加密协议与官方服务器通信。要让它改用你自己的模型渠道，CursorHub 必须在本机充当中间人 —— 这需要一张由本机签发、且被系统信任的证书。\n\n只解密哪些流量：仅 *.cursor.sh（任意子域）。Cursor 的其余请求以 CONNECT 隧道原样转发，不解密、不落盘 —— CursorHub 只能看到目标主机名和字节数，看不到内容。\n\n接管范围：不修改操作系统的全局代理设置，只写 Cursor 自己的 settings.json。注意 Cursor 的全部 HTTP 流量都会经由 127.0.0.1:18080，只是非 *.cursor.sh 的部分不解密。\n\n这张证书：每台设备首次使用时独立生成，私钥只存在 %USERPROFILE%\\.cursorhub\\data\\ca.key（文件权限 600），不随安装包分发、不上传。\n\n能力边界：扩展密钥用法只有服务器认证（serverAuth），且 pathlen:0 不能再签发下级 CA；证书装进本机 Root 证书存储 —— 影响这台电脑的所有用户，安装与移除都需要管理员授权（UAC）。\n\n撤销：随时点「移除证书」，或在 certmgr.msc 的「受信任的根证书颁发机构」里搜索 CursorHub Local Relay CA 手动删除。移除后 Cursor 自动回到直连官方。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/cursor/CursorCertificateCard.vue",
+          "line": 30,
+          "column": 31
         }
       ]
     },
@@ -2126,7 +2150,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 80,
+          "line": 91,
           "column": 12
         }
       ]
@@ -2905,7 +2929,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 83,
+          "line": 94,
           "column": 18
         }
       ]
@@ -2970,7 +2994,7 @@
       "refs": [
         {
           "file": "src/state/cursorCaSelectors.js",
-          "line": 30,
+          "line": 47,
           "column": 12
         }
       ]
@@ -3331,7 +3355,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 94,
+          "line": 105,
           "column": 18
         }
       ]
@@ -3874,7 +3898,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 76,
+          "line": 87,
           "column": 40
         }
       ]
@@ -3982,6 +4006,18 @@
           "file": "src/components/providers/LocalAccountCard.vue",
           "line": 44,
           "column": 31
+        }
+      ]
+    },
+    "73d3a9676c5e97d8": {
+      "source": "Cursor 用私有加密协议与官方服务器通信。要让它改用你自己的模型渠道，CursorHub 必须在本机充当中间人 —— 这需要一张由本机签发、且被系统信任的证书。\n\n只解密哪些流量：仅 *.cursor.sh（任意子域）。Cursor 的其余请求以 CONNECT 隧道原样转发，不解密、不落盘 —— CursorHub 只能看到目标主机名和字节数，看不到内容。\n\n接管范围：不修改操作系统的全局代理设置，只写 Cursor 自己的 settings.json。注意 Cursor 的全部 HTTP 流量都会经由 127.0.0.1:18080，只是非 *.cursor.sh 的部分不解密。\n\n这张证书：每台设备首次使用时独立生成，私钥只存在 %USERPROFILE%\\.cursorhub\\data\\ca.key（文件权限 600），不随安装包分发、不上传。\n\n授权预告：检测到残留证书，本次会先清理再安装。Windows 上清理与安装合并成一次管理员授权（UAC）。\n\n能力边界：扩展密钥用法只有服务器认证（serverAuth），且 pathlen:0 不能再签发下级 CA；证书装进本机 Root 证书存储 —— 影响这台电脑的所有用户，安装与移除都需要管理员授权（UAC）。\n\n撤销：随时点「移除证书」，或在 certmgr.msc 的「受信任的根证书颁发机构」里搜索 CursorHub Local Relay CA 手动删除。移除后 Cursor 自动回到直连官方。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/cursor/CursorCertificateCard.vue",
+          "line": 32,
+          "column": 44
         }
       ]
     },
@@ -4100,7 +4136,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 86,
+          "line": 97,
           "column": 30
         }
       ]
@@ -4182,7 +4218,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 76,
+          "line": 87,
           "column": 49
         }
       ]
@@ -4970,7 +5006,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 105,
+          "line": 116,
           "column": 45
         }
       ]
@@ -5849,12 +5885,12 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 81,
+          "line": 92,
           "column": 13
         },
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 92,
+          "line": 103,
           "column": 13
         }
       ]
@@ -5878,7 +5914,7 @@
       "refs": [
         {
           "file": "src/state/cursorCaSelectors.js",
-          "line": 26,
+          "line": 43,
           "column": 48
         }
       ]
@@ -6206,7 +6242,7 @@
       "refs": [
         {
           "file": "src/state/cursorCaSelectors.js",
-          "line": 25,
+          "line": 42,
           "column": 39
         }
       ]
@@ -6278,7 +6314,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 125,
+          "line": 136,
           "column": 56
         },
         {
@@ -6603,18 +6639,6 @@
         }
       ]
     },
-    "c1c95f2df8b6d75d": {
-      "source": "Cursor 用私有加密协议与官方服务器通信。要让它改用你自己的模型渠道，CursorHub 必须在本机充当中间人 —— 这需要一张由本机签发、且被系统信任的证书。\n\n只解密哪些流量：仅 *.cursor.sh（任意子域）。Cursor 的其余请求以 CONNECT 隧道原样转发，不解密、不落盘 —— CursorHub 只能看到目标主机名和字节数，看不到内容。\n\n接管范围：不修改操作系统的全局代理设置，只写 Cursor 自己的 settings.json。注意 Cursor 的全部 HTTP 流量都会经由 127.0.0.1:18080，只是非 *.cursor.sh 的部分不解密。\n\n这张证书：每台设备首次使用时独立生成，私钥只存在 ~/.cursorhub/data/ca.key（文件权限 600），不随安装包分发、不上传。\n\n授权预告：检测到残留证书，本次会先清理再安装。Windows 上清理与安装合并成一次管理员授权（UAC）。\n\n能力边界：扩展密钥用法只有服务器认证（serverAuth），且 pathlen:0 不能再签发下级 CA；证书装进本机 Root 证书存储 —— 影响这台电脑的所有用户，安装与移除都需要管理员授权（UAC）。\n\n撤销：随时点「移除证书」，或在 certmgr.msc 的「受信任的根证书颁发机构」里搜索 CursorHub Local Relay CA 手动删除。移除后 Cursor 自动回到直连官方。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 32,
-          "column": 44
-        }
-      ]
-    },
     "c1fd812f81cab441": {
       "source": "处理中...",
       "kind": "text",
@@ -6622,7 +6646,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 114,
+          "line": 125,
           "column": 13
         },
         {
@@ -6853,18 +6877,6 @@
           "file": "src/views/Settings.vue",
           "line": 172,
           "column": 1
-        }
-      ]
-    },
-    "c79a442e842cf5ad": {
-      "source": "Cursor 用私有加密协议与官方服务器通信。要让它改用你自己的模型渠道，CursorHub 必须在本机充当中间人 —— 这需要一张由本机签发、且被系统信任的证书。\n\n只解密哪些流量：仅 *.cursor.sh（任意子域）。Cursor 的其余请求以 CONNECT 隧道原样转发，不解密、不落盘 —— CursorHub 只能看到目标主机名和字节数，看不到内容。\n\n接管范围：不修改操作系统的全局代理设置，只写 Cursor 自己的 settings.json。注意 Cursor 的全部 HTTP 流量都会经由 127.0.0.1:18080，只是非 *.cursor.sh 的部分不解密。\n\n这张证书：每台设备首次使用时独立生成，私钥只存在 ~/.cursorhub/data/ca.key（文件权限 600），不随安装包分发、不上传。\n\n能力边界：扩展密钥用法只有服务器认证（serverAuth），且 pathlen:0 不能再签发下级 CA；证书装进本机 Root 证书存储 —— 影响这台电脑的所有用户，安装与移除都需要管理员授权（UAC）。\n\n撤销：随时点「移除证书」，或在 certmgr.msc 的「受信任的根证书颁发机构」里搜索 CursorHub Local Relay CA 手动删除。移除后 Cursor 自动回到直连官方。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 30,
-          "column": 31
         }
       ]
     },
@@ -7508,7 +7520,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 115,
+          "line": 126,
           "column": 104
         }
       ]
