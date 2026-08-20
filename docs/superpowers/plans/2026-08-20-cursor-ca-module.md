@@ -1164,8 +1164,11 @@ git commit -m "feat(client): 新增 Cursor CA 状态模型与门禁判定"
 ### Task 7: 三段职责拆分 + 启动路径改造
 
 **Files:**
+- Modify: `internal/client/service.go`（声明 `certMu`，见 Step 0）
 - Modify: `internal/client/cursor.go`（拆 `ApplyCursorSettings`）
 - Modify: `internal/client/lifecycle_start.go:105`
+- Modify: `internal/certs/fingerprint.go`（补 `FingerprintSHA1` / `NotAfterRFC3339`）
+- Modify: `internal/cursor/{darwin_cert,windows_cert,windows_cert_stub}.go`（补 `InstalledLegacySharedCAs`）
 - Create: `internal/client/cursor_trust.go`
 
 **Interfaces:**
@@ -1175,6 +1178,24 @@ git commit -m "feat(client): 新增 Cursor CA 状态模型与门禁判定"
   - `func (s *ProxyService) EnsureCursorCATrust(ctx context.Context) (CursorCAStatus, error)`
   - `func (s *ProxyService) RemoveCursorCATrust(ctx context.Context) (CursorCAStatus, error)`
   - `func (s *ProxyService) ApplyCursorProxySettings() error`
+
+- [ ] **Step 0: 先声明 `certMu`（否则本任务的代码编译不过）**
+
+`internal/client/service.go` 在既有的 `quitting atomic.Bool`（第 63 行）之后追加：
+
+```go
+	// certMu 只串行化证书的探测 / 安装 / 移除。
+	//
+	// 刻意不复用 lifecycleMu：ShutdownForQuit 持 lifecycleMu 且无超时，
+	// 被 Wails OnShutdown 同步调用。证书操作会阻塞在系统授权框上（用户不作为可无限久），
+	// 一旦共用同一把锁，用户点了安装再点退出就会让应用永久挂死。
+	// 与 docs/spec/common-mistakes.md「退出钩子不与启动流程串行」同族但解法相反：
+	// 那条要求串行，这条要求隔离。
+	certMu sync.Mutex
+```
+
+`service.go` 已经 import 了 `sync`（既有的 `lifecycleMu sync.Mutex` 说明如此）。
+Task 8 会为这把锁补并发契约的断言测试，本步只做声明。
 
 - [ ] **Step 1: 写失败测试**
 
@@ -1537,11 +1558,15 @@ git commit -m "feat(client): 证书安装与服务启动解耦，启动只写代
 **不要**把证书操作放进 `lifecycleMu`。`ShutdownForQuit` 是裸 `s.lifecycleMu.Lock()` 无超时，而 Wails `OnShutdown`（`internal/app/runner.go:167`）同步调它：用户点安装 → 系统授权框弹出 → 不理它 → 点退出 → 应用挂到用户回应为止。
 
 **Files:**
-- Modify: `internal/client/service.go`（新增 `certMu`）
 - Create: `internal/client/cursor_trust_concurrency_test.go`
+- Modify: `internal/cursor/{darwin_cert,windows_cert}.go`（证书路径的 `runCommand` 改为透传传入的 ctx，而非各自 `context.Background()`）
 
 **Interfaces:**
-- Produces: `ProxyService.certMu sync.Mutex`
+- Consumes: Task 7 Step 0 声明的 `ProxyService.certMu sync.Mutex`
+- Produces: 并发契约的断言测试；证书路径可被 ctx 取消
+
+> `certMu` 的**声明**已在 Task 7 Step 0 完成（Task 7 的代码用到它，不先声明就编译不过）。
+> 本任务负责：为这个契约补断言测试、把裸 `context.Background()` 换成透传的 ctx。
 
 - [ ] **Step 1: 写失败测试**
 
@@ -1592,9 +1617,10 @@ func TestCertMuIsDeclared(t *testing.T) {
 Run: `go test ./internal/client/ -run "TestCertOperationsUseDedicatedMutex|TestCertMuIsDeclared" -v`
 Expected: FAIL，`service.go` 里没有 `certMu`
 
-- [ ] **Step 3: 声明 certMu**
+- [ ] **Step 3: 确认 certMu 的声明与注释齐备**
 
-`internal/client/service.go` 在 `lifecycleMu sync.Mutex` 声明之后追加：
+`certMu` 已由 Task 7 Step 0 声明。本步确认它带着下面这段注释（缺则补上）——
+注释是这条约束唯一的传承载体，下一个人照抄「退出钩子要串行」那条坑就会死锁：
 
 ```go
 	// certMu 只串行化证书的探测 / 安装 / 移除。
