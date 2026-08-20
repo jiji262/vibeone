@@ -314,3 +314,22 @@
 - **根因**:未设 `TZ` 时 `time.Local.String()` 返回字面量 `"Local"`,而前端拿的是 `Intl.DateTimeFormat().resolvedOptions().timeZone`(IANA 名)。两侧用不同的键写/读同一份缓存。
 - **修法**:解析 `/etc/localtime` 软链接取 `/zoneinfo/` 之后的部分,并用 `time.LoadLocation` 验证;`TZ` 是 IANA 名时优先采纳,POSIX 风格(`CST-8`)不采纳;都拿不到就**跳过预热**——宁可不热身,也不建一份没人查的全量缓存。
 - **规则**:任何跨语言/跨进程共享的缓存键(时区、locale、机器标识),两侧必须用同一套命名标准,并各写一条测试钉住;`String()` 方法给的是人读的名字,不保证是协议名。
+
+## 测试设计
+
+### 一个超时旋钮同时承担「必须超时」和「必须成功」两个断言方向
+
+- **现象**:`internal/usage/runtime` 的 `TestFanoutShutdownDeadlineRetainsPendingHealth` 在 `go test ./...` 全量并行时偶发失败,单独跑 200 次全绿。
+- **根因**:`FanoutHookConfig.FinalDrainTimeout` 被 `finalDrainContext()` 用在**每一次** `drainAndClose()` 上,而测试两次 shutdown 的要求相反 —— 第一阶段(上游 503)要它超时,所以设成 20ms(小于 `DrainInterval` 默认 25ms,保证 `drainUntilEmpty` 必撞 deadline);第二阶段(上游恢复)要它成功,却继承了同一个 20ms,要在里面跑完 `Replay → Reschedule → HTTP 往返 → Ack → PendingCount`。
+- **放大路径**:`AttemptTimeout: 10ms` 卡住 HTTP 往返,一旦超时 `scheduleRetry()` 把 `NextAttempt` 推到 `fanoutRetryDelay()` 之后 —— 而它**最小 1 秒**,20ms 预算内不存在第二次机会。生产默认 2s / 25ms(约 80 次重试)不受影响,所以是测试缺陷不是产品缺陷。
+- **为何漏检**:`-count=200` / `-cpu=1` / `-race` 全都复现不出——它们改的是并发度和速度,不是**调度延迟**。必须并行跑多个测试二进制才复现(48 进程 × 30 次 → 32 次失败,约 2%)。另外用 `grep -E "^(ok|FAIL|---)"` 过滤 `go test` 输出会把 `t.Fatalf` 的消息行(以空白开头的 `file:line:`)一起滤掉,只看到 `--- FAIL` 而定位不到是哪一阶段。
+- **预防**:一个超时值只服务一个断言方向。要「必须超时」用小值,要「必须成功」用宽预算,两者不能共用一个字段。本包正确范式在同一文件:`TestFanoutTimeoutFinalizerWaitsForHealthWorkerBeforeClose` 用调用方 ctx 制造超时、用 `waitForFanoutClose` 轮询验证成功侧。给「必须成功」路径设预算前,先看清它依赖的重试退避下界。
+- **复现手法**(调度敏感 flake 通用):
+
+  ```bash
+  go test -c -o /tmp/x.test ./internal/usage/runtime/
+  for i in $(seq 1 48); do /tmp/x.test -test.run TestXxx -test.count=30 > /tmp/out/$i.log 2>&1 & done; wait
+  grep -h -- '_test.go:' /tmp/out/*.log | sort | uniq -c
+  ```
+
+  改前改后跑同样负载对比失败数,才算证明修好了。

@@ -56,7 +56,13 @@ func TestFanoutShutdownDeadlineRetainsPendingHealth(t *testing.T) {
 	spool := newStrictFanoutSpool()
 	spool.Append(testFanoutRecord(server.URL))
 	health := NewRuntimeHealth()
-	worker := otel.NewFanout(otel.FanoutOptions{Health: health, AttemptTimeout: 10 * time.Millisecond})
+	// AttemptTimeout 只用来保证单次投递不会挂死，不参与第一阶段的超时判定：
+	// 第一阶段的超时由「503 让 pending 永远回不到 0」保证，与这个值无关。
+	// 必须给足预算——第二阶段一旦被调度延迟撞破它，scheduleRetry 会把 NextAttempt
+	// 推到 fanoutRetryDelay 之后（最小 1 秒），任何合理的 drain 预算都等不到重试。
+	worker := otel.NewFanout(otel.FanoutOptions{Health: health, AttemptTimeout: 2 * time.Second})
+	// 第一阶段的 FinalDrainTimeout 故意小于 DrainInterval（默认 25ms），
+	// 保证 drainUntilEmpty 一定撞上 deadline 而不是自然退出。
 	hook := newDrainingFanoutHook(t, spool, worker, 20*time.Millisecond)
 	hook.config.Health = health
 	if err := hook.Start(context.Background()); err != nil {
@@ -68,6 +74,12 @@ func TestFanoutShutdownDeadlineRetainsPendingHealth(t *testing.T) {
 	if spool.Pending() != 1 || spool.Closed() || health.Project(usage.AgentHealth{}).FanoutBacklog != 1 {
 		t.Fatalf("pending=%d closed=%t health=%#v", spool.Pending(), spool.Closed(), health.Project(usage.AgentHealth{}))
 	}
+	// 第二阶段必须成功，不能沿用上面那个「故意过小」的 drain 预算：同一个 deadline 里
+	// 要跑完 Replay → Reschedule → HTTP 往返 → Ack → PendingCount。20ms 在 CPU 竞争下
+	// 撑不住（实测全量并行时约 2% 的失败率，全部落在下面这次 Shutdown）。
+	// 此处无并发读者：第一阶段的 Shutdown 已返回，worker 与 health worker 都已停止，
+	// 且 worker.shutdown 成功因此没有走 scheduleFinalizerLocked 的后台 finalizer。
+	hook.config.FinalDrainTimeout = time.Second
 	available.Store(true)
 	spool.MakeDue()
 	shutdownHook(t, hook)
