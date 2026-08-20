@@ -189,6 +189,47 @@ func TestRemoveCACertNeverPassesZToRemoveTrustedCert(t *testing.T) {
 	}
 }
 
+// I6：纯清理变更集（RemoveCursorCATrust 的移除路径，没有安装目标）没有
+// 「装好了」可以兜底，清理失败必须冒泡——不然用户点「移除证书」失败后
+// 界面却不报错，证书其实还在登录钥匙串里。
+func TestApplyTrustChangesRemoveOnlyPropagatesCleanupFailure(t *testing.T) {
+	swapCommandRunner(t, func(_ context.Context, _ string, args ...string) ([]byte, error) {
+		switch args[0] {
+		case "find-certificate":
+			return []byte(fakeFindCertificatePEMOutput), nil
+		case "remove-trusted-cert":
+			return []byte("Usage: remove-trusted-cert [-d] certFile\n"), &fakeExitError{code: 2}
+		}
+		return nil, nil
+	})
+	err := ApplyTrustChanges(context.Background(), TrustChangeSet{RemoveFingerprints: []string{"AA11BB22"}})
+	if err == nil {
+		t.Fatal("纯清理变更集里清理失败必须冒泡")
+	}
+}
+
+// 安装成功、清理失败：不能算整体失败——与 Windows 侧 windowsCleanupFailedCode
+// 同一语义，留给 needs_attention 状态兜底，不能连带跳过安装后的代理设置写入。
+func TestApplyTrustChangesInstallSwallowsCleanupFailure(t *testing.T) {
+	swapCommandRunner(t, func(_ context.Context, _ string, args ...string) ([]byte, error) {
+		switch args[0] {
+		case "find-certificate":
+			return []byte(fakeFindCertificatePEMOutput), nil
+		case "remove-trusted-cert":
+			return []byte("Usage: remove-trusted-cert [-d] certFile\n"), &fakeExitError{code: 2}
+		}
+		return nil, nil
+	})
+	err := ApplyTrustChanges(context.Background(), TrustChangeSet{
+		RemoveFingerprints: []string{"AA11BB22"},
+		InstallCertPEM:     []byte("unused"),
+		InstallCertPath:    "/tmp/ca.crt",
+	})
+	if err != nil {
+		t.Fatalf("安装成功时清理失败不应算整体失败: %v", err)
+	}
+}
+
 // 参数非法（合并输出含 "Usage:"）说明我们调用方式错了，必须冒泡。
 // 无差别降级成 Infof 正是 -Z 这个 bug 能潜伏至今的根因。
 func TestRemoveCACertBubblesUsageError(t *testing.T) {

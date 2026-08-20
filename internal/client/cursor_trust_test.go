@@ -129,6 +129,50 @@ func TestRemoveCursorCATrustOnlyTouchesTrustStore(t *testing.T) {
 	}
 }
 
+// I6：移除同样要走批量入口，不能逐个调用——Windows 上每张残留各弹一次 UAC，
+// N 张残留就是 N 次授权。编排层只准下发一个变更集，能不能合并交给平台层判断。
+func TestRemoveCursorCATrustBatchesTargetsIntoOneChange(t *testing.T) {
+	rec := &recordingBackend{
+		installed: []cursor.InstalledCACert{{FingerprintSHA1: testCertSHA1}},
+		legacy:    []string{"BBBB2222"},
+	}
+	swapTrustBackend(t, rec.backend())
+	service := &ProxyService{caCertPEM: loadTestCertPEM(t)}
+
+	if _, err := service.RemoveCursorCATrust(context.Background()); err != nil {
+		t.Fatalf("RemoveCursorCATrust: %v", err)
+	}
+
+	if len(rec.changes) != 1 {
+		t.Fatalf("必须只下发一个变更集（一次授权），实际 %d 次: %#v", len(rec.changes), rec.changes)
+	}
+	change := rec.changes[0]
+	if change.InstallCertPath != "" {
+		t.Fatalf("移除路径不应携带安装目标: %#v", change)
+	}
+	if len(change.RemoveFingerprints) != 2 {
+		t.Fatalf("legacy 与当前证书指纹都必须进同一个变更集: %#v", change.RemoveFingerprints)
+	}
+	if !contains(rec.calls, "remove:BBBB2222") || !contains(rec.calls, "remove:"+testCertSHA1) {
+		t.Fatalf("待删指纹必须都被传下去，实际 %v", rec.calls)
+	}
+}
+
+// 纯清理变更集失败必须冒泡，不能被批量入口悄悄吞掉——那样用户点「移除证书」
+// 失败后界面却不报错，实际证书仍在信任库里。
+func TestRemoveCursorCATrustPropagatesApplyError(t *testing.T) {
+	rec := &recordingBackend{
+		installed:  []cursor.InstalledCACert{{FingerprintSHA1: testCertSHA1}},
+		installErr: errors.New("清理失败"),
+	}
+	swapTrustBackend(t, rec.backend())
+	service := &ProxyService{caCertPEM: loadTestCertPEM(t)}
+
+	if _, err := service.RemoveCursorCATrust(context.Background()); err == nil {
+		t.Fatal("批量入口报错时 RemoveCursorCATrust 必须冒泡，不能吞掉")
+	}
+}
+
 // 安装是复合操作：先清 legacy 与孤儿，再装当前证书。
 // 反过来会让刚装好的证书被随后的清理误删。
 func TestEnsureCursorCATrustRemovesResidueBeforeInstalling(t *testing.T) {

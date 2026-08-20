@@ -71,6 +71,38 @@ func TestApplyTrustChangesUsesSingleElevation(t *testing.T) {
 	}
 }
 
+// I6：纯移除（没有安装目标）同样必须只弹一次 UAC——RemoveCursorCATrust 不再
+// 逐个调用 RemoveCACertByFingerprint，N 张残留证书要合并进同一次提权。
+func TestApplyTrustChangesRemoveOnlyUsesSingleElevation(t *testing.T) {
+	var invocations int
+	var outer string
+	swapCommandRunner(t, func(_ context.Context, _ string, args ...string) ([]byte, error) {
+		invocations++
+		outer = args[len(args)-1]
+		return nil, nil
+	})
+
+	err := ApplyTrustChanges(context.Background(), TrustChangeSet{
+		RemoveFingerprints: []string{"AAAA1111", "BBBB2222"},
+	})
+	if err != nil {
+		t.Fatalf("ApplyTrustChanges: %v", err)
+	}
+	if invocations != 1 {
+		t.Fatalf("纯移除也必须只起一个进程，实际 %d 次", invocations)
+	}
+	if got := strings.Count(outer, "RunAs"); got != 1 {
+		t.Fatalf("必须只提权一次，实际 %d 次 RunAs: %s", got, outer)
+	}
+
+	inner := decodeInnerScript(t, outer)
+	for _, want := range []string{"'-delstore' 'Root' 'AAAA1111'", "'-delstore' 'Root' 'BBBB2222'"} {
+		if !strings.Contains(inner, want) {
+			t.Fatalf("提权脚本缺少 %q:\n%s", want, inner)
+		}
+	}
+}
+
 // 清理失败必须显式聚合：$LASTEXITCODE 只反映最后一条命令，
 // 不记住第一个失败的话，后一条 delstore 成功就把前面的失败盖掉了。
 func TestTrustChangeScriptKeepsFirstCleanupFailure(t *testing.T) {

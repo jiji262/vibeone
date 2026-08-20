@@ -212,13 +212,12 @@ func (s *ProxyService) RemoveCursorCATrust(ctx context.Context) (CursorCAStatus,
 	if s.quitting.Load() {
 		return s.collectCursorCAStatus(ctx), fmt.Errorf("应用正在退出，已取消证书操作")
 	}
-	var firstErr error
-	for _, fingerprint := range targets {
-		if err := trustOps.RemoveCACertByFingerprint(ctx, fingerprint); err != nil && firstErr == nil {
-			firstErr = err
-		}
-	}
+	// 走批量入口而不是逐个调用 RemoveCACertByFingerprint：Windows 上每个 certutil
+	// 调用各弹一次 UAC，N 张残留就是 N 次；编排层不判断能不能合并，交给平台层
+	// 自己决定（与 EnsureCursorCATrust 同一条道理）——Windows 上合并成一次提权，
+	// darwin 上 ApplyTrustChanges 仍逐个执行（security 命令一次只接受一个证书文件）。
+	err := trustOps.ApplyTrustChanges(ctx, cursor.TrustChangeSet{RemoveFingerprints: targets})
 	// 不删 ~/.cursorhub/data/ 下的 ca.crt / ca.key：那是应用自己的资产，
 	// 删了下次启动会重新生成，反而产生新的孤儿。
-	return s.collectCursorCAStatus(ctx), firstErr
+	return s.collectCursorCAStatus(ctx), err
 }

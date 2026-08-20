@@ -225,16 +225,26 @@ func removeTrustSettings(ctx context.Context, sha1Fingerprint string) error {
 // 所以 N 张残留就是 N 次调用。这在 macOS 上不构成 UAC 那样的体验问题：登录钥匙串
 // 的删除与写入不弹系统授权框，合并的收益只在 Windows。
 //
-// 清理失败只记日志、不进返回值：它的后果是留下孤儿（状态 needs_attention，
-// 用户可再点一次），而并进返回值会让一次清理失败连带跳过安装后的代理设置写入。
+// 清理失败是否算整体失败要看有没有「装好了」兜底，与 Windows 侧
+// buildTrustChangeScript 的哨兵码语义对称：
+//   - 变更集里带安装（InstallCertPath 非空）：清理失败只记日志、不进返回值——
+//     后果是留下孤儿（状态 needs_attention，用户可再点一次），而并进返回值
+//     会让一次清理失败连带跳过安装后的代理设置写入。
+//   - 纯清理变更集（移除操作，没有安装目标）：没有「装好了」可以兜底，
+//     清理失败就是这次操作唯一的结果，必须冒泡——不然用户点「移除证书」后
+//     证书其实还在信任库里，界面却提示「已移除」。
 func ApplyTrustChanges(ctx context.Context, change TrustChangeSet) error {
+	var firstCleanupErr error
 	for _, fingerprint := range change.RemoveFingerprints {
 		if err := RemoveCACertByFingerprint(ctx, fingerprint); err != nil {
 			logger.Errorf("移除残留证书失败 fingerprint=%s err=%v", fingerprint, err)
+			if firstCleanupErr == nil {
+				firstCleanupErr = err
+			}
 		}
 	}
 	if change.InstallCertPath == "" {
-		return nil
+		return firstCleanupErr
 	}
 	return InstallCACert(ctx, change.InstallCertPEM, change.InstallCertPath)
 }
