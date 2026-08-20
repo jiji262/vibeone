@@ -11,6 +11,19 @@ type InstalledCACert struct {
 	Keychain        string // macOS 是钥匙串路径，Windows 是存储名
 }
 
+// TrustChangeSet 是一次「持久信任」变更的全部内容，交给平台层一并执行。
+//
+// 存在的理由是 UAC 次数：Windows 上每个 certutil 调用各弹一次授权框，编排层
+// 逐个调用会让「2 张 legacy + 1 张孤儿 + 装新证书」弹 4 次。更糟的是中途取消——
+// 前几张已删、新证书没装上，而返回的 ErrTrustAuthorizationDeclined 让 UI 只说
+// 「用户取消」，掩盖了已经发生的破坏。打包成集合后，能不能合并成一次授权
+// 由平台层自己决定，编排层不必知道。
+type TrustChangeSet struct {
+	RemoveFingerprints []string // 待删除的 SHA-1（大写、无分隔符）
+	InstallCertPEM     []byte   // 待安装证书的 PEM
+	InstallCertPath    string   // 待安装证书的落盘路径；为空表示本次只清理不安装
+}
+
 // ErrTrustAuthorizationDeclined 表示用户在系统授权框里取消了操作。
 //
 // 它与「操作失败」语义不同：取消是用户的选择，界面上应显示为「未完成，可重试」。

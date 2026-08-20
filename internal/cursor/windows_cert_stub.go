@@ -24,6 +24,15 @@ func InstallCACert(_ context.Context, _ []byte, certPath string) error {
 	return fmt.Errorf("当前平台暂不支持自动安装 CA，请手动导入 %s", certPath)
 }
 
+// ApplyTrustChanges 在不支持的平台上与 InstallCACert 同样显式报错，不静默成功；
+// 只清理不安装的变更集则是 no-op（RemoveCACertByFingerprint 本就是 no-op）。
+func ApplyTrustChanges(ctx context.Context, change TrustChangeSet) error {
+	if change.InstallCertPath == "" {
+		return nil
+	}
+	return InstallCACert(ctx, change.InstallCertPEM, change.InstallCertPath)
+}
+
 // EnsureLegacySharedCACertRemoved is a no-op on unsupported platforms.
 func EnsureLegacySharedCACertRemoved() error { return nil }
 

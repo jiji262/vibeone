@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"cursor/internal/certs"
+	"cursor/internal/cursor"
 	"cursor/internal/logger"
 )
 
@@ -114,9 +115,9 @@ func (s *ProxyService) invalidateCAStatusCache() {
 
 // EnsureCursorCATrust 是「持久信任」单元，只由用户显式点击驱动。
 //
-// 五步复合操作，缺一不可：落盘 → 清 legacy → 清孤儿 → 强制安装 → 重新探测。
-// 清 legacy 与清孤儿放在这里，是为了让 Windows 用一次 UAC 授权把三件事做完
-// （Windows 不能在启动时静默弹 UAC，见 spec §2.1）。
+// 四步复合操作，缺一不可：落盘 → 一个变更集（清 legacy + 清孤儿 + 强制安装）→
+// 补写代理设置 → 重新探测。清理与安装合成一个变更集，是为了让 Windows 用一次
+// UAC 授权把三件事做完（Windows 不能在启动时静默弹 UAC，见 spec §2.1）。
 func (s *ProxyService) EnsureCursorCATrust(ctx context.Context) (CursorCAStatus, error) {
 	s.certMu.Lock()
 	defer s.certMu.Unlock()
@@ -139,16 +140,19 @@ func (s *ProxyService) EnsureCursorCATrust(ctx context.Context) (CursorCAStatus,
 	}
 
 	before := s.collectCursorCAStatus(ctx)
-	for _, fingerprint := range append(append([]string{}, before.LegacyShared...), before.Orphans...) {
-		if err := trustOps.RemoveCACertByFingerprint(ctx, fingerprint); err != nil {
-			logger.Errorf("移除残留证书失败 fingerprint=%s err=%v", fingerprint, err)
-		}
+	// 清残留与安装打包成一个变更集下发：编排层不该知道某个平台能不能批量。
+	// 自己循环调用 Remove 再调用 Install，在 Windows 上是 N+1 次 UAC，
+	// 而用户在第 N 次点取消时信任库已被削掉一半、新证书还没装上。
+	change := cursor.TrustChangeSet{
+		RemoveFingerprints: append(append([]string{}, before.LegacyShared...), before.Orphans...),
+		InstallCertPEM:     s.caCertPEM,
+		InstallCertPath:    caCertPath,
 	}
 
 	if s.quitting.Load() {
 		return s.collectCursorCAStatus(ctx), fmt.Errorf("应用正在退出，已取消证书操作")
 	}
-	if err := trustOps.InstallCACert(ctx, s.caCertPEM, caCertPath); err != nil {
+	if err := trustOps.ApplyTrustChanges(ctx, change); err != nil {
 		return s.collectCursorCAStatus(ctx), err
 	}
 	s.applyProxySettingsAfterInstall()

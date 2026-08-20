@@ -11,7 +11,6 @@ import (
 	"errors"
 	"fmt"
 	"os/exec"
-	"strconv"
 	"strings"
 	"syscall"
 
@@ -97,7 +96,7 @@ func EnsureLegacySharedCACertRemoved() error {
 		if !installed {
 			continue
 		}
-		if err := runElevatedCertutilCtx(ctx, "-delstore", windowsRootStoreName, thumbprint); err != nil {
+		if err := RemoveCACertByFingerprint(ctx, thumbprint); err != nil {
 			return fmt.Errorf("从 Windows 系统信任存储删除旧版共享 CA %s 失败: %w", thumbprint, err)
 		}
 		installed, err = isCACertThumbprintInstalled(ctx, thumbprint)
@@ -193,48 +192,6 @@ func parseThumbprintLines(output string) []string {
 	return found
 }
 
-// powerShellElevationCatch 是提权 wrapper 的 catch 分支。
-//
-// -ErrorAction Stop 会把「certutil.exe 不存在」「组策略禁止 RunAs」「Start-Process
-// 自身失败」全部推进 catch。旧实现无条件 exit 1223，于是这些真实故障被映射成
-// ErrTrustAuthorizationDeclined，UI 说「用户取消了系统授权」——故障被伪装成用户
-// 行为，用户与我们都无从排查。只有真的取消才配拿 1223，其余带着原始输出冒泡。
-//
-// 沿 InnerException 链找 NativeErrorCode：取消时 PowerShell 有时直接抛
-// Win32Exception，有时把它包进 InvalidOperationException，只查一层会漏判其中一种。
-func powerShellElevationCatch() string {
-	code := strconv.Itoa(windowsUserCancelCode)
-	return "catch { $e = $_.Exception; while ($e) { if ($e.NativeErrorCode -eq " + code +
-		") { exit " + code + " }; $e = $e.InnerException }; " +
-		"[Console]::Error.WriteLine($_.Exception.Message); exit 1 }"
-}
-
-// runElevatedCertutilCtx 以管理员权限执行 certutil（触发 UAC）。
-//
-// try/catch + exit $p.ExitCode 是必需的：PowerShell 的 Start-Process -Verb RunAs
-// 在用户点击 UAC「取消」时会抛终止性错误，不显式捕获的话这个错误码传不出
-// PowerShell 进程本身，1223 就丢了，ErrTrustAuthorizationDeclined 永远走不到。
-func runElevatedCertutilCtx(ctx context.Context, args ...string) error {
-	quoted := make([]string, 0, len(args))
-	for _, arg := range args {
-		quoted = append(quoted, quotePowerShellLiteral(arg))
-	}
-	script := "try { $p = Start-Process -FilePath '" + windowsCertutilExe +
-		"' -ArgumentList " + strings.Join(quoted, ",") +
-		" -Verb RunAs -Wait -PassThru -WindowStyle Hidden -ErrorAction Stop; exit $p.ExitCode } " +
-		powerShellElevationCatch()
-	out, err := runCommand(ctx, windowsPowerShellExe,
-		"-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script)
-	if err == nil {
-		return nil
-	}
-	var exitErr interface{ ExitCode() int }
-	if errors.As(err, &exitErr) && exitErr.ExitCode() == windowsUserCancelCode {
-		return ErrTrustAuthorizationDeclined
-	}
-	return fmt.Errorf("提权执行 certutil 失败: %w: %s", err, strings.TrimSpace(string(out)))
-}
-
 // PlatformSupportsCAInstall 报告当前平台能否自动安装 CA。
 func PlatformSupportsCAInstall() bool { return true }
 
@@ -257,11 +214,15 @@ func ListOurCACerts(ctx context.Context) ([]InstalledCACert, error) {
 }
 
 // RemoveCACertByFingerprint 从 Root 存储删除指定指纹的证书（需 UAC 提权）。
+//
+// 单张删除各弹一次 UAC，所以复合操作走 ApplyTrustChanges 而不是循环调用它。
 func RemoveCACertByFingerprint(ctx context.Context, sha1Fingerprint string) error {
-	return runElevatedCertutilCtx(ctx, "-delstore", windowsRootStoreName, sha1Fingerprint)
+	return runElevatedPowerShell(ctx,
+		certutilCall("-delstore", windowsRootStoreName, sha1Fingerprint)+"\nexit $LASTEXITCODE\n")
 }
 
 // InstallCACert 无条件执行 -addstore（需 UAC 提权），不因已存在而短路。
 func InstallCACert(ctx context.Context, _ []byte, certPath string) error {
-	return runElevatedCertutilCtx(ctx, "-addstore", windowsRootStoreName, certPath)
+	return runElevatedPowerShell(ctx,
+		certutilCall("-addstore", windowsRootStoreName, certPath)+"\nexit $LASTEXITCODE\n")
 }

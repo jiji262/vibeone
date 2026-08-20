@@ -22,6 +22,7 @@ func swapTrustBackend(t *testing.T, fake trustBackend) {
 // recordingBackend 记录调用顺序。顺序是这两个函数唯一的正确性来源。
 type recordingBackend struct {
 	calls        []string
+	changes      []cursor.TrustChangeSet
 	installed    []cursor.InstalledCACert
 	legacy       []string
 	listErr      error
@@ -50,8 +51,16 @@ func (r *recordingBackend) backend() trustBackend {
 			r.calls = append(r.calls, "remove:"+fp)
 			return nil
 		},
-		InstallCACert: func(context.Context, []byte, string) error {
-			r.calls = append(r.calls, "install")
+		// 批量入口把变更集摊平成与逐个调用同形的调用序列，
+		// 既保住原有的「先清残留再安装」顺序断言，又能验证两者在同一个变更集里。
+		ApplyTrustChanges: func(_ context.Context, change cursor.TrustChangeSet) error {
+			r.changes = append(r.changes, change)
+			for _, fingerprint := range change.RemoveFingerprints {
+				r.calls = append(r.calls, "remove:"+fingerprint)
+			}
+			if change.InstallCertPath != "" {
+				r.calls = append(r.calls, "install")
+			}
 			return r.installErr
 		},
 		ClearCursorSettings: func(*ProxyService) error {
@@ -145,6 +154,36 @@ func TestEnsureCursorCATrustRemovesResidueBeforeInstalling(t *testing.T) {
 	}
 	if !contains(rec.calls, "remove:AAAA1111") || !contains(rec.calls, "remove:BBBB2222") {
 		t.Fatalf("孤儿与 legacy 都必须被清理，实际 %v", rec.calls)
+	}
+}
+
+// spec §3.0：让 Windows 用一次授权把三件事一起做完。编排层只准下发一个变更集——
+// 逐个调用在 Windows 上是 N+1 次 UAC，而用户在第 N 次点取消时信任库已被削掉一半、
+// 新证书还没装上，返回的「用户取消」却把这场破坏说成什么都没发生。
+func TestEnsureCursorCATrustBatchesResidueAndInstallIntoOneChange(t *testing.T) {
+	rec := &recordingBackend{
+		installed: []cursor.InstalledCACert{{FingerprintSHA1: "AAAA1111"}},
+		legacy:    []string{"BBBB2222"},
+	}
+	swapTrustBackend(t, rec.backend())
+	service := &ProxyService{caCertPEM: loadTestCertPEM(t)}
+
+	if _, err := service.EnsureCursorCATrust(context.Background()); err != nil {
+		t.Fatalf("EnsureCursorCATrust: %v", err)
+	}
+
+	if len(rec.changes) != 1 {
+		t.Fatalf("必须只下发一个变更集（一次授权），实际 %d 次: %#v", len(rec.changes), rec.changes)
+	}
+	change := rec.changes[0]
+	if len(change.RemoveFingerprints) != 2 {
+		t.Fatalf("legacy 与孤儿必须进同一个变更集: %#v", change.RemoveFingerprints)
+	}
+	if change.InstallCertPath == "" {
+		t.Fatal("安装必须与清理在同一个变更集里，否则仍是两次授权")
+	}
+	if firstIndexWithPrefix(rec.calls, "remove:") >= 0 && indexOf(rec.calls, "certfile") < 0 {
+		t.Fatalf("落盘必须先于变更: %v", rec.calls)
 	}
 }
 

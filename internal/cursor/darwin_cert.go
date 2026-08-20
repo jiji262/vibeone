@@ -218,6 +218,27 @@ func removeTrustSettings(ctx context.Context, sha1Fingerprint string) error {
 	return nil
 }
 
+// ApplyTrustChanges 在 macOS 上仍然逐个执行 —— 结构上合并不了，别再试。
+//
+// 实测：security remove-trusted-cert 的入参是 [-d] certFile，一次只接受**一个**
+// 证书文件；传两个直接 exit 2 并打印 usage。delete-certificate 同理只认单个 -Z。
+// 所以 N 张残留就是 N 次调用。这在 macOS 上不构成 UAC 那样的体验问题：登录钥匙串
+// 的删除与写入不弹系统授权框，合并的收益只在 Windows。
+//
+// 清理失败只记日志、不进返回值：它的后果是留下孤儿（状态 needs_attention，
+// 用户可再点一次），而并进返回值会让一次清理失败连带跳过安装后的代理设置写入。
+func ApplyTrustChanges(ctx context.Context, change TrustChangeSet) error {
+	for _, fingerprint := range change.RemoveFingerprints {
+		if err := RemoveCACertByFingerprint(ctx, fingerprint); err != nil {
+			logger.Errorf("移除残留证书失败 fingerprint=%s err=%v", fingerprint, err)
+		}
+	}
+	if change.InstallCertPath == "" {
+		return nil
+	}
+	return InstallCACert(ctx, change.InstallCertPEM, change.InstallCertPath)
+}
+
 // InstallCACert 无条件执行 add-trusted-cert。
 //
 // 不做「已安装就跳过」的短路：证书在钥匙串但信任被用户改成「永不信任」时，

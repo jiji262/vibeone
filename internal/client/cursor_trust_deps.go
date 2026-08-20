@@ -21,7 +21,7 @@ type trustBackend struct {
 	InstalledLegacySharedCAs  func(context.Context) []string
 	EnsureCACertFile          func(certPEM []byte, currentPath string) (string, error)
 	RemoveCACertByFingerprint func(context.Context, string) error
-	InstallCACert             func(ctx context.Context, certPEM []byte, certPath string) error
+	ApplyTrustChanges         func(context.Context, cursor.TrustChangeSet) error
 	ClearCursorSettings       func(*ProxyService) error
 	ApplyProxySettings        func(*ProxyService) error
 	ProxyRunning              func(*ProxyService) bool
@@ -34,7 +34,7 @@ func defaultTrustBackend() trustBackend {
 		InstalledLegacySharedCAs:  cursor.InstalledLegacySharedCAs,
 		EnsureCACertFile:          cursor.EnsureCACertFile,
 		RemoveCACertByFingerprint: cursor.RemoveCACertByFingerprint,
-		InstallCACert:             cursor.InstallCACert,
+		ApplyTrustChanges:         cursor.ApplyTrustChanges,
 		ClearCursorSettings:       (*ProxyService).ClearCursorSettings,
 		ApplyProxySettings:        (*ProxyService).ApplyCursorProxySettings,
 		// 与 lifecycle_start.go 的启动判据同源。写成可替换的 seam 而不是直接调用，
