@@ -6,9 +6,7 @@ import (
 	goruntime "runtime"
 	"strings"
 
-	"cursor/internal/appdata"
 	"cursor/internal/certs"
-	"cursor/internal/cursor"
 	"cursor/internal/logger"
 )
 
@@ -16,7 +14,7 @@ import (
 func (s *ProxyService) collectCursorCAStatus(ctx context.Context) CursorCAStatus {
 	status := CursorCAStatus{
 		Platform:  goruntime.GOOS,
-		Supported: cursor.PlatformSupportsCAInstall(),
+		Supported: trustOps.PlatformSupportsCAInstall(),
 	}
 	if !status.Supported {
 		return status
@@ -38,7 +36,7 @@ func (s *ProxyService) collectCursorCAStatus(ctx context.Context) CursorCAStatus
 		return status
 	}
 
-	installed, err := cursor.ListOurCACerts(ctx)
+	installed, err := trustOps.ListOurCACerts(ctx)
 	if err != nil {
 		status.ProbeFailed = true
 		status.LastError = fmt.Sprintf("枚举信任库失败: %v", err)
@@ -51,7 +49,7 @@ func (s *ProxyService) collectCursorCAStatus(ctx context.Context) CursorCAStatus
 		}
 		status.Orphans = append(status.Orphans, item.FingerprintSHA1)
 	}
-	status.LegacyShared = cursor.InstalledLegacySharedCAs(ctx)
+	status.LegacyShared = trustOps.InstalledLegacySharedCAs(ctx)
 	return status
 }
 
@@ -68,7 +66,7 @@ func (s *ProxyService) EnsureCursorCATrust(ctx context.Context) (CursorCAStatus,
 	}
 
 	s.caFileMu.Lock()
-	caCertPath, err := cursor.EnsureCACertFile(s.caCertPEM, s.caFilePath)
+	caCertPath, err := trustOps.EnsureCACertFile(s.caCertPEM, s.caFilePath)
 	if err == nil {
 		s.caFilePath = caCertPath
 	}
@@ -79,7 +77,7 @@ func (s *ProxyService) EnsureCursorCATrust(ctx context.Context) (CursorCAStatus,
 
 	before := s.collectCursorCAStatus(ctx)
 	for _, fingerprint := range append(append([]string{}, before.LegacyShared...), before.Orphans...) {
-		if err := cursor.RemoveCACertByFingerprint(ctx, fingerprint); err != nil {
+		if err := trustOps.RemoveCACertByFingerprint(ctx, fingerprint); err != nil {
 			logger.Errorf("移除残留证书失败 fingerprint=%s err=%v", fingerprint, err)
 		}
 	}
@@ -87,7 +85,7 @@ func (s *ProxyService) EnsureCursorCATrust(ctx context.Context) (CursorCAStatus,
 	if s.quitting.Load() {
 		return s.collectCursorCAStatus(ctx), fmt.Errorf("应用正在退出，已取消证书操作")
 	}
-	if err := cursor.InstallCACert(ctx, s.caCertPEM, caCertPath); err != nil {
+	if err := trustOps.InstallCACert(ctx, s.caCertPEM, caCertPath); err != nil {
 		return s.collectCursorCAStatus(ctx), err
 	}
 	return s.collectCursorCAStatus(ctx), nil
@@ -101,7 +99,7 @@ func (s *ProxyService) RemoveCursorCATrust(ctx context.Context) (CursorCAStatus,
 	s.certMu.Lock()
 	defer s.certMu.Unlock()
 
-	if err := s.ClearCursorSettings(); err != nil {
+	if err := trustOps.ClearCursorSettings(s); err != nil {
 		logger.Errorf("移除证书前清理 Cursor 代理设置失败: %v", err)
 	}
 
@@ -113,12 +111,11 @@ func (s *ProxyService) RemoveCursorCATrust(ctx context.Context) (CursorCAStatus,
 
 	var firstErr error
 	for _, fingerprint := range targets {
-		if err := cursor.RemoveCACertByFingerprint(ctx, fingerprint); err != nil && firstErr == nil {
+		if err := trustOps.RemoveCACertByFingerprint(ctx, fingerprint); err != nil && firstErr == nil {
 			firstErr = err
 		}
 	}
 	// 不删 ~/.cursorhub/data/ 下的 ca.crt / ca.key：那是应用自己的资产，
 	// 删了下次启动会重新生成，反而产生新的孤儿。
-	_ = appdata.CACertFilePath
 	return s.collectCursorCAStatus(ctx), firstErr
 }
