@@ -15,12 +15,16 @@ import (
 // 只收拢有副作用的平台调用，外加它们的前置判据 ProxyRunning。certs.FingerprintSHA256 /
 // FingerprintSHA1 / NotAfterRFC3339 是对 s.caCertPEM 的纯函数，喂不同的 PEM 就能覆盖，
 // 不需要注入。
+//
+// 没有 RemoveCACertByFingerprint 字段：两条编排路径（安装/移除）都改走批量的
+// ApplyTrustChanges 之后，逐个删除已经没有生产调用方——平台层的
+// cursor.RemoveCACertByFingerprint 函数本身仍在（被 ApplyTrustChanges 内部
+// 及 EnsureLegacySharedCACertRemoved 使用），只是不再需要经这层注入 seam 替换。
 type trustBackend struct {
 	PlatformSupportsCAInstall func() bool
 	ListOurCACerts            func(context.Context) ([]cursor.InstalledCACert, error)
 	InstalledLegacySharedCAs  func(context.Context) []string
 	EnsureCACertFile          func(certPEM []byte, currentPath string) (string, error)
-	RemoveCACertByFingerprint func(context.Context, string) error
 	ApplyTrustChanges         func(context.Context, cursor.TrustChangeSet) error
 	ClearCursorSettings       func(*ProxyService) error
 	ApplyProxySettings        func(*ProxyService) error
@@ -33,7 +37,6 @@ func defaultTrustBackend() trustBackend {
 		ListOurCACerts:            cursor.ListOurCACerts,
 		InstalledLegacySharedCAs:  cursor.InstalledLegacySharedCAs,
 		EnsureCACertFile:          cursor.EnsureCACertFile,
-		RemoveCACertByFingerprint: cursor.RemoveCACertByFingerprint,
 		ApplyTrustChanges:         cursor.ApplyTrustChanges,
 		ClearCursorSettings:       (*ProxyService).ClearCursorSettings,
 		ApplyProxySettings:        (*ProxyService).ApplyCursorProxySettings,

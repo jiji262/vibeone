@@ -47,10 +47,6 @@ func (r *recordingBackend) backend() trustBackend {
 			r.calls = append(r.calls, "certfile")
 			return "/tmp/ca.crt", nil
 		},
-		RemoveCACertByFingerprint: func(_ context.Context, fp string) error {
-			r.calls = append(r.calls, "remove:"+fp)
-			return nil
-		},
 		// 批量入口把变更集摊平成与逐个调用同形的调用序列，
 		// 既保住原有的「先清残留再安装」顺序断言，又能验证两者在同一个变更集里。
 		ApplyTrustChanges: func(_ context.Context, change cursor.TrustChangeSet) error {
