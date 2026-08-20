@@ -116,13 +116,9 @@ func (s *ProxyService) StartProxy() (ProxyState, error) {
 	// 跳过状态经 GetCursorCAStatus 独立表达，不写进 lastError
 	// （emitState 在 Running 为真时会清空 LastError，它承载不了运行期软警告）。
 	caStatus := s.collectCursorCAStatus(startCtx)
-	if shouldApplyProxySettings(caStatus) {
-		if err := s.ApplyCursorProxySettings(); err != nil {
-			startErr := fmt.Errorf("服务已启动，但注入 Cursor 配置失败: %w", err)
-			return fail("apply_cursor_settings", startErr, true)
-		}
-	} else {
-		logger.Infof("跳过 Cursor 代理设置注入：CA 状态 =%s", DeriveCursorCAState(caStatus))
+	if err := s.syncCursorProxySettings(caStatus); err != nil {
+		startErr := fmt.Errorf("服务已启动，但注入 Cursor 配置失败: %w", err)
+		return fail("apply_cursor_settings", startErr, true)
 	}
 
 	s.syncClaudeIntegrations()
@@ -143,4 +139,29 @@ func (s *ProxyService) StartProxy() (ProxyState, error) {
 		state.ProxyListenAddr,
 	)
 	return state, nil
+}
+
+// syncCursorProxySettings 按 CA 状态处理 Cursor 代理设置，三支各不相同。
+//
+//   - 放行（不支持的平台 / 已信任）：写入。只有这一支的失败会中断启动。
+//   - 探测失败：既不写也不清 —— 那时我们不知道真实状态，动手就是猜。
+//   - 未信任：必须**清**，不能只是跳过。上次会话被强杀会留下指向 127.0.0.1:18080 的
+//     settings.json，本次启动 CA 已轮换（或用户手删了证书）→ Cursor 指着一个根证书
+//     不被信任的 MITM，全部 TLS 失败且没有任何自愈路径，徽标只会说「未安装证书」。
+//     ClearUserProxySettings 只删自己注入的那几个 key，不会误伤用户配置。
+//
+// 清理失败只记日志：它是尽力而为的自愈，没有资格把启动判失败。
+func (s *ProxyService) syncCursorProxySettings(caStatus CursorCAStatus) error {
+	if shouldApplyProxySettings(caStatus) {
+		return trustOps.ApplyProxySettings(s)
+	}
+	if caStatus.ProbeFailed {
+		logger.Infof("CA 探测失败：既不写也不清 Cursor 代理设置，维持现状")
+		return nil
+	}
+	logger.Infof("CA 未信任：清理 Cursor 代理设置，强制回到直连官方（状态 =%s）", DeriveCursorCAState(caStatus))
+	if err := trustOps.ClearCursorSettings(s); err != nil {
+		logger.Errorf("清理 Cursor 代理设置失败: %v", err)
+	}
+	return nil
 }

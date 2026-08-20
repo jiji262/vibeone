@@ -25,9 +25,34 @@ func TestCertOperationsUseDedicatedMutex(t *testing.T) {
 	if strings.Contains(text, "s.lifecycleMu") {
 		t.Fatal("证书路径不得触碰 lifecycleMu —— 会与退出流程死锁")
 	}
-	if !strings.Contains(text, "s.quitting.Load()") {
-		t.Fatal("外部命令前必须检查 quitting，退出时要能拒绝新的证书操作")
+	// 必须按函数体逐个断言：对整文件 grep 时，Ensure 里那两处就能让断言通过，
+	// Remove 一处不写也照样绿 —— 那正是这条守卫上一版漏掉 Remove 的原因。
+	for _, marker := range []string{
+		"func (s *ProxyService) EnsureCursorCATrust(ctx context.Context) (CursorCAStatus, error) {",
+		"func (s *ProxyService) RemoveCursorCATrust(ctx context.Context) (CursorCAStatus, error) {",
+	} {
+		body := funcBody(t, text, marker)
+		// spec §5 要求外部命令前后各查一次，所以是两处而不是一处。
+		if got := strings.Count(body, "s.quitting.Load()"); got < 2 {
+			t.Fatalf("%s 只有 %d 处 quitting 检查，spec §5 要求外部命令前后各查一次", marker, got)
+		}
 	}
+}
+
+// funcBody 切出以 marker 开头、到下一个顶层 func 为止的函数体。
+// 与 cursor_ca_test.go 的 applyProxySettingsBody 同一手法。
+func funcBody(t *testing.T, source, marker string) string {
+	t.Helper()
+	start := strings.Index(source, marker)
+	if start < 0 {
+		t.Fatalf("未找到 %s", marker)
+	}
+	rest := source[start+len(marker):]
+	end := strings.Index(rest, "\nfunc ")
+	if end < 0 {
+		return rest
+	}
+	return rest[:end]
 }
 
 func TestCertMuIsDeclaredWithRationale(t *testing.T) {

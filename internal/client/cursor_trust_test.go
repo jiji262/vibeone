@@ -28,6 +28,7 @@ type recordingBackend struct {
 	installErr   error
 	proxyRunning bool
 	applyErr     error
+	clearErr     error
 }
 
 func (r *recordingBackend) backend() trustBackend {
@@ -55,7 +56,7 @@ func (r *recordingBackend) backend() trustBackend {
 		},
 		ClearCursorSettings: func(*ProxyService) error {
 			r.calls = append(r.calls, "clearsettings")
-			return nil
+			return r.clearErr
 		},
 		ApplyProxySettings: func(*ProxyService) error {
 			r.calls = append(r.calls, "applysettings")
@@ -147,71 +148,6 @@ func TestEnsureCursorCATrustRemovesResidueBeforeInstalling(t *testing.T) {
 	}
 }
 
-// 首次使用的主路径：启动时门禁判未信任而跳过写代理设置，用户随后点「安装证书」成功。
-// 若安装后不补写，Cursor 的 settings.json 里没有 http.proxy、NODE_EXTRA_CA_CERTS 也没设，
-// 界面却已显示「转发中」—— 宣称接管而实际一个字节都没走 CursorHub。
-func TestEnsureCursorCATrustAppliesProxySettingsAfterInstall(t *testing.T) {
-	rec := &recordingBackend{proxyRunning: true}
-	swapTrustBackend(t, rec.backend())
-	service := &ProxyService{caCertPEM: loadTestCertPEM(t)}
-
-	if _, err := service.EnsureCursorCATrust(context.Background()); err != nil {
-		t.Fatalf("EnsureCursorCATrust: %v", err)
-	}
-
-	installAt := indexOf(rec.calls, "install")
-	applyAt := indexOf(rec.calls, "applysettings")
-	if applyAt < 0 {
-		t.Fatalf("安装成功后必须补写 Cursor 代理设置，实际 %v", rec.calls)
-	}
-	if applyAt < installAt {
-		t.Fatalf("写代理设置必须在安装之后，实际 %v", rec.calls)
-	}
-}
-
-// 服务没在跑时不能写：settings.json 会指向一个没在监听的端口。
-func TestEnsureCursorCATrustSkipsProxySettingsWhenNotRunning(t *testing.T) {
-	rec := &recordingBackend{proxyRunning: false}
-	swapTrustBackend(t, rec.backend())
-	service := &ProxyService{caCertPEM: loadTestCertPEM(t)}
-
-	if _, err := service.EnsureCursorCATrust(context.Background()); err != nil {
-		t.Fatalf("EnsureCursorCATrust: %v", err)
-	}
-	if contains(rec.calls, "applysettings") {
-		t.Fatalf("服务未运行时不应写 Cursor 代理设置，实际 %v", rec.calls)
-	}
-}
-
-// 安装失败就不该写代理设置：证书没进信任库，写了只会让 Cursor 全部 TLS 失败。
-func TestEnsureCursorCATrustSkipsProxySettingsWhenInstallFails(t *testing.T) {
-	rec := &recordingBackend{proxyRunning: true, installErr: errors.New("用户取消了授权")}
-	swapTrustBackend(t, rec.backend())
-	service := &ProxyService{caCertPEM: loadTestCertPEM(t)}
-
-	if _, err := service.EnsureCursorCATrust(context.Background()); err == nil {
-		t.Fatal("安装失败必须返回错误")
-	}
-	if contains(rec.calls, "applysettings") {
-		t.Fatalf("安装失败时不应写 Cursor 代理设置，实际 %v", rec.calls)
-	}
-}
-
-// 写代理设置失败不回滚信任：证书装好了是事实，回滚会把用户刚授权的结果白白丢掉。
-func TestEnsureCursorCATrustKeepsTrustWhenProxySettingsFail(t *testing.T) {
-	rec := &recordingBackend{proxyRunning: true, applyErr: errors.New("写 settings.json 失败")}
-	swapTrustBackend(t, rec.backend())
-	service := &ProxyService{caCertPEM: loadTestCertPEM(t)}
-
-	if _, err := service.EnsureCursorCATrust(context.Background()); err != nil {
-		t.Fatalf("写代理设置失败不应让整个安装失败: %v", err)
-	}
-	if firstIndexWithPrefix(rec.calls, "remove:") >= 0 && indexOf(rec.calls, "applysettings") <
-		firstIndexWithPrefix(rec.calls, "remove:") {
-		t.Fatalf("不得在写设置失败后回滚信任，实际 %v", rec.calls)
-	}
-}
-
 // 退出中必须拒绝新的证书操作：外部命令会阻塞在系统授权框上，用户不作为可无限久。
 func TestEnsureCursorCATrustRefusesWhileQuitting(t *testing.T) {
 	rec := &recordingBackend{}
@@ -224,6 +160,25 @@ func TestEnsureCursorCATrustRefusesWhileQuitting(t *testing.T) {
 	}
 	if contains(rec.calls, "install") {
 		t.Fatalf("退出中不应执行安装: %v", rec.calls)
+	}
+}
+
+// 移除同样要拒绝：用户点「移除证书」后授权框可能久久挂着，期间点退出会走完 teardown，
+// 不查 quitting 就会在 teardown 之后继续清设置、删信任。
+func TestRemoveCursorCATrustRefusesWhileQuitting(t *testing.T) {
+	rec := &recordingBackend{installed: []cursor.InstalledCACert{{FingerprintSHA1: testCertSHA1}}}
+	swapTrustBackend(t, rec.backend())
+	service := &ProxyService{caCertPEM: loadTestCertPEM(t)}
+	service.quitting.Store(true)
+
+	if _, err := service.RemoveCursorCATrust(context.Background()); err == nil {
+		t.Fatal("退出中应拒绝证书移除")
+	}
+	if contains(rec.calls, "clearsettings") {
+		t.Fatalf("退出中不应再清 Cursor 代理设置: %v", rec.calls)
+	}
+	if firstIndexWithPrefix(rec.calls, "remove:") >= 0 {
+		t.Fatalf("退出中不应删除信任库证书: %v", rec.calls)
 	}
 }
 

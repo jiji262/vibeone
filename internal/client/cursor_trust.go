@@ -188,6 +188,12 @@ func (s *ProxyService) RemoveCursorCATrust(ctx context.Context) (CursorCAStatus,
 	defer s.certMu.Unlock()
 	// 同 EnsureCursorCATrust：移除前后状态必然不同，缓存必须失效。
 	defer s.invalidateCAStatusCache()
+	// 与 Ensure 对称，外部命令前后各查一次（spec §5）：用户点「移除证书」后
+	// 授权框可能久久挂着，期间点退出会置位 quitting 并走完 teardown；
+	// 不查就会在 teardown 之后继续清设置、删信任。
+	if s.quitting.Load() {
+		return s.collectCursorCAStatus(ctx), fmt.Errorf("应用正在退出，已取消证书操作")
+	}
 
 	if err := trustOps.ClearCursorSettings(s); err != nil {
 		logger.Errorf("移除证书前清理 Cursor 代理设置失败: %v", err)
@@ -199,6 +205,9 @@ func (s *ProxyService) RemoveCursorCATrust(ctx context.Context) (CursorCAStatus,
 		targets = append(targets, current)
 	}
 
+	if s.quitting.Load() {
+		return s.collectCursorCAStatus(ctx), fmt.Errorf("应用正在退出，已取消证书操作")
+	}
 	var firstErr error
 	for _, fingerprint := range targets {
 		if err := trustOps.RemoveCACertByFingerprint(ctx, fingerprint); err != nil && firstErr == nil {

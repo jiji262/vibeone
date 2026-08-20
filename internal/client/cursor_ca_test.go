@@ -1,6 +1,7 @@
 package client
 
 import (
+	"errors"
 	"os"
 	"strings"
 	"testing"
@@ -49,6 +50,59 @@ func TestShouldApplyProxySettings(t *testing.T) {
 				t.Fatalf("shouldApplyProxySettings() = %v, want %v", got, tc.want)
 			}
 		})
+	}
+}
+
+// 三支的清理行为必须各不相同 —— 一刀切会各坏一边。
+//
+// 未信任支只「跳过」而不「清」，会让上次会话崩溃残留的 settings.json 继续指向
+// 127.0.0.1:18080：MITM 在跑、Cursor 指着它、根证书不被信任 → Cursor 全部 TLS 失败，
+// 且没有任何自愈路径。
+func TestSyncCursorProxySettingsBranches(t *testing.T) {
+	cases := []struct {
+		name      string
+		status    CursorCAStatus
+		wantApply bool
+		wantClear bool
+	}{
+		{"不支持的平台照旧写入", CursorCAStatus{Supported: false}, true, false},
+		{"已信任写入", CursorCAStatus{Supported: true, Trusted: true}, true, false},
+		{"探测失败既不写也不清", CursorCAStatus{Supported: true, ProbeFailed: true}, false, false},
+		{"未信任必须清", CursorCAStatus{Supported: true}, false, true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			rec := &recordingBackend{}
+			swapTrustBackend(t, rec.backend())
+			service := &ProxyService{caCertPEM: loadTestCertPEM(t)}
+
+			if err := service.syncCursorProxySettings(tc.status); err != nil {
+				t.Fatalf("syncCursorProxySettings: %v", err)
+			}
+			if got := contains(rec.calls, "applysettings"); got != tc.wantApply {
+				t.Fatalf("写入代理设置 = %v, want %v（调用 %v）", got, tc.wantApply, rec.calls)
+			}
+			if got := contains(rec.calls, "clearsettings"); got != tc.wantClear {
+				t.Fatalf("清理代理设置 = %v, want %v（调用 %v）", got, tc.wantClear, rec.calls)
+			}
+		})
+	}
+}
+
+// 只有「写入」失败才中断启动；未信任支的清理失败是尽力而为的自愈，不该把启动判失败。
+func TestSyncCursorProxySettingsOnlyFailsOnApply(t *testing.T) {
+	rec := &recordingBackend{
+		applyErr: errors.New("写 settings.json 失败"),
+		clearErr: errors.New("清 settings.json 失败"),
+	}
+	swapTrustBackend(t, rec.backend())
+	service := &ProxyService{caCertPEM: loadTestCertPEM(t)}
+
+	if err := service.syncCursorProxySettings(CursorCAStatus{Supported: true, Trusted: true}); err == nil {
+		t.Fatal("写入失败必须冒泡，否则启动会假装成功而 Cursor 未接管")
+	}
+	if err := service.syncCursorProxySettings(CursorCAStatus{Supported: true}); err != nil {
+		t.Fatalf("未信任支的清理失败不应中断启动: %v", err)
 	}
 }
 
