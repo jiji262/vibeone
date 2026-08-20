@@ -151,15 +151,5 @@ func TestCursorSettingsAppliedFieldRemoved(t *testing.T) {
 
 func applyProxySettingsBody(t *testing.T, source string) string {
 	t.Helper()
-	const marker = "func (s *ProxyService) ApplyCursorProxySettings() error {"
-	start := strings.Index(source, marker)
-	if start < 0 {
-		t.Fatal("未找到 ApplyCursorProxySettings")
-	}
-	rest := source[start+len(marker):]
-	end := strings.Index(rest, "\nfunc ")
-	if end < 0 {
-		return rest
-	}
-	return rest[:end]
+	return funcBody(t, source, "func (s *ProxyService) ApplyCursorProxySettings() error {")
 }
