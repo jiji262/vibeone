@@ -7,24 +7,27 @@ import (
 	"errors"
 	"strings"
 	"testing"
+
+	"cursor/internal/certs"
 )
 
-// certutil -store Root 的输出形状（截取）：每张证书一段，指纹在 "Cert Hash(sha1):" 行。
-const fakeCertutilStoreOutput = `================ Certificate 12 ================
-Subject: CN=CursorHub Local Relay CA, OU=Local Relay, O=CursorHub
-Cert Hash(sha1): 556f94d1f23087cf7aa3ebd58348e53495da3d04
-================ Certificate 13 ================
-Subject: CN=Some Other Root
-Cert Hash(sha1): ffffffffffffffffffffffffffffffffffffffff
-================ Certificate 14 ================
-Subject: CN=CursorHub Local Relay CA, OU=Local Relay, O=CursorHub
-Cert Hash(sha1): aa11bb22cc33dd44ee55ff66778899aabbccddee
-`
+// Get-ChildItem Cert:\LocalMachine\Root | ... | ForEach-Object { $_.Thumbprint }
+// 的输出形状：一行一个大写 hex 指纹，别的什么都没有 —— 不受显示语言影响。
+const fakeThumbprintOutput = "556F94D1F23087CF7AA3EBD58348E53495DA3D04\r\nAA11BB22CC33DD44EE55FF66778899AABBCCDDEE\r\n"
+
+// recordArgs 记录最后一次外部命令的完整参数，供「命令形态」断言使用。
+func recordArgs(t *testing.T, out []byte, runErr error) *[]string {
+	t.Helper()
+	var seen []string
+	swapCommandRunner(t, func(_ context.Context, name string, args ...string) ([]byte, error) {
+		seen = append([]string{name}, args...)
+		return out, runErr
+	})
+	return &seen
+}
 
 func TestListOurCACertsFiltersBySubject(t *testing.T) {
-	swapCommandRunner(t, func(context.Context, string, ...string) ([]byte, error) {
-		return []byte(fakeCertutilStoreOutput), nil
-	})
+	seen := recordArgs(t, []byte(fakeThumbprintOutput), nil)
 	got, err := ListOurCACerts(context.Background())
 	if err != nil {
 		t.Fatalf("ListOurCACerts: %v", err)
@@ -35,27 +38,131 @@ func TestListOurCACertsFiltersBySubject(t *testing.T) {
 	if got[0].FingerprintSHA1 != "556F94D1F23087CF7AA3EBD58348E53495DA3D04" {
 		t.Fatalf("指纹必须归一化成大写: %q", got[0].FingerprintSHA1)
 	}
-}
-
-// certutil -store Root 枚举的是整个存储（永远非空），任何非零退出都是真实故障。
-// 把它当成空集会让上层判成 Trusted=false 并静默关闭 Cursor 接管。
-func TestListOurCACertsPropagatesCertutilFailure(t *testing.T) {
-	swapCommandRunner(t, func(context.Context, string, ...string) ([]byte, error) {
-		return []byte("CertUtil: -store command FAILED: 0x80070005 (Access is denied)"), &fakeExitError{code: 1}
-	})
-	if _, err := ListOurCACerts(context.Background()); err == nil {
-		t.Fatal("certutil 非零退出必须冒泡，不能当成空集")
+	script := strings.Join(*seen, " ")
+	if !strings.Contains(script, certs.CASubjectCommonName) {
+		t.Fatalf("过滤必须交给 PowerShell 按 Subject 做: %s", script)
 	}
 }
 
-// 存储里没有我们的证书时，命令成功退出、输出里只有别人的根 —— 这才是真正的空集。
+// I4 的核心回归：探测绝不能依赖 certutil 的本地化文本。
+// 认死 "Subject:" / "Cert Hash(sha1):" 会在中文/日文 Windows 上恒返回空集，
+// 于是「点安装 → 装成功 → 仍说未安装 → 再点」的 UAC 死循环。
+func TestListOurCACertsDoesNotParseLocalizedCertutilText(t *testing.T) {
+	seen := recordArgs(t, []byte(fakeThumbprintOutput), nil)
+	if _, err := ListOurCACerts(context.Background()); err != nil {
+		t.Fatalf("ListOurCACerts: %v", err)
+	}
+	script := strings.Join(*seen, " ")
+	for _, localized := range []string{"Cert Hash(sha1):", "-store"} {
+		if strings.Contains(script, localized) {
+			t.Fatalf("探测不得依赖 certutil 的本地化输出，实际命令: %s", script)
+		}
+	}
+	if !strings.Contains(script, windowsRootStorePath) {
+		t.Fatalf("必须读 %s（语言无关的指纹列表）: %s", windowsRootStorePath, script)
+	}
+}
+
+// 读 Cert:\LocalMachine\Root 本来就不需要提权。探测路径一旦弹 UAC，
+// 每次状态刷新都会打断用户 —— 这是硬约束，不是优化。
+func TestProbePathNeverElevates(t *testing.T) {
+	seen := recordArgs(t, []byte(fakeThumbprintOutput), nil)
+	if _, err := ListOurCACerts(context.Background()); err != nil {
+		t.Fatalf("ListOurCACerts: %v", err)
+	}
+	ours := strings.Join(*seen, " ")
+	legacySeen := recordArgs(t, []byte(fakeThumbprintOutput), nil)
+	InstalledLegacySharedCAs(context.Background())
+	for _, script := range []string{ours, strings.Join(*legacySeen, " ")} {
+		if strings.Contains(script, "RunAs") {
+			t.Fatalf("探测路径不得提权: %s", script)
+		}
+	}
+}
+
+// PowerShell 进程本身失败（起不来、执行策略拒绝、读不到存储）必须冒泡。
+// 当成空集会让上层判成 Trusted=false 并静默关闭 Cursor 接管。
+func TestListOurCACertsPropagatesPowerShellFailure(t *testing.T) {
+	swapCommandRunner(t, func(context.Context, string, ...string) ([]byte, error) {
+		return []byte("Cannot find drive. A drive with the name 'Cert' does not exist."), &fakeExitError{code: 1}
+	})
+	if _, err := ListOurCACerts(context.Background()); err == nil {
+		t.Fatal("PowerShell 非零退出必须冒泡，不能当成空集")
+	}
+}
+
+// 存储里没有我们的证书时管道输出为空、退出码为 0 —— 这才是真正的空集。
 func TestListOurCACertsReturnsEmptyWhenNoneOfOurs(t *testing.T) {
 	swapCommandRunner(t, func(context.Context, string, ...string) ([]byte, error) {
-		return []byte("================ Certificate 0 ================\nSubject: CN=Microsoft Root\nCert Hash(sha1): 1111111111111111111111111111111111111111\n"), nil
+		return []byte("\r\n"), nil
 	})
 	got, err := ListOurCACerts(context.Background())
-	if err != nil || len(got) != 0 {
-		t.Fatalf("want empty+nil, got %#v / %v", got, err)
+	if err != nil || got != nil {
+		t.Fatalf("want nil+nil, got %#v / %v", got, err)
+	}
+}
+
+// 新原语的三种返回必须互不相同：空集 / 多张 / 进程失败。
+func TestListRootStoreThumbprintsDistinguishesEmptyAndFailure(t *testing.T) {
+	t.Run("空集", func(t *testing.T) {
+		swapCommandRunner(t, func(context.Context, string, ...string) ([]byte, error) { return nil, nil })
+		got, err := listRootStoreThumbprints(context.Background(), "")
+		if got != nil || err != nil {
+			t.Fatalf("空结果必须是 nil, nil，实际 %#v / %v", got, err)
+		}
+	})
+	t.Run("多张证书", func(t *testing.T) {
+		swapCommandRunner(t, func(context.Context, string, ...string) ([]byte, error) {
+			return []byte(fakeThumbprintOutput), nil
+		})
+		got, err := listRootStoreThumbprints(context.Background(), "")
+		if err != nil || len(got) != 2 {
+			t.Fatalf("want 2 thumbprints, got %#v / %v", got, err)
+		}
+	})
+	t.Run("进程失败", func(t *testing.T) {
+		swapCommandRunner(t, func(context.Context, string, ...string) ([]byte, error) {
+			return []byte("execution policy denied"), &fakeExitError{code: 1}
+		})
+		got, err := listRootStoreThumbprints(context.Background(), "")
+		if err == nil {
+			t.Fatalf("进程失败必须冒泡，实际 %#v", got)
+		}
+		if !strings.Contains(err.Error(), "execution policy denied") {
+			t.Fatalf("原始输出应被带上: %v", err)
+		}
+	})
+}
+
+// legacy 的 CN 与我们不同（whistle CA），加 CN 过滤会全漏。
+func TestInstalledLegacySharedCAsEnumeratesWholeStore(t *testing.T) {
+	seen := recordArgs(t, []byte(legacySharedCASHA1s[0]+"\r\nFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF\r\n"), nil)
+	got := InstalledLegacySharedCAs(context.Background())
+	if len(got) != 1 || got[0] != legacySharedCASHA1s[0] {
+		t.Fatalf("按指纹取交集失败: %#v", got)
+	}
+	if strings.Contains(strings.Join(*seen, " "), certs.CASubjectCommonName) {
+		t.Fatalf("legacy 枚举不得按我们的 CN 过滤: %v", *seen)
+	}
+}
+
+// 枚举失败时按「无残留」处理：签名里没有 error，真正的探测失败由
+// 同一轮的 ListOurCACerts 冒泡成 ProbeFailed，这里再报一次只会重复。
+func TestInstalledLegacySharedCAsTreatsFailureAsNoResidue(t *testing.T) {
+	swapCommandRunner(t, func(context.Context, string, ...string) ([]byte, error) {
+		return nil, &fakeExitError{code: 1}
+	})
+	if got := InstalledLegacySharedCAs(context.Background()); got != nil {
+		t.Fatalf("枚举失败不应臆造 legacy 残留: %#v", got)
+	}
+}
+
+// -like 的通配元字符必须转义，否则 CN 里的 [ ] * ? 会改变匹配语义。
+func TestPowerShellContainsPatternEscapesWildcards(t *testing.T) {
+	got := powerShellContainsPattern("a[b]*c?d'e`f")
+	want := "'*a`[b`]`*c`?d''e``f*'"
+	if got != want {
+		t.Fatalf("got %s, want %s", got, want)
 	}
 }
 

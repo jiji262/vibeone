@@ -23,6 +23,9 @@ const (
 	windowsCertutilExe    = "certutil.exe"
 	windowsPowerShellExe  = "powershell.exe"
 	windowsUserCancelCode = 1223
+	// windowsRootStorePath 是 PowerShell 证书提供程序里的机器根存储。
+	// 读它不需要提权 —— 探测路径绝不能弹 UAC。
+	windowsRootStorePath = `Cert:\LocalMachine\Root`
 )
 
 // legacySharedCASHA1s 与 certs.legacySharedCASHA256s 一一对应，按 SHA-1 列出所有
@@ -109,14 +112,24 @@ func EnsureLegacySharedCACertRemoved() error {
 }
 
 // InstalledLegacySharedCAs 返回仍在信任库里的、私钥已泄露的旧共享 CA 指纹。
+//
+// 这里不能按 CN 过滤：legacy 表里的 whistle CA 与我们不同名，一过滤就漏。
+// 所以枚举整个 Root 存储再在 Go 侧按指纹取交集。
 func InstalledLegacySharedCAs(ctx context.Context) []string {
+	installed, err := listRootStoreThumbprints(ctx, "")
+	if err != nil {
+		// 保持既有签名（无 error 返回）：枚举失败时按「没有 legacy 残留」处理，
+		// 真正的探测失败由同一轮的 ListOurCACerts 冒泡成 ProbeFailed。
+		logger.Infof("InstalledLegacySharedCAs: 枚举 Root 存储失败，按无残留处理 err=%v", err)
+		return nil
+	}
+	present := make(map[string]struct{}, len(installed))
+	for _, thumbprint := range installed {
+		present[thumbprint] = struct{}{}
+	}
 	var found []string
 	for _, thumbprint := range legacySharedCASHA1s {
-		installed, err := isCACertThumbprintInstalled(ctx, thumbprint)
-		if err != nil {
-			continue
-		}
-		if installed {
+		if _, ok := present[thumbprint]; ok {
 			found = append(found, thumbprint)
 		}
 	}
@@ -125,6 +138,58 @@ func InstalledLegacySharedCAs(ctx context.Context) []string {
 
 func quotePowerShellLiteral(value string) string {
 	return "'" + strings.ReplaceAll(value, "'", "''") + "'"
+}
+
+// powerShellWildcardEscaper 转义 -like 模式里的通配元字符。
+// 反引号必须一并进表：漏掉它，CN 里的反引号会被 -like 当成转义符吃掉后一个字符。
+var powerShellWildcardEscaper = strings.NewReplacer("`", "``", "*", "`*", "?", "`?", "[", "`[", "]", "`]")
+
+// powerShellContainsPattern 把字面量包成 -like 的「包含」模式。
+//
+// 单引号字符串不解释反引号，转义符会原样进入模式后再由 -like 解释 —— 这正是要的。
+func powerShellContainsPattern(value string) string {
+	return quotePowerShellLiteral("*" + powerShellWildcardEscaper.Replace(value) + "*")
+}
+
+// listRootStoreThumbprints 枚举 Root 存储里的 SHA-1 指纹（大写、无分隔符）。
+//
+// 不解析 certutil 的文本：它的标签（"Subject:" / "Cert Hash(sha1):"）随 Windows
+// 显示语言变化，中文/日文系统上认死英文字面量必然匹配不到 → 结果空且 err 为 nil
+// → 卡片说「未安装」→ 用户点安装 → UAC → certutil 装成功 → 再探测仍为空，
+// 构成 spec §4.2 要消灭的 UAC 死循环。Thumbprint 是纯 hex，不受 locale 影响。
+//
+// subjectPattern 为空表示不加过滤，枚举整个存储。
+func listRootStoreThumbprints(ctx context.Context, subjectPattern string) ([]string, error) {
+	pipeline := "Get-ChildItem -Path " + quotePowerShellLiteral(windowsRootStorePath)
+	if subjectPattern != "" {
+		pipeline += " | Where-Object { $_.Subject -like " + subjectPattern + " }"
+	}
+	// $ErrorActionPreference + 显式 exit 1：-Command 模式下非终止性错误不改退出码，
+	// 不强制成终止性错误，「读不到存储」就会伪装成合法空集，ProbeFailed 永远走不到。
+	script := "$ErrorActionPreference = 'Stop'; try { " + pipeline +
+		" | ForEach-Object { $_.Thumbprint } } catch { [Console]::Error.WriteLine($_.Exception.Message); exit 1 }"
+	out, err := runCommand(ctx, windowsPowerShellExe,
+		"-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script)
+	if err != nil {
+		return nil, fmt.Errorf("枚举 Windows 系统信任存储失败: %w: %s", err, strings.TrimSpace(string(out)))
+	}
+	return parseThumbprintLines(string(out)), nil
+}
+
+// parseThumbprintLines 逐行归一化指纹；空输出是合法空集，返回 nil。
+//
+// Thumbprint 本就是大写无分隔符，与 InstalledCACert.FingerprintSHA1 口径一致；
+// ToUpper 与去空格只是防御，不依赖它们成立。
+func parseThumbprintLines(output string) []string {
+	var found []string
+	scanner := bufio.NewScanner(strings.NewReader(output))
+	for scanner.Scan() {
+		thumbprint := strings.ToUpper(strings.ReplaceAll(strings.TrimSpace(scanner.Text()), " ", ""))
+		if thumbprint != "" {
+			found = append(found, thumbprint)
+		}
+	}
+	return found
 }
 
 // runElevatedCertutilCtx 以管理员权限执行 certutil（触发 UAC）。
@@ -160,35 +225,17 @@ func PlatformSupportsCAInstall() bool { return true }
 // 不能用 certutil -verifystore <thumbprint>：它只回答「这个指纹在不在」，
 // 给不出 CN 维度，因而检不出 CA 轮换留下的同名孤儿。
 func ListOurCACerts(ctx context.Context) ([]InstalledCACert, error) {
-	out, err := runCommand(ctx, windowsCertutilExe, "-store", windowsRootStoreName)
+	thumbprints, err := listRootStoreThumbprints(ctx, powerShellContainsPattern(certs.CASubjectCommonName))
 	if err != nil {
-		// 与 macOS 不同：这里枚举的是整个 Root 存储（永远非空，至少有微软自带根），
-		// 过滤在 Go 侧按 Subject 做。所以 certutil 的任何非零退出都是真实故障，
-		// 没有「空集」这一支——一律冒泡，让上层的 ProbeFailed 生效。
-		return nil, fmt.Errorf("枚举 Windows 系统信任存储失败: %w: %s", err, strings.TrimSpace(string(out)))
+		// 枚举失败一律冒泡，没有「空集」这一支：把它当成空集会让上层判成
+		// Trusted=false 并静默关闭 Cursor 接管，而 ProbeFailed 分支正为此设计。
+		return nil, err
 	}
-	return parseCertutilStore(string(out)), nil
-}
-
-func parseCertutilStore(output string) []InstalledCACert {
 	var found []InstalledCACert
-	var isOurs bool
-	scanner := bufio.NewScanner(strings.NewReader(output))
-	for scanner.Scan() {
-		line := strings.TrimSpace(scanner.Text())
-		switch {
-		case strings.HasPrefix(line, "================"):
-			isOurs = false
-		case strings.HasPrefix(line, "Subject:"):
-			isOurs = strings.Contains(line, certs.CASubjectCommonName)
-		case isOurs && strings.HasPrefix(line, "Cert Hash(sha1):"):
-			fp := strings.ToUpper(strings.ReplaceAll(
-				strings.TrimSpace(strings.TrimPrefix(line, "Cert Hash(sha1):")), " ", ""))
-			found = append(found, InstalledCACert{FingerprintSHA1: fp, Keychain: windowsRootStoreName})
-			isOurs = false
-		}
+	for _, thumbprint := range thumbprints {
+		found = append(found, InstalledCACert{FingerprintSHA1: thumbprint, Keychain: windowsRootStoreName})
 	}
-	return found
+	return found, nil
 }
 
 // RemoveCACertByFingerprint 从 Root 存储删除指定指纹的证书（需 UAC 提权）。
