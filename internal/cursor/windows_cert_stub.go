@@ -2,14 +2,27 @@
 
 package cursor
 
-import "fmt"
+import (
+	"context"
+	"fmt"
+)
 
-// EnsureCACertInstalled 非 Windows/macOS 平台的存根实现
-func EnsureCACertInstalled(_ []byte, certPath string) error {
-	return fmt.Errorf("ensureCACertInstalled: 当前平台暂不支持，certPath=%s", certPath)
+// PlatformSupportsCAInstall 报告当前平台能否自动安装 CA。
+//
+// Linux 各发行版信任库路径与工具差异大且需要 sudo，本项目不做自动安装。
+// 上层门禁对 Supported=false 一律放行（维持现状），不因此关闭 Cursor 接管。
+func PlatformSupportsCAInstall() bool { return false }
+
+// ListOurCACerts 在不支持的平台上恒返回空集。
+func ListOurCACerts(context.Context) ([]InstalledCACert, error) { return nil, nil }
+
+// RemoveCACertByFingerprint 在不支持的平台上是 no-op。
+func RemoveCACertByFingerprint(context.Context, string) error { return nil }
+
+// InstallCACert 在不支持的平台上显式报错，不静默成功。
+func InstallCACert(_ context.Context, _ []byte, certPath string) error {
+	return fmt.Errorf("当前平台暂不支持自动安装 CA，请手动导入 %s", certPath)
 }
 
 // EnsureLegacySharedCACertRemoved is a no-op on unsupported platforms.
-func EnsureLegacySharedCACertRemoved() error {
-	return nil
-}
+func EnsureLegacySharedCACertRemoved() error { return nil }
