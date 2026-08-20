@@ -221,7 +221,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 94,
+          "line": 98,
           "column": 29
         }
       ]
@@ -351,7 +351,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 82,
+          "line": 86,
           "column": 39
         }
       ]
@@ -423,7 +423,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 126,
+          "line": 130,
           "column": 64
         }
       ]
@@ -1468,7 +1468,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 94,
+          "line": 98,
           "column": 38
         }
       ]
@@ -1521,7 +1521,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 122,
+          "line": 126,
           "column": 63
         }
       ]
@@ -1730,7 +1730,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 87,
+          "line": 91,
           "column": 12
         }
       ]
@@ -2126,7 +2126,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 76,
+          "line": 80,
           "column": 12
         }
       ]
@@ -2905,7 +2905,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 79,
+          "line": 83,
           "column": 18
         }
       ]
@@ -3331,7 +3331,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 90,
+          "line": 94,
           "column": 18
         }
       ]
@@ -3874,7 +3874,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 72,
+          "line": 76,
           "column": 40
         }
       ]
@@ -4100,7 +4100,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 82,
+          "line": 86,
           "column": 30
         }
       ]
@@ -4182,7 +4182,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 72,
+          "line": 76,
           "column": 49
         }
       ]
@@ -4970,7 +4970,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 101,
+          "line": 105,
           "column": 45
         }
       ]
@@ -5849,12 +5849,12 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 77,
+          "line": 81,
           "column": 13
         },
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 88,
+          "line": 92,
           "column": 13
         }
       ]
@@ -6278,7 +6278,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 121,
+          "line": 125,
           "column": 56
         },
         {
@@ -6622,7 +6622,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 110,
+          "line": 114,
           "column": 13
         },
         {
@@ -7508,7 +7508,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 111,
+          "line": 115,
           "column": 104
         }
       ]

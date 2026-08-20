@@ -42,6 +42,10 @@ function hasResidueCerts(status) {
 }
 
 // 只在确实有残留证书要清理时才提授权次数预告——没有残留就不必吓用户。
+//
+// 只分 windows 与「其余」两支：cursorCaSelectors 里 unsupported 状态的
+// primaryAction 恒为 null(见 MODEL.unsupported),不支持自动安装的平台
+// 压根不会渲染出安装按钮,这两个函数也就不会被调用到——不需要为它专门写第三套文案。
 function safetyNoticeFor(status) {
   const residue = hasResidueCerts(status);
   if ((status || {}).platform === PLATFORM_WINDOWS) {
