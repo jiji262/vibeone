@@ -13,7 +13,7 @@
 | 证据 | 内容 |
 |---|---|
 | `LICENSE` 第 3 行 | `Copyright (c) 2026 leookun` |
-| 首个 commit | `639e35a 2026-08-05 feat: CursorHub 初始版本`（历史被压平） |
+| 首个 commit | `f9ebae0 2026-08-05 feat: CursorHub 初始版本`（历史被压平） |
 | `main.go` | 与上游逐字节相同（含 `package main` / `module cursor` / `EmbeddedResources`） |
 | `internal/` | 上游 202 个文件中 168 个在本仓库同路径存在 |
 | 目录 | `cursor-proxy-debugger` / `cursor-tab-server` / `prompt/` / `proto/` 结构一致 |

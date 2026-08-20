@@ -7,7 +7,8 @@
 | 项 | 值 |
 |---|---|
 | fork 基线 | 上游 `622a57f`（2026-08-04） |
-| 我们的起点 | `639e35a`「CursorHub 初始版本」（2026-08-05，历史已压平） |
+| 我们的起点 | `f9ebae0`「CursorHub 初始版本」（2026-08-05，历史已压平） |
+| 历史重写 | 2026-08-19 用 `git filter-repo` 从全史清除 `internal/certs/ca.key` 并强推，**所有提交 SHA 已变更**（旧 `639e35a` → 新 `f9ebae0`）。重写前的远程镜像备份在 `~/cursorhub-prefilter-backup-3fb54a2.git` |
 | 本次同步到 | 上游 `e9d3845`（2026-08-19，tag v0.0.48 之后） |
 | remote | `git remote add upstream https://github.com/leookun/cursor-byok.git` |
 
@@ -25,7 +26,7 @@ git log --oneline --no-merges 622a57f..upstream/main   # 换成上次同步到�
 ```bash
 f=internal/backend/forwarder/projector.go
 git show HEAD:$f | md5     # 我们现在
-git show 639e35a:$f | md5  # 我们 fork 时
+git show f9ebae0:$f | md5  # 我们 fork 时
 git show 622a57f:$f | md5  # 上游 fork 基线
 ```
 
