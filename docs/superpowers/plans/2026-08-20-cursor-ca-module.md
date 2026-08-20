@@ -1103,6 +1103,13 @@ type CursorCAStatus struct {
 	Orphans      []string `json:"orphans"`      // 同 CN 但指纹不等于当前值的残留（SHA-1）
 	LegacyShared []string `json:"legacyShared"` // 两张私钥已泄露的旧共享 CA 中仍在库的
 	LastError    string   `json:"lastError"`
+
+	// State 是 DeriveCursorCAState 的结果，随结构体一起序列化给前端。
+	//
+	// 它存在的唯一理由是消除双写：不带它，前端就得用 JS 抄一份派生逻辑，
+	// 而 CLAUDE.md 明确把「Go 侧与前端一一对应、改一处必须同步另一处」列为架构风险。
+	// 派生是对已在服务端采集好的结构体做的纯计算，没有任何理由算两遍。
+	State CursorCAState `json:"state"`
 }
 
 // CursorCAState 是给界面用的粗粒度派生态。
@@ -1130,6 +1137,15 @@ func DeriveCursorCAState(status CursorCAStatus) CursorCAState {
 	default:
 		return CursorCAStateOK
 	}
+}
+
+// withDerivedState 回填 State 字段。
+//
+// 所有对外返回 CursorCAStatus 的路径都必须经过它，否则前端会拿到空的 state
+// 而静默显示成 unsupported。DeriveCursorCAState 本身保持纯函数不变。
+func (status CursorCAStatus) withDerivedState() CursorCAStatus {
+	status.State = DeriveCursorCAState(status)
+	return status
 }
 
 // shouldApplyProxySettings 是启动时「要不要写 Cursor 代理设置」的门禁。
@@ -2082,7 +2098,7 @@ func (s *ProxyService) GetCursorCAStatus() CursorCAStatus {
 			Platform:  goruntime.GOOS,
 			Supported: cursor.PlatformSupportsCAInstall(),
 			LastError: "证书操作进行中，状态稍后刷新",
-		}
+		}.withDerivedState()
 	}
 	status := s.collectCursorCAStatus(context.Background())
 	s.certMu.Unlock()
@@ -2251,7 +2267,14 @@ export function cursorStatusText(serviceRunning, routingMode, caState) {
   ```
   模板里 `@click="scrollToRelayCard"` 改成 `@click="scrollToStatusSource"`，`:disabled` 改成 `:disabled="!bypassed && !certNeedsAction"`。
 
-在 `appState.js` 增加 `cursorCAState` 与 `cursorCAStatus` 两个响应式字段（**不进 localStorage** —— 跨进程轮换后会显示上一枚 CA 的指纹，与 `relayRunning` 同规矩），并在三个时机刷新：`CursorClient.vue` 的 `onMounted`、Install/Remove 之后、`handleProxyStateEvent` 之后。
+在 `appState.js` 增加 `cursorCAStatus` 响应式字段（**不进 localStorage** —— 跨进程轮换后会显示
+上一枚 CA 的指纹，与 `relayRunning` 同规矩），并在三个时机刷新：`CursorClient.vue` 的 `onMounted`、
+Install / Remove 之后、`handleProxyStateEvent` 之后。
+
+**不要在 JS 里再派生一次 5 态。** `CursorCAStatus` 带 `state` 字段随结构体一起过来
+（Go 侧 `withDerivedState()` 已填好），前端直接读 `status.state`。
+`cursorCAState` 只是 `computed(() => appState.cursorCAStatus.state)` 这种转发，
+**不得**出现 switch/if 链形式的派生逻辑——那就是 CLAUDE.md 点名的 Go/前端双写风险。
 
 - [ ] **Step 5: 运行测试确认通过**
 
@@ -2338,13 +2361,10 @@ Expected: FAIL，模块不存在
 // Cursor CA 证书卡的展示模型。
 // 与 uiClients.js 同规则:零依赖(不 import vue/wails/appState),可被 node --test 直接单测。
 
+// 5 态由 Go 侧 DeriveCursorCAState 算好、随 CursorCAStatus 的 state 字段一起过来。
+// 这里只读，不重算 —— 在 JS 里抄一份派生逻辑就是 CLAUDE.md 点名的双写风险。
 export function cursorCaState(status) {
-  const s = status || {};
-  if (!s.supported) return "unsupported";
-  if (s.probeFailed) return "error";
-  if (!s.trusted) return "untrusted";
-  if ((s.orphans || []).length > 0 || (s.legacyShared || []).length > 0) return "needs_attention";
-  return "ok";
+  return (status && status.state) || "unsupported";
 }
 
 const MODEL = {
