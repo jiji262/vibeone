@@ -170,16 +170,51 @@ func parseSecurityFingerprints(output string) []InstalledCACert {
 // 必须两步：只做 delete-certificate 会在 admin 域留下孤儿信任条目，
 // 而 find-certificate 查不到它 —— 状态显示 missing 但系统仍带残留。
 func RemoveCACertByFingerprint(ctx context.Context, sha1Fingerprint string) error {
-	if out, err := runCommand(ctx, darwinSecurityExe,
-		"remove-trusted-cert", "-d", "-Z", sha1Fingerprint); err != nil {
-		logger.Infof("removeCACertByFingerprint: remove-trusted-cert 失败（可能本就没有信任设置）fingerprint=%s err=%v out=%s",
-			sha1Fingerprint, err, strings.TrimSpace(string(out)))
+	if err := removeTrustSettings(ctx, sha1Fingerprint); err != nil {
+		return err
 	}
 	out, err := runCommand(ctx, darwinSecurityExe,
 		"delete-certificate", "-Z", sha1Fingerprint, "-t", darwinLoginKeychainName)
 	if err != nil {
 		return fmt.Errorf("从 macOS 登录钥匙串删除证书 %s 失败: %w: %s", sha1Fingerprint, err, strings.TrimSpace(string(out)))
 	}
+	return nil
+}
+
+// removeTrustSettings 清掉 admin 域的信任设置（InstallCACert 用 add-trusted-cert -d
+// 写入的那条），是 RemoveCACertByFingerprint 的第一步。
+//
+// remove-trusted-cert 的入参只有 [-d] certFile —— 它不接受 -Z，所以先按指纹把证书
+// 导出成临时文件再传路径。
+//
+// 错误分级是刻意的，也是上一版能潜伏至今的根因：合并输出里含 "Usage:" 说明我们
+// 调用方式错了（参数非法），必须冒泡；把这种错误一并降级成 Infof，等于让「第一步
+// 100% 失败」永远无人察觉。其余失败仍视为「本就没有信任设置」，属正常情况。
+func removeTrustSettings(ctx context.Context, sha1Fingerprint string) error {
+	certPEM, err := exportCertPEMByFingerprint(ctx, sha1Fingerprint)
+	if errors.Is(err, errCertNotInKeychain) {
+		logger.Infof("removeCACertByFingerprint: 证书不在登录钥匙串，跳过 remove-trusted-cert fingerprint=%s", sha1Fingerprint)
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	certPath, cleanup, err := writeTempCert(certPEM)
+	if err != nil {
+		return err
+	}
+	defer cleanup()
+
+	out, runErr := runCommand(ctx, darwinSecurityExe, "remove-trusted-cert", "-d", certPath)
+	if runErr == nil {
+		return nil
+	}
+	if strings.Contains(string(out), "Usage:") {
+		return fmt.Errorf("remove-trusted-cert 调用方式错误（证书 %s）: %w: %s",
+			sha1Fingerprint, runErr, strings.TrimSpace(string(out)))
+	}
+	logger.Infof("removeCACertByFingerprint: remove-trusted-cert 失败（可能本就没有信任设置）fingerprint=%s err=%v out=%s",
+		sha1Fingerprint, runErr, strings.TrimSpace(string(out)))
 	return nil
 }
 

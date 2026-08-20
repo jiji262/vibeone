@@ -5,6 +5,7 @@ package cursor
 import (
 	"context"
 	"errors"
+	"os"
 	"strings"
 	"testing"
 )
@@ -105,18 +106,146 @@ func TestInstallCACertAlwaysRunsAddTrustedCert(t *testing.T) {
 	}
 }
 
+// security find-certificate -a -Z -p 的真实输出形状：加了 -p 之后没有 keychain: 行，
+// PEM 块紧跟在该证书的 SHA-1 hash: 行之后。两张证书用于验证按指纹选块。
+const fakeFindCertificatePEMOutput = `SHA-256 hash: BD657EACBB7CA68359ACE1D3591419C26BC38000000000000000000000000000
+SHA-1 hash: AA11BB22
+-----BEGIN CERTIFICATE-----
+QUExMUJCMjJmaXJzdGNlcnRib2R5
+-----END CERTIFICATE-----
+SHA-256 hash: 1111111111111111111111111111111111111111111111111111111111111111
+SHA-1 hash: DDDD4444
+-----BEGIN CERTIFICATE-----
+RERERDQ0NDRzZWNvbmRjZXJ0Ym9keQ==
+-----END CERTIFICATE-----
+`
+
+// removeStepRunner 造一个三步移除流程的 fake：导出恒定返回上面的 PEM 输出，
+// remove-trusted-cert 的返回由调用方决定，其余命令成功。
+func removeStepRunner(steps *[]string, trustOut []byte, trustErr error) commandRunner {
+	return func(_ context.Context, _ string, args ...string) ([]byte, error) {
+		*steps = append(*steps, args[0])
+		switch args[0] {
+		case "find-certificate":
+			return []byte(fakeFindCertificatePEMOutput), nil
+		case "remove-trusted-cert":
+			return trustOut, trustErr
+		}
+		return nil, nil
+	}
+}
+
 func TestRemoveCACertByFingerprintIssuesBothSteps(t *testing.T) {
+	var steps []string
+	swapCommandRunner(t, removeStepRunner(&steps, nil, nil))
+	if err := RemoveCACertByFingerprint(context.Background(), "AA11BB22"); err != nil {
+		t.Fatalf("RemoveCACertByFingerprint: %v", err)
+	}
+	// 导出是第一步的前置：remove-trusted-cert 要文件路径，得先按指纹把证书捞出来。
+	want := []string{"find-certificate", "remove-trusted-cert", "delete-certificate"}
+	if len(steps) != len(want) || steps[0] != want[0] || steps[1] != want[1] || steps[2] != want[2] {
+		t.Fatalf("steps = %v, want %v（只做 delete-certificate 会留 admin 域孤儿信任条目）", steps, want)
+	}
+}
+
+// remove-trusted-cert 的入参只有 [-d] certFile —— 它不接受 -Z（那是 delete-certificate
+// 的旗标）。传 -Z 会让第一步 100% 失败：admin 域的信任条目永远删不掉，而 find-certificate
+// 又看不到 admin 域，于是状态报「未安装」而系统里躺着残留。
+func TestRemoveCACertNeverPassesZToRemoveTrustedCert(t *testing.T) {
+	var trustArgs []string
+	var certBody []byte
+	swapCommandRunner(t, func(_ context.Context, _ string, args ...string) ([]byte, error) {
+		if args[0] != "remove-trusted-cert" {
+			if args[0] == "find-certificate" {
+				return []byte(fakeFindCertificatePEMOutput), nil
+			}
+			return nil, nil
+		}
+		trustArgs = append([]string{}, args...)
+		// 最后一个参数必须是**当时确实存在**的证书文件（临时目录 defer 删，
+		// 所以只能在命令执行的这一刻验证）。
+		body, err := os.ReadFile(args[len(args)-1])
+		if err != nil {
+			t.Errorf("最后一个参数必须是当时存在的证书文件: %v", err)
+		}
+		certBody = body
+		return nil, nil
+	})
+
+	if err := RemoveCACertByFingerprint(context.Background(), "DDDD4444"); err != nil {
+		t.Fatalf("RemoveCACertByFingerprint: %v", err)
+	}
+	if trustArgs == nil {
+		t.Fatal("remove-trusted-cert 未被执行")
+	}
+	for _, arg := range trustArgs {
+		if arg == "-Z" {
+			t.Fatalf("remove-trusted-cert 不接受 -Z，实际参数 %v", trustArgs)
+		}
+	}
+	// 导出必须按指纹选块，不能按 CN：legacy whistle CA 的 CN 与我们的不同。
+	if !strings.Contains(string(certBody), "RERERDQ0NDRzZWNvbmRjZXJ0Ym9keQ==") {
+		t.Fatalf("导出的应是 DDDD4444 那张证书，实际 %q", certBody)
+	}
+}
+
+// 参数非法（合并输出含 "Usage:"）说明我们调用方式错了，必须冒泡。
+// 无差别降级成 Infof 正是 -Z 这个 bug 能潜伏至今的根因。
+func TestRemoveCACertBubblesUsageError(t *testing.T) {
+	var steps []string
+	swapCommandRunner(t, removeStepRunner(&steps,
+		[]byte("Usage: remove-trusted-cert [-d] certFile\n"), &fakeExitError{code: 2}))
+	if err := RemoveCACertByFingerprint(context.Background(), "AA11BB22"); err == nil {
+		t.Fatal("remove-trusted-cert 报 Usage 时必须返回 error，不能吞掉后返回 nil")
+	}
+}
+
+// 不含 "Usage:" 的失败是「本来就没有信任设置」，属正常情况：
+// 继续走 delete-certificate，整体返回 nil。
+func TestRemoveCACertTreatsMissingTrustSettingsAsBenign(t *testing.T) {
+	var steps []string
+	swapCommandRunner(t, removeStepRunner(&steps,
+		[]byte("SecTrustSettingsRemoveTrustSettings: The specified item could not be found in the keychain.\n"),
+		&fakeExitError{code: 1}))
+	if err := RemoveCACertByFingerprint(context.Background(), "AA11BB22"); err != nil {
+		t.Fatalf("本就没有信任设置不是故障，不应返回错误: %v", err)
+	}
+	if len(steps) == 0 || steps[len(steps)-1] != "delete-certificate" {
+		t.Fatalf("第一步失败后仍必须执行 delete-certificate，实际 %v", steps)
+	}
+}
+
+// 证书压根不在钥匙串时没有信任设置可删：跳过第一步，直接删证书本体。
+func TestRemoveCACertSkipsTrustStepWhenCertAbsent(t *testing.T) {
 	var steps []string
 	swapCommandRunner(t, func(_ context.Context, _ string, args ...string) ([]byte, error) {
 		steps = append(steps, args[0])
 		return nil, nil
 	})
-	if err := RemoveCACertByFingerprint(context.Background(), "AA11BB22"); err != nil {
+	if err := RemoveCACertByFingerprint(context.Background(), "NOTTHERE"); err != nil {
 		t.Fatalf("RemoveCACertByFingerprint: %v", err)
 	}
-	want := []string{"remove-trusted-cert", "delete-certificate"}
-	if len(steps) != 2 || steps[0] != want[0] || steps[1] != want[1] {
-		t.Fatalf("steps = %v, want %v（只做 delete-certificate 会留 admin 域孤儿信任条目）", steps, want)
+	for _, step := range steps {
+		if step == "remove-trusted-cert" {
+			t.Fatalf("证书不在钥匙串时不应执行 remove-trusted-cert，实际 %v", steps)
+		}
+	}
+	if len(steps) == 0 || steps[len(steps)-1] != "delete-certificate" {
+		t.Fatalf("仍必须执行 delete-certificate，实际 %v", steps)
+	}
+}
+
+// 导出阶段的非 44 退出码（钥匙串被锁、权限不足）必须冒泡，不能当成「证书不在」——
+// 当成不在就会跳过信任清理，留下 admin 域孤儿且无人知晓。
+func TestRemoveCACertBubblesExportFailure(t *testing.T) {
+	swapCommandRunner(t, func(_ context.Context, _ string, args ...string) ([]byte, error) {
+		if args[0] == "find-certificate" {
+			return []byte("SecKeychainCopySearchList: User interaction is not allowed."), &fakeExitError{code: 1}
+		}
+		return nil, nil
+	})
+	if err := RemoveCACertByFingerprint(context.Background(), "AA11BB22"); err == nil {
+		t.Fatal("导出失败（非 44）必须冒泡")
 	}
 }
 
