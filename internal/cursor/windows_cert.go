@@ -59,18 +59,8 @@ func hideWindow() *syscall.SysProcAttr {
 	}
 }
 
-// isCACertInstalled 检查 CA 证书是否已安装到 Windows 系统根证书存储。
-// 默认不带 -user，表示 LocalMachine\Root。
-func isCACertInstalled(certPEM []byte) (bool, error) {
-	thumbprint, err := getCertThumbprint(certPEM)
-	if err != nil {
-		return false, fmt.Errorf("获取证书指纹失败: %w", err)
-	}
-	return isCACertThumbprintInstalled(thumbprint)
-}
-
-func isCACertThumbprintInstalled(thumbprint string) (bool, error) {
-	output, err := runCommand(context.Background(), windowsCertutilExe, "-verifystore", windowsRootStoreName, thumbprint)
+func isCACertThumbprintInstalled(ctx context.Context, thumbprint string) (bool, error) {
+	output, err := runCommand(ctx, windowsCertutilExe, "-verifystore", windowsRootStoreName, thumbprint)
 	if err != nil {
 		var exitErr *exec.ExitError
 		if errors.As(err, &exitErr) {
@@ -94,18 +84,19 @@ func isCACertThumbprintInstalled(thumbprint string) (bool, error) {
 
 // EnsureLegacySharedCACertRemoved removes the compromised CA shipped by older versions.
 func EnsureLegacySharedCACertRemoved() error {
+	ctx := context.Background()
 	for _, thumbprint := range legacySharedCASHA1s {
-		installed, err := isCACertThumbprintInstalled(thumbprint)
+		installed, err := isCACertThumbprintInstalled(ctx, thumbprint)
 		if err != nil {
 			return fmt.Errorf("检查旧版共享 CA 失败: %w", err)
 		}
 		if !installed {
 			continue
 		}
-		if err := runElevatedCertutilCtx(context.Background(), "-delstore", windowsRootStoreName, thumbprint); err != nil {
+		if err := runElevatedCertutilCtx(ctx, "-delstore", windowsRootStoreName, thumbprint); err != nil {
 			return fmt.Errorf("从 Windows 系统信任存储删除旧版共享 CA %s 失败: %w", thumbprint, err)
 		}
-		installed, err = isCACertThumbprintInstalled(thumbprint)
+		installed, err = isCACertThumbprintInstalled(ctx, thumbprint)
 		if err != nil {
 			return fmt.Errorf("验证旧版共享 CA 删除状态失败: %w", err)
 		}
@@ -115,6 +106,21 @@ func EnsureLegacySharedCACertRemoved() error {
 		logger.Infof("ensureLegacySharedCACertRemoved: legacy shared CA %s removed from Windows system store", thumbprint)
 	}
 	return nil
+}
+
+// InstalledLegacySharedCAs 返回仍在信任库里的、私钥已泄露的旧共享 CA 指纹。
+func InstalledLegacySharedCAs(ctx context.Context) []string {
+	var found []string
+	for _, thumbprint := range legacySharedCASHA1s {
+		installed, err := isCACertThumbprintInstalled(ctx, thumbprint)
+		if err != nil {
+			continue
+		}
+		if installed {
+			found = append(found, thumbprint)
+		}
+	}
+	return found
 }
 
 func quotePowerShellLiteral(value string) string {
@@ -144,48 +150,6 @@ func runElevatedCertutilCtx(ctx context.Context, args ...string) error {
 		return ErrTrustAuthorizationDeclined
 	}
 	return fmt.Errorf("提权执行 certutil 失败: %w: %s", err, strings.TrimSpace(string(out)))
-}
-
-// installCACertToWindowsStore 将 CA 证书安装到 Windows 系统根证书存储。
-// LocalMachine\Root 需要管理员权限，因此这里会触发 UAC 提权。
-func installCACertToWindowsStore(certPEM []byte, certPath string) error {
-	thumbprint, err := getCertThumbprint(certPEM)
-	if err != nil {
-		return fmt.Errorf("获取证书指纹失败: %w", err)
-	}
-
-	logger.Infof("installCACertToWindowsStore: installing cert into system store, path=%s thumbprint=%s", certPath, thumbprint)
-
-	if err := runElevatedCertutilCtx(context.Background(), "-addstore", windowsRootStoreName, certPath); err != nil {
-		return err
-	}
-
-	installed, err := isCACertInstalled(certPEM)
-	if err != nil {
-		return fmt.Errorf("验证系统证书安装状态失败: %w", err)
-	}
-	if !installed {
-		return fmt.Errorf("证书导入命令已执行，但系统信任存储中未找到证书")
-	}
-
-	logger.Infof("installCACertToWindowsStore: cert installed successfully into system store, thumbprint=%s", thumbprint)
-	return nil
-}
-
-// EnsureCACertInstalled 确保证书已安装到 Windows 系统信任存储。
-func EnsureCACertInstalled(certPEM []byte, certPath string) error {
-	installed, err := isCACertInstalled(certPEM)
-	if err != nil {
-		return fmt.Errorf("检查系统证书安装状态失败: %w", err)
-	}
-
-	if installed {
-		logger.Infof("ensureCACertInstalled: cert already installed in system store, skipping")
-		return nil
-	}
-
-	logger.Infof("ensureCACertInstalled: cert not installed in system store, installing...")
-	return installCACertToWindowsStore(certPEM, certPath)
 }
 
 // PlatformSupportsCAInstall 报告当前平台能否自动安装 CA。

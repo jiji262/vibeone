@@ -1,0 +1,124 @@
+package client
+
+import (
+	"context"
+	"fmt"
+	goruntime "runtime"
+	"strings"
+
+	"cursor/internal/appdata"
+	"cursor/internal/certs"
+	"cursor/internal/cursor"
+	"cursor/internal/logger"
+)
+
+// collectCursorCAStatus 采集证书状态。只读，不改动任何系统状态。
+func (s *ProxyService) collectCursorCAStatus(ctx context.Context) CursorCAStatus {
+	status := CursorCAStatus{
+		Platform:  goruntime.GOOS,
+		Supported: cursor.PlatformSupportsCAInstall(),
+	}
+	if !status.Supported {
+		return status
+	}
+
+	fingerprint, err := certs.FingerprintSHA256(s.caCertPEM)
+	if err != nil {
+		status.ProbeFailed = true
+		status.LastError = fmt.Sprintf("计算当前 CA 指纹失败: %v", err)
+		return status
+	}
+	status.Fingerprint = fingerprint
+	status.NotAfter = certs.NotAfterRFC3339(s.caCertPEM)
+
+	currentSHA1, err := certs.FingerprintSHA1(s.caCertPEM)
+	if err != nil {
+		status.ProbeFailed = true
+		status.LastError = fmt.Sprintf("计算当前 CA SHA-1 失败: %v", err)
+		return status
+	}
+
+	installed, err := cursor.ListOurCACerts(ctx)
+	if err != nil {
+		status.ProbeFailed = true
+		status.LastError = fmt.Sprintf("枚举信任库失败: %v", err)
+		return status
+	}
+	for _, item := range installed {
+		if strings.EqualFold(item.FingerprintSHA1, currentSHA1) {
+			status.Trusted = true
+			continue
+		}
+		status.Orphans = append(status.Orphans, item.FingerprintSHA1)
+	}
+	status.LegacyShared = cursor.InstalledLegacySharedCAs(ctx)
+	return status
+}
+
+// EnsureCursorCATrust 是「持久信任」单元，只由用户显式点击驱动。
+//
+// 五步复合操作，缺一不可：落盘 → 清 legacy → 清孤儿 → 强制安装 → 重新探测。
+// 清 legacy 与清孤儿放在这里，是为了让 Windows 用一次 UAC 授权把三件事做完
+// （Windows 不能在启动时静默弹 UAC，见 spec §2.1）。
+func (s *ProxyService) EnsureCursorCATrust(ctx context.Context) (CursorCAStatus, error) {
+	s.certMu.Lock()
+	defer s.certMu.Unlock()
+	if s.quitting.Load() {
+		return s.collectCursorCAStatus(ctx), fmt.Errorf("应用正在退出，已取消证书操作")
+	}
+
+	s.caFileMu.Lock()
+	caCertPath, err := cursor.EnsureCACertFile(s.caCertPEM, s.caFilePath)
+	if err == nil {
+		s.caFilePath = caCertPath
+	}
+	s.caFileMu.Unlock()
+	if err != nil {
+		return s.collectCursorCAStatus(ctx), fmt.Errorf("ensure ca cert file: %w", err)
+	}
+
+	before := s.collectCursorCAStatus(ctx)
+	for _, fingerprint := range append(append([]string{}, before.LegacyShared...), before.Orphans...) {
+		if err := cursor.RemoveCACertByFingerprint(ctx, fingerprint); err != nil {
+			logger.Errorf("移除残留证书失败 fingerprint=%s err=%v", fingerprint, err)
+		}
+	}
+
+	if s.quitting.Load() {
+		return s.collectCursorCAStatus(ctx), fmt.Errorf("应用正在退出，已取消证书操作")
+	}
+	if err := cursor.InstallCACert(ctx, s.caCertPEM, caCertPath); err != nil {
+		return s.collectCursorCAStatus(ctx), err
+	}
+	return s.collectCursorCAStatus(ctx), nil
+}
+
+// RemoveCursorCATrust 移除证书。顺序是硬要求：先清代理设置，再删信任。
+//
+// 反过来会留一个窗口：Cursor 仍指向 127.0.0.1:18080、MITM 仍在跑并用一张
+// 不再被信任的根签叶证书 → 用户看到 TLS 报错，而不是「退回官方」。
+func (s *ProxyService) RemoveCursorCATrust(ctx context.Context) (CursorCAStatus, error) {
+	s.certMu.Lock()
+	defer s.certMu.Unlock()
+
+	if err := s.ClearCursorSettings(); err != nil {
+		logger.Errorf("移除证书前清理 Cursor 代理设置失败: %v", err)
+	}
+
+	status := s.collectCursorCAStatus(ctx)
+	targets := append(append([]string{}, status.LegacyShared...), status.Orphans...)
+	if current, err := certs.FingerprintSHA1(s.caCertPEM); err == nil {
+		targets = append(targets, current)
+	}
+
+	var firstErr error
+	for _, fingerprint := range targets {
+		if err := cursor.RemoveCACertByFingerprint(ctx, fingerprint); err != nil && firstErr == nil {
+			firstErr = err
+		}
+	}
+	// 不删 ~/.cursorhub/data/ 下的 ca.crt / ca.key：那是应用自己的资产，
+	// 删了下次启动会重新生成，反而产生新的孤儿。
+	_ = appdata.CACertFilePath
+	return s.collectCursorCAStatus(ctx), firstErr
+}

@@ -66,6 +66,15 @@ type ProxyService struct {
 	startCancelMu sync.Mutex
 	startCancel   context.CancelFunc
 
+	// certMu 只串行化证书的探测 / 安装 / 移除。
+	//
+	// 刻意不复用 lifecycleMu：ShutdownForQuit 持 lifecycleMu 且无超时，
+	// 被 Wails OnShutdown 同步调用。证书操作会阻塞在系统授权框上（用户不作为可无限久），
+	// 一旦共用同一把锁，用户点了安装再点退出就会让应用永久挂死。
+	// 与 docs/spec/common-mistakes.md「退出钩子不与启动流程串行」同族但解法相反：
+	// 那条要求串行，这条要求隔离。
+	certMu sync.Mutex
+
 	// mu 表示当前声明中的 mu。
 	mu sync.RWMutex
 	// lastError 表示当前声明中的 lastError。

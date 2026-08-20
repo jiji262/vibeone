@@ -26,3 +26,6 @@ func InstallCACert(_ context.Context, _ []byte, certPath string) error {
 
 // EnsureLegacySharedCACertRemoved is a no-op on unsupported platforms.
 func EnsureLegacySharedCACertRemoved() error { return nil }
+
+// InstalledLegacySharedCAs 在不支持的平台上恒为空。
+func InstalledLegacySharedCAs(context.Context) []string { return nil }

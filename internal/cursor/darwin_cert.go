@@ -46,16 +46,8 @@ func getCertSHA1Fingerprint(certPEM []byte) (string, error) {
 	return fingerprint, nil
 }
 
-func isCACertInstalled(certPEM []byte) (bool, error) {
-	fingerprint, err := getCertSHA1Fingerprint(certPEM)
-	if err != nil {
-		return false, fmt.Errorf("获取证书指纹失败: %w", err)
-	}
-	return isCACertFingerprintInstalled(fingerprint)
-}
-
-func isCACertFingerprintInstalled(fingerprint string) (bool, error) {
-	out, err := runCommand(context.Background(), darwinSecurityExe, "find-certificate", "-a", "-Z", darwinLoginKeychainName)
+func isCACertFingerprintInstalled(ctx context.Context, fingerprint string) (bool, error) {
+	out, err := runCommand(ctx, darwinSecurityExe, "find-certificate", "-a", "-Z", darwinLoginKeychainName)
 	if err != nil {
 		return false, fmt.Errorf("检查 macOS 登录钥匙串失败: %w: %s", err, strings.TrimSpace(string(out)))
 	}
@@ -70,8 +62,9 @@ func isCACertFingerprintInstalled(fingerprint string) (bool, error) {
 
 // EnsureLegacySharedCACertRemoved removes the compromised CA shipped by older versions.
 func EnsureLegacySharedCACertRemoved() error {
+	ctx := context.Background()
 	for _, fingerprint := range legacySharedCASHA1s {
-		installed, err := isCACertFingerprintInstalled(fingerprint)
+		installed, err := isCACertFingerprintInstalled(ctx, fingerprint)
 		if err != nil {
 			return fmt.Errorf("检查旧版共享 CA 失败: %w", err)
 		}
@@ -79,7 +72,7 @@ func EnsureLegacySharedCACertRemoved() error {
 			continue
 		}
 		out, err := runCommand(
-			context.Background(),
+			ctx,
 			darwinSecurityExe,
 			"delete-certificate",
 			"-Z", fingerprint,
@@ -89,7 +82,7 @@ func EnsureLegacySharedCACertRemoved() error {
 		if err != nil {
 			return fmt.Errorf("从 macOS 登录钥匙串删除旧版共享 CA %s 失败: %w: %s", fingerprint, err, strings.TrimSpace(string(out)))
 		}
-		installed, err = isCACertFingerprintInstalled(fingerprint)
+		installed, err = isCACertFingerprintInstalled(ctx, fingerprint)
 		if err != nil {
 			return fmt.Errorf("验证旧版共享 CA 删除状态失败: %w", err)
 		}
@@ -101,57 +94,19 @@ func EnsureLegacySharedCACertRemoved() error {
 	return nil
 }
 
-func installCACertToDarwinKeychain(certPEM []byte, certPath string) error {
-	fingerprint, err := getCertSHA1Fingerprint(certPEM)
-	if err != nil {
-		return fmt.Errorf("获取证书指纹失败: %w", err)
+// InstalledLegacySharedCAs 返回仍在信任库里的、私钥已泄露的旧共享 CA 指纹。
+func InstalledLegacySharedCAs(ctx context.Context) []string {
+	var found []string
+	for _, fingerprint := range legacySharedCASHA1s {
+		installed, err := isCACertFingerprintInstalled(ctx, fingerprint)
+		if err != nil {
+			continue
+		}
+		if installed {
+			found = append(found, fingerprint)
+		}
 	}
-
-	logger.Infof("installCACertToDarwinKeychain: installing cert into login keychain, path=%s fingerprint=%s", certPath, fingerprint)
-	out, err := runCommand(
-		context.Background(),
-		darwinSecurityExe,
-		"add-trusted-cert",
-		"-d",
-		"-r", "trustRoot",
-		"-p", "ssl",
-		"-k", darwinLoginKeychainName,
-		certPath,
-	)
-	if err != nil {
-		return fmt.Errorf("安装 CA 到 macOS 登录钥匙串失败: %w: %s", err, strings.TrimSpace(string(out)))
-	}
-
-	installed, err := isCACertInstalled(certPEM)
-	if err != nil {
-		return fmt.Errorf("验证 macOS 证书安装状态失败: %w", err)
-	}
-	if !installed {
-		return fmt.Errorf("证书导入命令已执行，但 macOS 登录钥匙串中未找到证书")
-	}
-
-	logger.Infof("installCACertToDarwinKeychain: cert installed successfully, fingerprint=%s", fingerprint)
-	return nil
-}
-
-// EnsureCACertInstalled 确保 CA 证书已安装到 macOS 登录钥匙串。
-//
-// 按 brief 本应随 ListOurCACerts/InstallCACert 一起删除，被 internal/client/cursor.go
-// 在 Task 7 拆分 ApplyCursorSettings 之前仍在调用；现在删除会让 go build ./... 断
-// （internal/client 是本任务范围外的文件，不应擅自改）。Task 7 落地并切换调用方之后
-// 应随之删除 EnsureCACertInstalled、installCACertToDarwinKeychain、isCACertInstalled。
-func EnsureCACertInstalled(certPEM []byte, certPath string) error {
-	installed, err := isCACertInstalled(certPEM)
-	if err != nil {
-		return fmt.Errorf("检查 macOS 证书安装状态失败: %w", err)
-	}
-	if installed {
-		logger.Infof("ensureCACertInstalled: cert already installed in macOS login keychain, skipping")
-		return nil
-	}
-
-	logger.Infof("ensureCACertInstalled: cert not installed in macOS login keychain, installing...")
-	return installCACertToDarwinKeychain(certPEM, certPath)
+	return found
 }
 
 // darwinSecurityItemNotFound 是 security 找不到匹配条目时的退出码（errSecItemNotFound）。

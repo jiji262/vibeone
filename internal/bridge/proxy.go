@@ -188,9 +188,9 @@ func (s *ProxyService) ReleaseLicenseDevice(req LicenseReleaseRequest) (LicenseS
 	return s.core.ReleaseLicenseDevice(req)
 }
 
-// ApplyCursorSettings 用于处理与 ApplyCursorSettings 相关的逻辑。
-func (s *ProxyService) ApplyCursorSettings() error {
-	return s.core.ApplyCursorSettings()
+// ApplyCursorProxySettings 用于处理与 ApplyCursorProxySettings 相关的逻辑。
+func (s *ProxyService) ApplyCursorProxySettings() error {
+	return s.core.ApplyCursorProxySettings()
 }
 
 // ClearCursorSettings 用于处理与 ClearCursorSettings 相关的逻辑。

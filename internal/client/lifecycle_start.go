@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	goruntime "runtime"
 	"time"
 
 	"cursor/internal/cursor"
@@ -102,9 +103,26 @@ func (s *ProxyService) StartProxy() (ProxyState, error) {
 		}
 	}
 
-	if err := s.ApplyCursorSettings(); err != nil {
-		startErr := fmt.Errorf("服务已启动，但注入 Cursor 配置失败: %w", err)
-		return fail("apply_cursor_settings", startErr, true)
+	// legacy 清理是删除操作，保护用户免受已泄露私钥的影响，必须无条件执行、
+	// 不设同意门。macOS 的 delete-certificate 未提权可无感执行；
+	// Windows 需要 UAC，那边由 EnsureCursorCATrust 在用户点击时一并处理。
+	if goruntime.GOOS == "darwin" {
+		if err := cursor.EnsureLegacySharedCACertRemoved(); err != nil {
+			logger.Errorf("清理旧版共享 CA 失败，继续启动: %v", err)
+		}
+	}
+
+	// 证书未安装不是错误：Cursor 保持直连官方，Claude / Codex 走 18081 明文中继不受影响。
+	// 跳过状态经 GetCursorCAStatus 独立表达，不写进 lastError
+	// （emitState 在 Running 为真时会清空 LastError，它承载不了运行期软警告）。
+	caStatus := s.collectCursorCAStatus(startCtx)
+	if shouldApplyProxySettings(caStatus) {
+		if err := s.ApplyCursorProxySettings(); err != nil {
+			startErr := fmt.Errorf("服务已启动，但注入 Cursor 配置失败: %w", err)
+			return fail("apply_cursor_settings", startErr, true)
+		}
+	} else {
+		logger.Infof("跳过 Cursor 代理设置注入：CA 状态 =%s", DeriveCursorCAState(caStatus))
 	}
 
 	s.syncClaudeIntegrations()
