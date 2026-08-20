@@ -15,10 +15,44 @@ const model = computed(() => cursorCaCardModel(appState.cursorCAStatus));
 const TONE_BADGE = { accent: "accent", warn: "warn", danger: "danger", idle: "neutral" };
 const ACTION_LABEL = { install: "安装证书", reinstall: "重新安装证书", retry: "重新检测" };
 
+const PLATFORM_WINDOWS = "windows";
+
 // 说明写成单个 \n 字符串:i18n 静态扫描按字面量逐个切分翻译单元——
 // 数组 + join("\n") 里的每个数组元素都是独立字面量，会被拆成互不相关的碎片
-// (与在模板里用 <span> / {{ }} 切句子是同一类问题)，所以这里用一个字符串字面量。
-const SAFETY_NOTICE = "Cursor 用私有加密协议与官方服务器通信。要让它改用你自己的模型渠道，CursorHub 必须在本机充当中间人 —— 这需要一张由本机签发、且被系统信任的证书。\n\n只解密哪些流量：仅 *.cursor.sh（任意子域）。Cursor 的其余请求以 CONNECT 隧道原样转发，不解密、不落盘 —— CursorHub 只能看到目标主机名和字节数，看不到内容。\n\n接管范围：不修改操作系统的全局代理设置，只写 Cursor 自己的 settings.json。注意 Cursor 的全部 HTTP 流量都会经由 127.0.0.1:18080，只是非 *.cursor.sh 的部分不解密。\n\n这张证书：每台设备首次使用时独立生成，私钥只存在 ~/.cursorhub/data/ca.key（文件权限 600），不随安装包分发、不上传。\n\n能力边界：扩展密钥用法只有服务器认证（serverAuth），且 pathlen:0 不能再签发下级 CA；macOS 上信任策略只勾选 SSL。\n\n撤销：随时点「移除证书」，或在钥匙串访问里搜索 CursorHub Local Relay CA 手动删除。移除后 Cursor 自动回到直连官方。";
+// (与在模板里用 <span> / {{ }} 切句子是同一类问题)，所以每个分支各自都是一个完整字符串字面量，
+// 不做拼接、不做模板插值。四份文案对应 darwin/windows × 有/无残留证书，
+// 平台无关的段落（尤其是「仅 *.cursor.sh」「以 CONNECT 隧道原样转发」两句）逐字保持一致——
+// 这是逐句对照代码核实过的安全承诺，不是可精简的重复。
+const SAFETY_NOTICE_DARWIN = "Cursor 用私有加密协议与官方服务器通信。要让它改用你自己的模型渠道，CursorHub 必须在本机充当中间人 —— 这需要一张由本机签发、且被系统信任的证书。\n\n只解密哪些流量：仅 *.cursor.sh（任意子域）。Cursor 的其余请求以 CONNECT 隧道原样转发，不解密、不落盘 —— CursorHub 只能看到目标主机名和字节数，看不到内容。\n\n接管范围：不修改操作系统的全局代理设置，只写 Cursor 自己的 settings.json。注意 Cursor 的全部 HTTP 流量都会经由 127.0.0.1:18080，只是非 *.cursor.sh 的部分不解密。\n\n这张证书：每台设备首次使用时独立生成，私钥只存在 ~/.cursorhub/data/ca.key（文件权限 600），不随安装包分发、不上传。\n\n能力边界：扩展密钥用法只有服务器认证（serverAuth），且 pathlen:0 不能再签发下级 CA；macOS 上信任策略只勾选 SSL。\n\n撤销：随时点「移除证书」，或在钥匙串访问里搜索 CursorHub Local Relay CA 手动删除。移除后 Cursor 自动回到直连官方。";
+
+const SAFETY_NOTICE_DARWIN_WITH_RESIDUE = "Cursor 用私有加密协议与官方服务器通信。要让它改用你自己的模型渠道，CursorHub 必须在本机充当中间人 —— 这需要一张由本机签发、且被系统信任的证书。\n\n只解密哪些流量：仅 *.cursor.sh（任意子域）。Cursor 的其余请求以 CONNECT 隧道原样转发，不解密、不落盘 —— CursorHub 只能看到目标主机名和字节数，看不到内容。\n\n接管范围：不修改操作系统的全局代理设置，只写 Cursor 自己的 settings.json。注意 Cursor 的全部 HTTP 流量都会经由 127.0.0.1:18080，只是非 *.cursor.sh 的部分不解密。\n\n这张证书：每台设备首次使用时独立生成，私钥只存在 ~/.cursorhub/data/ca.key（文件权限 600），不随安装包分发、不上传。\n\n授权预告：检测到残留证书，本次会先清理再安装。macOS 上清理与安装可能连续弹出多次系统授权确认（每张证书各一次，系统限制无法合并）。\n\n能力边界：扩展密钥用法只有服务器认证（serverAuth），且 pathlen:0 不能再签发下级 CA；macOS 上信任策略只勾选 SSL。\n\n撤销：随时点「移除证书」，或在钥匙串访问里搜索 CursorHub Local Relay CA 手动删除。移除后 Cursor 自动回到直连官方。";
+
+const SAFETY_NOTICE_WINDOWS = "Cursor 用私有加密协议与官方服务器通信。要让它改用你自己的模型渠道，CursorHub 必须在本机充当中间人 —— 这需要一张由本机签发、且被系统信任的证书。\n\n只解密哪些流量：仅 *.cursor.sh（任意子域）。Cursor 的其余请求以 CONNECT 隧道原样转发，不解密、不落盘 —— CursorHub 只能看到目标主机名和字节数，看不到内容。\n\n接管范围：不修改操作系统的全局代理设置，只写 Cursor 自己的 settings.json。注意 Cursor 的全部 HTTP 流量都会经由 127.0.0.1:18080，只是非 *.cursor.sh 的部分不解密。\n\n这张证书：每台设备首次使用时独立生成，私钥只存在 ~/.cursorhub/data/ca.key（文件权限 600），不随安装包分发、不上传。\n\n能力边界：扩展密钥用法只有服务器认证（serverAuth），且 pathlen:0 不能再签发下级 CA；证书装进本机 Root 证书存储 —— 影响这台电脑的所有用户，安装与移除都需要管理员授权（UAC）。\n\n撤销：随时点「移除证书」，或在 certmgr.msc 的「受信任的根证书颁发机构」里搜索 CursorHub Local Relay CA 手动删除。移除后 Cursor 自动回到直连官方。";
+
+const SAFETY_NOTICE_WINDOWS_WITH_RESIDUE = "Cursor 用私有加密协议与官方服务器通信。要让它改用你自己的模型渠道，CursorHub 必须在本机充当中间人 —— 这需要一张由本机签发、且被系统信任的证书。\n\n只解密哪些流量：仅 *.cursor.sh（任意子域）。Cursor 的其余请求以 CONNECT 隧道原样转发，不解密、不落盘 —— CursorHub 只能看到目标主机名和字节数，看不到内容。\n\n接管范围：不修改操作系统的全局代理设置，只写 Cursor 自己的 settings.json。注意 Cursor 的全部 HTTP 流量都会经由 127.0.0.1:18080，只是非 *.cursor.sh 的部分不解密。\n\n这张证书：每台设备首次使用时独立生成，私钥只存在 ~/.cursorhub/data/ca.key（文件权限 600），不随安装包分发、不上传。\n\n授权预告：检测到残留证书，本次会先清理再安装。Windows 上清理与安装合并成一次管理员授权（UAC）。\n\n能力边界：扩展密钥用法只有服务器认证（serverAuth），且 pathlen:0 不能再签发下级 CA；证书装进本机 Root 证书存储 —— 影响这台电脑的所有用户，安装与移除都需要管理员授权（UAC）。\n\n撤销：随时点「移除证书」，或在 certmgr.msc 的「受信任的根证书颁发机构」里搜索 CursorHub Local Relay CA 手动删除。移除后 Cursor 自动回到直连官方。";
+
+// 移除确认文案同样分平台：darwin 的登录钥匙串写入不弹系统级管理员授权，
+// Windows 的 Root 存储写入必须提权，缺了这句用户会被 UAC 弹窗打个措手不及。
+const REMOVE_CONFIRM_DARWIN = "移除后 Cursor 会立即回到直连官方上游，Claude Code / Codex 不受影响。\n\n随时可以重新安装。";
+const REMOVE_CONFIRM_WINDOWS = "移除后 Cursor 会立即回到直连官方上游，Claude Code / Codex 不受影响。\n\n会弹出管理员授权（UAC）。\n\n随时可以重新安装。";
+
+function hasResidueCerts(status) {
+  const s = status || {};
+  return (s.orphans?.length || 0) + (s.legacyShared?.length || 0) > 0;
+}
+
+// 只在确实有残留证书要清理时才提授权次数预告——没有残留就不必吓用户。
+function safetyNoticeFor(status) {
+  const residue = hasResidueCerts(status);
+  if ((status || {}).platform === PLATFORM_WINDOWS) {
+    return residue ? SAFETY_NOTICE_WINDOWS_WITH_RESIDUE : SAFETY_NOTICE_WINDOWS;
+  }
+  return residue ? SAFETY_NOTICE_DARWIN_WITH_RESIDUE : SAFETY_NOTICE_DARWIN;
+}
+
+function removeConfirmFor(status) {
+  return (status || {}).platform === PLATFORM_WINDOWS ? REMOVE_CONFIRM_WINDOWS : REMOVE_CONFIRM_DARWIN;
+}
 
 async function run(action, successText, failTitle) {
   busy.value = true;
@@ -41,7 +75,7 @@ async function handlePrimary() {
   const confirmed = await showModal({
     title: "安装本机证书",
     kicker: "需要系统授权",
-    content: SAFETY_NOTICE,
+    content: safetyNoticeFor(appState.cursorCAStatus),
     confirmText: "我已了解，继续安装",
   });
   if (!confirmed) return;
@@ -52,7 +86,7 @@ async function handleRemove() {
   const confirmed = await showModal({
     title: "移除本机证书",
     kicker: "需要系统授权",
-    content: "移除后 Cursor 会立即回到直连官方上游，Claude Code / Codex 不受影响。\n\n随时可以重新安装。",
+    content: removeConfirmFor(appState.cursorCAStatus),
     confirmText: "移除",
     danger: true,
   });

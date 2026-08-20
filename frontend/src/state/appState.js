@@ -1010,10 +1010,16 @@ function normalizeCursorCAStatus(source) {
   };
 }
 
-// syncCursorCAStatus 只在三个时机被调用:Cursor 页 onMounted、证书安装/移除操作之后、
-// proxy:state 事件之后——绝不能挂进 GetState / 10 秒心跳(每次都要 fork security/certutil 子进程)。
+// syncCursorCAStatus 只在四个时机被调用:应用启动序列(bootstrapAppState)、
+// Cursor 页 onMounted、证书安装/移除操作之后、proxy:state 事件之后——
+// 绝不能挂进 GetState / 10 秒心跳(每次都要 fork security/certutil 子进程)。
 // 证书状态本身也绝不进 localStorage:跨进程轮换 CA 后,缓存的旧指纹会与实际状态对不上,
 // 与 relayRunning 同规矩。探测失败保持上一次状态，不影响已有判定。
+//
+// 启动序列必须发起这次同步:侧栏(MainLayout)、中继页、Cursor 页三处消费者共读
+// cursorCAState,但历史上只有进过 Cursor 页才会触发探测。服务自启动后用户若先看
+// 中继页,cursorCAStatus 会停在默认值、派生成 unsupported,侧栏与中继页却把它当
+// "转发中"展示——界面宣称接管、实际状态未知。
 export async function syncCursorCAStatus() {
   try {
     appState.cursorCAStatus = normalizeCursorCAStatus(await getCursorCAStatusApi());
@@ -1934,6 +1940,10 @@ export async function bootstrapAppState() {
     appState.appVersion = "";
   }
   await syncServiceState().catch(() => {});
+  // 不 await:证书状态探测要 fork security/certutil 子进程,不该拖慢启动序列
+  // 后续步骤或界面首次渲染。失败就保持默认值,派生态会退回 unsupported——
+  // 比挂住启动更安全,下一次 proxy:state 事件或用户手动进 Cursor 页会补上。
+  void syncCursorCAStatus().catch(() => {});
   await syncHomeMetrics().catch(() => {});
 }
 
