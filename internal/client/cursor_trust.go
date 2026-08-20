@@ -151,7 +151,32 @@ func (s *ProxyService) EnsureCursorCATrust(ctx context.Context) (CursorCAStatus,
 	if err := trustOps.InstallCACert(ctx, s.caCertPEM, caCertPath); err != nil {
 		return s.collectCursorCAStatus(ctx), err
 	}
+	s.applyProxySettingsAfterInstall()
 	return s.collectCursorCAStatus(ctx), nil
+}
+
+// applyProxySettingsAfterInstall 在安装成功后补写 Cursor 代理设置。
+//
+// 没有这一步，首次使用的主路径实际不生效：启动时门禁判未信任 → 跳过写设置；
+// 用户随后点「安装证书」成功 → 界面显示「转发中」，而 settings.json 里既没有
+// http.proxy 也没有 NODE_EXTRA_CA_CERTS，Cursor 仍直连官方。
+// 宣称接管而实际没接管，比什么都不显示更糟。
+//
+// 服务没在跑时不写：那会让 settings.json 指向一个没在监听的端口。
+//
+// 失败不回滚信任——证书装好了是事实，只记日志。
+//
+// 锁序：本函数在 certMu 内调用，ApplyCursorProxySettings 只取 caFileMu
+// （已核实它不碰 lifecycleMu），与 EnsureCursorCATrust 自己的 certMu → caFileMu
+// 顺序一致，不构成新的锁序。
+func (s *ProxyService) applyProxySettingsAfterInstall() {
+	if !trustOps.ProxyRunning(s) {
+		logger.Infof("证书已安装，但服务未运行：跳过写 Cursor 代理设置")
+		return
+	}
+	if err := trustOps.ApplyProxySettings(s); err != nil {
+		logger.Errorf("证书已安装，但注入 Cursor 代理设置失败: %v", err)
+	}
 }
 
 // RemoveCursorCATrust 移除证书。顺序是硬要求：先清代理设置，再删信任。
