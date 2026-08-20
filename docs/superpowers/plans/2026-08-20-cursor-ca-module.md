@@ -641,7 +641,12 @@ func InstallCACert(ctx context.Context, certPEM []byte, certPath string) error {
 }
 ```
 
-同时删除 `EnsureCACertInstalled`、`installCACertToDarwinKeychain`、`isCACertInstalled`（被 `InstallCACert` 与 `ListOurCACerts` 取代），保留 `getCertSHA1Fingerprint`、`isCACertFingerprintInstalled`、`EnsureLegacySharedCACertRemoved`。
+**旧函数暂时保留，不要在本任务删。** `EnsureCACertInstalled` / `installCACertToDarwinKeychain` / `isCACertInstalled`
+虽然被新原语取代，但 `internal/client/cursor.go:29-41` 的 `switch goruntime.GOOS` 仍在调用 `EnsureCACertInstalled`
+——那是**运行期 switch 而非 build tag**，两个 GOOS case 的符号在编译期都必须存在。现在删会让 `go build ./...` 直接断，
+违反「每步都能独立 build+test 通过」。删除动作放在 Task 7（它同时改掉调用方）。
+
+本任务只做加法：新增 `trust_types.go` 与四个新原语，旧函数原样留着并加一行注释说明它们将由 Task 7 移除。
 
 - [ ] **Step 4: 运行测试确认通过**
 
@@ -843,7 +848,7 @@ func runElevatedCertutilCtx(ctx context.Context, args ...string) error {
 
 > `try/catch` + `exit $p.ExitCode` 是必需的：不显式捕获时用户在 UAC 点取消，PowerShell 不会把 1223 传出来，`ErrTrustAuthorizationDeclined` 永远走不到。
 
-同时删除 `EnsureCACertInstalled`、`installCACertToWindowsStore`、`isCACertInstalled`。
+**旧函数暂时保留**，理由同 Task 3：`internal/client/cursor.go` 的运行期 switch 在编译期需要 `EnsureCACertInstalled` 这个符号存在。删除放 Task 7。
 
 - [ ] **Step 4: 编译与静态检查**
 
@@ -1242,6 +1247,13 @@ func (s *ProxyService) ApplyCursorProxySettings() error {
 ```
 
 `ClearCursorSettings`（第 51 行起）保持不变。
+
+**本步同时接手 Task 3/4 推迟的删除**：调用方改完之后，`internal/cursor` 里这些函数就真正没人用了，删掉它们
+（darwin：`EnsureCACertInstalled` / `installCACertToDarwinKeychain` / `isCACertInstalled`；
+windows：`EnsureCACertInstalled` / `installCACertToWindowsStore` / `isCACertInstalled`）。
+保留 `getCertSHA1Fingerprint`、`getCertThumbprint`、`isCACertFingerprintInstalled`、`isCACertThumbprintInstalled`、
+`EnsureLegacySharedCACertRemoved` —— 它们仍被 `InstalledLegacySharedCAs` 与启动路径使用。
+删完后必须三平台交叉编译验证。
 
 - [ ] **Step 4: 新建 internal/client/cursor_trust.go**
 
