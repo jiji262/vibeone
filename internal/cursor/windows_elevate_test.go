@@ -172,8 +172,36 @@ func TestTrustChangeScriptExitsWithCleanupWhenNoInstall(t *testing.T) {
 	if strings.Contains(script, "-addstore") {
 		t.Fatalf("没有安装目标时不应出现 addstore:\n%s", script)
 	}
-	if !strings.HasSuffix(strings.TrimSpace(script), "exit $cleanup") {
+	if !strings.Contains(script, "exit $cleanup\n") {
 		t.Fatalf("只清理时必须以聚合退出码收尾:\n%s", script)
+	}
+}
+
+// D1：certutil 起不来（二进制缺失/被 AppLocker 拦截）必须落进 catch 显式失败，
+// 不能让异常悄悄溜过、继续跑到后面把 $null 当成功退出。
+// 这条只能断言生成的脚本文本——运行期行为需要真实 Windows 才能验证，
+// 已加进 fix-B-report.md 的「需要在 Windows 机器上确认的清单」。
+func TestTrustChangeScriptWrapsWithErrorHandling(t *testing.T) {
+	for _, change := range []TrustChangeSet{
+		{RemoveFingerprints: []string{"AAAA1111"}},
+		{RemoveFingerprints: []string{"AAAA1111"}, InstallCertPath: `C:\ca.crt`},
+		{InstallCertPath: `C:\ca.crt`},
+	} {
+		script := buildTrustChangeScript(change)
+		if !strings.HasPrefix(script, "$ErrorActionPreference = 'Stop'\ntry {\n") {
+			t.Fatalf("内层脚本必须以 $ErrorActionPreference = 'Stop' + try 开头:\n%s", script)
+		}
+		if !strings.Contains(script, "} catch {\n  [Console]::Error.WriteLine($_.Exception.Message)\n  exit 1\n}\n") {
+			t.Fatalf("内层脚本必须有 catch 分支，把起不来的 certutil 显式报成失败:\n%s", script)
+		}
+		// exit $null 的形态必须被堵死：每条 certutil 调用后都要收敛 $LASTEXITCODE。
+		delstoreCalls := strings.Count(script, "-delstore")
+		addstoreCalls := strings.Count(script, "-addstore")
+		normalizeCalls := strings.Count(script, windowsNormalizeLastExitCode)
+		if normalizeCalls != delstoreCalls+addstoreCalls {
+			t.Fatalf("每条 certutil 调用后都要收敛 $LASTEXITCODE，实际 %d 条调用只有 %d 处收敛:\n%s",
+				delstoreCalls+addstoreCalls, normalizeCalls, script)
+		}
 	}
 }
 

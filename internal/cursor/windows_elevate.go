@@ -94,27 +94,50 @@ func runElevatedPowerShell(ctx context.Context, inner string) error {
 // 撞不上这里。万一撞了，后果只是把一次安装失败误读成清理失败。
 const windowsCleanupFailedCode = 0x43480001
 
+// windowsNormalizeLastExitCode 是「exit $null 伪装成功」的第二道防线。
+//
+// $ErrorActionPreference = 'Stop' 能让「certutil.exe 起不来」这类异常落进 catch，
+// 但不保证 $LASTEXITCODE 在所有分支下都被真实赋值——只要它仍是 $null，后面的
+// "-ne 0" 判断就会把 $null 当成"非零"为真，进而 exit $null：退出码 0，
+// 与真正成功无法区分。每条 certutil 调用后立即把 $null 收敛成非零，堵死这条路。
+const windowsNormalizeLastExitCode = "if ($null -eq $LASTEXITCODE) { $LASTEXITCODE = 1 }"
+
 // buildTrustChangeScript 拼出在提权进程里执行的批量脚本。
 //
 // $cleanup 显式记住**第一个**清理失败：不这么聚合，后一条 delstore 成功就把前面
 // 的失败盖掉了（$LASTEXITCODE 只反映最后一条命令）。收尾时安装的退出码优先，
 // 清理失败降级成哨兵码 —— 两类失败的严重性不同，合并成一个码就分不开了。
 func buildTrustChangeScript(change TrustChangeSet) string {
-	var script strings.Builder
-	script.WriteString("$cleanup = 0\n")
+	var body strings.Builder
+	body.WriteString("$cleanup = 0\n")
 	for _, fingerprint := range change.RemoveFingerprints {
-		script.WriteString(certutilCall("-delstore", windowsRootStoreName, fingerprint))
-		script.WriteString("\nif ($LASTEXITCODE -ne 0 -and $cleanup -eq 0) { $cleanup = $LASTEXITCODE }\n")
+		body.WriteString(certutilCall("-delstore", windowsRootStoreName, fingerprint))
+		body.WriteString("\n" + windowsNormalizeLastExitCode + "\n")
+		body.WriteString("if ($LASTEXITCODE -ne 0 -and $cleanup -eq 0) { $cleanup = $LASTEXITCODE }\n")
 	}
 	if change.InstallCertPath == "" {
-		script.WriteString("exit $cleanup\n")
-		return script.String()
+		body.WriteString("exit $cleanup\n")
+		return wrapTrustChangeScript(body.String())
 	}
-	script.WriteString(certutilCall("-addstore", windowsRootStoreName, change.InstallCertPath))
-	script.WriteString("\nif ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }\n")
-	script.WriteString("if ($cleanup -ne 0) { exit " + strconv.Itoa(windowsCleanupFailedCode) + " }\n")
-	script.WriteString("exit 0\n")
-	return script.String()
+	body.WriteString(certutilCall("-addstore", windowsRootStoreName, change.InstallCertPath))
+	body.WriteString("\n" + windowsNormalizeLastExitCode + "\n")
+	body.WriteString("if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }\n")
+	body.WriteString("if ($cleanup -ne 0) { exit " + strconv.Itoa(windowsCleanupFailedCode) + " }\n")
+	body.WriteString("exit 0\n")
+	return wrapTrustChangeScript(body.String())
+}
+
+// wrapTrustChangeScript 给内层脚本包一层 $ErrorActionPreference = 'Stop' + try/catch，
+// 抄的是 listRootStoreThumbprints（windows_cert.go）已经在用的同一条写法。
+//
+// 没有这一层时，certutil.exe 起不来（二进制缺失，或被 AppLocker / WDAC / EDR
+// 拦截）会抛异常但不终止脚本：PowerShell 写一条 error record 后继续往下跑，
+// $LASTEXITCODE 从未被赋值，后面的 "-ne 0" 判断把 $null 当成非零，最终
+// exit $null 退出码是 0 —— Go 侧把「什么都没装」误判成安装成功。
+// 包一层后，这类异常显式落进 catch，以退出码 1 冒泡成真实错误。
+func wrapTrustChangeScript(body string) string {
+	return "$ErrorActionPreference = 'Stop'\ntry {\n" + body +
+		"} catch {\n  [Console]::Error.WriteLine($_.Exception.Message)\n  exit 1\n}\n"
 }
 
 // ApplyTrustChanges 用一次 UAC 授权把「清残留 + 装当前证书」一起做完（spec §3.0）。
