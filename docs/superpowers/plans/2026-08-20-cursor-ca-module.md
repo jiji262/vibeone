@@ -2058,21 +2058,51 @@ func (s *ProxyService) RemoveCursorCA() (client.CursorCAStatus, error) {
 //
 // 禁止把它挂进 GetState / emitState：那是 10 秒心跳，
 // 等于每 10 秒 fork 一个 security / certutil 子进程。
+//
+// 关键：它**绝不能阻塞等 certMu**。安装/移除会停在系统授权框上，用户不作为可无限久；
+// 若状态查询也去抢同一把锁，「点安装 → 授权框弹出 → 切走再切回触发刷新」就会让
+// 那次前端调用永不返回（clientApi.js 的 withApiLogging 没有超时）。
+// 所以这里用 TryLock：抢不到就说明有写操作在跑，直接返回上次缓存。
+// 这样做安全的前提是它只服务展示——启动门禁走的是 collectCursorCAStatus 直调，不经这里。
 func (s *ProxyService) GetCursorCAStatus() CursorCAStatus {
-	s.certMu.Lock()
-	defer s.certMu.Unlock()
-	if time.Since(s.caStatusAt) < 3*time.Second && s.caStatusCache != nil {
-		return *s.caStatusCache
+	s.caStatusMu.Lock()
+	cached, cachedAt := s.caStatusCache, s.caStatusAt
+	s.caStatusMu.Unlock()
+	if cached != nil && time.Since(cachedAt) < 3*time.Second {
+		return *cached
+	}
+
+	if !s.certMu.TryLock() {
+		// 有安装/移除在跑（很可能正停在系统授权框上）。返回已知的最后状态，
+		// 操作结束后前端会主动再拉一次，那时缓存已被 defer 失效。
+		if cached != nil {
+			return *cached
+		}
+		return CursorCAStatus{
+			Platform:  goruntime.GOOS,
+			Supported: cursor.PlatformSupportsCAInstall(),
+			LastError: "证书操作进行中，状态稍后刷新",
+		}
 	}
 	status := s.collectCursorCAStatus(context.Background())
-	s.caStatusCache = &status
-	s.caStatusAt = time.Now()
+	s.certMu.Unlock()
+
+	s.caStatusMu.Lock()
+	s.caStatusCache, s.caStatusAt = &status, time.Now()
+	s.caStatusMu.Unlock()
 	return status
 }
 ```
 
-在 `service.go` 的 `ProxyService` 补两个字段：`caStatusCache *CursorCAStatus`、`caStatusAt time.Time`。
-`EnsureCursorCATrust` / `RemoveCursorCATrust` 返回前把 `s.caStatusCache = nil` 主动失效。
+在 `service.go` 的 `ProxyService` 补三个字段：`caStatusMu sync.Mutex`、`caStatusCache *CursorCAStatus`、`caStatusAt time.Time`。
+
+`caStatusMu` 只保护这两个缓存字段，**与 `certMu` 是两把不同用途的锁**：`certMu` 串行化会阻塞在
+系统授权框上的写操作，`caStatusMu` 只保护两次内存赋值、绝不会长时间持有。合并成一把就等于
+让读操作继承写操作的阻塞时长。
+
+`EnsureCursorCATrust` / `RemoveCursorCATrust` 在拿到 `certMu` 之后立即
+`defer` 让缓存失效（`defer func() { s.caStatusMu.Lock(); s.caStatusCache = nil; s.caStatusMu.Unlock() }()`），
+覆盖含错误路径在内的所有 return。
 
 - [ ] **Step 5: 生成绑定并加前端封装**
 
