@@ -73,6 +73,9 @@ func TestGetCursorCAStatusDoesNotBlockWhileCertMuIsHeld(t *testing.T) {
 		if status.ProbeFailed {
 			t.Fatal("锁被占用不是探测失败，不应设 ProbeFailed——那会误导成「无法检测证书状态」")
 		}
+		if status.State == "" {
+			t.Fatal("占位状态也必须回填 State，否则前端拿到空字符串会静默显示成 unsupported")
+		}
 	case <-time.After(500 * time.Millisecond):
 		t.Fatal("GetCursorCAStatus 在 certMu 被占用期间阻塞了——应立即返回缓存或占位态，不能等锁")
 	}

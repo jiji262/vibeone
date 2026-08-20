@@ -18,14 +18,14 @@ func (s *ProxyService) collectCursorCAStatus(ctx context.Context) CursorCAStatus
 		Supported: trustOps.PlatformSupportsCAInstall(),
 	}
 	if !status.Supported {
-		return status
+		return status.withDerivedState()
 	}
 
 	fingerprint, err := certs.FingerprintSHA256(s.caCertPEM)
 	if err != nil {
 		status.ProbeFailed = true
 		status.LastError = fmt.Sprintf("计算当前 CA 指纹失败: %v", err)
-		return status
+		return status.withDerivedState()
 	}
 	status.Fingerprint = fingerprint
 	status.NotAfter = certs.NotAfterRFC3339(s.caCertPEM)
@@ -34,14 +34,14 @@ func (s *ProxyService) collectCursorCAStatus(ctx context.Context) CursorCAStatus
 	if err != nil {
 		status.ProbeFailed = true
 		status.LastError = fmt.Sprintf("计算当前 CA SHA-1 失败: %v", err)
-		return status
+		return status.withDerivedState()
 	}
 
 	installed, err := trustOps.ListOurCACerts(ctx)
 	if err != nil {
 		status.ProbeFailed = true
 		status.LastError = fmt.Sprintf("枚举信任库失败: %v", err)
-		return status
+		return status.withDerivedState()
 	}
 	for _, item := range installed {
 		if strings.EqualFold(item.FingerprintSHA1, currentSHA1) {
@@ -51,7 +51,7 @@ func (s *ProxyService) collectCursorCAStatus(ctx context.Context) CursorCAStatus
 		status.Orphans = append(status.Orphans, item.FingerprintSHA1)
 	}
 	status.LegacyShared = trustOps.InstalledLegacySharedCAs(ctx)
-	return status
+	return status.withDerivedState()
 }
 
 // GetCursorCAStatus 是给 bridge 的只读入口，带 3 秒 TTL 缓存。
@@ -83,7 +83,7 @@ func (s *ProxyService) GetCursorCAStatus() CursorCAStatus {
 			Platform:  goruntime.GOOS,
 			Supported: trustOps.PlatformSupportsCAInstall(),
 			LastError: "证书操作进行中，状态稍后刷新",
-		}
+		}.withDerivedState()
 	}
 	status := s.collectCursorCAStatus(context.Background())
 	s.certMu.Unlock()

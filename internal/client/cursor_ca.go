@@ -14,6 +14,11 @@ type CursorCAStatus struct {
 	Orphans      []string `json:"orphans"`      // 同 CN 但指纹不等于当前值的残留（SHA-1）
 	LegacyShared []string `json:"legacyShared"` // 两张私钥已泄露的旧共享 CA 中仍在库的
 	LastError    string   `json:"lastError"`
+	// State 是 DeriveCursorCAState 的结果，随结构体一起序列化给前端。
+	//
+	// 它存在的唯一理由是消除双写：不带它，前端就得用 JS 抄一份派生逻辑。
+	// 派生是对已在服务端采集好的结构体做的纯计算，没有理由算两遍。
+	State CursorCAState `json:"state"`
 }
 
 // CursorCAState 是给界面用的粗粒度派生态。
@@ -41,6 +46,15 @@ func DeriveCursorCAState(status CursorCAStatus) CursorCAState {
 	default:
 		return CursorCAStateOK
 	}
+}
+
+// withDerivedState 回填 State 字段。
+//
+// 所有对外返回 CursorCAStatus 的路径都必须经过它，否则前端会拿到空 state
+// 而静默显示成 unsupported。
+func (status CursorCAStatus) withDerivedState() CursorCAStatus {
+	status.State = DeriveCursorCAState(status)
+	return status
 }
 
 // shouldApplyProxySettings 是启动时「要不要写 Cursor 代理设置」的门禁。

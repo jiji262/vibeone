@@ -208,6 +208,71 @@ func TestCollectCursorCAStatusSeparatesTrustedFromOrphans(t *testing.T) {
 	}
 }
 
+// State 必须在 collectCursorCAStatus 的每一条返回路径都被回填——漏一条,
+// 前端拿到的 state 就是空字符串,会被兜底显示成 unsupported,
+// 而实际原因可能是探测失败、有残留证书等完全不同的情况。
+func TestCollectCursorCAStatusAlwaysSetsState(t *testing.T) {
+	t.Run("不支持的平台", func(t *testing.T) {
+		rec := &recordingBackend{}
+		backend := rec.backend()
+		backend.PlatformSupportsCAInstall = func() bool { return false }
+		swapTrustBackend(t, backend)
+		service := &ProxyService{caCertPEM: loadTestCertPEM(t)}
+
+		status := service.collectCursorCAStatus(context.Background())
+		if status.State != CursorCAStateUnsupported {
+			t.Fatalf("State = %q, want %q", status.State, CursorCAStateUnsupported)
+		}
+	})
+
+	t.Run("证书 PEM 损坏", func(t *testing.T) {
+		rec := &recordingBackend{}
+		swapTrustBackend(t, rec.backend())
+		service := &ProxyService{caCertPEM: []byte("not a pem")}
+
+		status := service.collectCursorCAStatus(context.Background())
+		if status.State != CursorCAStateError {
+			t.Fatalf("State = %q, want %q", status.State, CursorCAStateError)
+		}
+	})
+
+	t.Run("枚举信任库失败", func(t *testing.T) {
+		rec := &recordingBackend{listErr: errors.New("keychain is locked")}
+		swapTrustBackend(t, rec.backend())
+		service := &ProxyService{caCertPEM: loadTestCertPEM(t)}
+
+		status := service.collectCursorCAStatus(context.Background())
+		if status.State != CursorCAStateError {
+			t.Fatalf("State = %q, want %q", status.State, CursorCAStateError)
+		}
+	})
+
+	t.Run("已安装无残留", func(t *testing.T) {
+		rec := &recordingBackend{installed: []cursor.InstalledCACert{{FingerprintSHA1: testCertSHA1}}}
+		swapTrustBackend(t, rec.backend())
+		service := &ProxyService{caCertPEM: loadTestCertPEM(t)}
+
+		status := service.collectCursorCAStatus(context.Background())
+		if status.State != CursorCAStateOK {
+			t.Fatalf("State = %q, want %q", status.State, CursorCAStateOK)
+		}
+	})
+
+	t.Run("已安装但有孤儿", func(t *testing.T) {
+		rec := &recordingBackend{installed: []cursor.InstalledCACert{
+			{FingerprintSHA1: testCertSHA1},
+			{FingerprintSHA1: "DEADBEEF00000000000000000000000000000000"},
+		}}
+		swapTrustBackend(t, rec.backend())
+		service := &ProxyService{caCertPEM: loadTestCertPEM(t)}
+
+		status := service.collectCursorCAStatus(context.Background())
+		if status.State != CursorCAStateNeedsAttention {
+			t.Fatalf("State = %q, want %q", status.State, CursorCAStateNeedsAttention)
+		}
+	})
+}
+
 // 不支持的平台不应执行任何探测——那些平台上探测本来就不可能成功。
 func TestCollectCursorCAStatusSkipsProbeOnUnsupportedPlatform(t *testing.T) {
 	rec := &recordingBackend{}

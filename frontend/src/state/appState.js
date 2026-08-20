@@ -976,9 +976,9 @@ async function persistConfigPayload(config, { modelAdaptersOnly = false } = {}) 
 }
 
 // createEmptyCursorCAStatus / normalizeCursorCAStatus 镜像 internal/client.CursorCAStatus 的 JSON 形状
-// (platform/supported/trusted/probeFailed/fingerprint/notAfter/orphans/legacyShared/lastError)。
-// 后端 bridge 只透传这份原始结构,5 态字符串由前端按 deriveCursorCAState 派生——
-// 与 internal/client/cursor_ca.go 的 DeriveCursorCAState 逻辑保持一致,两侧改动必须同步。
+// (platform/supported/trusted/probeFailed/fingerprint/notAfter/orphans/legacyShared/lastError/state)。
+// state 是后端 DeriveCursorCAState 的结果,随结构体一起下发——前端只转发,不再重算一遍:
+// 派生是对已在服务端采集好的结构体做的纯计算,没有理由在两侧各写一份判定逻辑。
 function createEmptyCursorCAStatus() {
   return {
     platform: "",
@@ -990,6 +990,7 @@ function createEmptyCursorCAStatus() {
     orphans: [],
     legacyShared: [],
     lastError: "",
+    state: "unsupported",
   };
 }
 
@@ -1005,17 +1006,8 @@ function normalizeCursorCAStatus(source) {
     orphans: asArray(raw.orphans).map((item) => asString(item)).filter(Boolean),
     legacyShared: asArray(raw.legacyShared).map((item) => asString(item)).filter(Boolean),
     lastError: asString(raw.lastError),
+    state: asString(raw.state),
   };
-}
-
-// deriveCursorCAState 镜像 DeriveCursorCAState(internal/client/cursor_ca.go):
-// 不支持 > 探测失败 > 未信任 > 有残留 > 正常,五态判定顺序不能改。
-function deriveCursorCAState(status) {
-  if (!status.supported) return "unsupported";
-  if (status.probeFailed) return "error";
-  if (!status.trusted) return "untrusted";
-  if (status.orphans.length > 0 || status.legacyShared.length > 0) return "needs_attention";
-  return "ok";
 }
 
 // syncCursorCAStatus 只在三个时机被调用:Cursor 页 onMounted、证书安装/移除操作之后、
@@ -1024,9 +1016,7 @@ function deriveCursorCAState(status) {
 // 与 relayRunning 同规矩。探测失败保持上一次状态，不影响已有判定。
 export async function syncCursorCAStatus() {
   try {
-    const status = normalizeCursorCAStatus(await getCursorCAStatusApi());
-    appState.cursorCAStatus = status;
-    appState.cursorCAState = deriveCursorCAState(status);
+    appState.cursorCAStatus = normalizeCursorCAStatus(await getCursorCAStatusApi());
     return { ok: true, error: "" };
   } catch (error) {
     return { ok: false, error: toUserError(error) };
@@ -1255,9 +1245,10 @@ export const appState = reactive({
   relayListenAddr: "",
   relayRunning: false,
   // 证书状态同样刻意不进 localStorage:跨进程轮换 CA 后,缓存的旧指纹会显示成当前值。
-  // 默认值等价于全零 CursorCAStatus 派生出的 "unsupported"——刷新前不影响任何 tone/text 判定。
   cursorCAStatus: createEmptyCursorCAStatus(),
-  cursorCAState: deriveCursorCAState(createEmptyCursorCAStatus()),
+  // cursorCAState 纯转发 cursorCAStatus.state(后端算好的值),不在前端重新派生。
+  // 刷新前 state 默认 "unsupported",不影响任何 tone/text 判定。
+  cursorCAState: computed(() => appState.cursorCAStatus.state || "unsupported"),
   netProxySource: asString(cachedState.netProxySource),
   netProxyActive: asBoolean(cachedState.netProxyActive),
   netProxyUsingSystem: asBoolean(cachedState.netProxyUsingSystem),
