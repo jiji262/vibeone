@@ -21,6 +21,9 @@
 - **禁止**在模板 `<p>` 里插 `<span>` / `{{ }}` 切句子（i18n 静态扫描会拆碎翻译单元）
 - **禁止**写 `rounded-[Npx]` 这类任意值；`rounded-*` 在本项目编译成 0，照抄既有写法
 - 每个 Task 结束时 `gofmt -l ./internal/` 必须为空
+- **跨编译只验 `./internal/cursor/`（必要时加 `./internal/certs/`）**，不要跑 `./internal/...`：
+  `internal/client` 以上会拉进 wails v3，其 linux 分支需 cgo，从 macOS 跨编译必然失败；
+  另有既有缺陷 `internal/usage/agent/installer_other.go` 在 linux 下也编译不过。两者都与本次改动无关
 
 ---
 
@@ -1539,7 +1542,7 @@ func InstalledLegacySharedCAs(context.Context) []string { return nil }
 
 ```bash
 go test ./internal/client/ -v
-go build ./... && GOOS=linux go build ./internal/... && GOOS=windows go build ./internal/...
+go build ./... && GOOS=linux go build ./internal/cursor/ && GOOS=windows go build ./internal/cursor/
 gofmt -l ./internal/
 ```
 Expected: 全部 PASS / 通过
@@ -2280,8 +2283,13 @@ func TestProbeRealKeychainRoundTrip(t *testing.T) {
 
 ```bash
 go build ./... && go test ./...
-GOOS=linux   go build ./internal/...   # 交叉编译：测漏写 stub
-GOOS=windows go build ./internal/...
+# 跨编译只能覆盖这两个包：internal/client 以上会拉进 wails v3，其 linux 分支需 cgo +
+# 系统头文件，从 macOS 跨编译必失败（undefined: pointer）；另有既有缺陷
+# internal/usage/agent/installer_other.go 的 unsupportedInstaller 缺 Restart 方法，
+# 同样在 linux 下编译不过。两者都先于本次改动存在。
+# internal/cursor 是唯一按 build tag 分平台的包 —— 它能过就达到了「测漏写 stub」的目的。
+GOOS=linux   go build ./internal/cursor/ ./internal/certs/
+GOOS=windows go build ./internal/cursor/ ./internal/certs/
 cd frontend && npm run build && npm test
 git diff --check
 ```
@@ -2294,7 +2302,7 @@ git diff --check
 cd ~/codes/cursorhub
 gofmt -l ./internal/ && go vet ./internal/...
 go build ./... && go test ./...
-GOOS=linux go build ./internal/... && GOOS=windows go build ./internal/...
+GOOS=linux go build ./internal/cursor/ ./internal/certs/ && GOOS=windows go build ./internal/cursor/ ./internal/certs/
 cd frontend && npm run build && npm test
 git diff --check
 ```
