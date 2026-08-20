@@ -62,14 +62,27 @@ func TestListOurCACertsTreatsNotFoundAsEmpty(t *testing.T) {
 	}
 }
 
-// 真正的执行失败（命令不存在、权限问题）必须冒泡，不能被当成空集。
-func TestListOurCACertsPropagatesRealFailure(t *testing.T) {
+// 命令根本没跑起来（二进制不存在）必须冒泡。
+func TestListOurCACertsPropagatesSpawnFailure(t *testing.T) {
 	boom := errors.New("exec: \"security\": executable file not found in $PATH")
 	swapCommandRunner(t, func(context.Context, string, ...string) ([]byte, error) {
 		return nil, boom
 	})
 	if _, err := ListOurCACerts(context.Background()); err == nil {
 		t.Fatal("expected error to propagate")
+	}
+}
+
+// 命令跑了但以非 44 的码退出（权限不足、钥匙串被锁）同样必须冒泡。
+// 这是最容易被写错的一支：*exec.ExitError 也实现 ExitCode()，
+// 若不校验具体码就会把真实故障静默吞成「一张证书都没装」，
+// 上层随即判 Trusted=false 并关闭 Cursor 接管，且无从排查。
+func TestListOurCACertsPropagatesNonNotFoundExit(t *testing.T) {
+	swapCommandRunner(t, func(context.Context, string, ...string) ([]byte, error) {
+		return []byte("SecKeychainCopySearchList: User interaction is not allowed."), &fakeExitError{code: 1}
+	})
+	if _, err := ListOurCACerts(context.Background()); err == nil {
+		t.Fatal("非 errSecItemNotFound 的退出码必须冒泡，不能当成空集")
 	}
 }
 
