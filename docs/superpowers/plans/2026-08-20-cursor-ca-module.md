@@ -50,35 +50,42 @@ import (
 	"testing"
 )
 
-func TestSwapCommandRunnerRestoresOriginal(t *testing.T) {
-	original := runCommand
-	func() {
-		swapCommandRunner(t, func(context.Context, string, ...string) ([]byte, error) {
-			return []byte("fake"), nil
-		})
-		out, err := runCommand(context.Background(), "anything")
-		if err != nil || string(out) != "fake" {
-			t.Fatalf("fake runner not in effect: out=%q err=%v", out, err)
-		}
-	}()
-	// t.Cleanup 在子测试结束时才跑，这里用显式函数域验证不了恢复；
-	// 恢复行为由下一条测试在独立子测试里断言。
-	_ = original
-}
-
+// 用 sentinel 错误做身份标记：子测试里必须命中 fake，子测试结束后必须恢复成
+// 那个不会返回 sentinel 的真实实现。只断言 runCommand != nil 是空转
+// （它从来不会是 nil），必须断言行为本身。
 func TestSwapCommandRunnerIsScopedToSubtest(t *testing.T) {
 	sentinel := errors.New("sentinel")
+
 	t.Run("inner", func(t *testing.T) {
 		swapCommandRunner(t, func(context.Context, string, ...string) ([]byte, error) {
 			return nil, sentinel
 		})
 		if _, err := runCommand(context.Background(), "x"); !errors.Is(err, sentinel) {
-			t.Fatalf("expected sentinel inside subtest, got %v", err)
+			t.Fatalf("子测试内应命中 fake，实际 %v", err)
 		}
 	})
-	// 子测试结束后 t.Cleanup 已执行，runCommand 必须已经恢复成真实实现。
-	if runCommand == nil {
-		t.Fatal("runCommand was not restored after subtest")
+
+	// 子测试结束后 t.Cleanup 已执行。真实实现执行一个不存在的命令会失败，
+	// 但绝不会返回 sentinel —— 以此证明 fake 已被摘掉。
+	_, err := runCommand(context.Background(), "cursorhub-no-such-binary-xyz")
+	if errors.Is(err, sentinel) {
+		t.Fatal("子测试结束后 runCommand 仍是 fake —— t.Cleanup 未生效")
+	}
+}
+
+func TestSwapCommandRunnerFakeSeesArgs(t *testing.T) {
+	var gotName string
+	var gotArgs []string
+	swapCommandRunner(t, func(_ context.Context, name string, args ...string) ([]byte, error) {
+		gotName, gotArgs = name, args
+		return []byte("fake"), nil
+	})
+	out, err := runCommand(context.Background(), "security", "find-certificate", "-a")
+	if err != nil || string(out) != "fake" {
+		t.Fatalf("fake runner not in effect: out=%q err=%v", out, err)
+	}
+	if gotName != "security" || len(gotArgs) != 2 || gotArgs[0] != "find-certificate" {
+		t.Fatalf("fake 收到的参数不对: name=%q args=%v", gotName, gotArgs)
 	}
 }
 ```
@@ -380,13 +387,14 @@ git commit -m "feat(certs): 提取 CA 主题常量与跨平台 SHA-256 指纹函
 `security verify-cert` **不能**用作信任探测：实测对未安装的 legacy CursorHub CA 也返回 rc=0 成功，因为它与当前 CA 的 Subject 相同，链构建按名字找到了已信任的锚点。而 CA 轮换恰恰产生一串同 Subject 的证书。正确原语是按 CN 枚举后比对指纹。
 
 **Files:**
+- Create: `internal/cursor/trust_types.go`（无 build tag，三平台共用的类型与哨兵错误）
 - Modify: `internal/cursor/darwin_cert.go`
 - Create: `internal/cursor/darwin_cert_test.go`
 
 **Interfaces:**
 - Consumes: Task 1 的 `runCommand` / `swapCommandRunner`
-- Produces（三平台同签名，Task 4/5 各实现一份）：
-  - `type InstalledCACert struct { FingerprintSHA1 string; Keychain string }`
+- Produces（函数三平台同签名，Task 4/5 各实现一份；类型与哨兵错误只声明一次，放共享文件）：
+  - `internal/cursor/trust_types.go`（无 build tag）：`type InstalledCACert struct { FingerprintSHA1, Keychain string }`、`var ErrTrustAuthorizationDeclined error`
   - `func ListOurCACerts(ctx context.Context) ([]InstalledCACert, error)`
   - `func RemoveCACertByFingerprint(ctx context.Context, sha1Fingerprint string) error`
   - `func InstallCACert(ctx context.Context, certPEM []byte, certPath string) error`
@@ -519,15 +527,33 @@ Expected: FAIL，`undefined: ListOurCACerts` 等
 
 - [ ] **Step 3: 实现**
 
-在 `internal/cursor/darwin_cert.go` 追加（并把 import 补上 `"cursor/internal/certs"`、`"bufio"`）：
+先创建 `internal/cursor/trust_types.go`（**无 build tag**，三平台共用；不要在每个平台文件里各写一份）：
 
 ```go
+package cursor
+
+import "errors"
+
 // InstalledCACert 是信任库里一张属于我们的 CA。
+//
+// 三平台的 ListOurCACerts 返回同一个类型，所以它必须放在无 build tag 的文件里；
+// 在 darwin/windows/stub 各写一份会是三份必须手工保持同步的重复声明。
 type InstalledCACert struct {
-	FingerprintSHA1 string
-	Keychain        string
+	FingerprintSHA1 string // 大写、无分隔符；系统命令只认 SHA-1 口径
+	Keychain        string // macOS 是钥匙串路径，Windows 是存储名
 }
 
+// ErrTrustAuthorizationDeclined 表示用户在系统授权框里取消了操作。
+//
+// 它与「操作失败」语义不同：取消是用户的选择，界面上应显示为「未完成，可重试」。
+// 注意 macOS 侧无法可靠区分（错误文本走 SecCopyErrorMessageString 会被本地化，
+// 英文子串匹配在非英文系统上必然失效），只有 Windows 能靠退出码 1223 判定。
+var ErrTrustAuthorizationDeclined = errors.New("用户取消了系统授权")
+```
+
+再在 `internal/cursor/darwin_cert.go` 追加（并把 import 补上 `"cursor/internal/certs"`、`"bufio"`）：
+
+```go
 // PlatformSupportsCAInstall 报告当前平台能否自动安装 CA。
 func PlatformSupportsCAInstall() bool { return true }
 
@@ -733,12 +759,6 @@ Expected: FAIL，`undefined: ListOurCACerts`、`undefined: ErrTrustAuthorization
 在 `internal/cursor/windows_cert.go` 追加：
 
 ```go
-// InstalledCACert 是信任库里一张属于我们的 CA。
-type InstalledCACert struct {
-	FingerprintSHA1 string
-	Keychain        string
-}
-
 // PlatformSupportsCAInstall 报告当前平台能否自动安装 CA。
 func PlatformSupportsCAInstall() bool { return true }
 
@@ -790,20 +810,7 @@ func InstallCACert(ctx context.Context, _ []byte, certPath string) error {
 }
 ```
 
-新增哨兵错误（放 `internal/cursor/trust_errors.go`，无 build tag，三平台共用）：
-
-```go
-package cursor
-
-import "errors"
-
-// ErrTrustAuthorizationDeclined 表示用户在系统授权框里取消了操作。
-//
-// 它与「操作失败」语义不同：取消是用户的选择，界面上应显示为「未完成，可重试」，
-// 不应报错。注意 macOS 侧无法可靠区分（错误文本走 SecCopyErrorMessageString 会被本地化），
-// 只有 Windows 能靠退出码 1223 判定。
-var ErrTrustAuthorizationDeclined = errors.New("用户取消了系统授权")
-```
+`ErrTrustAuthorizationDeclined` 与 `InstalledCACert` 已由 Task 3 放在 `internal/cursor/trust_types.go`（无 build tag），本任务直接使用，**不要**再声明一遍。
 
 把 `runElevatedCertutil` 改造成带 ctx 且能识别 1223 的版本：
 
@@ -916,12 +923,6 @@ import (
 	"context"
 	"fmt"
 )
-
-// InstalledCACert 是信任库里一张属于我们的 CA。
-type InstalledCACert struct {
-	FingerprintSHA1 string
-	Keychain        string
-}
 
 // PlatformSupportsCAInstall 报告当前平台能否自动安装 CA。
 //
