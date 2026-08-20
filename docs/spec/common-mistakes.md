@@ -43,6 +43,10 @@
 - **表现**：打包版启动即弹 `usage agent is unavailable: no such file or directory`（`{"Cause":2}` 是裸 `syscall.Errno(2)`）。agent 本身健康，`--usage-agent` 前台跑能秒建 socket；坏的只有 launchd 注册。
 - **规则**：`launchctl bootstrap` 只接受 `.plist` 结尾的路径，否则一律 `Bootstrap failed: 5: Input/output error`。预提交暂存文件必须是 `.usage-agent-<hex>.plist`（保留前导点，避免崩溃残留被登录期扫描自动加载）。
 - **预防**：凡是包装 `launchctl` / `schtasks` / `security` 这类外部命令的安装器，至少留一条**真机往返测试**（install → 校验 → uninstall → 校验），fake-command 单测只能覆盖编排顺序，覆盖不了外部工具的入参约束。
+- **模板落地**：`internal/cursor/cert_probe_darwin_test.go`（`TestProbeRealKeychainRoundTrip`）是本仓库第一条这类真机往返测试，覆盖 `security add-trusted-cert` / `delete-certificate` / `remove-trusted-cert` 对入参的真实约束（`fake` 单测测不出真实钥匙串会不会弹授权框、会不会在 admin 域留孤儿信任条目）。后续任何包装系统级证书 / 密钥 / 计划任务命令的代码，照此模板写一条，三条约束缺一不可：
+  1. **一次性自签证书**：现场用 `openssl req -x509 -newkey rsa:2048 ...` 生成，绝不能用应用自己的真实 CA（`~/.cursorhub/data/ca.crt`）—— 探针污染的是探针自己的证书，不是产品资产。
+  2. **`t.Cleanup` 无条件收尾**：无论前面的断言是否失败都要执行清理（删除钥匙串里的探针证书），清理本身失败时不能吞掉，要在错误信息里打印手工清理命令（如 `security delete-certificate -Z <fingerprint> -t login.keychain-db`），否则开发机上会静默堆积测试证书。
+  3. **env-gated，默认跳过**：`CURSORHUB_PROBE_CERT=1` 才运行，未设置时 `t.Skip`；绝不能出现在 `go test ./...` 的默认路径或 CI 里 —— 它会真的动本机登录钥匙串并弹出系统授权框，无人值守环境跑不过，CI 环境更是污染源。
 
 ### SecureRemove 删不掉 unix socket，导致 agent 永远关不掉
 

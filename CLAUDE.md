@@ -40,9 +40,10 @@ CursorHub 是本地中继桌面应用（Go + Wails v3 + Vue 3 + Tailwind），�
 
 ```bash
 go build ./... && go test ./...
-GOOS=linux go build ./internal/usage/... ./internal/cursor/ ./internal/certs/
-cd frontend && npm run build
+GOOS=linux   go build ./internal/usage/... ./internal/cursor/ ./internal/certs/
+GOOS=windows go build ./internal/cursor/ ./internal/certs/
+cd frontend && npm run build && npm test
 git diff --check
 ```
 
-跨编译那行是为了抓 build tag 分平台的包漏写 stub —— 只跑宿主 GOOS 测不出来（`unsupportedInstaller` 缺 `Restart` 就这样潜伏了很久）。范围只能到这几个包：`internal/client` 以上会拉进 wails v3，它的 linux 分支需要 cgo 与系统头文件，从 macOS 跨编译必然失败，与代码正确性无关。
+跨编译那两行是为了抓 build tag 分平台的包漏写 stub —— 只跑宿主 GOOS 测不出来（`unsupportedInstaller` 缺 `Restart` 就这样潜伏了很久）。`internal/cursor` 按 darwin / windows / 其余平台三分支实现，只验一边同样漏得掉，所以 linux 与 windows 都要跨编译验证。范围只能到这几个包：`internal/client` 以上会拉进 wails v3，它的 linux 分支需要 cgo 与系统头文件，从 macOS 跨编译必然失败，与代码正确性无关。
