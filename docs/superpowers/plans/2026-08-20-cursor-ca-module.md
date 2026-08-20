@@ -1556,22 +1556,356 @@ git commit -m "feat(client): 证书安装与服务启动解耦，启动只写代
 
 ---
 
-### Task 8: certMu 与退出隔离
+### Task 8: 证书编排的依赖注入 seam + 行为测试 + 并发契约
 
-**不要**把证书操作放进 `lifecycleMu`。`ShutdownForQuit` 是裸 `s.lifecycleMu.Lock()` 无超时，而 Wails `OnShutdown`（`internal/app/runner.go:167`）同步调它：用户点安装 → 系统授权框弹出 → 不理它 → 点退出 → 应用挂到用户回应为止。
+Task 7 的三个编排函数（`collectCursorCAStatus` / `EnsureCursorCATrust` / `RemoveCursorCATrust`）是整个功能里最容易静默出错的地方，而它们目前只有源码文本子串断言——那能抗住「有人把调用删了」，抗不住「有人把两行调序了」。而这两个函数的正确性主要就在顺序上。
+
+本任务先加一层依赖注入 seam，再补真正的行为测试，最后把并发契约钉住。
 
 **Files:**
-- Create: `internal/client/cursor_trust_concurrency_test.go`
-- Modify: `internal/cursor/{darwin_cert,windows_cert}.go`（证书路径的 `runCommand` 改为透传传入的 ctx，而非各自 `context.Background()`）
+- Create: `internal/client/cursor_trust_deps.go`
+- Modify: `internal/client/cursor_trust.go`（把 `cursor.X(...)` 换成 `trustOps.X(...)`）
+- Create: `internal/client/cursor_trust_test.go`（行为测试）
+- Create: `internal/client/cursor_trust_concurrency_test.go`（并发契约的源码断言）
+- Modify: `internal/cursor/{darwin_cert,windows_cert}.go`（`InstalledLegacySharedCAs` 内部的探测改为透传 ctx）
 
 **Interfaces:**
-- Consumes: Task 7 Step 0 声明的 `ProxyService.certMu sync.Mutex`
-- Produces: 并发契约的断言测试；证书路径可被 ctx 取消
+- Consumes: Task 7 声明的 `ProxyService.certMu`、`collectCursorCAStatus` / `EnsureCursorCATrust` / `RemoveCursorCATrust`
+- Produces: `type trustBackend struct{...}`、`var trustOps trustBackend`、`func swapTrustBackend(t *testing.T, fake trustBackend)`
 
-> `certMu` 的**声明**已在 Task 7 Step 0 完成（Task 7 的代码用到它，不先声明就编译不过）。
-> 本任务负责：为这个契约补断言测试、把裸 `context.Background()` 换成透传的 ctx。
+- [ ] **Step 1: 建立依赖注入 seam**
 
-- [ ] **Step 1: 写失败测试**
+创建 `internal/client/cursor_trust_deps.go`：
+
+```go
+package client
+
+import (
+	"context"
+
+	"cursor/internal/cursor"
+)
+
+// trustBackend 把 cursor_trust.go 依赖的平台调用收拢成一个可替换的结构体。
+//
+// 存在的理由是可测性：EnsureCursorCATrust / RemoveCursorCATrust 的正确性主要在
+// 「调用顺序」上——先清代理设置再删信任、先清残留再装新证书。顺序无法用源码文本
+// 断言验证：那只能证明某行字符串还在文件里，不能证明两行的先后关系。
+//
+// 只收拢有副作用的平台调用。certs.FingerprintSHA256 / FingerprintSHA1 /
+// NotAfterRFC3339 是对 s.caCertPEM 的纯函数，喂不同的 PEM 就能覆盖，不需要注入。
+type trustBackend struct {
+	PlatformSupportsCAInstall func() bool
+	ListOurCACerts            func(context.Context) ([]cursor.InstalledCACert, error)
+	InstalledLegacySharedCAs  func(context.Context) []string
+	EnsureCACertFile          func(certPEM []byte, currentPath string) (string, error)
+	RemoveCACertByFingerprint func(context.Context, string) error
+	InstallCACert             func(ctx context.Context, certPEM []byte, certPath string) error
+	ClearCursorSettings       func(*ProxyService) error
+}
+
+func defaultTrustBackend() trustBackend {
+	return trustBackend{
+		PlatformSupportsCAInstall: cursor.PlatformSupportsCAInstall,
+		ListOurCACerts:            cursor.ListOurCACerts,
+		InstalledLegacySharedCAs:  cursor.InstalledLegacySharedCAs,
+		EnsureCACertFile:          cursor.EnsureCACertFile,
+		RemoveCACertByFingerprint: cursor.RemoveCACertByFingerprint,
+		InstallCACert:             cursor.InstallCACert,
+		ClearCursorSettings:       (*ProxyService).ClearCursorSettings,
+	}
+}
+
+var trustOps = defaultTrustBackend()
+```
+
+- [ ] **Step 2: 把 cursor_trust.go 改走 seam**
+
+`internal/client/cursor_trust.go` 里逐个替换（只换调用方式，不改任何逻辑与顺序）：
+
+| 原 | 改成 |
+|---|---|
+| `cursor.PlatformSupportsCAInstall()` | `trustOps.PlatformSupportsCAInstall()` |
+| `cursor.ListOurCACerts(ctx)` | `trustOps.ListOurCACerts(ctx)` |
+| `cursor.InstalledLegacySharedCAs(ctx)` | `trustOps.InstalledLegacySharedCAs(ctx)` |
+| `cursor.EnsureCACertFile(s.caCertPEM, s.caFilePath)` | `trustOps.EnsureCACertFile(s.caCertPEM, s.caFilePath)` |
+| `cursor.RemoveCACertByFingerprint(ctx, fp)` | `trustOps.RemoveCACertByFingerprint(ctx, fp)` |
+| `cursor.InstallCACert(ctx, s.caCertPEM, caCertPath)` | `trustOps.InstallCACert(ctx, s.caCertPEM, caCertPath)` |
+| `s.ClearCursorSettings()` | `trustOps.ClearCursorSettings(s)` |
+
+替换后 `cursor_trust.go` 可能不再需要 import `cursor`；由 goimports / 手工清理。
+
+顺带删掉 Task 7 遗留的 `_ = appdata.CACertFilePath` 这行空操作（review 的 Minor）：它不保护任何东西，真正的保护是「这里没有任何删除该路径的代码」。把它换成一行注释，并移除随之无用的 `appdata` import。
+
+- [ ] **Step 3: 写行为测试（先失败）**
+
+创建 `internal/client/cursor_trust_test.go`：
+
+```go
+package client
+
+import (
+	"context"
+	"errors"
+	"strings"
+	"testing"
+
+	"cursor/internal/cursor"
+)
+
+// swapTrustBackend 在测试期间替换平台调用，并在测试结束时自动恢复。
+func swapTrustBackend(t *testing.T, fake trustBackend) {
+	t.Helper()
+	original := trustOps
+	trustOps = fake
+	t.Cleanup(func() { trustOps = original })
+}
+
+// recordingBackend 记录调用顺序。顺序是这两个函数唯一的正确性来源。
+type recordingBackend struct {
+	calls     []string
+	installed []cursor.InstalledCACert
+	legacy    []string
+	listErr   error
+	installErr error
+}
+
+func (r *recordingBackend) backend() trustBackend {
+	return trustBackend{
+		PlatformSupportsCAInstall: func() bool { return true },
+		ListOurCACerts: func(context.Context) ([]cursor.InstalledCACert, error) {
+			r.calls = append(r.calls, "list")
+			return r.installed, r.listErr
+		},
+		InstalledLegacySharedCAs: func(context.Context) []string {
+			r.calls = append(r.calls, "legacy")
+			return r.legacy
+		},
+		EnsureCACertFile: func([]byte, string) (string, error) {
+			r.calls = append(r.calls, "certfile")
+			return "/tmp/ca.crt", nil
+		},
+		RemoveCACertByFingerprint: func(_ context.Context, fp string) error {
+			r.calls = append(r.calls, "remove:"+fp)
+			return nil
+		},
+		InstallCACert: func(context.Context, []byte, string) error {
+			r.calls = append(r.calls, "install")
+			return r.installErr
+		},
+		ClearCursorSettings: func(*ProxyService) error {
+			r.calls = append(r.calls, "clearsettings")
+			return nil
+		},
+	}
+}
+
+// testCertPEM 是 internal/certs/testdata 里那张 legacy 证书，指纹已知且稳定。
+// 用真实证书而不是造假串，是为了让 certs.FingerprintSHA1/SHA256 走真实解析路径。
+const testCertSHA1 = "91D513898BAB438BCF1CA9971F1082CFE54BF9A1"
+
+func loadTestCertPEM(t *testing.T) []byte {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Join("..", "certs", "testdata", "legacy_cursorhub_ca.crt"))
+	if err != nil {
+		t.Fatalf("read test cert: %v", err)
+	}
+	return data
+}
+
+// 移除的顺序是硬要求：先清代理设置，再删信任。
+// 反过来会留一个窗口——Cursor 仍指向本地代理、MITM 仍在跑并用一张不再被信任的根签叶证书，
+// 用户看到的是 TLS 报错而不是「退回官方」。
+func TestRemoveCursorCATrustClearsSettingsBeforeDeletingTrust(t *testing.T) {
+	rec := &recordingBackend{installed: []cursor.InstalledCACert{{FingerprintSHA1: testCertSHA1}}}
+	swapTrustBackend(t, rec.backend())
+	service := &ProxyService{caCertPEM: loadTestCertPEM(t)}
+
+	if _, err := service.RemoveCursorCATrust(context.Background()); err != nil {
+		t.Fatalf("RemoveCursorCATrust: %v", err)
+	}
+
+	clearAt := indexOf(rec.calls, "clearsettings")
+	removeAt := firstIndexWithPrefix(rec.calls, "remove:")
+	if clearAt < 0 {
+		t.Fatalf("未清理 Cursor 代理设置: %v", rec.calls)
+	}
+	if removeAt < 0 {
+		t.Fatalf("未删除信任库证书: %v", rec.calls)
+	}
+	if clearAt > removeAt {
+		t.Fatalf("顺序错误：必须先清代理设置再删信任，实际 %v", rec.calls)
+	}
+}
+
+// 移除不得删除应用自己的 ca.crt / ca.key —— 删了下次启动会重新生成，反而产生新孤儿。
+func TestRemoveCursorCATrustOnlyTouchesTrustStore(t *testing.T) {
+	rec := &recordingBackend{installed: []cursor.InstalledCACert{{FingerprintSHA1: testCertSHA1}}}
+	swapTrustBackend(t, rec.backend())
+	service := &ProxyService{caCertPEM: loadTestCertPEM(t)}
+
+	if _, err := service.RemoveCursorCATrust(context.Background()); err != nil {
+		t.Fatalf("RemoveCursorCATrust: %v", err)
+	}
+	for _, call := range rec.calls {
+		if call == "certfile" {
+			t.Fatal("移除路径不应触碰 ca.crt 落盘")
+		}
+	}
+}
+
+// 安装是复合操作：先清 legacy 与孤儿，再装当前证书。
+// 反过来会让刚装好的证书被随后的清理误删。
+func TestEnsureCursorCATrustRemovesResidueBeforeInstalling(t *testing.T) {
+	rec := &recordingBackend{
+		installed: []cursor.InstalledCACert{{FingerprintSHA1: "AAAA1111"}},
+		legacy:    []string{"BBBB2222"},
+	}
+	swapTrustBackend(t, rec.backend())
+	service := &ProxyService{caCertPEM: loadTestCertPEM(t)}
+
+	if _, err := service.EnsureCursorCATrust(context.Background()); err != nil {
+		t.Fatalf("EnsureCursorCATrust: %v", err)
+	}
+
+	installAt := indexOf(rec.calls, "install")
+	if installAt < 0 {
+		t.Fatalf("未执行安装: %v", rec.calls)
+	}
+	for i, call := range rec.calls {
+		if strings.HasPrefix(call, "remove:") && i > installAt {
+			t.Fatalf("残留清理必须在安装之前，实际 %v", rec.calls)
+		}
+	}
+	if !contains(rec.calls, "remove:AAAA1111") || !contains(rec.calls, "remove:BBBB2222") {
+		t.Fatalf("孤儿与 legacy 都必须被清理，实际 %v", rec.calls)
+	}
+}
+
+// 退出中必须拒绝新的证书操作：外部命令会阻塞在系统授权框上，用户不作为可无限久。
+func TestEnsureCursorCATrustRefusesWhileQuitting(t *testing.T) {
+	rec := &recordingBackend{}
+	swapTrustBackend(t, rec.backend())
+	service := &ProxyService{caCertPEM: loadTestCertPEM(t)}
+	service.quitting.Store(true)
+
+	if _, err := service.EnsureCursorCATrust(context.Background()); err == nil {
+		t.Fatal("退出中应拒绝证书安装")
+	}
+	if contains(rec.calls, "install") {
+		t.Fatalf("退出中不应执行安装: %v", rec.calls)
+	}
+}
+
+// 探测失败必须设 ProbeFailed，不能静默返回零值。
+// 零值意味着 Trusted=false 且 ProbeFailed=false，门禁会把「探测失败」误判成
+// 「明确未安装」，于是静默关闭 Cursor 接管而不给任何提示。
+func TestCollectCursorCAStatusSetsProbeFailedOnListError(t *testing.T) {
+	rec := &recordingBackend{listErr: errors.New("keychain is locked")}
+	swapTrustBackend(t, rec.backend())
+	service := &ProxyService{caCertPEM: loadTestCertPEM(t)}
+
+	status := service.collectCursorCAStatus(context.Background())
+	if !status.ProbeFailed {
+		t.Fatalf("枚举失败必须设 ProbeFailed，实际 %#v", status)
+	}
+	if status.LastError == "" {
+		t.Fatal("ProbeFailed 时必须带上原因，否则用户无从排查")
+	}
+	if shouldApplyProxySettings(status) {
+		t.Fatal("探测失败时门禁必须不放行")
+	}
+}
+
+// 证书 PEM 损坏同样是探测失败，不是「未安装」。
+func TestCollectCursorCAStatusSetsProbeFailedOnBadPEM(t *testing.T) {
+	rec := &recordingBackend{}
+	swapTrustBackend(t, rec.backend())
+	service := &ProxyService{caCertPEM: []byte("not a pem")}
+
+	status := service.collectCursorCAStatus(context.Background())
+	if !status.ProbeFailed {
+		t.Fatalf("PEM 解析失败必须设 ProbeFailed，实际 %#v", status)
+	}
+}
+
+// 当前证书归 Trusted，其余同 CN 的归 Orphans —— 这是 5 态派生的输入，分错会全盘错。
+func TestCollectCursorCAStatusSeparatesTrustedFromOrphans(t *testing.T) {
+	rec := &recordingBackend{installed: []cursor.InstalledCACert{
+		{FingerprintSHA1: testCertSHA1},
+		{FingerprintSHA1: "DEADBEEF00000000000000000000000000000000"},
+	}}
+	swapTrustBackend(t, rec.backend())
+	service := &ProxyService{caCertPEM: loadTestCertPEM(t)}
+
+	status := service.collectCursorCAStatus(context.Background())
+	if !status.Trusted {
+		t.Fatalf("当前证书在库中却未判为 Trusted: %#v", status)
+	}
+	if len(status.Orphans) != 1 || status.Orphans[0] != "DEADBEEF00000000000000000000000000000000" {
+		t.Fatalf("孤儿识别错误: %#v", status.Orphans)
+	}
+	if got := DeriveCursorCAState(status); got != CursorCAStateNeedsAttention {
+		t.Fatalf("有孤儿时应派生成 needs_attention，实际 %q", got)
+	}
+}
+
+// 不支持的平台不应执行任何探测——那些平台上探测本来就不可能成功。
+func TestCollectCursorCAStatusSkipsProbeOnUnsupportedPlatform(t *testing.T) {
+	rec := &recordingBackend{}
+	backend := rec.backend()
+	backend.PlatformSupportsCAInstall = func() bool { return false }
+	swapTrustBackend(t, backend)
+	service := &ProxyService{caCertPEM: loadTestCertPEM(t)}
+
+	status := service.collectCursorCAStatus(context.Background())
+	if status.Supported || status.ProbeFailed {
+		t.Fatalf("不支持的平台应是 Supported=false 且非探测失败: %#v", status)
+	}
+	if len(rec.calls) != 0 {
+		t.Fatalf("不支持的平台不应发起任何探测调用: %v", rec.calls)
+	}
+	if !shouldApplyProxySettings(status) {
+		t.Fatal("不支持的平台门禁必须放行，否则是行为回归")
+	}
+}
+
+func indexOf(items []string, want string) int {
+	for i, item := range items {
+		if item == want {
+			return i
+		}
+	}
+	return -1
+}
+
+func firstIndexWithPrefix(items []string, prefix string) int {
+	for i, item := range items {
+		if strings.HasPrefix(item, prefix) {
+			return i
+		}
+	}
+	return -1
+}
+
+func contains(items []string, want string) bool { return indexOf(items, want) >= 0 }
+```
+
+import 里补 `"os"`、`"path/filepath"`。
+
+- [ ] **Step 4: 运行测试确认失败**
+
+Run: `go test ./internal/client/ -run "TestRemoveCursorCATrust|TestEnsureCursorCATrust|TestCollectCursorCAStatus" -v`
+Expected: FAIL，`undefined: trustBackend` / `undefined: trustOps`（Step 1、2 未做时）。若 Step 1、2 已做，这一步应能编译并暴露真实的行为差异。
+
+- [ ] **Step 5: 让测试通过**
+
+Step 1、2 做完后这些测试应当直接通过 —— 它们描述的是 Task 7 已实现的行为。**如果哪条挂了，那是 Task 7 的真实缺陷**，修 `cursor_trust.go` 而不是改测试的断言。
+
+Run: `go test ./internal/client/ -run "TestRemoveCursorCATrust|TestEnsureCursorCATrust|TestCollectCursorCAStatus" -v`
+Expected: 全部 PASS
+
+- [ ] **Step 6: 并发契约的源码断言**
 
 创建 `internal/client/cursor_trust_concurrency_test.go`：
 
@@ -1587,6 +1921,9 @@ import (
 // 证书操作必须用独立的 certMu，不能进 lifecycleMu：
 // ShutdownForQuit 是裸锁无超时且被 Wails OnShutdown 同步调用，
 // 用户在系统授权框前不作为时会让整个应用挂死。
+//
+// 这条只能用源码断言：死锁没法在单测里安全复现，而这个约束一旦被违反，
+// 表现是「应用退出时卡住」——最难归因的一类故障。
 func TestCertOperationsUseDedicatedMutex(t *testing.T) {
 	source, err := os.ReadFile("cursor_trust.go")
 	if err != nil {
@@ -1604,48 +1941,45 @@ func TestCertOperationsUseDedicatedMutex(t *testing.T) {
 	}
 }
 
-func TestCertMuIsDeclared(t *testing.T) {
+func TestCertMuIsDeclaredWithRationale(t *testing.T) {
 	source, err := os.ReadFile("service.go")
 	if err != nil {
 		t.Fatalf("read service.go: %v", err)
 	}
-	if !strings.Contains(string(source), "certMu") {
+	text := string(source)
+	if !strings.Contains(text, "certMu") {
 		t.Fatal("ProxyService 需要声明 certMu")
+	}
+	// 注释是这条约束唯一的传承载体：下一个人照抄「退出钩子要串行」那条坑就会死锁。
+	if !strings.Contains(text, "lifecycleMu") || !strings.Contains(text, "挂死") {
+		t.Fatal("certMu 的声明必须带上「为什么不复用 lifecycleMu」的注释")
 	}
 }
 ```
 
-- [ ] **Step 2: 运行测试确认失败**
+- [ ] **Step 7: `InstalledLegacySharedCAs` 透传 ctx**
 
-Run: `go test ./internal/client/ -run "TestCertOperationsUseDedicatedMutex|TestCertMuIsDeclared" -v`
-Expected: FAIL，`service.go` 里没有 `certMu`
+`internal/cursor/darwin_cert.go` 与 `windows_cert.go` 里的 `InstalledLegacySharedCAs(ctx)` 目前内部调用的探测函数用的是各自的 `context.Background()`。改成把传入的 `ctx` 透传下去，让证书路径可被取消：
 
-- [ ] **Step 3: 确认 certMu 的声明与注释齐备**
+- darwin：`isCACertFingerprintInstalled(fingerprint)` → `isCACertFingerprintInstalled(ctx, fingerprint)`，函数签名加 ctx，内部 `runCommand(ctx, ...)`
+- windows：`isCACertThumbprintInstalled(thumbprint)` → 同样加 ctx
 
-`certMu` 已由 Task 7 Step 0 声明。本步确认它带着下面这段注释（缺则补上）——
-注释是这条约束唯一的传承载体，下一个人照抄「退出钩子要串行」那条坑就会死锁：
+`EnsureLegacySharedCACertRemoved()` 没有 ctx 参数（它由启动路径调用），内部继续用 `context.Background()` 即可 —— 保持签名不变，避免波及调用方。
 
-```go
-	// certMu 只串行化证书的探测 / 安装 / 移除。
-	//
-	// 刻意不复用 lifecycleMu：ShutdownForQuit 持 lifecycleMu 且无超时，
-	// 被 Wails OnShutdown 同步调用。证书操作会阻塞在系统授权框上（用户不作为可无限久），
-	// 一旦共用同一把锁，用户点了安装再点退出就会让应用永久挂死。
-	// 与 docs/spec/common-mistakes.md「退出钩子不与启动流程串行」同族但解法相反：
-	// 那条要求串行，这条要求隔离。
-	certMu sync.Mutex
-```
-
-- [ ] **Step 4: 运行测试确认通过**
-
-Run: `go test ./internal/client/ -v`
-Expected: 全部 PASS
-
-- [ ] **Step 5: 提交**
+- [ ] **Step 8: 全量验证**
 
 ```bash
-git add internal/client/
-git commit -m "feat(client): 证书操作用独立锁并在退出时拒绝新请求"
+gofmt -l ./internal/
+go build ./... && go test ./...
+GOOS=linux go build ./internal/cursor/ && GOOS=windows go build ./internal/cursor/
+```
+Expected: 全部通过
+
+- [ ] **Step 9: 提交**
+
+```bash
+git add internal/client/ internal/cursor/
+git commit -m "test(client): 证书编排加注入 seam 并补顺序与失败路径的行为测试"
 ```
 
 ---
