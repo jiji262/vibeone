@@ -38,7 +38,6 @@ func (s *ProxyService) ApplyCursorProxySettings() error {
 	if err := cursor.WriteUserProxySettings(cursor.ProxyURLFromListenAddr(s.proxy.Snapshot().ListenAddr)); err != nil {
 		return err
 	}
-	s.setCursorSettingsApplied(true)
 	return nil
 }
 
@@ -52,7 +51,6 @@ func (s *ProxyService) ClearCursorSettings() error {
 	if err := cursor.ClearUserProxySettings(); err != nil {
 		return err
 	}
-	s.setCursorSettingsApplied(false)
 	return nil
 }
 

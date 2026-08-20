@@ -14,8 +14,6 @@ type ProxyState struct {
 	ProxyListenAddr string `json:"proxyListenAddr"`
 	// ProxyRunning 表示 MITM 代理是否已启动。
 	ProxyRunning bool `json:"proxyRunning"`
-	// CursorSettingsApplied 表示宿主代理设置是否已注入。
-	CursorSettingsApplied bool `json:"cursorSettingsApplied"`
 	// NetProxySource 表示当前出站网络代理来源：system/env/direct。
 	NetProxySource string `json:"netProxySource"`
 	// NetProxyActive 表示当前出站网络代理是否启用。

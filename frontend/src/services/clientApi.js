@@ -7,16 +7,19 @@ import {
   DiscoverProviderModels,
   GetClientUIStatus,
   GetCursorAccountStatus,
+  GetCursorCAStatus,
   GetLicenseStatus,
   GetLocalAccountStatus,
   GetModelAdapterTestResults,
   GetState,
   ImportClientProviderDraft,
+  InstallCursorCA,
   ListClientStates,
   LoadUserConfig,
   OpenLicenseRenewalPage,
   RefreshLicense,
   ReleaseLicenseDevice,
+  RemoveCursorCA,
   RestoreClientTakeover,
   SaveUserConfig,
   StartCursorAccountLogin,
@@ -83,6 +86,18 @@ export function startCursorAccountLogin() {
 
 export function disconnectCursorAccount() {
   return withApiLogging("DisconnectCursorAccount", undefined, () => DisconnectCursorAccount());
+}
+
+export function getCursorCAStatus() {
+  return withApiLogging("GetCursorCAStatus", undefined, () => GetCursorCAStatus());
+}
+
+export function installCursorCA() {
+  return withApiLogging("InstallCursorCA", undefined, () => InstallCursorCA());
+}
+
+export function removeCursorCA() {
+  return withApiLogging("RemoveCursorCA", undefined, () => RemoveCursorCA());
 }
 
 export function getProxyState() {

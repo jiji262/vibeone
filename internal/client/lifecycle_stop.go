@@ -74,10 +74,9 @@ func (s *ProxyService) StopProxy() (ProxyState, error) {
 	s.emitState()
 	state := s.GetState()
 	logger.Infof(
-		"stop service completed backend_running=%t proxy_running=%t cursor_settings_applied=%t",
+		"stop service completed backend_running=%t proxy_running=%t",
 		state.BackendRunning,
 		state.ProxyRunning,
-		state.CursorSettingsApplied,
 	)
 	return state, restoreErr
 }

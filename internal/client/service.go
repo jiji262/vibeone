@@ -74,13 +74,16 @@ type ProxyService struct {
 	// 与 docs/spec/common-mistakes.md「退出钩子不与启动流程串行」同族但解法相反：
 	// 那条要求串行，这条要求隔离。
 	certMu sync.Mutex
+	// caStatusCache / caStatusAt 是 GetCursorCAStatus 的 3 秒 TTL 缓存，
+	// 与 certMu 共用同一把锁：写入方是 Ensure/RemoveCursorCATrust 失效缓存，
+	// 读写必须与证书探测/安装/移除串行，避免看到半失效的状态。
+	caStatusCache *CursorCAStatus
+	caStatusAt    time.Time
 
 	// mu 表示当前声明中的 mu。
 	mu sync.RWMutex
 	// lastError 表示当前声明中的 lastError。
 	lastError string
-	// cursorSettingsApplied 表示当前是否已完成宿主代理设置注入。
-	cursorSettingsApplied bool
 
 	// configMu 表示当前声明中的 configMu。
 	configMu sync.Mutex

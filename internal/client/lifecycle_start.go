@@ -138,10 +138,9 @@ func (s *ProxyService) StartProxy() (ProxyState, error) {
 	s.emitState()
 	state := s.GetState()
 	logger.Infof(
-		"start service completed backend_listen_addr=%s proxy_listen_addr=%s cursor_settings_applied=%t",
+		"start service completed backend_listen_addr=%s proxy_listen_addr=%s",
 		state.BackendListenAddr,
 		state.ProxyListenAddr,
-		state.CursorSettingsApplied,
 	)
 	return state, nil
 }

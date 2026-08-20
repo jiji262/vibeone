@@ -18,7 +18,6 @@ func (s *ProxyService) GetState() ProxyState {
 	}
 	s.mu.RLock()
 	lastError := s.lastError
-	cursorSettingsApplied := s.cursorSettingsApplied
 	s.mu.RUnlock()
 	backendListenAddr := ""
 	backendRunning := false
@@ -34,24 +33,23 @@ func (s *ProxyService) GetState() ProxyState {
 	}
 	netProxy := netproxy.CurrentStatus()
 	return ProxyState{
-		ListenAddr:            proxySnap.ListenAddr,
-		Running:               proxySnap.Running,
-		BackendListenAddr:     backendListenAddr,
-		BackendRunning:        backendRunning,
-		ProxyListenAddr:       proxySnap.ListenAddr,
-		ProxyRunning:          proxySnap.Running,
-		CursorSettingsApplied: cursorSettingsApplied,
-		NetProxySource:        netProxy.Source,
-		NetProxyActive:        netProxy.Active,
-		NetProxyUsingSystem:   netProxy.UsingSystemProxy,
-		NetProxyUsingEnv:      netProxy.UsingEnvProxy,
-		RelayListenAddr:       relayListenAddr,
-		RelayRunning:          relayRunning,
-		NetProxyHTTP:          netProxy.HTTPProxy,
-		NetProxyHTTPS:         netProxy.HTTPSProxy,
-		NetProxyPACIgnored:    netProxy.PACIgnored,
-		NetProxyDescription:   netProxy.Description,
-		LastError:             lastError,
+		ListenAddr:          proxySnap.ListenAddr,
+		Running:             proxySnap.Running,
+		BackendListenAddr:   backendListenAddr,
+		BackendRunning:      backendRunning,
+		ProxyListenAddr:     proxySnap.ListenAddr,
+		ProxyRunning:        proxySnap.Running,
+		NetProxySource:      netProxy.Source,
+		NetProxyActive:      netProxy.Active,
+		NetProxyUsingSystem: netProxy.UsingSystemProxy,
+		NetProxyUsingEnv:    netProxy.UsingEnvProxy,
+		RelayListenAddr:     relayListenAddr,
+		RelayRunning:        relayRunning,
+		NetProxyHTTP:        netProxy.HTTPProxy,
+		NetProxyHTTPS:       netProxy.HTTPSProxy,
+		NetProxyPACIgnored:  netProxy.PACIgnored,
+		NetProxyDescription: netProxy.Description,
+		LastError:           lastError,
 	}
 }
 
@@ -97,10 +95,4 @@ func (s *ProxyService) emitState() {
 		state.LastError = ""
 	}
 	app.Event.Emit("proxy:state", state)
-}
-
-func (s *ProxyService) setCursorSettingsApplied(applied bool) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.cursorSettingsApplied = applied
 }

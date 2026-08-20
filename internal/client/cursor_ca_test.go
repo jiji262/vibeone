@@ -83,6 +83,18 @@ func TestNodeExtraCACertsStaysPlatformGuarded(t *testing.T) {
 	}
 }
 
+// CursorSettingsApplied 是死字段：经 proxy:state 抵达前端并写进 localStorage，
+// 但全前端无任何组件消费它。删掉而不是再加一个。
+func TestCursorSettingsAppliedFieldRemoved(t *testing.T) {
+	source, err := os.ReadFile("lifecycle.go")
+	if err != nil {
+		t.Fatalf("read lifecycle.go: %v", err)
+	}
+	if strings.Contains(string(source), "CursorSettingsApplied") {
+		t.Fatal("CursorSettingsApplied 应已删除")
+	}
+}
+
 func applyProxySettingsBody(t *testing.T, source string) string {
 	t.Helper()
 	const marker = "func (s *ProxyService) ApplyCursorProxySettings() error {"

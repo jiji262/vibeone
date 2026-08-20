@@ -5,6 +5,7 @@ import (
 	"fmt"
 	goruntime "runtime"
 	"strings"
+	"time"
 
 	"cursor/internal/certs"
 	"cursor/internal/logger"
@@ -53,6 +54,22 @@ func (s *ProxyService) collectCursorCAStatus(ctx context.Context) CursorCAStatus
 	return status
 }
 
+// GetCursorCAStatus 是给 bridge 的只读入口，带 3 秒 TTL 缓存。
+//
+// 禁止把它挂进 GetState / emitState：那是 10 秒心跳，
+// 等于每 10 秒 fork 一个 security / certutil 子进程。
+func (s *ProxyService) GetCursorCAStatus() CursorCAStatus {
+	s.certMu.Lock()
+	defer s.certMu.Unlock()
+	if time.Since(s.caStatusAt) < 3*time.Second && s.caStatusCache != nil {
+		return *s.caStatusCache
+	}
+	status := s.collectCursorCAStatus(context.Background())
+	s.caStatusCache = &status
+	s.caStatusAt = time.Now()
+	return status
+}
+
 // EnsureCursorCATrust 是「持久信任」单元，只由用户显式点击驱动。
 //
 // 五步复合操作，缺一不可：落盘 → 清 legacy → 清孤儿 → 强制安装 → 重新探测。
@@ -61,6 +78,9 @@ func (s *ProxyService) collectCursorCAStatus(ctx context.Context) CursorCAStatus
 func (s *ProxyService) EnsureCursorCATrust(ctx context.Context) (CursorCAStatus, error) {
 	s.certMu.Lock()
 	defer s.certMu.Unlock()
+	// 无论成功/失败/哪个分支返回，本机证书状态都可能已变化：
+	// 让下一次 GetCursorCAStatus 强制重新探测，而不是命中 3 秒内的旧缓存。
+	defer func() { s.caStatusCache = nil }()
 	if s.quitting.Load() {
 		return s.collectCursorCAStatus(ctx), fmt.Errorf("应用正在退出，已取消证书操作")
 	}
@@ -98,6 +118,8 @@ func (s *ProxyService) EnsureCursorCATrust(ctx context.Context) (CursorCAStatus,
 func (s *ProxyService) RemoveCursorCATrust(ctx context.Context) (CursorCAStatus, error) {
 	s.certMu.Lock()
 	defer s.certMu.Unlock()
+	// 同 EnsureCursorCATrust：移除前后状态必然不同，缓存必须失效。
+	defer func() { s.caStatusCache = nil }()
 
 	if err := trustOps.ClearCursorSettings(s); err != nil {
 		logger.Errorf("移除证书前清理 Cursor 代理设置失败: %v", err)

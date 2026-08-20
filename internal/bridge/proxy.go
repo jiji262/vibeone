@@ -1,6 +1,7 @@
 package bridge
 
 import (
+	"context"
 	"cursor/internal/backend/relay"
 	serverconfig "cursor/internal/backend/server/config"
 	"cursor/internal/certs"
@@ -188,14 +189,24 @@ func (s *ProxyService) ReleaseLicenseDevice(req LicenseReleaseRequest) (LicenseS
 	return s.core.ReleaseLicenseDevice(req)
 }
 
-// ApplyCursorProxySettings 用于处理与 ApplyCursorProxySettings 相关的逻辑。
-func (s *ProxyService) ApplyCursorProxySettings() error {
-	return s.core.ApplyCursorProxySettings()
-}
-
 // ClearCursorSettings 用于处理与 ClearCursorSettings 相关的逻辑。
 func (s *ProxyService) ClearCursorSettings() error {
 	return s.core.ClearCursorSettings()
+}
+
+// GetCursorCAStatus 返回 Cursor MITM 根证书在本机的状态。
+func (s *ProxyService) GetCursorCAStatus() client.CursorCAStatus {
+	return s.core.GetCursorCAStatus()
+}
+
+// InstallCursorCA 在用户显式确认后安装本机 CA 并清理残留证书。
+func (s *ProxyService) InstallCursorCA() (client.CursorCAStatus, error) {
+	return s.core.EnsureCursorCATrust(context.Background())
+}
+
+// RemoveCursorCA 移除本机 CA，Cursor 随之回到直连官方。
+func (s *ProxyService) RemoveCursorCA() (client.CursorCAStatus, error) {
+	return s.core.RemoveCursorCATrust(context.Background())
 }
 
 // ShutdownForQuit 用于处理与 ShutdownForQuit 相关的逻辑。

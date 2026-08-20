@@ -983,7 +983,6 @@ function applyProxyState(raw) {
   appState.backendListenAddr = asString(state.backendListenAddr);
   appState.proxyListenAddr = asString(state.proxyListenAddr || state.listenAddr);
   appState.serviceListenAddr = appState.proxyListenAddr;
-  appState.cursorSettingsApplied = asBoolean(state.cursorSettingsApplied);
   appState.relayListenAddr = asString(state.relayListenAddr);
   appState.relayRunning = asBoolean(state.relayRunning);
   appState.netProxySource = asString(state.netProxySource);
@@ -1194,7 +1193,6 @@ export const appState = reactive({
   // 且首个 syncServiceState 心跳即可回填,冷启动短暂空白可接受。
   relayListenAddr: "",
   relayRunning: false,
-  cursorSettingsApplied: asBoolean(cachedState.cursorSettingsApplied),
   netProxySource: asString(cachedState.netProxySource),
   netProxyActive: asBoolean(cachedState.netProxyActive),
   netProxyUsingSystem: asBoolean(cachedState.netProxyUsingSystem),
@@ -1241,7 +1239,6 @@ watchSyncEffect(() => {
         configProxyListenAddr: appState.configProxyListenAddr,
         backendListenAddr: appState.backendListenAddr,
         proxyListenAddr: appState.proxyListenAddr,
-        cursorSettingsApplied: appState.cursorSettingsApplied,
         netProxySource: appState.netProxySource,
         netProxyActive: appState.netProxyActive,
         netProxyUsingSystem: appState.netProxyUsingSystem,

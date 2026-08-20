@@ -12,8 +12,8 @@ import (
 
 // TestStopProxyContinuesShutdownWhenClientRestoreFails 复现待办 A1 的核心场景:
 // 客户端恢复失败(config.toml 恢复目标路径被占用)时,StopProxy 不能提前返回卡在
-// 「MITM 已停、relay 未停、Cursor 设置未清」的半停机态——relay/backend 必须继续被
-// 停止,错误聚合进 lastError 并从返回值透出。
+// 「MITM 已停、relay 未停」的半停机态——relay/backend 必须继续被停止,
+// 错误聚合进 lastError 并从返回值透出。
 func TestStopProxyContinuesShutdownWhenClientRestoreFails(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
@@ -53,7 +53,6 @@ func TestStopProxyContinuesShutdownWhenClientRestoreFails(t *testing.T) {
 		clientTakeoverLocks: newClientTakeoverLocks(),
 		clientOverlayState:  testClientOverlayState(),
 	}
-	service.cursorSettingsApplied = true
 
 	state, stopErr := service.StopProxy()
 	if stopErr == nil {
@@ -70,9 +69,6 @@ func TestStopProxyContinuesShutdownWhenClientRestoreFails(t *testing.T) {
 	}
 	if state.RelayRunning {
 		t.Fatal("客户端恢复失败不应阻断 relay 停止")
-	}
-	if state.CursorSettingsApplied {
-		t.Fatal("客户端恢复失败不应阻断 ClearCursorSettings 执行")
 	}
 	if backendHost.IsRunning() || relayHost.IsRunning() {
 		t.Fatal("backend/relay 实际未被停止")
