@@ -154,6 +154,31 @@ func TestRemoveCursorCATrustBatchesTargetsIntoOneChange(t *testing.T) {
 	}
 }
 
+// certs.CASubjectCommonName 与 legacy 共享 CA 的 CN 相同（见 dedupeFingerprints
+// 注释），所以升级机器上同一张证书会同时落进 status.LegacyShared 与
+// status.Orphans。变更集不去重就会对同一指纹下发两次删除，第二次
+// delete-certificate/-delstore 找不到条目而失败，把一次成功的清理冒泡成失败。
+func TestRemoveCursorCATrustDedupesOverlappingLegacyAndOrphanFingerprints(t *testing.T) {
+	rec := &recordingBackend{
+		installed: []cursor.InstalledCACert{{FingerprintSHA1: "DUPFP1111"}},
+		legacy:    []string{"DUPFP1111"},
+	}
+	swapTrustBackend(t, rec.backend())
+	service := &ProxyService{caCertPEM: loadTestCertPEM(t)}
+
+	if _, err := service.RemoveCursorCATrust(context.Background()); err != nil {
+		t.Fatalf("RemoveCursorCATrust: %v", err)
+	}
+
+	if len(rec.changes) != 1 {
+		t.Fatalf("必须只下发一个变更集，实际 %d 次: %#v", len(rec.changes), rec.changes)
+	}
+	if got := countFingerprint(rec.changes[0].RemoveFingerprints, "DUPFP1111"); got != 1 {
+		t.Fatalf("同一指纹重复出现在 legacyShared 与 orphans 时，变更集里必须只保留一次，实际 %d 次: %#v",
+			got, rec.changes[0].RemoveFingerprints)
+	}
+}
+
 // 纯清理变更集失败必须冒泡，不能被批量入口悄悄吞掉——那样用户点「移除证书」
 // 失败后界面却不报错，实际证书仍在信任库里。
 func TestRemoveCursorCATrustPropagatesApplyError(t *testing.T) {
@@ -224,6 +249,29 @@ func TestEnsureCursorCATrustBatchesResidueAndInstallIntoOneChange(t *testing.T) 
 	}
 	if firstIndexWithPrefix(rec.calls, "remove:") >= 0 && indexOf(rec.calls, "certfile") < 0 {
 		t.Fatalf("落盘必须先于变更: %v", rec.calls)
+	}
+}
+
+// 同上，安装路径的清理目标同样要去重：LegacyShared 与 Orphans 重叠的那张证书
+// 只应该被清理一次，否则批量脚本会对着已经删掉的指纹再删一遍。
+func TestEnsureCursorCATrustDedupesOverlappingLegacyAndOrphanFingerprints(t *testing.T) {
+	rec := &recordingBackend{
+		installed: []cursor.InstalledCACert{{FingerprintSHA1: "DUPFP1111"}},
+		legacy:    []string{"DUPFP1111"},
+	}
+	swapTrustBackend(t, rec.backend())
+	service := &ProxyService{caCertPEM: loadTestCertPEM(t)}
+
+	if _, err := service.EnsureCursorCATrust(context.Background()); err != nil {
+		t.Fatalf("EnsureCursorCATrust: %v", err)
+	}
+
+	if len(rec.changes) != 1 {
+		t.Fatalf("必须只下发一个变更集，实际 %d 次: %#v", len(rec.changes), rec.changes)
+	}
+	if got := countFingerprint(rec.changes[0].RemoveFingerprints, "DUPFP1111"); got != 1 {
+		t.Fatalf("同一指纹重复出现在 legacyShared 与 orphans 时，变更集里必须只保留一次，实际 %d 次: %#v",
+			got, rec.changes[0].RemoveFingerprints)
 	}
 }
 
@@ -418,3 +466,27 @@ func firstIndexWithPrefix(items []string, prefix string) int {
 }
 
 func contains(items []string, want string) bool { return indexOf(items, want) >= 0 }
+
+func countFingerprint(items []string, want string) int {
+	count := 0
+	for _, item := range items {
+		if item == want {
+			count++
+		}
+	}
+	return count
+}
+
+// dedupeFingerprints 直接单测：legacy 优先，顺序稳定，重复只保留第一次出现。
+func TestDedupeFingerprintsKeepsOrderLegacyFirst(t *testing.T) {
+	got := dedupeFingerprints([]string{"L1", "DUP"}, []string{"DUP", "O1"})
+	want := []string{"L1", "DUP", "O1"}
+	if len(got) != len(want) {
+		t.Fatalf("got %v, want %v", got, want)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("got %v, want %v", got, want)
+		}
+	}
+}

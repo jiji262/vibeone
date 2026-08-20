@@ -12,6 +12,28 @@ import (
 	"cursor/internal/logger"
 )
 
+// dedupeFingerprints 合并 legacy 与 orphan 指纹并去重，保持顺序（legacy 优先）。
+//
+// certs.CASubjectCommonName 与 legacy 共享 CA（91D5…F9A1）的 CN 是同一个字符串，
+// 所以一张从旧版本升级上来的证书会同时落进 LegacyShared（按 SHA1 匹配旧共享 CA
+// 表）与 Orphans（按 CN 匹配 ListOurCACerts）。不去重就会在变更集里出现两次，
+// 第二次 delete-certificate/-delstore 对着已经删掉的指纹执行，报「item not
+// found」失败，把一次纯清理成功的操作冒泡成「移除失败」。
+func dedupeFingerprints(legacy, orphans []string) []string {
+	seen := make(map[string]struct{}, len(legacy)+len(orphans))
+	out := make([]string, 0, len(legacy)+len(orphans))
+	for _, group := range [][]string{legacy, orphans} {
+		for _, fingerprint := range group {
+			if _, ok := seen[fingerprint]; ok {
+				continue
+			}
+			seen[fingerprint] = struct{}{}
+			out = append(out, fingerprint)
+		}
+	}
+	return out
+}
+
 // collectCursorCAStatus 采集证书状态。只读，不改动任何系统状态。
 func (s *ProxyService) collectCursorCAStatus(ctx context.Context) CursorCAStatus {
 	status := CursorCAStatus{
@@ -144,7 +166,7 @@ func (s *ProxyService) EnsureCursorCATrust(ctx context.Context) (CursorCAStatus,
 	// 自己循环调用 Remove 再调用 Install，在 Windows 上是 N+1 次 UAC，
 	// 而用户在第 N 次点取消时信任库已被削掉一半、新证书还没装上。
 	change := cursor.TrustChangeSet{
-		RemoveFingerprints: append(append([]string{}, before.LegacyShared...), before.Orphans...),
+		RemoveFingerprints: dedupeFingerprints(before.LegacyShared, before.Orphans),
 		InstallCertPEM:     s.caCertPEM,
 		InstallCertPath:    caCertPath,
 	}
@@ -204,7 +226,7 @@ func (s *ProxyService) RemoveCursorCATrust(ctx context.Context) (CursorCAStatus,
 	}
 
 	status := s.collectCursorCAStatus(ctx)
-	targets := append(append([]string{}, status.LegacyShared...), status.Orphans...)
+	targets := dedupeFingerprints(status.LegacyShared, status.Orphans)
 	if current, err := certs.FingerprintSHA1(s.caCertPEM); err == nil {
 		targets = append(targets, current)
 	}
