@@ -3,6 +3,7 @@ import Badge from "@/components/ui/Badge.vue";
 import SegmentedControl from "@/components/ui/SegmentedControl.vue";
 import CursorAccessCard from "@/components/cursor/CursorAccessCard.vue";
 import CursorAccountCard from "@/components/cursor/CursorAccountCard.vue";
+import CursorCertificateCard from "@/components/cursor/CursorCertificateCard.vue";
 import CursorStatCards from "@/components/cursor/CursorStatCards.vue";
 import RelayModeCard from "@/components/cursor/RelayModeCard.vue";
 import UsagePanel from "@/components/usage/UsagePanel.vue";
@@ -76,6 +77,7 @@ onMounted(async () => {
           <CursorAccessCard />
           <CursorAccountCard />
         </div>
+        <CursorCertificateCard ref="certCardRef" />
         <RelayModeCard ref="relayCardRef" />
         <CursorStatCards />
       </template>
