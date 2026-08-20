@@ -32,3 +32,6 @@ design_theme_v2/__pycache__/
 
 # CA 私钥只能落在用户数据目录，永远不进仓库
 internal/certs/*.key
+
+# EnterWorktree 建的隔离工作区，不进仓库
+.claude/worktrees/
