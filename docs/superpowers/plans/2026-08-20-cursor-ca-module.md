@@ -2613,20 +2613,35 @@ func TestProbeRealKeychainRoundTrip(t *testing.T) {
 
 - [ ] **Step 4: 更新验证基线**
 
-`CLAUDE.md` 的「验证基线」代码块替换为：
+`CLAUDE.md` 的「验证基线」**已经在 main 上补过跨编译那一行**（commit `86198e4`，
+连同修掉 `internal/usage/agent` 的 Linux 编译断裂），本分支已 merge 进来。现状：
 
 ```bash
 go build ./... && go test ./...
-# 跨编译只能覆盖这两个包：internal/client 以上会拉进 wails v3，其 linux 分支需 cgo +
-# 系统头文件，从 macOS 跨编译必失败（undefined: pointer）；另有既有缺陷
-# internal/usage/agent/installer_other.go 的 unsupportedInstaller 缺 Restart 方法，
-# 同样在 linux 下编译不过。两者都先于本次改动存在。
-# internal/cursor 是唯一按 build tag 分平台的包 —— 它能过就达到了「测漏写 stub」的目的。
-GOOS=linux   go build ./internal/cursor/ ./internal/certs/
+GOOS=linux go build ./internal/usage/... ./internal/cursor/ ./internal/certs/
+cd frontend && npm run build
+git diff --check
+```
+
+**本步只做两处增量，不要重写整块**（重写会丢掉 usage 那段）：
+
+1. 补 `GOOS=windows` 的对称检查 —— 现在只验了 linux，而 `internal/cursor` 是
+   darwin / windows / 其他三分支，只验一边同样漏得掉
+2. 前端那行补 `&& npm test` —— 本次新增了 `frontend/tests/cursorCaSelectors.test.mjs`，
+   基线不跑它等于没有回归保护
+
+改完后的完整基线：
+
+```bash
+go build ./... && go test ./...
+GOOS=linux   go build ./internal/usage/... ./internal/cursor/ ./internal/certs/
 GOOS=windows go build ./internal/cursor/ ./internal/certs/
 cd frontend && npm run build && npm test
 git diff --check
 ```
+
+跨编译行的存在理由写进注释：只跑宿主 GOOS 测不出 build tag 分平台的包漏写 stub。
+`internal/usage/agent` 的 `unsupportedInstaller` 缺 `Restart` 就这样潜伏了很久。
 
 `docs/spec/common-mistakes.md` 的「用 fake 命令测系统集成」条目下追加一段，指明 `internal/cursor/cert_probe_darwin_test.go` 是本仓库第一条真机往返测试模板，并强调三条约束：一次性自签证书、`t.Cleanup` 无条件收尾、env-gated 不进 CI。
 
