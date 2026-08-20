@@ -126,7 +126,7 @@ func generateCA() ([]byte, []byte, error) {
 	template := &x509.Certificate{
 		SerialNumber: serial,
 		Subject: pkix.Name{
-			CommonName:         "CursorHub Local Relay CA",
+			CommonName:         CASubjectCommonName,
 			Organization:       []string{"CursorHub"},
 			OrganizationalUnit: []string{"Local Relay"},
 		},
