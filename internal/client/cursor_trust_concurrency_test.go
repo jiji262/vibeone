@@ -4,6 +4,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 )
 
 // 证书操作必须用独立的 certMu，不能进 lifecycleMu：
@@ -41,5 +42,38 @@ func TestCertMuIsDeclaredWithRationale(t *testing.T) {
 	// 注释是这条约束唯一的传承载体：下一个人照抄「退出钩子要串行」那条坑就会死锁。
 	if !strings.Contains(text, "lifecycleMu") || !strings.Contains(text, "挂死") {
 		t.Fatal("certMu 的声明必须带上「为什么不复用 lifecycleMu」的注释")
+	}
+}
+
+// GetCursorCAStatus 必须用 certMu.TryLock()，不能用 Lock()。
+//
+// 反过来会死锁 UX：EnsureCursorCATrust/RemoveCursorCATrust 持 certMu 阻塞在系统
+// 授权框上（用户不作为可无限久），此时任何状态查询如果也去抢 certMu，就会继承那个
+// 阻塞时长——Task 11 的证书设置 UI 会拿这个入口做轮询展示，前端的 withApiLogging
+// 没有超时，那次调用会永不返回。这里用真实的持锁 + goroutine 复现，不是源码断言：
+// 死锁类问题只有跑起来才能证明「真的不会等」。
+func TestGetCursorCAStatusDoesNotBlockWhileCertMuIsHeld(t *testing.T) {
+	rec := &recordingBackend{}
+	swapTrustBackend(t, rec.backend())
+	service := &ProxyService{caCertPEM: loadTestCertPEM(t)}
+
+	// 模拟 EnsureCursorCATrust/RemoveCursorCATrust 正卡在系统授权框上：
+	// 直接持有 certMu 且久久不放。
+	service.certMu.Lock()
+	defer service.certMu.Unlock()
+
+	result := make(chan CursorCAStatus, 1)
+	go func() { result <- service.GetCursorCAStatus() }()
+
+	select {
+	case status := <-result:
+		if status.LastError == "" {
+			t.Fatalf("锁被占用且无缓存时应返回带提示的占位状态，实际 %#v", status)
+		}
+		if status.ProbeFailed {
+			t.Fatal("锁被占用不是探测失败，不应设 ProbeFailed——那会误导成「无法检测证书状态」")
+		}
+	case <-time.After(500 * time.Millisecond):
+		t.Fatal("GetCursorCAStatus 在 certMu 被占用期间阻塞了——应立即返回缓存或占位态，不能等锁")
 	}
 }

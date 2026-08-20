@@ -74,9 +74,13 @@ type ProxyService struct {
 	// 与 docs/spec/common-mistakes.md「退出钩子不与启动流程串行」同族但解法相反：
 	// 那条要求串行，这条要求隔离。
 	certMu sync.Mutex
-	// caStatusCache / caStatusAt 是 GetCursorCAStatus 的 3 秒 TTL 缓存，
-	// 与 certMu 共用同一把锁：写入方是 Ensure/RemoveCursorCATrust 失效缓存，
-	// 读写必须与证书探测/安装/移除串行，避免看到半失效的状态。
+	// caStatusMu 只保护 caStatusCache / caStatusAt 两个字段本身的读写。
+	//
+	// 刻意不复用 certMu：GetCursorCAStatus 用 certMu.TryLock() 探测是否有
+	// 安装/移除正在跑，如果缓存也挂在 certMu 下，读缓存这个动作本身就会被
+	// 阻塞在系统授权框上——那正是要修的 bug。caStatusMu 只服务两次内存赋值，
+	// 持锁时间是纳秒级，绝不会长时间占用。
+	caStatusMu    sync.Mutex
 	caStatusCache *CursorCAStatus
 	caStatusAt    time.Time
 

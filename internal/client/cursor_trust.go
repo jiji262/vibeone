@@ -58,16 +58,58 @@ func (s *ProxyService) collectCursorCAStatus(ctx context.Context) CursorCAStatus
 //
 // 禁止把它挂进 GetState / emitState：那是 10 秒心跳，
 // 等于每 10 秒 fork 一个 security / certutil 子进程。
+//
+// 只服务展示：启动门禁走 lifecycle_start.go 对 collectCursorCAStatus 的直调，
+// 不经过这个入口，所以这里返回略旧的值不影响任何判定。
+//
+// 用 certMu.TryLock() 而不是 Lock()：EnsureCursorCATrust / RemoveCursorCATrust
+// 可能阻塞在系统授权框上（用户不作为可无限久）。状态查询绝不能继承那个阻塞时长——
+// 否则前端一次证书状态轮询会挂到用户处理完对话框为止。
 func (s *ProxyService) GetCursorCAStatus() CursorCAStatus {
-	s.certMu.Lock()
-	defer s.certMu.Unlock()
-	if time.Since(s.caStatusAt) < 3*time.Second && s.caStatusCache != nil {
-		return *s.caStatusCache
+	if cached, ok := s.freshCachedCAStatus(); ok {
+		return cached
+	}
+
+	if !s.certMu.TryLock() {
+		// 有安装/移除正在跑：不等锁，把已有缓存（哪怕过期）交出去；
+		// 完全没缓存过就退化成一个不误导的占位态——不设 ProbeFailed，
+		// 那会让 UI 显示「无法检测证书状态」，与「操作正在进行」是两回事。
+		s.caStatusMu.Lock()
+		defer s.caStatusMu.Unlock()
+		if s.caStatusCache != nil {
+			return *s.caStatusCache
+		}
+		return CursorCAStatus{
+			Platform:  goruntime.GOOS,
+			Supported: trustOps.PlatformSupportsCAInstall(),
+			LastError: "证书操作进行中，状态稍后刷新",
+		}
 	}
 	status := s.collectCursorCAStatus(context.Background())
+	s.certMu.Unlock()
+
+	s.caStatusMu.Lock()
 	s.caStatusCache = &status
 	s.caStatusAt = time.Now()
+	s.caStatusMu.Unlock()
 	return status
+}
+
+// freshCachedCAStatus 返回仍在 3 秒 TTL 内的缓存值。
+func (s *ProxyService) freshCachedCAStatus() (CursorCAStatus, bool) {
+	s.caStatusMu.Lock()
+	defer s.caStatusMu.Unlock()
+	if time.Since(s.caStatusAt) < 3*time.Second && s.caStatusCache != nil {
+		return *s.caStatusCache, true
+	}
+	return CursorCAStatus{}, false
+}
+
+// invalidateCAStatusCache 使 GetCursorCAStatus 的缓存失效。
+func (s *ProxyService) invalidateCAStatusCache() {
+	s.caStatusMu.Lock()
+	s.caStatusCache = nil
+	s.caStatusMu.Unlock()
 }
 
 // EnsureCursorCATrust 是「持久信任」单元，只由用户显式点击驱动。
@@ -80,7 +122,8 @@ func (s *ProxyService) EnsureCursorCATrust(ctx context.Context) (CursorCAStatus,
 	defer s.certMu.Unlock()
 	// 无论成功/失败/哪个分支返回，本机证书状态都可能已变化：
 	// 让下一次 GetCursorCAStatus 强制重新探测，而不是命中 3 秒内的旧缓存。
-	defer func() { s.caStatusCache = nil }()
+	// caStatusCache 由独立的 caStatusMu 保护，不与 certMu 混用。
+	defer s.invalidateCAStatusCache()
 	if s.quitting.Load() {
 		return s.collectCursorCAStatus(ctx), fmt.Errorf("应用正在退出，已取消证书操作")
 	}
@@ -119,7 +162,7 @@ func (s *ProxyService) RemoveCursorCATrust(ctx context.Context) (CursorCAStatus,
 	s.certMu.Lock()
 	defer s.certMu.Unlock()
 	// 同 EnsureCursorCATrust：移除前后状态必然不同，缓存必须失效。
-	defer func() { s.caStatusCache = nil }()
+	defer s.invalidateCAStatusCache()
 
 	if err := trustOps.ClearCursorSettings(s); err != nil {
 		logger.Errorf("移除证书前清理 Cursor 代理设置失败: %v", err)
