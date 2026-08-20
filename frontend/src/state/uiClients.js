@@ -17,14 +17,22 @@ export function isUIClient(clientID) {
   return UI_CLIENT_IDS.includes(String(clientID || ""));
 }
 
-// cursorStatusTone:值域与 clientStatusTone 一致(ok/warn/idle),侧栏与中继页共用同一套色映射。
-// Cursor 没有接管开关,三态由「服务是否运行」与「是否旁路直连」决定。
-export function cursorStatusTone(serviceRunning, routingMode) {
+// cursorStatusTone:值域与 clientStatusTone 一致(ok/warn/danger/idle),侧栏与中继页共用同一套色映射。
+// caState 来自后端 DeriveCursorCAState,取值 unsupported/error/untrusted/needs_attention/ok。
+// 判定优先级:服务未启动 > 证书异常 > 旁路 > 正常。
+// 证书态优先于旁路是刻意的——两者语义正交,不能合并:用户没装证书时若显示
+// 「已关闭本地中继」,他会以为是自己关的。
+export function cursorStatusTone(serviceRunning, routingMode, caState) {
   if (!serviceRunning) return "idle";
+  if (caState === "error") return "danger";
+  if (caState === "untrusted" || caState === "needs_attention") return "warn";
   return routingMode === "upstream" ? "warn" : "ok";
 }
 
-export function cursorStatusText(serviceRunning, routingMode) {
+export function cursorStatusText(serviceRunning, routingMode, caState) {
   if (!serviceRunning) return "服务未启动";
+  if (caState === "error") return "证书状态未知";
+  if (caState === "untrusted") return "未安装证书";
+  if (caState === "needs_attention") return "检测到残留证书";
   return routingMode === "upstream" ? "已旁路" : "转发中";
 }

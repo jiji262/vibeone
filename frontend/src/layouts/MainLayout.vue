@@ -48,7 +48,7 @@ function noteScanEvent(payload) {
   scanQuietTimer = running ? window.setTimeout(() => { scanActive.value = false; }, 60_000) : null;
 }
 
-const cursorTone = computed(() => cursorStatusTone(appState.serviceRunning, appState.routingMode));
+const cursorTone = computed(() => cursorStatusTone(appState.serviceRunning, appState.routingMode, appState.cursorCAState));
 
 function takeoverTone(clientID) {
   return clientStatusTone(appState.clients?.[clientID], appState.clientTakeoverStates?.[clientID]);

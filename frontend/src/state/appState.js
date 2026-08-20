@@ -7,6 +7,7 @@ import {
   deactivateLicense as deactivateLicenseApi,
   discoverProviderModels as discoverProviderModelsRequest,
   getAppVersion,
+  getCursorCAStatus as getCursorCAStatusApi,
   getHomeMetricsSummary,
   getLicenseStatus as getLicenseStatusApi,
   getModelAdapterTestResults,
@@ -974,6 +975,64 @@ async function persistConfigPayload(config, { modelAdaptersOnly = false } = {}) 
   }
 }
 
+// createEmptyCursorCAStatus / normalizeCursorCAStatus 镜像 internal/client.CursorCAStatus 的 JSON 形状
+// (platform/supported/trusted/probeFailed/fingerprint/notAfter/orphans/legacyShared/lastError)。
+// 后端 bridge 只透传这份原始结构,5 态字符串由前端按 deriveCursorCAState 派生——
+// 与 internal/client/cursor_ca.go 的 DeriveCursorCAState 逻辑保持一致,两侧改动必须同步。
+function createEmptyCursorCAStatus() {
+  return {
+    platform: "",
+    supported: false,
+    trusted: false,
+    probeFailed: false,
+    fingerprint: "",
+    notAfter: "",
+    orphans: [],
+    legacyShared: [],
+    lastError: "",
+  };
+}
+
+function normalizeCursorCAStatus(source) {
+  const raw = source && typeof source === "object" ? source : {};
+  return {
+    platform: asString(raw.platform),
+    supported: asBoolean(raw.supported),
+    trusted: asBoolean(raw.trusted),
+    probeFailed: asBoolean(raw.probeFailed),
+    fingerprint: asString(raw.fingerprint),
+    notAfter: asString(raw.notAfter),
+    orphans: asArray(raw.orphans).map((item) => asString(item)).filter(Boolean),
+    legacyShared: asArray(raw.legacyShared).map((item) => asString(item)).filter(Boolean),
+    lastError: asString(raw.lastError),
+  };
+}
+
+// deriveCursorCAState 镜像 DeriveCursorCAState(internal/client/cursor_ca.go):
+// 不支持 > 探测失败 > 未信任 > 有残留 > 正常,五态判定顺序不能改。
+function deriveCursorCAState(status) {
+  if (!status.supported) return "unsupported";
+  if (status.probeFailed) return "error";
+  if (!status.trusted) return "untrusted";
+  if (status.orphans.length > 0 || status.legacyShared.length > 0) return "needs_attention";
+  return "ok";
+}
+
+// syncCursorCAStatus 只在三个时机被调用:Cursor 页 onMounted、证书安装/移除操作之后、
+// proxy:state 事件之后——绝不能挂进 GetState / 10 秒心跳(每次都要 fork security/certutil 子进程)。
+// 证书状态本身也绝不进 localStorage:跨进程轮换 CA 后,缓存的旧指纹会与实际状态对不上,
+// 与 relayRunning 同规矩。探测失败保持上一次状态，不影响已有判定。
+export async function syncCursorCAStatus() {
+  try {
+    const status = normalizeCursorCAStatus(await getCursorCAStatusApi());
+    appState.cursorCAStatus = status;
+    appState.cursorCAState = deriveCursorCAState(status);
+    return { ok: true, error: "" };
+  } catch (error) {
+    return { ok: false, error: toUserError(error) };
+  }
+}
+
 function applyProxyState(raw) {
   const state = raw && typeof raw === "object" ? raw : {};
   appState.backendRunning = asBoolean(state.backendRunning);
@@ -998,9 +1057,11 @@ function applyProxyState(raw) {
 function handleProxyStateEvent(event) {
   if (event?.data && typeof event.data === "object") {
     applyProxyState(event.data);
-    return;
+  } else {
+    void syncServiceState().catch(() => {});
   }
-  void syncServiceState().catch(() => {});
+  // proxy:state 是状态变化推送(启停/授权变化),不是 10 秒心跳,顺带刷新证书态不违反禁令。
+  void syncCursorCAStatus().catch(() => {});
 }
 
 function handleUserConfigChangedEvent(event) {
@@ -1193,6 +1254,10 @@ export const appState = reactive({
   // 且首个 syncServiceState 心跳即可回填,冷启动短暂空白可接受。
   relayListenAddr: "",
   relayRunning: false,
+  // 证书状态同样刻意不进 localStorage:跨进程轮换 CA 后,缓存的旧指纹会显示成当前值。
+  // 默认值等价于全零 CursorCAStatus 派生出的 "unsupported"——刷新前不影响任何 tone/text 判定。
+  cursorCAStatus: createEmptyCursorCAStatus(),
+  cursorCAState: deriveCursorCAState(createEmptyCursorCAStatus()),
   netProxySource: asString(cachedState.netProxySource),
   netProxyActive: asBoolean(cachedState.netProxyActive),
   netProxyUsingSystem: asBoolean(cachedState.netProxyUsingSystem),

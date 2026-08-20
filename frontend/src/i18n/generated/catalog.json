@@ -67,7 +67,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1374,
+          "line": 1439,
           "column": 14
         }
       ]
@@ -144,7 +144,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 698,
+          "line": 699,
           "column": 14
         }
       ]
@@ -185,7 +185,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 65,
+          "line": 66,
           "column": 12
         }
       ]
@@ -233,7 +233,7 @@
       "refs": [
         {
           "file": "src/state/uiClients.js",
-          "line": 29,
+          "line": 37,
           "column": 47
         },
         {
@@ -262,7 +262,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 665,
+          "line": 666,
           "column": 14
         }
       ]
@@ -447,7 +447,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 621,
+          "line": 622,
           "column": 16
         }
       ]
@@ -546,7 +546,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1685,
+          "line": 1750,
           "column": 46
         }
       ]
@@ -666,7 +666,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 326,
+          "line": 327,
           "column": 14
         }
       ]
@@ -695,7 +695,7 @@
         },
         {
           "file": "src/state/appState.js",
-          "line": 1351,
+          "line": 1416,
           "column": 47
         },
         {
@@ -801,7 +801,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 720,
+          "line": 721,
           "column": 12
         }
       ]
@@ -1140,7 +1140,7 @@
         },
         {
           "file": "src/state/appState.js",
-          "line": 352,
+          "line": 353,
           "column": 36
         }
       ]
@@ -1355,12 +1355,12 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1335,
+          "line": 1400,
           "column": 12
         },
         {
           "file": "src/state/uiClients.js",
-          "line": 28,
+          "line": 33,
           "column": 31
         }
       ]
@@ -1372,7 +1372,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 707,
+          "line": 708,
           "column": 14
         }
       ]
@@ -1652,7 +1652,7 @@
         },
         {
           "file": "src/state/appState.js",
-          "line": 1416,
+          "line": 1481,
           "column": 12
         }
       ]
@@ -1784,22 +1784,22 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 602,
+          "line": 603,
           "column": 16
         },
         {
           "file": "src/state/appState.js",
-          "line": 679,
+          "line": 680,
           "column": 16
         },
         {
           "file": "src/state/appState.js",
-          "line": 685,
+          "line": 686,
           "column": 16
         },
         {
           "file": "src/state/appState.js",
-          "line": 691,
+          "line": 692,
           "column": 16
         }
       ]
@@ -1936,7 +1936,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1408,
+          "line": 1473,
           "column": 14
         }
       ]
@@ -2110,7 +2110,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 64,
+          "line": 65,
           "column": 12
         }
       ]
@@ -2122,12 +2122,12 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 591,
+          "line": 592,
           "column": 14
         },
         {
           "file": "src/state/appState.js",
-          "line": 656,
+          "line": 657,
           "column": 14
         }
       ]
@@ -2204,7 +2204,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1372,
+          "line": 1437,
           "column": 5
         }
       ]
@@ -2534,7 +2534,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 668,
+          "line": 669,
           "column": 14
         }
       ]
@@ -2703,7 +2703,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 133,
+          "line": 134,
           "column": 12
         },
         {
@@ -2814,7 +2814,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1584,
+          "line": 1649,
           "column": 32
         }
       ]
@@ -2956,7 +2956,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 329,
+          "line": 330,
           "column": 12
         }
       ]
@@ -3255,7 +3255,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 651,
+          "line": 652,
           "column": 20
         }
       ]
@@ -3284,6 +3284,18 @@
         }
       ]
     },
+    "6420f68924ad46f0": {
+      "source": "未安装证书",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/uiClients.js",
+          "line": 35,
+          "column": 39
+        }
+      ]
+    },
     "646e246e68feb9dd": {
       "source": "添加第一个 Provider",
       "kind": "text",
@@ -3303,7 +3315,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 345,
+          "line": 346,
           "column": 14
         }
       ]
@@ -3363,7 +3375,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1333,
+          "line": 1398,
           "column": 14
         }
       ]
@@ -3375,12 +3387,12 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 597,
+          "line": 598,
           "column": 14
         },
         {
           "file": "src/state/appState.js",
-          "line": 662,
+          "line": 663,
           "column": 14
         }
       ]
@@ -3474,7 +3486,7 @@
         },
         {
           "file": "src/state/appState.js",
-          "line": 36,
+          "line": 37,
           "column": 31
         },
         {
@@ -3518,6 +3530,18 @@
           "file": "src/state/usageSettings.js",
           "line": 106,
           "column": 97
+        }
+      ]
+    },
+    "6c8a4c611c5f5c64": {
+      "source": "证书状态未知",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/uiClients.js",
+          "line": 34,
+          "column": 35
         }
       ]
     },
@@ -3843,7 +3867,7 @@
       "refs": [
         {
           "file": "src/state/uiClients.js",
-          "line": 29,
+          "line": 37,
           "column": 39
         }
       ]
@@ -4089,7 +4113,7 @@
         },
         {
           "file": "src/state/appState.js",
-          "line": 229,
+          "line": 230,
           "column": 12
         }
       ]
@@ -4166,7 +4190,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 613,
+          "line": 614,
           "column": 14
         }
       ]
@@ -4178,7 +4202,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1393,
+          "line": 1458,
           "column": 16
         },
         {
@@ -4480,7 +4504,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1330,
+          "line": 1395,
           "column": 14
         }
       ]
@@ -4790,7 +4814,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 674,
+          "line": 675,
           "column": 14
         }
       ]
@@ -4922,7 +4946,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1993,
+          "line": 2058,
           "column": 32
         }
       ]
@@ -5026,12 +5050,12 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1769,
+          "line": 1834,
           "column": 32
         },
         {
           "file": "src/state/appState.js",
-          "line": 1790,
+          "line": 1855,
           "column": 32
         }
       ]
@@ -5144,7 +5168,7 @@
       "refs": [
         {
           "file": "src/views/CursorClient.vue",
-          "line": 56,
+          "line": 69,
           "column": 75
         }
       ]
@@ -5204,7 +5228,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 606,
+          "line": 607,
           "column": 14
         }
       ]
@@ -5228,7 +5252,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1414,
+          "line": 1479,
           "column": 14
         }
       ]
@@ -5240,7 +5264,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 711,
+          "line": 712,
           "column": 14
         }
       ]
@@ -5322,7 +5346,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 695,
+          "line": 696,
           "column": 14
         }
       ]
@@ -5358,12 +5382,12 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1360,
+          "line": 1425,
           "column": 12
         },
         {
           "file": "src/state/appState.js",
-          "line": 1403,
+          "line": 1468,
           "column": 87
         }
       ]
@@ -5411,7 +5435,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1712,
+          "line": 1777,
           "column": 14
         }
       ]
@@ -5662,7 +5686,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1389,
+          "line": 1454,
           "column": 16
         }
       ]
@@ -5929,6 +5953,18 @@
           "file": "src/views/Activation.vue",
           "line": 158,
           "column": 14
+        }
+      ]
+    },
+    "b5db25190c79f29d": {
+      "source": "检测到残留证书",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/uiClients.js",
+          "line": 36,
+          "column": 45
         }
       ]
     },
@@ -6302,7 +6338,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 618,
+          "line": 619,
           "column": 16
         }
       ]
@@ -6343,7 +6379,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1567,
+          "line": 1632,
           "column": 32
         }
       ]
@@ -6568,27 +6604,27 @@
         },
         {
           "file": "src/state/appState.js",
-          "line": 1591,
+          "line": 1656,
           "column": 94
         },
         {
           "file": "src/state/appState.js",
-          "line": 1591,
+          "line": 1656,
           "column": 100
         },
         {
           "file": "src/state/appState.js",
-          "line": 1700,
+          "line": 1765,
           "column": 19
         },
         {
           "file": "src/state/appState.js",
-          "line": 1701,
+          "line": 1766,
           "column": 5
         },
         {
           "file": "src/state/appState.js",
-          "line": 1720,
+          "line": 1785,
           "column": 93
         },
         {
@@ -6632,7 +6668,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1349,
+          "line": 1414,
           "column": 51
         }
       ]
@@ -6692,7 +6728,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 321,
+          "line": 322,
           "column": 12
         }
       ]
@@ -6870,12 +6906,12 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 588,
+          "line": 589,
           "column": 14
         },
         {
           "file": "src/state/appState.js",
-          "line": 653,
+          "line": 654,
           "column": 14
         }
       ]
@@ -6911,7 +6947,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1655,
+          "line": 1720,
           "column": 14
         }
       ]
@@ -6971,7 +7007,7 @@
       "refs": [
         {
           "file": "src/views/CursorClient.vue",
-          "line": 50,
+          "line": 63,
           "column": 52
         }
       ]
@@ -6983,12 +7019,12 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 232,
+          "line": 233,
           "column": 38
         },
         {
           "file": "src/state/appState.js",
-          "line": 262,
+          "line": 263,
           "column": 50
         },
         {
@@ -7029,7 +7065,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 335,
+          "line": 336,
           "column": 49
         }
       ]
@@ -7111,7 +7147,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 356,
+          "line": 357,
           "column": 36
         }
       ]
@@ -7212,12 +7248,12 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 285,
+          "line": 286,
           "column": 18
         },
         {
           "file": "src/state/appState.js",
-          "line": 432,
+          "line": 433,
           "column": 49
         }
       ]
@@ -7253,7 +7289,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 671,
+          "line": 672,
           "column": 14
         }
       ]
@@ -7277,12 +7313,12 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 594,
+          "line": 595,
           "column": 14
         },
         {
           "file": "src/state/appState.js",
-          "line": 659,
+          "line": 660,
           "column": 14
         }
       ]
@@ -7342,7 +7378,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1371,
+          "line": 1436,
           "column": 5
         }
       ]
@@ -7811,7 +7847,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 238,
+          "line": 239,
           "column": 10
         }
       ]
@@ -7847,7 +7883,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1391,
+          "line": 1456,
           "column": 16
         }
       ]
@@ -8037,7 +8073,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 342,
+          "line": 343,
           "column": 14
         }
       ]
@@ -8061,7 +8097,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1351,
+          "line": 1416,
           "column": 38
         }
       ]
@@ -8182,12 +8218,12 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 701,
+          "line": 702,
           "column": 14
         },
         {
           "file": "src/state/appState.js",
-          "line": 704,
+          "line": 705,
           "column": 14
         }
       ]
@@ -8337,7 +8373,7 @@
         },
         {
           "file": "src/state/appState.js",
-          "line": 1410,
+          "line": 1475,
           "column": 12
         }
       ]
@@ -8420,7 +8456,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1349,
+          "line": 1414,
           "column": 40
         }
       ]

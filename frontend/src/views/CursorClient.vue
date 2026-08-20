@@ -6,7 +6,7 @@ import CursorAccountCard from "@/components/cursor/CursorAccountCard.vue";
 import CursorStatCards from "@/components/cursor/CursorStatCards.vue";
 import RelayModeCard from "@/components/cursor/RelayModeCard.vue";
 import UsagePanel from "@/components/usage/UsagePanel.vue";
-import { appState, syncHomeMetrics, syncServiceState } from "@/state/appState";
+import { appState, syncCursorCAStatus, syncHomeMetrics, syncServiceState } from "@/state/appState";
 import { cursorStatusText, cursorStatusTone } from "@/state/uiClients";
 import { computed, onMounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
@@ -18,27 +18,40 @@ const TAB_OPTIONS = [
   { label: "概览", value: "overview" },
   { label: "用量", value: "usage" },
 ];
-const TONE_BADGE = { ok: "accent", warn: "warn", idle: "neutral" };
+const TONE_BADGE = { ok: "accent", warn: "warn", danger: "danger", idle: "neutral" };
 
 const relayCardRef = ref(null);
+// certCardRef 指向证书卡片组件(Task 11 创建)；本任务先接好 ref 与分流逻辑，
+// 组件不存在时 scrollIntoView 前的 `?.` 保护会让它安全地什么都不做。
+const certCardRef = ref(null);
 
 const activeTab = computed(() => (route.path.endsWith("/usage") ? "usage" : "overview"));
-const tone = computed(() => cursorStatusTone(appState.serviceRunning, appState.routingMode));
-const statusText = computed(() => cursorStatusText(appState.serviceRunning, appState.routingMode));
+const tone = computed(() => cursorStatusTone(appState.serviceRunning, appState.routingMode, appState.cursorCAState));
+const statusText = computed(() => cursorStatusText(appState.serviceRunning, appState.routingMode, appState.cursorCAState));
 
 function selectTab(value) {
   router.push(value === "usage" ? "/clients/cursor/usage" : "/clients/cursor");
 }
 
-// 窄窗下「经本地中继」卡会滚出首屏，点状态徽标直接定位过去——旁路是最该被看见的状态。
-function scrollToRelayCard() {
-  if (tone.value !== "warn") return;
+// 窄窗下「经本地中继」卡与证书卡都可能滚出首屏，点状态徽标按具体原因分流——
+// 证书态与旁路都会显示成 warn,但对应的卡不同,不能再用 tone 当唯一判据。
+const bypassed = computed(() => appState.routingMode === "upstream");
+const certNeedsAction = computed(() =>
+  ["untrusted", "needs_attention", "error"].includes(appState.cursorCAState));
+
+function scrollToStatusSource() {
+  if (certNeedsAction.value) {
+    certCardRef.value?.$el?.scrollIntoView({ behavior: "smooth", block: "center" });
+    return;
+  }
+  if (!bypassed.value) return;
   relayCardRef.value?.$el?.scrollIntoView({ behavior: "smooth", block: "center" });
 }
 
 onMounted(async () => {
   await syncServiceState().catch(() => {});
   void syncHomeMetrics().catch(() => {});
+  void syncCursorCAStatus().catch(() => {});
 });
 </script>
 
@@ -50,7 +63,7 @@ onMounted(async () => {
         <p class="mt-[5px] text-[14px] text-ink-2">代理接入 · 服务运行时自动生效，没有单独的接管开关</p>
       </div>
       <div class="ml-auto flex items-center gap-3">
-        <button type="button" :disabled="tone !== 'warn'" @click="scrollToRelayCard">
+        <button type="button" :disabled="!bypassed && !certNeedsAction" @click="scrollToStatusSource">
           <Badge :tone="TONE_BADGE[tone]" :pulse="tone === 'ok'" size="sm">{{ statusText }}</Badge>
         </button>
         <SegmentedControl :model-value="activeTab" :options="TAB_OPTIONS" aria-label="Cursor 页签" @update:model-value="selectTab" />

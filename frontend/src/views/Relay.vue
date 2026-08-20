@@ -32,8 +32,8 @@ const clientRows = computed(() => [
     id: UI_CLIENT_CURSOR,
     name: CLIENT_META[UI_CLIENT_CURSOR].name,
     path: "/clients/cursor",
-    tone: cursorStatusTone(appState.serviceRunning, appState.routingMode),
-    text: cursorStatusText(appState.serviceRunning, appState.routingMode),
+    tone: cursorStatusTone(appState.serviceRunning, appState.routingMode, appState.cursorCAState),
+    text: cursorStatusText(appState.serviceRunning, appState.routingMode, appState.cursorCAState),
   },
   ...CLIENT_IDS.map((clientID) => {
     const binding = appState.clients?.[clientID];
