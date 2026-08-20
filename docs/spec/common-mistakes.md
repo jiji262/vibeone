@@ -43,10 +43,18 @@
 - **表现**：打包版启动即弹 `usage agent is unavailable: no such file or directory`（`{"Cause":2}` 是裸 `syscall.Errno(2)`）。agent 本身健康，`--usage-agent` 前台跑能秒建 socket；坏的只有 launchd 注册。
 - **规则**：`launchctl bootstrap` 只接受 `.plist` 结尾的路径，否则一律 `Bootstrap failed: 5: Input/output error`。预提交暂存文件必须是 `.usage-agent-<hex>.plist`（保留前导点，避免崩溃残留被登录期扫描自动加载）。
 - **预防**：凡是包装 `launchctl` / `schtasks` / `security` 这类外部命令的安装器，至少留一条**真机往返测试**（install → 校验 → uninstall → 校验），fake-command 单测只能覆盖编排顺序，覆盖不了外部工具的入参约束。
-- **模板落地**：`internal/cursor/cert_probe_darwin_test.go`（`TestProbeRealKeychainRoundTrip`）是本仓库第一条这类真机往返测试，覆盖 `security add-trusted-cert` / `delete-certificate` / `remove-trusted-cert` 对入参的真实约束（`fake` 单测测不出真实钥匙串会不会弹授权框、会不会在 admin 域留孤儿信任条目）。后续任何包装系统级证书 / 密钥 / 计划任务命令的代码，照此模板写一条，三条约束缺一不可：
+- **模板落地**：`internal/cursor/cert_probe_darwin_test.go`（`TestProbeRealKeychainRoundTrip`）是本仓库第一条这类真机往返测试。它**已写好但尚未被执行过** —— env-gated 默认 `t.Skip`，所以「覆盖了 `security` 对入参的真实约束」这句话在有人真机跑过并贴出输出之前不成立（下一条坑就是这么漏的）。它现在的价值是**模板**，不是**证据**。后续任何包装系统级证书 / 密钥 / 计划任务命令的代码，照此模板写一条，三条约束缺一不可：
   1. **一次性自签证书**：现场用 `openssl req -x509 -newkey rsa:2048 ...` 生成，绝不能用应用自己的真实 CA（`~/.cursorhub/data/ca.crt`）—— 探针污染的是探针自己的证书，不是产品资产。
   2. **`t.Cleanup` 无条件收尾**：无论前面的断言是否失败都要执行清理（删除钥匙串里的探针证书），清理本身失败时不能吞掉，要在错误信息里打印手工清理命令（如 `security delete-certificate -Z <fingerprint> -t login.keychain-db`），否则开发机上会静默堆积测试证书。
   3. **env-gated，默认跳过**：`CURSORHUB_PROBE_CERT=1` 才运行，未设置时 `t.Skip`；绝不能出现在 `go test ./...` 的默认路径或 CI 里 —— 它会真的动本机登录钥匙串并弹出系统授权框，无人值守环境跑不过，CI 环境更是污染源。
+
+### 「fake 命令测不出入参约束」本仓已第二次发生：`remove-trusted-cert -Z`
+
+- **第一次**是 launchctl 的 `.plist` 后缀（见上一条）。**第二次**：`RemoveCACertByFingerprint` 给 `security remove-trusted-cert` 传了 `-Z <指纹>`，而它的入参只有 `[-d] certFile` —— `-Z` 是 `delete-certificate` 的旗标。命令 100% 失败。
+- **为什么潜伏到最终全分支 review**：三层遮蔽叠在一起。①失败被无差别 `logger.Infof` 降级，函数照样返回 `nil`，上层以为移除成功；②`InstallCACert` 用 `add-trusted-cert -d` 写的是 **admin 域**，而 `ListOurCACerts` 走 `find-certificate` 只看 login keychain，**看不到 admin 域信任条目** → `Orphans` 永远报干净；③唯一能抓到它的真机探针是 env-gated 的，从没跑过。结果是用户看到「未安装」，系统里躺着一条永远删不掉的机器级信任设置，而安全说明里承诺的「移除后自动回到直连」在 macOS 上是假的。
+- **预防（硬规则）**：凡新增包装 `security` / `certutil` / `launchctl` / `schtasks` 的函数，必须至少有一条**断言参数形态**的测试 —— 不是断言「命令被调用了」，而是断言「传了哪些旗标、最后一个参数是不是当时确实存在的文件」。范式见 `TestRemoveCACertNeverPassesZToRemoveTrustedCert`。
+- **错误分级同样是硬规则**：包装外部命令时不能把失败一律降级成日志。合并输出里含 `Usage:` = 我们调用方式错了（参数非法），必须冒泡；只有「目标本来就不存在」这类语义失败才允许降级。一律降级等于把「参数写错」变成永久静默。
+- **env-gated 探针不跑 = 不存在**：PR 描述里贴不出真机探针的执行输出，就不能在任何文档里声称「已覆盖真实约束」。
 
 ### SecureRemove 删不掉 unix socket，导致 agent 永远关不掉
 
