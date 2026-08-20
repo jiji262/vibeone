@@ -474,14 +474,27 @@ func TestListOurCACertsTreatsNotFoundAsEmpty(t *testing.T) {
 	}
 }
 
-// 真正的执行失败（命令不存在、权限问题）必须冒泡，不能被当成空集。
-func TestListOurCACertsPropagatesRealFailure(t *testing.T) {
+// 命令根本没跑起来（二进制不存在）必须冒泡。
+func TestListOurCACertsPropagatesSpawnFailure(t *testing.T) {
 	boom := errors.New("exec: \"security\": executable file not found in $PATH")
 	swapCommandRunner(t, func(context.Context, string, ...string) ([]byte, error) {
 		return nil, boom
 	})
 	if _, err := ListOurCACerts(context.Background()); err == nil {
 		t.Fatal("expected error to propagate")
+	}
+}
+
+// 命令跑了但以非 44 的码退出（权限不足、钥匙串被锁）同样必须冒泡。
+// 这是最容易被写错的一支：*exec.ExitError 也实现 ExitCode()，
+// 若不校验具体码就会把真实故障静默吞成「一张证书都没装」，
+// 上层随即判 Trusted=false 并关闭 Cursor 接管，且无从排查。
+func TestListOurCACertsPropagatesNonNotFoundExit(t *testing.T) {
+	swapCommandRunner(t, func(context.Context, string, ...string) ([]byte, error) {
+		return []byte("SecKeychainCopySearchList: User interaction is not allowed."), &fakeExitError{code: 1}
+	})
+	if _, err := ListOurCACerts(context.Background()); err == nil {
+		t.Fatal("非 errSecItemNotFound 的退出码必须冒泡，不能当成空集")
 	}
 }
 
@@ -559,6 +572,10 @@ var ErrTrustAuthorizationDeclined = errors.New("用户取消了系统授权")
 再在 `internal/cursor/darwin_cert.go` 追加（并把 import 补上 `"cursor/internal/certs"`、`"bufio"`）：
 
 ```go
+// darwinSecurityItemNotFound 是 security 找不到匹配条目时的退出码（errSecItemNotFound）。
+// 只有这个码代表「空集」；其余非零码都是真实故障，必须冒泡。
+const darwinSecurityItemNotFound = 44
+
 // PlatformSupportsCAInstall 报告当前平台能否自动安装 CA。
 func PlatformSupportsCAInstall() bool { return true }
 
@@ -571,9 +588,12 @@ func ListOurCACerts(ctx context.Context) ([]InstalledCACert, error) {
 	out, err := runCommand(ctx, darwinSecurityExe,
 		"find-certificate", "-a", "-Z", "-c", certs.CASubjectCommonName, darwinLoginKeychainName)
 	if err != nil {
-		// 一张都没有时 security 以非零码退出，这是空集不是故障。
+		// security 找不到匹配条目时以 44（errSecItemNotFound）退出，那是空集不是故障。
+		// 其余非零退出码（权限不足、登录钥匙串被锁、MDM 限制）必须冒泡：
+		// 把它们一律当成空集，会让上层判成 Trusted=false 并静默关闭 Cursor 接管，
+		// 而 spec §2.2 的 ProbeFailed 分支正是为这种情况设计的——吞掉错误等于让那一支永远走不到。
 		var exitErr interface{ ExitCode() int }
-		if errors.As(err, &exitErr) {
+		if errors.As(err, &exitErr) && exitErr.ExitCode() == darwinSecurityItemNotFound {
 			return nil, nil
 		}
 		return nil, fmt.Errorf("枚举 macOS 登录钥匙串失败: %w: %s", err, strings.TrimSpace(string(out)))
@@ -716,10 +736,21 @@ func TestListOurCACertsFiltersBySubject(t *testing.T) {
 	}
 }
 
-// certutil 找不到条目时以非零码退出 —— 空集，不是故障。
-func TestListOurCACertsTreatsExitCodeAsEmpty(t *testing.T) {
+// certutil -store Root 枚举的是整个存储（永远非空），任何非零退出都是真实故障。
+// 把它当成空集会让上层判成 Trusted=false 并静默关闭 Cursor 接管。
+func TestListOurCACertsPropagatesCertutilFailure(t *testing.T) {
 	swapCommandRunner(t, func(context.Context, string, ...string) ([]byte, error) {
-		return []byte("CertUtil: -store command FAILED: 0x80092004"), &fakeExitError{code: 1}
+		return []byte("CertUtil: -store command FAILED: 0x80070005 (Access is denied)"), &fakeExitError{code: 1}
+	})
+	if _, err := ListOurCACerts(context.Background()); err == nil {
+		t.Fatal("certutil 非零退出必须冒泡，不能当成空集")
+	}
+}
+
+// 存储里没有我们的证书时，命令成功退出、输出里只有别人的根 —— 这才是真正的空集。
+func TestListOurCACertsReturnsEmptyWhenNoneOfOurs(t *testing.T) {
+	swapCommandRunner(t, func(context.Context, string, ...string) ([]byte, error) {
+		return []byte("================ Certificate 0 ================\nSubject: CN=Microsoft Root\nCert Hash(sha1): 1111111111111111111111111111111111111111\n"), nil
 	})
 	got, err := ListOurCACerts(context.Background())
 	if err != nil || len(got) != 0 {
@@ -779,10 +810,9 @@ func PlatformSupportsCAInstall() bool { return true }
 func ListOurCACerts(ctx context.Context) ([]InstalledCACert, error) {
 	out, err := runCommand(ctx, windowsCertutilExe, "-store", windowsRootStoreName)
 	if err != nil {
-		var exitErr interface{ ExitCode() int }
-		if errors.As(err, &exitErr) {
-			return nil, nil
-		}
+		// 与 macOS 不同：这里枚举的是整个 Root 存储（永远非空，至少有微软自带根），
+		// 过滤在 Go 侧按 Subject 做。所以 certutil 的任何非零退出都是真实故障，
+		// 没有「空集」这一支——一律冒泡，让上层的 ProbeFailed 生效。
 		return nil, fmt.Errorf("枚举 Windows 系统信任存储失败: %w: %s", err, strings.TrimSpace(string(out)))
 	}
 	return parseCertutilStore(string(out)), nil
