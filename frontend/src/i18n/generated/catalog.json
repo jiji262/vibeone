@@ -79,7 +79,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1430,
+          "line": 1436,
           "column": 14
         }
       ]
@@ -221,7 +221,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 60,
+          "line": 94,
           "column": 29
         }
       ]
@@ -351,7 +351,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 48,
+          "line": 82,
           "column": 39
         }
       ]
@@ -423,7 +423,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 92,
+          "line": 126,
           "column": 64
         }
       ]
@@ -606,7 +606,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1741,
+          "line": 1747,
           "column": 46
         }
       ]
@@ -755,7 +755,7 @@
         },
         {
           "file": "src/state/appState.js",
-          "line": 1407,
+          "line": 1413,
           "column": 47
         },
         {
@@ -827,6 +827,18 @@
           "file": "src/views/Activation.vue",
           "line": 155,
           "column": 1
+        }
+      ]
+    },
+    "1a0a37b0beb6612d": {
+      "source": "移除后 Cursor 会立即回到直连官方上游，Claude Code / Codex 不受影响。\n\n会弹出管理员授权（UAC）。\n\n随时可以重新安装。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/cursor/CursorCertificateCard.vue",
+          "line": 37,
+          "column": 32
         }
       ]
     },
@@ -1149,8 +1161,8 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 21,
-          "column": 23
+          "line": 26,
+          "column": 30
         }
       ]
     },
@@ -1439,7 +1451,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1391,
+          "line": 1397,
           "column": 12
         },
         {
@@ -1456,7 +1468,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 60,
+          "line": 94,
           "column": 38
         }
       ]
@@ -1509,7 +1521,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 88,
+          "line": 122,
           "column": 63
         }
       ]
@@ -1718,7 +1730,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 53,
+          "line": 87,
           "column": 12
         }
       ]
@@ -1772,7 +1784,7 @@
         },
         {
           "file": "src/state/appState.js",
-          "line": 1472,
+          "line": 1478,
           "column": 12
         }
       ]
@@ -2056,7 +2068,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1464,
+          "line": 1470,
           "column": 14
         }
       ]
@@ -2114,7 +2126,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 42,
+          "line": 76,
           "column": 12
         }
       ]
@@ -2179,8 +2191,8 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 55,
-          "column": 14
+          "line": 36,
+          "column": 31
         }
       ]
     },
@@ -2348,7 +2360,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1428,
+          "line": 1434,
           "column": 5
         }
       ]
@@ -2893,7 +2905,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 45,
+          "line": 79,
           "column": 18
         }
       ]
@@ -2982,7 +2994,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1640,
+          "line": 1646,
           "column": 32
         }
       ]
@@ -3319,7 +3331,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 56,
+          "line": 90,
           "column": 18
         }
       ]
@@ -3560,7 +3572,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1389,
+          "line": 1395,
           "column": 14
         }
       ]
@@ -3862,7 +3874,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 38,
+          "line": 72,
           "column": 40
         }
       ]
@@ -4088,7 +4100,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 48,
+          "line": 82,
           "column": 30
         }
       ]
@@ -4170,7 +4182,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 38,
+          "line": 72,
           "column": 49
         }
       ]
@@ -4423,7 +4435,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1449,
+          "line": 1455,
           "column": 16
         },
         {
@@ -4725,7 +4737,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1386,
+          "line": 1392,
           "column": 14
         }
       ]
@@ -4958,7 +4970,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 67,
+          "line": 101,
           "column": 45
         }
       ]
@@ -5179,7 +5191,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 2049,
+          "line": 2059,
           "column": 32
         }
       ]
@@ -5283,12 +5295,12 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1825,
+          "line": 1831,
           "column": 32
         },
         {
           "file": "src/state/appState.js",
-          "line": 1846,
+          "line": 1852,
           "column": 32
         }
       ]
@@ -5497,7 +5509,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1470,
+          "line": 1476,
           "column": 14
         }
       ]
@@ -5632,12 +5644,12 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1416,
+          "line": 1422,
           "column": 12
         },
         {
           "file": "src/state/appState.js",
-          "line": 1459,
+          "line": 1465,
           "column": 87
         }
       ]
@@ -5685,7 +5697,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1768,
+          "line": 1774,
           "column": 14
         }
       ]
@@ -5837,12 +5849,12 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 43,
+          "line": 77,
           "column": 13
         },
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 54,
+          "line": 88,
           "column": 13
         }
       ]
@@ -5977,7 +5989,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1445,
+          "line": 1451,
           "column": 16
         }
       ]
@@ -6266,7 +6278,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 87,
+          "line": 121,
           "column": 56
         },
         {
@@ -6591,6 +6603,18 @@
         }
       ]
     },
+    "c1c95f2df8b6d75d": {
+      "source": "Cursor 用私有加密协议与官方服务器通信。要让它改用你自己的模型渠道，CursorHub 必须在本机充当中间人 —— 这需要一张由本机签发、且被系统信任的证书。\n\n只解密哪些流量：仅 *.cursor.sh（任意子域）。Cursor 的其余请求以 CONNECT 隧道原样转发，不解密、不落盘 —— CursorHub 只能看到目标主机名和字节数，看不到内容。\n\n接管范围：不修改操作系统的全局代理设置，只写 Cursor 自己的 settings.json。注意 Cursor 的全部 HTTP 流量都会经由 127.0.0.1:18080，只是非 *.cursor.sh 的部分不解密。\n\n这张证书：每台设备首次使用时独立生成，私钥只存在 ~/.cursorhub/data/ca.key（文件权限 600），不随安装包分发、不上传。\n\n授权预告：检测到残留证书，本次会先清理再安装。Windows 上清理与安装合并成一次管理员授权（UAC）。\n\n能力边界：扩展密钥用法只有服务器认证（serverAuth），且 pathlen:0 不能再签发下级 CA；证书装进本机 Root 证书存储 —— 影响这台电脑的所有用户，安装与移除都需要管理员授权（UAC）。\n\n撤销：随时点「移除证书」，或在 certmgr.msc 的「受信任的根证书颁发机构」里搜索 CursorHub Local Relay CA 手动删除。移除后 Cursor 自动回到直连官方。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/cursor/CursorCertificateCard.vue",
+          "line": 32,
+          "column": 44
+        }
+      ]
+    },
     "c1fd812f81cab441": {
       "source": "处理中...",
       "kind": "text",
@@ -6598,7 +6622,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 76,
+          "line": 110,
           "column": 13
         },
         {
@@ -6704,7 +6728,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1623,
+          "line": 1629,
           "column": 32
         }
       ]
@@ -6832,6 +6856,18 @@
         }
       ]
     },
+    "c79a442e842cf5ad": {
+      "source": "Cursor 用私有加密协议与官方服务器通信。要让它改用你自己的模型渠道，CursorHub 必须在本机充当中间人 —— 这需要一张由本机签发、且被系统信任的证书。\n\n只解密哪些流量：仅 *.cursor.sh（任意子域）。Cursor 的其余请求以 CONNECT 隧道原样转发，不解密、不落盘 —— CursorHub 只能看到目标主机名和字节数，看不到内容。\n\n接管范围：不修改操作系统的全局代理设置，只写 Cursor 自己的 settings.json。注意 Cursor 的全部 HTTP 流量都会经由 127.0.0.1:18080，只是非 *.cursor.sh 的部分不解密。\n\n这张证书：每台设备首次使用时独立生成，私钥只存在 ~/.cursorhub/data/ca.key（文件权限 600），不随安装包分发、不上传。\n\n能力边界：扩展密钥用法只有服务器认证（serverAuth），且 pathlen:0 不能再签发下级 CA；证书装进本机 Root 证书存储 —— 影响这台电脑的所有用户，安装与移除都需要管理员授权（UAC）。\n\n撤销：随时点「移除证书」，或在 certmgr.msc 的「受信任的根证书颁发机构」里搜索 CursorHub Local Relay CA 手动删除。移除后 Cursor 自动回到直连官方。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/cursor/CursorCertificateCard.vue",
+          "line": 30,
+          "column": 31
+        }
+      ]
+    },
     "c85abacdad762dbd": {
       "source": "测试这个模型",
       "kind": "text",
@@ -6941,27 +6977,27 @@
         },
         {
           "file": "src/state/appState.js",
-          "line": 1647,
+          "line": 1653,
           "column": 94
         },
         {
           "file": "src/state/appState.js",
-          "line": 1647,
+          "line": 1653,
           "column": 100
         },
         {
           "file": "src/state/appState.js",
-          "line": 1756,
+          "line": 1762,
           "column": 19
         },
         {
           "file": "src/state/appState.js",
-          "line": 1757,
+          "line": 1763,
           "column": 5
         },
         {
           "file": "src/state/appState.js",
-          "line": 1776,
+          "line": 1782,
           "column": 93
         },
         {
@@ -7005,7 +7041,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1405,
+          "line": 1411,
           "column": 51
         }
       ]
@@ -7043,6 +7079,18 @@
           "file": "src/components/clients/ClientDetailPanel.vue",
           "line": 59,
           "column": 21
+        }
+      ]
+    },
+    "cbc794ccab77699f": {
+      "source": "Cursor 用私有加密协议与官方服务器通信。要让它改用你自己的模型渠道，CursorHub 必须在本机充当中间人 —— 这需要一张由本机签发、且被系统信任的证书。\n\n只解密哪些流量：仅 *.cursor.sh（任意子域）。Cursor 的其余请求以 CONNECT 隧道原样转发，不解密、不落盘 —— CursorHub 只能看到目标主机名和字节数，看不到内容。\n\n接管范围：不修改操作系统的全局代理设置，只写 Cursor 自己的 settings.json。注意 Cursor 的全部 HTTP 流量都会经由 127.0.0.1:18080，只是非 *.cursor.sh 的部分不解密。\n\n这张证书：每台设备首次使用时独立生成，私钥只存在 ~/.cursorhub/data/ca.key（文件权限 600），不随安装包分发、不上传。\n\n授权预告：检测到残留证书，本次会先清理再安装。macOS 上清理与安装可能连续弹出多次系统授权确认（每张证书各一次，系统限制无法合并）。\n\n能力边界：扩展密钥用法只有服务器认证（serverAuth），且 pathlen:0 不能再签发下级 CA；macOS 上信任策略只勾选 SSL。\n\n撤销：随时点「移除证书」，或在钥匙串访问里搜索 CursorHub Local Relay CA 手动删除。移除后 Cursor 自动回到直连官方。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/cursor/CursorCertificateCard.vue",
+          "line": 28,
+          "column": 43
         }
       ]
     },
@@ -7284,7 +7332,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1711,
+          "line": 1717,
           "column": 14
         }
       ]
@@ -7460,7 +7508,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 77,
+          "line": 111,
           "column": 104
         }
       ]
@@ -7727,7 +7775,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1427,
+          "line": 1433,
           "column": 5
         }
       ]
@@ -8232,7 +8280,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1447,
+          "line": 1453,
           "column": 16
         }
       ]
@@ -8446,7 +8494,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1407,
+          "line": 1413,
           "column": 38
         }
       ]
@@ -8722,7 +8770,7 @@
         },
         {
           "file": "src/state/appState.js",
-          "line": 1466,
+          "line": 1472,
           "column": 12
         }
       ]
@@ -8805,7 +8853,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1405,
+          "line": 1411,
           "column": 40
         }
       ]
