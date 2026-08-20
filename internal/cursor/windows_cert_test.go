@@ -177,6 +177,39 @@ func TestInstallCACertReportsUserCancel(t *testing.T) {
 	}
 }
 
+// I8：catch 里必须区分「真取消」与其他终止性错误。
+// 无条件 exit 1223 会把 certutil 缺失、组策略禁止 RunAs 都说成「用户取消」。
+func TestElevationCatchOnlyMapsRealCancel(t *testing.T) {
+	seen := recordArgs(t, nil, nil)
+	if err := InstallCACert(context.Background(), nil, `C:\ca.crt`); err != nil {
+		t.Fatalf("InstallCACert: %v", err)
+	}
+	script := strings.Join(*seen, " ")
+	if strings.Contains(script, "catch { exit 1223 }") {
+		t.Fatal("catch 不得无条件把任何失败都映射成用户取消")
+	}
+	for _, want := range []string{"NativeErrorCode", "InnerException", "[Console]::Error.WriteLine"} {
+		if !strings.Contains(script, want) {
+			t.Fatalf("catch 缺少 %q，非取消的失败会丢掉原因: %s", want, script)
+		}
+	}
+}
+
+// wrapper 自身失败走 exit 1：必须是普通 error 并带上原始输出，不能是「用户取消」。
+func TestElevationWrapperFailureIsNotUserCancel(t *testing.T) {
+	swapCommandRunner(t, func(context.Context, string, ...string) ([]byte, error) {
+		return []byte("This command cannot be run due to the error: The system cannot find the file specified."),
+			&fakeExitError{code: 1}
+	})
+	err := InstallCACert(context.Background(), nil, `C:\ca.crt`)
+	if err == nil || errors.Is(err, ErrTrustAuthorizationDeclined) {
+		t.Fatalf("wrapper 自身失败不是用户取消: %v", err)
+	}
+	if !strings.Contains(err.Error(), "cannot find the file") {
+		t.Fatalf("原始输出应被带上: %v", err)
+	}
+}
+
 func TestInstallCACertPropagatesRealFailure(t *testing.T) {
 	swapCommandRunner(t, func(context.Context, string, ...string) ([]byte, error) {
 		return []byte("access denied"), &fakeExitError{code: 5}

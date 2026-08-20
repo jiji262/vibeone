@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"os/exec"
+	"strconv"
 	"strings"
 	"syscall"
 
@@ -192,6 +193,22 @@ func parseThumbprintLines(output string) []string {
 	return found
 }
 
+// powerShellElevationCatch 是提权 wrapper 的 catch 分支。
+//
+// -ErrorAction Stop 会把「certutil.exe 不存在」「组策略禁止 RunAs」「Start-Process
+// 自身失败」全部推进 catch。旧实现无条件 exit 1223，于是这些真实故障被映射成
+// ErrTrustAuthorizationDeclined，UI 说「用户取消了系统授权」——故障被伪装成用户
+// 行为，用户与我们都无从排查。只有真的取消才配拿 1223，其余带着原始输出冒泡。
+//
+// 沿 InnerException 链找 NativeErrorCode：取消时 PowerShell 有时直接抛
+// Win32Exception，有时把它包进 InvalidOperationException，只查一层会漏判其中一种。
+func powerShellElevationCatch() string {
+	code := strconv.Itoa(windowsUserCancelCode)
+	return "catch { $e = $_.Exception; while ($e) { if ($e.NativeErrorCode -eq " + code +
+		") { exit " + code + " }; $e = $e.InnerException }; " +
+		"[Console]::Error.WriteLine($_.Exception.Message); exit 1 }"
+}
+
 // runElevatedCertutilCtx 以管理员权限执行 certutil（触发 UAC）。
 //
 // try/catch + exit $p.ExitCode 是必需的：PowerShell 的 Start-Process -Verb RunAs
@@ -204,7 +221,8 @@ func runElevatedCertutilCtx(ctx context.Context, args ...string) error {
 	}
 	script := "try { $p = Start-Process -FilePath '" + windowsCertutilExe +
 		"' -ArgumentList " + strings.Join(quoted, ",") +
-		" -Verb RunAs -Wait -PassThru -WindowStyle Hidden -ErrorAction Stop; exit $p.ExitCode } catch { exit 1223 }"
+		" -Verb RunAs -Wait -PassThru -WindowStyle Hidden -ErrorAction Stop; exit $p.ExitCode } " +
+		powerShellElevationCatch()
 	out, err := runCommand(ctx, windowsPowerShellExe,
 		"-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script)
 	if err == nil {
