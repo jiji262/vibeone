@@ -860,6 +860,23 @@ func (host *Host) rebuildLocked(cfg serverconfig.Config) error {
 				Name: "dashboard",
 			})),
 		),
+		// 客户端 always-local 扩展在任意慢请求开始约 10s 后探测
+		// NetworkService/IsConnected。此前该探测落进下面的通配路由拿到 404，
+		// 会被判定为「网络已断开」并 abort 仍在流式返回的请求（例如生成 commit message）。
+		// 这里注册精确路由恒定回 200 + 空响应。
+		server.POST("/aiserver.v1.NetworkService/IsConnected",
+			server.Name("network_is_connected"),
+			server.ConnectUnary(),
+			server.Local(upstream.MockProtoAction(routeDeps, upstream.CompatRouteConfig{
+				Name:          "network_is_connected",
+				StatusCode:    http.StatusOK,
+				MockProtoType: "aiserver.v1.IsConnectedResponse",
+				MockBuilder:   upstream.EmptyMockBuilder,
+			})),
+			server.Upstream(upstream.DirectAction(routeDeps, upstream.CompatRouteConfig{
+				Name: "network_is_connected",
+			})),
+		),
 		server.Any("/aiserver.v1.NetworkService/*",
 			server.Name("network_service"),
 			server.HTTP(),

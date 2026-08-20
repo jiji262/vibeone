@@ -22,6 +22,18 @@ const (
 	windowsUserCancelCode = 1223
 )
 
+// legacySharedCASHA1s 与 certs.legacySharedCASHA256s 一一对应，按 SHA-1 列出所有
+// 曾随二进制分发、私钥已进 git 的根证书，升级后要从系统信任存储里逐个清掉。
+//
+//	C14B…1FC0  whistle CA（上游内置，本项目 2026-08-05..08-14 也在用）
+//	91D5…F9A1  CursorHub Local Relay CA（2026-08-14 起）
+//
+// 新生成的本机 CA 每台机器指纹都不同，绝不会撞进这张表。
+var legacySharedCASHA1s = []string{
+	"C14B7488C5AB83F098BEB2603F1135595A381FC0",
+	"91D513898BAB438BCF1CA9971F1082CFE54BF9A1",
+}
+
 // getCertThumbprint 获取证书的SHA1指纹，用于唯一标识证书
 func getCertThumbprint(certPEM []byte) (string, error) {
 	block, _ := pem.Decode(certPEM)
@@ -51,7 +63,10 @@ func isCACertInstalled(certPEM []byte) (bool, error) {
 	if err != nil {
 		return false, fmt.Errorf("获取证书指纹失败: %w", err)
 	}
+	return isCACertThumbprintInstalled(thumbprint)
+}
 
+func isCACertThumbprintInstalled(thumbprint string) (bool, error) {
 	cmd := exec.Command(windowsCertutilExe, "-verifystore", windowsRootStoreName, thumbprint)
 	cmd.SysProcAttr = hideWindow()
 	output, err := cmd.CombinedOutput()
@@ -74,6 +89,31 @@ func isCACertInstalled(certPEM []byte) (bool, error) {
 	// 某些 Windows 语言环境下 certutil 的文本不同，这里仍然按未找到处理。
 	logger.Infof("isCACertInstalled: cert not found in certutil output, thumbprint=%s", thumbprint)
 	return false, nil
+}
+
+// EnsureLegacySharedCACertRemoved removes the compromised CA shipped by older versions.
+func EnsureLegacySharedCACertRemoved() error {
+	for _, thumbprint := range legacySharedCASHA1s {
+		installed, err := isCACertThumbprintInstalled(thumbprint)
+		if err != nil {
+			return fmt.Errorf("检查旧版共享 CA 失败: %w", err)
+		}
+		if !installed {
+			continue
+		}
+		if err := runElevatedCertutil("-delstore", windowsRootStoreName, thumbprint); err != nil {
+			return fmt.Errorf("从 Windows 系统信任存储删除旧版共享 CA %s 失败: %w", thumbprint, err)
+		}
+		installed, err = isCACertThumbprintInstalled(thumbprint)
+		if err != nil {
+			return fmt.Errorf("验证旧版共享 CA 删除状态失败: %w", err)
+		}
+		if installed {
+			return fmt.Errorf("删除命令已执行，但 Windows 系统信任存储中仍存在旧版共享 CA %s", thumbprint)
+		}
+		logger.Infof("ensureLegacySharedCACertRemoved: legacy shared CA %s removed from Windows system store", thumbprint)
+	}
+	return nil
 }
 
 func quotePowerShellLiteral(value string) string {

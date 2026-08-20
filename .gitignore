@@ -29,3 +29,6 @@ cursor-tab-server/cursor-tab-server-linux-amd64.tar
 # 主题设计稿的截图与 Python 缓存：脚本与 tokens 要留，抓图产物不入库
 design_theme_v2/shots/
 design_theme_v2/__pycache__/
+
+# CA 私钥只能落在用户数据目录，永远不进仓库
+internal/certs/*.key

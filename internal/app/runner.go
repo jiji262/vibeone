@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"cursor/internal/appdata"
 	serverconfig "cursor/internal/backend/server/config"
 	"cursor/internal/bridge"
 	"cursor/internal/certs"
@@ -75,12 +76,17 @@ func Run(resources EmbeddedResources) error {
 	logger.Init()
 	netproxy.InstallDefaultTransport()
 
-	certPEM := certs.EmbeddedCACertPEM()
-	logEmbeddedCAInfo(certPEM)
-	certManager, err := certs.NewEmbeddedManager()
+	// CA 必须按安装实例生成：随二进制分发的共享私钥等于给任何拿到安装包的人
+	// 一把能为任意域名签发、且被本机系统信任的证书。旧的共享 CA 会在这里被
+	// 指纹识别并就地轮换，再由 client 层从系统信任库里清掉。
+	if err := appdata.EnsureAssistantHome(); err != nil {
+		return err
+	}
+	certManager, certPEM, err := certs.LoadOrCreateManager(appdata.CACertFilePath(), appdata.CAKeyFilePath())
 	if err != nil {
 		return err
 	}
+	logCAInfo(certPEM)
 	backendURL := "http://" + serverconfig.DefaultBackendListenAddr
 	proxyServer, err := mitm.NewProxyServer(serverconfig.DefaultProxyListenAddr, backendURL, "", "", certManager)
 	if err != nil {
@@ -242,23 +248,23 @@ func newMainWindow(app *application.App) *application.WebviewWindow {
 	return window
 }
 
-func logEmbeddedCAInfo(certPEM []byte) {
+func logCAInfo(certPEM []byte) {
 	if len(certPEM) == 0 {
-		logger.Errorf("embedded CA is empty")
+		logger.Errorf("installation CA is empty")
 		return
 	}
-	cert, err := parseEmbeddedCert(certPEM)
+	cert, err := parseCert(certPEM)
 	if err != nil {
-		logger.Errorf("parse embedded CA failed: %v", err)
+		logger.Errorf("parse installation CA failed: %v", err)
 		return
 	}
 	sum := sha256.Sum256(cert.Raw)
-	logger.Infof("embedded CA loaded: sha256=%s subject=%s valid=%s~%s",
+	logger.Infof("installation CA loaded: sha256=%s subject=%s valid=%s~%s",
 		strings.ToUpper(hex.EncodeToString(sum[:])), cert.Subject.String(),
 		cert.NotBefore.Format(time.RFC3339), cert.NotAfter.Format(time.RFC3339))
 }
 
-func parseEmbeddedCert(data []byte) (*x509.Certificate, error) {
+func parseCert(data []byte) (*x509.Certificate, error) {
 	if block, _ := pem.Decode(data); block != nil {
 		return x509.ParseCertificate(block.Bytes)
 	}

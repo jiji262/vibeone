@@ -78,6 +78,12 @@ func CACertFilePath() string {
 	return filepath.Join(DataRootPath(), "ca.crt")
 }
 
+// CAKeyFilePath 返回仅供本安装使用的 CA 私钥路径。
+// 这把私钥永远只落在这里，不进仓库、不进安装包，权限固定 0600。
+func CAKeyFilePath() string {
+	return filepath.Join(DataRootPath(), "ca.key")
+}
+
 // UsageDataRootPath returns the private root for the local usage fact store.
 func UsageDataRootPath() string {
 	return filepath.Join(DataRootPath(), "usage")
