@@ -97,7 +97,7 @@ Expected: FAIL，`undefined: runCommand` 与 `undefined: swapCommandRunner`
 
 - [ ] **Step 3: 实现 seam**
 
-创建 `internal/cursor/command.go`：
+创建 `internal/cursor/command.go`（**只放生产代码**，不 import `testing`）：
 
 ```go
 package cursor
@@ -105,7 +105,6 @@ package cursor
 import (
 	"context"
 	"os/exec"
-	"testing"
 )
 
 // commandRunner 是 internal/cursor 调用外部系统命令的唯一出口。
@@ -122,7 +121,13 @@ func defaultRunCommand(ctx context.Context, name string, args ...string) ([]byte
 	applyHideWindow(cmd)
 	return cmd.CombinedOutput()
 }
+```
 
+测试辅助放 `internal/cursor/command_test.go`（与上面的失败测试同文件）。
+它带 `*testing.T` 参数，只被 `_test.go` 调用；放进生产文件会把 `testing` 包
+链进应用二进制并在全局 flag 集里注册测试参数：
+
+```go
 // swapCommandRunner 在测试期间替换命令执行器，并在测试结束时自动恢复。
 func swapCommandRunner(t *testing.T, fake commandRunner) {
 	t.Helper()
