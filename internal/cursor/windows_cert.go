@@ -3,6 +3,7 @@
 package cursor
 
 import (
+	"bufio"
 	"context"
 	"crypto/sha1"
 	"crypto/x509"
@@ -13,6 +14,7 @@ import (
 	"strings"
 	"syscall"
 
+	"cursor/internal/certs"
 	"cursor/internal/logger"
 )
 
@@ -100,7 +102,7 @@ func EnsureLegacySharedCACertRemoved() error {
 		if !installed {
 			continue
 		}
-		if err := runElevatedCertutil("-delstore", windowsRootStoreName, thumbprint); err != nil {
+		if err := runElevatedCertutilCtx(context.Background(), "-delstore", windowsRootStoreName, thumbprint); err != nil {
 			return fmt.Errorf("从 Windows 系统信任存储删除旧版共享 CA %s 失败: %w", thumbprint, err)
 		}
 		installed, err = isCACertThumbprintInstalled(thumbprint)
@@ -119,42 +121,29 @@ func quotePowerShellLiteral(value string) string {
 	return "'" + strings.ReplaceAll(value, "'", "''") + "'"
 }
 
-func runElevatedCertutil(args ...string) error {
-	quotedArgs := make([]string, 0, len(args))
+// runElevatedCertutilCtx 以管理员权限执行 certutil（触发 UAC）。
+//
+// try/catch + exit $p.ExitCode 是必需的：PowerShell 的 Start-Process -Verb RunAs
+// 在用户点击 UAC「取消」时会抛终止性错误，不显式捕获的话这个错误码传不出
+// PowerShell 进程本身，1223 就丢了，ErrTrustAuthorizationDeclined 永远走不到。
+func runElevatedCertutilCtx(ctx context.Context, args ...string) error {
+	quoted := make([]string, 0, len(args))
 	for _, arg := range args {
-		quotedArgs = append(quotedArgs, quotePowerShellLiteral(arg))
+		quoted = append(quoted, quotePowerShellLiteral(arg))
 	}
-
-	script := fmt.Sprintf(
-		"$process = Start-Process -FilePath %s -ArgumentList @(%s) -Verb RunAs -WindowStyle Hidden -Wait -PassThru; exit $process.ExitCode",
-		quotePowerShellLiteral(windowsCertutilExe),
-		strings.Join(quotedArgs, ","),
-	)
-
-	output, err := runCommand(
-		context.Background(),
-		windowsPowerShellExe,
-		"-NoProfile",
-		"-NonInteractive",
-		"-ExecutionPolicy",
-		"Bypass",
-		"-Command",
-		script,
-	)
+	script := "try { $p = Start-Process -FilePath '" + windowsCertutilExe +
+		"' -ArgumentList " + strings.Join(quoted, ",") +
+		" -Verb RunAs -Wait -PassThru -WindowStyle Hidden -ErrorAction Stop; exit $p.ExitCode } catch { exit 1223 }"
+	out, err := runCommand(ctx, windowsPowerShellExe,
+		"-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script)
 	if err == nil {
 		return nil
 	}
-
-	var exitErr *exec.ExitError
+	var exitErr interface{ ExitCode() int }
 	if errors.As(err, &exitErr) && exitErr.ExitCode() == windowsUserCancelCode {
-		return fmt.Errorf("用户取消了管理员权限授予")
+		return ErrTrustAuthorizationDeclined
 	}
-
-	trimmedOutput := strings.TrimSpace(string(output))
-	if trimmedOutput == "" {
-		return fmt.Errorf("通过管理员权限执行 certutil 失败: %w", err)
-	}
-	return fmt.Errorf("通过管理员权限执行 certutil 失败: %w, output: %s", err, trimmedOutput)
+	return fmt.Errorf("提权执行 certutil 失败: %w: %s", err, strings.TrimSpace(string(out)))
 }
 
 // installCACertToWindowsStore 将 CA 证书安装到 Windows 系统根证书存储。
@@ -167,7 +156,7 @@ func installCACertToWindowsStore(certPEM []byte, certPath string) error {
 
 	logger.Infof("installCACertToWindowsStore: installing cert into system store, path=%s thumbprint=%s", certPath, thumbprint)
 
-	if err := runElevatedCertutil("-addstore", windowsRootStoreName, certPath); err != nil {
+	if err := runElevatedCertutilCtx(context.Background(), "-addstore", windowsRootStoreName, certPath); err != nil {
 		return err
 	}
 
@@ -197,4 +186,53 @@ func EnsureCACertInstalled(certPEM []byte, certPath string) error {
 
 	logger.Infof("ensureCACertInstalled: cert not installed in system store, installing...")
 	return installCACertToWindowsStore(certPEM, certPath)
+}
+
+// PlatformSupportsCAInstall 报告当前平台能否自动安装 CA。
+func PlatformSupportsCAInstall() bool { return true }
+
+// ListOurCACerts 枚举 Root 存储并按 Subject CN 过滤出我们的 CA。
+//
+// 不能用 certutil -verifystore <thumbprint>：它只回答「这个指纹在不在」，
+// 给不出 CN 维度，因而检不出 CA 轮换留下的同名孤儿。
+func ListOurCACerts(ctx context.Context) ([]InstalledCACert, error) {
+	out, err := runCommand(ctx, windowsCertutilExe, "-store", windowsRootStoreName)
+	if err != nil {
+		// 与 macOS 不同：这里枚举的是整个 Root 存储（永远非空，至少有微软自带根），
+		// 过滤在 Go 侧按 Subject 做。所以 certutil 的任何非零退出都是真实故障，
+		// 没有「空集」这一支——一律冒泡，让上层的 ProbeFailed 生效。
+		return nil, fmt.Errorf("枚举 Windows 系统信任存储失败: %w: %s", err, strings.TrimSpace(string(out)))
+	}
+	return parseCertutilStore(string(out)), nil
+}
+
+func parseCertutilStore(output string) []InstalledCACert {
+	var found []InstalledCACert
+	var isOurs bool
+	scanner := bufio.NewScanner(strings.NewReader(output))
+	for scanner.Scan() {
+		line := strings.TrimSpace(scanner.Text())
+		switch {
+		case strings.HasPrefix(line, "================"):
+			isOurs = false
+		case strings.HasPrefix(line, "Subject:"):
+			isOurs = strings.Contains(line, certs.CASubjectCommonName)
+		case isOurs && strings.HasPrefix(line, "Cert Hash(sha1):"):
+			fp := strings.ToUpper(strings.ReplaceAll(
+				strings.TrimSpace(strings.TrimPrefix(line, "Cert Hash(sha1):")), " ", ""))
+			found = append(found, InstalledCACert{FingerprintSHA1: fp, Keychain: windowsRootStoreName})
+			isOurs = false
+		}
+	}
+	return found
+}
+
+// RemoveCACertByFingerprint 从 Root 存储删除指定指纹的证书（需 UAC 提权）。
+func RemoveCACertByFingerprint(ctx context.Context, sha1Fingerprint string) error {
+	return runElevatedCertutilCtx(ctx, "-delstore", windowsRootStoreName, sha1Fingerprint)
+}
+
+// InstallCACert 无条件执行 -addstore（需 UAC 提权），不因已存在而短路。
+func InstallCACert(ctx context.Context, _ []byte, certPath string) error {
+	return runElevatedCertutilCtx(ctx, "-addstore", windowsRootStoreName, certPath)
 }
