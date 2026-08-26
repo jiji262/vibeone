@@ -647,7 +647,7 @@ func buildModelAdapterTestCacheKey(adapter serverconfig.ModelAdapterConfig, requ
 	if baseURLErr == nil &&
 		strings.TrimSpace(adapter.DisplayName) != "" &&
 		strings.TrimSpace(adapter.ModelID) != "" &&
-		strings.TrimSpace(adapter.APIKey) != "" {
+		(strings.TrimSpace(adapter.APIKey) != "" || strings.TrimSpace(adapter.CredentialSource) == serverconfig.CredentialSourceLocalCodex) {
 		return modelchannel.BuildChannelID(baseURL, adapter.ModelID, adapter.APIKey, adapter.DisplayName, modelchannel.NormalizeOpenAIEndpoint(adapter.Type, adapter.OpenAIEndpoint))
 	}
 	return "invalid:" + strings.TrimSpace(requestHash)
@@ -705,10 +705,15 @@ func normalizeModelAdapterTestHashSource(adapter serverconfig.ModelAdapterConfig
 	if normalizedBaseURL, err := modelchannel.NormalizeBaseURL(adapter.BaseURL); err == nil {
 		baseURL = normalizedBaseURL
 	}
+	apiKey := strings.TrimSpace(adapter.APIKey)
+	// The frontend uses this non-secret sentinel because local credentials are injected only at runtime.
+	if strings.TrimSpace(adapter.CredentialSource) == serverconfig.CredentialSourceLocalCodex {
+		apiKey = serverconfig.CredentialSourceLocalCodex
+	}
 	return modelAdapterTestHashSource{
 		Type:                        normalizeModelAdapterTestType(adapter.Type),
 		BaseURL:                     baseURL,
-		APIKey:                      strings.TrimSpace(adapter.APIKey),
+		APIKey:                      apiKey,
 		ModelID:                     strings.TrimSpace(adapter.ModelID),
 		DisplayName:                 strings.TrimSpace(adapter.DisplayName),
 		ReasoningEffort:             normalizeModelAdapterTestProviderReasoning(adapter),

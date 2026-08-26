@@ -47,6 +47,30 @@ func TestRequestHashStableForIdenticalAdapters(t *testing.T) {
 	}
 }
 
+func TestLocalCodexRequestHashMatchesFrontendSentinel(t *testing.T) {
+	adapter := serverconfig.ModelAdapterConfig{
+		Type:             "openai",
+		BaseURL:          "https://chatgpt.com/backend-api/codex",
+		CredentialSource: serverconfig.CredentialSourceLocalCodex,
+		ModelID:          "gpt-5.6-luna",
+		DisplayName:      "gpt-5.6-luna",
+		ReasoningEffort:  "medium",
+		OpenAIEndpoint:   "/v1/responses",
+	}
+	frontendEquivalent := adapter
+	frontendEquivalent.CredentialSource = ""
+	frontendEquivalent.APIKey = serverconfig.CredentialSourceLocalCodex
+
+	got := buildModelAdapterTestRequestHash(adapter)
+	want := buildModelAdapterTestRequestHash(frontendEquivalent)
+	if got != want {
+		t.Fatalf("local Codex request hash = %s, want frontend sentinel hash %s", got, want)
+	}
+	if key := buildModelAdapterTestCacheKey(adapter, got); strings.HasPrefix(key, "invalid:") {
+		t.Fatalf("local Codex adapter used fallback cache key %q", key)
+	}
+}
+
 func TestRequestHashTracksRequestShapingFields(t *testing.T) {
 	cases := map[string]func(*serverconfig.ModelAdapterConfig){
 		"contextWindowTokens":     func(a *serverconfig.ModelAdapterConfig) { a.ContextWindowTokens = 200_000 },

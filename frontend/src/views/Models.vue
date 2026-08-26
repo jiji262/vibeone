@@ -11,11 +11,14 @@ import {
   deleteProviderAt,
   flattenProvidersToModelAdapters,
   formatDuration,
-  getModelAdapterTestResult,
   refreshModelAdapterTestResults,
   reloadUserConfig,
   runModelAdapterTest,
 } from "@/state/appState";
+import {
+  buildModelAdapterTestViewKey,
+  buildProviderModelTestViews,
+} from "@/state/modelTestViews";
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
@@ -36,6 +39,7 @@ const batchTesting = ref(false);
 const batchCompleted = ref(0);
 const batchTotal = ref(0);
 const activeAdapterTests = ref({});
+const expandedErrorKeys = ref({});
 const drawerVisible = ref(false);
 const drawerIndex = ref(-1);
 
@@ -77,6 +81,15 @@ function providerKey(provider) {
   return provider.id || `${provider.baseURL}-${provider.displayName}`;
 }
 
+function providerResultsID(provider) {
+  return `provider-test-results-${encodeURIComponent(providerKey(provider))}`;
+}
+
+function errorDetailID(row) {
+  const modelID = encodeURIComponent(row.adapter.modelID);
+  return `model-test-error-${modelID}-${buildModelAdapterTestRequestHash(row.adapter)}`;
+}
+
 function protocolIcon(provider) {
   return provider.type === "anthropic" ? "icon-[logos--claude-icon]" : "icon-[bxl--openai]";
 }
@@ -108,11 +121,7 @@ function enabledModels(provider) {
 }
 
 function adapterTestKey(adapter) {
-  return `${buildModelAdapterTestRequestHash(adapter)}\n${adapter.displayName || adapter.modelID}`;
-}
-
-function isAdapterTestActive(adapter) {
-  return Boolean(activeAdapterTests.value[adapterTestKey(adapter)]);
+  return buildModelAdapterTestViewKey(adapter, buildModelAdapterTestRequestHash(adapter));
 }
 
 function setAdapterTestActive(adapter, active) {
@@ -123,29 +132,37 @@ function setAdapterTestActive(adapter, active) {
   activeAdapterTests.value = next;
 }
 
-function providerTestRows(provider) {
-  return flattenProvidersToModelAdapters([provider]).map((adapter) => {
-    const result = getModelAdapterTestResult(adapter);
-    const running = isAdapterTestActive(adapter) || result?.status === "running";
-    return {
-      adapter,
-      result,
-      running,
-      status: running ? "running" : result?.status || "idle",
-    };
-  });
+const EMPTY_PROVIDER_TEST_VIEW = Object.freeze({
+  rows: Object.freeze([]),
+  orderedRows: Object.freeze([]),
+  failedRows: Object.freeze([]),
+  total: 0,
+  running: 0,
+  failed: 0,
+  passed: 0,
+  idle: 0,
+});
+
+const providerTestViews = computed(() => new Map(
+  buildProviderModelTestViews(appState.providers, {
+    toAdapters: (provider) => flattenProvidersToModelAdapters([provider]),
+    getRequestHash: buildModelAdapterTestRequestHash,
+    testResults: appState.modelAdapterTestResults,
+    activeTests: activeAdapterTests.value,
+  }).map((view) => [view.providerKey, view]),
+));
+
+function providerTestView(provider) {
+  return providerTestViews.value.get(providerKey(provider)) || EMPTY_PROVIDER_TEST_VIEW;
 }
 
 function providerStatus(provider) {
-  const rows = providerTestRows(provider);
-  if (rows.length === 0) return { tone: "neutral", text: "未选择模型" };
-  const running = rows.filter((row) => row.status === "running").length;
-  if (running > 0) return { tone: "warn", text: `测试中 ${rows.length - running}/${rows.length}` };
-  const failed = rows.filter((row) => row.status === "error").length;
-  const passed = rows.filter((row) => row.status === "success").length;
-  if (failed > 0) return { tone: "danger", text: `${passed} 通过 · ${failed} 失败` };
-  if (passed === rows.length) return { tone: "accent", text: `${passed}/${rows.length} 通过` };
-  if (passed > 0) return { tone: "accent", text: `${passed}/${rows.length} 通过` };
+  const stats = providerTestView(provider);
+  if (stats.total === 0) return { tone: "neutral", text: "未选择模型" };
+  if (stats.running > 0) return { tone: "warn", text: `测试中 ${stats.total - stats.running}/${stats.total}` };
+  if (stats.failed > 0) return { tone: "danger", text: `${stats.passed} 通过 · ${stats.failed} 失败` };
+  if (stats.passed === stats.total) return { tone: "accent", text: `${stats.passed}/${stats.total} 通过` };
+  if (stats.passed > 0) return { tone: "accent", text: `${stats.passed}/${stats.total} 通过` };
   return { tone: "neutral", text: "尚未测试" };
 }
 
@@ -163,6 +180,68 @@ function modelErrorDetail(row) {
   const raw = String(row.result?.rawResponse || "").trim();
   if (raw && error && raw !== error) return `${error}\n\n${raw}`;
   return raw || error || "上游没有返回更多错误详情。";
+}
+
+function compactErrorText(value) {
+  return String(value || "")
+    .replace(/\s+/g, " ")
+    .replace(/^(?:测试失败|model test failed)\s*[·:：-]?\s*/i, "")
+    .trim();
+}
+
+function modelErrorSummary(row) {
+  const error = compactErrorText(row.result?.error);
+  if (!error) return "上游没有返回可读的失败原因";
+  return error.length > 220 ? `${error.slice(0, 219)}…` : error;
+}
+
+function modelErrorMeta(row) {
+  const detail = modelErrorDetail(row);
+  const httpStatus = detail.match(/(?:HTTP\s*|status["'\s:=]+)(\d{3})/i)?.[1] || "";
+  const code = detail.match(/["']?(?:code|type)["']?\s*[:=]\s*["']([a-z0-9_.-]+)["']/i)?.[1] || "";
+  return [
+    httpStatus ? `HTTP ${httpStatus}` : "",
+    code && code !== httpStatus ? code : "",
+  ].filter(Boolean);
+}
+
+function isErrorExpanded(row) {
+  return Boolean(expandedErrorKeys.value[adapterTestKey(row.adapter)]);
+}
+
+function toggleErrorDetail(row) {
+  const key = adapterTestKey(row.adapter);
+  expandedErrorKeys.value = {
+    ...expandedErrorKeys.value,
+    [key]: !expandedErrorKeys.value[key],
+  };
+}
+
+function resultStatusText(status) {
+  return {
+    error: "模型测试失败",
+    running: "检测中",
+    success: "检测通过",
+    idle: "待检测",
+  }[status] || "待检测";
+}
+
+function rowStatusIcon(status) {
+  return {
+    error: "icon-[mdi--alert-circle]",
+    running: "icon-[mingcute--loading-fill] atr-spin",
+    success: "icon-[mdi--check]",
+    idle: "",
+  }[status] || "";
+}
+
+function rowStatusClasses(status) {
+  return {
+    error: "border-danger-edge bg-danger-surface text-danger-ink",
+    running: "border-hairline-strong bg-warn-tint text-warn-ink",
+    success: "border-hairline bg-accent-tint text-accent-deepink",
+    idle: "border-hairline bg-chip text-ink-3",
+  }[status] || "border-hairline bg-chip text-ink-3";
 }
 
 function toggleProvider(provider) {
@@ -244,7 +323,7 @@ async function handleRetestOne(row) {
 }
 
 function isProviderTesting(provider) {
-  return providerTestRows(provider).some((row) => row.running);
+  return providerTestView(provider).running > 0;
 }
 
 // 单渠道测试：把这份 Base URL + Key 下的模型全跑一遍，用来判断这条渠道是否还有效。
@@ -320,158 +399,224 @@ onMounted(async () => {
       <div
         v-for="provider in filteredProviders"
         :key="providerKey(provider)"
-        class="overflow-hidden rounded-2xl bg-card transition-shadow"
+        class="overflow-hidden border bg-card transition-colors"
         :class="expandedProviderKey === providerKey(provider)
-          ? 'shadow-[0_0_0_1.5px_rgb(var(--atr-accent))]'
-          : 'shadow-card'"
+          ? 'border-accent'
+          : providerTestView(provider).failedRows.length
+            ? 'border-danger-edge'
+            : 'border-hairline'"
       >
-        <div class="flex items-center gap-4 px-[22px] py-[18px]">
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-3 px-5 py-4">
           <span
-            class="grid size-10 shrink-0 place-items-center rounded-xl bg-chip"
+            class="grid size-10 shrink-0 place-items-center bg-chip"
             :title="provider.type === 'anthropic' ? 'Anthropic 协议' : 'OpenAI 兼容协议'"
           >
             <span :class="protocolIcon(provider)" class="text-[19px]"></span>
           </span>
-          <span class="min-w-0 flex-1">
-            <span class="block truncate text-[16.5px] font-semibold">{{ provider.displayName }}</span>
-            <span class="mt-[3px] block truncate font-num text-[13.5px] text-ink-3">{{ providerSubtitle(provider) }}</span>
+
+          <span class="min-w-[180px] flex-[1_1_260px]">
+            <span class="block text-[16.5px] font-semibold leading-5">{{ provider.displayName }}</span>
+            <span class="mt-1 block break-all font-num text-[12.5px] leading-[1.5] text-ink-3">{{ providerSubtitle(provider) }}</span>
           </span>
 
-          <!-- 窄窗口把模型胶囊收成计数，否则会把 host · key 那行挤到省略号 -->
-          <span v-if="expandedProviderKey !== providerKey(provider)" class="hidden shrink-0 gap-1.5 xl:flex">
-            <span
-              v-for="model in enabledModels(provider).slice(0, 3)"
-              :key="model.id || model.modelID"
-              class="center-row h-[26px] max-w-[180px] truncate rounded-sm bg-chip px-2.5 font-num text-[13px] text-ink-1"
-            >{{ model.modelID }}</span>
-            <span
-              v-if="enabledModels(provider).length > 3"
-              class="center-row h-[26px] rounded-sm border border-dashed border-dash px-2.5 font-num text-[13px] text-ink-3"
-            >+{{ enabledModels(provider).length - 3 }}</span>
+          <span class="center-row shrink-0 gap-2 text-[13px] text-ink-2">
+            <span class="font-num font-medium text-ink-1">{{ enabledModels(provider).length }}</span> 模型
           </span>
-          <span
-            v-if="expandedProviderKey !== providerKey(provider) && enabledModels(provider).length"
-            class="center-row h-[26px] shrink-0 rounded-sm bg-chip px-2.5 font-num text-[13px] text-ink-2 xl:hidden"
-          >{{ enabledModels(provider).length }} 模型</span>
-
           <Badge :tone="providerStatus(provider).tone" size="md">{{ providerStatus(provider).text }}</Badge>
 
-          <button
-            type="button"
-            class="grid size-8 shrink-0 place-items-center rounded text-ink-3 transition-colors hover:bg-chip hover:text-warn-ink disabled:opacity-40"
-            :title="`测试 ${provider.displayName} 的全部模型`"
-            :disabled="batchTesting || isProviderTesting(provider) || providerTestRows(provider).length === 0"
-            @click="handleTestProvider(provider)"
-          >
-            <span
-              v-if="isProviderTesting(provider)"
-              class="icon-[mingcute--loading-fill] atr-spin text-[16px]"
-            ></span>
-            <span v-else class="icon-[mdi--flash-outline] text-[16px]"></span>
-          </button>
+          <span class="ml-auto flex shrink-0 items-center gap-1.5">
+            <button
+              type="button"
+              class="grid size-8 shrink-0 place-items-center text-ink-3 transition-colors hover:bg-chip hover:text-warn-ink disabled:opacity-40"
+              :title="`测试 ${provider.displayName} 的全部模型`"
+              :disabled="batchTesting || isProviderTesting(provider) || providerTestView(provider).total === 0"
+              @click="handleTestProvider(provider)"
+            >
+              <span
+                v-if="isProviderTesting(provider)"
+                class="icon-[mingcute--loading-fill] atr-spin text-[16px]"
+              ></span>
+              <span v-else class="icon-[mdi--flash-outline] text-[16px]"></span>
+            </button>
 
-          <Button
-            v-if="expandedProviderKey === providerKey(provider)"
-            variant="secondary"
-            size="sm"
-            @click="openDrawer(appState.providers.indexOf(provider))"
-          >编辑</Button>
-          <button
-            v-if="expandedProviderKey === providerKey(provider)"
-            type="button"
-            class="grid size-8 shrink-0 place-items-center rounded text-ink-3 transition-colors hover:text-danger-ink"
-            title="删除 Provider"
-            @click="handleDeleteProvider(provider)"
-          >
-            <span class="icon-[mdi--delete-outline] text-[16px]"></span>
-          </button>
-          <button
-            type="button"
-            class="grid size-8 shrink-0 place-items-center rounded transition-colors"
-            :class="expandedProviderKey === providerKey(provider) ? 'bg-chip text-ink-1' : 'text-ink-3 hover:text-ink'"
-            :aria-label="expandedProviderKey === providerKey(provider) ? '收起模型' : '展开模型'"
-            @click="toggleProvider(provider)"
-          >
-            <span class="icon-[mdi--chevron-down] text-[16px] transition-transform" :class="{ 'rotate-180': expandedProviderKey === providerKey(provider) }"></span>
-          </button>
+            <Button
+              v-if="expandedProviderKey === providerKey(provider)"
+              variant="secondary"
+              size="sm"
+              @click="openDrawer(appState.providers.indexOf(provider))"
+            >编辑</Button>
+            <button
+              v-if="expandedProviderKey === providerKey(provider)"
+              type="button"
+              class="grid size-8 shrink-0 place-items-center text-ink-3 transition-colors hover:bg-danger-tint hover:text-danger-ink"
+              title="删除 Provider"
+              @click="handleDeleteProvider(provider)"
+            >
+              <span class="icon-[mdi--delete-outline] text-[16px]"></span>
+            </button>
+            <button
+              type="button"
+              class="grid size-8 shrink-0 place-items-center transition-colors"
+              :class="expandedProviderKey === providerKey(provider) ? 'bg-chip text-ink-1' : 'text-ink-3 hover:bg-chip hover:text-ink'"
+              :aria-label="expandedProviderKey === providerKey(provider) ? '收起模型' : '展开模型'"
+              :aria-expanded="expandedProviderKey === providerKey(provider)"
+              :aria-controls="providerResultsID(provider)"
+              @click="toggleProvider(provider)"
+            >
+              <span class="icon-[mdi--chevron-down] text-[16px] transition-transform" :class="{ 'rotate-180': expandedProviderKey === providerKey(provider) }"></span>
+            </button>
+          </span>
         </div>
 
-        <div v-if="expandedProviderKey === providerKey(provider)" class="flex flex-col gap-2 bg-well-2 px-[22px] pb-5 pt-1.5">
-          <div
-            v-for="row in providerTestRows(provider)"
+        <button
+          v-if="expandedProviderKey !== providerKey(provider) && providerTestView(provider).failedRows.length"
+          type="button"
+          class="flex w-full flex-wrap items-center gap-x-3 gap-y-2 border-t border-danger-edge bg-danger-surface px-5 py-3 text-left transition-colors hover:bg-danger-tint"
+          aria-expanded="false"
+          :aria-controls="providerResultsID(provider)"
+          @click="toggleProvider(provider)"
+        >
+          <span class="icon-[mdi--alert-circle] shrink-0 text-[16px] text-danger-ink"></span>
+          <span class="shrink-0 text-[13.5px] font-semibold text-danger-deepink">失败模型</span>
+          <span
+            v-for="row in providerTestView(provider).failedRows.slice(0, 3)"
             :key="adapterTestKey(row.adapter)"
-            :class="row.status === 'error'
-              ? 'rounded-lg border border-danger-edge bg-danger-surface px-4 py-3.5'
-              : 'rounded-lg bg-card px-4 py-3.5'"
+            class="max-w-[220px] truncate border-l border-danger-edge pl-3 font-num text-[12.5px] text-danger-ink"
+            :title="row.adapter.modelID"
+          >{{ row.adapter.displayName || row.adapter.modelID }}</span>
+          <span v-if="providerTestView(provider).failedRows.length > 3" class="font-num text-[12.5px] text-danger-softink">
+            +{{ providerTestView(provider).failedRows.length - 3 }}
+          </span>
+          <span class="ml-auto center-row shrink-0 gap-1.5 text-[13px] font-semibold text-danger-ink">
+            查看详情 <span class="icon-[mdi--chevron-down] text-[15px]"></span>
+          </span>
+        </button>
+
+        <div
+          :id="providerResultsID(provider)"
+          :hidden="expandedProviderKey !== providerKey(provider)"
+        >
+          <div
+            v-if="expandedProviderKey === providerKey(provider)"
+            class="border-t border-hairline bg-well-2 px-5 pb-5 pt-4"
           >
-            <div class="flex items-center gap-3.5">
-              <!-- 未测试用中性圆点，别用打勾框：这些模型已经启用，不是待勾选项 -->
-              <span
-                class="grid size-[22px] shrink-0 place-items-center rounded-sm text-[12px]"
-                :class="{
-                  'bg-accent text-accent-on': row.status === 'success',
-                  'bg-danger text-danger-on': row.status === 'error',
-                  'bg-chip': row.status === 'idle',
-                  'bg-warn text-danger-on': row.status === 'running',
-                }"
-              >
-                <span v-if="row.status === 'success'" class="icon-[mdi--check]"></span>
-                <span v-else-if="row.status === 'error'">!</span>
-                <span v-else-if="row.status === 'running'" class="icon-[mingcute--loading-fill] atr-spin"></span>
-                <span v-else class="size-[6px] rounded-full bg-dot"></span>
-              </span>
-              <span class="min-w-0 flex-1">
-                <span class="block truncate text-[15px] font-semibold" :class="row.status === 'error' ? 'text-danger-deepink' : ''">
-                  {{ row.adapter.displayName || row.adapter.modelID }}
-                </span>
-                <span class="block truncate font-num text-[13px]" :class="row.status === 'error' ? 'text-danger-softink' : 'text-ink-3'">
-                  {{ row.adapter.modelID }}
-                </span>
-              </span>
-              <span v-if="row.status === 'error'" class="shrink-0 text-[13.5px] font-medium text-danger-ink">
-                {{ row.result?.error || "模型测试失败" }}
-              </span>
-              <span v-else class="shrink-0 text-[13.5px] text-ink-2">{{ modelParamsText(row.adapter) }}</span>
-              <span
-                v-if="row.status === 'success'"
-                class="center-row shrink-0 gap-2 font-num text-[13.5px] text-accent-deepink"
-              >
-                <span class="size-[7px] rounded-full bg-accent"></span>{{ formatDuration(row.result?.firstTextTokenMS) }}
-              </span>
-              <Button
-                v-if="row.status === 'error'"
-                variant="secondary"
-                size="sm"
-                :disabled="row.running"
-                @click="handleRetestOne(row)"
-              >重测</Button>
-              <template v-else>
-                <button
-                  type="button"
-                  class="grid size-[30px] shrink-0 place-items-center rounded bg-chip text-ink-2 transition-colors hover:text-warn-ink disabled:opacity-40"
-                  title="测试这个模型"
-                  :disabled="row.running || batchTesting"
-                  @click="handleRetestOne(row)"
-                >
-                  <span v-if="row.running" class="icon-[mingcute--loading-fill] atr-spin text-[14px]"></span>
-                  <span v-else class="icon-[mdi--flash-outline] text-[14px]"></span>
-                </button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  class="!bg-chip"
-                  @click="openDrawer(appState.providers.indexOf(provider))"
-                >调参</Button>
-              </template>
+          <div class="mb-3.5 flex flex-wrap items-end gap-x-6 gap-y-3">
+            <div class="min-w-[220px] flex-1">
+              <div class="font-num text-[11px] font-semibold tracking-[0.14em] text-ink-3">检测结果</div>
+              <div class="mt-1 text-[13.5px] text-ink-2">
+                {{ providerTestView(provider).failed ? "失败项已置顶，展开后可查看上游原始响应。" : "每个已启用模型单独检测，结果互不影响。" }}
+              </div>
             </div>
-            <pre
-              v-if="row.status === 'error'"
-              class="mt-3 max-h-40 overflow-auto whitespace-pre-wrap break-all rounded bg-danger-code px-3.5 py-3 font-num text-[12.5px] leading-[1.7] text-danger-ink"
-            >{{ modelErrorDetail(row) }}</pre>
+            <div class="flex shrink-0 items-center gap-5 font-num text-[12.5px]">
+              <span class="text-ink-3"><strong class="mr-1 text-[17px] font-semibold text-ink">{{ providerTestView(provider).total }}</strong>总计</span>
+              <span class="text-accent-ink"><strong class="mr-1 text-[17px] font-semibold">{{ providerTestView(provider).passed }}</strong>通过</span>
+              <span :class="providerTestView(provider).failed ? 'text-danger-ink' : 'text-ink-3'"><strong class="mr-1 text-[17px] font-semibold">{{ providerTestView(provider).failed }}</strong>失败</span>
+              <span v-if="providerTestView(provider).running" class="text-warn-ink"><strong class="mr-1 text-[17px] font-semibold">{{ providerTestView(provider).running }}</strong>检测中</span>
+            </div>
           </div>
 
-          <div v-if="providerTestRows(provider).length === 0" class="rounded-lg bg-card px-4 py-6 text-center text-[13.5px] text-ink-3">
+          <div class="flex flex-col gap-2">
+            <div
+              v-for="row in providerTestView(provider).orderedRows"
+              :key="adapterTestKey(row.adapter)"
+              class="overflow-hidden border bg-card"
+              :class="row.status === 'error' ? 'border-danger-edge' : 'border-hairline'"
+            >
+              <div class="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3.5">
+                <span
+                  class="center-row h-7 shrink-0 gap-1.5 border px-2.5 text-[12.5px] font-semibold"
+                  :class="rowStatusClasses(row.status)"
+                >
+                  <span v-if="rowStatusIcon(row.status)" :class="rowStatusIcon(row.status)" class="text-[14px]"></span>
+                  <span v-else class="size-[6px] bg-dot"></span>
+                  {{ resultStatusText(row.status) }}
+                </span>
+
+                <span class="min-w-[200px] flex-[1_1_280px]">
+                  <span class="block break-all text-[15px] font-semibold leading-5" :class="row.status === 'error' ? 'text-danger-deepink' : 'text-ink'">
+                    {{ row.adapter.displayName || row.adapter.modelID }}
+                  </span>
+                  <span
+                    v-if="row.adapter.displayName && row.adapter.displayName !== row.adapter.modelID"
+                    class="mt-0.5 block break-all font-num text-[12.5px] leading-[1.5]"
+                    :class="row.status === 'error' ? 'text-danger-softink' : 'text-ink-3'"
+                  >{{ row.adapter.modelID }}</span>
+                </span>
+
+                <template v-if="row.status === 'error'">
+                  <span
+                    v-for="meta in modelErrorMeta(row)"
+                    :key="meta"
+                    class="shrink-0 bg-danger-tint px-2 py-1 font-num text-[11.5px] font-medium text-danger-ink"
+                  >{{ meta }}</span>
+                </template>
+                <template v-else>
+                  <span class="shrink-0 text-[13px] text-ink-2">{{ modelParamsText(row.adapter) }}</span>
+                  <span
+                    v-if="row.status === 'success'"
+                    class="center-row shrink-0 gap-2 font-num text-[13px] text-accent-deepink"
+                  >
+                    <span class="size-[7px] bg-accent"></span>{{ formatDuration(row.result?.firstTextTokenMS) }} 首字响应
+                  </span>
+                  <button
+                    type="button"
+                    class="grid size-[30px] shrink-0 place-items-center bg-chip text-ink-2 transition-colors hover:text-warn-ink disabled:opacity-40"
+                    title="测试这个模型"
+                    :disabled="row.running || batchTesting"
+                    @click="handleRetestOne(row)"
+                  >
+                    <span v-if="row.running" class="icon-[mingcute--loading-fill] atr-spin text-[14px]"></span>
+                    <span v-else class="icon-[mdi--flash-outline] text-[14px]"></span>
+                  </button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    class="!bg-chip"
+                    @click="openDrawer(appState.providers.indexOf(provider))"
+                  >调参</Button>
+                </template>
+              </div>
+
+              <div v-if="row.status === 'error'" class="border-t border-danger-edge bg-danger-code px-4 py-3.5">
+                <div class="flex flex-wrap items-start gap-x-4 gap-y-3">
+                  <div class="min-w-[240px] flex-1">
+                    <div class="font-num text-[10.5px] font-semibold tracking-[0.12em] text-danger-softink">失败原因</div>
+                    <p class="mt-1.5 break-words text-[13.5px] font-medium leading-[1.65] text-danger-ink">
+                      {{ modelErrorSummary(row) }}
+                    </p>
+                  </div>
+                  <div class="flex shrink-0 items-center gap-2">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      :disabled="row.running || batchTesting"
+                      @click="handleRetestOne(row)"
+                    >重测模型</Button>
+                    <button
+                      type="button"
+                      class="center-row h-[30px] gap-1.5 px-2.5 text-[13px] font-semibold text-danger-ink transition-colors hover:bg-danger-tint"
+                      :aria-expanded="isErrorExpanded(row)"
+                      :aria-controls="errorDetailID(row)"
+                      @click="toggleErrorDetail(row)"
+                    >
+                      {{ isErrorExpanded(row) ? "收起原始响应" : "查看原始响应" }}
+                      <span class="icon-[mdi--chevron-down] text-[14px] transition-transform" :class="{ 'rotate-180': isErrorExpanded(row) }"></span>
+                    </button>
+                  </div>
+                </div>
+                <div :id="errorDetailID(row)" :hidden="!isErrorExpanded(row)">
+                  <pre
+                    v-if="isErrorExpanded(row)"
+                    class="mt-3 max-h-52 overflow-auto whitespace-pre-wrap break-all border border-danger-edge bg-card px-3.5 py-3 font-num text-[12px] leading-[1.7] text-danger-ink"
+                  >{{ modelErrorDetail(row) }}</pre>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div v-if="providerTestView(provider).total === 0" class="border border-hairline bg-card px-4 py-6 text-center text-[13.5px] text-ink-3">
             这个 Provider 还没有勾选任何模型，点「编辑」去挑几个。
+          </div>
           </div>
         </div>
       </div>

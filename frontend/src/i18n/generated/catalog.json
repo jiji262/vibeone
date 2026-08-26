@@ -173,8 +173,8 @@
         },
         {
           "file": "src/views/Models.vue",
-          "line": 378,
-          "column": 12
+          "line": 447,
+          "column": 14
         }
       ]
     },
@@ -777,6 +777,18 @@
         }
       ]
     },
+    "18ed83214f86a7bf": {
+      "source": "收起原始响应",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Models.vue",
+          "line": 602,
+          "column": 26
+        }
+      ]
+    },
     "18ef722bb02e574e": {
       "source": "管理 Provider",
       "kind": "text",
@@ -825,7 +837,7 @@
         },
         {
           "file": "src/views/Models.vue",
-          "line": 331,
+          "line": 412,
           "column": 21
         }
       ]
@@ -851,6 +863,18 @@
           "file": "src/components/cursor/CursorCertificateCard.vue",
           "line": 37,
           "column": 32
+        }
+      ]
+    },
+    "1a2b4c540c69e2dd": {
+      "source": "查看原始响应",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Models.vue",
+          "line": 602,
+          "column": 26
         }
       ]
     },
@@ -1071,6 +1095,18 @@
         }
       ]
     },
+    "1e9f2561b7cf43c4": {
+      "source": "通过",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Models.vue",
+          "line": 512,
+          "column": 140
+        }
+      ]
+    },
     "1ef3de06b32e521b": {
       "source": "清空",
       "kind": "text",
@@ -1190,6 +1226,23 @@
         }
       ]
     },
+    "20f99990c7224710": {
+      "source": "检测中",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Models.vue",
+          "line": 223,
+          "column": 14
+        },
+        {
+          "file": "src/views/Models.vue",
+          "line": 514,
+          "column": 181
+        }
+      ]
+    },
     "20fecb36be4c0a3f": {
       "source": "OpenAI 兼容",
       "kind": "text",
@@ -1202,7 +1255,7 @@
         },
         {
           "file": "src/views/Models.vue",
-          "line": 27,
+          "line": 30,
           "column": 12
         }
       ]
@@ -1364,8 +1417,8 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 146,
-          "column": 50
+          "line": 163,
+          "column": 56
         }
       ]
     },
@@ -1494,6 +1547,18 @@
           "file": "src/state/appState.js",
           "line": 708,
           "column": 14
+        }
+      ]
+    },
+    "28384d7afd2e4fa6": {
+      "source": "失败",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Models.vue",
+          "line": 513,
+          "column": 194
         }
       ]
     },
@@ -1653,7 +1718,7 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 312,
+          "line": 391,
           "column": 1
         }
       ]
@@ -1868,7 +1933,7 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 191,
+          "line": 270,
           "column": 18
         }
       ]
@@ -2126,7 +2191,7 @@
         },
         {
           "file": "src/views/Models.vue",
-          "line": 154,
+          "line": 171,
           "column": 67
         }
       ]
@@ -2249,7 +2314,7 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 102,
+          "line": 115,
           "column": 61
         }
       ]
@@ -2425,7 +2490,7 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 189,
+          "line": 268,
           "column": 12
         }
       ]
@@ -2678,7 +2743,7 @@
         },
         {
           "file": "src/views/Models.vue",
-          "line": 331,
+          "line": 412,
           "column": 21
         }
       ]
@@ -2919,6 +2984,18 @@
           "file": "src/components/providers/ProviderDrawer.vue",
           "line": 231,
           "column": 16
+        }
+      ]
+    },
+    "50f8e1de2189e598": {
+      "source": "失败项已置顶，展开后可查看上游原始响应。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Models.vue",
+          "line": 507,
+          "column": 20
         }
       ]
     },
@@ -3218,7 +3295,7 @@
         },
         {
           "file": "src/views/Models.vue",
-          "line": 26,
+          "line": 29,
           "column": 12
         }
       ]
@@ -3524,7 +3601,7 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 315,
+          "line": 394,
           "column": 71
         }
       ]
@@ -3637,7 +3714,7 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 149,
+          "line": 166,
           "column": 35
         }
       ]
@@ -3831,6 +3908,18 @@
         }
       ]
     },
+    "6edb7f4d3b1a6bf2": {
+      "source": "重测模型",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Models.vue",
+          "line": 594,
+          "column": 22
+        }
+      ]
+    },
     "6f2650b730687d6a": {
       "source": "Claude 桌面 App 与 VS Code 扩展要不要一起切到本机，在下面的「顺带打开」里单独选。",
       "kind": "text",
@@ -3862,8 +3951,8 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 392,
-          "column": 26
+          "line": 461,
+          "column": 28
         }
       ]
     },
@@ -4057,6 +4146,18 @@
         }
       ]
     },
+    "7469469bfd9549da": {
+      "source": "检测通过",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Models.vue",
+          "line": 224,
+          "column": 14
+        }
+      ]
+    },
     "749528de0125f73a": {
       "source": "日光",
       "kind": "text",
@@ -4088,7 +4189,7 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 86,
+          "line": 99,
           "column": 21
         }
       ]
@@ -4329,7 +4430,7 @@
         },
         {
           "file": "src/views/Models.vue",
-          "line": 280,
+          "line": 359,
           "column": 103
         }
       ]
@@ -4341,7 +4442,7 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 474,
+          "line": 618,
           "column": 1
         }
       ]
@@ -4614,7 +4715,7 @@
         },
         {
           "file": "src/views/Models.vue",
-          "line": 157,
+          "line": 174,
           "column": 7
         }
       ]
@@ -4710,13 +4811,13 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 147,
-          "column": 62
+          "line": 164,
+          "column": 68
         },
         {
           "file": "src/views/Models.vue",
-          "line": 148,
-          "column": 50
+          "line": 165,
+          "column": 56
         }
       ]
     },
@@ -4737,7 +4838,7 @@
         },
         {
           "file": "src/views/Models.vue",
-          "line": 154,
+          "line": 171,
           "column": 78
         }
       ]
@@ -4946,8 +5047,8 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 392,
-          "column": 26
+          "line": 461,
+          "column": 28
         }
       ]
     },
@@ -5119,7 +5220,7 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 278,
+          "line": 357,
           "column": 14
         }
       ]
@@ -5208,6 +5309,18 @@
         }
       ]
     },
+    "9447fb83001f59ba": {
+      "source": "上游没有返回可读的失败原因",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Models.vue",
+          "line": 194,
+          "column": 22
+        }
+      ]
+    },
     "9561d32c563d8abc": {
       "source": "本机服务的开关与连通情况",
       "kind": "text",
@@ -5244,7 +5357,7 @@
         },
         {
           "file": "src/views/Models.vue",
-          "line": 285,
+          "line": 364,
           "column": 70
         }
       ]
@@ -5473,7 +5586,7 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 141,
+          "line": 161,
           "column": 58
         }
       ]
@@ -5559,18 +5672,6 @@
           "file": "src/state/appState.js",
           "line": 712,
           "column": 14
-        }
-      ]
-    },
-    "9f36f5af82a9ecd9": {
-      "source": "重测",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Models.vue",
-          "line": 447,
-          "column": 16
         }
       ]
     },
@@ -5839,12 +5940,12 @@
         },
         {
           "file": "src/views/Models.vue",
-          "line": 154,
+          "line": 171,
           "column": 44
         },
         {
           "file": "src/views/Models.vue",
-          "line": 158,
+          "line": 175,
           "column": 42
         }
       ]
@@ -5858,6 +5959,30 @@
           "file": "src/components/clients/AdoptExistingBar.vue",
           "line": 114,
           "column": 43
+        }
+      ]
+    },
+    "a63cd6a7f26f8928": {
+      "source": "检测结果",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Models.vue",
+          "line": 505,
+          "column": 92
+        }
+      ]
+    },
+    "a748cc074f78de00": {
+      "source": "查看详情",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Models.vue",
+          "line": 491,
+          "column": 1
         }
       ]
     },
@@ -6001,7 +6126,7 @@
         },
         {
           "file": "src/views/Models.vue",
-          "line": 154,
+          "line": 171,
           "column": 31
         }
       ]
@@ -6230,7 +6355,7 @@
         },
         {
           "file": "src/views/Models.vue",
-          "line": 154,
+          "line": 171,
           "column": 55
         }
       ]
@@ -6345,6 +6470,18 @@
           "file": "src/views/Guide.vue",
           "line": 32,
           "column": 41
+        }
+      ]
+    },
+    "b84cb08a89bb7958": {
+      "source": "首字响应",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Models.vue",
+          "line": 559,
+          "column": 114
         }
       ]
     },
@@ -6494,6 +6631,18 @@
           "file": "src/views/TakeoverClient.vue",
           "line": 86,
           "column": 1
+        }
+      ]
+    },
+    "bb8c4e5583b44624": {
+      "source": "失败原因",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Models.vue",
+          "line": 583,
+          "column": 109
         }
       ]
     },
@@ -6663,7 +6812,7 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 197,
+          "line": 276,
           "column": 30
         }
       ]
@@ -6887,8 +7036,8 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 452,
-          "column": 19
+          "line": 564,
+          "column": 21
         }
       ]
     },
@@ -6928,7 +7077,7 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 294,
+          "line": 373,
           "column": 74
         }
       ]
@@ -7014,13 +7163,13 @@
         },
         {
           "file": "src/views/Models.vue",
-          "line": 269,
+          "line": 348,
           "column": 72
         },
         {
           "file": "src/views/Models.vue",
-          "line": 355,
-          "column": 49
+          "line": 423,
+          "column": 103
         },
         {
           "file": "src/views/Relay.vue",
@@ -7113,8 +7262,20 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 316,
+          "line": 395,
           "column": 80
+        }
+      ]
+    },
+    "cd04427f6dda6e7b": {
+      "source": "每个已启用模型单独检测，结果互不影响。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Models.vue",
+          "line": 507,
+          "column": 20
         }
       ]
     },
@@ -7154,8 +7315,8 @@
         },
         {
           "file": "src/views/Models.vue",
-          "line": 464,
-          "column": 18
+          "line": 576,
+          "column": 20
         }
       ]
     },
@@ -7214,7 +7375,7 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 190,
+          "line": 269,
           "column": 14
         }
       ]
@@ -7313,6 +7474,18 @@
         }
       ]
     },
+    "d28923f2897d8818": {
+      "source": "失败模型",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Models.vue",
+          "line": 480,
+          "column": 82
+        }
+      ]
+    },
     "d2909f1647e7c891": {
       "source": "其他",
       "kind": "text",
@@ -7392,7 +7565,7 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 310,
+          "line": 389,
           "column": 72
         }
       ]
@@ -7426,8 +7599,8 @@
         },
         {
           "file": "src/views/Models.vue",
-          "line": 432,
-          "column": 20
+          "line": 222,
+          "column": 12
         }
       ]
     },
@@ -7573,6 +7746,23 @@
         }
       ]
     },
+    "d80109d7decdf09f": {
+      "source": "待检测",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Models.vue",
+          "line": 225,
+          "column": 11
+        },
+        {
+          "file": "src/views/Models.vue",
+          "line": 226,
+          "column": 16
+        }
+      ]
+    },
     "d94a725b69f7a1f7": {
       "source": "搜索 {0} 个模型",
       "kind": "template",
@@ -7609,7 +7799,7 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 291,
+          "line": 370,
           "column": 11
         }
       ]
@@ -7751,8 +7941,8 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 383,
-          "column": 13
+          "line": 452,
+          "column": 15
         }
       ]
     },
@@ -7895,8 +8085,8 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 362,
-          "column": 21
+          "line": 431,
+          "column": 23
         }
       ]
     },
@@ -8165,6 +8355,18 @@
         }
       ]
     },
+    "e8dc871a7fdee23b": {
+      "source": "总计",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Models.vue",
+          "line": 511,
+          "column": 143
+        }
+      ]
+    },
     "e8fa5a97efd32514": {
       "source": "主渠道模型",
       "kind": "text",
@@ -8321,7 +8523,7 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 165,
+          "line": 182,
           "column": 26
         }
       ]
@@ -8453,7 +8655,7 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 158,
+          "line": 175,
           "column": 10
         }
       ]
@@ -8937,12 +9139,12 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 143,
-          "column": 49
+          "line": 162,
+          "column": 55
         },
         {
           "file": "src/views/Models.vue",
-          "line": 278,
+          "line": 357,
           "column": 14
         }
       ]
