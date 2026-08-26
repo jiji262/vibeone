@@ -148,6 +148,28 @@ func (repository *ephemeralDiscoveryRecords) AbortRecordStages(ctx context.Conte
 	return contextError(ctx)
 }
 
+func (repository *ephemeralDiscoveryRecords) HasActiveRecordGeneration(ctx context.Context,
+	metadata base.DiscoveryIndexMetadata,
+) (bool, error) {
+	if err := contextError(ctx); err != nil {
+		return false, err
+	}
+	metadata.ModifiedAt = metadata.ModifiedAt.UTC()
+	if err := base.ValidateDiscoveryIndexMetadata(metadata); err != nil {
+		return false, err
+	}
+	repository.mu.Lock()
+	defer repository.mu.Unlock()
+	generationID, found := repository.active[metadata.Key()]
+	if !found {
+		return false, contextError(ctx)
+	}
+	generation := repository.stages[generationID]
+	active := generation != nil && generation.complete &&
+		sameDiscoveryIndexMetadata(generation.metadata, metadata)
+	return active, contextError(ctx)
+}
+
 func (repository *ephemeralDiscoveryRecords) LoadWinnerPage(ctx context.Context,
 	query base.DiscoveryWinnerQuery,
 ) ([]base.DiscoveryRecord, error) {

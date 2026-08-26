@@ -49,6 +49,7 @@ type DiscoveryRecordRepository interface {
 	AppendRecordPage(context.Context, DiscoveryRecordStage, []DiscoveryRecord) error
 	CommitRecordStages(context.Context, []DiscoveryRecordCommit) error
 	AbortRecordStages(context.Context, []DiscoveryRecordStage) error
+	HasActiveRecordGeneration(context.Context, DiscoveryIndexMetadata) (bool, error)
 	LoadWinnerPage(context.Context, DiscoveryWinnerQuery) ([]DiscoveryRecord, error)
 	WinnerDigest(context.Context, DiscoveryWinnerQuery) (string, error)
 }

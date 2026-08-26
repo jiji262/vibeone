@@ -80,6 +80,44 @@ func TestPrepareScanReusesPersistentInspectionAfterRestart(t *testing.T) {
 	}
 }
 
+func TestPrepareScanRestagesPersistentInspectionWithoutActiveGeneration(t *testing.T) {
+	root := t.TempDir()
+	writeJSONL(t, filepath.Join(root, "projects", "p", "interrupted.jsonl"), usageLine("interrupted-request", 5))
+	repository := newMemoryDiscoveryIndex()
+	first := newPlanningCollector(t, repository)
+	firstCandidate := discoverPlanningCandidates(t, first, root)[0]
+	source, found := first.discoveredSource(firstCandidate)
+	if !found {
+		t.Fatal("discovered source is missing")
+	}
+	planned, err := first.loadInspectionPlan(context.Background(), firstCandidate, source)
+	if err != nil || planned.commit == nil {
+		t.Fatalf("stage interrupted inspection = %#v/%v", planned.commit, err)
+	}
+	if err := repository.AbortRecordStages(context.Background(), []usagecollector.DiscoveryRecordStage{
+		planned.commit.Stage,
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	second := newPlanningCollector(t, repository)
+	fullReads := 0
+	second.observeInspection = func(_ string, full bool) {
+		if full {
+			fullReads++
+		}
+	}
+	secondCandidate := discoverPlanningCandidates(t, second, root)[0]
+	prepared, err := second.PrepareScan(context.Background(), secondCandidate)
+	if err != nil || fullReads != 1 {
+		t.Fatalf("recovered preparation/read count = %#v/%d/%v", prepared, fullReads, err)
+	}
+	batch, _, err := second.Scan(context.Background(), prepared, usagecollector.Cursor{})
+	if err != nil || len(batch.Requests) != 1 {
+		t.Fatalf("recovered scan requests = %#v/%v", batch.Requests, err)
+	}
+}
+
 func assertFrozenCandidateMetadata(t *testing.T, discovered, prepared usagecollector.Candidate) {
 	t.Helper()
 	if prepared.Path != discovered.Path || prepared.FileID != discovered.FileID ||
@@ -195,6 +233,12 @@ func (repository *memoryDiscoveryIndex) AbortRecordStages(ctx context.Context,
 	stages []usagecollector.DiscoveryRecordStage,
 ) error {
 	return repository.records.AbortRecordStages(ctx, stages)
+}
+
+func (repository *memoryDiscoveryIndex) HasActiveRecordGeneration(ctx context.Context,
+	metadata usagecollector.DiscoveryIndexMetadata,
+) (bool, error) {
+	return repository.records.HasActiveRecordGeneration(ctx, metadata)
 }
 
 func (repository *memoryDiscoveryIndex) LoadWinnerPage(ctx context.Context,

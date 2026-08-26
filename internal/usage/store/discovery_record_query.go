@@ -8,6 +8,34 @@ import (
 	"cursor/internal/usage/collector"
 )
 
+func (repository *DiscoveryIndexRepository) HasActiveRecordGeneration(ctx context.Context,
+	metadata collector.DiscoveryIndexMetadata,
+) (bool, error) {
+	if err := repository.ready(ctx); err != nil {
+		return false, err
+	}
+	metadata.ModifiedAt = metadata.ModifiedAt.UTC()
+	if err := collector.ValidateDiscoveryIndexMetadata(metadata); err != nil {
+		return false, err
+	}
+	const query = `SELECT EXISTS(SELECT 1 FROM discovery_active_generations active
+		JOIN discovery_record_generations generations
+			ON generations.generation_id=active.generation_id
+		WHERE active.source_id=? AND active.index_version=? AND active.parser_version=? AND active.path=?
+			AND generations.source_id=? AND generations.index_version=? AND generations.parser_version=?
+			AND generations.path=? AND generations.file_id=? AND generations.size_bytes=?
+			AND generations.modified_at=? AND generations.change_token=? AND generations.state='complete')`
+	var found bool
+	err := repository.store.db.QueryRowContext(ctx, query,
+		metadata.SourceID, metadata.IndexVersion, metadata.ParserVersion, metadata.Path,
+		metadata.SourceID, metadata.IndexVersion, metadata.ParserVersion, metadata.Path,
+		metadata.FileID, metadata.Size, metadata.ModifiedAt.UnixNano(), metadata.ChangeToken).Scan(&found)
+	if err != nil {
+		return false, fmt.Errorf("query active discovery record generation: %w", err)
+	}
+	return found, nil
+}
+
 func (repository *DiscoveryIndexRepository) LoadWinnerPage(ctx context.Context,
 	query collector.DiscoveryWinnerQuery,
 ) ([]collector.DiscoveryRecord, error) {

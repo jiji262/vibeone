@@ -44,7 +44,13 @@ func (collector *Collector) loadInspectionPlan(ctx context.Context, candidate ba
 		return plannedInspection{}, err
 	}
 	if found && inspectionMatches(persisted, candidate, source) {
-		return plannedInspection{inspection: persisted}, nil
+		active, activeErr := collector.records.HasActiveRecordGeneration(ctx, discoveryMetadata(candidate))
+		if activeErr != nil {
+			return plannedInspection{}, activeErr
+		}
+		if active {
+			return plannedInspection{inspection: persisted}, nil
+		}
 	}
 	return collector.stageInspection(ctx, candidate, source)
 }

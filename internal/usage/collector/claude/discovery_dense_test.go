@@ -84,6 +84,95 @@ func TestClaudeDiscoveryRestartReusesDurableWinnersWithoutInspection(t *testing.
 	}
 }
 
+func TestClaudeDiscoveryRestartRestagesEarlyInspectionWithoutMatchingActiveGeneration(t *testing.T) {
+	ctx := context.Background()
+	root := t.TempDir()
+	path := filepath.Join(root, "projects", "p", "interrupted-durable.jsonl")
+	writeJSONL(t, path, usageLine("durable-first", 3))
+	databasePath := filepath.Join(t.TempDir(), "usage.db")
+	firstStore, err := store.Open(ctx, databasePath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	firstRepository := store.NewDiscoveryIndexRepository(firstStore)
+	first := newDurableDiscoveryCollector(t, root, firstRepository)
+	firstCandidate := discoverPlanningCandidates(t, first, root)[0]
+	if err := first.PrepareScanRun(ctx, []base.Candidate{firstCandidate}); err != nil {
+		t.Fatal(err)
+	}
+
+	appendFile(t, path, usageLine("durable-second", 5)+"\n")
+	interruptedCandidate := discoverPlanningCandidates(t, first, root)[0]
+	source, found := first.discoveredSource(interruptedCandidate)
+	if !found {
+		t.Fatal("appended Claude source is missing")
+	}
+	planned, err := first.loadInspectionPlan(ctx, interruptedCandidate, source)
+	if err != nil || planned.commit == nil {
+		t.Fatalf("stage interrupted durable inspection = %#v/%v", planned.commit, err)
+	}
+	if _, found, err := firstRepository.Load(ctx, discoveryMetadata(interruptedCandidate)); err != nil || !found {
+		t.Fatalf("early durable inspection found/error = %t/%v", found, err)
+	}
+	if active, err := firstRepository.HasActiveRecordGeneration(ctx, discoveryMetadata(firstCandidate)); err != nil || !active {
+		t.Fatalf("old durable generation active/error = %t/%v", active, err)
+	}
+	if active, err := firstRepository.HasActiveRecordGeneration(ctx, discoveryMetadata(interruptedCandidate)); err != nil || active {
+		t.Fatalf("interrupted durable generation active/error = %t/%v", active, err)
+	}
+	if err := firstStore.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	secondStore, err := store.Open(ctx, databasePath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer secondStore.Close()
+	secondRepository := store.NewDiscoveryIndexRepository(secondStore)
+	second := newDurableDiscoveryCollector(t, root, secondRepository)
+	secondCandidate := discoverPlanningCandidates(t, second, root)[0]
+	if _, found, err := secondRepository.Load(ctx, discoveryMetadata(secondCandidate)); err != nil || !found {
+		t.Fatalf("restarted durable inspection found/error = %t/%v", found, err)
+	}
+	if active, err := secondRepository.HasActiveRecordGeneration(ctx, discoveryMetadata(secondCandidate)); err != nil || active {
+		t.Fatalf("restarted interrupted generation active/error = %t/%v", active, err)
+	}
+	fullReads := 0
+	second.observeInspection = func(_ string, full bool) {
+		if full {
+			fullReads++
+		}
+	}
+	if err := second.PrepareScanRun(ctx, []base.Candidate{secondCandidate}); err != nil {
+		t.Fatal(err)
+	}
+	if fullReads != 1 {
+		t.Fatalf("recovery full inspections = %d, want 1", fullReads)
+	}
+	if active, err := secondRepository.HasActiveRecordGeneration(ctx, discoveryMetadata(secondCandidate)); err != nil || !active {
+		t.Fatalf("recovered durable generation active/error = %t/%v", active, err)
+	}
+	if got := countClaudeWinners(t, claudeWinnerCountInput{secondRepository, path, secondCandidate.Size}); got != 2 {
+		t.Fatalf("recovered winner count = %d, want 2", got)
+	}
+	prepared, found := second.preparedCandidate(secondCandidate)
+	if !found {
+		t.Fatal("recovered Claude candidate is not prepared")
+	}
+	batch, _, err := second.Scan(ctx, prepared, base.Cursor{})
+	if err != nil || len(batch.Requests) != 2 {
+		t.Fatalf("recovered durable requests = %#v/%v", batch.Requests, err)
+	}
+	inputs := make(map[string]int64, len(batch.Requests))
+	for _, request := range batch.Requests {
+		inputs[request.NativeID] = value(request.TokenUsage.InputNonCached)
+	}
+	if inputs["durable-first"] != 3 || inputs["durable-second"] != 5 {
+		t.Fatalf("recovered durable request inputs = %#v", inputs)
+	}
+}
+
 func newDurableDiscoveryCollector(t *testing.T, root string,
 	repository *store.DiscoveryIndexRepository,
 ) *Collector {

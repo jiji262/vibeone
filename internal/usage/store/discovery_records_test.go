@@ -37,6 +37,30 @@ func TestDiscoveryRecordStagesActivateAtomicallyAcrossRestart(t *testing.T) {
 	NewDiscoveryIndexRepository(second).requireDiscoveryWinner(t, "/b.jsonl", winnerAt("shared", 2, 8))
 }
 
+func TestDiscoveryRecordActiveGenerationRequiresCommittedMatchingMetadata(t *testing.T) {
+	database := openTestStore(t)
+	repository := NewDiscoveryIndexRepository(database)
+	metadata := discoveryRecordMetadata("/active.jsonl", "active")
+	commit := repository.stageDiscoveryRecords(t, metadata, []collector.DiscoveryRecord{
+		discoveryRecord(0, "active-call", 100, 1, 5),
+	})
+	active, err := repository.HasActiveRecordGeneration(context.Background(), metadata)
+	if err != nil || active {
+		t.Fatalf("staging generation active/error = %t/%v", active, err)
+	}
+	commitDiscoveryRecords(t, repository, []collector.DiscoveryRecordCommit{commit})
+	active, err = repository.HasActiveRecordGeneration(context.Background(), metadata)
+	if err != nil || !active {
+		t.Fatalf("committed generation active/error = %t/%v", active, err)
+	}
+	changed := metadata
+	changed.ChangeToken = "changed"
+	active, err = repository.HasActiveRecordGeneration(context.Background(), changed)
+	if err != nil || active {
+		t.Fatalf("mismatched generation active/error = %t/%v", active, err)
+	}
+}
+
 func TestDiscoveryRecordFailedRunKeepsEveryOldWinner(t *testing.T) {
 	database := openTestStore(t)
 	repository := NewDiscoveryIndexRepository(database)
