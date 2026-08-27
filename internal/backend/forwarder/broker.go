@@ -17,9 +17,10 @@ const orphanSubscriberGracePeriod = 30 * time.Second
 const terminalStreamRetentionPeriod = 30 * time.Second
 
 type StreamBroker struct {
-	mu      sync.RWMutex
-	streams map[string]*ActiveStream
-	nextID  atomic.Uint64
+	mu        sync.RWMutex
+	streams   map[string]*ActiveStream
+	nextID    atomic.Uint64
+	turnEpoch atomic.Uint64
 }
 
 // NewStreamBroker 创建活动流注册表。
@@ -43,6 +44,29 @@ func (broker *StreamBroker) OpenStream(requestID string, conversationID string, 
 	defer broker.mu.Unlock()
 	if existing, ok := broker.streams[normalizedRequestID]; ok {
 		existing.mu.Lock()
+		// Cursor 会复用 request_id 开启后续 turn。旧 turn 已终结时把终态复位，
+		// 否则 reconcileStream/Publish 都会把新 turn 当成死流拒绝。
+		if streamStateTerminalLocked(existing) {
+			broker.stopTerminalCleanupTimerLocked(existing)
+			existing.Status = StreamStatusCreated
+			existing.Phase = TurnPhaseIdle
+			// 旧 turn 的 backlog（含 End 事件）不能回放给新 turn 的订阅者。
+			existing.Backlog = existing.Backlog[:0]
+			// 同一原则的另一半：旧 turn 的计时器 token 与未决 checkpoint 不能漏进
+			// 新 turn 的出生窗口——orphan/checkpoint 计时器走 epoch-0 无条件取消，
+			// 命中旧 token 会在 run 命令处理前误杀新 turn。
+			existing.TimerTokens = make(map[string]uint64)
+			existing.PendingCheckpoint = nil
+			existing.PendingCheckpointBlobWrites = make(map[uint32]string)
+		}
+		// actor 已退出（done 已关闭）时摘除死通道，让 ensureStreamActor 为新 turn
+		// 重新拉起 actor；旧 mailbox 残留已由退出路径 drain 过。
+		if streamActorExited(existing.ActorDone) {
+			existing.ActorMailbox = nil
+			existing.ActorDone = nil
+		}
+		// 与 ConversationID 同锁盖章：观察到会话归属的人必然也观察到代际号。
+		existing.TurnEpoch = broker.turnEpoch.Add(1)
 		existing.ConversationID = strings.TrimSpace(conversationID)
 		existing.TurnSeq = turnSeq
 		existing.ModelID = strings.TrimSpace(modelID)
@@ -89,6 +113,7 @@ func (broker *StreamBroker) OpenStream(requestID string, conversationID string, 
 	now := time.Now().UTC()
 	stream := &ActiveStream{
 		RequestID:                   normalizedRequestID,
+		TurnEpoch:                   broker.turnEpoch.Add(1),
 		ConversationID:              strings.TrimSpace(conversationID),
 		TurnSeq:                     turnSeq,
 		ModelID:                     strings.TrimSpace(modelID),

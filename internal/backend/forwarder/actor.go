@@ -1,6 +1,7 @@
 package forwarder
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -58,7 +59,22 @@ const (
 	streamCommandTimerFired        streamCommandKind = "timer_fired"
 	streamCommandCompactionEvent   streamCommandKind = "compaction_event"
 	streamCommandMaybeOrphaned     streamCommandKind = "maybe_orphaned"
+	streamCommandCheckpointSync    streamCommandKind = "checkpoint_sync"
 )
+
+// bidiDispatchBudget 是 BidiAppend「排队 + 入队」的总预算。必须显著小于
+// mitm 内部转发的 ResponseHeaderTimeout（60s），否则拥塞会以 502 的形式漏给 Cursor。
+const bidiDispatchBudget = 15 * time.Second
+
+// supersededCancelTimeout 限定 run intent 取消同会话旧 actor 时的同步等待上限，
+// 防止两个 actor 互相 cancel 形成 AB-BA 死锁；超时后 cancel 命令仍留在对方队列里执行。
+const supersededCancelTimeout = 15 * time.Second
+
+var errActorMailboxSaturated = errors.New("stream actor mailbox saturated")
+
+var errStreamCommandWaitTimeout = errors.New("stream command wait timed out")
+
+var errStreamCommandEnqueueTimeout = errors.New("stream command enqueue timed out")
 
 type streamTimerKind string
 
@@ -94,18 +110,27 @@ type streamCompactionEvent struct {
 	Err         error
 }
 
+type streamCheckpointSyncEvent struct {
+	// Cause 非空表示客户端拒绝了必需的 checkpoint blob，需要走失败收尾；
+	// 为空表示 blob 已全部确认，补发 publish。
+	Cause error
+}
+
 type streamCommand struct {
-	Kind       streamCommandKind
-	Intent     InboundIntent
-	Provider   *streamProviderEvent
-	Timer      *streamTimerEvent
-	Compaction *streamCompactionEvent
-	Reason     string
+	Kind           streamCommandKind
+	Intent         InboundIntent
+	Provider       *streamProviderEvent
+	Timer          *streamTimerEvent
+	Compaction     *streamCompactionEvent
+	CheckpointSync *streamCheckpointSyncEvent
+	Reason         string
 }
 
 type streamCommandEnvelope struct {
 	command streamCommand
 	result  chan error
+	// onError 仅用于无 result 通道的异步命令；缺省时错误按 failStream 处理。
+	onError func(error)
 }
 
 func commandKindForIntent(intent InboundIntent) (streamCommandKind, error) {
@@ -127,7 +152,10 @@ func commandKindForIntent(intent InboundIntent) (streamCommandKind, error) {
 	}
 }
 
-func (service *Service) dispatchInboundIntent(intent InboundIntent) error {
+// dispatchInboundIntentAsync 把上行 intent 投递给对应 actor 后立即返回，不等待处理完成。
+// BidiAppend 的协议语义是毫秒级 ack；同步等 actor 会在高负载时挂满 mitm 的 60s
+// 转发超时并以 502 漏给 Cursor。processing 阶段的错误经 asyncInboundIntentFailure 收敛。
+func (service *Service) dispatchInboundIntentAsync(ctx context.Context, intent InboundIntent) error {
 	if service == nil {
 		return fmt.Errorf("forwarder service is nil")
 	}
@@ -138,14 +166,52 @@ func (service *Service) dispatchInboundIntent(intent InboundIntent) error {
 	if stream == nil {
 		return nil
 	}
+	if strings.TrimSpace(intent.Kind) == "kv_result" {
+		// checkpoint blob 确认是 5s 预算内必须完成的轻量记账，不能排在 actor 的慢命令后面。
+		return service.handleCheckpointBlobResultInline(ctx, stream, intent.KVClientMessage)
+	}
 	commandKind, err := commandKindForIntent(intent)
 	if err != nil {
 		return err
 	}
-	return service.postStreamCommandWait(stream, streamCommand{
+	return service.postStreamCommandAsyncBounded(ctx, stream, streamCommand{
 		Kind:   commandKind,
 		Intent: intent,
-	})
+	}, service.asyncInboundIntentFailure(stream, intent))
+}
+
+// asyncInboundIntentFailure 定义异步派发后 processing 阶段错误的收敛策略：
+// run 起不来必须在流上可见地失败；其余 intent 的错误只记录，不把整个 turn 判死
+//（与旧同步路径「返回 400、turn 继续」的语义对齐）。
+func (service *Service) asyncInboundIntentFailure(stream *ActiveStream, intent InboundIntent) func(error) {
+	return func(err error) {
+		if err == nil {
+			return
+		}
+		kind := strings.TrimSpace(intent.Kind)
+		if errors.Is(err, errProviderLoopInterrupted) {
+			// 流已终结，非 run 消息随 turn 一起作废；run 的丢失至少要可诊断。
+			if kind == "run" {
+				log.Printf("forwarder run intent abandoned after stream terminal request_id=%s", strings.TrimSpace(intent.RequestID))
+				service.debug.LogRuntime(context.Background(), intent.RequestID, intent.ConversationID, "run_intent_abandoned", map[string]any{
+					"error": err.Error(),
+				})
+			}
+			return
+		}
+		service.debug.LogRuntime(context.Background(), intent.RequestID, intent.ConversationID, "dispatch_error_async", map[string]any{
+			"kind":  kind,
+			"error": err.Error(),
+		})
+		if kind == "run" {
+			_ = service.failStream(stream, "unknown", err)
+			return
+		}
+		log.Printf(
+			"forwarder async inbound intent failed request_id=%s kind=%s err=%v",
+			strings.TrimSpace(intent.RequestID), kind, err,
+		)
+	}
 }
 
 func (service *Service) streamForIntent(intent InboundIntent) (*ActiveStream, error) {
@@ -197,11 +263,33 @@ func isTerminalIntentStream(stream *ActiveStream) bool {
 	}
 	stream.mu.Lock()
 	defer stream.mu.Unlock()
+	return streamStateTerminalLocked(stream)
+}
+
+// streamStateTerminalLocked 判断流是否处于终态（status 或 phase 任一终结）；
+// 调用方必须持有 stream.mu。
+func streamStateTerminalLocked(stream *ActiveStream) bool {
+	if stream == nil {
+		return true
+	}
 	if isTerminalStreamStatus(stream.Status) {
 		return true
 	}
 	switch stream.Phase {
 	case TurnPhaseCanceled, TurnPhaseCompleted, TurnPhaseFailed:
+		return true
+	default:
+		return false
+	}
+}
+
+// streamActorExited 判断 actor goroutine 是否已退出（done 已关闭）。
+func streamActorExited(done chan struct{}) bool {
+	if done == nil {
+		return false
+	}
+	select {
+	case <-done:
 		return true
 	default:
 		return false
@@ -214,10 +302,14 @@ func (service *Service) ensureStreamActor(stream *ActiveStream) (chan streamComm
 	}
 	stream.mu.Lock()
 	if stream.ActorMailbox != nil && stream.ActorDone != nil {
-		mailbox := stream.ActorMailbox
-		done := stream.ActorDone
-		stream.mu.Unlock()
-		return mailbox, done, nil
+		// actor 已退出但流被复活（request_id 复用开新 turn）时换新通道重新拉起；
+		// 终态流保持死通道，让派发方拿到 interrupted，而不是给死流凭空复活 actor。
+		if !streamActorExited(stream.ActorDone) || streamStateTerminalLocked(stream) {
+			mailbox := stream.ActorMailbox
+			done := stream.ActorDone
+			stream.mu.Unlock()
+			return mailbox, done, nil
+		}
 	}
 	mailbox := make(chan streamCommandEnvelope, 128)
 	done := make(chan struct{})
@@ -277,7 +369,80 @@ func (service *Service) postStreamCommandAsync(stream *ActiveStream, command str
 	}
 }
 
+// postStreamCommandAsyncBounded 与 postStreamCommandAsync 相同，但入队等待受 ctx 约束：
+// mailbox 满且预算耗尽时返回 errActorMailboxSaturated，调用方据此让客户端稍后重试，
+// 而不是无限期挂在这里。
+func (service *Service) postStreamCommandAsyncBounded(ctx context.Context, stream *ActiveStream, command streamCommand, onError func(error)) error {
+	if stream == nil {
+		return nil
+	}
+	mailbox, done, err := service.ensureStreamActor(stream)
+	if err != nil {
+		return err
+	}
+	envelope := streamCommandEnvelope{command: command, onError: onError}
+	select {
+	case <-done:
+		return errProviderLoopInterrupted
+	case mailbox <- envelope:
+		return confirmStreamActorAlive(done)
+	default:
+	}
+	select {
+	case <-done:
+		return errProviderLoopInterrupted
+	case mailbox <- envelope:
+		return confirmStreamActorAlive(done)
+	case <-ctx.Done():
+		return fmt.Errorf("%w: %v", errActorMailboxSaturated, ctx.Err())
+	}
+}
+
+// confirmStreamActorAlive 在入队成功后复查 actor 存活：done 与 mailbox 同时就绪时
+// select 随机选边，「入队成功」可能掩盖 actor 已退出、命令注定不被处理的事实。
+func confirmStreamActorAlive(done <-chan struct{}) error {
+	select {
+	case <-done:
+		return errProviderLoopInterrupted
+	default:
+		return nil
+	}
+}
+
+// postStreamCommandWaitBounded 在 timeout 内同步等待命令执行完成；超时后放弃等待，
+// 但已入队的命令仍会被 actor 执行（result 通道带缓冲，actor 不会因此阻塞）。
+func (service *Service) postStreamCommandWaitBounded(stream *ActiveStream, command streamCommand, timeout time.Duration) error {
+	if stream == nil {
+		return nil
+	}
+	mailbox, done, err := service.ensureStreamActor(stream)
+	if err != nil {
+		return err
+	}
+	result := make(chan error, 1)
+	envelope := streamCommandEnvelope{command: command, result: result}
+	timer := time.NewTimer(timeout)
+	defer timer.Stop()
+	select {
+	case <-done:
+		return errProviderLoopInterrupted
+	case mailbox <- envelope:
+	case <-timer.C:
+		return fmt.Errorf("%w: exceeded %s", errStreamCommandEnqueueTimeout, timeout)
+	}
+	select {
+	case <-done:
+		return errProviderLoopInterrupted
+	case err := <-result:
+		return err
+	case <-timer.C:
+		return fmt.Errorf("%w: result exceeded %s", errStreamCommandWaitTimeout, timeout)
+	}
+}
+
 func (service *Service) runStreamActor(stream *ActiveStream, mailbox <-chan streamCommandEnvelope, done chan struct{}) {
+	// LIFO：先 close(done) 让在途投递方退避，再清算 mailbox 里已入队的残留命令。
+	defer drainAbandonedStreamCommands(mailbox)
 	defer close(done)
 	for {
 		envelope, ok := <-mailbox
@@ -288,9 +453,33 @@ func (service *Service) runStreamActor(stream *ActiveStream, mailbox <-chan stre
 		if envelope.result != nil {
 			envelope.result <- err
 		} else if err != nil {
-			_ = service.failStream(stream, "unknown", err)
+			if envelope.onError != nil {
+				envelope.onError(err)
+			} else {
+				_ = service.failStream(stream, "unknown", err)
+			}
 		}
 		if shouldStopStreamActor(stream) {
+			return
+		}
+	}
+}
+
+// drainAbandonedStreamCommands 清算 actor 退出后仍滞留在 mailbox 里的命令：
+// 已向客户端 ack 过的异步命令不能静默蒸发，把 interrupted 交给各自的错误策略/等待者。
+func drainAbandonedStreamCommands(mailbox <-chan streamCommandEnvelope) {
+	for {
+		select {
+		case envelope := <-mailbox:
+			if envelope.result != nil {
+				select {
+				case envelope.result <- errProviderLoopInterrupted:
+				default:
+				}
+			} else if envelope.onError != nil {
+				envelope.onError(errProviderLoopInterrupted)
+			}
+		default:
 			return
 		}
 	}
@@ -302,15 +491,7 @@ func shouldStopStreamActor(stream *ActiveStream) bool {
 	}
 	stream.mu.Lock()
 	defer stream.mu.Unlock()
-	if isTerminalStreamStatus(stream.Status) {
-		return true
-	}
-	switch stream.Phase {
-	case TurnPhaseCompleted, TurnPhaseFailed, TurnPhaseCanceled:
-		return true
-	default:
-		return false
-	}
+	return streamStateTerminalLocked(stream)
 }
 
 func (service *Service) handleStreamCommand(stream *ActiveStream, command streamCommand) error {
@@ -336,6 +517,11 @@ func (service *Service) handleStreamCommand(stream *ActiveStream, command stream
 		return service.handleTimerEvent(stream, command.Timer)
 	case streamCommandCompactionEvent:
 		return service.handleCompactionEvent(stream, command.Compaction)
+	case streamCommandCheckpointSync:
+		if command.CheckpointSync != nil && command.CheckpointSync.Cause != nil {
+			return service.finishAfterCheckpointSyncFailure(stream, command.CheckpointSync.Cause)
+		}
+		return service.publishReadyCheckpoint(stream)
 	case streamCommandMaybeOrphaned:
 		if stream == nil {
 			return nil
@@ -1059,7 +1245,7 @@ func (service *Service) scheduleOrphanCancelActor(requestID string, reason strin
 	return true
 }
 
-func (service *Service) cancelOtherConversationActors(conversationID string, keepRequestID string, reason string) {
+func (service *Service) cancelOtherConversationActors(conversationID string, keepRequestID string, reason string, issuerEpoch uint64) {
 	if service == nil || service.broker == nil || strings.TrimSpace(conversationID) == "" {
 		return
 	}
@@ -1068,15 +1254,30 @@ func (service *Service) cancelOtherConversationActors(conversationID string, kee
 		if !ok || stream == nil {
 			continue
 		}
-		if err := service.postStreamCommandWait(stream, streamCommand{
+		// 有界等待：本函数在发起方 actor 内执行，若与对方 actor 互相 cancel 会形成
+		// AB-BA 死锁；等结果超时后放弃同步等待，cancel 命令仍留在对方队列里迟早执行。
+		// issuerEpoch 让 handleCancelIntent 忽略「目标比发起方更新」的过期取消，
+		// 避免两个近同时的 run 互杀（较新者胜出）。
+		command := streamCommand{
 			Kind: streamCommandCancel,
 			Intent: InboundIntent{
-				Kind:         "cancel",
-				RequestID:    requestID,
-				CancelReason: reason,
+				Kind:              "cancel",
+				RequestID:         requestID,
+				CancelReason:      reason,
+				SupersededByEpoch: issuerEpoch,
 			},
-		}); err != nil && !errors.Is(err, errProviderLoopInterrupted) {
-			log.Printf("forwarder cancel superseded stream failed request_id=%s err=%v", strings.TrimSpace(requestID), err)
+		}
+		err := service.postStreamCommandWaitBounded(stream, command, service.supersededCancelWait())
+		if err == nil || errors.Is(err, errProviderLoopInterrupted) {
+			continue
+		}
+		log.Printf("forwarder cancel superseded stream failed request_id=%s err=%v", strings.TrimSpace(requestID), err)
+		if errors.Is(err, errStreamCommandEnqueueTimeout) {
+			// 入队都没成功（对方 mailbox 满）：cancel 不能丢，退化为后台必达投递；
+			// 对方 actor 退出时 done 关闭，投递自然放弃。
+			go func(target *ActiveStream, cancelCommand streamCommand) {
+				_ = service.postStreamCommandAsync(target, cancelCommand)
+			}(stream, command)
 		}
 	}
 }

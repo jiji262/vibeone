@@ -1,6 +1,7 @@
 package forwarder
 
 import (
+	"context"
 	"encoding/hex"
 	"fmt"
 	"log"
@@ -139,9 +140,16 @@ func (service *Service) checkpointProjectionReady(stream *ActiveStream) bool {
 	return true
 }
 
-func (service *Service) handleCheckpointBlobResult(stream *ActiveStream, message *agentv1.KvClientMessage) error {
-	if service == nil || stream == nil || message == nil || message.GetSetBlobResult() == nil {
-		return nil
+type checkpointBlobResultOutcome struct {
+	handled   bool
+	rejectErr error
+}
+
+// applyCheckpointBlobResult 执行 blob 确认的纯记账：只动 stream.mu 保护的两张 map，
+// 可以在 actor 之外安全调用。
+func applyCheckpointBlobResult(stream *ActiveStream, message *agentv1.KvClientMessage) checkpointBlobResultOutcome {
+	if stream == nil || message == nil || message.GetSetBlobResult() == nil {
+		return checkpointBlobResultOutcome{}
 	}
 	stream.mu.Lock()
 	key, ok := stream.PendingCheckpointBlobWrites[message.GetId()]
@@ -153,22 +161,75 @@ func (service *Service) handleCheckpointBlobResult(stream *ActiveStream, message
 		_, required = stream.PendingCheckpoint.Required[key]
 	}
 	if ok && message.GetSetBlobResult().GetError() == nil {
+		if stream.ConfirmedCheckpointBlobs == nil {
+			stream.ConfirmedCheckpointBlobs = make(map[string]struct{})
+		}
 		stream.ConfirmedCheckpointBlobs[key] = struct{}{}
 	}
 	stream.UpdatedAt = time.Now().UTC()
 	stream.mu.Unlock()
 	if !ok {
-		return nil
+		return checkpointBlobResultOutcome{}
 	}
+	outcome := checkpointBlobResultOutcome{handled: true}
 	if blobErr := message.GetSetBlobResult().GetError(); blobErr != nil && required {
-		return service.finishAfterCheckpointSyncFailure(stream, fmt.Errorf(
+		outcome.rejectErr = fmt.Errorf(
 			"client rejected checkpoint blob %s: %s",
 			hex.EncodeToString([]byte(key)),
 			firstNonEmpty(strings.TrimSpace(blobErr.GetMessage()), "unknown error"),
-		))
+		)
+	}
+	return outcome
+}
+
+func (service *Service) handleCheckpointBlobResult(stream *ActiveStream, message *agentv1.KvClientMessage) error {
+	if service == nil {
+		return nil
+	}
+	outcome := applyCheckpointBlobResult(stream, message)
+	if !outcome.handled {
+		return nil
+	}
+	if outcome.rejectErr != nil {
+		return service.finishAfterCheckpointSyncFailure(stream, outcome.rejectErr)
 	}
 	if service.checkpointProjectionReady(stream) {
 		return service.publishReadyCheckpoint(stream)
+	}
+	return nil
+}
+
+// handleCheckpointBlobResultInline 是 BidiAppend 的 kv_result 快路径：记账内联完成
+//（不排 actor 队），发布/失败收尾这类必须在 actor 内执行的动作转成异步命令。
+// blob 确认有 5s 预算（checkpointBlobWriteTimeout），排在慢命令后面必然超时并终结 turn。
+func (service *Service) handleCheckpointBlobResultInline(ctx context.Context, stream *ActiveStream, message *agentv1.KvClientMessage) error {
+	if service == nil {
+		return nil
+	}
+	outcome := applyCheckpointBlobResult(stream, message)
+	if !outcome.handled {
+		return nil
+	}
+	if outcome.rejectErr != nil {
+		if postErr := service.postStreamCommandAsyncBounded(ctx, stream, streamCommand{
+			Kind:           streamCommandCheckpointSync,
+			CheckpointSync: &streamCheckpointSyncEvent{Cause: outcome.rejectErr},
+		}, nil); postErr != nil {
+			// 收尾命令没投出去时，兜底的超时路径只会报 pending=0 的笼统文案；
+			// 先把真实拒绝原因落日志，保住可诊断性。
+			log.Printf(
+				"forwarder checkpoint blob rejection pending request_id=%s cause=%v post_err=%v",
+				strings.TrimSpace(stream.RequestID), outcome.rejectErr, postErr,
+			)
+			return postErr
+		}
+		return nil
+	}
+	if service.checkpointProjectionReady(stream) {
+		return service.postStreamCommandAsyncBounded(ctx, stream, streamCommand{
+			Kind:           streamCommandCheckpointSync,
+			CheckpointSync: &streamCheckpointSyncEvent{},
+		}, nil)
 	}
 	return nil
 }
@@ -208,6 +269,11 @@ func (service *Service) publishReadyCheckpoint(stream *ActiveStream) error {
 func (service *Service) handleCheckpointBlobTimeout(stream *ActiveStream) error {
 	if stream == nil {
 		return nil
+	}
+	// blob 可能已经全部经内联路径确认，只是 publish 命令还没轮到 actor 执行
+	//（或入队失败被客户端重试吸收）：此时补发 checkpoint，而不是判失败终结 turn。
+	if service.checkpointProjectionReady(stream) {
+		return service.publishReadyCheckpoint(stream)
 	}
 	stream.mu.Lock()
 	pendingCount := len(stream.PendingCheckpointBlobWrites)

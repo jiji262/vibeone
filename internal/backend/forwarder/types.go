@@ -139,6 +139,10 @@ type ActiveStream struct {
 	ThinkingEffort         string
 	SubagentModelOverrides map[string]runtimecore.SubagentModelOverrideSelection
 
+	// TurnEpoch 是进程内单调递增的 turn 代际号，OpenStream 每次（新建或复用）盖章；
+	// superseded cancel 据此忽略「目标比取消发起方更新」的过期取消。
+	TurnEpoch uint64
+
 	CurrentModelCallID                          string
 	ProviderActive                              bool
 	ProviderCancel                              func()
@@ -456,6 +460,9 @@ type InboundIntent struct {
 	CancelReason             string
 	IgnoredReason            string
 	Prewarm                  bool
+	// SupersededByEpoch 是内部字段（不来自协议解码）：superseded cancel 的发起方
+	// turn 代际号；0 表示无条件取消（用户主动 cancel 永远生效）。
+	SupersededByEpoch uint64
 }
 
 // normalizeMode 对外部传入的 mode 做最小归一化，但不再静默降级。

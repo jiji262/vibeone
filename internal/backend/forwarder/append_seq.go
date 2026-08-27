@@ -145,6 +145,22 @@ func (state *appendSequenceState) Release(seq int64) {
 	state.updatedAt = time.Now().UTC()
 }
 
+// Abort 归还处理权但不推进序号：用于「消息没有真正入队」的失败，
+// 让同 seqno 的重试仍被接受。推进序号的唯一入口保持在 Release。
+func (state *appendSequenceState) Abort(seq int64) {
+	if state == nil || seq <= 0 {
+		return
+	}
+	state.mu.Lock()
+	defer state.mu.Unlock()
+	if state.processing && state.next == seq {
+		state.processing = false
+		close(state.ready)
+		state.ready = make(chan struct{})
+	}
+	state.updatedAt = time.Now().UTC()
+}
+
 func (state *appendSequenceState) expired(cutoff time.Time) bool {
 	if state == nil {
 		return true
@@ -171,4 +187,11 @@ func (ticket appendSequenceTicket) Release() {
 		return
 	}
 	ticket.state.Release(ticket.seq)
+}
+
+func (ticket appendSequenceTicket) Abort() {
+	if ticket.state == nil || ticket.seq <= 0 {
+		return
+	}
+	ticket.state.Abort(ticket.seq)
 }

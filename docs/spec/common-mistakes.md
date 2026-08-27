@@ -67,6 +67,25 @@
 - **根因**：`prepareDesktopUsageServices` 的 `onPrepareFailure` / `onReconcileFailure` 是 `func()`，真实 error 被丢弃，`app.log` 里只剩"用量采集器注册修复失败"一句，无法定位。
 - **预防**：fail-open 的降级钩子必须接 `error` 并连原因一起记日志。用户能回传的只有 `app.log`，钩子吞掉 cause 等于把线上问题变成不可诊断。
 
+## Bidi 上行通道
+
+### BidiAppend 把「ack」绑在「actor 处理完成」上,高负载时被 mitm 判成 502
+
+- **现象**:Cursor 偶发 `RetriableError: [unavailable] HTTP 502`;app.log 成串 `ERR 转发失败… timeout awaiting response headers`,路径全部是 BidiAppend,集中一两分钟后自愈。
+- **根因链**(2026-08-27 真机 96 条 502):多会话同时切 turn → 会话 actor 单线程做慢命令(MB 级 context 全量重写 + F_FULLFSYNC + 全量 prompt Compile)→ BidiAppend 经 appendSeq 按 seqno 串行化 + `postStreamCommandWait` 同步等 actor,三层等待均无超时 → 同请求后续 append 排队 >60s → mitm 内部转发 `ResponseHeaderTimeout`(60s) 到点,`mitm/service.go` 以 502 回给 Cursor。同管道的 kv_result(checkpoint blob 确认,5s 预算)一并被堵,超时触发 `finishAfterCheckpointSyncFailure` 直接终结 turn(用户看到 Cancelled)。
+- **修法**:①BidiAppend 快速 ack——seq 校验后异步投递(`dispatchInboundIntentAsync`),排队+入队共用 15s 预算(远小于 mitm 60s),预算耗尽/mailbox 饱和返回 CodeUnavailable 让 Cursor 稍后重试;②kv_result 纯记账内联完成(`applyCheckpointBlobResult` 只动 stream.mu 保护的 map),收尾经 `streamCommandCheckpointSync` 回 actor,blob 超时兜底先查 ready 再判失败;③superseded cancel 改有界等待,消除双 actor 互相 cancel 的 AB-BA 死锁。
+- **规则一(无界等待)**:协议语义是 fire-and-forget ack 的入口,handler 里不允许出现任何无界等待;每加一层等待都要能回答「谁先超时、超时后客户端看到什么」。内部跳的超时(这里是 mitm 60s)是硬约束,业务层预算必须显著小于它。
+- **规则二(序号器双出口)**:序号推进(Release)与归还(Abort)必须分开——只有「消息真正被消费/入队」才推进;失败一律推进的话,客户端重试同 seqno 会被判 stale 静默丢弃。
+- **规则三(异步化配套)**:把同步 handler 改异步 ack 时,「已 ack 的命令」静默蒸发是红线:actor 退出必须 drain mailbox 残留并向 onError/result 发 interrupted;入队成功后要复查 done(select 在 done 与 mailbox 同时就绪时随机选边,「入队成功」可能是假的)。
+- **为何漏检**:既有测试全部直接调 handler 或在 actor 内部测,从没有「actor 卡住时从 handler 入口打进来」的用例。wedged-actor 手法(手工设置 ActorMailbox 不启动消费者)已入 `bidi_dispatch_test.go`,新增 bidi 入口路径照此覆盖。
+
+### request_id 复用只填空状态,不复活执行器、不清旧代产物
+
+- **根因**:Cursor 会复用 request_id 开启后续 turn,但 `OpenStream` 复用路径只填空 map,不复位 terminal Status 与 actor 通道;actor 因终态退出后 done 已关,`ensureStreamActor` 见通道非 nil 不再拉起 → 复用后所有派发确定性 interrupted(run 得 500),直到 30s 保留期把流整个移除。
+- **修法**:①OpenStream 复用路径:流处终态则复位 Status/Phase、截断 Backlog、清 TimerTokens 与 PendingCheckpoint(+BlobWrites)、停 cleanup timer;done 已关则摘除 actor 通道(与终态判定是两个正交条件);②ensureStreamActor 点用自愈:done 已关且流非终态 → 换新通道重启 actor,终态流保持死通道返回 interrupted;③双 actor 不变式:只在 done 已关(actor 必然已退出)时换通道,且全程 stream.mu 下 check-and-set。
+- **规则(复活对称性)**:复活终态资源时,凡是「终结路径清理过、新生路径会重建、或能自主行动」的状态,复活路径必须同样清理。**计时器最优先**——旧 turn 的 orphan/checkpoint 计时器走无条件取消语义,漏清 token 会在新 turn 出生窗口(run 命令尚未处理时)把它误杀。
+- **superseded cancel 代际语义**:`TurnEpoch` 在 OpenStream 与 ConversationID 同锁盖章(dispatch 顺序=代际顺序);superseded cancel 携带发起方代际,目标更新则忽略(较新者胜出),用户 cancel(epoch=0)永远生效——消除近同时双 run 经有界等待超时后互杀的问题。并发对决测试 20 轮钉住「恰好旧者死、新者活」。
+
 ## 前端测试
 
 ### 测试文件漏 import `wailsSetup.mjs`，且没有 test runner

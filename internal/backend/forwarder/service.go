@@ -264,6 +264,24 @@ type Service struct {
 	execBridge         execbridge.ExecBridge
 	interactionBridge  interactionbridge.InteractionBridge
 	appendSeq          *appendSequenceTracker
+
+	// 测试覆写用超时旋钮；「必须超时」与「必须成功」的断言绝不共用同一个值。
+	bidiDispatchBudgetOverride      time.Duration
+	supersededCancelTimeoutOverride time.Duration
+}
+
+func (service *Service) bidiDispatchBudget() time.Duration {
+	if service != nil && service.bidiDispatchBudgetOverride > 0 {
+		return service.bidiDispatchBudgetOverride
+	}
+	return bidiDispatchBudget
+}
+
+func (service *Service) supersededCancelWait() time.Duration {
+	if service != nil && service.supersededCancelTimeoutOverride > 0 {
+		return service.supersededCancelTimeoutOverride
+	}
+	return supersededCancelTimeout
 }
 
 type agentModelMemory interface {
@@ -348,8 +366,16 @@ func (service *Service) BidiAppend(ctx context.Context, req *connect.Request[ais
 	}
 	appendSeqno := req.Msg.GetAppendSeqno()
 	dataHex := req.Msg.GetData()
-	appendTicket, staleAppend, err := service.appendSeq.Acquire(ctx, requestID, appendSeqno)
+	// 排队与入队共用一份预算，且远小于 mitm 内部转发的 60s ResponseHeaderTimeout：
+	// 拥塞时向 Cursor 返回明确的可重试错误，而不是挂到超时被翻译成 502。
+	dispatchCtx, cancelDispatch := context.WithTimeout(ctx, service.bidiDispatchBudget())
+	defer cancelDispatch()
+	appendTicket, staleAppend, err := service.appendSeq.Acquire(dispatchCtx, requestID, appendSeqno)
 	if err != nil {
+		if ctx.Err() == nil {
+			service.debug.LogBidiRaw(ctx, requestID, "", appendSeqno, dataHex, "sequence_wait_timeout", nil)
+			return nil, connect.NewError(connect.CodeUnavailable, fmt.Errorf("append sequence wait timed out: %w", err))
+		}
 		return nil, connect.NewError(connect.CodeCanceled, err)
 	}
 	if staleAppend {
@@ -357,7 +383,16 @@ func (service *Service) BidiAppend(ctx context.Context, req *connect.Request[ais
 		service.debug.LogBidiRaw(ctx, requestID, "", appendSeqno, dataHex, "stale", nil)
 		return connect.NewResponse(&aiserverv1.BidiAppendResponse{}), nil
 	}
-	defer appendTicket.Release()
+	// 缺省推进序号（解码失败等毒消息不能永远堵住后续）；只有「消息没有真正
+	// 入队」的瞬态失败走 Abort，保证同 seqno 重试不会被判 stale 而静默丢失。
+	abortTicket := false
+	defer func() {
+		if abortTicket {
+			appendTicket.Abort()
+		} else {
+			appendTicket.Release()
+		}
+	}()
 	message, clientKind, err := protocol.DecodeAgentClientMessage(dataHex)
 	if err != nil {
 		service.debug.LogBidiRaw(ctx, requestID, "", appendSeqno, dataHex, "decode_error", map[string]any{
@@ -380,7 +415,15 @@ func (service *Service) BidiAppend(ctx context.Context, req *connect.Request[ais
 		"client_kind": strings.TrimSpace(clientKind),
 	})
 	service.debug.LogBidiDecoded(ctx, requestID, intent.ConversationID, appendSeqno, clientKind, message, intent, nil)
-	if err := service.dispatchInboundIntent(intent); err != nil {
+	if err := service.dispatchInboundIntentAsync(dispatchCtx, intent); err != nil {
+		if errors.Is(err, errActorMailboxSaturated) {
+			abortTicket = true
+			service.debug.LogRuntime(ctx, requestID, intent.ConversationID, "dispatch_saturated", map[string]any{
+				"kind":  strings.TrimSpace(intent.Kind),
+				"error": err.Error(),
+			})
+			return nil, connect.NewError(connect.CodeUnavailable, err)
+		}
 		if shouldAcknowledgeInterruptedInboundIntent(intent, err) {
 			service.debug.LogRuntime(ctx, requestID, intent.ConversationID, "dispatch_interrupted_ignored", map[string]any{
 				"kind":  strings.TrimSpace(intent.Kind),
@@ -395,6 +438,11 @@ func (service *Service) BidiAppend(ctx context.Context, req *connect.Request[ais
 		code := connect.CodeInvalidArgument
 		if strings.TrimSpace(intent.Kind) == "run" {
 			code = connect.CodeInternal
+			if errors.Is(err, errProviderLoopInterrupted) {
+				// interrupted 意味着消息没有（或不会）被处理：不推进序号，
+				// 让同 seqno 的重试重新走完整派发，而不是被判 stale 静默丢弃。
+				abortTicket = true
+			}
 		}
 		return nil, connect.NewError(code, err)
 	}
@@ -694,6 +742,7 @@ func (service *Service) handleRunIntent(intent InboundIntent) error {
 			intent.ConversationID,
 			intent.RequestID,
 			"[canceled] Superseded by newer request",
+			service.streamTurnEpoch(intent.RequestID),
 		)
 	}
 	conversation, effectiveMode, turnSeq, initialEntries, err := service.bootstrapRuntimeConversation(intent)
@@ -835,10 +884,34 @@ func (service *Service) snapshotVisibleTurns(conversation *ConversationFile) ([]
 }
 
 // handleCancelIntent 处理取消请求，并向客户端发送执行桥 abort。
+// streamTurnEpoch 返回指定 request 当前的 turn 代际号；流不存在时返回 0（无条件取消）。
+func (service *Service) streamTurnEpoch(requestID string) uint64 {
+	stream, ok := service.broker.Get(requestID)
+	if !ok || stream == nil {
+		return 0
+	}
+	stream.mu.Lock()
+	defer stream.mu.Unlock()
+	return stream.TurnEpoch
+}
+
 func (service *Service) handleCancelIntent(intent InboundIntent) error {
 	stream, ok := service.broker.Get(intent.RequestID)
 	if !ok || stream == nil {
 		return fmt.Errorf("request is not active: %s", intent.RequestID)
+	}
+	if intent.SupersededByEpoch > 0 {
+		stream.mu.Lock()
+		targetEpoch := stream.TurnEpoch
+		stream.mu.Unlock()
+		// 目标 turn 比取消发起方更新：这是两个近同时 run 互发的过期取消，较新者胜出。
+		if targetEpoch > intent.SupersededByEpoch {
+			log.Printf(
+				"forwarder ignored stale superseded cancel request_id=%s target_epoch=%d cancel_epoch=%d",
+				strings.TrimSpace(intent.RequestID), targetEpoch, intent.SupersededByEpoch,
+			)
+			return nil
+		}
 	}
 	hasCheckpoint := checkpointConversationInitialized(stream)
 	if hasCheckpoint {

@@ -74,6 +74,64 @@ func TestAppendSequenceTrackerMidGapStillStale(t *testing.T) {
 	}
 }
 
+func TestAppendTicketAbortAllowsSameSeqRetry(t *testing.T) {
+	tracker := newAppendSequenceTracker()
+	ctx := context.Background()
+
+	ticket, stale, err := tracker.Acquire(ctx, "req-abort", 1)
+	if err != nil || stale {
+		t.Fatalf("seq 1: stale=%v err=%v", stale, err)
+	}
+	ticket.Abort()
+
+	// Abort 不推进序号：同 seq 重试必须被当作全新消息接受，而不是 stale。
+	retry, stale, err := tracker.Acquire(ctx, "req-abort", 1)
+	if err != nil {
+		t.Fatalf("retry seq 1 err=%v", err)
+	}
+	if stale {
+		t.Fatal("aborted seq retried must not be stale")
+	}
+	retry.Release()
+
+	ticket2, stale, err := tracker.Acquire(ctx, "req-abort", 2)
+	if err != nil || stale {
+		t.Fatalf("seq 2 after retry: stale=%v err=%v", stale, err)
+	}
+	ticket2.Release()
+}
+
+func TestAppendTicketAbortKeepsSuccessorsBlocked(t *testing.T) {
+	tracker := newAppendSequenceTracker()
+
+	ticket, stale, err := tracker.Acquire(context.Background(), "req-abort-block", 1)
+	if err != nil || stale {
+		t.Fatalf("seq 1: stale=%v err=%v", stale, err)
+	}
+	ticket.Abort()
+
+	// 「必须仍阻塞」方向：用独立的小超时断言 seq 2 在 seq 1 缺位时不能通过。
+	blockCtx, cancelBlock := context.WithTimeout(context.Background(), 100*time.Millisecond)
+	defer cancelBlock()
+	if _, _, err := tracker.Acquire(blockCtx, "req-abort-block", 2); !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("seq 2 should stay blocked while seq 1 is missing, got err=%v", err)
+	}
+
+	// 「必须成功」方向：补上 seq 1 后，用宽预算断言 seq 2 放行。
+	retry, stale, err := tracker.Acquire(context.Background(), "req-abort-block", 1)
+	if err != nil || stale {
+		t.Fatalf("retry seq 1: stale=%v err=%v", stale, err)
+	}
+	retry.Release()
+	successCtx, cancelSuccess := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancelSuccess()
+	ticket2, stale, err := tracker.Acquire(successCtx, "req-abort-block", 2)
+	if err != nil || stale {
+		t.Fatalf("seq 2 after retry: stale=%v err=%v", stale, err)
+	}
+	ticket2.Release()
+}
+
 func TestAppendSequenceTrackerWaitsForInOrder(t *testing.T) {
 	tracker := newAppendSequenceTracker()
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
