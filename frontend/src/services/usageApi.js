@@ -62,6 +62,11 @@ function scanRequest(value) {
   return { sourceIDs: [...request.sourceIDs], mode: request.mode };
 }
 
+function scanQueueToken(value) {
+  if (typeof value !== "string" || !value.trim()) throw new TypeError("scan queue token must be a non-empty string");
+  return value.trim();
+}
+
 function exportRequest(value) {
   const request = requiredRecord(value, "export request");
   const filter = requiredRecord(request.filter, "filter");
@@ -109,6 +114,7 @@ export function createUsageApi(bindings = generatedUsageBindings) {
     settings: async () => settingsResult(await invoke("GetUsageSettings")),
     saveSettings: (payload) => invoke("UpdateUsageSettings", payload),
     scan: (request) => invoke("RunUsageScan", scanRequest(request)),
+    scanStatus: (queueToken) => invoke("GetUsageScanStatus", scanQueueToken(queueToken)),
     stopScan: () => invoke("StopUsageScan"),
     exportData: (request) => invoke("ExportUsage", exportRequest(request)),
     remove: (scope) => invoke("DeleteUsage", scope),

@@ -90,13 +90,17 @@ type Dashboard struct {
 	Kpis                  []KPI           `json:"kpis"`
 	Totals                DashboardKPIs   `json:"totals"`
 	EstimatedCostMicroUSD *int64          `json:"estimatedCostMicroUsd,omitempty"`
-	PriceCoverage         PriceCoverage   `json:"priceCoverage"`
-	DailyBuckets          []UsageBucket   `json:"dailyBuckets"`
-	ThirtyMinuteBuckets   []UsageBucket   `json:"thirtyMinuteBuckets"`
-	Heatmap               []HeatmapCell   `json:"heatmap"`
-	Rankings              []Ranking       `json:"rankings"`
-	Health                Health          `json:"health"`
-	GeneratedAt           time.Time       `json:"generatedAt"` // UTC
+	// KnownCostMicroUSD is the exact subtotal of priced attempts. It equals
+	// EstimatedCostMicroUSD when coverage is complete and remains useful as a
+	// disclosed lower bound when custom or unknown models are not priced.
+	KnownCostMicroUSD   int64         `json:"knownCostMicroUsd"`
+	PriceCoverage       PriceCoverage `json:"priceCoverage"`
+	DailyBuckets        []UsageBucket `json:"dailyBuckets"`
+	ThirtyMinuteBuckets []UsageBucket `json:"thirtyMinuteBuckets"`
+	Heatmap             []HeatmapCell `json:"heatmap"`
+	Rankings            []Ranking     `json:"rankings"`
+	Health              Health        `json:"health"`
+	GeneratedAt         time.Time     `json:"generatedAt"` // UTC
 }
 
 // ListSessionsQuery provides stable cursor pagination for sessions.

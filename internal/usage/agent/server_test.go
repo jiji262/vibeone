@@ -19,6 +19,7 @@ type serviceStub struct {
 	health        usage.Health
 	delete        usage.DeleteResult
 	artifactQuery usage.ArtifactQuery
+	scanToken     string
 }
 
 func (stub *serviceStub) GetDashboard(context.Context, usage.DashboardFilter) (usage.Dashboard, error) {
@@ -63,6 +64,23 @@ func TestServerDecodesTypedArtifactQuery(t *testing.T) {
 		t.Fatalf("artifact response/query = %d/%#v", response.Code, stub.artifactQuery)
 	}
 }
+func TestServerDecodesScanStatusToken(t *testing.T) {
+	token := strings.Repeat("s", 43)
+	stub := &serviceStub{}
+	server, err := NewServer(ServerConfig{Service: stub, Token: token})
+	if err != nil {
+		t.Fatal(err)
+	}
+	request := httptest.NewRequest(http.MethodPost, rpcPrefix+methodGetScanStatus,
+		bytes.NewBufferString(`{"id":"queue-1"}`))
+	request.Header.Set(authorizationHeader, "Bearer "+token)
+	response := httptest.NewRecorder()
+	server.Handler().ServeHTTP(response, request)
+	if response.Code != http.StatusOK || stub.scanToken != "queue-1" || !strings.Contains(response.Body.String(), `"failed":true`) {
+		t.Fatalf("scan status response/token = %d/%q body=%s", response.Code, stub.scanToken, response.Body.String())
+	}
+}
+
 func (stub *serviceStub) Search(context.Context, usage.SearchQuery) (usage.SearchResults, error) {
 	return usage.SearchResults{}, nil
 }
@@ -74,6 +92,10 @@ func (stub *serviceStub) UpdateSettings(context.Context, usage.SettingsUpdate) (
 }
 func (stub *serviceStub) RunScan(context.Context, usage.ScanRequest) (usageService.ScanSubmission, error) {
 	return usageService.ScanSubmission{}, nil
+}
+func (stub *serviceStub) GetScanStatus(_ context.Context, queueToken string) (usageService.ScanSubmission, error) {
+	stub.scanToken = queueToken
+	return usageService.ScanSubmission{State: "completed", QueueToken: queueToken, Failed: true}, nil
 }
 func (stub *serviceStub) Export(context.Context, usage.ExportRequest) (usage.ExportResult, error) {
 	return usage.ExportResult{}, nil
@@ -168,10 +190,10 @@ func TestServerSerializesCommittedDeleteWithPendingMaintenance(t *testing.T) {
 	}
 }
 
-func TestServerRegistersExactlyEighteenOperationsAndLimitsBodies(t *testing.T) {
+func TestServerRegistersExactlyNineteenOperationsAndLimitsBodies(t *testing.T) {
 	stub := &serviceStub{}
-	if got := len(rpcMethods(stub, func() bool { return false }, func() time.Time { return time.Unix(1, 0) })); got != 18 {
-		t.Fatalf("RPC method count = %d, want 18", got)
+	if got := len(rpcMethods(stub, func() bool { return false }, func() time.Time { return time.Unix(1, 0) })); got != 19 {
+		t.Fatalf("RPC method count = %d, want 19", got)
 	}
 	server, err := NewServer(ServerConfig{Service: stub, Token: strings.Repeat("d", 43)})
 	if err != nil {

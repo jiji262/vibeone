@@ -13,7 +13,7 @@ import (
 const (
 	defaultPageLimit          = 50
 	maxPageLimit              = 200
-	defaultAggregationVersion = "v2"
+	defaultAggregationVersion = "v3"
 )
 
 type queryFilter struct {

@@ -219,6 +219,7 @@ func (queue *ScanQueue) execute(runCtx context.Context, entry *scanEntry) {
 
 func (queue *ScanQueue) completeLocked(entry *scanEntry, completed scanCompletion) {
 	entry.submission.State = ScanStateCompleted
+	entry.submission.Failed = completed.err != nil
 	entry.err = completed.err
 	entry.result = ScanResult{ScanSubmission: entry.submission, Reports: cloneReports(completed.reports), StartedAt: completed.startedAt, FinishedAt: completed.finishedAt}
 	if completed.err != nil {

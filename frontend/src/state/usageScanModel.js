@@ -7,6 +7,162 @@ const SOURCE_LABELS = {
   "cursorhub-legacy": "历史归档",
 };
 
+const SCAN_STATES = new Set(["queued", "running", "completed"]);
+
+export function scanSubmissionState(submission) {
+  const state = typeof submission?.state === "string" ? submission.state : "";
+  const queueToken = typeof submission?.queueToken === "string" ? submission.queueToken.trim() : "";
+  if (!SCAN_STATES.has(state) || !queueToken) return null;
+  return { state, queueToken, failed: submission?.failed === true };
+}
+
+export function scanStateActive(state) {
+  return state === "submitting" || state === "queued" || state === "running";
+}
+
+export function scanButtonText(state) {
+  if (state === "submitting") return "正在提交";
+  if (state === "queued") return "等待扫描";
+  if (state === "running") return "扫描中";
+  return "立即扫描";
+}
+
+const DEFAULT_SCAN_POLL_DELAY = 800;
+const SCAN_POLL_INTERVAL = 1000;
+const SCAN_RETRY_INTERVAL = 1500;
+const MAX_SCAN_STATUS_FAILURES = 3;
+
+function messageOf(error) {
+  return error instanceof Error ? error.message : String(error);
+}
+
+// 手动扫描控制器只负责 submitting → queued/running → completed 的任务状态机。
+// API、计时器和副作用都由调用方注入，页面只消费快照；node --test 可精确推进轮询。
+export function createManualScanController({ api, request, timers = globalThis, onChange, onSettled } = {}) {
+  if (!api || typeof api.scan !== "function" || typeof api.scanStatus !== "function" || typeof api.stopScan !== "function") {
+    throw new TypeError("manual scan controller requires scan APIs");
+  }
+  if (typeof request !== "function") throw new TypeError("manual scan controller requires a request factory");
+  const setTimer = timers.setTimeout.bind(timers);
+  const clearTimer = timers.clearTimeout.bind(timers);
+  const notify = typeof onChange === "function" ? onChange : () => {};
+  const settled = typeof onSettled === "function" ? onSettled : () => {};
+  let state = { busy: false, paused: false, status: "", error: "" };
+  let timer = null;
+  let queueToken = "";
+  let statusFailures = 0;
+  let disposed = false;
+
+  function publish(patch) {
+    state = { ...state, ...patch };
+    notify({ ...state });
+  }
+
+  function stopPolling() {
+    if (timer !== null) clearTimer(timer);
+    timer = null;
+  }
+
+  function schedulePoll(token, delay = DEFAULT_SCAN_POLL_DELAY) {
+    stopPolling();
+    timer = setTimer(() => poll(token), delay);
+  }
+
+  function settle(token, failed) {
+    if (token !== queueToken) return false;
+    stopPolling();
+    queueToken = "";
+    statusFailures = 0;
+    publish({
+      status: "",
+      error: failed ? "扫描未能完成，请查看采集状态后重试。" : "",
+    });
+    settled({ failed });
+    return true;
+  }
+
+  async function poll(token) {
+    if (disposed || !token || token !== queueToken) return;
+    try {
+      const response = await api.scanStatus(token);
+      if (disposed || token !== queueToken) return;
+      const submission = scanSubmissionState(response);
+      if (!submission || submission.queueToken !== token) throw new Error("扫描服务返回了无效的任务状态");
+      statusFailures = 0;
+      if (submission.state === "completed") {
+        settle(token, submission.failed);
+        return;
+      }
+      publish({ status: submission.state });
+      schedulePoll(token, SCAN_POLL_INTERVAL);
+    } catch (error) {
+      if (disposed || token !== queueToken) return;
+      statusFailures += 1;
+      if (statusFailures < MAX_SCAN_STATUS_FAILURES) {
+        schedulePoll(token, SCAN_RETRY_INTERVAL);
+        return;
+      }
+      stopPolling();
+      queueToken = "";
+      publish({ status: "", error: messageOf(error) });
+    }
+  }
+
+  async function start() {
+    if (disposed || state.busy || scanStateActive(state.status)) return null;
+    const wasPaused = state.paused;
+    publish({ busy: true, paused: false, status: "submitting", error: "" });
+    stopPolling();
+    statusFailures = 0;
+    try {
+      const response = await api.scan(request());
+      if (disposed) return null;
+      const submission = scanSubmissionState(response);
+      if (!submission) throw new Error("扫描服务返回了无效的任务状态");
+      queueToken = submission.queueToken;
+      publish({ status: submission.state });
+      if (submission.state === "completed") settle(submission.queueToken, submission.failed);
+      else schedulePoll(submission.queueToken);
+      return submission;
+    } catch (error) {
+      if (disposed) return null;
+      stopPolling();
+      queueToken = "";
+      publish({ paused: wasPaused, status: "", error: messageOf(error) });
+      return null;
+    } finally {
+      if (!disposed) publish({ busy: false });
+    }
+  }
+
+  async function pause() {
+    if (disposed || state.busy) return null;
+    publish({ busy: true, error: "" });
+    try {
+      const result = await api.stopScan();
+      if (disposed) return null;
+      stopPolling();
+      queueToken = "";
+      statusFailures = 0;
+      publish({ paused: true, status: "" });
+      return result;
+    } catch (error) {
+      if (!disposed) publish({ error: messageOf(error) });
+      return null;
+    } finally {
+      if (!disposed) publish({ busy: false });
+    }
+  }
+
+  function dispose() {
+    disposed = true;
+    stopPolling();
+    queueToken = "";
+  }
+
+  return { start, pause, dispose, snapshot: () => ({ ...state }) };
+}
+
 // 速率用指数滑动平均:进度事件按 1s 节流到达,单点差分抖动大。
 const RATE_SMOOTHING = 0.3;
 
@@ -60,8 +216,8 @@ function scanRow(sourceID, progress, rate) {
 // 纯跳过型扫描不打横幅:数据已在,进度全是「确认无变化」,横幅只会造成
 // 「每次打开都在扫」的误解(同类工具一致:UI 读快照,扫描只在有真实
 // 摄入时可见)。首扫(骨架期,还没有任何数字)仍显示进度;有错误的行也保留。
-export function visibleScanRows(rows, skeletonActive) {
-  if (skeletonActive) return rows;
+export function visibleScanRows(rows, skeletonActive, manualActive = false) {
+  if (skeletonActive || manualActive) return rows;
   return (rows || []).filter((row) => row.imported > 0 || row.lastError);
 }
 

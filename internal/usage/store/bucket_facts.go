@@ -88,13 +88,17 @@ func scanRequestAggregateFact(scanner rowScanner) (aggregateFact, error) {
 		return aggregateFact{}, err
 	}
 	fact := requestAggregateFact(request, project, cost, covered)
+	if cost != nil && *cost > 0 {
+		fact.knownCostMicroUSD = *cost
+	}
 	fact.priceCoverage = coverage
 	fact.kpis = usage.DashboardKPIs{Requests: 1, Attempts: coverage.TotalAttempts,
 		Retries: retryCount(coverage.TotalAttempts), Errors: errors}
 	return fact, nil
 }
 
-const attemptMetricsSQL = `SELECT request_id,SUM(cost_micro_usd) cost,
+const attemptMetricsSQL = `SELECT request_id,
+	SUM(CASE WHEN cost_covered=1 AND cost_micro_usd IS NOT NULL THEN cost_micro_usd ELSE 0 END) cost,
 	SUM(CASE WHEN cost_covered=1 THEN 1 ELSE 0 END) priced_attempts,COUNT(*) total_attempts,
 	SUM(CASE WHEN cost_covered=1 THEN COALESCE(input_non_cached,0)+COALESCE(input_cache_read,0)+
 	COALESCE(input_cache_write,0)+COALESCE(input_cache_write_5m,0)+COALESCE(input_cache_write_1h,0)+

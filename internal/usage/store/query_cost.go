@@ -115,28 +115,38 @@ func attemptsBySessionStatement(ids []string) (string, []any) {
 	return statement, stringArgs(ids)
 }
 
+type projectedCostSummary struct {
+	complete *int64
+	known    int64
+	coverage usage.PriceCoverage
+}
+
 func projectedCost(ctx context.Context, attempts []usage.NetworkAttempt, mode usage.PricingMode, projector PriceProjector) (*int64, usage.PriceCoverage, error) {
-	coverage := usage.PriceCoverage{TotalAttempts: int64(len(attempts))}
-	var total int64
+	summary, err := summarizeProjectedCost(ctx, attempts, mode, projector)
+	return summary.complete, summary.coverage, err
+}
+
+func summarizeProjectedCost(ctx context.Context, attempts []usage.NetworkAttempt, mode usage.PricingMode, projector PriceProjector) (projectedCostSummary, error) {
+	result := projectedCostSummary{coverage: usage.PriceCoverage{TotalAttempts: int64(len(attempts))}}
 	allCovered := len(attempts) > 0
 	for _, attempt := range attempts {
-		coverage.TotalTokens = saturatingAdd(coverage.TotalTokens, tokenTotal(attempt.TokenUsage))
+		result.coverage.TotalTokens = saturatingAdd(result.coverage.TotalTokens, tokenTotal(attempt.TokenUsage))
 		cost, covered, err := projectAttempt(ctx, attempt, mode, projector)
 		if err != nil {
-			return nil, coverage, err
+			return result, err
 		}
 		if !covered || cost == nil || *cost < 0 {
 			allCovered = false
 			continue
 		}
-		coverage.PricedAttempts++
-		coverage.PricedTokens = saturatingAdd(coverage.PricedTokens, tokenTotal(attempt.TokenUsage))
-		total = saturatingAdd(total, *cost)
+		result.coverage.PricedAttempts++
+		result.coverage.PricedTokens = saturatingAdd(result.coverage.PricedTokens, tokenTotal(attempt.TokenUsage))
+		result.known = saturatingAdd(result.known, *cost)
 	}
-	if !allCovered {
-		return nil, coverage, nil
+	if allCovered {
+		result.complete = usage.Int64(result.known)
 	}
-	return usage.Int64(total), coverage, nil
+	return result, nil
 }
 
 func projectAttempt(ctx context.Context, attempt usage.NetworkAttempt, mode usage.PricingMode, projector PriceProjector) (*int64, bool, error) {

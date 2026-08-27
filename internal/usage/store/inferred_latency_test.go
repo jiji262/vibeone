@@ -115,7 +115,7 @@ func TestDashboardLatencyUsesNewVersionAfterPreLatencyCache(t *testing.T) {
 		275 * time.Millisecond, usage.CaptureLevelRequestReported, 1, 1})
 	ingestLatencyFacts(t, db, usage.IngestBatch{Requests: requests, Attempts: attempts})
 	if _, err := db.GetDashboard(context.Background(), latencyFilter(),
-		QueryOptions{AggregationVersion: "v1"}); err != nil {
+		QueryOptions{AggregationVersion: "v2"}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := db.db.Exec(`UPDATE usage_buckets SET metrics_json=
@@ -129,8 +129,8 @@ func TestDashboardLatencyUsesNewVersionAfterPreLatencyCache(t *testing.T) {
 	if len(dashboard.ThirtyMinuteBuckets) != 1 || dashboard.ThirtyMinuteBuckets[0].Kpis.P95LatencyMillis != 275 {
 		t.Fatalf("pre-latency cache was not rebuilt: %#v", dashboard.ThirtyMinuteBuckets)
 	}
-	if dashboard.ThirtyMinuteBuckets[0].AggregationVersion != "v2" {
-		t.Fatalf("aggregation version = %q, want v2", dashboard.ThirtyMinuteBuckets[0].AggregationVersion)
+	if dashboard.ThirtyMinuteBuckets[0].AggregationVersion != "v3" {
+		t.Fatalf("aggregation version = %q, want v3", dashboard.ThirtyMinuteBuckets[0].AggregationVersion)
 	}
 }
 

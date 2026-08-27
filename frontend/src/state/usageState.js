@@ -8,7 +8,7 @@ const PANE_RESOURCES = {
   overview: "dashboard", dashboard: "dashboard", settings: "health", health: "health",
   sessions: "sessions", requests: "requests",
 };
-const SCAN_SOURCES = new Set(["claude", "claude-code", "codex", "relay", "otel"]);
+const SCAN_SOURCES = new Set(["claude", "claude-code", "codex", "relay", "otel", "cursorhub-legacy"]);
 const LIST_PAGE_LIMIT = 100;
 const UPDATE_COLLAPSE_MS = 150;
 

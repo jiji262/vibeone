@@ -44,7 +44,7 @@ func (store *Store) GetDashboard(ctx context.Context, filter usage.DashboardFilt
 	buckets := collapseCachedBuckets(rows)
 	rankings := rankingsFromCachedRows(rows)
 	latencies := groupCachedLatencies(rows, location)
-	cost, coverage, err := dashboardPricing(ctx, tx, filter, options.PriceProjector, location, buckets, rankings, rows)
+	cost, err := dashboardPricing(ctx, tx, filter, options.PriceProjector, location, buckets, rankings, rows)
 	if err != nil {
 		return usage.Dashboard{}, err
 	}
@@ -56,18 +56,15 @@ func (store *Store) GetDashboard(ctx context.Context, filter usage.DashboardFilt
 		return usage.Dashboard{}, err
 	}
 	return usage.Dashboard{Filter: filter, Kpis: dashboardKPIs(totals, cost), Totals: totals,
-		EstimatedCostMicroUSD: cost, PriceCoverage: coverage, ThirtyMinuteBuckets: buckets,
-		DailyBuckets: dailyBuckets(buckets, location, latencies.daily),
-		Heatmap:      heatmapCells(buckets, location, latencies.hour),
-		Rankings:     rankings, Health: health, GeneratedAt: nowUTC()}, nil
+		EstimatedCostMicroUSD: cost.complete, KnownCostMicroUSD: cost.known, PriceCoverage: cost.coverage,
+		ThirtyMinuteBuckets: buckets,
+		DailyBuckets:        dailyBuckets(buckets, location, latencies.daily),
+		Heatmap:             heatmapCells(buckets, location, latencies.hour),
+		Rankings:            rankings, Health: health, GeneratedAt: nowUTC()}, nil
 }
 
-func dashboardKPIs(totals usage.DashboardKPIs, cost *int64) []usage.KPI {
-	costValue := float64(0)
-	if cost != nil {
-		costValue = float64(*cost)
-	}
-	items := []usage.KPI{{Key: "estimated_cost_micro_usd", Value: costValue, Known: cost != nil}}
+func dashboardKPIs(totals usage.DashboardKPIs, cost dashboardCost) []usage.KPI {
+	items := []usage.KPI{{Key: "estimated_cost_micro_usd", Value: float64(cost.known), Known: cost.complete != nil}}
 	items = append(items, tokenKPIs(totals.TokenUsage)...)
 	return append(items, countKPIs(totals)...)
 }

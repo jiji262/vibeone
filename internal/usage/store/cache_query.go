@@ -154,26 +154,32 @@ func totalsFromCachedRows(rows []cachedRow) usage.DashboardKPIs {
 // count activity once. They do not represent billable attempts, but their unknown
 // aggregate cost makes Bucket.CostMicroUSD nil. Attempt coverage is authoritative:
 // when every attempt is priced, KnownCostMicroUSD is the complete snapshot cost.
+func knownCostForCachedMetrics(metrics cachedBucketMetrics) int64 {
+	if metrics.MetricsVersion >= cachedBucketMetricsVersion {
+		return metrics.KnownCostMicroUSD
+	}
+	// v2 stored the same subtotal on aggregate.Bucket. Keep old caches readable;
+	// the next ingest or targeted bucket rebuild upgrades them to the explicit field.
+	return metrics.Bucket.KnownCostMicroUSD
+}
+
 func snapshotCostForCachedMetrics(metrics cachedBucketMetrics) *int64 {
 	coverage := metrics.PriceCoverage
 	if coverage.TotalAttempts == 0 || coverage.PricedAttempts != coverage.TotalAttempts {
 		return nil
 	}
-	return usage.Int64(metrics.Bucket.KnownCostMicroUSD)
+	return usage.Int64(knownCostForCachedMetrics(metrics))
 }
 
-// snapshotCostFromCachedRows aggregates snapshot pricing without querying facts.
-func snapshotCostFromCachedRows(rows []cachedRow) (*int64, usage.PriceCoverage) {
+// snapshotCostFromCachedRows preserves both pricing views without querying facts:
+// complete remains nil when any billable attempt is unpriced, while known is the
+// exact subtotal the UI can disclose as a lower bound instead of hiding all cost.
+func snapshotCostFromCachedRows(rows []cachedRow) dashboardCost {
 	var coverage usage.PriceCoverage
-	var cost int64
+	var known int64
 	for _, row := range rows {
 		mergePriceCoverage(&coverage, row.metrics.PriceCoverage)
-		if rowCost := snapshotCostForCachedMetrics(row.metrics); rowCost != nil {
-			cost = saturatingAdd(cost, *rowCost)
-		}
+		known = saturatingAdd(known, knownCostForCachedMetrics(row.metrics))
 	}
-	if coverage.TotalAttempts == 0 || coverage.PricedAttempts != coverage.TotalAttempts {
-		return nil, coverage
-	}
-	return usage.Int64(cost), coverage
+	return summarizeDashboardCost(known, coverage)
 }

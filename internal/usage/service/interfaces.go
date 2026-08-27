@@ -77,11 +77,13 @@ type ScanSubmission struct {
 	State      string            `json:"state"`
 	QueueToken string            `json:"queueToken"`
 	RunToken   string            `json:"runToken,omitempty"`
+	Failed     bool              `json:"failed,omitempty"`
 	Request    usage.ScanRequest `json:"request"`
 }
 
 type ScanController interface {
 	Submit(context.Context, usage.ScanRequest) (ScanSubmission, error)
+	Status(context.Context, string) (ScanSubmission, error)
 	Stop(context.Context) (bool, error)
 }
 

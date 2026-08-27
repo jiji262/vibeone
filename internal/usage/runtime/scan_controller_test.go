@@ -15,7 +15,7 @@ import (
 
 func TestScanControllerMapsSchedulerSubmission(t *testing.T) {
 	scheduler := &recordingScheduler{submission: agent.ScanSubmission{
-		State: agent.ScanStateQueued, QueueToken: "queue-1", RunToken: "run-1",
+		State: agent.ScanStateCompleted, QueueToken: "queue-1", RunToken: "run-1", Failed: true,
 		Job: agent.ScanJob{Request: usage.ScanRequest{Mode: usage.ScanModeScan, SourceIDs: []string{usage.SourceCodex}}},
 	}}
 	controller, err := NewScanController(scheduler)
@@ -27,12 +27,16 @@ func TestScanControllerMapsSchedulerSubmission(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if result.State != "queued" || result.QueueToken != "queue-1" || result.RunToken != "run-1" || !reflect.DeepEqual(result.Request, request) {
+	if result.State != "completed" || result.QueueToken != "queue-1" || result.RunToken != "run-1" || !result.Failed || !reflect.DeepEqual(result.Request, request) {
 		t.Fatalf("mapped submission = %#v", result)
 	}
 	result.Request.SourceIDs[0] = usage.SourceClaude
 	if scheduler.submission.Job.Request.SourceIDs[0] != usage.SourceCodex {
 		t.Fatal("result aliases scheduler-owned request")
+	}
+	status, err := controller.Status(context.Background(), "queue-1")
+	if err != nil || status.State != "completed" || !status.Failed || status.Request.SourceIDs[0] != usage.SourceCodex {
+		t.Fatalf("mapped status = %#v err=%v", status, err)
 	}
 }
 
@@ -145,6 +149,10 @@ func (scheduler *recordingScheduler) SubmitManual(request usage.ScanRequest) (ag
 	if scheduler.submission.Job.Request.Mode == "" {
 		scheduler.submission.Job.Request = request
 	}
+	return scheduler.submission, scheduler.err
+}
+
+func (scheduler *recordingScheduler) Status(string) (agent.ScanSubmission, error) {
 	return scheduler.submission, scheduler.err
 }
 

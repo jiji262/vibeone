@@ -10,6 +10,7 @@ const expectedUsageServiceMethods = [
   "GetUsageDashboard",
   "GetUsageHealth",
   "GetUsageRequest",
+  "GetUsageScanStatus",
   "GetUsageSession",
   "GetUsageSettings",
   "ListUsageDailyRecords",
@@ -23,10 +24,22 @@ const expectedUsageServiceMethods = [
   "UpdateUsageSettings",
 ];
 
-test("生成的 UsageService binding 可导入且只暴露 18 个服务方法", async () => {
+test("生成的 UsageService binding 可导入且只暴露 19 个服务方法", async () => {
   const bindings = await import("../bindings/cursor/internal/bridge/usageservice.js");
   assert.deepEqual(Object.keys(bindings).sort(), expectedUsageServiceMethods);
   for (const method of expectedUsageServiceMethods) assert.equal(typeof bindings[method], "function");
+});
+
+test("生成的 Dashboard model 保留已定价费用下限", async () => {
+  const { Dashboard } = await import("../bindings/cursor/internal/usage/models.js");
+  const dashboard = Dashboard.createFrom({ knownCostMicroUsd: 123 });
+  assert.equal(dashboard.knownCostMicroUsd, 123);
+});
+
+test("生成的扫描状态 model 保留失败终态", async () => {
+  const { ScanSubmission } = await import("../bindings/cursor/internal/usage/service/models.js");
+  const submission = ScanSubmission.createFrom({ state: "completed", queueToken: "queue-1", failed: true });
+  assert.equal(submission.failed, true);
 });
 
 test("生成的 Health model 保留 StorageHealth.approximate", async () => {

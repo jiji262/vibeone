@@ -11,19 +11,36 @@ import TrendCard from "@/components/usage/local/TrendCard.vue";
 import { usageApi } from "@/services/usageApi.js";
 import { scanRequest, transportFilter } from "@/state/usageDashboard.js";
 import { LOCAL_DIMENSIONS, localKpiRows } from "@/state/usageLocalModel.js";
-import { createScanTracker, mergeScanSources, scanSkeletonActive, visibleScanRows } from "@/state/usageScanModel.js";
+import {
+  createManualScanController,
+  createScanTracker,
+  mergeScanSources,
+  scanButtonText,
+  scanSkeletonActive,
+  scanStateActive,
+  visibleScanRows,
+} from "@/state/usageScanModel.js";
 import { toUsageParams } from "@/state/usageQuery.js";
 import { createUsageStore } from "@/state/usageState.js";
 
 // 本机用量页:布局对齐 vibecafe.ai/usage(KPI 两排→趋势/热力→四张分布→详细记录),
 // 皮肤完全走 Atrium token。数据来自本地采集(claude-code/codex 历史 + Relay 捕获)。
 const store = createUsageStore(usageApi);
-const kpiRows = computed(() => localKpiRows(store.dashboard?.kpis));
 const dashboard = computed(() => store.dashboard || {});
+const kpiRows = computed(() => localKpiRows(dashboard.value.kpis, {
+  knownCostMicroUsd: dashboard.value.knownCostMicroUsd,
+  priceCoverage: dashboard.value.priceCoverage,
+}));
+const scanCompletionText = computed(() => kpiRows.value.some((row) => row.some((kpi) => kpi.partial))
+  ? "扫描结果已刷新；未定价模型继续以费用下限标注。"
+  : "全部数字已精确化;之后每次启动只增量扫描变化的文件。");
 const timezone = computed(() => store.query.timezone);
 const scanBusy = ref(false);
 const scanError = ref("");
 const scanPaused = ref(false);
+const scanStatus = ref("");
+const scanActive = computed(() => scanStateActive(scanStatus.value));
+const scanLabel = computed(() => scanButtonText(scanStatus.value));
 
 // 详细记录与 dashboard 用同一份清洗后的 filter:后端是 DisallowUnknownFields 的
 // 严格解码,transportFilter 只保留 DashboardFilter 认识的字段——直接把 range/
@@ -51,19 +68,22 @@ function setView(next) {
   void router.replace({ query: { ...route.query, view: next === "records" ? "records" : undefined } });
 }
 const showSkeleton = computed(() => scanSkeletonActive(scanRows.value, kpiRows.value));
-// 纯跳过型扫描(imported=0)不打横幅:数据已在,「确认无变化」不该看起来像重扫。
-const bannerRows = computed(() => visibleScanRows(scanRows.value, showSkeleton.value));
+// 自动增量扫描在纯跳过时保持静默；用户主动点击后始终显示，避免“按钮没反应”。
+const bannerRows = computed(() => visibleScanRows(scanRows.value, showSkeleton.value, scanActive.value));
 // 快速统计出数后,扫描横幅降调为「后台补全」——数字已在,进度只关乎精确化。
 const scanRefining = computed(() => bannerRows.value.length > 0 && !showSkeleton.value);
 // 扫描收尾提示:横幅从「有进度」变为「无进度」时亮一条完成横幅,10s 自淡出。
 // 盯的是可见行:横幅根本没出现过的静默扫描,不值得一条"完成"提示。
 const scanFinished = ref(false);
 let finishedTimer = null;
+function showScanFinished() {
+  scanFinished.value = true;
+  if (finishedTimer) window.clearTimeout(finishedTimer);
+  finishedTimer = window.setTimeout(() => { scanFinished.value = false; }, 10_000);
+}
 watch(bannerRows, (entries, previous) => {
-  if ((previous?.length || 0) > 0 && entries.length === 0 && !scanPaused.value) {
-    scanFinished.value = true;
-    if (finishedTimer) window.clearTimeout(finishedTimer);
-    finishedTimer = window.setTimeout(() => { scanFinished.value = false; }, 10_000);
+  if ((previous?.length || 0) > 0 && entries.length === 0 && !scanPaused.value && !scanActive.value && !scanError.value) {
+    showScanFinished();
   }
 });
 
@@ -90,32 +110,32 @@ function optionsFor(dimension) {
     .map((ranking) => ranking.key);
 }
 
-async function scanNow() {
-  if (scanBusy.value) return;
-  scanBusy.value = true;
-  scanError.value = "";
-  try {
-    await usageApi.scan(scanRequest());
-    scanPaused.value = false;
-  } catch (error) {
-    scanError.value = error instanceof Error ? error.message : String(error);
-  } finally {
-    scanBusy.value = false;
-  }
+function applyManualScanState(state) {
+  scanBusy.value = state.busy;
+  scanPaused.value = state.paused;
+  scanStatus.value = state.status;
+  scanError.value = state.error;
+  if (state.status === "submitting") scanFinished.value = false;
 }
 
-async function pauseScan() {
-  if (scanBusy.value) return;
-  scanBusy.value = true;
-  scanError.value = "";
-  try {
-    await usageApi.stopScan();
-    scanPaused.value = true;
-  } catch (error) {
-    scanError.value = error instanceof Error ? error.message : String(error);
-  } finally {
-    scanBusy.value = false;
-  }
+const manualScan = createManualScanController({
+  api: usageApi,
+  request: scanRequest,
+  timers: window,
+  onChange: applyManualScanState,
+  onSettled({ failed }) {
+    void store.loadDashboard();
+    void store.loadHealth();
+    if (!failed) showScanFinished();
+  },
+});
+
+function scanNow() {
+  return manualScan.start();
+}
+
+function pauseScan() {
+  return manualScan.pause();
 }
 
 let refreshTimer = null;
@@ -136,6 +156,7 @@ onMounted(() => {
   void store.reconnectEvents?.();
 });
 onBeforeUnmount(() => {
+  manualScan.dispose();
   if (refreshTimer) clearInterval(refreshTimer);
   if (finishedTimer) window.clearTimeout(finishedTimer);
   store.dispose();
@@ -165,11 +186,11 @@ onBeforeUnmount(() => {
         <button
           type="button"
           class="center-row h-[36px] gap-1.5 rounded bg-accent px-4 text-[13.5px] font-medium text-accent-on transition-opacity disabled:opacity-60"
-          :disabled="scanBusy"
+          :disabled="scanBusy || scanActive"
           @click="scanNow"
         >
-          <span class="icon-[mdi--refresh] text-[16px]" :class="{ 'animate-spin': scanBusy }"></span>
-          立即扫描
+          <span class="icon-[mdi--refresh] text-[16px]" :class="{ 'animate-spin': scanBusy || scanActive }"></span>
+          {{ scanLabel }}
         </button>
       </div>
     </div>
@@ -194,12 +215,12 @@ onBeforeUnmount(() => {
       {{ scanError || store.error }}
     </div>
 
-    <ScanBanner :rows="scanPaused ? [] : bannerRows" :paused="scanPaused" :busy="scanBusy" :refining="scanRefining" @pause="pauseScan" @resume="scanNow" />
+    <ScanBanner :rows="scanPaused ? [] : bannerRows" :paused="scanPaused" :busy="scanBusy" :refining="scanRefining" :status="scanStatus" @pause="pauseScan" @resume="scanNow" />
 
     <div v-if="scanFinished" class="flex items-center gap-2.5 rounded-3xl bg-accent-tint px-[26px] py-3.5">
       <span class="icon-[mdi--check] text-[17px] text-accent-ink"></span>
       <span class="text-[13.5px] font-medium text-accent-deep">本地历史扫描完成</span>
-      <span class="text-[12.5px] text-accent-ink">全部数字已精确化;之后每次启动只增量扫描变化的文件。</span>
+      <span class="text-[12.5px] text-accent-ink">{{ scanCompletionText }}</span>
       <button type="button" class="center-row ml-auto size-6 rounded-full text-accent-ink hover:bg-card" @click="scanFinished = false">
         <span class="icon-[ic--round-close] text-[15px]"></span>
       </button>
@@ -207,10 +228,11 @@ onBeforeUnmount(() => {
 
     <template v-if="view === 'overview'">
     <div v-for="(row, rowIndex) in kpiRows" :key="rowIndex" class="grid grid-cols-2 gap-3.5 lg:grid-cols-5">
-      <div v-for="kpi in row" :key="kpi.key" class="flex flex-col gap-2 rounded-2xl bg-card px-5 pb-3.5 pt-4 shadow-card">
+      <div v-for="kpi in row" :key="kpi.key" class="flex flex-col gap-2 rounded-2xl bg-card px-5 pb-3.5 pt-4 shadow-card" :title="kpi.note || undefined">
         <div class="text-[13px] text-ink-2">{{ kpi.label }}</div>
         <span v-if="showSkeleton && kpi.value === '—'" class="h-6 w-24 animate-pulse rounded bg-track-2"></span>
         <span v-else class="font-num text-[24px] font-medium leading-none tracking-[-0.02em]" :class="kpi.tone">{{ kpi.value }}</span>
+        <span v-if="kpi.partial" class="font-num text-[11px] text-warn-ink">{{ kpi.detail }}</span>
       </div>
     </div>
 

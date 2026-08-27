@@ -21,14 +21,15 @@ func (store *Store) rebuildBucketStartTx(ctx context.Context, tx *sql.Tx, locati
 		return err
 	}
 	for dimensions, items := range groupAggregateFacts(facts) {
-		plain, coverage, kpis, latencies := cacheGroupValues(items, location)
-		for _, bucket := range aggregate.BuildBuckets(plain, aggregate.Options{Location: location, Version: version}) {
+		values := cacheGroupValues(items, location)
+		for _, bucket := range aggregate.BuildBuckets(values.facts, aggregate.Options{Location: location, Version: version}) {
 			if !bucket.StartAt.Equal(start) {
 				continue
 			}
 			key := timestamp(start)
-			metrics := cachedBucketMetrics{Bucket: bucket, Kpis: kpis[key], PriceCoverage: coverage[key],
-				LatencyMillis: latencies[key]}
+			metrics := cachedBucketMetrics{Bucket: bucket, Kpis: values.kpis[key],
+				PriceCoverage: values.coverage[key], KnownCostMicroUSD: values.knownCosts[key],
+				LatencyMillis: values.latencies[key]}
 			metrics.Kpis.P95LatencyMillis = percentile95(append([]int64(nil), metrics.LatencyMillis...))
 			if err := insertCachedBucket(ctx, tx, dimensions, metrics); err != nil {
 				return err

@@ -18,6 +18,7 @@ const methodCases = [
   ["settings", "GetUsageSettings", []],
   ["saveSettings", "UpdateUsageSettings", [{ enabled: true }]],
   ["scan", "RunUsageScan", [{ sourceIDs: ["codex"], mode: "scan" }]],
+  ["scanStatus", "GetUsageScanStatus", ["queue-1"]],
   ["exportData", "ExportUsage", [{ filter: { range: "7d" }, format: "json" }]],
   ["remove", "DeleteUsage", [{ identities: ["request:r1"] }]],
   ["health", "GetUsageHealth", []],
@@ -43,7 +44,7 @@ test("生产模块顶层静态导入 generated UsageService binding", () => {
   assert.doesNotMatch(source, /import\(/);
 });
 
-test("UsageService 的 16 个方法逐字映射且透传参数", async () => {
+test("UsageService 的 17 个方法逐字映射且透传参数", async () => {
   const calls = [];
   const api = createUsageApi(Object.fromEntries(methodCases.map(([, method]) => [method, (...args) => {
     calls.push([method, args]);
@@ -89,21 +90,25 @@ test("scan、export 和列表强制使用 Go wire shape", async () => {
   const calls = [];
   const api = createUsageApi({
     RunUsageScan: async (value) => calls.push(["scan", value]),
+    GetUsageScanStatus: async (value) => calls.push(["scan-status", value]),
     ExportUsage: async (value) => calls.push(["export", value]),
     ListUsageSessions: async (value) => calls.push(["sessions", value]),
     ListUsageRequests: async (value) => calls.push(["requests", value]),
   });
   await api.scan({ sourceIDs: ["codex"], mode: "rebuild_index" });
+  await api.scanStatus(" queue-1 ");
   await api.exportData({ filter: { range: "7d" }, format: "csv" });
   await api.sessions({ filter: { range: "7d" }, cursor: "a", limit: 10, aggregationVersion: "v2" });
   await api.requests({ filter: { range: "7d" }, cursor: "b", limit: 20, aggregationVersion: "v2", sessionId: "session-1" });
   assert.deepEqual(calls, [
     ["scan", { sourceIDs: ["codex"], mode: "rebuild_index" }],
+    ["scan-status", "queue-1"],
     ["export", { filter: { range: "7d" }, format: "csv" }],
     ["sessions", { filter: { range: "7d" }, cursor: "a", limit: 10, aggregationVersion: "v2" }],
     ["requests", { filter: { range: "7d" }, cursor: "b", limit: 20, aggregationVersion: "v2", sessionId: "session-1" }],
   ]);
   assert.throws(() => api.scan(["codex"]), /scan request|sourceIDs/);
+  assert.throws(() => api.scanStatus("  "), /queue token/);
   assert.throws(() => api.exportData({ range: "7d" }), /filter/);
   assert.throws(() => api.sessions({ range: "7d" }), /filter/);
   assert.throws(() => api.requests({ filter: {}, aggregationVersion: 2 }), /aggregationVersion/);

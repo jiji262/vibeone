@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 
 	"cursor/internal/usage"
@@ -30,15 +31,22 @@ func (store *Store) RecordScanProgress(ctx context.Context, report usage.Collect
 		return err
 	}
 	// 快照与事件同事务:页面打开时经 healthFrom 恢复横幅,不必等下一条节流事件。
+	if err := upsertScanProgressSnapshot(ctx, tx, report); err != nil {
+		return err
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("commit scan progress: %w", err)
+	}
+	return nil
+}
+
+func upsertScanProgressSnapshot(ctx context.Context, tx *sql.Tx, report usage.CollectReport) error {
 	if _, err := tx.ExecContext(ctx, `INSERT INTO scan_progress
 		(source_tool,discovered,completed_candidates,updated_at) VALUES (?,?,?,?)
 		ON CONFLICT(source_tool) DO UPDATE SET discovered=excluded.discovered,
 		completed_candidates=excluded.completed_candidates, updated_at=excluded.updated_at`,
 		report.SourceID, report.Discovered, report.CompletedCandidates, timestamp(nowUTC())); err != nil {
 		return fmt.Errorf("record scan progress snapshot: %w", err)
-	}
-	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("commit scan progress: %w", err)
 	}
 	return nil
 }

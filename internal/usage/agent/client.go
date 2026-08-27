@@ -124,6 +124,10 @@ func (client *Client) RunScan(ctx context.Context, request usage.ScanRequest) (u
 	return callRPC[usageService.ScanSubmission](client, ctx, methodRunScan, request)
 }
 
+func (client *Client) GetScanStatus(ctx context.Context, queueToken string) (usageService.ScanSubmission, error) {
+	return callRPC[usageService.ScanSubmission](client, ctx, methodGetScanStatus, idRequest{ID: queueToken})
+}
+
 func (client *Client) Export(ctx context.Context, request usage.ExportRequest) (usage.ExportResult, error) {
 	return callRPC[usage.ExportResult](client, ctx, methodExport, request)
 }

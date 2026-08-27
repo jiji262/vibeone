@@ -1,7 +1,17 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import "./wailsSetup.mjs";
-import { createScanTracker, formatEta, mergeScanSources, scanSkeletonActive, visibleScanRows } from "../src/state/usageScanModel.js";
+import {
+  createManualScanController,
+  createScanTracker,
+  formatEta,
+  mergeScanSources,
+  scanButtonText,
+  scanSkeletonActive,
+  scanStateActive,
+  scanSubmissionState,
+  visibleScanRows,
+} from "../src/state/usageScanModel.js";
 
 test("速率经 EMA 平滑并给出 ETA;完成的 source 不出行", () => {
   let clock = 0;
@@ -69,7 +79,7 @@ test("imported 从事件流透传到展示行;快照合并保留事件侧 import
   assert.equal(rows[0].imported, 7);
 });
 
-test("纯跳过型扫描不出横幅行;首扫骨架期照常显示;错误行保留", () => {
+test("手动扫描始终显示纯跳过进度;后台扫描仍保持静默", () => {
   const pureSkip = [{ sourceID: "claude-code", imported: 0, lastError: "" }];
   const importing = [{ sourceID: "claude-code", imported: 3, lastError: "" }];
   const failing = [{ sourceID: "claude-code", imported: 0, lastError: "boom" }];
@@ -77,4 +87,161 @@ test("纯跳过型扫描不出横幅行;首扫骨架期照常显示;错误行保
   assert.equal(visibleScanRows(importing, false).length, 1);
   assert.equal(visibleScanRows(failing, false).length, 1);
   assert.equal(visibleScanRows(pureSkip, true).length, 1); // 骨架期(首扫)仍显示
+  assert.equal(visibleScanRows(pureSkip, false, true).length, 1); // 用户主动点击后不能静默
+});
+
+test("扫描提交响应驱动明确的按钮状态", () => {
+  assert.deepEqual(scanSubmissionState({ state: "running", queueToken: " queue-1 " }), {
+    state: "running", queueToken: "queue-1", failed: false,
+  });
+  assert.deepEqual(scanSubmissionState({ state: "completed", queueToken: "queue-2", failed: true }), {
+    state: "completed", queueToken: "queue-2", failed: true,
+  });
+  assert.equal(scanSubmissionState({ state: "unknown", queueToken: "queue-1" }), null);
+  assert.equal(scanSubmissionState({ state: "queued", queueToken: "" }), null);
+  assert.equal(scanStateActive("submitting"), true);
+  assert.equal(scanStateActive("queued"), true);
+  assert.equal(scanStateActive("running"), true);
+  assert.equal(scanStateActive("completed"), false);
+  assert.equal(scanButtonText("submitting"), "正在提交");
+  assert.equal(scanButtonText("queued"), "等待扫描");
+  assert.equal(scanButtonText("running"), "扫描中");
+  assert.equal(scanButtonText("completed"), "立即扫描");
+});
+
+function fakeTimers() {
+  let nextID = 0;
+  const pending = new Map();
+  return {
+    setTimeout(callback, delay) {
+      const id = ++nextID;
+      pending.set(id, { callback, delay });
+      return id;
+    },
+    clearTimeout(id) { pending.delete(id); },
+    count() { return pending.size; },
+    nextDelay() { return pending.values().next().value?.delay ?? null; },
+    async fireNext() {
+      const [id, item] = pending.entries().next().value || [];
+      if (!item) return null;
+      pending.delete(id);
+      return item.callback();
+    },
+  };
+}
+
+test("手动扫描控制器从提交态持续轮询到成功终态", async () => {
+  const timers = fakeTimers();
+  const states = [];
+  const settled = [];
+  const statuses = [
+    { state: "running", queueToken: "queue-1" },
+    { state: "completed", queueToken: "queue-1" },
+  ];
+  const controller = createManualScanController({
+    api: {
+      scan: async () => ({ state: "running", queueToken: "queue-1" }),
+      scanStatus: async () => statuses.shift(),
+      stopScan: async () => true,
+    },
+    request: () => ({ sourceIDs: [], mode: "scan" }),
+    timers,
+    onChange: (state) => states.push(state),
+    onSettled: (result) => settled.push(result),
+  });
+
+  await controller.start();
+  assert.equal(controller.snapshot().status, "running");
+  assert.equal(controller.snapshot().busy, false);
+  assert.equal(timers.count(), 1);
+  assert.equal(timers.nextDelay(), 800);
+  await timers.fireNext();
+  assert.equal(controller.snapshot().status, "running");
+  assert.equal(timers.nextDelay(), 1000);
+  await timers.fireNext();
+  assert.deepEqual(settled, [{ failed: false }]);
+  assert.deepEqual(controller.snapshot(), { busy: false, paused: false, status: "", error: "" });
+  assert.ok(states.some((state) => state.status === "submitting"));
+});
+
+test("失败终态不伪装成成功，并刷新为可重试状态", async () => {
+  const timers = fakeTimers();
+  const settled = [];
+  const controller = createManualScanController({
+    api: {
+      scan: async () => ({ state: "running", queueToken: "queue-failed" }),
+      scanStatus: async () => ({ state: "completed", queueToken: "queue-failed", failed: true }),
+      stopScan: async () => true,
+    },
+    request: () => ({ sourceIDs: [], mode: "scan" }),
+    timers,
+    onSettled: (result) => settled.push(result),
+  });
+
+  await controller.start();
+  await timers.fireNext();
+  assert.deepEqual(settled, [{ failed: true }]);
+  assert.equal(controller.snapshot().status, "");
+  assert.match(controller.snapshot().error, /扫描未能完成/);
+  assert.equal(scanStateActive(controller.snapshot().status), false);
+});
+
+test("状态查询短暂失败会重试，连续三次失败才退出运行态", async () => {
+  const timers = fakeTimers();
+  let calls = 0;
+  const controller = createManualScanController({
+    api: {
+      scan: async () => ({ state: "running", queueToken: "queue-retry" }),
+      scanStatus: async () => { calls += 1; throw new Error("status offline"); },
+      stopScan: async () => true,
+    },
+    request: () => ({ sourceIDs: [], mode: "scan" }),
+    timers,
+  });
+
+  await controller.start();
+  await timers.fireNext();
+  assert.equal(controller.snapshot().status, "running");
+  assert.equal(timers.nextDelay(), 1500);
+  await timers.fireNext();
+  assert.equal(controller.snapshot().status, "running");
+  await timers.fireNext();
+  assert.equal(calls, 3);
+  assert.equal(controller.snapshot().status, "");
+  assert.equal(controller.snapshot().error, "status offline");
+  assert.equal(timers.count(), 0);
+});
+
+test("暂停后继续会立即离开暂停态，提交失败则恢复暂停且 dispose 清轮询", async () => {
+  const timers = fakeTimers();
+  const states = [];
+  let failSubmission = true;
+  const controller = createManualScanController({
+    api: {
+      scan: async () => {
+        if (failSubmission) throw new Error("submit failed");
+        return { state: "running", queueToken: "queue-2" };
+      },
+      scanStatus: async () => ({ state: "running", queueToken: "queue-2" }),
+      stopScan: async () => true,
+    },
+    request: () => ({ sourceIDs: [], mode: "scan" }),
+    timers,
+    onChange: (state) => states.push(state),
+  });
+
+  await controller.pause();
+  assert.equal(controller.snapshot().paused, true);
+  await controller.start();
+  assert.equal(controller.snapshot().paused, true);
+  assert.equal(controller.snapshot().error, "submit failed");
+  assert.ok(states.some((state) => state.status === "submitting" && state.paused === false));
+
+  failSubmission = false;
+  await controller.start();
+  assert.equal(controller.snapshot().paused, false);
+  assert.equal(controller.snapshot().status, "running");
+  assert.equal(timers.count(), 1);
+  controller.dispose();
+  assert.equal(timers.count(), 0);
 });

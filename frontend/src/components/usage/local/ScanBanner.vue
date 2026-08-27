@@ -1,23 +1,43 @@
 <script setup>
+import { computed } from "vue";
+
 // 扫描进行中的醒目状态卡:每个来源一行粗进度条 + 计数 + 百分比 + ETA。
 // 首扫要跑很久,这块的职责是让用户确信「扫描正在进行、数据会边扫边出」。
 // refining=快速统计已出数,横幅降调:此时扫描只是后台补全精确明细,不该再暗示"没数"。
-defineProps({
+const props = defineProps({
   rows: { type: Array, default: () => [] },
   paused: { type: Boolean, default: false },
   busy: { type: Boolean, default: false },
   refining: { type: Boolean, default: false },
+  status: { type: String, default: "" },
 });
 defineEmits(["pause", "resume"]);
+
+const title = computed(() => {
+  if (props.paused) return "扫描已暂停";
+  if (props.status === "submitting") return "正在提交扫描任务";
+  if (props.status === "queued") return "扫描任务已加入队列";
+  if (props.status === "running" && props.rows.length === 0) return "扫描任务已启动";
+  return props.refining ? "正在后台补全精确明细" : "正在扫描本地历史";
+});
+
+const description = computed(() => {
+  if (props.paused) return "进度已保存;继续扫描会从上次停下的文件接着跑。";
+  if (props.status === "submitting") return "正在向本地用量服务提交任务。";
+  if (props.status === "queued") return "已有扫描正在运行;本次任务会自动接续。";
+  if (props.status === "running" && props.rows.length === 0) return "任务已确认运行，正在发现本地历史文件。";
+  if (props.refining) return "总量数字已由快速统计给出;费用、会话数与详细记录正在按文件补全,完成后自动精确化。";
+  return "快速统计正在出数;之后每次启动只增量扫描变化的文件。";
+});
 </script>
 
 <template>
-  <section v-if="rows.length || paused" class="rounded-3xl px-[26px] py-5" :class="paused || refining ? 'bg-well' : 'bg-accent-tint'">
+  <section v-if="rows.length || paused || status" class="rounded-3xl px-[26px] py-5" :class="paused || refining ? 'bg-well' : 'bg-accent-tint'">
     <div class="flex items-center gap-3">
       <span v-if="paused" class="icon-[mdi--pause] text-[18px] text-ink-2"></span>
       <span v-else class="icon-[mingcute--loading-fill] animate-spin text-[18px]" :class="refining ? 'text-ink-3' : 'text-accent-ink'"></span>
-      <h2 class="text-[15px] font-medium" :class="paused || refining ? 'text-ink-1' : 'text-accent-deep'">{{ paused ? "扫描已暂停" : refining ? "正在后台补全精确明细" : "正在扫描本地历史" }}</h2>
-      <span class="text-[12.5px]" :class="paused || refining ? 'text-ink-2' : 'text-accent-ink'">{{ paused ? "进度已保存;继续扫描会从上次停下的文件接着跑。" : refining ? "总量数字已由快速统计给出;费用、会话数与详细记录正在按文件补全,完成后自动精确化。" : "快速统计正在出数;之后每次启动只增量扫描变化的文件。" }}</span>
+      <h2 class="text-[15px] font-medium" :class="paused || refining ? 'text-ink-1' : 'text-accent-deep'">{{ title }}</h2>
+      <span class="text-[12.5px]" :class="paused || refining ? 'text-ink-2' : 'text-accent-ink'">{{ description }}</span>
       <button
         type="button"
         class="center-row ml-auto h-8 gap-1.5 rounded-full px-3.5 font-num text-[12.5px] transition-colors disabled:opacity-50"

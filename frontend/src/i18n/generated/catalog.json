@@ -72,6 +72,18 @@
         }
       ]
     },
+    "01de4568f83b1800": {
+      "source": "扫描任务已启动",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/local/ScanBanner.vue",
+          "line": 20,
+          "column": 69
+        }
+      ]
+    },
     "02216368edc68816": {
       "source": "无更新说明",
       "kind": "text",
@@ -245,8 +257,8 @@
       "refs": [
         {
           "file": "src/components/usage/local/ScanBanner.vue",
-          "line": 20,
-          "column": 101
+          "line": 30,
+          "column": 10
         }
       ]
     },
@@ -375,7 +387,7 @@
       "refs": [
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 244,
+          "line": 265,
           "column": 34
         }
       ]
@@ -532,6 +544,18 @@
         {
           "file": "src/components/cursor/CursorStatCards.vue",
           "line": 71,
+          "column": 45
+        }
+      ]
+    },
+    "126956febcef6d5b": {
+      "source": "正在提交扫描任务",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/local/ScanBanner.vue",
+          "line": 18,
           "column": 45
         }
       ]
@@ -714,8 +738,8 @@
       "refs": [
         {
           "file": "src/components/usage/local/ScanBanner.vue",
-          "line": 19,
-          "column": 110
+          "line": 21,
+          "column": 27
         }
       ]
     },
@@ -1150,7 +1174,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 163,
+          "line": 184,
           "column": 79
         }
       ]
@@ -1192,12 +1216,12 @@
         },
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 168,
+          "line": 189,
           "column": 19
         },
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 185,
+          "line": 206,
           "column": 14
         }
       ]
@@ -1586,7 +1610,7 @@
       "refs": [
         {
           "file": "src/state/usageScanModel.js",
-          "line": 72,
+          "line": 228,
           "column": 28
         }
       ]
@@ -1819,7 +1843,7 @@
       "refs": [
         {
           "file": "src/state/usageScanModel.js",
-          "line": 74,
+          "line": 230,
           "column": 10
         }
       ]
@@ -1863,6 +1887,18 @@
           "file": "src/state/appState.js",
           "line": 1478,
           "column": 12
+        }
+      ]
+    },
+    "2d5bde4464971b8d": {
+      "source": "扫描结果已刷新；未定价模型继续以费用下限标注。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/UsageLocal.vue",
+          "line": 35,
+          "column": 5
         }
       ]
     },
@@ -2068,7 +2104,7 @@
       "refs": [
         {
           "file": "src/state/usageScanModel.js",
-          "line": 70,
+          "line": 226,
           "column": 28
         }
       ]
@@ -2232,7 +2268,7 @@
         },
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 243,
+          "line": 264,
           "column": 32
         }
       ]
@@ -2519,6 +2555,18 @@
         }
       ]
     },
+    "4245ade381bec908": {
+      "source": "扫描未能完成，请查看采集状态后重试。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageScanModel.js",
+          "line": 78,
+          "column": 23
+        }
+      ]
+    },
     "426b5a16860692c0": {
       "source": "实际发往",
       "kind": "text",
@@ -2548,7 +2596,7 @@
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 148,
+          "line": 169,
           "column": 54
         }
       ]
@@ -2685,7 +2733,7 @@
       "refs": [
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 291,
+          "line": 312,
           "column": 22
         }
       ]
@@ -3124,6 +3172,18 @@
         }
       ]
     },
+    "5770e061e0495a1c": {
+      "source": "任务已确认运行，正在发现本地历史文件。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/local/ScanBanner.vue",
+          "line": 28,
+          "column": 69
+        }
+      ]
+    },
     "5777fe28fd1297ed": {
       "source": "跟随主渠道，以后换主渠道会按模型名自动跟着换",
       "kind": "text",
@@ -3189,8 +3249,8 @@
       "refs": [
         {
           "file": "src/components/usage/local/ScanBanner.vue",
-          "line": 20,
-          "column": 101
+          "line": 29,
+          "column": 30
         }
       ]
     },
@@ -3312,7 +3372,7 @@
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 186,
+          "line": 207,
           "column": 21
         }
       ]
@@ -3420,7 +3480,7 @@
       "refs": [
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 292,
+          "line": 313,
           "column": 10
         }
       ]
@@ -3743,6 +3803,18 @@
         }
       ]
     },
+    "69722e50abcbcc9d": {
+      "source": "等待扫描",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageScanModel.js",
+          "line": 25,
+          "column": 34
+        }
+      ]
+    },
     "6a0f02cc801ab40f": {
       "source": "激活后三步上手",
       "kind": "text",
@@ -3819,6 +3891,18 @@
         }
       ]
     },
+    "6b70462dbb4cfa96": {
+      "source": "正在提交",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageScanModel.js",
+          "line": 24,
+          "column": 38
+        }
+      ]
+    },
     "6baea0ad9751e25b": {
       "source": "用量设置数据不完整",
       "kind": "text",
@@ -3874,8 +3958,8 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 202,
-          "column": 51
+          "line": 36,
+          "column": 5
         }
       ]
     },
@@ -3885,9 +3969,9 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/UsageLocal.vue",
-          "line": 172,
-          "column": 1
+          "file": "src/state/usageScanModel.js",
+          "line": 27,
+          "column": 10
         }
       ]
     },
@@ -4360,7 +4444,7 @@
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 188,
+          "line": 209,
           "column": 21
         }
       ]
@@ -4589,8 +4673,8 @@
       "refs": [
         {
           "file": "src/components/usage/local/ScanBanner.vue",
-          "line": 20,
-          "column": 101
+          "line": 25,
+          "column": 28
         }
       ]
     },
@@ -4633,7 +4717,7 @@
         },
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 190,
+          "line": 211,
           "column": 41
         }
       ]
@@ -4799,8 +4883,8 @@
       "refs": [
         {
           "file": "src/components/usage/local/ScanBanner.vue",
-          "line": 19,
-          "column": 110
+          "line": 17,
+          "column": 28
         }
       ]
     },
@@ -5095,7 +5179,7 @@
       "refs": [
         {
           "file": "src/components/usage/local/ScanBanner.vue",
-          "line": 29,
+          "line": 49,
           "column": 12
         }
       ]
@@ -5225,6 +5309,18 @@
         }
       ]
     },
+    "9248e2ad8fcd7ec3": {
+      "source": "正在向本地用量服务提交任务。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/local/ScanBanner.vue",
+          "line": 26,
+          "column": 45
+        }
+      ]
+    },
     "92664039024bbf16": {
       "source": "聚合字段已知",
       "kind": "text",
@@ -5268,8 +5364,8 @@
       "refs": [
         {
           "file": "src/components/usage/local/ScanBanner.vue",
-          "line": 19,
-          "column": 110
+          "line": 21,
+          "column": 42
         }
       ]
     },
@@ -5294,6 +5390,18 @@
           "file": "src/views/Activation.vue",
           "line": 155,
           "column": 79
+        }
+      ]
+    },
+    "93aaca5e62a13b2e": {
+      "source": "已定价 {0} / {1} 次调用",
+      "kind": "template",
+      "placeholders": 2,
+      "refs": [
+        {
+          "file": "src/state/usageLocalModel.js",
+          "line": 103,
+          "column": 13
         }
       ]
     },
@@ -5391,7 +5499,7 @@
         },
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 184,
+          "line": 205,
           "column": 14
         }
       ]
@@ -5704,6 +5812,18 @@
         }
       ]
     },
+    "a02c2b5fe2397231": {
+      "source": "部分自定义或未知模型尚未配置价格；当前金额只统计已定价调用，是完整费用的下限。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageLocalModel.js",
+          "line": 104,
+          "column": 11
+        }
+      ]
+    },
     "a03958d8bef574c9": {
       "source": "配置被外部修改",
       "kind": "text",
@@ -5846,7 +5966,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 157,
+          "line": 178,
           "column": 80
         }
       ]
@@ -5920,6 +6040,18 @@
           "file": "src/components/providers/ProviderDrawer.vue",
           "line": 229,
           "column": 51
+        }
+      ]
+    },
+    "a55df7a163aeaa72": {
+      "source": "扫描中",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageScanModel.js",
+          "line": 26,
+          "column": 35
         }
       ]
     },
@@ -6208,7 +6340,7 @@
       "refs": [
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 157,
+          "line": 178,
           "column": 30
         }
       ]
@@ -6783,7 +6915,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 201,
+          "line": 222,
           "column": 64
         }
       ]
@@ -6925,7 +7057,7 @@
       "refs": [
         {
           "file": "src/components/usage/local/ScanBanner.vue",
-          "line": 29,
+          "line": 49,
           "column": 12
         }
       ]
@@ -7178,7 +7310,7 @@
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 187,
+          "line": 208,
           "column": 21
         }
       ]
@@ -7267,6 +7399,18 @@
         }
       ]
     },
+    "ccd53c639d5ed393": {
+      "source": "已有扫描正在运行;本次任务会自动接续。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/local/ScanBanner.vue",
+          "line": 27,
+          "column": 41
+        }
+      ]
+    },
     "cd04427f6dda6e7b": {
       "source": "每个已启用模型单独检测，结果互不影响。",
       "kind": "text",
@@ -7288,6 +7432,18 @@
           "file": "src/state/appState.js",
           "line": 322,
           "column": 12
+        }
+      ]
+    },
+    "ce18f10ab61317f1": {
+      "source": "扫描任务已加入队列",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/local/ScanBanner.vue",
+          "line": 19,
+          "column": 41
         }
       ]
     },
@@ -7493,7 +7649,7 @@
       "refs": [
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 263,
+          "line": 284,
           "column": 38
         }
       ]
@@ -7529,7 +7685,7 @@
       "refs": [
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 282,
+          "line": 303,
           "column": 27
         }
       ]
@@ -7611,7 +7767,7 @@
       "refs": [
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 157,
+          "line": 178,
           "column": 21
         }
       ]
@@ -7876,7 +8032,7 @@
       "refs": [
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 245,
+          "line": 266,
           "column": 35
         }
       ]
@@ -8155,7 +8311,7 @@
       "refs": [
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 234,
+          "line": 255,
           "column": 58
         }
       ]
@@ -8208,7 +8364,7 @@
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 189,
+          "line": 210,
           "column": 21
         }
       ]
@@ -8261,12 +8417,12 @@
         },
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 169,
+          "line": 190,
           "column": 19
         },
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 187,
+          "line": 208,
           "column": 14
         }
       ]
@@ -8350,7 +8506,7 @@
       "refs": [
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 189,
+          "line": 210,
           "column": 49
         }
       ]
@@ -8398,7 +8554,7 @@
       "refs": [
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 242,
+          "line": 263,
           "column": 31
         }
       ]
@@ -8631,7 +8787,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 149,
+          "line": 170,
           "column": 53
         }
       ]
@@ -8957,6 +9113,23 @@
         }
       ]
     },
+    "fa7934ecfc3656e9": {
+      "source": "扫描服务返回了无效的任务状态",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageScanModel.js",
+          "line": 90,
+          "column": 75
+        },
+        {
+          "file": "src/state/usageScanModel.js",
+          "line": 121,
+          "column": 40
+        }
+      ]
+    },
     "fac2a67ad87807c4": {
       "source": "确定",
       "kind": "text",
@@ -9050,12 +9223,12 @@
         },
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 167,
+          "line": 188,
           "column": 19
         },
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 186,
+          "line": 207,
           "column": 14
         }
       ]

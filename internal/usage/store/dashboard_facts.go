@@ -38,11 +38,14 @@ func (store *Store) loadDashboardFacts(ctx context.Context, filter usage.Dashboa
 	}
 	for _, request := range requests {
 		requestAttempts := byRequest[request.ID]
-		cost, _, err := projectedCost(ctx, requestAttempts, filter.PricingMode, projector)
+		cost, err := summarizeProjectedCost(ctx, requestAttempts, filter.PricingMode, projector)
 		if err != nil {
 			return data, err
 		}
-		data.facts = append(data.facts, requestAggregateFact(request, projects[request.ID], cost, cost != nil))
+		fact := requestAggregateFact(request, projects[request.ID], cost.complete, cost.complete != nil)
+		fact.knownCostMicroUSD = cost.known
+		fact.priceCoverage = cost.coverage
+		data.facts = append(data.facts, fact)
 	}
 	withRequests, err := store.sessionsWithRequests(ctx)
 	if err != nil {

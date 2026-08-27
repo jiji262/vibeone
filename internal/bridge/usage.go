@@ -36,6 +36,7 @@ type UsageAgentClient interface {
 	GetSettings(context.Context) (usage.Settings, error)
 	UpdateSettings(context.Context, usage.SettingsUpdate) (usage.Settings, error)
 	RunScan(context.Context, usage.ScanRequest) (usageService.ScanSubmission, error)
+	GetScanStatus(context.Context, string) (usageService.ScanSubmission, error)
 	Export(context.Context, usage.ExportRequest) (usage.ExportResult, error)
 	Delete(context.Context, usage.DeleteScope) (usage.DeleteResult, error)
 	GetHealth(context.Context) (usage.Health, error)
@@ -228,6 +229,12 @@ func (service *UsageService) UpdateUsageSettings(update usage.SettingsUpdate) (u
 func (service *UsageService) RunUsageScan(request usage.ScanRequest) (usageService.ScanSubmission, error) {
 	return bridgeCall(service, service.mutationTimeout, func(ctx context.Context) (usageService.ScanSubmission, error) {
 		return service.client.RunScan(ctx, request)
+	})
+}
+
+func (service *UsageService) GetUsageScanStatus(queueToken string) (usageService.ScanSubmission, error) {
+	return bridgeCall(service, service.queryTimeout, func(ctx context.Context) (usageService.ScanSubmission, error) {
+		return service.client.GetScanStatus(ctx, queueToken)
 	})
 }
 

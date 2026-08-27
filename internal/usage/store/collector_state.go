@@ -128,6 +128,11 @@ func (store *Store) RecordCollectorOutcome(ctx context.Context, report usage.Col
 			return err
 		}
 	}
+	// 终态与事件同事务落地。否则事件断连时 health 会继续返回最后一个
+	// 未完成快照，界面即使已从任务状态确认完成也会重新亮起旧进度。
+	if err := upsertScanProgressSnapshot(ctx, tx, report); err != nil {
+		return err
+	}
 	if _, err := AppendEventTx(ctx, tx, "usage:scan-progress", collectorEventPayload(report)); err != nil {
 		return err
 	}

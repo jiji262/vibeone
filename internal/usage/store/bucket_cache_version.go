@@ -1,3 +1,3 @@
 package store
 
-const cachedBucketMetricsVersion = 2
+const cachedBucketMetricsVersion = 3

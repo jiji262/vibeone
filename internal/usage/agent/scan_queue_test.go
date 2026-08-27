@@ -99,7 +99,7 @@ func TestScanQueueRunsOnePendingRebuildAfterScan(t *testing.T) {
 	scanner.release(usage.ScanModeRebuildIndex)
 	firstResult := mustWait(t, queue, queued.QueueToken)
 	secondResult := mustWait(t, queue, duplicate.QueueToken)
-	if firstResult.RunToken != secondResult.RunToken || scanner.callsFor(usage.ScanModeRebuildIndex) != 1 {
+	if firstResult.Failed || secondResult.Failed || firstResult.RunToken != secondResult.RunToken || scanner.callsFor(usage.ScanModeRebuildIndex) != 1 {
 		t.Fatalf("rebuild result was not shared: %#v %#v", firstResult, secondResult)
 	}
 	shutdownQueue(t, queue)
@@ -120,7 +120,7 @@ func TestScanQueueParentCancellationCancelsRunningAndPending(t *testing.T) {
 		ctx, stop := context.WithTimeout(context.Background(), time.Second)
 		result, err := queue.Wait(ctx, token)
 		stop()
-		if !errors.Is(err, context.Canceled) || result.State != ScanStateCompleted {
+		if !errors.Is(err, context.Canceled) || result.State != ScanStateCompleted || !result.Failed {
 			t.Fatalf("shutdown result %q = %#v, %v", token, result, err)
 		}
 	}

@@ -117,6 +117,12 @@ func (client *inProcessUsageClient) RunScan(ctx context.Context, request usage.S
 	})
 }
 
+func (client *inProcessUsageClient) GetScanStatus(ctx context.Context, queueToken string) (usageService.ScanSubmission, error) {
+	return inProcessCall(client, ctx, func(service agent.Service) (usageService.ScanSubmission, error) {
+		return service.GetScanStatus(ctx, queueToken)
+	})
+}
+
 func (client *inProcessUsageClient) Export(ctx context.Context, request usage.ExportRequest) (usage.ExportResult, error) {
 	return inProcessCall(client, ctx, func(service agent.Service) (usage.ExportResult, error) {
 		return service.Export(ctx, request)

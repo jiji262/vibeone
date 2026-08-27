@@ -12,6 +12,7 @@ import (
 // ScanScheduler is deliberately the Scheduler's queue-backed entrypoint.
 type ScanScheduler interface {
 	SubmitManual(usage.ScanRequest) (agent.ScanSubmission, error)
+	Status(string) (agent.ScanSubmission, error)
 	StopActive() bool
 }
 
@@ -36,11 +37,29 @@ func (controller *ScanController) Submit(ctx context.Context, request usage.Scan
 		return usageService.ScanSubmission{}, err
 	}
 	submission, err := controller.scheduler.SubmitManual(cloneScanRequest(request))
-	result := usageService.ScanSubmission{
-		State: string(submission.State), QueueToken: submission.QueueToken,
-		RunToken: submission.RunToken, Request: cloneScanRequest(submission.Job.Request),
+	return scanSubmission(submission), err
+}
+
+func (controller *ScanController) Status(ctx context.Context, queueToken string) (usageService.ScanSubmission, error) {
+	if ctx == nil {
+		return usageService.ScanSubmission{}, errors.New("usage scan context is required")
 	}
-	return result, err
+	if err := ctx.Err(); err != nil {
+		return usageService.ScanSubmission{}, err
+	}
+	if queueToken == "" {
+		return usageService.ScanSubmission{}, errors.New("usage scan queue token is required")
+	}
+	submission, err := controller.scheduler.Status(queueToken)
+	return scanSubmission(submission), err
+}
+
+func scanSubmission(submission agent.ScanSubmission) usageService.ScanSubmission {
+	return usageService.ScanSubmission{
+		State: string(submission.State), QueueToken: submission.QueueToken,
+		RunToken: submission.RunToken, Failed: submission.Failed,
+		Request: cloneScanRequest(submission.Job.Request),
+	}
 }
 
 func cloneScanRequest(request usage.ScanRequest) usage.ScanRequest {

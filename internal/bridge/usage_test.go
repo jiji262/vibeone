@@ -71,6 +71,9 @@ func (*bridgeClientStub) UpdateSettings(context.Context, usage.SettingsUpdate) (
 func (*bridgeClientStub) RunScan(context.Context, usage.ScanRequest) (usageService.ScanSubmission, error) {
 	return usageService.ScanSubmission{}, nil
 }
+func (*bridgeClientStub) GetScanStatus(_ context.Context, queueToken string) (usageService.ScanSubmission, error) {
+	return usageService.ScanSubmission{State: "running", QueueToken: queueToken}, nil
+}
 func (*bridgeClientStub) Export(context.Context, usage.ExportRequest) (usage.ExportResult, error) {
 	return usage.ExportResult{}, nil
 }
@@ -120,7 +123,7 @@ func newBridgeForTest(t *testing.T, client UsageAgentClient, control UsageAgentC
 	return service
 }
 
-func TestUsageServiceExportsExactlyEighteenMethods(t *testing.T) {
+func TestUsageServiceExportsExactlyNineteenMethods(t *testing.T) {
 	typeOf := reflect.TypeOf((*UsageService)(nil))
 	methods := make([]string, 0, typeOf.NumMethod())
 	for index := 0; index < typeOf.NumMethod(); index++ {
@@ -129,7 +132,7 @@ func TestUsageServiceExportsExactlyEighteenMethods(t *testing.T) {
 	sort.Strings(methods)
 	want := []string{
 		"CheckUsagePriceCatalogUpdate", "DeleteUsage", "ExportUsage", "GetUsageArtifact",
-		"GetUsageDashboard", "GetUsageHealth", "GetUsageRequest", "GetUsageSession",
+		"GetUsageDashboard", "GetUsageHealth", "GetUsageRequest", "GetUsageScanStatus", "GetUsageSession",
 		"GetUsageSettings", "ListUsageDailyRecords", "ListUsageRequests", "ListUsageSessions", "RunUsageScan",
 		"SearchUsage", "SetUsageAgentEnabled", "StopUsageScan", "SetUsageOTelEnabled", "UpdateUsageSettings",
 	}

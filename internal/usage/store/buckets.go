@@ -13,16 +13,17 @@ import (
 )
 
 type aggregateFact struct {
-	fact          aggregate.Fact
-	kpis          usage.DashboardKPIs
-	device        string
-	captureLevel  usage.CaptureLevel
-	request       bool
-	requestID     string
-	provenance    []string
-	priceCoverage usage.PriceCoverage
-	legacyCalls   int64
-	latencyMillis []int64
+	fact              aggregate.Fact
+	kpis              usage.DashboardKPIs
+	device            string
+	captureLevel      usage.CaptureLevel
+	request           bool
+	requestID         string
+	provenance        []string
+	priceCoverage     usage.PriceCoverage
+	knownCostMicroUSD int64
+	legacyCalls       int64
+	latencyMillis     []int64
 }
 
 type aggregateDimensions struct {
@@ -30,11 +31,12 @@ type aggregateDimensions struct {
 }
 
 type cachedBucketMetrics struct {
-	MetricsVersion int                 `json:"metricsVersion"`
-	Bucket         aggregate.Bucket    `json:"bucket"`
-	Kpis           usage.DashboardKPIs `json:"kpis"`
-	PriceCoverage  usage.PriceCoverage `json:"priceCoverage"`
-	LatencyMillis  []int64             `json:"latencyMillis,omitempty"`
+	MetricsVersion    int                 `json:"metricsVersion"`
+	Bucket            aggregate.Bucket    `json:"bucket"`
+	Kpis              usage.DashboardKPIs `json:"kpis"`
+	PriceCoverage     usage.PriceCoverage `json:"priceCoverage"`
+	KnownCostMicroUSD int64               `json:"knownCostMicroUsd"`
+	LatencyMillis     []int64             `json:"latencyMillis,omitempty"`
 }
 
 // bucketCacheBuildTimeout 是首次全量建桶的独立预算。真机 41 万事实行实测
@@ -157,12 +159,13 @@ func (store *Store) rebuildBucketCacheTx(ctx context.Context, tx *sql.Tx, timezo
 	}
 	groups := groupAggregateFacts(facts)
 	for dimensions, items := range groups {
-		plain, coverage, kpis, latencies := cacheGroupValues(items, location)
-		buckets := aggregate.BuildBuckets(plain, aggregate.Options{Location: location, Version: version})
+		values := cacheGroupValues(items, location)
+		buckets := aggregate.BuildBuckets(values.facts, aggregate.Options{Location: location, Version: version})
 		for _, bucket := range buckets {
 			start := timestamp(bucket.StartAt)
-			metrics := cachedBucketMetrics{Bucket: bucket, Kpis: kpis[start], PriceCoverage: coverage[start],
-				LatencyMillis: latencies[start]}
+			metrics := cachedBucketMetrics{Bucket: bucket, Kpis: values.kpis[start],
+				PriceCoverage: values.coverage[start], KnownCostMicroUSD: values.knownCosts[start],
+				LatencyMillis: values.latencies[start]}
 			metrics.Kpis.P95LatencyMillis = percentile95(append([]int64(nil), metrics.LatencyMillis...))
 			if err := insertCachedBucket(ctx, tx, dimensions, metrics); err != nil {
 				return err
@@ -209,24 +212,35 @@ func groupAggregateFacts(facts []aggregateFact) map[aggregateDimensions][]aggreg
 	return groups
 }
 
-func cacheGroupValues(items []aggregateFact, location *time.Location) ([]aggregate.Fact,
-	map[int64]usage.PriceCoverage, map[int64]usage.DashboardKPIs, map[int64][]int64) {
-	plain := make([]aggregate.Fact, 0, len(items))
-	coverage := make(map[int64]usage.PriceCoverage)
-	kpis := make(map[int64]usage.DashboardKPIs)
-	latencies := make(map[int64][]int64)
-	for _, item := range items {
-		plain = append(plain, item.fact)
-		start := timestamp(aggregate.BucketStart(item.fact.At, location))
-		value := coverage[start]
-		mergePriceCoverage(&value, item.priceCoverage)
-		coverage[start] = value
-		metrics := kpis[start]
-		mergeDashboardKPIs(&metrics, item.kpis)
-		kpis[start] = metrics
-		latencies[start] = append(latencies[start], item.latencyMillis...)
+type cachedGroupValues struct {
+	facts      []aggregate.Fact
+	coverage   map[int64]usage.PriceCoverage
+	knownCosts map[int64]int64
+	kpis       map[int64]usage.DashboardKPIs
+	latencies  map[int64][]int64
+}
+
+func cacheGroupValues(items []aggregateFact, location *time.Location) cachedGroupValues {
+	values := cachedGroupValues{
+		facts:      make([]aggregate.Fact, 0, len(items)),
+		coverage:   make(map[int64]usage.PriceCoverage),
+		knownCosts: make(map[int64]int64),
+		kpis:       make(map[int64]usage.DashboardKPIs),
+		latencies:  make(map[int64][]int64),
 	}
-	return plain, coverage, kpis, latencies
+	for _, item := range items {
+		values.facts = append(values.facts, item.fact)
+		start := timestamp(aggregate.BucketStart(item.fact.At, location))
+		coverage := values.coverage[start]
+		mergePriceCoverage(&coverage, item.priceCoverage)
+		values.coverage[start] = coverage
+		values.knownCosts[start] = saturatingAdd(values.knownCosts[start], item.knownCostMicroUSD)
+		metrics := values.kpis[start]
+		mergeDashboardKPIs(&metrics, item.kpis)
+		values.kpis[start] = metrics
+		values.latencies[start] = append(values.latencies[start], item.latencyMillis...)
+	}
+	return values
 }
 
 func insertCachedBucket(ctx context.Context, tx *sql.Tx, dimensions aggregateDimensions, value cachedBucketMetrics) error {

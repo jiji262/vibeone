@@ -31,6 +31,10 @@ func TestScanExportDeleteAndControls(t *testing.T) {
 	if err != nil || submission.QueueToken != "queue-1" || scan.request.SourceIDs[0] != usage.SourceCodex {
 		t.Fatalf("scan=%#v request=%#v err=%v", submission, scan.request, err)
 	}
+	status, err := service.GetScanStatus(context.Background(), submission.QueueToken)
+	if err != nil || status.State != "running" || status.QueueToken != submission.QueueToken {
+		t.Fatalf("scan status=%#v err=%v", status, err)
+	}
 	exported, err := service.Export(context.Background(), usage.ExportRequest{Filter: testFilter(), Format: "json"})
 	if err != nil || exported.Artifact.Filename != "json" {
 		t.Fatalf("export=%#v err=%v", exported, err)

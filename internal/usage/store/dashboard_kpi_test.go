@@ -16,9 +16,9 @@ func TestDashboardKPIsProjectsEveryOverviewMetric(t *testing.T) {
 			OutputReasoning: usage.Int64(25),
 		},
 	}
-	cost := int64(1_500_000)
+	cost := summarizeDashboardCost(1_500_000, usage.PriceCoverage{PricedAttempts: 1, TotalAttempts: 1})
 	got := map[string]float64{}
-	for _, kpi := range dashboardKPIs(totals, &cost) {
+	for _, kpi := range dashboardKPIs(totals, cost) {
 		if !kpi.Known {
 			t.Fatalf("kpi %q is unknown", kpi.Key)
 		}
@@ -50,11 +50,19 @@ func TestDashboardKPIsProjectsEveryOverviewMetric(t *testing.T) {
 }
 
 func TestDashboardKPIsMarksUnknownCostWithoutDroppingTheCard(t *testing.T) {
-	items := dashboardKPIs(usage.DashboardKPIs{}, nil)
+	items := dashboardKPIs(usage.DashboardKPIs{}, dashboardCost{})
 	if len(items) == 0 || items[0].Key != "estimated_cost_micro_usd" {
 		t.Fatalf("first kpi = %#v, want the cost card", items)
 	}
-	if items[0].Known {
-		t.Fatal("cost is known without a priced total")
+	if items[0].Known || items[0].Value != 0 {
+		t.Fatalf("unpriced cost kpi = %#v", items[0])
+	}
+}
+
+func TestDashboardKPIsExposePricedSubtotalWithoutClaimingCompleteCoverage(t *testing.T) {
+	cost := summarizeDashboardCost(1_250_000, usage.PriceCoverage{PricedAttempts: 9, TotalAttempts: 10})
+	items := dashboardKPIs(usage.DashboardKPIs{}, cost)
+	if items[0].Known || items[0].Value != 1_250_000 || cost.complete != nil {
+		t.Fatalf("partial cost kpi = %#v summary=%#v", items[0], cost)
 	}
 }

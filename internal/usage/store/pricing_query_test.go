@@ -28,11 +28,11 @@ func TestSnapshotPriceIsImmutableAndCurrentIsProjectionOnly(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if snapshot.EstimatedCostMicroUSD == nil || *snapshot.EstimatedCostMicroUSD != 25 {
-		t.Fatalf("snapshot cost = %v, want 25", snapshot.EstimatedCostMicroUSD)
+	if snapshot.EstimatedCostMicroUSD == nil || *snapshot.EstimatedCostMicroUSD != 25 || snapshot.KnownCostMicroUSD != 25 {
+		t.Fatalf("snapshot cost = %v/%d, want 25/25", snapshot.EstimatedCostMicroUSD, snapshot.KnownCostMicroUSD)
 	}
-	if current.EstimatedCostMicroUSD == nil || *current.EstimatedCostMicroUSD != 90 {
-		t.Fatalf("current cost = %v, want 90", current.EstimatedCostMicroUSD)
+	if current.EstimatedCostMicroUSD == nil || *current.EstimatedCostMicroUSD != 90 || current.KnownCostMicroUSD != 90 {
+		t.Fatalf("current cost = %v/%d, want 90/90", current.EstimatedCostMicroUSD, current.KnownCostMicroUSD)
 	}
 	if len(current.ThirtyMinuteBuckets) == 0 || current.ThirtyMinuteBuckets[0].EstimatedCostMicroUSD == nil ||
 		*current.ThirtyMinuteBuckets[0].EstimatedCostMicroUSD != 90 {

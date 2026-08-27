@@ -41,6 +41,7 @@ const (
 	methodGetSettings      = "GetUsageSettings"
 	methodUpdateSettings   = "UpdateUsageSettings"
 	methodRunScan          = "RunUsageScan"
+	methodGetScanStatus    = "GetUsageScanStatus"
 	methodExport           = "ExportUsage"
 	methodDelete           = "DeleteUsage"
 	methodGetHealth        = "GetUsageHealth"
@@ -62,6 +63,7 @@ type Service interface {
 	GetSettings(context.Context) (usage.Settings, error)
 	UpdateSettings(context.Context, usage.SettingsUpdate) (usage.Settings, error)
 	RunScan(context.Context, usage.ScanRequest) (usageService.ScanSubmission, error)
+	GetScanStatus(context.Context, string) (usageService.ScanSubmission, error)
 	Export(context.Context, usage.ExportRequest) (usage.ExportResult, error)
 	Delete(context.Context, usage.DeleteScope) (usage.DeleteResult, error)
 	GetHealth(context.Context) (usage.Health, error)
@@ -191,7 +193,8 @@ func rpcMethods(service Service, eventConnected func() bool, now func() time.Tim
 		methodGetRequest: invokeID(service.GetRequest), methodGetArtifact: invoke(service.GetArtifact),
 		methodSearch: invoke(service.Search), methodGetSettings: invokeEmpty(service.GetSettings),
 		methodUpdateSettings: invoke(service.UpdateSettings), methodRunScan: invoke(service.RunScan),
-		methodExport: invoke(service.Export), methodDelete: invokeScope(service.Delete),
+		methodGetScanStatus: invokeID(service.GetScanStatus),
+		methodExport:        invoke(service.Export), methodDelete: invokeScope(service.Delete),
 		methodSetAgent: invokeEnabled(service.SetAgentEnabled), methodSetOTel: invokeEnabled(service.SetOTelEnabled),
 		methodCheckPrice: invokeEmpty(service.CheckPriceCatalogUpdate),
 	}

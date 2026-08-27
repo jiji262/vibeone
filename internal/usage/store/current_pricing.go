@@ -15,6 +15,20 @@ type projectedCostValue struct {
 	coverage usage.PriceCoverage
 }
 
+type dashboardCost struct {
+	complete *int64
+	known    int64
+	coverage usage.PriceCoverage
+}
+
+func summarizeDashboardCost(known int64, coverage usage.PriceCoverage) dashboardCost {
+	result := dashboardCost{known: known, coverage: coverage}
+	if coverage.TotalAttempts > 0 && coverage.PricedAttempts == coverage.TotalAttempts {
+		result.complete = usage.Int64(known)
+	}
+	return result
+}
+
 type currentPricing struct {
 	total    projectedCostValue
 	buckets  map[int64]projectedCostValue
@@ -29,25 +43,24 @@ type projectedAttempt struct {
 
 func dashboardPricing(ctx context.Context, tx *sql.Tx, filter usage.DashboardFilter,
 	projector PriceProjector, location *time.Location, buckets []usage.UsageBucket,
-	rankings []usage.Ranking, rankingSourceRows []cachedRow) (*int64, usage.PriceCoverage, error) {
+	rankings []usage.Ranking, rankingSourceRows []cachedRow) (dashboardCost, error) {
 	if filter.PricingMode != usage.PricingModeCurrent {
 		// 快照价(默认)从桶缓存聚合,不碰事实表——那条全表聚合在首扫完成后的
 		// 5.9G 库上同样是十秒级。current(当前官方价)必须逐 attempt 重定价,
 		// 保留事实表路径,显式切换才走。
-		cost, coverage := snapshotCostFromCachedRows(rankingSourceRows)
-		return cost, coverage, nil
+		return snapshotCostFromCachedRows(rankingSourceRows), nil
 	}
 	current, err := prepareCurrentProjector(ctx, filter.PricingMode, projector)
 	if err != nil {
-		return nil, usage.PriceCoverage{}, err
+		return dashboardCost{}, err
 	}
 	pricing, err := queryCurrentPricing(ctx, tx, filter, current, location)
 	if err != nil {
-		return nil, usage.PriceCoverage{}, err
+		return dashboardCost{}, err
 	}
 	pricing.applyBuckets(buckets)
 	pricing.applyRankings(rankings)
-	return pricing.total.cost(), pricing.total.coverage, nil
+	return summarizeDashboardCost(pricing.total.known, pricing.total.coverage), nil
 }
 
 func queryCurrentPricing(ctx context.Context, tx *sql.Tx, filter usage.DashboardFilter,

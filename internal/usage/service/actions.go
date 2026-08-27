@@ -22,6 +22,18 @@ func (service *Service) RunScan(ctx context.Context, request usage.ScanRequest) 
 	})
 }
 
+func (service *Service) GetScanStatus(ctx context.Context, queueToken string) (ScanSubmission, error) {
+	queueToken = strings.TrimSpace(queueToken)
+	if queueToken == "" {
+		return ScanSubmission{}, inputError("scan queue token")
+	}
+	return withQuery(service, ctx, "get usage scan status", func(operationContext context.Context) (ScanSubmission, error) {
+		result, err := service.scans.Status(operationContext, queueToken)
+		result.Request.SourceIDs = append([]string(nil), result.Request.SourceIDs...)
+		return result, err
+	})
+}
+
 // StopScan 暂停当前扫描;返回是否有扫描被停下。继续扫描 = 再次 RunScan(增量续跑)。
 func (service *Service) StopScan(ctx context.Context) (bool, error) {
 	return withMutation(service, ctx, "stop usage scan", func(operationContext context.Context) (bool, error) {

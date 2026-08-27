@@ -83,6 +83,7 @@ type ScanSubmission struct {
 	State      ScanState `json:"state"`
 	QueueToken string    `json:"queueToken"`
 	RunToken   string    `json:"runToken,omitempty"`
+	Failed     bool      `json:"failed,omitempty"`
 	Job        ScanJob   `json:"job"`
 }
 

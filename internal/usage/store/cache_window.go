@@ -125,11 +125,12 @@ func aggregateFactMatches(item aggregateFact, filter usage.DashboardFilter) bool
 func cachedRowsFromFacts(items []aggregateFact, location *time.Location, version string) []cachedRow {
 	rows := make([]cachedRow, 0)
 	for dimensions, facts := range groupAggregateFacts(items) {
-		plain, coverage, kpis, latencies := cacheGroupValues(facts, location)
-		for _, bucket := range aggregate.BuildBuckets(plain, aggregate.Options{Location: location, Version: version}) {
+		values := cacheGroupValues(facts, location)
+		for _, bucket := range aggregate.BuildBuckets(values.facts, aggregate.Options{Location: location, Version: version}) {
 			key := timestamp(bucket.StartAt)
 			metrics := cachedBucketMetrics{MetricsVersion: cachedBucketMetricsVersion, Bucket: bucket,
-				Kpis: kpis[key], PriceCoverage: coverage[key], LatencyMillis: latencies[key]}
+				Kpis: values.kpis[key], PriceCoverage: values.coverage[key], KnownCostMicroUSD: values.knownCosts[key],
+				LatencyMillis: values.latencies[key]}
 			metrics.Kpis.P95LatencyMillis = percentile95(append([]int64(nil), metrics.LatencyMillis...))
 			rows = append(rows, cachedRow{source: dimensions.source, model: dimensions.model,
 				project: dimensions.project, terminal: dimensions.terminal, metrics: metrics})
