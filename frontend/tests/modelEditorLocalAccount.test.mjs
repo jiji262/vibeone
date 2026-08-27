@@ -16,6 +16,7 @@ import {
 // 文件里是否出现过 isLocalAccount 字样。
 // Provider 编辑从整页 ModelEditor.vue 改成了右侧抽屉 ProviderDrawer.vue,断言随之搬家。
 const modelEditorPath = fileURLToPath(new URL("../src/components/providers/ProviderDrawer.vue", import.meta.url));
+const localAccountCardPath = fileURLToPath(new URL("../src/components/providers/LocalAccountCard.vue", import.meta.url));
 const modelsPagePath = fileURLToPath(new URL("../src/views/Models.vue", import.meta.url));
 const i18nCatalogPath = fileURLToPath(new URL("../src/i18n/generated/catalog.json", import.meta.url));
 const localePaths = {
@@ -54,6 +55,12 @@ test("Provider 类型 SegmentedControl 必须随 isLocalAccount 禁用", () => {
     /:disabled="isLocalAccount"/,
     "本机 Codex 账号只读态下,「Provider 类型」控件必须禁用,否则用户可切到后端拒绝的 type",
   );
+});
+
+test("本机账号卡片不检测或展示 Claude 订阅账号", () => {
+  const source = readFileSync(localAccountCardPath, "utf8");
+  assert.doesNotMatch(source, /account\.value\?\.claude|claude\?\.detected|oauthAccount/);
+  assert.doesNotMatch(source, /console\.anthropic\.com\/settings\/keys|已登录 Claude Code/);
 });
 
 test("模型检测失败在 Provider 折叠态直接列出模型名称", () => {

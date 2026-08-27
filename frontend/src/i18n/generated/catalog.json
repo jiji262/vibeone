@@ -180,7 +180,7 @@
       "refs": [
         {
           "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 142,
+          "line": 125,
           "column": 138
         },
         {
@@ -211,18 +211,6 @@
           "file": "src/state/appState.js",
           "line": 66,
           "column": 12
-        }
-      ]
-    },
-    "05f9dc8b32f8c4ea": {
-      "source": "。Claude 订阅额度不支持第三方中继，请使用 Console API Key。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 151,
-          "column": 52
         }
       ]
     },
@@ -740,18 +728,6 @@
           "file": "src/components/usage/local/ScanBanner.vue",
           "line": 21,
           "column": 27
-        }
-      ]
-    },
-    "1844ebcaacae86ab": {
-      "source": "前往控制台 ↗",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 153,
-          "column": 74
         }
       ]
     },
@@ -1413,11 +1389,6 @@
           "column": 30
         },
         {
-          "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 114,
-          "column": 30
-        },
-        {
           "file": "src/views/Settings.vue",
           "line": 64,
           "column": 27
@@ -1759,18 +1730,6 @@
         }
       ]
     },
-    "2b1d580ec3f0794f": {
-      "source": "未知账号",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 52,
-          "column": 26
-        }
-      ]
-    },
     "2b8542d51b8aecb4": {
       "source": "私有端点未返回可用模型,请稍后重试。",
       "kind": "text",
@@ -1778,7 +1737,7 @@
       "refs": [
         {
           "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 91,
+          "line": 82,
           "column": 49
         }
       ]
@@ -1957,7 +1916,7 @@
       "refs": [
         {
           "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 131,
+          "line": 114,
           "column": 95
         }
       ]
@@ -2157,7 +2116,7 @@
         },
         {
           "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 140,
+          "line": 123,
           "column": 14
         }
       ]
@@ -3232,12 +3191,12 @@
       "refs": [
         {
           "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 81,
+          "line": 72,
           "column": 20
         },
         {
           "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 129,
+          "line": 112,
           "column": 59
         }
       ]
@@ -3251,18 +3210,6 @@
           "file": "src/components/usage/local/ScanBanner.vue",
           "line": 29,
           "column": 30
-        }
-      ]
-    },
-    "588478d6f7861866": {
-      "source": "已登录 Claude Code：",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 151,
-          "column": 12
         }
       ]
     },
@@ -3309,7 +3256,7 @@
       "refs": [
         {
           "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 135,
+          "line": 118,
           "column": 75
         }
       ]
@@ -3528,17 +3475,17 @@
       "refs": [
         {
           "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 91,
+          "line": 82,
           "column": 32
         },
         {
           "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 96,
+          "line": 87,
           "column": 32
         },
         {
           "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 99,
+          "line": 90,
           "column": 30
         }
       ]
@@ -4095,7 +4042,7 @@
       "refs": [
         {
           "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 43,
+          "line": 41,
           "column": 30
         }
       ]
@@ -4177,7 +4124,7 @@
       "refs": [
         {
           "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 44,
+          "line": 42,
           "column": 31
         }
       ]
@@ -4213,7 +4160,7 @@
       "refs": [
         {
           "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 140,
+          "line": 123,
           "column": 14
         }
       ]
@@ -5203,7 +5150,7 @@
       "refs": [
         {
           "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 42,
+          "line": 40,
           "column": 28
         }
       ]
@@ -5889,7 +5836,7 @@
         },
         {
           "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 143,
+          "line": 126,
           "column": 116
         }
       ]
@@ -6535,7 +6482,7 @@
       "refs": [
         {
           "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 40,
+          "line": 38,
           "column": 21
         }
       ]
@@ -6588,7 +6535,7 @@
       "refs": [
         {
           "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 132,
+          "line": 115,
           "column": 103
         }
       ]
@@ -8376,7 +8323,7 @@
       "refs": [
         {
           "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 130,
+          "line": 113,
           "column": 91
         }
       ]
@@ -8739,7 +8686,7 @@
       "refs": [
         {
           "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 45,
+          "line": 43,
           "column": 10
         }
       ]

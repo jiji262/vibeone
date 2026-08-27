@@ -1,7 +1,10 @@
 # CursorHub 本机账号渠道设计(Codex 官方订阅接入)
 
 日期:2026-08-08
-状态:设计待评审
+状态:已实现；2026-08-27 修订 Claude 侧产品边界
+
+> **2026-08-27 产品修订:** Claude Pro/Max 订阅既不能作为 Provider 使用，也不再做本机账号检测或提示。运行时不得读取 `~/.claude.json` 的 `oauthAccount`；历史 Plan 中关于 Claude 只读检测的内容均由本修订废止。Anthropic 渠道仅保留用户主动配置的 Console API Key 或受支持云渠道。
+
 上游文档:[多客户端接入设计](2026-08-08-multi-client-relay-design.md)(本文档是其延伸,§2 需按本文 §2.3 补一句限定)
 排期:V1 三份计划(Plan 1/2/3)全部落地后启动,作为 **Plan 4**
 
@@ -19,7 +22,7 @@
 | # | 决策点 | 结论 |
 |---|---|---|
 | 1 | Codex 官方账号 | **做**。作为统一 Provider 池中的一个新渠道种类接入 |
-| 2 | Claude 官方账号 | **不做凭据复用**。仅做只读识别 + 引导用户填 Console API Key(§9) |
+| 2 | Claude 官方账号 | **不做凭据复用，也不检测本机账号**。Anthropic 渠道仅使用用户主动配置的 Console API Key 或受支持云渠道(§9) |
 | 3 | 实体归属 | 本机账号是 **Provider 池层的渠道**,不是 ClientBinding 层的「官方账号卡片」(与 z-switch 语义的区别见 §2.2) |
 | 4 | 凭据存储 | 凭据**永不进入 config.yaml、永不进入前端 localStorage**;运行时注入(§4.2) |
 | 5 | 主场景 | Cursor 与 Claude Code 消费 ChatGPT 订阅额度;Codex CLI 自身消费属次要场景 |
@@ -309,11 +312,9 @@ providers:
 
 编辑器(`ModelEditor.vue`)在 `credentialSource === "local-codex"` 时:隐藏 API Key 输入框(285 行)与 Base URL 输入框(289 行),改为只读的账号信息区;保留模型发现与勾选区(320-435 行)。
 
-### 6.2 Claude 侧提示
+### 6.2 Claude 侧边界
 
-同页展示一条只读提示条:检测到本机已登录 Claude Code 时,读 `~/.claude.json` 的 `oauthAccount.organizationType`(**纯元数据,不含 token**)显示订阅等级,文案说明「Claude 订阅额度不支持第三方中继,请使用 Console API Key」并给出跳转链接。
-
-**明确不做**:解密 Keychain。会弹系统授权框,且应用签名变更后反复弹出。
+模型接入页不检测、不展示本机 Claude Code 账号，也不读取 `~/.claude.json` 的 `oauthAccount` 或系统 Keychain。用户仍可像普通 Anthropic Provider 一样，主动配置 Console API Key 或受支持云渠道。
 
 ### 6.3 i18n
 
@@ -350,6 +351,7 @@ providers:
 1. **凭据不可得**:Claude Code 的订阅令牌由 harness 运行时注入,**不落盘**。本机 Keychain 328 条 `Claude Code-credentials*` 条目中只有 MCP token。第三方程序没有可读取的对象。
 2. **服务端已拦截**:有效订阅令牌调 `/v1/messages` 返回 400,错误信息明确指出该凭据仅授权用于 Claude Code。拦截为多层(令牌 scope + 客户端指纹 + UA + 行为分析),伪造 system prompt / UA / beta header 均无法绕过。
 3. **条款明文禁止**:见 §1.2。
-4. **既有先例**:2026-03 Anthropic 向 OpenCode 发出法律要求迫其移除 OAuth 插件;2026-04-04 起订阅额度不再覆盖第三方 harness。
+4. **产品边界**:由于订阅账号无法成为可用 Provider，CursorHub 不读取或展示本机 Claude 账号元数据；用户需要主动配置 Console API Key 或受支持云渠道。
+5. **既有先例**:2026-03 Anthropic 向 OpenCode 发出法律要求迫其移除 OAuth 插件;2026-04-04 起订阅额度不再覆盖第三方 harness。
 
 若未来 Anthropic 开放官方审批通道(其文档中的 "Unless previously approved" 暗示存在此通道),可重新评估。

@@ -3,13 +3,12 @@ import Button from "@/components/ui/Button.vue";
 import { showModal } from "@/composables/useModal";
 import { getLocalAccountStatus } from "@/services/clientApi";
 import { appState, discoverProviderModels, saveProviderAt, toUserError } from "@/state/appState";
-import { Browser } from "@wailsio/runtime";
 import dayjs from "dayjs";
 import { computed, onMounted, ref, watch } from "vue";
 
 const emit = defineEmits(["state", "edit"]);
 
-// account 是契约的 LocalAccountStatus(codex + claude 两半),不含任何 token 原文。
+// account 是本机 Codex 账号状态契约，不含任何 token 原文。
 const account = ref(null);
 const checking = ref(false);
 const enabling = ref(false);
@@ -19,7 +18,6 @@ const localProviderIndex = computed(() =>
   appState.providers.findIndex((provider) => provider.credentialSource === "local-codex"),
 );
 const codex = computed(() => account.value?.codex ?? null);
-const claude = computed(() => account.value?.claude ?? null);
 // 卡片五态:已启用+健康 > 已启用+失效(渠道已入池但本机登录态失效,需保留恢复入口)
 // > 失效(expired/invalidated 同呈现)> 可用 > 未登录。
 const cardState = computed(() => {
@@ -43,13 +41,6 @@ const lastCallText = computed(() => {
   if (seconds < 3600) return `最近调用:${Math.floor(seconds / 60)} 分钟前`;
   if (seconds < 86400) return `最近调用:${Math.floor(seconds / 3600)} 小时前`;
   return `最近调用:${Math.floor(seconds / 86400)} 天前`;
-});
-// 检测到的 Claude 账号标签:邮箱 + 组织名/组织类型,均缺失时兜底「未知账号」(B2)。
-const claudeAccountLabel = computed(() => {
-  const email = claude.value?.email || "";
-  const org = claude.value?.organizationName || claude.value?.organizationType || "";
-  if (email && org) return `${email} · ${org}`;
-  return email || org || "未知账号";
 });
 const spineClass = computed(() => {
   if (cardState.value === "enabled") return "bg-accent";
@@ -107,14 +98,6 @@ function openEditor() {
   emit("edit", localProviderIndex.value);
 }
 
-async function handleOpenConsole() {
-  try {
-    await Browser.OpenURL("https://console.anthropic.com/settings/keys");
-  } catch (error) {
-    await showModal({ title: "打开失败", content: toUserError(error), showCancel: false });
-  }
-}
-
 onMounted(refresh);
 </script>
 
@@ -141,17 +124,6 @@ onMounted(refresh);
         </Button>
         <Button v-else-if="cardState === 'enabled' || cardState === 'enabled-invalid'" variant="secondary" size="sm" @click="openEditor">编辑</Button>
         <Button v-if="cardState !== 'enabled'" variant="secondary" size="sm" :disabled="checking" @click="refresh">重新检测</Button>
-      </div>
-    </div>
-    <div v-if="claude?.detected" class="mt-3.5 flex gap-3 border-t border-hairline pt-3 text-[13px] leading-[1.7] text-ink-2">
-      <span class="mt-0.5 grid size-7 shrink-0 place-items-center rounded-lg bg-chip">
-        <span class="icon-[logos--claude-icon] text-[15px]"></span>
-      </span>
-      <div class="min-w-0">
-      <div>已登录 Claude Code：{{ claudeAccountLabel }}。Claude 订阅额度不支持第三方中继，请使用 Console API Key。</div>
-      <div class="mt-2.5 flex flex-wrap items-center gap-2">
-        <Button variant="secondary" size="sm" @click="handleOpenConsole">前往控制台 ↗</Button>
-      </div>
       </div>
     </div>
   </div>
