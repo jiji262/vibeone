@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"cursor/internal/usage"
 )
@@ -49,6 +50,64 @@ func TestSnapshotPriceIsImmutableAndCurrentIsProjectionOnly(t *testing.T) {
 	var stored int64
 	if err := db.db.QueryRow("SELECT cost_micro_usd FROM network_attempts WHERE id='attempt-1'").Scan(&stored); err != nil || stored != 25 {
 		t.Fatalf("current projection rewrote snapshot: stored=%d err=%v", stored, err)
+	}
+}
+
+func TestSnapshotPriceIgnoresNonBillableSessionCostCoverage(t *testing.T) {
+	db := openTestStore(t)
+	filter := queryTestFilter()
+	at := filter.FromUTC.Add(time.Hour)
+	device := usage.DeviceIdentity{ID: "laptop"}
+	terminal := usage.TerminalIdentity{ID: "zsh"}
+	session := usage.Session{ID: "session-priced", SourceID: usage.SourceCodex, NativeID: "session-priced",
+		Project: "cursorhub", PrimaryModel: "gpt-5", Device: device, Terminal: terminal,
+		CaptureLevel: usage.CaptureLevelRequestReported, StartedAt: at, EndedAt: at.Add(time.Minute),
+		MessageCount: 2, UserMessageCount: 1}
+	request := usage.LogicalRequest{ID: "request-priced", SessionID: session.ID, SourceID: usage.SourceCodex,
+		NativeID: "request-priced", Provider: "openai", Model: "gpt-5", Device: device, Terminal: terminal,
+		CaptureLevel: usage.CaptureLevelRequestReported, StartedAt: at, EndedAt: at.Add(time.Second),
+		TokenUsage: usage.TokenUsage{InputNonCached: usage.Int64(10)}}
+	attempt := usage.NetworkAttempt{ID: "attempt-priced", RequestID: request.ID, SourceID: usage.SourceCodex,
+		Provider: request.Provider, Model: request.Model, Device: device, Terminal: terminal, AttemptNumber: 1,
+		CaptureLevel: request.CaptureLevel, StartedAt: at, EndedAt: at.Add(time.Second),
+		TokenUsage: request.TokenUsage, CostMicroUSD: usage.Int64(25), CostCovered: true}
+	if err := db.Ingest(context.Background(), usage.IngestBatch{Status: usage.CollectStatusComplete,
+		Sessions: []usage.Session{session}, Requests: []usage.LogicalRequest{request},
+		Attempts: []usage.NetworkAttempt{attempt}}); err != nil {
+		t.Fatal(err)
+	}
+
+	dashboard, err := db.GetDashboard(context.Background(), filter, QueryOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if dashboard.EstimatedCostMicroUSD == nil || *dashboard.EstimatedCostMicroUSD != 25 {
+		t.Fatalf("snapshot cost = %v, want 25", dashboard.EstimatedCostMicroUSD)
+	}
+	if len(dashboard.ThirtyMinuteBuckets) != 1 || dashboard.ThirtyMinuteBuckets[0].EstimatedCostMicroUSD == nil ||
+		*dashboard.ThirtyMinuteBuckets[0].EstimatedCostMicroUSD != 25 {
+		t.Fatalf("snapshot bucket cost = %#v, want 25", dashboard.ThirtyMinuteBuckets)
+	}
+	if len(dashboard.DailyBuckets) != 1 || dashboard.DailyBuckets[0].EstimatedCostMicroUSD == nil ||
+		*dashboard.DailyBuckets[0].EstimatedCostMicroUSD != 25 {
+		t.Fatalf("snapshot daily cost = %#v, want 25", dashboard.DailyBuckets)
+	}
+	for _, ranking := range dashboard.Rankings {
+		if ranking.PriceCoverage.TotalAttempts > 0 &&
+			(ranking.EstimatedCostMicroUSD == nil || *ranking.EstimatedCostMicroUSD != 25) {
+			t.Fatalf("snapshot ranking cost = %#v, want 25", ranking)
+		}
+	}
+
+	records, err := db.ListDailyRecords(context.Background(), usage.ListDailyRecordsQuery{
+		Filter: filter, Limit: 10,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(records.Items) != 1 || records.Items[0].EstimatedCostMicroUSD == nil ||
+		*records.Items[0].EstimatedCostMicroUSD != 25 {
+		t.Fatalf("snapshot record cost = %#v, want 25", records.Items)
 	}
 }
 

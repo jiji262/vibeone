@@ -76,11 +76,12 @@ func collapseDailyRecords(rows []cachedRow, location *time.Location) []usage.Dai
 		if coverage.PricedAttempts != coverage.TotalAttempts {
 			item.covered = false
 		}
-		if bucket.CostMicroUSD != nil {
+		cost := snapshotCostForCachedMetrics(row.metrics)
+		if cost != nil {
 			if item.record.EstimatedCostMicroUSD == nil {
 				item.record.EstimatedCostMicroUSD = usage.Int64(0)
 			}
-			*item.record.EstimatedCostMicroUSD = saturatingAdd(*item.record.EstimatedCostMicroUSD, *bucket.CostMicroUSD)
+			*item.record.EstimatedCostMicroUSD = saturatingAdd(*item.record.EstimatedCostMicroUSD, *cost)
 		}
 	}
 	records := make([]usage.DailyUsageRecord, 0, len(grouped))

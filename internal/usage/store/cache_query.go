@@ -69,10 +69,11 @@ func collapseCachedBuckets(rows []cachedRow) []usage.UsageBucket {
 		latencies[key] = append(latencies[key], row.metrics.LatencyMillis...)
 		mergePriceCoverage(&item.PriceCoverage, row.metrics.PriceCoverage)
 		if row.metrics.PriceCoverage.TotalAttempts > 0 {
-			if bucket.CostMicroUSD == nil || row.metrics.PriceCoverage.PricedAttempts != row.metrics.PriceCoverage.TotalAttempts {
+			rowCost := snapshotCostForCachedMetrics(row.metrics)
+			if rowCost == nil {
 				costKnown[key] = false
 			} else if costKnown[key] {
-				*item.EstimatedCostMicroUSD = saturatingAdd(*item.EstimatedCostMicroUSD, *bucket.CostMicroUSD)
+				*item.EstimatedCostMicroUSD = saturatingAdd(*item.EstimatedCostMicroUSD, *rowCost)
 			}
 		}
 		grouped[key] = item
@@ -128,8 +129,8 @@ func mergeCachedRanking(grouped map[rankingKey]usage.Ranking, dimension, key str
 	if item.EstimatedCostMicroUSD == nil {
 		item.EstimatedCostMicroUSD = usage.Int64(0)
 	}
-	if metrics.Bucket.CostMicroUSD != nil {
-		*item.EstimatedCostMicroUSD = saturatingAdd(*item.EstimatedCostMicroUSD, *metrics.Bucket.CostMicroUSD)
+	if cost := snapshotCostForCachedMetrics(metrics); cost != nil {
+		*item.EstimatedCostMicroUSD = saturatingAdd(*item.EstimatedCostMicroUSD, *cost)
 	}
 	grouped[index] = item
 }
@@ -149,19 +150,29 @@ func totalsFromCachedRows(rows []cachedRow) usage.DashboardKPIs {
 	return totals
 }
 
-// snapshotCostFromCachedRows 聚合快照价口径的顶部费用与覆盖率,同样只走桶缓存。
+// Session facts share bucket dimensions with their requests so KPI aggregation can
+// count activity once. They do not represent billable attempts, but their unknown
+// aggregate cost makes Bucket.CostMicroUSD nil. Attempt coverage is authoritative:
+// when every attempt is priced, KnownCostMicroUSD is the complete snapshot cost.
+func snapshotCostForCachedMetrics(metrics cachedBucketMetrics) *int64 {
+	coverage := metrics.PriceCoverage
+	if coverage.TotalAttempts == 0 || coverage.PricedAttempts != coverage.TotalAttempts {
+		return nil
+	}
+	return usage.Int64(metrics.Bucket.KnownCostMicroUSD)
+}
+
+// snapshotCostFromCachedRows aggregates snapshot pricing without querying facts.
 func snapshotCostFromCachedRows(rows []cachedRow) (*int64, usage.PriceCoverage) {
 	var coverage usage.PriceCoverage
 	var cost int64
-	known := false
 	for _, row := range rows {
 		mergePriceCoverage(&coverage, row.metrics.PriceCoverage)
-		if row.metrics.Bucket.CostMicroUSD != nil {
-			cost = saturatingAdd(cost, *row.metrics.Bucket.CostMicroUSD)
-			known = true
+		if rowCost := snapshotCostForCachedMetrics(row.metrics); rowCost != nil {
+			cost = saturatingAdd(cost, *rowCost)
 		}
 	}
-	if !known {
+	if coverage.TotalAttempts == 0 || coverage.PricedAttempts != coverage.TotalAttempts {
 		return nil, coverage
 	}
 	return usage.Int64(cost), coverage

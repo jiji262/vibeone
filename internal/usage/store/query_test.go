@@ -167,6 +167,9 @@ func TestDashboardRetryAndLegacyCoverageAreExact(t *testing.T) {
 	if coverage.PricedAttempts != 1 || coverage.TotalAttempts != 2 || coverage.PricedTokens != 10 || coverage.TotalTokens != 13 {
 		t.Fatalf("dashboard coverage = %#v", coverage)
 	}
+	if dashboard.EstimatedCostMicroUSD != nil {
+		t.Fatalf("partially priced dashboard cost = %v, want unknown", dashboard.EstimatedCostMicroUSD)
+	}
 	daily := dashboard.DailyBuckets[0]
 	if daily.Kpis.Requests != 9 || daily.PriceCoverage != coverage || daily.EstimatedCostMicroUSD != nil {
 		t.Fatalf("daily legacy/retry metrics = %#v", daily)
