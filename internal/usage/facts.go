@@ -114,6 +114,9 @@ type Event struct {
 	ArtifactID   string       `json:"artifactId,omitempty"`
 }
 
+// EvidenceMediaType 是 relay 证据 artifact 的媒体类型。
+const EvidenceMediaType = "application/vnd.vibeone.usage-evidence.v1"
+
 // Artifact references a content-addressed local object. CapturedAt is UTC.
 type Artifact struct {
 	ID           string       `json:"id"`

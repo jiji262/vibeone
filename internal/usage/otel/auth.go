@@ -26,14 +26,14 @@ func authenticatedSource(ctx context.Context) overlay.Source {
 
 func (receiver *Receiver) authenticate(header http.Header) (overlay.Source, bool) {
 	matched := make(map[overlay.Source]struct{}, 2)
-	legacy := false
+	shared := false
 	for _, candidate := range authenticationCandidates(header, receiver.config.TokenHeader) {
 		source, ok := receiver.matchAuthenticationToken(candidate)
 		if !ok {
 			continue
 		}
 		if source == "" {
-			legacy = true
+			shared = true
 		} else {
 			matched[source] = struct{}{}
 		}
@@ -44,11 +44,14 @@ func (receiver *Receiver) authenticate(header http.Header) (overlay.Source, bool
 	for source := range matched {
 		return source, true
 	}
-	return "", legacy
+	return "", shared
 }
 
 func authenticationCandidates(header http.Header, tokenHeader string) []string {
-	result := append([]string(nil), header.Values(tokenHeader)...)
+	var result []string
+	if tokenHeader != "" {
+		result = append(result, header.Values(tokenHeader)...)
+	}
 	for _, value := range header.Values("Authorization") {
 		parts := strings.Fields(value)
 		if len(parts) == 2 && strings.EqualFold(parts[0], "Bearer") {
@@ -79,11 +82,11 @@ func constantTokenMatch(provided, expected string) bool {
 	return expected != "" && subtle.ConstantTimeCompare([]byte(provided), []byte(expected)) == 1
 }
 
-func validateAndCloneSourceTokens(legacy string, values map[overlay.Source]string) (map[overlay.Source]string, error) {
+func validateAndCloneSourceTokens(shared string, values map[overlay.Source]string) (map[overlay.Source]string, error) {
 	result := make(map[overlay.Source]string, len(values))
 	seen := make(map[string]struct{}, len(values)+1)
-	if legacy != "" {
-		seen[legacy] = struct{}{}
+	if shared != "" {
+		seen[shared] = struct{}{}
 	}
 	for source, token := range values {
 		if (source != overlay.Claude && source != overlay.Codex) || token == "" {

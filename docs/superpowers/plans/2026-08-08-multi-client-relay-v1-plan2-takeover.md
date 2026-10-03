@@ -4,7 +4,7 @@
 
 **Goal:** 新包 `internal/clients` 实现表驱动的客户端配置接管引擎:首次接管前捕获原始快照(残留态自动清洗)、每次写盘前备份、全部原子写、Codex 双文件失败回滚、非法 JSON 拒写;提供 Apply / Restore / Detect(漂移检测)/ ImportExisting(现有配置收录)四个能力;同期落地新包 `internal/codexauth` 作为本机 Codex 凭据的唯一权威持有者(只读),与接管引擎的写方/快照方在同一计划内闭环;最终以六个 `ProxyService` 方法暴露给前端、接入 StartProxy/StopProxy/ShutdownForQuit 生命周期。
 
-**Architecture:** 引擎移植自外部配置管理工具的写盘设计(研究报告:`.superpowers/research/plan234/` 下的接管机制调研):Claude 只合并 `~/.claude/settings.json` 的 `env` 段(8 键白名单删除 + 7 键写入,其余顶层键与用户 env 变量原样保留);Codex 写 `~/.codex/auth.json` + `config.toml` 双文件(先 auth 后 config,config 失败按原始字节回滚 auth),`config.toml` 为固定字符串模板、`wire_api="responses"` 恒定。原始快照存 `~/.cursorhub/clients/original/`(manifest 按客户端幂等,`existed=false` 是有意义状态,恢复时据此删除文件),写前备份存 `~/.cursorhub/clients/backups/`(尽力而为,失败不阻塞)。写入客户端的模型名全部是稳定别名(`serverconfig.TierAlias`)+ 占位 key(`serverconfig.RelayPlaceholderKey`,兼作「被本应用接管」的识别标记)。漂移检测为逐受管字段比对,不做整文件 hash,用户自有配置变化不算漂移。服务方法落 `internal/client`,`internal/bridge/proxy.go` 一行转发。
+**Architecture:** 引擎移植自外部配置管理工具的写盘设计(研究报告:`.superpowers/research/plan234/` 下的接管机制调研):Claude 只合并 `~/.claude/settings.json` 的 `env` 段(8 键白名单删除 + 7 键写入,其余顶层键与用户 env 变量原样保留);Codex 写 `~/.codex/auth.json` + `config.toml` 双文件(先 auth 后 config,config 失败按原始字节回滚 auth),`config.toml` 为固定字符串模板、`wire_api="responses"` 恒定。原始快照存 `~/.vibeone/clients/original/`(manifest 按客户端幂等,`existed=false` 是有意义状态,恢复时据此删除文件),写前备份存 `~/.vibeone/clients/backups/`(尽力而为,失败不阻塞)。写入客户端的模型名全部是稳定别名(`serverconfig.TierAlias`)+ 占位 key(`serverconfig.RelayPlaceholderKey`,兼作「被本应用接管」的识别标记)。漂移检测为逐受管字段比对,不做整文件 hash,用户自有配置变化不算漂移。服务方法落 `internal/client`,`internal/bridge/proxy.go` 一行转发。
 
 **Tech Stack:** Go 1.25(模块名 `cursor`)、标准库(encoding/json、os、path/filepath)、既有 `cursor/internal/appdata`、`cursor/internal/logger`、`cursor/internal/backend/server/config`。**不引入 TOML 库**(生成用字符串模板,读取用逐行扫描,对齐外部配置管理工具的"保留用户手改"不变量)。无新增第三方依赖。
 
@@ -13,16 +13,16 @@
 ## Global Constraints
 
 - **本计划不做**:responses↔chat 转换、Claude 生态三个联动开关(`ClientIntegrationsConfig` 本计划只透传不消费)、任何前端改动(含 `wails3 generate bindings`,生成物在 frontend 目录,留给 Plan 5)、托盘改动。
-- 客户端 ID 固定:`serverconfig.ClientClaudeCode`("claude-code")、`serverconfig.ClientCodex`("codex")。占位 key:`serverconfig.RelayPlaceholderKey`("cursorhub-relay")。别名:`serverconfig.TierAlias(tier)`("cursorhub-" 前缀)。
+- 客户端 ID 固定:`serverconfig.ClientClaudeCode`("claude-code")、`serverconfig.ClientCodex`("codex")。占位 key:`serverconfig.RelayPlaceholderKey`("vibeone-relay")。别名:`serverconfig.TierAlias(tier)`("vibeone-" 前缀)。
 - 写用户主目录文件的顺序铁律:**先快照(幂等)→ 再备份 → 原子写 → 失败回滚**;live 文件非法 JSON 时拒绝写入绝不覆盖(严格读取路径);探测/收录路径用宽松读取(任何失败降级为空值,不报错)。
 - **manifest 损坏的分层降级铁律**(防止单点损坏拖垮整条链路):写路径(`CaptureOriginal`/`Restore`)保护性拒绝,且错误信息必须给出手工出路(manifest 路径 + 备份目录路径);只读探测路径(`Detect`/`ListClientStates`)降级为状态位 `SnapshotBroken`,绝不整页报错;停机路径(StopProxy/ShutdownForQuit)恢复失败一律不阻断停机流程,错误并入 lastError/finalErr。
-- 所有测试必须用 `t.Setenv("HOME", t.TempDir())` 落在临时目录(仓库既有先例 `internal/appdata/migrate_test.go`),**绝不触碰真实 `~/.claude`、`~/.codex`、`~/.cursorhub`**。
+- 所有测试必须用 `t.Setenv("HOME", t.TempDir())` 落在临时目录(仓库既有先例 `internal/appdata/migrate_test.go`),**绝不触碰真实 `~/.claude`、`~/.codex`、`~/.vibeone`**。
 - `Config.Providers` 是权威状态、`ModelAdapters` 是派生投影铁律不变;本计划不改配置 schema,只读 `Config.Clients` / `Config.RelayListenAddr`。
 - 注释用简体中文(解释"为什么");错误信息中文;函数 ≤50 行;文件 ≤300 行;嵌套 ≤3;gofmt 干净(commit 前跑 `gofmt -l internal/` 确认无输出)。
 - Commit 规范:`<type>(scope): <中文摘要>`,**不加** Co-Authored-By / Generated-with 尾注;身份 `jiji262 <168751+jiji262@users.noreply.github.com>`(repo-local 已配置)。
 - 每个任务收尾跑 `go build ./... && go test ./...`,全绿才 commit;验证基线含 `git diff --check`。
 - **(甲)Codex 接管快照 = 整份 auth.json 原样字节保留**:tokens 段(id_token/access_token/refresh_token/account_id)、last_refresh、auth_mode 一律不得裁剪;唯一允许的改动是残留清洗时剥除等于占位 key 的 `OPENAI_API_KEY`。快照与所有客户端文件写入权限 0600(`atomicWrite` 已保证)。
-- **(乙)快照路径与文件名写死**:`~/.cursorhub/clients/original/codex-auth.json`;`internal/codexauth`(本计划 Task 6)是该快照的唯一权威读取方,接管引擎自身不解析 JWT、不用 token 发任何请求。
+- **(乙)快照路径与文件名写死**:`~/.vibeone/clients/original/codex-auth.json`;`internal/codexauth`(本计划 Task 6)是该快照的唯一权威读取方,接管引擎自身不解析 JWT、不用 token 发任何请求。
 - **(丙)codexauth V1 只读不刷新**:不轮换 refresh token(会与 Codex CLI 互相踢下线)、不做『JWT 未过期即有效』的预判(实测存在未过期但服务端已作废),仅在上游返回 401 token_invalidated 时经 `MarkInvalid` 置状态并引导用户重跑 `codex login`。
 
 ---
@@ -65,7 +65,7 @@ import (
 	serverconfig "cursor/internal/backend/server/config"
 )
 
-// setTempHome 把 HOME 指向临时目录,保证测试绝不触碰真实 ~/.claude、~/.cursorhub。
+// setTempHome 把 HOME 指向临时目录,保证测试绝不触碰真实 ~/.claude、~/.vibeone。
 func setTempHome(t *testing.T) string {
 	t.Helper()
 	home := t.TempDir()
@@ -97,7 +97,7 @@ func TestPathsFollowHome(t *testing.T) {
 	if err != nil || authPath != filepath.Join(home, ".codex", "auth.json") {
 		t.Fatalf("codex auth 路径 = %q err=%v", authPath, err)
 	}
-	wantPrefix := filepath.Join(home, ".cursorhub", "clients")
+	wantPrefix := filepath.Join(home, ".vibeone", "clients")
 	if !strings.HasPrefix(originalDirPath(), wantPrefix) || !strings.HasPrefix(backupsDirPath(), wantPrefix) {
 		t.Fatalf("快照/备份目录未落在 %s: %q %q", wantPrefix, originalDirPath(), backupsDirPath())
 	}
@@ -154,7 +154,7 @@ func TestLiveIsManaged(t *testing.T) {
 		t.Fatal("无文件不应判定为接管")
 	}
 	path, _ := claudeSettingsPath()
-	writeFileT(t, path, `{"env":{"ANTHROPIC_AUTH_TOKEN":"cursorhub-relay"}}`)
+	writeFileT(t, path, `{"env":{"ANTHROPIC_AUTH_TOKEN":"vibeone-relay"}}`)
 	if !liveIsManaged(serverconfig.ClientClaudeCode) {
 		t.Fatal("占位 key 应判定为接管")
 	}
@@ -163,7 +163,7 @@ func TestLiveIsManaged(t *testing.T) {
 		t.Fatal("非法 JSON 宽松读取应返回未接管")
 	}
 	authPath, _ := codexAuthPath()
-	writeFileT(t, authPath, `{"OPENAI_API_KEY":"cursorhub-relay"}`)
+	writeFileT(t, authPath, `{"OPENAI_API_KEY":"vibeone-relay"}`)
 	if !liveIsManaged(serverconfig.ClientCodex) {
 		t.Fatal("codex 占位 key 应判定为接管")
 	}
@@ -483,7 +483,7 @@ git commit -m "feat(clients): 客户端接管基础设施(路径表/原子写/�
   - `func Restore(clientID string) error`(恢复前无条件备份当前 live;codex config 恢复失败回滚 auth)
   - `func rollbackFile(path string, previous []byte, existed bool)`(Task 4 的 applyCodex 复用)
   - 内部 manifest 形态:`{"version":1,"clients":{"claude-code":{"capturedAt":<毫秒>,"files":{"claude-settings.json":{"existed":true}}}}}`
-  - **manifest 损坏的失效模式(有意设计,非疏漏)**:`loadManifest` 对损坏 JSON 报错以保护原始快照(自动重建 manifest 可能把 `existed=false` 语义丢掉,导致 Restore 误删/漏删文件),因此 `CaptureOriginal`/`SnapshotInfo`/`Restore` 均失败。用户出路必须写进错误信息:manifest 路径(`~/.cursorhub/clients/original/manifest.json`)+ 备份目录路径(`~/.cursorhub/clients/backups/`),提示「从备份目录手工取回配置文件,删除损坏的 manifest.json 后可重新接管」。只读探测路径不受此拖累——`Detect` 把 SnapshotInfo 报错降级为 `State.SnapshotBroken` 状态位(Task 5);停机路径恢复失败降级不阻断(Task 8)。
+  - **manifest 损坏的失效模式(有意设计,非疏漏)**:`loadManifest` 对损坏 JSON 报错以保护原始快照(自动重建 manifest 可能把 `existed=false` 语义丢掉,导致 Restore 误删/漏删文件),因此 `CaptureOriginal`/`SnapshotInfo`/`Restore` 均失败。用户出路必须写进错误信息:manifest 路径(`~/.vibeone/clients/original/manifest.json`)+ 备份目录路径(`~/.vibeone/clients/backups/`),提示「从备份目录手工取回配置文件,删除损坏的 manifest.json 后可重新接管」。只读探测路径不受此拖累——`Detect` 把 SnapshotInfo 报错降级为 `State.SnapshotBroken` 状态位(Task 5);停机路径恢复失败降级不阻断(Task 8)。
 
 - [ ] **Step 1: 写失败测试**
 
@@ -550,13 +550,13 @@ func TestCaptureSanitizesResidue(t *testing.T) {
 	setTempHome(t)
 	// 崩溃残留场景:live 里躺着本应用的占位配置,不能把它存成恢复基线
 	claudePath, _ := claudeSettingsPath()
-	writeFileT(t, claudePath, `{"env":{"ANTHROPIC_AUTH_TOKEN":"cursorhub-relay","ANTHROPIC_BASE_URL":"http://127.0.0.1:18081/claude","API_TIMEOUT_MS":"600000"},"hooks":{}}`)
+	writeFileT(t, claudePath, `{"env":{"ANTHROPIC_AUTH_TOKEN":"vibeone-relay","ANTHROPIC_BASE_URL":"http://127.0.0.1:18081/claude","API_TIMEOUT_MS":"600000"},"hooks":{}}`)
 	if err := CaptureOriginal(serverconfig.ClientClaudeCode); err != nil {
 		t.Fatalf("capture: %v", err)
 	}
 	data, _ := os.ReadFile(filepath.Join(originalDirPath(), "claude-settings.json"))
 	text := string(data)
-	if strings.Contains(text, "cursorhub-relay") || strings.Contains(text, "127.0.0.1") {
+	if strings.Contains(text, "vibeone-relay") || strings.Contains(text, "127.0.0.1") {
 		t.Fatalf("残留未清洗: %s", text)
 	}
 	if !strings.Contains(text, "API_TIMEOUT_MS") || !strings.Contains(text, "hooks") {
@@ -565,13 +565,13 @@ func TestCaptureSanitizesResidue(t *testing.T) {
 
 	authPath, _ := codexAuthPath()
 	configPath, _ := codexConfigPath()
-	writeFileT(t, authPath, `{"OPENAI_API_KEY":"cursorhub-relay","tokens":{"id_token":"x"}}`)
+	writeFileT(t, authPath, `{"OPENAI_API_KEY":"vibeone-relay","tokens":{"id_token":"x"}}`)
 	writeFileT(t, configPath, "model_provider = \"custom\"\nbase_url = \"http://127.0.0.1:18081/codex/v1\"\n")
 	if err := CaptureOriginal(serverconfig.ClientCodex); err != nil {
 		t.Fatalf("capture codex: %v", err)
 	}
 	authSnap, _ := os.ReadFile(filepath.Join(originalDirPath(), "codex-auth.json"))
-	if strings.Contains(string(authSnap), "cursorhub-relay") {
+	if strings.Contains(string(authSnap), "vibeone-relay") {
 		t.Fatal("codex auth 占位 key 未清洗")
 	}
 	if !strings.Contains(string(authSnap), "id_token") {
@@ -591,7 +591,7 @@ func TestRestoreRoundTrip(t *testing.T) {
 	if err := CaptureOriginal(serverconfig.ClientClaudeCode); err != nil {
 		t.Fatalf("capture: %v", err)
 	}
-	writeFileT(t, path, `{"env":{"ANTHROPIC_AUTH_TOKEN":"cursorhub-relay"}}`)
+	writeFileT(t, path, `{"env":{"ANTHROPIC_AUTH_TOKEN":"vibeone-relay"}}`)
 	if err := Restore(serverconfig.ClientClaudeCode); err != nil {
 		t.Fatalf("restore: %v", err)
 	}
@@ -613,7 +613,7 @@ func TestRestoreDeletesFilesThatDidNotExist(t *testing.T) {
 	}
 	authPath, _ := codexAuthPath()
 	configPath, _ := codexConfigPath()
-	writeFileT(t, authPath, `{"OPENAI_API_KEY":"cursorhub-relay"}`)
+	writeFileT(t, authPath, `{"OPENAI_API_KEY":"vibeone-relay"}`)
 	writeFileT(t, configPath, "model_provider = \"custom\"\n")
 	if err := Restore(serverconfig.ClientCodex); err != nil {
 		t.Fatalf("restore: %v", err)
@@ -636,7 +636,7 @@ func TestRestoreCodexRollsBackAuthOnConfigFailure(t *testing.T) {
 		t.Fatalf("capture: %v", err)
 	}
 	// 模拟接管后的 live,再让 config 恢复必然失败(目标是目录)
-	writeFileT(t, authPath, `{"OPENAI_API_KEY":"cursorhub-relay"}`)
+	writeFileT(t, authPath, `{"OPENAI_API_KEY":"vibeone-relay"}`)
 	if err := os.Remove(configPath); err != nil {
 		t.Fatalf("remove: %v", err)
 	}
@@ -648,7 +648,7 @@ func TestRestoreCodexRollsBackAuthOnConfigFailure(t *testing.T) {
 	}
 	// 回滚基准是「本次 Restore 调用开始时」的字节,不是原始快照
 	data, _ := os.ReadFile(authPath)
-	if string(data) != `{"OPENAI_API_KEY":"cursorhub-relay"}` {
+	if string(data) != `{"OPENAI_API_KEY":"vibeone-relay"}` {
 		t.Fatalf("auth 应回滚到恢复前字节: %q", data)
 	}
 }
@@ -1000,12 +1000,12 @@ func TestApplyClaudeMergesEnvAndPreservesOtherKeys(t *testing.T) {
 	env, _ := settings["env"].(map[string]any)
 	expect := map[string]string{
 		"ANTHROPIC_BASE_URL":             "http://127.0.0.1:18081/claude",
-		"ANTHROPIC_AUTH_TOKEN":           "cursorhub-relay",
-		"ANTHROPIC_MODEL":                "cursorhub-sonnet",
-		"ANTHROPIC_DEFAULT_HAIKU_MODEL":  "cursorhub-haiku",
-		"ANTHROPIC_DEFAULT_SONNET_MODEL": "cursorhub-sonnet",
-		"ANTHROPIC_DEFAULT_OPUS_MODEL":   "cursorhub-opus",
-		"ANTHROPIC_DEFAULT_FABLE_MODEL":  "cursorhub-fable",
+		"ANTHROPIC_AUTH_TOKEN":           "vibeone-relay",
+		"ANTHROPIC_MODEL":                "vibeone-sonnet",
+		"ANTHROPIC_DEFAULT_HAIKU_MODEL":  "vibeone-haiku",
+		"ANTHROPIC_DEFAULT_SONNET_MODEL": "vibeone-sonnet",
+		"ANTHROPIC_DEFAULT_OPUS_MODEL":   "vibeone-opus",
+		"ANTHROPIC_DEFAULT_FABLE_MODEL":  "vibeone-fable",
 		"API_TIMEOUT_MS":                 "600000", // 用户自己的 env 变量必须保留
 	}
 	for key, want := range expect {
@@ -1051,7 +1051,7 @@ func TestApplyClaudeCreatesFileWhenMissing(t *testing.T) {
 	}
 	path, _ := claudeSettingsPath()
 	env, _ := readJSONObjectLoose(path)["env"].(map[string]any)
-	if got, _ := env["ANTHROPIC_AUTH_TOKEN"].(string); got != "cursorhub-relay" {
+	if got, _ := env["ANTHROPIC_AUTH_TOKEN"].(string); got != "vibeone-relay" {
 		t.Fatalf("占位 key 未写入: %q", got)
 	}
 	// relayBaseURL 尾斜杠应被归一,不产生 //claude
@@ -1214,11 +1214,11 @@ import (
 func TestCodexConfigTemplate(t *testing.T) {
 	got := codexConfigForRelay("http://127.0.0.1:18081", "max")
 	want := "model_provider = \"custom\"\n" +
-		"model = \"cursorhub-main\"\n" +
+		"model = \"vibeone-main\"\n" +
 		"model_reasoning_effort = \"xhigh\"\n" +
 		"disable_response_storage = true\n\n" +
 		"[model_providers.custom]\n" +
-		"name = \"CursorHub\"\n" +
+		"name = \"VibeOne\"\n" +
 		"base_url = \"http://127.0.0.1:18081/codex/v1\"\n" +
 		"wire_api = \"responses\"\n" +
 		"requires_openai_auth = false\n"
@@ -1238,7 +1238,7 @@ func TestApplyCodexWritesBothFiles(t *testing.T) {
 	}
 	authPath, _ := codexAuthPath()
 	auth := readJSONObjectLoose(authPath)
-	if got, _ := auth["OPENAI_API_KEY"].(string); got != "cursorhub-relay" {
+	if got, _ := auth["OPENAI_API_KEY"].(string); got != "vibeone-relay" {
 		t.Fatalf("auth 占位 key = %q", got)
 	}
 	configPath, _ := codexConfigPath()
@@ -1334,7 +1334,7 @@ func tomlString(value string) string {
 }
 
 // codexReasoningEffort 把配置层取值映射为 Codex CLI 认可的档位:
-// 配置层允许 max(CursorHub 自有语义),Codex CLI 只认 minimal/low/medium/high/xhigh,
+// 配置层允许 max(VibeOne 自有语义),Codex CLI 只认 minimal/low/medium/high/xhigh,
 // 写错会让客户端启动报错,所以在落盘边界收敛。
 func codexReasoningEffort(value string) string {
 	trimmed := strings.ToLower(strings.TrimSpace(value))
@@ -1358,7 +1358,7 @@ func codexConfigForRelay(relayBaseURL string, reasoningEffort string) string {
 	builder.WriteString("model_reasoning_effort = " + tomlString(codexReasoningEffort(reasoningEffort)) + "\n")
 	builder.WriteString("disable_response_storage = true\n\n")
 	builder.WriteString("[model_providers.custom]\n")
-	builder.WriteString("name = \"CursorHub\"\n")
+	builder.WriteString("name = \"VibeOne\"\n")
 	builder.WriteString("base_url = " + tomlString(strings.TrimRight(relayBaseURL, "/")+"/codex/v1") + "\n")
 	builder.WriteString("wire_api = \"responses\"\n")
 	builder.WriteString("requires_openai_auth = false\n")
@@ -1578,8 +1578,8 @@ func TestDetectDegradesOnCorruptManifest(t *testing.T) {
 }
 
 func TestScanTOMLStringAvoidsPrefixCollision(t *testing.T) {
-	text := "model_provider = \"custom\"\nmodel = \"cursorhub-main\"\n"
-	if got := scanTOMLString(text, "model"); got != "cursorhub-main" {
+	text := "model_provider = \"custom\"\nmodel = \"vibeone-main\"\n"
+	if got := scanTOMLString(text, "model"); got != "vibeone-main" {
 		t.Fatalf("model = %q", got)
 	}
 	if got := scanTOMLString(text, "model_provider"); got != "custom" {
@@ -1603,7 +1603,7 @@ func TestImportExisting(t *testing.T) {
 		t.Fatalf("claude 收录不对: %+v", draft)
 	}
 	// 本应用残留(localhost + 占位 key)不算第三方配置
-	writeFileT(t, path, `{"env":{"ANTHROPIC_BASE_URL":"http://127.0.0.1:18081/claude","ANTHROPIC_AUTH_TOKEN":"cursorhub-relay"}}`)
+	writeFileT(t, path, `{"env":{"ANTHROPIC_BASE_URL":"http://127.0.0.1:18081/claude","ANTHROPIC_AUTH_TOKEN":"vibeone-relay"}}`)
 	draft, _ = ImportExisting(serverconfig.ClientClaudeCode)
 	if draft.Found {
 		t.Fatal("localhost 残留不应收录")
@@ -1880,7 +1880,7 @@ import (
 	"time"
 )
 
-// setTempHome 把 HOME 指向临时目录,绝不触碰真实 ~/.codex、~/.cursorhub。
+// setTempHome 把 HOME 指向临时目录,绝不触碰真实 ~/.codex、~/.vibeone。
 func setTempHome(t *testing.T) string {
 	t.Helper()
 	home := t.TempDir()
@@ -1919,7 +1919,7 @@ func testLivePath(home string) string {
 }
 
 func testSnapshotPath(home string) string {
-	return filepath.Join(home, ".cursorhub", "clients", "original", "codex-auth.json")
+	return filepath.Join(home, ".vibeone", "clients", "original", "codex-auth.json")
 }
 
 func TestLoadNotLoggedInWhenNoFiles(t *testing.T) {
@@ -1975,7 +1975,7 @@ func TestLoadExpired(t *testing.T) {
 func TestLoadFallsBackToSnapshotWhenLivePlaceholder(t *testing.T) {
 	home := setTempHome(t)
 	// live 是接管占位(无 tokens 段),真实凭据被接管引擎整份保留在快照里
-	writeAuthT(t, testLivePath(home), map[string]any{"OPENAI_API_KEY": "cursorhub-relay"})
+	writeAuthT(t, testLivePath(home), map[string]any{"OPENAI_API_KEY": "vibeone-relay"})
 	token := fakeJWT(t, map[string]any{"exp": time.Now().Add(time.Hour).Unix(), "chatgpt_plan_type": "pro"})
 	writeAuthT(t, testSnapshotPath(home), map[string]any{
 		"tokens": map[string]any{"access_token": token, "account_id": "acc-2"},
@@ -2023,7 +2023,7 @@ Expected: 编译失败(包不存在 / `Load` 未定义)。
 ```go
 // Package codexauth 是本机 Codex 账号凭据的唯一权威持有者(只读)。
 // 读取顺序:live ~/.codex/auth.json(未被接管时)→ 接管快照
-// ~/.cursorhub/clients/original/codex-auth.json(接管后 live 只剩占位 key,
+// ~/.vibeone/clients/original/codex-auth.json(接管后 live 只剩占位 key,
 // 真实 OAuth 材料被接管引擎整份保留在快照里,见 Global Constraints 甲/乙)。
 // 本包是该快照的唯一权威读取方;接管引擎(internal/clients)只写不读、
 // 不解析 JWT、不用 token 发任何请求。
@@ -2730,8 +2730,8 @@ git commit -m "feat(client): 接管引擎接入服务生命周期"
 ## Self-Review 记录
 
 - **Spec 覆盖**:本计划覆盖 spec §4.2(Client takeover 行:快照/备份/原子写/env 合并/双文件回滚/非法 JSON 拒写)、§4.1(客户端侧落盘的确切 env 键与 config.toml 模板)、§4.5-1/2(启动重放自愈、停止/退出恢复)、§4.5-3 的引擎半边(检测 + 恢复原语;「检测并修复」按钮 UI 在 Plan 5)、§2 官方账号语义(Restore=恢复快照;Codex OAuth 材料检测供前端提示)、§3.2 空态检测与 §3.3 收录现有配置的数据面(Detect.Installed / ImportExisting)。§4.3(responses↔chat)→ Plan 3;§3 全部 UI / 托盘 / i18n / bindings 生成 → Plan 5;本机账号渠道后端(credentialSource 全链路 + 私有端点)→ Plan 4(其凭据经本计划的 codexauth 提供)。
-- **与 spec 的一处偏差(有意)**:spec §4.2 写备份目录为 `~/.cursorhub/backups/`,本计划按任务书采用 `~/.cursorhub/clients/backups/`(与 `clients/original/` 同级,客户端接管的产物集中一个子树,便于将来整体清理),Plan 5 文案展示路径时以本计划为准。
-- **残留清洗(启动顺序陷阱)**:外部配置管理工具的解法是"先用内存里的真实 provider 覆写 live 再捕获",CursorHub 中继模式下客户端侧没有"真实 provider 配置"可覆写,故改为捕获时清洗(Claude 剥 8 受管键、Codex auth 剥占位 key 保 OAuth、config 清空为官方默认),同样保证快照永不含 localhost 占位;`CaptureOriginal` 幂等锚定在 manifest 条目存在性上,一旦捕获永不回退。
+- **与 spec 的一处偏差(有意)**:spec §4.2 写备份目录为 `~/.vibeone/backups/`,本计划按任务书采用 `~/.vibeone/clients/backups/`(与 `clients/original/` 同级,客户端接管的产物集中一个子树,便于将来整体清理),Plan 5 文案展示路径时以本计划为准。
+- **残留清洗(启动顺序陷阱)**:外部配置管理工具的解法是"先用内存里的真实 provider 覆写 live 再捕获",VibeOne 中继模式下客户端侧没有"真实 provider 配置"可覆写,故改为捕获时清洗(Claude 剥 8 受管键、Codex auth 剥占位 key 保 OAuth、config 清空为官方默认),同样保证快照永不含 localhost 占位;`CaptureOriginal` 幂等锚定在 manifest 条目存在性上,一旦捕获永不回退。
 - **manifest 损坏失效模式(批评修订)**:分层降级设计——写路径(`CaptureOriginal`/`Restore`)保护性拒绝且错误信息带手工出路(manifest 路径 + 备份目录);只读路径(`Detect`/`ListClientStates`)降级为 `State.SnapshotBroken` 状态位,列表页不整体失败;停机路径 StopProxy 与 ShutdownForQuit 同用降级语义(恢复失败不阻断停机,错误落 lastError),消除「MITM 已停、relay 未停」半停机死局。刻意不做 manifest 自动重建:重建会丢 `existed=false` 语义导致 Restore 误删/漏删,损坏时的正确出路是备份目录手工恢复(每次写盘前的备份仍在)。StartProxy 侧 `applyEnabledClients` 因 `CaptureOriginal` 拒绝而失败时,既有降级(lastError)已覆盖,服务不受拖累。
 - **占位符扫描**:全文无 TBD/TODO/"类似 Task N";Task 7 的"bindings 不跑"是明确的范围决定并给出 Plan 5 落点,非占位。
 - **类型一致性**:`clients.State`/`ProviderDraft` 在 Task 5 定义、Task 7 以类型别名透传到 client/bridge 两层(与既有 `ProxyState`/`LicenseStatus` 别名链模式一致);`codexauth.AccountState` 在 Task 6 定义、Task 7 以 `LocalCodexAccountState` 别名透传;`rollbackFile` 在 Task 2 定义、Task 4 复用;`codexReasoningEffort`/`claudeEnvForRelay` 在写盘(Task 3/4)与漂移比对(Task 5)两侧共用同一函数,保证"期望值"永远等于"写入值"。

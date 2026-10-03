@@ -46,15 +46,18 @@ def derive_ink(base, surface, target=4.6, toward="#000000"):
 ROLES = ["relay", "input", "output", "cache", "cost", "warn", "danger", "idle"]
 
 # ── 中性面：三案共用，只让彩色变量变，确保比的是配色本身 ──────────────
+# field（输入框底）要在画布上一眼可见：旧值对 canvas 只有 1.07:1（日光）/ 1.01:1（夜幕）。
+# 日光压深到 1.15:1，仍比 track（禁用按钮底）浅一档；夜幕反向提亮到 1.23:1，
+# 暗底上只有「比画布亮」才拉得开差距。
 NEUTRAL_DAY = {
     "bg": "#F7F7F3", "side": "#EFEFEA", "card": "#FFFFFF", "well": "#F2F2ED",
-    "foot": "#F9F9F5", "field": "#EFEFEA", "track": "#E2E2DA",
+    "foot": "#F9F9F5", "field": "#E8E8E1", "track": "#E2E2DA",
     "line": "#E6E6DF", "frame": "#D6D6CD",
     "ink": "#1D211C", "ink2": "#5A6058", "ink3": "#8C9189", "on": "#FFFFFF",
 }
 NEUTRAL_NIGHT = {
     "bg": "#131513", "side": "#0E100E", "card": "#1B1D1A", "well": "#171916",
-    "foot": "#161815", "field": "#141613", "track": "#303429",
+    "foot": "#161815", "field": "#252822", "track": "#303429",
     "line": "#2A2D28", "frame": "#343830",
     "ink": "#EAEDE7", "ink2": "#A1A69D", "ink3": "#70756D", "on": "#0C0E0B",
 }

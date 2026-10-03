@@ -57,7 +57,7 @@ const emit = defineEmits(["toggle-row"]);
               <span class="font-num text-[15px] font-medium text-accent-ink">{{ formatCompact(day.cacheRead) }}</span>
             </span>
             <span class="flex flex-col gap-0.5 rounded-lg bg-card px-3.5 py-2.5">
-              <span class="text-[12px] text-ink-3">缓存创建</span>
+              <span class="text-[12px] text-ink-3">缓存写入</span>
               <span class="font-num text-[15px] font-medium">{{ formatCompact(day.cacheWrite) }}</span>
             </span>
           </div>
@@ -72,10 +72,10 @@ const emit = defineEmits(["toggle-row"]);
       </div>
     </div>
 
-    <div class="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-hairline bg-foot px-[26px] py-[11px] text-[13px] text-ink-3">
-      <span>只统计 Cursor 流量，Claude 与 Codex 的请求不计入</span>
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-hairline bg-foot px-[26px] py-[11px] text-[13px] text-ink-2">
+      <span>只统计 Cursor 流量，Claude Code 与 Codex 的请求不计入</span>
       <span>价格按公开档位估算，以渠道账单为准</span>
-      <span class="xl:ml-auto">日期按 UTC 归档</span>
+      <span class="xl:ml-auto">日期按 UTC 分天（用量页按本机时区）</span>
     </div>
   </div>
 </template>

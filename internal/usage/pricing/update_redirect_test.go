@@ -136,7 +136,7 @@ func TestUpdaterRejectsCaseVariantReleaseAssetFields(t *testing.T) {
 	}
 }
 
-func TestUpdaterRejectsAssetOutsideCursorHubReleaseRouteBeforeRequest(t *testing.T) {
+func TestUpdaterRejectsAssetOutsideVibeOneReleaseRouteBeforeRequest(t *testing.T) {
 	transport := &assetRouteProbeTransport{}
 	updater, err := newUpdater(UpdateConfig{
 		Client: &http.Client{Transport: transport}, CatalogPath: appdata.UsagePriceCatalogPath(),

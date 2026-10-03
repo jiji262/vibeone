@@ -200,7 +200,7 @@ func (service *Service) handleCheckpointBlobResult(stream *ActiveStream, message
 }
 
 // handleCheckpointBlobResultInline 是 BidiAppend 的 kv_result 快路径：记账内联完成
-//（不排 actor 队），发布/失败收尾这类必须在 actor 内执行的动作转成异步命令。
+// （不排 actor 队），发布/失败收尾这类必须在 actor 内执行的动作转成异步命令。
 // blob 确认有 5s 预算（checkpointBlobWriteTimeout），排在慢命令后面必然超时并终结 turn。
 func (service *Service) handleCheckpointBlobResultInline(ctx context.Context, stream *ActiveStream, message *agentv1.KvClientMessage) error {
 	if service == nil {

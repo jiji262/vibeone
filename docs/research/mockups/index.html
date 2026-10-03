@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VibeOne 改版设计稿总览</title>
+<!--
+  VibeOne 改版设计稿总览：一页看完这次改版（激活页前后对比、三份稿入口、插画对照、上线前置条件）
+  依据：docs/research/2026-09-30-pm-positioning-copy-visual-audit.md §1、§3.1、§3.3、§3.4、§4.1、§4.2、§7、§8、§10
+
+  参数
+    ?theme=day|night   日光 / 夜幕（设置 <html data-theme>）
+    ?notes=1           显示标注层：每块内容对应的报告条目
+    ?chrome=0          隐藏右下角的切换浮层
+
+  偏离说明
+    1. 改版前的截图（v0.0.45 用户截图）停在「校验失败」状态，而对比图右侧按任务要求用「首次打开」。
+       两者状态不同，所以图注写明了这一点，并把同一状态的新稿放进激活页卡片的缩略图（?state=blocked）。
+    2. 插画对照的「日光」格：夜幕主题下没有能单独取回日光 token 的办法，改用 --atr-inverse（夜幕下是浅色）作底、
+       取消 invert，模拟白底效果。「夜幕」格用 data-theme="night" 局部作用域，底色就是夜幕画布，与应用里 .atr-art 的反相一致。
+    3. N4、N5 在应用里原本没有插画，「被替换的旧图」一格留空并写明，没有拿任务里的 fallback 图充数（fallback 只是缺图时的占位）。
+    4. 截图统一 1360×840，即应用默认窗口，与改版前截图的宽高比相同（约 1.62）。
+    5. 全页只有 N1 图注的信号路径一处动效（daybreak.css 的 .atr-wire-live），prefers-reduced-motion 下静止。
+-->
+<link rel="stylesheet" href="assets/daybreak.css">
+<script>
+  (function () {
+    var q = new URLSearchParams(location.search);
+    var root = document.documentElement;
+    root.setAttribute("data-theme", q.get("theme") === "night" ? "night" : "day");
+    if (q.get("notes") === "1") root.classList.add("notes-on");
+  })();
+</script>
+<style>
+  html, body { height: auto; width: auto; overflow: auto; }
+  [hidden] { display: none !important; }
+  .nb { white-space: nowrap; }
+  body { font-size: 15px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+  h1, h2, h3, p, figure, ul, dl, dd { margin: 0; }
+  ul { padding: 0; list-style: none; }
+  img { display: block; }
+  a { color: inherit; text-decoration: underline; text-decoration-color: rgb(var(--atr-ink) / 0.35); text-underline-offset: 3px; }
+  a:hover { text-decoration-color: rgb(var(--atr-ink)); }
+  :focus { outline: none; }
+  :focus-visible { outline: 2px solid rgb(var(--atr-ink)); outline-offset: 2px; }
+  code, .mono { font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace; }
+  code { font-size: 0.86em; }
+  p, li, dd, td { text-wrap: pretty; }
+
+  .page { max-width: 1180px; margin: 0 auto; padding: 40px 48px 72px; }
+
+  /* ── 页头 ─────────────────────────────────────── */
+  .brand { display: flex; align-items: center; gap: 10px; font-size: 14px; color: rgb(var(--atr-ink-2)); }
+  .brand b { color: rgb(var(--atr-ink)); font-weight: 600; }
+  .mark { display: grid; place-items: center; flex: none; width: 26px; height: 26px; background: rgb(var(--atr-ink)); }
+  .mark .c { fill: rgb(var(--atr-canvas)); }
+  .mark .a { fill: rgb(var(--atr-accent)); }
+  .title { margin-top: 36px; max-width: 980px; font-size: 34px; line-height: 1.3; font-weight: 600; letter-spacing: -0.015em; word-break: keep-all; overflow-wrap: anywhere; }
+  .lede { margin-top: 14px; max-width: 760px; font-size: 16px; line-height: 1.7; color: rgb(var(--atr-ink-2)); }
+  .meta { margin-top: 14px; font-size: 13.5px; color: rgb(var(--atr-ink-2)); }
+  .toc { display: flex; flex-wrap: wrap; gap: 8px 28px; margin-top: 32px; padding-top: 16px; box-shadow: inset 0 1px 0 rgb(var(--atr-hairline-strong)); font-size: 14px; }
+  .toc a { text-decoration: none; }
+  .toc a:hover { text-decoration: underline; }
+
+  /* ── 分区 ─────────────────────────────────────── */
+  .sec { margin-top: 64px; scroll-margin-top: 24px; }
+  .sec-head { margin-bottom: 22px; }
+  .sec-head h2 { font-size: 22px; line-height: 1.35; font-weight: 600; letter-spacing: -0.01em; }
+  .sec-head p { margin-top: 6px; max-width: 760px; color: rgb(var(--atr-ink-2)); }
+
+  /* ① 激活页前后对比 */
+  .cmp { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 24px; }
+  .shot img { width: 100%; height: auto; box-shadow: 0 0 0 1px rgb(var(--atr-hairline-strong)); }
+  .shot figcaption { margin-top: 10px; font-size: 13.5px; color: rgb(var(--atr-ink-2)); }
+  .shot figcaption b { color: rgb(var(--atr-ink)); font-weight: 600; margin-right: 6px; }
+  .changes h3 { font-size: 15px; font-weight: 600; }
+  .changes li { padding: 11px 0; box-shadow: inset 0 -1px 0 rgb(var(--atr-hairline)); font-size: 14.5px; line-height: 1.65; }
+  .changes li:last-child { box-shadow: none; }
+  .ref { display: block; margin-top: 2px; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12px; color: rgb(var(--atr-ink-2)); }
+
+  /* ② 三份设计稿 */
+  .mocks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; align-items: start; }
+  .mock { background: rgb(var(--atr-card)); box-shadow: var(--atr-shadow-card); }
+  .mock-thumb { display: block; box-shadow: inset 0 -1px 0 rgb(var(--atr-hairline)); }
+  .mock-thumb img { width: 100%; height: auto; }
+  .mock-body { padding: 16px 20px 20px; }
+  .mock h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: 17px; font-weight: 600; }
+  .mock h3 code { font-size: 12px; font-weight: 400; color: rgb(var(--atr-ink-2)); }
+  .mock-desc { margin-top: 6px; font-size: 14px; color: rgb(var(--atr-ink-2)); }
+  .grp { margin-top: 16px; }
+  .grp-l { display: block; margin-bottom: 7px; font-size: 13px; font-weight: 600; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { display: inline-flex; align-items: baseline; gap: 7px; padding: 3px 8px 4px; font-size: 13.5px; line-height: 1.45; text-decoration: none; box-shadow: inset 0 0 0 1px rgb(var(--atr-hairline-strong)); }
+  .chip code { font-size: 11.5px; color: rgb(var(--atr-ink-2)); }
+  .chip:hover { background: rgb(var(--atr-well)); box-shadow: inset 0 0 0 1px rgb(var(--atr-ink) / 0.5); }
+
+  /* ③ 插画：日光格白底，夜幕格局部 data-theme="night"（与应用里的 invert 一致） */
+  .sw { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 16px; min-width: 0; }
+  .sw-day { background: rgb(var(--atr-card)); box-shadow: inset 0 0 0 1px rgb(var(--atr-hairline)); }
+  .sw-night { background: rgb(var(--atr-canvas)); color: rgb(var(--atr-ink-2)); box-shadow: inset 0 0 0 1px rgb(var(--atr-hairline-strong)); }
+  html[data-theme="night"] .sw-day { background: rgb(var(--atr-inverse)); color: rgb(var(--atr-inverse-ink-2)); box-shadow: none; }
+  html[data-theme="night"] .sw-day .atr-art { filter: none; mix-blend-mode: multiply; opacity: 0.9; }
+  .sw figcaption { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 11.5px; color: inherit; }
+  .sw-day figcaption { color: rgb(var(--atr-ink-2)); }
+  .sw img { max-width: 100%; max-height: 176px; width: auto; height: auto; }
+  .sw-none { background: transparent; box-shadow: inset 0 0 0 1px rgb(var(--atr-hairline-strong)); color: rgb(var(--atr-ink-2)); font-size: 13px; text-align: center; }
+  html[data-theme="night"] .sw-none { background: transparent; color: rgb(var(--atr-ink-2)); box-shadow: inset 0 0 0 1px rgb(var(--atr-hairline-strong)); }
+
+  .n1 { background: rgb(var(--atr-card)); box-shadow: var(--atr-shadow-card); }
+  .n1-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .n1-pair .sw { padding: 28px 24px 20px; box-shadow: none; }
+  .n1-pair .sw img { width: 100%; max-height: none; }
+  .signal {
+    display: flex; align-items: center; gap: 12px; padding: 14px 24px 15px;
+    box-shadow: inset 0 1px 0 rgb(var(--atr-hairline)), inset 0 -1px 0 rgb(var(--atr-hairline));
+    font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12px; color: rgb(var(--atr-ink-2)); white-space: nowrap;
+  }
+  .signal .wire { flex: 1 1 40px; min-width: 24px; max-width: 180px; }
+  .signal-node { display: inline-flex; align-items: center; gap: 7px; color: rgb(var(--atr-ink)); font-weight: 500; }
+  .signal .mark { width: 16px; height: 16px; }
+  .n1-body { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; padding: 20px 24px 24px; }
+  .n1-body .sw { padding: 12px; }
+
+  .ill-text h3 { font-size: 16px; font-weight: 600; line-height: 1.4; }
+  .ill-text h3 code { margin-right: 8px; font-size: 13px; font-weight: 500; color: rgb(var(--atr-ink-2)); }
+  .ill-text p { margin-top: 6px; font-size: 14px; line-height: 1.65; }
+  .ill-text .where, .ill-text .gate { color: rgb(var(--atr-ink-2)); }
+  .ill-text .where b, .ill-text .gate b { color: rgb(var(--atr-ink)); font-weight: 600; margin-right: 4px; }
+
+  .ill-grid { margin-top: 20px; display: grid; grid-template-columns: minmax(0, 1.25fr) repeat(3, minmax(0, 1fr)); gap: 0 12px; }
+  .ill-colhead { padding: 0 0 8px; font-size: 13px; font-weight: 600; }
+  .ill-row { display: contents; }
+  .ill-row > * { margin-top: 12px; }
+  .ill-row .ill-text { padding: 14px 4px 14px 0; box-shadow: inset 0 1px 0 rgb(var(--atr-hairline-strong)); }
+  .ill-row .sw { min-height: 216px; }
+  .reuse { margin-top: 24px; font-size: 14px; }
+  .reuse h3 { font-size: 15px; font-weight: 600; }
+  .reuse li { padding: 6px 0; color: rgb(var(--atr-ink-2)); }
+  .reuse li code { color: rgb(var(--atr-ink)); }
+
+  /* ④ 上线前置条件 */
+  .gates { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.6; }
+  .gates th { padding: 0 16px 10px 0; text-align: left; font-size: 13px; font-weight: 600; vertical-align: bottom; }
+  .gates td { padding: 12px 16px 12px 0; vertical-align: top; box-shadow: inset 0 1px 0 rgb(var(--atr-hairline)); }
+  .gates tr.grp-row td { padding: 22px 0 8px; font-size: 13px; font-weight: 600; color: rgb(var(--atr-ink-2)); box-shadow: inset 0 -1px 0 rgb(var(--atr-hairline-strong)); }
+  .gates td:first-child { width: 26%; }
+  .gates td:last-child { width: 19%; padding-right: 0; }
+  .gates td ul li + li { margin-top: 5px; }
+  .gates td ul li { padding-left: 14px; position: relative; }
+  .gates td ul li::before { content: ""; position: absolute; left: 0; top: 0.72em; width: 6px; height: 1px; background: rgb(var(--atr-ink-2)); }
+  .gate-id { display: inline-block; margin-right: 8px; padding: 0 6px; background: rgb(var(--atr-chip)); font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12px; font-weight: 500; }
+  .gate-what { display: block; margin-top: 4px; color: rgb(var(--atr-ink-2)); font-size: 13.5px; }
+  .muted { color: rgb(var(--atr-ink-2)); }
+  .look a { display: block; font-size: 13.5px; }
+  .look a + a { margin-top: 3px; }
+
+  .foot { margin-top: 64px; padding-top: 16px; box-shadow: inset 0 1px 0 rgb(var(--atr-hairline-strong)); font-size: 13px; color: rgb(var(--atr-ink-2)); }
+  .foot p + p { margin-top: 4px; }
+
+  /* ── 标注层（?notes=1）：细线框 + mono 小字，写明对应的报告条目 ───────── */
+  .notes-on [data-note] { position: relative; outline: 1px dashed rgb(var(--atr-ink) / 0.45); outline-offset: 4px; }
+  .notes-on [data-note]::after {
+    content: attr(data-note); position: absolute; right: -4px; top: -14px; z-index: 5;
+    padding: 1px 6px 2px; background: rgb(var(--atr-inverse)); color: rgb(var(--atr-inverse-ink));
+    font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 10.5px; font-weight: 400; line-height: 1.4; white-space: nowrap; pointer-events: none;
+  }
+
+  /* ── 右下角切换浮层（?chrome=0 隐藏） ───────── */
+  .mk { position: fixed; right: 16px; bottom: 16px; z-index: 50; display: flex; align-items: center; gap: 14px; padding: 7px 10px; background: rgb(var(--atr-card)); box-shadow: var(--atr-shadow-pop); font-size: 12px; }
+  .mk-g { display: inline-flex; align-items: center; gap: 6px; color: rgb(var(--atr-ink-2)); }
+  .mk-g span { display: inline-flex; padding: 2px; background: rgb(var(--atr-chip)); }
+  .mk button { font: inherit; color: rgb(var(--atr-ink-2)); background: none; border: 0; padding: 2px 8px; cursor: pointer; }
+  .mk button[aria-pressed="true"] { background: rgb(var(--atr-card)); color: rgb(var(--atr-ink)); box-shadow: inset 0 0 0 1px rgb(var(--atr-hairline-strong)); }
+
+  @media (max-width: 1080px) {
+    .mocks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ill-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .ill-colhead:first-child { display: none; }
+    .ill-row .ill-text { grid-column: 1 / -1; }
+    .n1-body { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 760px) {
+    .page { padding: 28px 20px 64px; }
+    .title { font-size: 28px; }
+    .cmp, .mocks, .n1-pair { grid-template-columns: minmax(0, 1fr); }
+    .gates td:first-child, .gates td:last-child { width: auto; }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <header>
+    <div class="brand">
+      <span class="mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 1024 1024"><rect class="c" x="168" y="564" width="200" height="56"/><rect class="c" x="656" y="564" width="200" height="56"/><rect class="a" x="368" y="364" width="56" height="256"/><rect class="a" x="368" y="364" width="288" height="56"/><rect class="a" x="600" y="364" width="56" height="256"/></svg></span>
+      <b>VibeOne</b><span>改版设计稿总览</span>
+    </div>
+    <h1 class="title" data-note="§1 结论 1 / §2.2">这次改版把首屏从「只讲 Cursor」，<wbr><span class="nb">改成「三个编程工具加本机用量」</span></h1>
+    <p class="lede">激活页、指南页和中继页讲同一套接入步骤，激活页到期与校验失败两条死路也补上了出口。凡是要等代码修好才能兑现的话，都单独列在「上线前置条件」里。</p>
+    <p class="meta">依据：<a href="../2026-09-30-pm-positioning-copy-visual-audit.md">VibeOne 定位、文案与视觉审计（定稿）</a>，2026-09-30。三份稿都是 HTML 设计稿，没有改动应用代码。</p>
+    <nav class="toc" aria-label="本页目录">
+      <a href="#compare">激活页，改版前后</a>
+      <a href="#mockups">三份设计稿</a>
+      <a href="#art">插画对照</a>
+      <a href="#gates">上线前置条件</a>
+    </nav>
+  </header>
+
+  <!-- ① 激活页前后对比 -->
+  <section class="sec" id="compare" aria-labelledby="compare-h">
+    <div class="sec-head">
+      <h2 id="compare-h">激活页，改版前后</h2>
+      <p>还没激活的用户只能看到这一页，所以它是唯一的销售页。</p>
+    </div>
+    <div class="cmp">
+      <figure class="shot">
+        <a href="assets/before-activation-v0.0.45.webp"><img src="assets/before-activation-v0.0.45.webp" width="2000" height="1235" alt="改版前的激活页：标题只讲 Cursor，右栏是三步 Cursor 教程，校验失败只有一行淡红色文字"></a>
+        <figcaption><b>改版前</b>打包版 v0.0.45 的用户截图，停在「校验失败」状态。</figcaption>
+      </figure>
+      <figure class="shot">
+        <a href="activation.html"><img src="shots/index-activation-after-day.png" width="1360" height="840" alt="改版后的激活页（日光）：标题讲三个工具，右栏顶部是新主图，下方一张卡列出激活后可以做的三件事"></a>
+        <figcaption><b>改版后</b>首次打开，日光。同一「校验失败」状态见 <a href="activation.html?state=blocked">state=blocked</a>。</figcaption>
+      </figure>
+      <div class="changes" data-note="§4.1 A1 A2 A4 A5 A8 A10 A15 A16">
+        <h3>这一屏改了什么</h3>
+        <ul>
+          <li>标题讲三个工具：「用你自己的 Key，接入 Cursor、Claude Code 和 Codex」。首屏只用「接入」，「接管」留给 Claude Code 与 Codex 页。<span class="ref">§2.2 / A1</span></li>
+          <li>右栏的 Cursor 教程换成一张「激活后可以做的三件事」，三行不编号；步骤搬去指南页签和中继页清单。<span class="ref">A2 / §3.4</span></li>
+          <li>新主图 N1 移到右栏顶部，图注就是信号路径：三个工具经本机中继，连到你的渠道。<span class="ref">A16 / §7.3</span></li>
+          <li>到期态的主按钮改成「我已续期，立即校验」；校验失败改成状态句标题、danger 框和后端给出的原因。<span class="ref">D1 D2 / A4 A5</span></li>
+          <li>禁用按钮改实底，输入框补上边界；底部加信任条和「移除证书并还原改动」，这两处要等代码项落地。<span class="ref">A8 A10 A15</span></li>
+        </ul>
+      </div>
+      <figure class="shot">
+        <a href="activation.html?theme=night"><img src="shots/index-activation-after-night.png" width="1360" height="840" alt="改版后的激活页（夜幕）"></a>
+        <figcaption><b>改版后</b>首次打开，夜幕。</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ② 三份设计稿入口 -->
+  <section class="sec" id="mockups" aria-labelledby="mockups-h">
+    <div class="sec-head">
+      <h2 id="mockups-h">三份设计稿</h2>
+      <p>每个标签都是一个可以直接打开的状态。稿内右下角有切换浮层，<code>notes=1</code> 打开标注层，<code>chrome=0</code> 得到干净画面。</p>
+    </div>
+    <div class="mocks">
+      <article class="mock" data-note="§4.1 §8.1 §8.2">
+        <a class="mock-thumb" href="activation.html?state=blocked"><img src="shots/index-thumb-activation.png" width="1360" height="840" alt="激活页设计稿缩略图：校验失败状态"></a>
+        <div class="mock-body">
+          <h3><a href="activation.html">激活页</a><code>activation.html</code></h3>
+          <p class="mock-desc">首次打开和五种回访状态。缩略图是校验失败状态，与改版前截图同一状态。</p>
+          <div class="grp"><span class="grp-l">状态</span><div class="chips">
+            <a class="chip" href="activation.html">首次打开<code>state=first</code></a>
+            <a class="chip" href="activation.html?state=expired">到期<code>state=expired</code></a>
+            <a class="chip" href="activation.html?state=online">需联网<code>state=online</code></a>
+            <a class="chip" href="activation.html?state=blocked">无法校验<code>state=blocked</code></a>
+            <a class="chip" href="activation.html?state=devices">设备超限<code>state=devices</code></a>
+            <a class="chip" href="activation.html?state=return">回访（校验失败）<code>state=return</code></a>
+          </div></div>
+          <div class="grp"><span class="grp-l">弹窗与变体</span><div class="chips">
+            <a class="chip" href="activation.html?state=expired&amp;dialog=renew">如何续期<code>dialog=renew</code></a>
+            <a class="chip" href="activation.html?dialog=remove">移除证书并还原<code>dialog=remove</code></a>
+            <a class="chip" href="activation.html?filled=1">已填激活码<code>filled=1</code></a>
+            <a class="chip" href="activation.html?os=win">Windows 分句<code>os=win</code></a>
+          </div></div>
+          <div class="grp"><span class="grp-l">主题与标注</span><div class="chips">
+            <a class="chip" href="activation.html?theme=night">夜幕<code>theme=night</code></a>
+            <a class="chip" href="activation.html?notes=1">标注<code>notes=1</code></a>
+            <a class="chip" href="activation.html?chrome=0">干净画面<code>chrome=0</code></a>
+          </div></div>
+        </div>
+      </article>
+
+      <article class="mock" data-note="§4.2 §5 §8.3">
+        <a class="mock-thumb" href="guide.html"><img src="shots/index-thumb-guide.png" width="1360" height="840" alt="指南页设计稿缩略图：hero 与接入你的工具"></a>
+        <div class="mock-body">
+          <h3><a href="guide.html">指南页</a><code>guide.html</code></h3>
+          <p class="mock-desc">按工具分路的接入步骤、会改动什么、联网清单和完全卸载。未激活时也要能打开。</p>
+          <div class="grp"><span class="grp-l">工具页签</span><div class="chips">
+            <a class="chip" href="guide.html?tab=cursor">Cursor<code>tab=cursor</code></a>
+            <a class="chip" href="guide.html?tab=claude">Claude Code<code>tab=claude</code></a>
+            <a class="chip" href="guide.html?tab=codex">Codex<code>tab=codex</code></a>
+          </div></div>
+          <div class="grp"><span class="grp-l">状态</span><div class="chips">
+            <a class="chip" href="guide.html?providers=0">还没有渠道<code>providers=0</code></a>
+            <a class="chip" href="guide.html?providers=1">已有渠道<code>providers=1</code></a>
+            <a class="chip" href="guide.html?os=win">Windows 分句<code>os=win</code></a>
+            <a class="chip" href="guide.html#network">联网清单<code>#network</code></a>
+          </div></div>
+          <div class="grp"><span class="grp-l">主题与标注</span><div class="chips">
+            <a class="chip" href="guide.html?theme=night">夜幕<code>theme=night</code></a>
+            <a class="chip" href="guide.html?notes=1">标注<code>notes=1</code></a>
+            <a class="chip" href="guide.html?chrome=0">干净画面<code>chrome=0</code></a>
+            <a class="chip" href="guide.html?panel=1">展开参数浮层<code>panel=1</code></a>
+          </div></div>
+        </div>
+      </article>
+
+      <article class="mock" data-note="§8.4 §4.3">
+        <a class="mock-thumb" href="relay-onboarding.html"><img src="shots/index-thumb-relay.png" width="1360" height="840" alt="中继页开始使用清单设计稿缩略图：做到第 3 步，选中 Cursor"></a>
+        <div class="mock-body">
+          <h3><a href="relay-onboarding.html">中继页「开始使用」清单</a><code>relay-onboarding.html</code></h3>
+          <p class="mock-desc">接住从激活页移出的步骤。只做导航，不写配置；收起状态只存在前端。</p>
+          <div class="grp"><span class="grp-l">进度</span><div class="chips">
+            <a class="chip" href="relay-onboarding.html?progress=0">未开始<code>progress=0</code></a>
+            <a class="chip" href="relay-onboarding.html?progress=2">做了一半<code>progress=2</code></a>
+            <a class="chip" href="relay-onboarding.html?progress=done">全部完成<code>progress=done</code></a>
+            <a class="chip" href="relay-onboarding.html?collapsed=1">没做完就收起<code>collapsed=1</code></a>
+          </div></div>
+          <div class="grp"><span class="grp-l">工具与服务</span><div class="chips">
+            <a class="chip" href="relay-onboarding.html?tool=cursor">Cursor<code>tool=cursor</code></a>
+            <a class="chip" href="relay-onboarding.html?tool=claude">Claude Code<code>tool=claude</code></a>
+            <a class="chip" href="relay-onboarding.html?tool=codex">Codex<code>tool=codex</code></a>
+            <a class="chip" href="relay-onboarding.html?service=off">服务未启动<code>service=off</code></a>
+            <a class="chip" href="relay-onboarding.html?os=win">Windows 分句<code>os=win</code></a>
+          </div></div>
+          <div class="grp"><span class="grp-l">主题与标注</span><div class="chips">
+            <a class="chip" href="relay-onboarding.html?theme=night">夜幕<code>theme=night</code></a>
+            <a class="chip" href="relay-onboarding.html?notes=1">标注<code>notes=1</code></a>
+            <a class="chip" href="relay-onboarding.html?chrome=0">干净画面<code>chrome=0</code></a>
+          </div></div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- ③ 插画对照 -->
+  <section class="sec" id="art" aria-labelledby="art-h">
+    <div class="sec-head">
+      <h2 id="art-h">插画对照</h2>
+      <p>新线稿按 §7.1：单色黑线、不填色、界面元素直角、不放文字和品牌 logo。夜幕格就是应用里 <code>.atr-art</code> 反相后的样子。</p>
+    </div>
+
+    <div class="n1" data-note="§7.3 N1 / §4.1 A16">
+      <div class="n1-pair">
+        <figure class="sw sw-day"><img class="atr-art" src="assets/illustrations/n1-hero.png" onerror="this.onerror=null;this.src='assets/current/hero.png'" width="1200" height="343" alt="三个编程工具经本机中继连到多个渠道的示意图（日光）"></figure>
+        <figure class="sw sw-night" data-theme="night"><img class="atr-art" src="assets/illustrations/n1-hero.png" onerror="this.onerror=null;this.src='assets/current/hero.png'" width="1200" height="343" alt="三个编程工具经本机中继连到多个渠道的示意图（夜幕）"></figure>
+      </div>
+      <p class="signal">
+        <span>Cursor · Claude Code · Codex</span>
+        <span class="atr-wire atr-wire-live wire" aria-hidden="true"></span>
+        <span class="signal-node"><span class="mark" aria-hidden="true"><svg width="12.5" height="12.5" viewBox="0 0 1024 1024"><rect class="c" x="168" y="564" width="200" height="56"/><rect class="c" x="656" y="564" width="200" height="56"/><rect class="a" x="368" y="364" width="56" height="256"/><rect class="a" x="368" y="364" width="288" height="56"/><rect class="a" x="600" y="364" width="56" height="256"/></svg></span>本机中继</span>
+        <span class="atr-wire atr-wire-live wire" aria-hidden="true"></span>
+        <span>你的渠道</span>
+      </p>
+      <div class="n1-body">
+        <div class="ill-text">
+          <h3><code>N1</code>你的渠道，三个工具</h3>
+          <p>几个工具汇进本机的一个中继，再分发到你各不相同的渠道；中继盒下的表盘表示用量在本机计量。从旧 hero 演进：保留三种不同的容器，加上本机虚线框、中继盒和表盘，工具名只写在图注里。</p>
+          <p class="where"><b>放在</b>激活页右栏顶部（显示高约 150px）；指南 hero（宽 360–560px）。</p>
+          <p class="where"><b>文件</b><code>n1-hero.png</code> 1200×343，与旧图同尺寸，可以直接替换。</p>
+        </div>
+        <figure class="sw sw-day">
+          <img class="atr-art" src="assets/current/hero.png" width="1200" height="343" alt="被替换的旧主图：笔记本经路由器连到三个容器">
+          <figcaption>被替换：hero.png</figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <div class="ill-grid" role="table" aria-label="N2 到 N6 插画对照">
+      <div class="ill-colhead" role="columnheader">插画</div>
+      <div class="ill-colhead" role="columnheader">新图，日光（白底）</div>
+      <div class="ill-colhead" role="columnheader">新图，夜幕（反相）</div>
+      <div class="ill-colhead" role="columnheader">被替换的旧图</div>
+
+      <div class="ill-row" role="row" data-note="§7.3 N2">
+        <div class="ill-text" role="cell">
+          <h3><code>N2</code>一张可以撤下的本机证书</h3>
+          <p>本机虚线框里，编辑器与中继盒之间挂一张带封印的证书，右下角翘起，表示可以撕下。</p>
+          <p class="where"><b>放在</b>指南信任卡 2（G3）；Cursor 证书卡标题左侧 96×72。</p>
+          <p class="gate"><b>前置 C4</b>应用内还移除不了证书时，「随时可撕下」是不实的暗示，卡 2 先不放图。</p>
+        </div>
+        <figure class="sw sw-day" role="cell"><img class="atr-art" src="assets/illustrations/n2-cert.png" onerror="this.onerror=null;this.src='assets/current/nopatch.png'" width="800" height="600" alt="N2 证书插画（日光）"><figcaption>n2-cert.png</figcaption></figure>
+        <figure class="sw sw-night" data-theme="night" role="cell"><img class="atr-art" src="assets/illustrations/n2-cert.png" onerror="this.onerror=null;this.src='assets/current/nopatch.png'" width="800" height="600" alt="N2 证书插画（夜幕）"><figcaption>夜幕画布上反相</figcaption></figure>
+        <figure class="sw sw-day" role="cell"><img class="atr-art" src="assets/current/nopatch.png" width="620" height="665" alt="旧图：封箱纸箱加螺丝刀和钳子"><figcaption>nopatch.png，读起来像「等着拆改」</figcaption></figure>
+      </div>
+
+      <div class="ill-row" role="row" data-note="§7.3 N3">
+        <div class="ill-text" role="cell">
+          <h3><code>N3</code>VibeOne 的服务器碰不到你的钥匙</h3>
+          <p>Key 随请求交给你选的渠道；VibeOne 的授权服务器只和电脑之间有一根校验虚线，和钥匙之间没有连线。</p>
+          <p class="where"><b>放在</b>指南信任卡 1（G1）。</p>
+        </div>
+        <figure class="sw sw-day" role="cell"><img class="atr-art" src="assets/illustrations/n3-key.png" onerror="this.onerror=null;this.src='assets/current/own-key.png'" width="800" height="600" alt="N3 钥匙插画（日光）"><figcaption>n3-key.png</figcaption></figure>
+        <figure class="sw sw-night" data-theme="night" role="cell"><img class="atr-art" src="assets/illustrations/n3-key.png" onerror="this.onerror=null;this.src='assets/current/own-key.png'" width="800" height="600" alt="N3 钥匙插画（夜幕）"><figcaption>夜幕画布上反相</figcaption></figure>
+        <figure class="sw sw-day" role="cell"><img class="atr-art" src="assets/current/own-key.png" width="608" height="545" alt="旧图：钥匙连着计量表"><figcaption>own-key.png，改放到用量页空态</figcaption></figure>
+      </div>
+
+      <div class="ill-row" role="row" data-note="§7.3 N4">
+        <div class="ill-text" role="cell">
+          <h3><code>N4</code>改写的配置文件和它的备份</h3>
+          <p>一张折角配置文件被改了一行，身后错位叠着一份带回旋箭头的备份；只表达「能整份恢复」。</p>
+          <p class="where"><b>放在</b>指南 Claude Code、Codex 页签的「会改动什么」；接管页承诺句左侧。</p>
+          <p class="gate"><b>待办</b>显示宽约 108px 时线宽只有约 0.5px，要按显示尺寸重出；C3 改成字段级恢复后重画。</p>
+        </div>
+        <figure class="sw sw-day" role="cell"><img class="atr-art" src="assets/illustrations/n4-config.png" onerror="this.onerror=null;this.src='assets/current/models.png'" width="800" height="600" alt="N4 配置文件插画（日光）"><figcaption>n4-config.png</figcaption></figure>
+        <figure class="sw sw-night" data-theme="night" role="cell"><img class="atr-art" src="assets/illustrations/n4-config.png" onerror="this.onerror=null;this.src='assets/current/models.png'" width="800" height="600" alt="N4 配置文件插画（夜幕）"><figcaption>夜幕画布上反相</figcaption></figure>
+        <div class="sw sw-none" role="cell">新增位置，原来没有插画</div>
+      </div>
+
+      <div class="ill-row" role="row" data-note="§7.3 N5">
+        <div class="ill-text" role="cell">
+          <h3><code>N5</code>完全退出，再打开</h3>
+          <p>编辑器窗口外绕一圈回旋箭头，旁边一个电源键帽；不画 ⌘Q，两个平台都适用。</p>
+          <p class="where"><b>放在</b>指南 Cursor 第 3 步；证书装好后的重开提示。</p>
+        </div>
+        <figure class="sw sw-day" role="cell"><img class="atr-art" src="assets/illustrations/n5-restart.png" onerror="this.onerror=null;this.src='assets/current/step2.png'" width="480" height="480" alt="N5 重开插画（日光）"><figcaption>n5-restart.png</figcaption></figure>
+        <figure class="sw sw-night" data-theme="night" role="cell"><img class="atr-art" src="assets/illustrations/n5-restart.png" onerror="this.onerror=null;this.src='assets/current/step2.png'" width="480" height="480" alt="N5 重开插画（夜幕）"><figcaption>夜幕画布上反相</figcaption></figure>
+        <div class="sw sw-none" role="cell">新增位置，原来没有插画</div>
+      </div>
+
+      <div class="ill-row" role="row" data-note="§7.2 step3 重描">
+        <div class="ill-text" role="cell">
+          <h3><code>N6</code>在下拉里选中你的模型</h3>
+          <p>下拉列表里一行被勾选。旧图重描：选中框改直角，复描笔触改成单遍线。</p>
+          <p class="where"><b>放在</b>指南 Cursor 第 4 步「在模型下拉里选你的模型」。</p>
+          <p class="gate"><b>待办</b>显示尺寸约 78×104 时线宽约 0.5–0.6px，要按显示尺寸重出。</p>
+        </div>
+        <figure class="sw sw-day" role="cell"><img class="atr-art" src="assets/illustrations/n6-pick.png" onerror="this.onerror=null;this.src='assets/current/step3.png'" width="540" height="720" alt="N6 选模型插画（日光）"><figcaption>n6-pick.png</figcaption></figure>
+        <figure class="sw sw-night" data-theme="night" role="cell"><img class="atr-art" src="assets/illustrations/n6-pick.png" onerror="this.onerror=null;this.src='assets/current/step3.png'" width="540" height="720" alt="N6 选模型插画（夜幕）"><figcaption>夜幕画布上反相</figcaption></figure>
+        <figure class="sw sw-day" role="cell"><img class="atr-art" src="assets/current/step3.png" width="536" height="719" alt="旧图：列表里一行被勾选，圆角、复描笔触"><figcaption>step3.png，原本没有被引用</figcaption></figure>
+      </div>
+    </div>
+
+    <div class="reuse" data-note="§7.2">
+      <h3>不换的旧图去哪</h3>
+      <ul>
+        <li><code>step2.png</code> 放进中继页「服务未启动」的信号路径中间一格（中继页稿已用）。</li>
+        <li><code>own-key.png</code> 放到用量页首次空态，宽 320px。</li>
+        <li><code>models.png</code> 留在指南信任卡 3 和模型页空态，按 §7.1 重出线宽。</li>
+        <li><code>how.png</code>、<code>step1.png</code> 暂不启用；step1 可能被读成「刷卡付款」，做完 5 秒测试再定。</li>
+        <li>模板遗留的 <code>Group 11.png</code>、<code>logo.png</code>、<code>wails.png</code>、<code>javascript.svg</code>：确认后删除。</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ④ 上线前置条件 -->
+  <section class="sec" id="gates" aria-labelledby="gates-h">
+    <div class="sec-head">
+      <h2 id="gates-h">上线前置条件</h2>
+      <p>稿里有些句子写的是代码修好之后的行为，有些是修好之前的如实版。下表列出哪句话在等哪一项；落地前以稿中标注里的如实版为准。</p>
+    </div>
+    <table class="gates" data-note="§3.1 §3.3 §3.4 §10">
+      <thead><tr><th scope="col">前置项</th><th scope="col">等它落地才能上线（或到时要改）的文案与区块</th><th scope="col">在稿里看</th></tr></thead>
+      <tbody>
+        <tr class="grp-row"><td colspan="3">代码项（报告 §3.1）</td></tr>
+        <tr>
+          <td><span class="gate-id">C1</span>OTel 默认关闭<span class="gate-what">首次打开用量页时征得同意，设置页挂出开关；Codex 去掉 log_user_prompt</span></td>
+          <td><ul>
+            <li>激活页信任条「不收集你的使用数据」，另外还要 /guide 放行、联网清单上线</li>
+            <li>激活页能力卡第 3 行的「不接管也能看」</li>
+            <li>指南联网清单的 18082 一行、Claude Code 与 Codex 页签的 OTEL 一行：稿里按修好后写，修好前的写法在标注里</li>
+          </ul></td>
+          <td class="look"><a href="activation.html?notes=1">激活页标注</a><a href="guide.html?tab=claude&amp;notes=1">指南 Claude Code 标注</a></td>
+        </tr>
+        <tr>
+          <td><span class="gate-id">C2</span>Cursor 设置写入前记下原值<span class="gate-what">还原时写回；从没启用过 Cursor 接入就不碰它的设置</span></td>
+          <td><ul>
+            <li>激活页能力卡下的小字「只用 Claude Code / Codex 的话，不需要安装证书」</li>
+            <li>「移除证书并还原改动」弹窗第 2 条</li>
+            <li>指南 Cursor「会改动什么」的琥珀提示是修好前的如实版（会删掉 5 个代理项，含你原来的值），修好后改成「撤下代理项，写回你原来的值」</li>
+          </ul></td>
+          <td class="look"><a href="activation.html?dialog=remove&amp;notes=1">移除弹窗标注</a><a href="guide.html?notes=1">指南 Cursor 标注</a></td>
+        </tr>
+        <tr>
+          <td><span class="gate-id">C3</span>接管快照在恢复后刷新<span class="gate-what">备份只留最近几份；Claude Code 改成字段级恢复</span></td>
+          <td><ul>
+            <li>指南 Claude Code、Codex 页签的「整份恢复成第一次接管前的版本」是修好前的如实版</li>
+            <li>移除弹窗第 3 条；N4 只画整份备份，改成字段级后重画</li>
+          </ul></td>
+          <td class="look"><a href="guide.html?tab=claude&amp;notes=1">指南 Claude Code 标注</a></td>
+        </tr>
+        <tr>
+          <td><span class="gate-id">C4</span>授权失效后也能退出<span class="gate-what">激活页和托盘可以移除证书并还原改动，不受授权闸门限制</span></td>
+          <td><ul>
+            <li>激活页底部「移除证书并还原改动」和整个弹窗；回访右栏的「不想继续用了？」</li>
+            <li>指南信任卡 2 的 N2 插画；卸载第 1 步改成这个入口</li>
+            <li>修好之前，指南里手动删证书的方法（钥匙串访问、certlm.msc）必须保留</li>
+          </ul></td>
+          <td class="look"><a href="activation.html?state=blocked&amp;notes=1">回访态标注</a><a href="guide.html?notes=1">指南卸载步骤</a></td>
+        </tr>
+        <tr>
+          <td><span class="gate-id">C5</span>设备指纹去掉主机名</td>
+          <td class="muted">不卡上线。校验失败的文案没写「电脑名称变了」这类推测原因，修好前后都成立。</td>
+          <td class="look"><a href="activation.html?state=blocked&amp;notes=1">无法校验态标注</a></td>
+        </tr>
+        <tr>
+          <td><span class="gate-id">C6</span>Key 不再进 WebView 存储<span class="gate-what">写入前剔除 apiKey，并清掉存量</span></td>
+          <td><ul>
+            <li>指南信任卡 1 的「界面还会在本机的 WebView 存储里缓存一份配置」是修好前的如实版，修好后删掉</li>
+          </ul></td>
+          <td class="look"><a href="guide.html?notes=1">指南信任卡标注</a></td>
+        </tr>
+
+        <tr class="grp-row"><td colspan="3">其他前置（报告 §3.3、§3.4、§4.4、§10）</td></tr>
+        <tr>
+          <td><span class="gate-id">§3.4</span>同一个 PR 上线</td>
+          <td>激活页的三项能力卡、侧栏「指南」入口、指南分路页签、中继页清单。激活页删掉 Cursor 步骤时，它们的去处必须同时上线。</td>
+          <td class="look"><a href="guide.html">指南页</a><a href="relay-onboarding.html">中继页清单</a></td>
+        </tr>
+        <tr>
+          <td><span class="gate-id">D3</span>路由放行 /guide</td>
+          <td>激活页信任条里的「联网清单」链接；没激活时也要能打开指南。</td>
+          <td class="look"><a href="activation.html?notes=1">激活页标注</a></td>
+        </tr>
+        <tr>
+          <td><span class="gate-id">决策 2</span>支持、购买、续期渠道</td>
+          <td>「遇到问题？联系支持」的落点、「如何续期」弹窗的内容、购买入口（拍板前隐藏，只在标注里露出虚线占位）。</td>
+          <td class="look"><a href="activation.html?state=expired&amp;dialog=renew">如何续期弹窗</a></td>
+        </tr>
+        <tr>
+          <td><span class="gate-id">决策 4</span>联网搜索的默认源</td>
+          <td>指南联网清单「百度，失败时换 DuckDuckGo」一行，现在如实写「目前不能关闭」，拍板后改。</td>
+          <td class="look"><a href="guide.html#network">联网清单</a></td>
+        </tr>
+        <tr>
+          <td><span class="gate-id">PM 研究 #6</span>第一条请求的信号</td>
+          <td>中继页清单里 Cursor 第 3 小步自动打勾；指南各页签的「怎么算接好」。信号上线前只能显示说明。</td>
+          <td class="look"><a href="relay-onboarding.html?notes=1">中继页标注</a></td>
+        </tr>
+        <tr>
+          <td><span class="gate-id">§4.4</span>占位邮箱换成保留域名</td>
+          <td>指南 Cursor 第 3 步「重开后显示本机占位账号」的说明；现在的占位邮箱用的是真实域名。</td>
+          <td class="look"><a href="guide.html?notes=1">指南 Cursor 第 3 步</a></td>
+        </tr>
+        <tr>
+          <td><span class="gate-id">§4.2</span>恢复 LICENSE</td>
+          <td>指南页脚的独立产品声明和第三方声明（G9）。</td>
+          <td class="look"><a href="guide.html?notes=1">指南页脚</a></td>
+        </tr>
+        <tr>
+          <td><span class="gate-id">真机</span>Windows 与 Tab 补全</td>
+          <td>Windows 的 certlm.msc 与 WebView 存储路径都没在真机核对；中继期间 Tab 补全能不能用也要真机验证，验证前界面不写「以实测为准」。</td>
+          <td class="look"><a href="guide.html?os=win">指南 Windows 分句</a></td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <footer class="foot">
+    <p>截图用无头 Chrome 拍摄，窗口 1360×840（应用默认尺寸），存在 <code>shots/index-*.png</code>。本页只做汇总，不含新的产品决定。</p>
+    <p>本页参数：<code>theme=night</code> 夜幕，<code>notes=1</code> 标注，<code>chrome=0</code> 隐藏右下角切换。</p>
+  </footer>
+</main>
+
+<div class="mk" id="mk" hidden>
+  <span class="mk-g">主题<span><button type="button" data-k="theme" data-v="day">日光</button><button type="button" data-k="theme" data-v="night">夜幕</button></span></span>
+  <span class="mk-g">标注<span><button type="button" data-k="notes" data-v="0">关</button><button type="button" data-k="notes" data-v="1">开</button></span></span>
+</div>
+
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var S = { theme: q.get("theme") === "night" ? "night" : "day", notes: q.get("notes") === "1" ? "1" : "0", chrome: q.get("chrome") !== "0" };
+  var root = document.documentElement;
+  var bar = document.getElementById("mk");
+
+  function apply() {
+    root.setAttribute("data-theme", S.theme);
+    root.classList.toggle("notes-on", S.notes === "1");
+    bar.hidden = !S.chrome;
+    Array.prototype.forEach.call(bar.querySelectorAll("button"), function (b) {
+      b.setAttribute("aria-pressed", String(S[b.getAttribute("data-k")] === b.getAttribute("data-v")));
+    });
+  }
+  function sync() {
+    var p = new URLSearchParams();
+    if (S.theme === "night") p.set("theme", "night");
+    if (S.notes === "1") p.set("notes", "1");
+    if (!S.chrome) p.set("chrome", "0");
+    var s = p.toString();
+    history.replaceState(null, "", location.pathname + (s ? "?" + s : "") + location.hash);
+  }
+  bar.addEventListener("click", function (e) {
+    var b = e.target.closest("button");
+    if (!b) return;
+    S[b.getAttribute("data-k")] = b.getAttribute("data-v");
+    sync(); apply();
+  });
+  apply();
+})();
+</script>
+</body>
+</html>

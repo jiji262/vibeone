@@ -7,6 +7,13 @@ import (
 	"cursor/internal/cursor"
 )
 
+// 系统级 NODE_EXTRA_CA_CERTS 的写入 / 清理在 macOS 上经 launchctl 改动登录会话环境。
+// 包成变量只为让测试进程替换成记录实现;生产值恒为 internal/cursor 的实现。
+var (
+	cursorSetSystemNodeExtraCACerts   = cursor.SetSystemNodeExtraCACerts
+	cursorClearSystemNodeExtraCACerts = cursor.ClearSystemNodeExtraCACerts
+)
+
 // ApplyCursorProxySettings 是「会话态」单元：随服务 start / stop，不触碰信任库。
 //
 // 与 ClearCursorSettings 严格对称。NODE_EXTRA_CA_CERTS 归这里而不是信任单元，
@@ -30,7 +37,7 @@ func (s *ProxyService) ApplyCursorProxySettings() error {
 	if goruntime.GOOS == "darwin" {
 		// SetSystemNodeExtraCACerts 在 Windows 返回「不支持的系统」错误，
 		// 必须留在 darwin 分支内，不能提到外面。
-		if err := cursor.SetSystemNodeExtraCACerts(caCertPath); err != nil {
+		if err := cursorSetSystemNodeExtraCACerts(caCertPath); err != nil {
 			return fmt.Errorf("set node extra ca certs: %w", err)
 		}
 	}
@@ -44,7 +51,7 @@ func (s *ProxyService) ApplyCursorProxySettings() error {
 // ClearCursorSettings 用于处理与 ClearCursorSettings 相关的逻辑。
 func (s *ProxyService) ClearCursorSettings() error {
 	if goruntime.GOOS == "darwin" {
-		if err := cursor.ClearSystemNodeExtraCACerts(); err != nil {
+		if err := cursorClearSystemNodeExtraCACerts(); err != nil {
 			return err
 		}
 	}

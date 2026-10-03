@@ -31,6 +31,12 @@ type artifactSession struct {
 
 type requestArtifactPrefix struct {
 	Provider                string
+	ResolvedChannelID       string
+	CacheDomainID           string
+	CacheRouteID            string
+	CachePolicy             string
+	CacheResetReason        string
+	Endpoint                string
 	OpenAIEndpoint          string
 	Model                   string
 	PromptTokensTotal       int64
@@ -119,6 +125,12 @@ func (recorder *artifactRecorder) persistLatestRequestPrefix(conversationID stri
 			RequestID:               strings.TrimSpace(requestID),
 			ModelCallID:             firstNonEmpty(strings.TrimSpace(modelCallID), strings.TrimSpace(requestID)),
 			Provider:                strings.TrimSpace(prefix.Provider),
+			ResolvedChannelID:       strings.TrimSpace(prefix.ResolvedChannelID),
+			CacheDomainID:           strings.TrimSpace(prefix.CacheDomainID),
+			CacheRouteID:            strings.TrimSpace(prefix.CacheRouteID),
+			CachePolicy:             strings.TrimSpace(prefix.CachePolicy),
+			CacheResetReason:        strings.TrimSpace(prefix.CacheResetReason),
+			Endpoint:                strings.TrimSpace(prefix.Endpoint),
 			OpenAIEndpoint:          strings.TrimSpace(prefix.OpenAIEndpoint),
 			Model:                   strings.TrimSpace(prefix.Model),
 			PromptTokensTotal:       prefix.PromptTokensTotal,
@@ -186,6 +198,7 @@ func decodeRequestPrefixPayload(payload map[string]any) (*requestArtifactPrefix,
 	}
 	provider := strings.TrimSpace(readStringValue(payload["provider"]))
 	model := strings.TrimSpace(readStringValue(payload["model"]))
+	resolvedChannelID := strings.TrimSpace(readStringValue(payload["resolved_channel_id"]))
 	openAIEndpoint := strings.TrimSpace(readStringValue(payload["openai_endpoint"]))
 	if provider == "" && model == "" && openAIEndpoint == "" {
 		return nil, false, nil
@@ -194,6 +207,12 @@ func decodeRequestPrefixPayload(payload map[string]any) (*requestArtifactPrefix,
 	frontier := cacheFrontierFromRequestPayload(payload)
 	return &requestArtifactPrefix{
 		Provider:                provider,
+		ResolvedChannelID:       resolvedChannelID,
+		CacheDomainID:           frontier.CacheDomainID,
+		CacheRouteID:            frontier.CacheRouteID,
+		CachePolicy:             frontier.CachePolicy,
+		CacheResetReason:        frontier.ResetReason,
+		Endpoint:                frontier.Endpoint,
 		OpenAIEndpoint:          openAIEndpoint,
 		Model:                   model,
 		ReplayMessageCount:      replayMessageCount,
@@ -210,6 +229,11 @@ type requestCacheFrontierPayload struct {
 	CanonicalBodyHash       string
 	FrontierHash            string
 	FrontierPath            string
+	CacheDomainID           string
+	CacheRouteID            string
+	CachePolicy             string
+	Endpoint                string
+	ResetReason             string
 	BreakpointCount         int
 	ExpectedCacheRead       bool
 	PreviousFrontierMatched bool
@@ -228,6 +252,11 @@ func cacheFrontierFromRequestPayload(payload map[string]any) requestCacheFrontie
 	frontier.CanonicalBodyHash = strings.TrimSpace(readStringValue(rawFrontier["canonical_body_hash"]))
 	frontier.FrontierHash = strings.TrimSpace(readStringValue(rawFrontier["frontier_hash"]))
 	frontier.FrontierPath = strings.TrimSpace(readStringValue(rawFrontier["frontier_path"]))
+	frontier.CacheDomainID = strings.TrimSpace(readStringValue(rawFrontier["cache_domain_id"]))
+	frontier.CacheRouteID = strings.TrimSpace(readStringValue(rawFrontier["cache_route_id"]))
+	frontier.CachePolicy = strings.TrimSpace(readStringValue(rawFrontier["cache_policy"]))
+	frontier.Endpoint = strings.TrimSpace(readStringValue(rawFrontier["endpoint"]))
+	frontier.ResetReason = strings.TrimSpace(readStringValue(rawFrontier["reset_reason"]))
 	frontier.BreakpointCount = int(readInt64Value(rawFrontier["breakpoint_count"]))
 	frontier.ExpectedCacheRead = readBoolValue(rawFrontier["expected_cache_read"])
 	frontier.PreviousFrontierMatched = readBoolValue(rawFrontier["previous_frontier_matched"])

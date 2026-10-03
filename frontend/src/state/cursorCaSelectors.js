@@ -21,10 +21,12 @@ export function cursorCaCardModel(status) {
 }
 
 // residueFingerprints 合并 legacyShared 与 orphans 并去重，保持顺序(legacy 优先)。
-// 与 Go 侧 internal/client/cursor_trust.go 的 dedupeFingerprints 同一条规则：
-// legacy 共享 CA 的 CN 与本机 CA 相同，一张从旧版本升级上来的证书会同时落进
-// orphans(按 CN 匹配)与 legacyShared(按 SHA1 匹配旧共享 CA 表)。凡是要展示
-// "还有几张残留证书"的地方都必须用这份去重后的列表，否则同一张证书会被数成两张。
+// 与 Go 侧 internal/client/cursor_trust.go 的 dedupeFingerprints 同一条规则。
+//
+// 去重是防御性的，当前两条来源不可能重叠：orphans 按当前 CN 枚举
+// (certs.CASubjectCommonName = "VibeOne Local Relay CA")，而 certs 里那两张私钥已泄露的
+// 历史共享 CA，CN 都是旧名字，按 CN 枚举抓不到它们。留着去重是为了防 CN 再次改名/复用时
+// 同一张证书被数成两张——不要因为"现在用不上"就删。
 export function residueFingerprints(status) {
   const s = status || {};
   const seen = new Set();

@@ -5,19 +5,19 @@
 !include "FileFunc.nsh"
 
 !ifndef INFO_PROJECTNAME
-    !define INFO_PROJECTNAME "CursorHub"
+    !define INFO_PROJECTNAME "VibeOne"
 !endif
 !ifndef INFO_COMPANYNAME
-    !define INFO_COMPANYNAME "CursorHub"
+    !define INFO_COMPANYNAME "VibeOne"
 !endif
 !ifndef INFO_PRODUCTNAME
-    !define INFO_PRODUCTNAME "CursorHub"
+    !define INFO_PRODUCTNAME "VibeOne"
 !endif
 !ifndef INFO_PRODUCTVERSION
     !define INFO_PRODUCTVERSION "0.0.45"
 !endif
 !ifndef INFO_COPYRIGHT
-    !define INFO_COPYRIGHT "© 2026, CursorHub"
+    !define INFO_COPYRIGHT "© 2026, VibeOne"
 !endif
 !ifndef PRODUCT_EXECUTABLE
     !define PRODUCT_EXECUTABLE "${INFO_PROJECTNAME}.exe"

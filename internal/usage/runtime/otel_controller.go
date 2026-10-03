@@ -50,7 +50,7 @@ type OTelControllerConfig struct {
 	AllowDegradedStart bool
 
 	// Startup callbacks are ordered and isolated from lifecycle operations.
-	OnStartupFailure  func(string)
+	OnStartupFailure  func(string, error)
 	OnStartupRecovery func()
 }
 
@@ -123,7 +123,7 @@ func (controller *OTelController) startEnabled(ctx context.Context) error {
 	}
 	controller.started, controller.startupDegraded = true, true
 	if callback := controller.config.OnStartupFailure; callback != nil {
-		controller.queueNotification(func() { callback(OTelStartupFailureCode) })
+		controller.queueNotification(func() { callback(OTelStartupFailureCode, err) })
 	}
 	return nil
 }

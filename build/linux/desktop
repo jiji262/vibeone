@@ -1,13 +1,13 @@
 [Desktop Entry]
 Version=1.0
-Name=CursorHub
-Comment=CursorHub
+Name=VibeOne
+Comment=VibeOne
 # The Exec line includes %u to pass the URL to the application
-Exec=/usr/local/bin/CursorHub %u
+Exec=/usr/local/bin/VibeOne %u
 Terminal=false
 Type=Application
-Icon=CursorHub
+Icon=VibeOne
 Categories=Utility;
-StartupWMClass=CursorHub
+StartupWMClass=VibeOne
 
  

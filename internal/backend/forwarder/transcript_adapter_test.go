@@ -2,6 +2,7 @@ package forwarder
 
 import (
 	"bufio"
+	"context"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -121,8 +122,11 @@ func TestConversationFileStoreBackfillsTranscriptOnStartup(t *testing.T) {
 	if err := os.MkdirAll(transcriptsFolder, 0o755); err != nil {
 		t.Fatalf("restore transcript root: %v", err)
 	}
+	simulateProcessRestart(transcriptsFolder)
 
-	store.SyncAllCursorTranscriptsBestEffort()
+	if _, err := BackfillCursorTranscripts(context.Background(), historyRoot); err != nil {
+		t.Fatalf("BackfillCursorTranscripts() error = %v", err)
+	}
 	data, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatalf("read backfilled transcript: %v", err)
@@ -147,13 +151,9 @@ func TestNormalizeAgentTranscriptsFolderRejectsUnexpectedPaths(t *testing.T) {
 }
 
 func TestPreserveCursorAppendedTurnEnded(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "conversation.jsonl")
 	existing := []byte("{\"role\":\"user\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"hello\"}]}}\n{\"type\":\"turn_ended\",\"status\":\"success\"}\n")
-	if err := os.WriteFile(path, existing, 0o644); err != nil {
-		t.Fatalf("write existing transcript: %v", err)
-	}
 	projected := []byte("{\"role\":\"user\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"hello\"}]}}\n{\"role\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"hi\"}]}}\n")
-	preserved := preserveCursorAppendedTurnEnded(path, projected)
+	preserved := preserveCursorAppendedTurnEnded(existing, projected)
 	if countTranscriptTurnEnded(preserved) != 1 {
 		t.Fatalf("preserved transcript = %s", preserved)
 	}

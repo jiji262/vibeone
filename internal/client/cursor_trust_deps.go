@@ -28,7 +28,12 @@ type trustBackend struct {
 	ApplyTrustChanges         func(context.Context, cursor.TrustChangeSet) error
 	ClearCursorSettings       func(*ProxyService) error
 	ApplyProxySettings        func(*ProxyService) error
-	ProxyRunning              func(*ProxyService) bool
+	// InjectCursorAccount / RestoreCursorAccount 覆盖与还原 Cursor 的登录缓存。
+	// 与写 / 清 settings.json 同一道门：注入前必须已经决定要接管，
+	// 清理时必须把用户原来的登录态还回去。
+	InjectCursorAccount  func(*ProxyService) error
+	RestoreCursorAccount func(*ProxyService) error
+	ProxyRunning         func(*ProxyService) bool
 }
 
 func defaultTrustBackend() trustBackend {
@@ -40,6 +45,8 @@ func defaultTrustBackend() trustBackend {
 		ApplyTrustChanges:         cursor.ApplyTrustChanges,
 		ClearCursorSettings:       (*ProxyService).ClearCursorSettings,
 		ApplyProxySettings:        (*ProxyService).ApplyCursorProxySettings,
+		InjectCursorAccount:       (*ProxyService).injectCursorAccountState,
+		RestoreCursorAccount:      (*ProxyService).restoreCursorAccountState,
 		// 与 lifecycle_start.go 的启动判据同源。写成可替换的 seam 而不是直接调用，
 		// 是因为 mitm.ProxyServer 的运行标志是未导出的 httpServer 字段：
 		// 测试无法在不真正绑定端口的前提下造出「运行中」的实例。

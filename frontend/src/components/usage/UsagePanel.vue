@@ -94,9 +94,13 @@ onMounted(() => {
       <UsageCacheCard
         :hit-rate="usage.currentHitRate.value"
         :alt-hit-rate="usage.altHitRate.value"
-        :tokens="usage.currentTokens.value"
+        :tokens="usage.observedCacheTokens.value"
+        :cache-metrics="usage.currentCache.value"
+        :all-time-cache="appState.homeMetrics.cache"
+        :cache-windows="usage.cacheWindows.value"
         :range-label="usage.rangeLabel.value"
         :include-cache-write="usage.includeCacheWrite.value"
+        :filters-active="usage.filtersActive.value"
         @toggle-scope="handleToggleScope"
       />
     </div>

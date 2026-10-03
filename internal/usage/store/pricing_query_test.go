@@ -60,7 +60,7 @@ func TestSnapshotPriceIgnoresNonBillableSessionCostCoverage(t *testing.T) {
 	device := usage.DeviceIdentity{ID: "laptop"}
 	terminal := usage.TerminalIdentity{ID: "zsh"}
 	session := usage.Session{ID: "session-priced", SourceID: usage.SourceCodex, NativeID: "session-priced",
-		Project: "cursorhub", PrimaryModel: "gpt-5", Device: device, Terminal: terminal,
+		Project: "vibeone", PrimaryModel: "gpt-5", Device: device, Terminal: terminal,
 		CaptureLevel: usage.CaptureLevelRequestReported, StartedAt: at, EndedAt: at.Add(time.Minute),
 		MessageCount: 2, UserMessageCount: 1}
 	request := usage.LogicalRequest{ID: "request-priced", SessionID: session.ID, SourceID: usage.SourceCodex,

@@ -34,7 +34,7 @@ func TestInstallerResolvesCurrentExecutableOnEveryInstall(t *testing.T) {
 	calls := 0
 	installer := &Installer{platform: platform, prepare: func() error { return nil }, executable: func() (string, error) {
 		calls++
-		return "/tmp/cursorhub", nil
+		return "/tmp/vibeone", nil
 	}}
 	if err := installer.Install(context.Background()); err != nil {
 		t.Fatal(err)
@@ -50,7 +50,7 @@ func TestInstallerResolvesCurrentExecutableOnEveryInstall(t *testing.T) {
 func TestInstallerSetEnabledUsesLocalRegistration(t *testing.T) {
 	platform := &fakePlatformInstaller{present: true}
 	installer := &Installer{platform: platform, prepare: func() error { return nil }, executable: func() (string, error) {
-		return "/tmp/cursorhub", nil
+		return "/tmp/vibeone", nil
 	}}
 	if err := installer.SetEnabled(context.Background(), false); err != nil {
 		t.Fatal(err)

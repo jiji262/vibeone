@@ -182,7 +182,7 @@ func queryTestFilter() usage.DashboardFilter {
 		FromUTC:  time.Date(2026, 8, 9, 0, 0, 0, 0, time.UTC),
 		ToUTC:    time.Date(2026, 8, 10, 0, 0, 0, 0, time.UTC),
 		Timezone: "UTC", PricingMode: usage.PricingModeSnapshot,
-		Projects: []string{"cursorhub"},
+		Projects: []string{"vibeone"},
 	}
 }
 
@@ -192,8 +192,8 @@ func seedQueryFacts(t *testing.T, db *Store) {
 	device := usage.DeviceIdentity{ID: "laptop"}
 	terminal := usage.TerminalIdentity{ID: "zsh"}
 	sessions := []usage.Session{
-		{ID: "session-parent", SourceID: usage.SourceCodex, NativeID: "parent", Project: "cursorhub", Device: device, Terminal: terminal, CaptureLevel: usage.CaptureLevelRequestReported, StartedAt: at, EndedAt: at.Add(time.Hour), TokenUsage: usage.TokenUsage{InputNonCached: usage.Int64(10)}},
-		{ID: "session-child", SourceID: usage.SourceCodex, NativeID: "child", ParentID: "session-parent", Project: "cursorhub", Device: device, Terminal: terminal, CaptureLevel: usage.CaptureLevelSessionOnly, StartedAt: at.Add(time.Hour), EndedAt: at.Add(2 * time.Hour), TokenUsage: usage.TokenUsage{InputNonCached: usage.Int64(5)}},
+		{ID: "session-parent", SourceID: usage.SourceCodex, NativeID: "parent", Project: "vibeone", Device: device, Terminal: terminal, CaptureLevel: usage.CaptureLevelRequestReported, StartedAt: at, EndedAt: at.Add(time.Hour), TokenUsage: usage.TokenUsage{InputNonCached: usage.Int64(10)}},
+		{ID: "session-child", SourceID: usage.SourceCodex, NativeID: "child", ParentID: "session-parent", Project: "vibeone", Device: device, Terminal: terminal, CaptureLevel: usage.CaptureLevelSessionOnly, StartedAt: at.Add(time.Hour), EndedAt: at.Add(2 * time.Hour), TokenUsage: usage.TokenUsage{InputNonCached: usage.Int64(5)}},
 	}
 	request := usage.LogicalRequest{ID: "request-1", SessionID: sessions[0].ID, SourceID: usage.SourceCodex, NativeID: "r1", Model: "gpt-5", Device: device, Terminal: terminal, CaptureLevel: usage.CaptureLevelRequestReported, StartedAt: at, EndedAt: at.Add(time.Second), TokenUsage: usage.TokenUsage{InputNonCached: usage.Int64(10)}}
 	attempt := usage.NetworkAttempt{ID: "attempt-1", RequestID: request.ID, SourceID: usage.SourceCodex, Provider: "openai", Model: "gpt-5", Device: device, Terminal: terminal, AttemptNumber: 1, CaptureLevel: usage.CaptureLevelRequestReported, StartedAt: at, EndedAt: at.Add(time.Second), TokenUsage: request.TokenUsage, CostMicroUSD: usage.Int64(25), CostCovered: true}

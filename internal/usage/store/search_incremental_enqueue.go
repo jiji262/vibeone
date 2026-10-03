@@ -162,7 +162,8 @@ func incrementalIndexMediaType(value string) bool {
 		return false
 	}
 	switch strings.ToLower(base) {
-	case jsonArtifactMediaType, jsonLinesArtifactMediaType, jsonLinesAliasMediaType, evidenceArtifactMediaType:
+	case jsonArtifactMediaType, jsonLinesArtifactMediaType, jsonLinesAliasMediaType,
+		evidenceArtifactMediaType:
 		return true
 	default:
 		return false

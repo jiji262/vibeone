@@ -10,6 +10,7 @@ import (
 
 	"cursor/internal/usage"
 	"cursor/internal/usage/agent"
+	"cursor/internal/usage/collector/legacy"
 )
 
 func bridgeEventPayload(event agent.UsageEvent) (any, bool, error) {
@@ -114,8 +115,10 @@ func bridgeScanEvent(event agent.UsageEvent) (UsageScanProgressPayload, error) {
 }
 
 func validBridgeEventSource(value string) bool {
+	// legacy.SourceID 是 legacy collector 的 source id。这里引常量而不是抄字面量:
+	// 抄的那份不会跟着改名,常量一改,legacy 采集器的事件会被整片静默判非法。
 	return value == usage.SourceClaude || value == usage.SourceCodex ||
-		value == usage.SourceRelay || value == "cursorhub-legacy"
+		value == usage.SourceRelay || value == legacy.SourceID
 }
 
 func validBridgeCollectStatus(value usage.CollectStatus) bool {

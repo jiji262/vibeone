@@ -96,7 +96,7 @@ func TestApplyVSCodePrimaryAPIKeyKeepsForeignMarker(t *testing.T) {
 	statePath := filepath.Join(dir, "integration_state.json")
 	configPath := filepath.Join(dir, "config.json")
 	// 外部配置管理工具写入的同值标记:现值是 "any" 但我方接管记录不存在,
-	// managed=false 绝不删除(r2 §2:"any" 不是 CursorHub 专属值)。
+	// managed=false 绝不删除(r2 §2:"any" 不是 VibeOne 专属值)。
 	if err := os.WriteFile(configPath, []byte(`{"primaryApiKey":"any"}`), 0o600); err != nil {
 		t.Fatal(err)
 	}

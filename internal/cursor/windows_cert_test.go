@@ -33,7 +33,7 @@ func TestListOurCACertsFiltersBySubject(t *testing.T) {
 		t.Fatalf("ListOurCACerts: %v", err)
 	}
 	if len(got) != 2 {
-		t.Fatalf("want 2 CursorHub certs, got %d: %#v", len(got), got)
+		t.Fatalf("want 2 of our certs, got %d: %#v", len(got), got)
 	}
 	if got[0].FingerprintSHA1 != "556F94D1F23087CF7AA3EBD58348E53495DA3D04" {
 		t.Fatalf("指纹必须归一化成大写: %q", got[0].FingerprintSHA1)

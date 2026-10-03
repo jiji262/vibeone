@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"cursor/internal/testhome"
 	"cursor/internal/usage"
 	"cursor/internal/usage/collector"
 	"cursor/internal/usage/collector/claude"
@@ -18,15 +19,9 @@ import (
 // (discovery index + checkpoint)是否生效。健康状态下第二遍应为毫秒级,
 // 所有候选被指纹/游标跳过、imported=0。
 //
-//	CURSORHUB_PROBE_INCREMENTAL=1 go test ./internal/app/ -run ProbeIncrementalSecondPass -v -timeout 20m
+//	VIBEONE_PROBE_INCREMENTAL=1 go test ./internal/app/ -run '^TestProbeIncrementalSecondPass$' -v -timeout 20m
 func TestProbeIncrementalSecondPass(t *testing.T) {
-	if os.Getenv("CURSORHUB_PROBE_INCREMENTAL") == "" {
-		t.Skip("set CURSORHUB_PROBE_INCREMENTAL=1 to measure the incremental path on real files")
-	}
-	home, err := os.UserHomeDir()
-	if err != nil {
-		t.Fatal(err)
-	}
+	home := testhome.RealHome(t, "VIBEONE_PROBE_INCREMENTAL", "set VIBEONE_PROBE_INCREMENTAL=1 to measure the incremental path on real files")
 	sampleHome := t.TempDir()
 	copied := copyClaudeSample(t, filepath.Join(home, ".claude", "projects"),
 		filepath.Join(sampleHome, ".claude", "projects"), 20)

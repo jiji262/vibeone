@@ -14,11 +14,15 @@ import (
 )
 
 const (
-	signingKeyIDEnv      = "CURSORHUB_USAGE_PRICE_SIGNING_KEY_ID"
-	signingPrivateKeyEnv = "CURSORHUB_USAGE_PRICE_SIGNING_KEY_BASE64"
+	signingKeyIDEnv      = "VIBEONE_USAGE_PRICE_SIGNING_KEY_ID"
+	signingPrivateKeyEnv = "VIBEONE_USAGE_PRICE_SIGNING_KEY_BASE64"
 	defaultOutputDir     = "usage-price-catalog-assets"
 	maxCatalogBytes      = 2 << 20
 )
+
+func lookupSigningEnv(getenv func(string) string, name string) string {
+	return strings.TrimSpace(getenv(name))
+}
 
 type commandDeps struct {
 	getenv  func(string) string
@@ -50,12 +54,12 @@ func run(args []string, deps commandDeps) error {
 	if err != nil {
 		return err
 	}
-	privateKey, err := signingPrivateKey(deps.getenv(signingPrivateKeyEnv))
+	privateKey, err := signingPrivateKey(lookupSigningEnv(deps.getenv, signingPrivateKeyEnv))
 	if err != nil {
 		return err
 	}
 	result, err := deps.publish(pricing.PublishInput{
-		CatalogBytes: payload, KeyID: strings.TrimSpace(deps.getenv(signingKeyIDEnv)),
+		CatalogBytes: payload, KeyID: lookupSigningEnv(deps.getenv, signingKeyIDEnv),
 		PrivateKey: privateKey, OutputDir: *outputDir,
 	})
 	if err != nil {

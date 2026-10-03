@@ -6,20 +6,20 @@ import (
 )
 
 func TestParseKeyAcceptsRealKeyInAnyForm(t *testing.T) {
-	// 该激活码由 License Hub 的 CursorHub 产品实际签发，用于锁定校验位算法。
-	const issued = "CRHB-CAH9-F015-CB1G-8XQ9"
+	// 校验位只由主体 15 位决定，与前缀无关；本用例锁定该算法。
+	const issued = "VBON-CAH9-F015-CB1G-8XQ9"
 	cases := []string{
 		issued,
-		"crhb-cah9-f015-cb1g-8xq9",
-		"CRHBCAH9F015CB1G8XQ9",
-		"  CRHB-CAH9-F015-CB1G-8XQ9  ",
+		"vbon-cah9-f015-cb1g-8xq9",
+		"VBONCAH9F015CB1G8XQ9",
+		"  VBON-CAH9-F015-CB1G-8XQ9  ",
 	}
 	for _, input := range cases {
 		got, err := ParseKey(input)
 		if err != nil {
 			t.Fatalf("ParseKey(%q) 返回错误: %v", input, err)
 		}
-		if want := "CRHBCAH9F015CB1G8XQ9"; got != want {
+		if want := "VBONCAH9F015CB1G8XQ9"; got != want {
 			t.Fatalf("ParseKey(%q) = %q, want %q", input, got, want)
 		}
 	}
@@ -27,10 +27,10 @@ func TestParseKeyAcceptsRealKeyInAnyForm(t *testing.T) {
 
 func TestParseKeyRejectsBadInput(t *testing.T) {
 	cases := map[string]string{
-		"校验位错误":  "CRHB-CAH9-F015-CB1G-8XQ8",
+		"校验位错误":  "VBON-CAH9-F015-CB1G-8XQ8",
 		"前缀不符":   "DYDL-CAH9-F015-CB1G-8XQ9",
-		"长度不足":   "CRHB-CAH9-F015-CB1G",
-		"含非法字符U": "CRHB-CAH9-F015-CB1G-8XU9",
+		"长度不足":   "VBON-CAH9-F015-CB1G",
+		"含非法字符U": "VBON-CAH9-F015-CB1G-8XU9",
 		"空串":     "",
 	}
 	for name, input := range cases {
@@ -42,18 +42,18 @@ func TestParseKeyRejectsBadInput(t *testing.T) {
 
 func TestNormalizeKeyFixesAmbiguousCharsInBodyOnly(t *testing.T) {
 	// Crockford 规则把 I/L 视作 1、O 视作 0，但只作用于主体，前缀不能被改写。
-	got := NormalizeKey("crhb-caho-flis-cb1g-8xq9")
-	if want := "CRHBCAH0F11SCB1G8XQ9"; got != want {
+	got := NormalizeKey("vbon-caho-flis-cb1g-8xq9")
+	if want := "VBONCAH0F11SCB1G8XQ9"; got != want {
 		t.Fatalf("NormalizeKey = %q, want %q", got, want)
 	}
 }
 
 func TestFormatKeyRoundTrip(t *testing.T) {
-	normalized, err := ParseKey("CRHB-CAH9-F015-CB1G-8XQ9")
+	normalized, err := ParseKey("VBON-CAH9-F015-CB1G-8XQ9")
 	if err != nil {
 		t.Fatalf("ParseKey 失败: %v", err)
 	}
-	if got, want := FormatKey(normalized), "CRHB-CAH9-F015-CB1G-8XQ9"; got != want {
+	if got, want := FormatKey(normalized), "VBON-CAH9-F015-CB1G-8XQ9"; got != want {
 		t.Fatalf("FormatKey = %q, want %q", got, want)
 	}
 }
@@ -83,15 +83,15 @@ func TestEffectiveNowResistsClockRollback(t *testing.T) {
 }
 
 func TestMaskKeyHidesMiddle(t *testing.T) {
-	got := maskKey("CRHBCAH9F015CB1G8XQ9")
-	if want := "CRHB-••••-8XQ9"; got != want {
+	got := maskKey("VBONCAH9F015CB1G8XQ9")
+	if want := "VBON-••••-8XQ9"; got != want {
 		t.Fatalf("maskKey = %q, want %q", got, want)
 	}
 }
 
 func TestSealRejectsForeignOrEditedCredentials(t *testing.T) {
 	stored := &storedLicense{
-		LicenseKey:            "CRHB-CAH9-F015-CB1G-8XQ9",
+		LicenseKey:            "VBON-CAH9-F015-CB1G-8XQ9",
 		LongLicense:           TokenEnvelope{Payload: "p", Signature: "s"},
 		ShortToken:            TokenEnvelope{Payload: "p2", Signature: "s2"},
 		LastTrustedServerTime: 1000,
@@ -127,7 +127,7 @@ func TestSealRejectsForeignOrEditedCredentials(t *testing.T) {
 func TestSaveStoredWritesSeal(t *testing.T) {
 	dir := t.TempDir()
 	path := dir + "/license.json"
-	stored := &storedLicense{LicenseKey: "CRHB-TEST", MaxObservedTime: 42}
+	stored := &storedLicense{LicenseKey: "VBON-TEST", MaxObservedTime: 42}
 	if err := saveStored(path, stored); err != nil {
 		t.Fatalf("saveStored 失败: %v", err)
 	}
@@ -137,5 +137,19 @@ func TestSaveStoredWritesSeal(t *testing.T) {
 	}
 	if !verifySeal(loaded) {
 		t.Fatal("落盘后读回的凭据封装校验应通过")
+	}
+}
+
+// TestServiceConstantsStayPinned 钉住接入常量:它们由外部 License Hub 与已发放的
+// 激活码决定,改动前必须先在服务端上线对应路由/页面并按新前缀签发。
+func TestServiceConstantsStayPinned(t *testing.T) {
+	if defaultAPIBase != "https://dy.navs.dpdns.org/api/v1/vibeone" {
+		t.Fatalf("defaultAPIBase 被改动: %q", defaultAPIBase)
+	}
+	if defaultRenewalURL != "https://dy.navs.dpdns.org/p/vibeone" {
+		t.Fatalf("defaultRenewalURL 被改动: %q", defaultRenewalURL)
+	}
+	if KeyPrefix != "VBON" {
+		t.Fatalf("KeyPrefix 被改动: %q", KeyPrefix)
 	}
 }

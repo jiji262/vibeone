@@ -23,7 +23,7 @@ func TestScannerFiltersSourcesAndRecentCandidates(t *testing.T) {
 		Collectors: []collector.Collector{
 			&candidateCollector{id: usage.SourceClaude, candidates: candidates("claude-old", old, "claude-new", recent)},
 			&candidateCollector{id: usage.SourceCodex, candidates: candidates("codex-new", recent)},
-			&candidateCollector{id: "cursorhub-legacy", candidates: candidates("legacy", recent)},
+			&candidateCollector{id: "vibeone-legacy", candidates: candidates("legacy", recent)},
 		},
 		IndexRebuilder: &recordingRebuilder{}, Now: func() time.Time { return now },
 	})

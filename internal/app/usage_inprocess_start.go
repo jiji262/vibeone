@@ -5,7 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"sync"
+	"time"
 
+	"cursor/internal/logger"
 	"cursor/internal/usage/agent"
 )
 
@@ -15,10 +17,14 @@ import (
 // background and every RPC waits for readiness instead.
 type inProcessUsageRuntime struct {
 	// start 可注入：测试必须能替换掉它,否则会打开真实的用量数据库。
-	start   func(context.Context) (*agent.InProcess, error)
-	ready   chan struct{}
-	once    sync.Once
-	mu      sync.Mutex
+	start func(context.Context) (*agent.InProcess, error)
+	ready chan struct{}
+	once  sync.Once
+	mu    sync.Mutex
+	// cancel 取消在途启动。启动 ctx 必须自己一份而不是直接用调用方的桌面级 ctx:
+	// 退出时要能单独掐掉它,再等它退出。
+	cancel  context.CancelFunc
+	started bool
 	runtime *agent.InProcess
 	err     error
 }
@@ -31,15 +37,35 @@ func newInProcessUsageRuntime(start func(context.Context) (*agent.InProcess, err
 }
 
 // Start builds and starts the runtime in the background. It returns immediately.
+//
+// 三条日志(请求 / 就绪 / 失败)是这条路径唯一的可诊断性来源：失败时桥接层只会
+// 把原因换成一句「不可用」,用户面板空白却拿不出任何可回传的线索。
 func (holder *inProcessUsageRuntime) Start(ctx context.Context) {
 	if holder == nil || holder.start == nil {
 		return
 	}
+	holder.mu.Lock()
+	if holder.started {
+		holder.mu.Unlock()
+		return
+	}
+	startCtx, cancel := context.WithCancel(ctx)
+	holder.started, holder.cancel = true, cancel
+	holder.mu.Unlock()
+
+	logger.Infof("usage runtime start requested")
 	go func() {
-		runtime, err := holder.start(ctx)
+		begin := time.Now()
+		runtime, err := holder.start(startCtx)
 		holder.mu.Lock()
 		holder.runtime, holder.err = runtime, err
 		holder.mu.Unlock()
+		elapsed := time.Since(begin).Round(time.Millisecond)
+		if err != nil {
+			logger.Errorf("usage runtime start failed elapsed=%s err=%v", elapsed, err)
+		} else {
+			logger.Infof("usage runtime ready elapsed=%s", elapsed)
+		}
 		holder.once.Do(func() { close(holder.ready) })
 	}()
 }
@@ -65,17 +91,40 @@ func (holder *inProcessUsageRuntime) Await(ctx context.Context) (*agent.InProces
 	return holder.runtime, nil
 }
 
-func (holder *inProcessUsageRuntime) Shutdown() error {
+// Shutdown 先取消在途启动,再有界等它退出,最后关闭已就绪的运行时。
+//
+// 不等 = 进程可能在「打开数据库」的中途退出：大库上迁移 / VACUUM 要几十秒,
+// 半路被砍会留下需要下次启动收拾的残局。等待上界由调用方 ctx 给,
+// 超时只记进返回值,绝不把退出流程卡死。
+func (holder *inProcessUsageRuntime) Shutdown(ctx context.Context) error {
 	if holder == nil {
 		return nil
+	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	holder.mu.Lock()
+	cancel, started := holder.cancel, holder.started
+	holder.mu.Unlock()
+	if cancel != nil {
+		cancel()
+	}
+	var waitErr error
+	if started {
+		select {
+		case <-holder.ready:
+		case <-ctx.Done():
+			waitErr = fmt.Errorf("等待用量运行时启动结束超时: %w", ctx.Err())
+			logger.Errorf("usage runtime shutdown gave up waiting for start err=%v", waitErr)
+		}
 	}
 	holder.mu.Lock()
 	runtime := holder.runtime
 	holder.mu.Unlock()
 	if runtime == nil {
-		return nil
+		return waitErr
 	}
-	return runtime.Shutdown()
+	return errors.Join(waitErr, runtime.Shutdown())
 }
 
 // retireBackgroundAgent removes a LaunchAgent/Task registration left by an older

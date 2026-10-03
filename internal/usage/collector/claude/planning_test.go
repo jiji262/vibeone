@@ -3,6 +3,7 @@ package claude
 import (
 	"context"
 	"path/filepath"
+	"sync"
 	"testing"
 	"time"
 
@@ -59,8 +60,8 @@ func TestPrepareScanReusesPersistentInspectionAfterRestart(t *testing.T) {
 		t.Fatal(err)
 	}
 	// 每个 inspection 写两次:完成即早写(中断恢复用)+ 批量 commit 内的正确性锚点。
-	if repository.upserts != 2 {
-		t.Fatalf("persistent inspection upserts = %d, want 2 (early + commit)", repository.upserts)
+	if upserts := repository.upsertCount(); upserts != 2 {
+		t.Fatalf("persistent inspection upserts = %d, want 2 (early + commit)", upserts)
 	}
 	second := newPlanningCollector(t, repository)
 	fullReads := 0
@@ -166,7 +167,10 @@ func prepareDiscoveredCandidates(
 	return prepared
 }
 
+// planCandidates 用多个 worker 并发预检,内存版索引与 ephemeralDiscoveryRecords
+// 一样必须自带互斥,否则 Upsert 并发写 map 会以 fatal error 打死整个测试二进制。
 type memoryDiscoveryIndex struct {
+	mu          sync.Mutex
 	entries     map[usagecollector.DiscoveryIndexMetadata]usagecollector.DiscoveryIndexEntry
 	upserts     int
 	invalidates int
@@ -181,12 +185,22 @@ func newMemoryDiscoveryIndex() *memoryDiscoveryIndex {
 	}
 }
 
+func (repository *memoryDiscoveryIndex) upsertCount() int {
+	repository.mu.Lock()
+	defer repository.mu.Unlock()
+	return repository.upserts
+}
+
 func (repository *memoryDiscoveryIndex) Load(_ context.Context, metadata usagecollector.DiscoveryIndexMetadata) (usagecollector.DiscoveryIndexEntry, bool, error) {
+	repository.mu.Lock()
+	defer repository.mu.Unlock()
 	entry, found := repository.entries[metadata]
 	return entry, found, nil
 }
 
 func (repository *memoryDiscoveryIndex) Upsert(_ context.Context, entries []usagecollector.DiscoveryIndexEntry) error {
+	repository.mu.Lock()
+	defer repository.mu.Unlock()
 	for _, entry := range entries {
 		entry.PayloadChecksum = usagecollector.DiscoveryPayloadChecksum(entry.Payload)
 		repository.entries[entry.Metadata] = entry
@@ -200,6 +214,8 @@ func (repository *memoryDiscoveryIndex) Prune(_ context.Context, _ usagecollecto
 }
 
 func (repository *memoryDiscoveryIndex) Invalidate(_ context.Context, keys []usagecollector.DiscoveryIndexKey) error {
+	repository.mu.Lock()
+	defer repository.mu.Unlock()
 	repository.invalidates += len(keys)
 	return nil
 }

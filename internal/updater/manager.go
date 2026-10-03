@@ -28,6 +28,9 @@ const (
 
 var errNoSupportedAsset = errors.New("no supported update asset for current platform")
 
+// 校验和缺失一律拒绝：自动更新拿不到 sha256 就等于跳过完整性校验。
+var errAssetChecksumMissing = errors.New("update manifest is missing the sha256 checksum")
+
 type manifest struct {
 	Version      string                      `json:"version"`
 	ReleaseDate  string                      `json:"release_date"`
@@ -56,8 +59,11 @@ type Manager struct {
 	usageLifecycle UsageUpdateLifecycle
 
 	client *http.Client
-	ctx    context.Context
-	cancel context.CancelFunc
+	// downloadClient 不设 Timeout：下载的时间约束由 stallGuard 负责。
+	downloadClient *http.Client
+	stallTimeout   time.Duration
+	ctx            context.Context
+	cancel         context.CancelFunc
 
 	mu             sync.Mutex
 	state          State
@@ -75,7 +81,8 @@ func NewManagerWithUsageLifecycle(app *application.App, lifecycle UsageUpdateLif
 	return &Manager{
 		app:            app,
 		usageLifecycle: lifecycle,
-		client:         netproxy.NewHTTPClient(5 * time.Minute),
+		client:         netproxy.NewHTTPClient(manifestFetchTimeout),
+		downloadClient: netproxy.NewHTTPClient(0),
 		ctx:            ctx,
 		cancel:         cancel,
 		state:          StateIdle,
@@ -83,8 +90,10 @@ func NewManagerWithUsageLifecycle(app *application.App, lifecycle UsageUpdateLif
 }
 
 // Start 仅初始化空闲态，不再自动触发检查或轮询；更新检查完全由 CheckNow(manual) 手动驱动。
+// 顺带消费上一轮安装脚本的回执：脚本在应用退出后才跑，失败时只有这里能说出口。
 func (m *Manager) Start() {
 	m.emitState(StateIdle, nil, "", "", false, "")
+	m.reportPreviousUpdate(updateResultPath())
 }
 
 func (m *Manager) Shutdown() {
@@ -137,10 +146,11 @@ func (m *Manager) beginCheck(manual bool) bool {
 }
 
 func (m *Manager) runCheck(manual bool) {
-	ctx, cancel := context.WithTimeout(m.ctx, 90*time.Second)
-	defer cancel()
-
-	info, err := m.fetchUpdateInfo(ctx)
+	// manifest 与下载的预算必须分开：以前共用一个 90s ctx，稍大的更新包
+	// 在慢网上永远下不完。
+	manifestCtx, cancelManifest := context.WithTimeout(m.ctx, manifestFetchTimeout)
+	info, err := m.fetchUpdateInfo(manifestCtx)
+	cancelManifest()
 	if err != nil {
 		logger.Errorf("检查更新失败: %v", err)
 		m.setState(StateError, nil, "")
@@ -157,7 +167,7 @@ func (m *Manager) runCheck(manual bool) {
 	m.setState(StateDownloading, info, "")
 	m.emitState(StateDownloading, info, "", "", false, "")
 
-	archivePath, err := m.downloadUpdate(ctx, info)
+	archivePath, err := m.downloadUpdate(m.ctx, info)
 	if err != nil {
 		logger.Errorf("下载更新失败: %v", err)
 		m.setState(StateError, info, "")

@@ -317,7 +317,7 @@ ul.tight b{color:var(--pg-ink)}
 
 MOCK = """
   <aside class="side">
-    <div class="brand"><span class="logo">CH</span><span><b>CursorHub</b><em>LOCAL RELAY</em></span></div>
+    <div class="brand"><span class="logo">VO</span><span><b>VibeOne</b><em>LOCAL RELAY</em></span></div>
     <div class="grp"><span>共用</span><i></i></div>
     <div class="nav on"><i class="dot d-relay"></i>中继<span class="tail hi">ON</span></div>
     <div class="nav"><i class="dot d-out"></i>模型<span class="tail">12</span></div>
@@ -410,7 +410,7 @@ HTML = f"""<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>CursorHub 主题 · A 控制台 × 清新自然配色</title>
+<title>VibeOne 主题 · A 控制台 × 清新自然配色</title>
 <style>
 {font_faces()}
 {CSS_STATIC}
@@ -420,7 +420,7 @@ HTML = f"""<!DOCTYPE html>
 <body>
 <div class="wrap">
   <div class="hd">
-    <div class="eyebrow">CursorHub · 方向 A 控制台 · 配色第二轮</div>
+    <div class="eyebrow">VibeOne · 方向 A 控制台 · 配色第二轮</div>
     <h1>清新自然配色 · 三组候选</h1>
     <p class="sub">A 的结构一个字没改：<b>零阴影 · 1px 发丝线 · radius 全归零 · 8 个语义角色色</b>。
     这轮只把彩色从上一版的「深饱和油墨」换成中调自然色，另附一个字体对照。三组共用同一套中性面，
@@ -460,6 +460,6 @@ document.querySelectorAll("[data-mock]").forEach((el) => {{ el.innerHTML = MOCK;
 </html>
 """
 
-out = pathlib.Path("CursorHub 主题 · A 控制台 × 清新自然配色.html")
+out = pathlib.Path("VibeOne 主题 · A 控制台 × 清新自然配色.html")
 out.write_text(HTML, encoding="utf-8")
 print(f"写出 {out} · {len(HTML) // 1024} KB")

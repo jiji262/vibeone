@@ -153,6 +153,105 @@ func TestNormalizeProviderConfigsValidatesSelectionsAndStableIDs(t *testing.T) {
 	}
 }
 
+func TestProviderProjectionPreservesPromptCacheOverridesWithoutChangingChannelID(t *testing.T) {
+	base := ProviderConfig{
+		DisplayName: "OpenAI",
+		Type:        "openai",
+		BaseURL:     "https://api.openai.com/v1",
+		APIKey:      "secret",
+		Models: []ProviderModelConfig{{
+			ModelID:         "gpt-5.6-sol",
+			Enabled:         true,
+			PromptCacheMode: "hybrid",
+		}},
+	}
+	normalized, err := NormalizeConfig(Config{Providers: []ProviderConfig{base}})
+	if err != nil {
+		t.Fatalf("normalize prompt cache provider: %v", err)
+	}
+	if len(normalized.ModelAdapters) != 1 || normalized.ModelAdapters[0].PromptCacheMode != "hybrid" {
+		t.Fatalf("prompt cache projection = %#v", normalized.ModelAdapters)
+	}
+	originalChannelID := normalized.ModelAdapters[0].ID
+
+	base.Models[0].PromptCacheMode = "off"
+	disabled, err := NormalizeConfig(Config{Providers: []ProviderConfig{base}})
+	if err != nil {
+		t.Fatalf("normalize disabled prompt cache provider: %v", err)
+	}
+	if disabled.ModelAdapters[0].PromptCacheMode != "off" {
+		t.Fatalf("disabled prompt cache projection = %#v", disabled.ModelAdapters[0])
+	}
+	if disabled.ModelAdapters[0].ID != originalChannelID {
+		t.Fatalf("cache policy changed channel id: %q -\u003e %q", originalChannelID, disabled.ModelAdapters[0].ID)
+	}
+}
+
+func TestProviderProjectionPreservesAnthropicImagePlacement(t *testing.T) {
+	cfg, err := NormalizeConfig(Config{Providers: []ProviderConfig{{
+		DisplayName:             "Anthropic relay",
+		Type:                    "anthropic",
+		BaseURL:                 "https://relay.example/v1",
+		APIKey:                  "secret",
+		AnthropicImagePlacement: "relocate-last-user",
+		Models:                  []ProviderModelConfig{{ModelID: "claude-sonnet-4", Enabled: true}},
+	}}})
+	if err != nil {
+		t.Fatalf("normalize anthropic placement: %v", err)
+	}
+	if len(cfg.ModelAdapters) != 1 || cfg.ModelAdapters[0].AnthropicImagePlacement != "relocate-last-user" {
+		t.Fatalf("anthropic image placement projection = %#v", cfg.ModelAdapters)
+	}
+	resolved, err := resolveModelAdapterChannel(cfg.ModelAdapters, cfg.ModelAdapters[0].ID)
+	if err != nil {
+		t.Fatalf("resolve anthropic placement channel: %v", err)
+	}
+	if resolved.AnthropicImagePlacement != "relocate-last-user" {
+		t.Fatalf("resolved image placement = %q", resolved.AnthropicImagePlacement)
+	}
+}
+
+func TestProviderNormalizationClearsProviderSpecificTokenFields(t *testing.T) {
+	providerOpenAI, err := normalizeProviderModelConfig("openai", ProviderModelConfig{
+		ModelID: "gpt-5.6", Enabled: true,
+		MaxCompletionTokens: 8192, AnthropicMaxTokens: 4096, ThinkingBudgetTokens: 2048,
+	})
+	if err != nil {
+		t.Fatalf("normalize OpenAI provider model: %v", err)
+	}
+	if providerOpenAI.MaxCompletionTokens != 8192 || providerOpenAI.AnthropicMaxTokens != 0 || providerOpenAI.ThinkingBudgetTokens != 0 {
+		t.Fatalf("OpenAI provider model retained Anthropic token fields: %#v", providerOpenAI)
+	}
+
+	providerAnthropic, err := normalizeProviderModelConfig("anthropic", ProviderModelConfig{
+		ModelID: "claude-sonnet-5", Enabled: true,
+		MaxCompletionTokens: 8192, AnthropicMaxTokens: 4096, ThinkingBudgetTokens: 2048,
+	})
+	if err != nil {
+		t.Fatalf("normalize Anthropic provider model: %v", err)
+	}
+	if providerAnthropic.MaxCompletionTokens != 0 || providerAnthropic.AnthropicMaxTokens != 4096 || providerAnthropic.ThinkingBudgetTokens != 2048 || providerAnthropic.ReasoningEffort != "" {
+		t.Fatalf("Anthropic provider model retained OpenAI fields: %#v", providerAnthropic)
+	}
+
+	legacyOpenAI := validOpenAIAdapter("OpenAI", "gpt-5.6", "/v1/responses")
+	legacyOpenAI.MaxCompletionTokens = 8192
+	legacyOpenAI.AnthropicMaxTokens = 4096
+	legacyOpenAI.ThinkingBudgetTokens = 2048
+	legacyAnthropic := ModelAdapterConfig{
+		DisplayName: "Anthropic", Type: "anthropic", BaseURL: "https://api.anthropic.com",
+		APIKey: "secret", TooltipData: "Anthropic", ModelID: "claude-sonnet-5",
+		MaxCompletionTokens: 8192, AnthropicMaxTokens: 4096, ThinkingBudgetTokens: 2048,
+	}
+	normalized, err := NormalizeModelAdapterConfigs([]ModelAdapterConfig{legacyOpenAI, legacyAnthropic})
+	if err != nil {
+		t.Fatalf("normalize legacy adapters: %v", err)
+	}
+	if normalized[0].AnthropicMaxTokens != 0 || normalized[0].ThinkingBudgetTokens != 0 || normalized[1].MaxCompletionTokens != 0 || normalized[1].ReasoningEffort != "" {
+		t.Fatalf("legacy adapters retained cross-provider fields: %#v", normalized)
+	}
+}
+
 func TestStoreLoadPersistsLegacyProviderMigration(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "config.yaml")
 	legacy := Config{

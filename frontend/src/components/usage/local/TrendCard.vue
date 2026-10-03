@@ -56,7 +56,9 @@ function barAria(bar) {
             :class="tipSideClass(index, model.bars.length)"
           >
             <p class="font-num text-[12.5px] font-semibold text-card">{{ bar.label }}</p>
-            <p v-for="row in bar.detail" :key="row.label" class="mt-1 flex justify-between gap-4 font-num text-[11.5px]" :class="row.tone === 'cost' ? 'text-accent' : 'text-card'">
+            <!-- 费用行走 cost 品红(一色一义,accent 只表示中继)。浮层是反色底(bg-inverse):日光主题底是深色,用 cost(5.1:1);
+                 夜幕主题底翻成浅色,cost / cost-ink 都只有 1.8:1,改用同色系最深的 cost-tint(9.7:1) -->
+            <p v-for="row in bar.detail" :key="row.label" class="mt-1 flex justify-between gap-4 font-num text-[11.5px]" :class="row.tone === 'cost' ? 'text-cost [[data-theme=night]_&]:text-cost-tint' : 'text-card'">
               <span class="opacity-70" :class="row.tone === 'cost' ? 'opacity-100' : ''">{{ row.label }}:</span>
               <span>{{ row.value }}</span>
             </p>
@@ -82,6 +84,6 @@ function barAria(bar) {
         <span>{{ model.bars.at(-1)?.label }}</span>
       </div>
     </div>
-    <p v-else class="mt-6 pb-4 text-[13px] text-ink-3">所选范围内没有用量。调宽时间范围,或点「立即扫描」采集本地历史。</p>
+    <p v-else class="mt-6 pb-4 text-[13px] text-ink-2">所选范围内没有用量。调宽时间范围,或点「立即扫描」采集本机历史。</p>
   </section>
 </template>

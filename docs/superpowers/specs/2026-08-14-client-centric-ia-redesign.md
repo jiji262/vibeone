@@ -54,7 +54,7 @@
 
 ```
 ┌──────────────┬────────────────────────────────────────────┐
-│ ◙ CursorHub  │                                            │
+│ ◙ VibeOne    │                                            │
 │   LOCAL RELAY│              <router-view>                 │
 │              │                                            │
 │ 共用 ────────  │  状态点图例:                                │
@@ -154,7 +154,7 @@
 
 ### 3.4.2 模型对应关系:让界面自己讲清映射的作用(2026-08-14 重设计)
 
-**问题**:`cursorhub-sonnet → code.sora.locker / claude-sonnet-4-6` 这行技术三元组,用户看不懂它是什么、为什么需要、改了会怎样。
+**问题**:`vibeone-sonnet → code.sora.locker / claude-sonnet-4-6` 这行技术三元组,用户看不懂它是什么、为什么需要、改了会怎样。
 
 **方案**:三层,由「先懂 → 再看 → 后改」排列。
 
@@ -162,7 +162,7 @@
 
 ```
 ┌ 客户端里的名字 ────┐   ┌ 本机翻译成 ─────────┐   ┌ 实际发往 ────────┐
-│ cursorhub-sonnet ⧉ │╌╌▶│ claude-sonnet-4-6   │╌╌▶│ Anthropic 官方   │
+│ vibeone-sonnet ⧉   │╌╌▶│ claude-sonnet-4-6   │╌╌▶│ Anthropic 官方   │
 │ Sonnet 档 · 默认    │   │ [名称匹配]           │   │ api.anthropic.com│
 │ 写进 ~/.claude/     │   │ 只有这一格会变        │   │ 你的渠道，随时可换 │
 │ settings.json，装好 │   └─────────────────────┘   └──────────────────┘

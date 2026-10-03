@@ -19,7 +19,7 @@ func TestProviderUsageCaptureFromChunkedJSON(t *testing.T) {
 	host, queue := observedClaudeHost(t, upstream.URL, 16)
 	recorder := httptest.NewRecorder()
 	host.mux.ServeHTTP(recorder, httptest.NewRequest(http.MethodPost, "/claude/v1/messages",
-		bytes.NewBufferString(`{"model":"cursorhub-sonnet","messages":[]}`)))
+		bytes.NewBufferString(`{"model":"vibeone-sonnet","messages":[]}`)))
 	events := receiveAvailable(t, queue, 4)
 	for _, event := range events {
 		if event.Kind == string(RelayUsageStageProviderUsage) {

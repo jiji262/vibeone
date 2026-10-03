@@ -24,7 +24,7 @@ func ClaudeOnboardingPath() (string, error) {
 }
 
 // integrationStateKeyVSCodeMarker 是我方私有状态文件里「VS Code 标记曾由
-// CursorHub 写入」的记录键。它是删除标记的必要证据:"any" 不是 CursorHub
+// VibeOne 写入」的记录键。它是删除标记的必要证据:"any" 不是 VibeOne
 // 专属值(外部配置管理工具写的也是它,r2 §2),没有这条记录就没有删除的权利——
 // 与桌面 App 用 profile 文件存在性做接管证据同一原则。
 const integrationStateKeyVSCodeMarker = "vscodeMarkerManaged"

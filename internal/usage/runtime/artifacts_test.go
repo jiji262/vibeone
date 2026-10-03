@@ -92,7 +92,7 @@ func TestEvidenceStoreWritesDeterministicEnvelopeWithExactBody(t *testing.T) {
 	if artifact.ID != usage.ComputeArtifactID(blobs.puts[0]) || artifact.SizeBytes != int64(len(blobs.puts[0])) {
 		t.Fatalf("artifact = %#v", artifact)
 	}
-	if artifact.MediaType != realtime.EvidenceMediaType || artifact.SourceID != usage.SourceRelay {
+	if artifact.MediaType != usage.EvidenceMediaType || artifact.SourceID != usage.SourceRelay {
 		t.Fatalf("artifact metadata = %#v", artifact)
 	}
 	decoded, err := realtime.DecodeEvidence(blobs.puts[0])

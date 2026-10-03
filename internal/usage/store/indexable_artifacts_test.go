@@ -103,3 +103,36 @@ func TestRebuildSearchIndexIfArtifactDigestRefusesStaleRawSnapshot(t *testing.T)
 		t.Fatalf("stale rebuild cleared FTS count=%d err=%v", count, err)
 	}
 }
+
+// 证据媒体类型必须进可索引集合——Go 判定与 SQL IN 列表两条路都要认。
+func TestEvidenceMediaTypeIsIndexable(t *testing.T) {
+	db := openTestStore(t)
+	seedQueryFacts(t, db)
+	at := queryTestFilter().FromUTC
+	evidenceID := usage.ComputeArtifactID([]byte("current-evidence"))
+	batch := usage.IngestBatch{Status: usage.CollectStatusComplete,
+		Artifacts: []usage.Artifact{
+			{ID: evidenceID, SourceID: usage.SourceRelay, MediaType: usage.EvidenceMediaType, SizeBytes: 16, CapturedAt: at, CaptureLevel: usage.CaptureLevelTransportFull},
+		},
+	}
+	if err := db.Ingest(context.Background(), batch); err != nil {
+		t.Fatal(err)
+	}
+	artifacts, err := db.ListIndexableArtifactsPage(context.Background(), "", maxIndexableArtifactPage)
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := map[string]bool{}
+	for _, artifact := range artifacts {
+		found[artifact.ID] = true
+	}
+	if !found[evidenceID] {
+		t.Fatalf("SQL IN list dropped the evidence media type: %#v", artifacts)
+	}
+	if !incrementalIndexMediaType(usage.EvidenceMediaType) {
+		t.Fatal("incremental index predicate dropped the evidence media type")
+	}
+	if incrementalIndexMediaType("application/octet-stream") {
+		t.Fatal("incremental index predicate accepted a binary media type")
+	}
+}

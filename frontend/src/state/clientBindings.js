@@ -22,8 +22,8 @@ export const CLIENT_DEFAULT_TIER = {
   [CLIENT_CODEX]: "main",
 };
 
-export const TIER_ALIAS_PREFIX = "cursorhub-";
-export const RELAY_PLACEHOLDER_KEY = "cursorhub-relay";
+export const TIER_ALIAS_PREFIX = "vibeone-";
+export const RELAY_PLACEHOLDER_KEY = "vibeone-relay";
 
 const CLIENT_REASONING_EFFORTS = new Set(["low", "medium", "high", "xhigh", "max"]);
 
@@ -35,7 +35,7 @@ function boolOf(value) {
   return value === true;
 }
 
-// tierAlias 返回写入客户端配置的稳定别名,如 cursorhub-sonnet。
+// tierAlias 返回写入客户端配置的稳定别名,如 vibeone-sonnet。
 export function tierAlias(tier) {
   return TIER_ALIAS_PREFIX + tier;
 }

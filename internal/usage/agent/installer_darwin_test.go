@@ -33,7 +33,7 @@ func TestDarwinInstallerUsesLaunchctlLifecycleAndIsIdempotent(t *testing.T) {
 		userID:  func() int { return 501 },
 		run:     recorder.run,
 	}
-	spec, _ := NewInstallSpec("/Applications/CursorHub.app/Contents/MacOS/cursorhub")
+	spec, _ := NewInstallSpec("/Applications/VibeOne.app/Contents/MacOS/vibeone")
 	if err := installer.Install(context.Background(), spec); err != nil {
 		t.Fatal(err)
 	}
@@ -71,7 +71,7 @@ func TestDarwinInstallRepairsMismatchedDefinition(t *testing.T) {
 	}
 	recorder := new(recordingCommands)
 	installer := &darwinInstaller{homeDir: func() (string, error) { return home, nil }, userID: func() int { return 501 }, run: recorder.run}
-	spec, _ := NewInstallSpec("/Applications/CursorHub.app/Contents/MacOS/cursorhub")
+	spec, _ := NewInstallSpec("/Applications/VibeOne.app/Contents/MacOS/vibeone")
 	if err := installer.Install(context.Background(), spec); err != nil {
 		t.Fatal(err)
 	}
@@ -92,7 +92,7 @@ func TestDarwinInstallRepairsMatchingDefinitionWithLooseMode(t *testing.T) {
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	spec, _ := NewInstallSpec("/Applications/CursorHub.app/Contents/MacOS/cursorhub")
+	spec, _ := NewInstallSpec("/Applications/VibeOne.app/Contents/MacOS/vibeone")
 	desired, _ := MarshalDarwinLaunchAgent(spec)
 	if err := os.WriteFile(path, desired, 0o644); err != nil {
 		t.Fatal(err)
@@ -179,7 +179,7 @@ func TestDarwinInstallerDoesNotFollowRegistrationSymlink(t *testing.T) {
 		userID:  func() int { return 501 },
 		run:     new(recordingCommands).run,
 	}
-	spec, _ := NewInstallSpec("/tmp/cursorhub")
+	spec, _ := NewInstallSpec("/tmp/vibeone")
 	if err := installer.Install(context.Background(), spec); err == nil {
 		t.Fatal("registration symlink accepted")
 	}
@@ -194,7 +194,7 @@ func TestDarwinInstallerPropagatesBootstrapFailure(t *testing.T) {
 		userID:  func() int { return 501 },
 		run:     recorder.run,
 	}
-	spec, _ := NewInstallSpec("/tmp/cursorhub")
+	spec, _ := NewInstallSpec("/tmp/vibeone")
 	if err := installer.Install(context.Background(), spec); err == nil {
 		t.Fatal("bootstrap failure hidden")
 	}
@@ -214,7 +214,7 @@ func TestDarwinInstallRollsBackDefinitionOnBootstrapFailure(t *testing.T) {
 		homeDir: func() (string, error) { return home, nil },
 		userID:  func() int { return 501 }, run: recorder.run,
 	}
-	spec, _ := NewInstallSpec("/tmp/cursorhub")
+	spec, _ := NewInstallSpec("/tmp/vibeone")
 	if err := installer.Install(context.Background(), spec); err == nil {
 		t.Fatal("bootstrap failure hidden")
 	}
@@ -246,7 +246,7 @@ func TestDarwinRollbackBootsOutPartialRegistrationBeforeRestore(t *testing.T) {
 		return nil, nil
 	}
 	installer := &darwinInstaller{homeDir: func() (string, error) { return home, nil }, userID: func() int { return 501 }, run: run}
-	spec, _ := NewInstallSpec("/tmp/cursorhub")
+	spec, _ := NewInstallSpec("/tmp/vibeone")
 	if err := installer.Install(context.Background(), spec); err == nil {
 		t.Fatal("partial bootstrap failure hidden")
 	}
@@ -275,7 +275,7 @@ func TestDarwinInstallerRejectsLaunchAgentsAncestorSymlink(t *testing.T) {
 		homeDir: func() (string, error) { return home, nil },
 		userID:  func() int { return 501 }, run: recorder.run,
 	}
-	spec, _ := NewInstallSpec("/tmp/cursorhub")
+	spec, _ := NewInstallSpec("/tmp/vibeone")
 	if err := installer.Install(context.Background(), spec); err == nil {
 		t.Fatal("LaunchAgents ancestor symlink accepted")
 	}

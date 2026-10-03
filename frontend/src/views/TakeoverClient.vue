@@ -1,4 +1,5 @@
 <script setup>
+import Badge from "@/components/ui/Badge.vue";
 import ClientDetailPanel from "@/components/clients/ClientDetailPanel.vue";
 import { CLIENT_META } from "@/components/clients/clientMeta";
 import { getClientUIStatus } from "@/services/clientApi";
@@ -17,6 +18,11 @@ let clockTimer = null;
 
 const clientId = computed(() => String(route.params.clientId || ""));
 const meta = computed(() => CLIENT_META[clientId.value] || { name: "" });
+// 停服时 StopProxy 按开关恢复快照、不翻开关,启动时 applyEnabledClients 重新接管
+// (internal/client/lifecycle_stop.go、lifecycle_start.go)。没开接管时「配置已临时恢复」不成立,不提示。
+const relayDownNotice = computed(() => (!appState.relayRunning && appState.clients?.[clientId.value]?.enabled
+  ? `本机中继没有运行，${meta.value.name} 现在不经过你的渠道；配置已经临时恢复，启动服务后会按开关重新接管。`
+  : ""));
 const installed = computed(() => Boolean(uiStatus.value[clientId.value]?.installed));
 const autoOpenWizard = computed(() => String(route.query.wizard || "") === "1");
 const activityText = computed(
@@ -62,7 +68,10 @@ onUnmounted(() => {
     <div class="px-6 pb-8 pt-[26px] xl:px-10">
       <div class="mb-5 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 class="text-[26px] font-semibold tracking-[-0.02em]">{{ meta.name }}</h1>
+          <div class="flex items-center gap-2.5">
+            <h1 class="text-[26px] font-semibold tracking-[-0.02em]">{{ meta.name }}</h1>
+            <Badge v-if="meta.beta" :dot="false" size="sm">Beta</Badge>
+          </div>
           <p class="mt-[5px] text-[14px] text-ink-2">
             配置接管 · 改写本机配置文件，命令行、桌面端与编辑器扩展同时生效
           </p>
@@ -70,8 +79,20 @@ onUnmounted(() => {
         <div class="font-num text-[13px] text-ink-3">{{ activityText }}</div>
       </div>
 
-      <div v-if="!appState.relayRunning" class="mb-4 rounded-lg bg-danger-surface px-4 py-3 text-[13.5px] font-semibold text-danger-ink">
-        中继服务未运行，已接管的客户端暂时无法通过本机网关生效。
+      <!-- Beta 的理由就是这几条失效项，不写一句泛泛的「实验性」 -->
+      <section v-if="meta.takeoverCaveats" class="mb-4 rounded-2xl bg-card px-6 py-4 shadow-card">
+        <h2 class="text-[14px] font-semibold">接管期间会失效的内容</h2>
+        <!-- 两列网格：文件名一列对齐，说明一列对齐，长说明在自己那一列里折行 -->
+        <dl class="mt-2 grid grid-cols-[auto_1fr] items-baseline gap-x-4 gap-y-1.5 text-[13.5px] leading-[1.65]">
+          <template v-for="item in meta.takeoverCaveats" :key="item.file">
+            <dt class="font-num text-[12.5px] text-ink">{{ item.file }}</dt>
+            <dd class="min-w-0 text-ink-2">{{ item.body }}</dd>
+          </template>
+        </dl>
+      </section>
+
+      <div v-if="relayDownNotice" class="mb-4 rounded-lg border border-warn bg-warn-tint px-4 py-3 text-[13.5px] font-semibold text-warn-ink">
+        {{ relayDownNotice }}
       </div>
 
       <ClientDetailPanel
@@ -83,7 +104,7 @@ onUnmounted(() => {
       />
 
       <div class="mt-4 rounded-2xl bg-well px-6 py-4 text-[13.5px] leading-[1.7] text-ink-2">
-        接管前会自动备份原来的配置；停用接管或退出应用时自动还原，客户端回到官方直连。
+        停止服务、停用接管或退出时，配置会整份恢复成第一次接管前的版本。
       </div>
     </div>
   </div>

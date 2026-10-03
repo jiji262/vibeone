@@ -14,13 +14,18 @@ import (
 )
 
 const (
-	FanoutHopHeader             = "X-CursorHub-Fanout-Hop"
-	FanoutDefaultTokenHeader    = "X-CursorHub-Usage-Token"
-	fanoutLegacyTokenHeader     = "X-CursorHub-Token"
+	// FanoutHopHeader 是环路标记头。gRPC 侧走小写 metadata key,所以一律 EqualFold 比。
+	FanoutHopHeader             = "X-VibeOne-Fanout-Hop"
+	FanoutDefaultTokenHeader    = "X-VibeOne-Usage-Token"
 	fanoutPollInterval          = time.Second
 	fanoutDefaultAttemptTimeout = 30 * time.Second
 	fanoutMaxRetryDelay         = 5 * time.Minute
 )
+
+// defaultFanoutTokenHeaders 是默认剥离列表:少剥就等于把本机 token 转发给上游 exporter。
+func defaultFanoutTokenHeaders(current string) []string {
+	return []string{current}
+}
 
 // FanoutState is an observable transition in the at-least-once delivery loop.
 type FanoutState string
@@ -88,7 +93,7 @@ func NewFanout(options FanoutOptions) *Fanout {
 		attemptTimeout: options.AttemptTimeout,
 	}
 	if len(worker.tokenHeaders) == 0 {
-		worker.tokenHeaders = []string{FanoutDefaultTokenHeader, fanoutLegacyTokenHeader}
+		worker.tokenHeaders = defaultFanoutTokenHeaders(FanoutDefaultTokenHeader)
 	}
 	if worker.now == nil {
 		worker.now = time.Now

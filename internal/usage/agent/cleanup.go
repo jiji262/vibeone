@@ -18,7 +18,7 @@ const (
 	cleanupRollbackTimeout      = 10 * time.Second
 )
 
-// OverlayRestorer removes every CursorHub-owned OTel layer while preserving
+// OverlayRestorer removes every VibeOne-owned OTel layer while preserving
 // unrelated user configuration. The overlay package is adapted at composition.
 type OverlayRestorer interface {
 	RestoreUsageOverlays(context.Context) error

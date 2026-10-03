@@ -5,6 +5,8 @@ import (
 	"encoding/binary"
 	"net/http"
 	"testing"
+
+	"cursor/internal/usage"
 )
 
 func TestEvidenceArtifactCodecPreservesHeadersAndBodyExactly(t *testing.T) {
@@ -17,7 +19,7 @@ func TestEvidenceArtifactCodecPreservesHeadersAndBodyExactly(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !bytes.HasPrefix(encoded, []byte{'C', 'H', 'U', 'E', 0, 1}) {
+	if !bytes.HasPrefix(encoded, []byte{'V', 'B', 'U', 'E', 0, 1}) {
 		t.Fatalf("evidence magic = %x", encoded[:min(len(encoded), 6)])
 	}
 	metadataLength := int(binary.BigEndian.Uint32(encoded[6:10]))
@@ -51,7 +53,7 @@ func TestEvidenceArtifactCodecRejectsMalformedContainer(t *testing.T) {
 	valid := `{"contentType":"text/plain","contentEncoding":"","headers":[]}`
 	tests := map[string][]byte{
 		"bad magic":           []byte("bad"),
-		"missing body length": append([]byte{'C', 'H', 'U', 'E', 0, 1, 0, 0, 0, 0}, []byte(valid)...),
+		"missing body length": append([]byte{'V', 'B', 'U', 'E', 0, 1, 0, 0, 0, 0}, []byte(valid)...),
 		"short metadata":      evidenceWire(99, 0, []byte(valid)),
 		"short body":          evidenceWire(uint32(len(valid)), 2, []byte(valid+"x")),
 		"trailing body":       evidenceWire(uint32(len(valid)), 0, []byte(valid+"x")),
@@ -64,8 +66,8 @@ func TestEvidenceArtifactCodecRejectsMalformedContainer(t *testing.T) {
 			}
 		})
 	}
-	if EvidenceMediaType != "application/vnd.cursorhub.usage-evidence.v1" {
-		t.Fatalf("evidence media type = %q", EvidenceMediaType)
+	if usage.EvidenceMediaType != "application/vnd.vibeone.usage-evidence.v1" {
+		t.Fatalf("evidence media type = %q", usage.EvidenceMediaType)
 	}
 }
 

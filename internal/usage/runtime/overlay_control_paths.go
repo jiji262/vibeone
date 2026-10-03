@@ -14,7 +14,7 @@ import (
 const productionSourceTokenBytes = 32
 
 // ResolveProductionOverlayPaths maps the live Claude/Codex configuration files
-// to CursorHub-owned per-source state and lock files.
+// to VibeOne-owned per-source state and lock files.
 func ResolveProductionOverlayPaths() (overlay.Paths, error) {
 	home, err := os.UserHomeDir()
 	if err != nil {

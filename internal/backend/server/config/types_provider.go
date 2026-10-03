@@ -7,6 +7,7 @@ import (
 
 	"cursor/internal/modelcaps"
 	"cursor/internal/modelchannel"
+	"cursor/internal/promptcache"
 )
 
 // ProviderModelConfig stores one model selected from a provider. Fields here
@@ -22,6 +23,7 @@ type ProviderModelConfig struct {
 	OpenAIEndpoint              string `json:"openAIEndpoint" yaml:"openAIEndpoint"`
 	OpenAIExtraParamsEnabled    bool   `json:"openAIExtraParamsEnabled" yaml:"openAIExtraParamsEnabled"`
 	OpenAIExtraParamsJSON       string `json:"openAIExtraParamsJSON" yaml:"openAIExtraParamsJSON"`
+	PromptCacheMode             string `json:"promptCacheMode,omitempty" yaml:"promptCacheMode,omitempty"`
 	AnthropicExtraParamsEnabled bool   `json:"anthropicExtraParamsEnabled" yaml:"anthropicExtraParamsEnabled"`
 	AnthropicExtraParamsJSON    string `json:"anthropicExtraParamsJSON" yaml:"anthropicExtraParamsJSON"`
 	ContextWindowTokens         int    `json:"contextWindowTokens" yaml:"contextWindowTokens"`
@@ -34,16 +36,17 @@ type ProviderModelConfig struct {
 // ProviderConfig stores connection and authentication details once, while its
 // Models slice controls which models are projected into Cursor.
 type ProviderConfig struct {
-	ID                   string                `json:"id,omitempty" yaml:"id,omitempty"`
-	DisplayName          string                `json:"displayName" yaml:"displayName"`
-	Type                 string                `json:"type" yaml:"type"`
-	BaseURL              string                `json:"baseURL" yaml:"baseURL"`
-	ModelsURL            string                `json:"modelsURL,omitempty" yaml:"modelsURL,omitempty"`
-	APIKey               string                `json:"apiKey" yaml:"apiKey"`
-	CredentialSource     string                `json:"credentialSource,omitempty" yaml:"credentialSource,omitempty"`
-	CustomHeadersEnabled bool                  `json:"customHeadersEnabled" yaml:"customHeadersEnabled"`
-	CustomHeadersJSON    string                `json:"customHeadersJSON" yaml:"customHeadersJSON"`
-	Models               []ProviderModelConfig `json:"models" yaml:"models"`
+	ID                      string                `json:"id,omitempty" yaml:"id,omitempty"`
+	DisplayName             string                `json:"displayName" yaml:"displayName"`
+	Type                    string                `json:"type" yaml:"type"`
+	BaseURL                 string                `json:"baseURL" yaml:"baseURL"`
+	ModelsURL               string                `json:"modelsURL,omitempty" yaml:"modelsURL,omitempty"`
+	APIKey                  string                `json:"apiKey" yaml:"apiKey"`
+	CredentialSource        string                `json:"credentialSource,omitempty" yaml:"credentialSource,omitempty"`
+	AnthropicImagePlacement string                `json:"anthropicImagePlacement,omitempty" yaml:"anthropicImagePlacement,omitempty"`
+	CustomHeadersEnabled    bool                  `json:"customHeadersEnabled" yaml:"customHeadersEnabled"`
+	CustomHeadersJSON       string                `json:"customHeadersJSON" yaml:"customHeadersJSON"`
+	Models                  []ProviderModelConfig `json:"models" yaml:"models"`
 }
 
 func NormalizeProviderConfigs(input []ProviderConfig) ([]ProviderConfig, error) {
@@ -69,16 +72,20 @@ func NormalizeProviderConfigs(input []ProviderConfig) ([]ProviderConfig, error) 
 			return nil, fmt.Errorf("Provider %d: %w", providerIndex+1, err)
 		}
 		next := ProviderConfig{
-			ID:                   strings.TrimSpace(item.ID),
-			DisplayName:          strings.TrimSpace(item.DisplayName),
-			Type:                 providerType,
-			BaseURL:              baseURL,
-			ModelsURL:            modelsURL,
-			APIKey:               strings.TrimSpace(item.APIKey),
-			CredentialSource:     credentialSource,
-			CustomHeadersEnabled: item.CustomHeadersEnabled,
-			CustomHeadersJSON:    strings.TrimSpace(item.CustomHeadersJSON),
-			Models:               make([]ProviderModelConfig, 0, len(item.Models)),
+			ID:                      strings.TrimSpace(item.ID),
+			DisplayName:             strings.TrimSpace(item.DisplayName),
+			Type:                    providerType,
+			BaseURL:                 baseURL,
+			ModelsURL:               modelsURL,
+			APIKey:                  strings.TrimSpace(item.APIKey),
+			CredentialSource:        credentialSource,
+			AnthropicImagePlacement: string(promptcache.NormalizeImagePlacement(item.AnthropicImagePlacement)),
+			CustomHeadersEnabled:    item.CustomHeadersEnabled,
+			CustomHeadersJSON:       strings.TrimSpace(item.CustomHeadersJSON),
+			Models:                  make([]ProviderModelConfig, 0, len(item.Models)),
+		}
+		if next.Type != "anthropic" {
+			next.AnthropicImagePlacement = ""
 		}
 		if next.CredentialSource == CredentialSourceLocalCodex {
 			// 凭据铁律:本机账号渠道 apiKey 恒空。误填的静态 key(乃至误贴的 token)
@@ -162,6 +169,7 @@ func normalizeProviderModelConfig(providerType string, item ProviderModelConfig)
 		OpenAIEndpoint:              modelchannel.NormalizeOpenAIEndpoint(providerType, item.OpenAIEndpoint),
 		OpenAIExtraParamsEnabled:    item.OpenAIExtraParamsEnabled,
 		OpenAIExtraParamsJSON:       strings.TrimSpace(item.OpenAIExtraParamsJSON),
+		PromptCacheMode:             string(promptcache.NormalizeMode(item.PromptCacheMode)),
 		AnthropicExtraParamsEnabled: item.AnthropicExtraParamsEnabled,
 		AnthropicExtraParamsJSON:    strings.TrimSpace(item.AnthropicExtraParamsJSON),
 		ContextWindowTokens:         normalizeMaxCompletionTokens(item.ContextWindowTokens),
@@ -201,11 +209,15 @@ func normalizeProviderModelConfig(providerType string, item ProviderModelConfig)
 		next.OpenAIEndpoint = ""
 		next.OpenAIExtraParamsEnabled = false
 		next.OpenAIExtraParamsJSON = ""
+		next.PromptCacheMode = ""
+		next.MaxCompletionTokens = 0
 	}
 	if providerType != "anthropic" {
 		next.AnthropicExtraParamsEnabled = false
 		next.AnthropicExtraParamsJSON = ""
 		next.AnthropicThinkingEffort = ""
+		next.AnthropicMaxTokens = 0
+		next.ThinkingBudgetTokens = 0
 	}
 	return next, nil
 }
@@ -239,12 +251,14 @@ func EffectiveModelAdapters(providers []ProviderConfig) ([]ModelAdapterConfig, e
 				BaseURL:                     provider.BaseURL,
 				APIKey:                      provider.APIKey,
 				CredentialSource:            provider.CredentialSource,
+				AnthropicImagePlacement:     provider.AnthropicImagePlacement,
 				TooltipData:                 model.TooltipData,
 				ModelID:                     model.ModelID,
 				ReasoningEffort:             model.ReasoningEffort,
 				OpenAIEndpoint:              model.OpenAIEndpoint,
 				OpenAIExtraParamsEnabled:    model.OpenAIExtraParamsEnabled,
 				OpenAIExtraParamsJSON:       model.OpenAIExtraParamsJSON,
+				PromptCacheMode:             model.PromptCacheMode,
 				CustomHeadersEnabled:        provider.CustomHeadersEnabled,
 				CustomHeadersJSON:           provider.CustomHeadersJSON,
 				AnthropicExtraParamsEnabled: model.AnthropicExtraParamsEnabled,

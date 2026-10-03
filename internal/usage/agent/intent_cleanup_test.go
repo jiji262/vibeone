@@ -11,7 +11,7 @@ func TestInstallUsageAgentPersistsEnabledBeforeRegistration(t *testing.T) {
 	platform := &fakePlatformInstaller{err: errors.New("install failed")}
 	installer := &Installer{
 		platform: platform, prepare: func() error { return nil },
-		executable: func() (string, error) { return "/tmp/cursorhub", nil },
+		executable: func() (string, error) { return "/tmp/vibeone", nil },
 	}
 	if err := installUsageAgent(context.Background(), NewIntentStore(), installer); err == nil {
 		t.Fatal("registration failure hidden")

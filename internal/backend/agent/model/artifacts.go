@@ -27,9 +27,10 @@ func recordLLMRequestArtifact(req StreamRequest, provider string, model string, 
 		"body":                           body,
 		"request_knobs":                  req.RequestKnobs,
 		"compile_summary":                req.CompileSummary,
-		"stable_message_count":           req.StableMessageCount,
+		"stable_message_count":           len(req.StableMessages),
 		"tools_summary":                  summarizeTools(req.Tools),
 		"messages_summary":               summarizeMessages(req.Messages),
+		"stable_messages_summary":        summarizeMessages(req.StableMessages),
 	})
 	if err == nil && req.ArtifactPaths != nil {
 		req.ArtifactPaths.RequestPath = path

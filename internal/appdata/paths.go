@@ -7,22 +7,11 @@ import (
 	"strings"
 )
 
-const (
-	appDirName = ".cursorhub"
-	// legacyAppDirNames 按由新到旧排列。首次启动时会把其中第一个存在的目录
-	// 整体迁移过来，因此改名不会丢配置、历史会话、CA 证书与激活凭据。
-	legacyV2AppDirName = ".cursor-local-assistant-v2"
-	legacyV1AppDirName = ".cursor-local-assistant"
-)
+const appDirName = ".vibeone"
 
 // RootDir 返回应用配置根目录。
 func RootDir() string {
 	return appRootDir(appDirName)
-}
-
-// legacyRootDirs 返回历史数据目录，由新到旧。
-func legacyRootDirs() []string {
-	return []string{appRootDir(legacyV2AppDirName), appRootDir(legacyV1AppDirName)}
 }
 
 func appRootDir(dirName string) string {
@@ -30,6 +19,7 @@ func appRootDir(dirName string) string {
 	if err != nil || strings.TrimSpace(homeDir) == "" {
 		return dirName
 	}
+	guardTestHome(homeDir)
 	return filepath.Join(homeDir, dirName)
 }
 

@@ -9,11 +9,15 @@ import (
 )
 
 const (
-	// claudeDesktopProfileID 是 CursorHub 专属固定 profile UUID:
+	// claudeDesktopProfileID 是本应用专属固定 profile UUID:
 	// 刻意与其他工具的 ID 不同,多工具共存时各自维护
 	// 自己的 profile 互不覆盖(r2 §1.1)。
-	claudeDesktopProfileID   = "00000000-0000-4000-8000-004375480001"
-	claudeDesktopProfileName = "CursorHub"
+	// 该 UUID 是与品牌无关的固定身份值:profile 归属只按 ID 判定,改动它等于
+	// 换一个身份,原来那份 profile 从此无人认领。故一经确定不再变更。
+	claudeDesktopProfileID = "00000000-0000-4000-8000-004375480001"
+	// claudeDesktopProfileName 只是 _meta.json 里的展示名,身份判定一律走 ID,
+	// 所以可以随品牌改名。
+	claudeDesktopProfileName = "VibeOne"
 	claudeDesktopMetaFile    = "_meta.json"
 	claudeDesktopConfigFile  = "claude_desktop_config.json"
 )

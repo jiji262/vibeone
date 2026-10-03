@@ -8,6 +8,8 @@ import (
 	"fmt"
 )
 
+const usageIPCPipePrefix = `\\.\pipe\vibeone-usage-`
+
 // UsageIPCEndpoint returns the current-user named pipe for the usage agent.
 func UsageIPCEndpoint() (string, error) {
 	sid, err := currentUserSID()
@@ -15,5 +17,5 @@ func UsageIPCEndpoint() (string, error) {
 		return "", fmt.Errorf("get current user SID: %w", err)
 	}
 	sum := sha256.Sum256([]byte(sid))
-	return `\\.\pipe\cursorhub-usage-` + hex.EncodeToString(sum[:8]), nil
+	return usageIPCPipePrefix + hex.EncodeToString(sum[:8]), nil
 }

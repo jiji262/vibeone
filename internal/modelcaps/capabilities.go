@@ -7,7 +7,10 @@
 //     （如 claude-opus-5、gpt-5.6-sol）靠族群前缀拿到合理默认值。
 package modelcaps
 
-import "strings"
+import (
+	"strconv"
+	"strings"
+)
 
 // ThinkingMode 描述模型对推理开关的接受程度。
 type ThinkingMode string
@@ -27,11 +30,26 @@ const AnthropicContext1MBetaHeader = "context-1m-2025-08-07"
 // anthropicDefaultContextWindowTokens 是 Anthropic 未启用 1M beta 时的上下文上限。
 const anthropicDefaultContextWindowTokens = 200_000
 
+var (
+	anthropicPromptCache    = PromptCacheCapability{Implicit: false, Explicit: true, MinimumTokens: 1_024, MaxExplicitWrites: 4}
+	openAIGPT56PromptCache  = PromptCacheCapability{Implicit: true, Explicit: true, MinimumTokens: 1_024, MaxExplicitWrites: 3}
+	openAILegacyPromptCache = PromptCacheCapability{Implicit: true, Explicit: false, MinimumTokens: 2_048}
+)
+
+// PromptCacheCapability 描述模型原生 prompt-cache 断点能力。
+type PromptCacheCapability struct {
+	Implicit          bool
+	Explicit          bool
+	MinimumTokens     int
+	MaxExplicitWrites int
+}
+
 // Capability 表示单个模型的内置能力，字段为零值时代表未知。
 type Capability struct {
 	ContextWindowTokens int
 	MaxOutputTokens     int
 	ThinkingMode        ThinkingMode
+	PromptCache         PromptCacheCapability
 	// Context1MCapable 表示该模型可通过 beta 标记扩展到 1M 上下文。
 	Context1MCapable bool
 }
@@ -98,9 +116,25 @@ func Lookup(providerType string, modelID string) Capability {
 	}
 	switch normalizeProviderType(providerType) {
 	case "anthropic":
-		return lookupIn(anthropicExact, anthropicPrefixes, id)
+		capability := lookupIn(anthropicExact, anthropicPrefixes, id)
+		if capability != (Capability{}) {
+			capability.PromptCache = anthropicPromptCache
+		}
+		return capability
 	case "openai":
-		return lookupIn(openAIExact, openAIPrefixes, id)
+		capability := lookupIn(openAIExact, openAIPrefixes, id)
+		if capability == (Capability{}) {
+			if isOpenAIGPT56OrNewer(id) {
+				capability.PromptCache = openAIGPT56PromptCache
+			}
+			return capability
+		}
+		if isOpenAIGPT56OrNewer(id) {
+			capability.PromptCache = openAIGPT56PromptCache
+		} else {
+			capability.PromptCache = openAILegacyPromptCache
+		}
+		return capability
 	default:
 		return Capability{}
 	}
@@ -173,6 +207,38 @@ func SupportsAnthropicContext1M(modelID string) bool {
 // AcceptsDisabledThinking 判断是否可以向该模型下发 thinking:{type:"disabled"}。
 func AcceptsDisabledThinking(providerType string, modelID string) bool {
 	return Lookup(providerType, modelID).ThinkingMode != ThinkingModeForced
+}
+
+func isOpenAIGPT56OrNewer(modelID string) bool {
+	const prefix = "gpt-"
+	if !strings.HasPrefix(modelID, prefix) {
+		return false
+	}
+	versionText := strings.TrimPrefix(modelID, prefix)
+	end := 0
+	for end < len(versionText) {
+		char := versionText[end]
+		if (char < '0' || char > '9') && char != '.' {
+			break
+		}
+		end++
+	}
+	parts := strings.Split(versionText[:end], ".")
+	if len(parts) == 0 || strings.TrimSpace(parts[0]) == "" {
+		return false
+	}
+	major, err := strconv.Atoi(parts[0])
+	if err != nil || major < 5 {
+		return false
+	}
+	if major > 5 {
+		return true
+	}
+	if len(parts) < 2 || strings.TrimSpace(parts[1]) == "" {
+		return false
+	}
+	minor, err := strconv.Atoi(parts[1])
+	return err == nil && minor >= 6
 }
 
 func normalizeModelID(value string) string {

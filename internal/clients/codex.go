@@ -20,7 +20,7 @@ func tomlString(value string) string {
 }
 
 // codexReasoningEffort 把配置层取值映射为 Codex CLI 认可的档位:
-// 配置层允许 max(CursorHub 自有语义),Codex CLI 只认 minimal/low/medium/high/xhigh,
+// 配置层允许 max(VibeOne 自有语义),Codex CLI 只认 minimal/low/medium/high/xhigh,
 // 写错会让客户端启动报错,所以在落盘边界收敛。
 func codexReasoningEffort(value string) string {
 	trimmed := strings.ToLower(strings.TrimSpace(value))
@@ -37,6 +37,7 @@ func codexReasoningEffort(value string) string {
 // codexConfigForRelay 生成整份 config.toml。字段顺序与空行布局照抄外部配置
 // 管理工具的模板;wire_api 固定 responses,
 // 形态差异由 relay 转换(Plan 3),客户端侧永不改写,免重启热切换。
+// 整份覆盖写盘,所以此前写入的 [model_providers.*] 块会被这次写入一并抹掉,不会留下重影。
 func codexConfigForRelay(relayBaseURL string, reasoningEffort string) string {
 	var builder strings.Builder
 	builder.WriteString("model_provider = \"custom\"\n")
@@ -44,7 +45,7 @@ func codexConfigForRelay(relayBaseURL string, reasoningEffort string) string {
 	builder.WriteString("model_reasoning_effort = " + tomlString(codexReasoningEffort(reasoningEffort)) + "\n")
 	builder.WriteString("disable_response_storage = true\n\n")
 	builder.WriteString("[model_providers.custom]\n")
-	builder.WriteString("name = \"CursorHub\"\n")
+	builder.WriteString("name = \"VibeOne\"\n")
 	builder.WriteString("base_url = " + tomlString(strings.TrimRight(relayBaseURL, "/")+"/codex/v1") + "\n")
 	builder.WriteString("wire_api = \"responses\"\n")
 	builder.WriteString("requires_openai_auth = false\n")

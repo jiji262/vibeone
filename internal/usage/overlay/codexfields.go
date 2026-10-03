@@ -126,30 +126,53 @@ func mergeTOMLFieldSuffix(merge tomlSuffixMerge) []byte {
 type codexConflictSanitize struct {
 	data  []byte
 	field tomlField
+	// token 是本机凭据:残留就要把整条赋值丢弃,否则会被转发给第三方 exporter。
 	token string
 }
 
 func sanitizeCodexConflict(input codexConflictSanitize) []byte {
 	raw := bytes.Clone(input.data[input.field.start:input.field.end])
-	sanitized := stripCursorHubHeader(raw, input.token)
-	if !bytes.Contains(sanitized, []byte(input.token)) {
+	sanitized := stripOwnedUsageHeader(raw)
+	if input.token == "" || !bytes.Contains(sanitized, []byte(input.token)) {
 		return replaceTOMLField(input.data, input.field, sanitized)
 	}
 	return replaceTOMLField(input.data, input.field, bytes.Clone(input.field.suffix))
 }
 
-func stripCursorHubHeader(data []byte, token string) []byte {
+// stripOwnedUsageHeader 按 key 剥离所有归我们管的 usage token 头。
+// 不比对 value:token 轮换后按值匹配会漏剥,
+// 把我们注入的凭据永久留在用户的 config.toml 里。
+func stripOwnedUsageHeader(data []byte) []byte {
+	for {
+		stripped, removed := removeOwnedUsageHeaderOnce(data)
+		if !removed {
+			return data
+		}
+		data = stripped
+	}
+}
+
+func removeOwnedUsageHeaderOnce(data []byte) ([]byte, bool) {
 	for index := 0; index < len(data); index++ {
 		if !tomlInlineEntryStart(data, index) || data[index] != '"' {
 			continue
 		}
 		field, err := scanTOMLAssignment(data, index)
-		if err != nil || field.key != "X-CursorHub-Usage-Token" || !sameTOMLValue(field.value, []byte(tomlString(token))) {
+		if err != nil || !ownedUsageHeaderKey(field.key) {
 			continue
 		}
-		return removeTOMLInlineEntry(data, field)
+		return removeTOMLInlineEntry(data, field), true
 	}
-	return data
+	return data, false
+}
+
+func ownedUsageHeaderKey(key string) bool {
+	for _, owned := range codexOwnedHeaderKeys {
+		if key == owned {
+			return true
+		}
+	}
+	return false
 }
 
 func tomlInlineEntryStart(data []byte, index int) bool {

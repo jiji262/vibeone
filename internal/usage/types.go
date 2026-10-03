@@ -66,7 +66,7 @@ type ToolSources struct {
 }
 
 // Settings controls local collection. Relay is intentionally absent from
-// Sources: it is always captured when CursorHub relays traffic.
+// Sources: it is always captured when VibeOne relays traffic.
 type Settings struct {
 	Sources             ToolSources         `json:"sources"`
 	OTelEnabled         bool                `json:"otelEnabled"`
@@ -234,25 +234,28 @@ type CollectReport struct {
 
 // AgentHealth reports the single local usage agent. Times are UTC.
 type AgentHealth struct {
-	ID                  string    `json:"id"`
-	ProducerID          string    `json:"producerId"`
-	SequenceStart       int64     `json:"sequenceStart"`
-	SequenceEnd         int64     `json:"sequenceEnd"`
-	Running             bool      `json:"running"`
-	IPCConnected        bool      `json:"ipcConnected"`
-	EventConnected      bool      `json:"eventConnected"`
-	ReceiverReady       bool      `json:"receiverReady"`
-	PersistedSequence   int64     `json:"persistedSequence"`
-	CaptureBacklog      int64     `json:"captureBacklog"`
-	FanoutBacklog       int64     `json:"fanoutBacklog"`
-	FanoutDuplicateRisk bool      `json:"fanoutDuplicateRisk"`
-	OverlayCursor       string    `json:"overlayCursor,omitempty"`
-	RawCursor           string    `json:"rawCursor,omitempty"`
-	Recoverable         bool      `json:"recoverable"`
-	Action              string    `json:"action,omitempty"`
-	LastStartedAt       time.Time `json:"lastStartedAt"` // UTC
-	LastSuccessAt       time.Time `json:"lastSuccessAt"` // UTC
-	LastError           string    `json:"lastError,omitempty"`
+	ID                           string    `json:"id"`
+	ProducerID                   string    `json:"producerId"`
+	SequenceStart                int64     `json:"sequenceStart"`
+	SequenceEnd                  int64     `json:"sequenceEnd"`
+	Running                      bool      `json:"running"`
+	IPCConnected                 bool      `json:"ipcConnected"`
+	EventConnected               bool      `json:"eventConnected"`
+	ReceiverReady                bool      `json:"receiverReady"`
+	PersistedSequence            int64     `json:"persistedSequence"`
+	CaptureBacklog               int64     `json:"captureBacklog"`
+	FanoutBacklog                int64     `json:"fanoutBacklog"`
+	FanoutDuplicateRisk          bool      `json:"fanoutDuplicateRisk"`
+	CaptureQuarantinedGroups     int64     `json:"captureQuarantinedGroups"`
+	CaptureQuarantinedBytes      int64     `json:"captureQuarantinedBytes"`
+	CaptureSpoolUnavailableSince int64     `json:"captureSpoolUnavailableSince"`
+	OverlayCursor                string    `json:"overlayCursor,omitempty"`
+	RawCursor                    string    `json:"rawCursor,omitempty"`
+	Recoverable                  bool      `json:"recoverable"`
+	Action                       string    `json:"action,omitempty"`
+	LastStartedAt                time.Time `json:"lastStartedAt"` // UTC
+	LastSuccessAt                time.Time `json:"lastSuccessAt"` // UTC
+	LastError                    string    `json:"lastError,omitempty"`
 }
 
 // SourceHealth reports the health and freshness of one source. Times are UTC.

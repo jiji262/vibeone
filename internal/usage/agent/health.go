@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"cursor/internal/usage"
+	"cursor/internal/usage/collector/legacy"
 )
 
 var ErrUnavailable = errors.New("usage agent is unavailable")
@@ -31,7 +32,7 @@ func disconnectedHealth(now time.Time) usage.Health {
 	return usage.Health{
 		ID: "local",
 		Agent: usage.AgentHealth{
-			ID:           "cursorhub-usage-agent",
+			ID:           "vibeone-usage-agent",
 			Running:      false,
 			IPCConnected: false,
 			Recoverable:  true,
@@ -180,7 +181,10 @@ func eventCountsNegative(values []int) bool {
 }
 
 func validEventSource(source string) bool {
-	return source == usage.SourceClaude || source == usage.SourceCodex || source == usage.SourceRelay || source == "cursorhub-legacy"
+	// legacy.SourceID 是 legacy collector 的 source id，事件校验必须认它，
+	// 否则该采集器的事件全被判非法。引常量而非抄字面量：抄的那份改不动，
+	// 常量一旦改名，被判非法的会是全部 legacy 事件，且悄无声息。
+	return source == usage.SourceClaude || source == usage.SourceCodex || source == usage.SourceRelay || source == legacy.SourceID
 }
 
 func validCollectStatus(status usage.CollectStatus) bool {

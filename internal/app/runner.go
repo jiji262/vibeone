@@ -30,8 +30,8 @@ import (
 )
 
 const (
-	appName                  = "CursorHub"
-	disableWebViewSandboxEnv = "CURSORHUB_DISABLE_WEBVIEW_SANDBOX"
+	appName                  = "VibeOne"
+	disableWebViewSandboxEnv = "VIBEONE_DISABLE_WEBVIEW_SANDBOX"
 	// The first reconcile registers the LaunchAgent, and launchctl kickstart only
 	// returns after launchd execs the agent binary. On a cold, quarantined start
 	// that took longer than 10s here (the embedded backend needed 12s just to
@@ -167,7 +167,7 @@ func newWailsApplication(resources EmbeddedResources, desktop *desktopApplicatio
 		},
 		OnShutdown: desktop.shutdown,
 		SingleInstance: &application.SingleInstanceOptions{
-			UniqueID: "com.cursorhub.single-instance",
+			UniqueID: "com.vibeone.single-instance",
 			OnSecondInstanceLaunch: func(application.SecondInstanceData) {
 				logger.Infof("检测到重复启动请求，已激活主窗口")
 				if desktop.window != nil {
@@ -194,6 +194,9 @@ func (desktop *desktopApplication) startProxy() {
 	config := desktopProxyStartConfig{
 		startProxy:        func() error { _, err := desktop.proxy.StartProxy(); return err },
 		logCaptureFailure: func(message string) { logger.Error(message) },
+		logCaptureCause: func(cause error) {
+			logger.Errorf("%s: %v", desktopUsageCaptureFailureMessage, cause)
+		},
 	}
 	if desktop.usage != nil {
 		config.startCapture = desktop.usage.Start
@@ -272,7 +275,8 @@ func parseCert(data []byte) (*x509.Certificate, error) {
 }
 
 func windowsAdditionalBrowserArgs() []string {
-	disableSandbox, err := strconv.ParseBool(strings.TrimSpace(os.Getenv(disableWebViewSandboxEnv)))
+	value := strings.TrimSpace(os.Getenv(disableWebViewSandboxEnv))
+	disableSandbox, err := strconv.ParseBool(value)
 	if err != nil || !disableSandbox {
 		return nil
 	}

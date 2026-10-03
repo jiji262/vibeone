@@ -94,7 +94,7 @@ func TestMapEnvelopeArtifactMetadataIsContentAddressable(t *testing.T) {
 	}
 	artifact := batch.Artifacts[0]
 	if artifact.ID != usage.ComputeArtifactID(artifact.Content) || artifact.SizeBytes != int64(len(artifact.Content)) ||
-		artifact.MediaType != EvidenceMediaType {
+		artifact.MediaType != usage.EvidenceMediaType {
 		t.Fatalf("artifact is not content addressable: %#v", artifact)
 	}
 	decoded, err := DecodeEvidence(artifact.Content)

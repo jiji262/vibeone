@@ -15,6 +15,9 @@ type commandRunner func(ctx context.Context, name string, args ...string) ([]byt
 var runCommand commandRunner = defaultRunCommand
 
 func defaultRunCommand(ctx context.Context, name string, args ...string) ([]byte, error) {
+	if err := refuseSystemCommand(name); err != nil {
+		return nil, err
+	}
 	cmd := exec.CommandContext(ctx, name, args...)
 	applyHideWindow(cmd)
 	return cmd.CombinedOutput()

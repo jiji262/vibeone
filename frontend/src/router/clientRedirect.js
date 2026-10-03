@@ -15,6 +15,3 @@ export function resolveClientRoute(query) {
   if (wizard === "1") nextQuery.wizard = "1";
   return { path: `/clients/${clientID}`, query: nextQuery };
 }
-
-// 保留旧导出名:/client-editor 的重定向仍按同一规则解析。
-export const resolveLegacyClientEditorRedirect = resolveClientRoute;

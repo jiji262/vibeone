@@ -164,7 +164,7 @@ func latencyFacts() (usage.Session, []usage.LogicalRequest, []usage.NetworkAttem
 		requests[index].SessionID = "session-latency"
 	}
 	session := usage.Session{ID: "session-latency", SourceID: usage.SourceCodex, NativeID: "latency",
-		Project: "cursorhub", CaptureLevel: usage.CaptureLevelRequestReported, StartedAt: start,
+		Project: "vibeone", CaptureLevel: usage.CaptureLevelRequestReported, StartedAt: start,
 		EndedAt: start.Add(time.Hour)}
 	return session, requests, attempts
 }

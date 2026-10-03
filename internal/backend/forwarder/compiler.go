@@ -75,19 +75,7 @@ func (compiler *DefaultPromptCompiler) Compile(conversation *ConversationFile, m
 			return CompiledConversation{}, err
 		}
 	}
-	messages := make([]modeladapter.Message, 0, len(replayMessages)+1)
-	systemParts := []string{sanitizePromptAsset(systemPrompt, modelName)}
-	if strings.TrimSpace(sharedRulesPrompt) != "" {
-		systemParts = append(systemParts, sharedRulesPrompt)
-	}
-	systemText := strings.TrimSpace(strings.Join(filterNonEmpty(systemParts), "\n\n"))
-	if systemText != "" {
-		messages = append(messages, modeladapter.Message{
-			Role:    "system",
-			Content: systemText,
-		})
-	}
-	stableReplayCount, err := compiler.stableReplayMessageCount(conversation, replayMessages)
+	stableReplayMessages, err := compiler.stableReplayMessages(conversation, replayMessages)
 	if err != nil {
 		return CompiledConversation{}, err
 	}
@@ -95,13 +83,30 @@ func (compiler *DefaultPromptCompiler) Compile(conversation *ConversationFile, m
 	if err != nil {
 		return CompiledConversation{}, err
 	}
+	stableReplayMessages, err = enrichProviderReadImages(stableReplayMessages, conversation, compiler.blobs)
+	if err != nil {
+		return CompiledConversation{}, err
+	}
+	messages := make([]modeladapter.Message, 0, len(replayMessages)+1)
+	stableMessages := make([]modeladapter.Message, 0, len(stableReplayMessages)+1)
+	systemParts := []string{sanitizePromptAsset(systemPrompt, modelName)}
+	if strings.TrimSpace(sharedRulesPrompt) != "" {
+		systemParts = append(systemParts, sharedRulesPrompt)
+	}
+	systemText := strings.TrimSpace(strings.Join(filterNonEmpty(systemParts), "\n\n"))
+	if systemText != "" {
+		systemMessage := modeladapter.Message{Role: "system", Content: systemText}
+		messages = append(messages, systemMessage)
+		stableMessages = append(stableMessages, systemMessage)
+	}
 	messages = append(messages, replayMessages...)
+	stableMessages = append(stableMessages, stableReplayMessages...)
 	return CompiledConversation{
-		Mode:               normalizedMode,
-		Messages:           messages,
-		StableMessageCount: stableReplayCount,
-		Tools:              tools,
-		CompileSummary:     fmt.Sprintf("mode=%s asset_mode=%s child=%t messages=%d tools=%d shared_rules_total=%d shared_rules_deduped=%d", normalizedMode.String(), string(assetMode), isChildConversationSubagentTypeName(subagentTypeName), len(messages), len(tools), sharedRuleTotal, sharedRuleCount),
+		Mode:           normalizedMode,
+		Messages:       messages,
+		StableMessages: stableMessages,
+		Tools:          tools,
+		CompileSummary: fmt.Sprintf("mode=%s asset_mode=%s child=%t messages=%d stable_messages=%d tools=%d shared_rules_total=%d shared_rules_deduped=%d", normalizedMode.String(), string(assetMode), isChildConversationSubagentTypeName(subagentTypeName), len(messages), len(stableMessages), len(tools), sharedRuleTotal, sharedRuleCount),
 	}, nil
 }
 
@@ -145,31 +150,34 @@ func (compiler *DefaultPromptCompiler) DerivePromptContexts(conversation *Conver
 	return filterCurrentTurnPromptContexts(conversation, candidates), nil
 }
 
-func (compiler *DefaultPromptCompiler) stableReplayMessageCount(conversation *ConversationFile, replayMessages []modeladapter.Message) (int, error) {
+func (compiler *DefaultPromptCompiler) stableReplayMessages(conversation *ConversationFile, replayMessages []modeladapter.Message) ([]modeladapter.Message, error) {
 	if compiler == nil || compiler.projector == nil || conversation == nil || len(replayMessages) == 0 {
-		return 0, nil
+		return nil, nil
 	}
 	currentTurnSeq := conversation.CurrentTurnSeq
 	if currentTurnSeq <= 0 {
 		currentTurnSeq = conversation.NextTurnSeq - 1
 	}
-	stableCount := 0
+	var stableMessages []modeladapter.Message
 	if currentTurnSeq > 0 {
 		stableConversation := cloneConversationFile(conversation)
 		stableConversation.Entries = stableReplayEntriesBeforeTurn(conversation.Entries, currentTurnSeq)
-		stableMessages, err := compiler.projector.ProjectPromptReplay(stableConversation)
+		projected, err := compiler.projector.ProjectPromptReplay(stableConversation)
 		if err != nil {
-			return 0, err
+			return nil, err
 		}
-		stableCount = len(stableMessages)
+		stableMessages = projected
 	}
-	if requestPrefixReplayCount := replayMessageCountFromRequestPrefix(conversation); requestPrefixReplayCount > stableCount {
-		stableCount = requestPrefixReplayCount
+	// 同一 request 的后续 tool pass 可以把上一 pass 已发送的 replay 纳入稳定候选。
+	// 计数仅用于从当前完整快照取候选；最终边界必须再经过 router/provider 的
+	// 双快照变换和逐项前缀校验，不能直接拿该计数设置断点。
+	if requestPrefixReplayCount := replayMessageCountFromRequestPrefix(conversation); requestPrefixReplayCount > len(stableMessages) {
+		if requestPrefixReplayCount > len(replayMessages) {
+			requestPrefixReplayCount = len(replayMessages)
+		}
+		stableMessages = cloneProviderEnrichmentMessages(replayMessages[:requestPrefixReplayCount])
 	}
-	if stableCount > len(replayMessages) {
-		return len(replayMessages), nil
-	}
-	return stableCount, nil
+	return stableMessages, nil
 }
 
 func replayMessageCountFromRequestPrefix(conversation *ConversationFile) int {

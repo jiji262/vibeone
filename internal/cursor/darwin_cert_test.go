@@ -14,11 +14,11 @@ import (
 const fakeFindCertificateOutput = `SHA-1 hash: 556F94D1F23087CF7AA3EBD58348E53495DA3D04
 SHA-256 hash: BD657EACBB7CA68359ACE1D3591419C26BC38000000000000000000000000000
 keychain: "/Users/tester/Library/Keychains/login.keychain-db"
-    "labl"<blob>="CursorHub Local Relay CA"
+    "labl"<blob>="VibeOne Local Relay CA"
 SHA-1 hash: AA11BB22CC33DD44EE55FF66778899AABBCCDDEE
 SHA-256 hash: 1111111111111111111111111111111111111111111111111111111111111111
 keychain: "/Users/tester/Library/Keychains/login.keychain-db"
-    "labl"<blob>="CursorHub Local Relay CA"
+    "labl"<blob>="VibeOne Local Relay CA"
 `
 
 func TestListOurCACertsParsesAllFingerprints(t *testing.T) {
@@ -33,18 +33,18 @@ func TestListOurCACertsParsesAllFingerprints(t *testing.T) {
 		return []byte(fakeFindCertificateOutput), nil
 	})
 
-	certs, err := ListOurCACerts(context.Background())
+	found, err := ListOurCACerts(context.Background())
 	if err != nil {
 		t.Fatalf("ListOurCACerts: %v", err)
 	}
-	if len(certs) != 2 {
-		t.Fatalf("got %d certs, want 2: %#v", len(certs), certs)
+	if len(found) != 2 {
+		t.Fatalf("got %d certs, want 2: %#v", len(found), found)
 	}
-	if certs[0].FingerprintSHA1 != "556F94D1F23087CF7AA3EBD58348E53495DA3D04" {
-		t.Fatalf("first fingerprint = %q", certs[0].FingerprintSHA1)
+	if found[0].FingerprintSHA1 != "556F94D1F23087CF7AA3EBD58348E53495DA3D04" {
+		t.Fatalf("first fingerprint = %q", found[0].FingerprintSHA1)
 	}
-	if certs[1].FingerprintSHA1 != "AA11BB22CC33DD44EE55FF66778899AABBCCDDEE" {
-		t.Fatalf("second fingerprint = %q", certs[1].FingerprintSHA1)
+	if found[1].FingerprintSHA1 != "AA11BB22CC33DD44EE55FF66778899AABBCCDDEE" {
+		t.Fatalf("second fingerprint = %q", found[1].FingerprintSHA1)
 	}
 }
 
@@ -54,12 +54,12 @@ func TestListOurCACertsTreatsNotFoundAsEmpty(t *testing.T) {
 		return []byte("security: SecKeychainSearchCopyNext: The specified item could not be found in the keychain.\n"),
 			&fakeExitError{code: 44}
 	})
-	certs, err := ListOurCACerts(context.Background())
+	found, err := ListOurCACerts(context.Background())
 	if err != nil {
 		t.Fatalf("空集不应返回错误: %v", err)
 	}
-	if len(certs) != 0 {
-		t.Fatalf("want empty, got %#v", certs)
+	if len(found) != 0 {
+		t.Fatalf("want empty, got %#v", found)
 	}
 }
 

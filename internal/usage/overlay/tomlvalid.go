@@ -18,6 +18,9 @@ func validateTOML(data []byte) error {
 	if !utf8.Valid(data) {
 		return fmt.Errorf("input is not UTF-8")
 	}
+	if err := checkTOMLRawBytes(data); err != nil {
+		return err
+	}
 	budget := newTOMLParseBudget()
 	validator := tomlValidator{data: data, semantic: newTOMLSemanticWithBudget(budget), budget: budget}
 	for validator.skipSpaceAndComments() {
@@ -157,4 +160,21 @@ func (v *tomlValidator) skipComment() {
 	for v.index < len(v.data) && v.data[v.index] != '\n' {
 		v.index++
 	}
+}
+
+// checkTOMLRawBytes:TOML 1.0 不允许原样出现 Tab 以外的控制字符(含 DEL)——注释、字符串里都不行,
+// 字符串要用转义;CR 只能作为 CRLF 的一部分。真机 codex 对这些一律拒绝,校验器只能比 codex 严、不能比它松。
+func checkTOMLRawBytes(data []byte) error {
+	for index, value := range data {
+		switch {
+		case value == '\r':
+			if index+1 >= len(data) || data[index+1] != '\n' {
+				return fmt.Errorf("bare carriage return in TOML")
+			}
+		case value == '\t' || value == '\n':
+		case value < 0x20 || value == 0x7f:
+			return fmt.Errorf("control byte 0x%02x in TOML", value)
+		}
+	}
+	return nil
 }

@@ -189,7 +189,7 @@ func (receiver *Receiver) enqueueHTTP(_ context.Context, signal Signal, envelope
 	operationCtx, cancel := context.WithTimeout(receiver.fanoutCtx, receiver.config.FanoutEnqueueTimeout)
 	defer cancel()
 	record, err := receiver.config.Fanout.AppendHTTP(operationCtx, signal, envelope, message...)
-	receiver.recordFanoutFailure(signal, "http", envelope.Attributes[FanoutSourceAttribute], record, err)
+	receiver.recordFanoutFailure(signal, "http", SourceFromAttributes(envelope.Attributes), record, err)
 }
 
 func (receiver *Receiver) enqueueGRPC(_ context.Context, signal Signal, envelope realtime.CaptureEnvelope, message proto.Message) {
@@ -199,7 +199,7 @@ func (receiver *Receiver) enqueueGRPC(_ context.Context, signal Signal, envelope
 	operationCtx, cancel := context.WithTimeout(receiver.fanoutCtx, receiver.config.FanoutEnqueueTimeout)
 	defer cancel()
 	record, err := receiver.config.Fanout.AppendGRPC(operationCtx, signal, envelope, message)
-	receiver.recordFanoutFailure(signal, "grpc", envelope.Attributes[FanoutSourceAttribute], record, err)
+	receiver.recordFanoutFailure(signal, "grpc", SourceFromAttributes(envelope.Attributes), record, err)
 }
 
 func (receiver *Receiver) recordFanoutFailure(
@@ -288,6 +288,7 @@ func captureRecords(records []semanticRecord, defaultKind string, fallback time.
 func (receiver *Receiver) evidenceHeaders(header http.Header) http.Header {
 	result := header.Clone()
 	result.Del("Authorization")
+	// 认证接受哪个头名,证据里就必须剥掉哪个——漏剥等于把凭据落盘。
 	result.Del(receiver.config.TokenHeader)
 	return result
 }

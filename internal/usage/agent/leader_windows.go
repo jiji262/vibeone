@@ -14,6 +14,13 @@ import (
 	"golang.org/x/sys/windows"
 )
 
+const leaderMutexPrefix = `Global\VibeOne-UsageAgent-`
+
+func leaderMutexName(sid, path string) string {
+	digest := sha256.Sum256([]byte(sid + "\x00" + filepath.Clean(path)))
+	return leaderMutexPrefix + hex.EncodeToString(digest[:16])
+}
+
 func acquireOSLeader(path string) (*Leader, error) {
 	if err := validateWindowsLeaderPath(path); err != nil {
 		return nil, err
@@ -56,11 +63,6 @@ func validateWindowsLeaderPath(path string) error {
 		return err
 	}
 	return file.Close()
-}
-
-func leaderMutexName(sid, path string) string {
-	digest := sha256.Sum256([]byte(sid + "\x00" + filepath.Clean(path)))
-	return `Global\CursorHub-UsageAgent-` + hex.EncodeToString(digest[:16])
 }
 
 func createCurrentUserMutex(name, sid string) (windows.Handle, error) {

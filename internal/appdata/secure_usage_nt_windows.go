@@ -256,16 +256,6 @@ func renameUsageHandle(source, targetParent windows.Handle, targetName string) e
 	return normalizeUsageNTError(windows.NtSetInformationFile(source, &status, &buffer[0], uint32(len(buffer)), windows.FileRenameInformation))
 }
 
-func renameUsageHandleNoReplace(source, targetParent windows.Handle, targetName string) error {
-	buffer, err := usageLinkBuffer(targetParent, targetName)
-	if err != nil {
-		return err
-	}
-	var status windows.IO_STATUS_BLOCK
-	err = windows.NtSetInformationFile(source, &status, &buffer[0], uint32(len(buffer)), windows.FileRenameInformation)
-	return normalizeUsageNTError(err)
-}
-
 func linkUsageHandle(source, targetParent windows.Handle, targetName string) error {
 	buffer, err := usageLinkBuffer(targetParent, targetName)
 	if err != nil {

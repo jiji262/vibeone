@@ -8,7 +8,7 @@
       "port": 5173
     },
     {
-      "name": "cursorhub-dev",
+      "name": "vibeone-dev",
       "runtimeExecutable": "task",
       "runtimeArgs": ["dev"],
       "port": 9245

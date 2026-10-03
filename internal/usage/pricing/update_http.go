@@ -95,7 +95,7 @@ func (updater *Updater) fetchBytes(ctx context.Context, spec fetchSpec) ([]byte,
 		return nil, fmt.Errorf("create price catalog request: %w", err)
 	}
 	request.Header.Set("Accept", "application/vnd.github+json")
-	request.Header.Set("User-Agent", "CursorHub-Usage-Pricing")
+	request.Header.Set("User-Agent", "VibeOne-Usage-Pricing")
 	client := updater.client
 	if spec.manifest {
 		client = updater.manifestClient
@@ -152,6 +152,7 @@ func (updater *Updater) validateFinalEndpoint(endpoint string, spec fetchSpec) e
 	return validateAssetFinalEndpoint(endpoint, spec.assetName, updater.allowTestHTTP)
 }
 
+// 目录与签名必须各恰好一份，否则无法确定是同一次发布的产物。
 func uniqueCatalogAssets(assets []releaseAsset) (releaseAsset, releaseAsset, error) {
 	catalog, catalogCount := namedAsset(assets, CatalogAssetName)
 	signature, signatureCount := namedAsset(assets, SignatureAssetName)

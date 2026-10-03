@@ -79,7 +79,7 @@ func restoreClaude(data []byte, raw json.RawMessage, options Options) ([]byte, [
 	conflicts := make([]string, 0)
 	applied := claudeOverlayValues(options)
 	for _, key := range claudeOwnedKeys {
-		expected, managed := applied[key]
+		_, managed := applied[key]
 		// 不再注入的 key:apply 已删除,env 里应当不存在;若用户自己又设了值,
 		// 视为外部改动,不回写快照。
 		if !managed {
@@ -87,7 +87,7 @@ func restoreClaude(data []byte, raw json.RawMessage, options Options) ([]byte, [
 				conflicts = append(conflicts, key)
 				continue
 			}
-		} else if !claudeValueMatches(env[key], expected) {
+		} else if !claudeValueMatches(env[key], applied[key]) {
 			conflicts = append(conflicts, key)
 			continue
 		}
@@ -150,7 +150,7 @@ func captureClaudeOwnership(document, env map[string]json.RawMessage) claudeOwne
 
 func claudeOverlayValues(options Options) map[string]string {
 	base := options.Endpoint
-	header := "X-CursorHub-Usage-Token=" + options.sourceToken(Claude)
+	header := UsageTokenHeader + "=" + options.sourceToken(Claude)
 	return map[string]string{
 		"CLAUDE_CODE_ENABLE_TELEMETRY":        "1",
 		"CLAUDE_CODE_ENHANCED_TELEMETRY_BETA": "1",

@@ -10,7 +10,7 @@ import (
 )
 
 // executableReceipt records which build the registered agent was last started
-// from. Replacing CursorHub.app in place leaves the running agent serving the
+// from. Replacing VibeOne.app in place leaves the running agent serving the
 // previous binary — launchd keeps the old process and applyInstall takes the
 // "already installed" fast path — so a manual update silently keeps stale RPC
 // behaviour until the user logs out.

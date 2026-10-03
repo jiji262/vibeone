@@ -12,7 +12,7 @@ import (
 
 const (
 	usageFileName          = "usage.json"
-	usageFileSchemaVersion = 3
+	usageFileSchemaVersion = 4
 	usageRecentEventLimit  = 500
 
 	usageEventKindProvider = "provider_call"
@@ -34,6 +34,25 @@ type usageFileDocument struct {
 	EventIndex    map[string]usageFileEvent `json:"event_index,omitempty"`
 }
 
+type usageFileCacheObservation struct {
+	CacheReadObservedCalls     int64 `json:"cache_read_observed_calls"`
+	CacheReadUnknownCalls      int64 `json:"cache_read_unknown_calls"`
+	CacheWriteObservedCalls    int64 `json:"cache_write_observed_calls"`
+	CacheWriteUnknownCalls     int64 `json:"cache_write_unknown_calls"`
+	CacheCompleteObservedCalls int64 `json:"cache_complete_observed_calls"`
+	ObservedInputTokens        int64 `json:"observed_input_tokens"`
+	ObservedCacheReadTokens    int64 `json:"observed_cache_read_tokens"`
+	CompleteInputTokens        int64 `json:"complete_input_tokens"`
+	CompleteCacheReadTokens    int64 `json:"complete_cache_read_tokens"`
+	CompleteCacheWriteTokens   int64 `json:"complete_cache_write_tokens"`
+	UnknownPromptTokens        int64 `json:"unknown_prompt_tokens"`
+	LegacyUnknownCalls         int64 `json:"legacy_unknown_calls"`
+	LegacyUnknownPromptTokens  int64 `json:"legacy_unknown_prompt_tokens"`
+	LegacyInputTokens          int64 `json:"legacy_input_tokens"`
+	LegacyCacheReadTokens      int64 `json:"legacy_cache_read_tokens"`
+	LegacyCacheWriteTokens     int64 `json:"legacy_cache_write_tokens"`
+}
+
 type usageFileTotals struct {
 	ProviderCalls     int64 `json:"provider_calls"`
 	TurnsTotal        int64 `json:"turns_total"`
@@ -44,6 +63,7 @@ type usageFileTotals struct {
 	CacheReadTokens   int64 `json:"cache_read_tokens"`
 	CacheWriteTokens  int64 `json:"cache_write_tokens"`
 	TotalTokens       int64 `json:"total_tokens"`
+	usageFileCacheObservation
 }
 
 // usageFileModel 是按模型的用量桶；schema 3 起才有，之前的历史请求没有模型归属。
@@ -56,6 +76,7 @@ type usageFileModel struct {
 	CacheReadTokens  int64  `json:"cache_read_tokens"`
 	CacheWriteTokens int64  `json:"cache_write_tokens"`
 	TotalTokens      int64  `json:"total_tokens"`
+	usageFileCacheObservation
 }
 
 type usageFileDaily struct {
@@ -70,21 +91,40 @@ type usageFileDaily struct {
 	CacheWriteTokens  int64            `json:"cache_write_tokens"`
 	TotalTokens       int64            `json:"total_tokens"`
 	Models            []usageFileModel `json:"models,omitempty"`
+	usageFileCacheObservation
 }
 
 type usageFileEvent struct {
-	EventID          string    `json:"event_id"`
-	Kind             string    `json:"kind,omitempty"`
-	Status           string    `json:"status,omitempty"`
-	Model            string    `json:"model,omitempty"`
-	Provider         string    `json:"provider,omitempty"`
-	At               time.Time `json:"at"`
-	InputTokens      int64     `json:"input_tokens"`
-	OutputTokens     int64     `json:"output_tokens"`
-	CacheReadTokens  int64     `json:"cache_read_tokens"`
-	CacheWriteTokens int64     `json:"cache_write_tokens"`
-	TotalTokens      int64     `json:"total_tokens"`
-	UsagePresent     bool      `json:"usage_present"`
+	EventID                 string    `json:"event_id"`
+	Kind                    string    `json:"kind,omitempty"`
+	Status                  string    `json:"status,omitempty"`
+	Model                   string    `json:"model,omitempty"`
+	Provider                string    `json:"provider,omitempty"`
+	ResolvedChannelID       string    `json:"resolved_channel_id,omitempty"`
+	ResolvedModelID         string    `json:"resolved_model_id,omitempty"`
+	Endpoint                string    `json:"endpoint,omitempty"`
+	RequestPath             string    `json:"request_path,omitempty"`
+	CacheDomainID           string    `json:"cache_domain_id,omitempty"`
+	CacheRouteID            string    `json:"cache_route_id,omitempty"`
+	CachePolicy             string    `json:"cache_policy,omitempty"`
+	CanonicalBodyHash       string    `json:"canonical_body_hash,omitempty"`
+	StableFrontierHash      string    `json:"stable_frontier_hash,omitempty"`
+	StableFrontierPath      string    `json:"stable_frontier_path,omitempty"`
+	CacheResetReason        string    `json:"cache_reset_reason,omitempty"`
+	At                      time.Time `json:"at"`
+	InputTokens             int64     `json:"input_tokens"`
+	OutputTokens            int64     `json:"output_tokens"`
+	CacheReadTokens         int64     `json:"cache_read_tokens"`
+	CacheWriteTokens        int64     `json:"cache_write_tokens"`
+	TotalTokens             int64     `json:"total_tokens"`
+	UsagePresent            bool      `json:"usage_present"`
+	CacheReadPresent        bool      `json:"cache_read_present"`
+	CacheWritePresent       bool      `json:"cache_write_present"`
+	LegacyUnknown           bool      `json:"legacy_unknown,omitempty"`
+	BreakpointCount         int       `json:"breakpoint_count,omitempty"`
+	ExpectedCacheRead       bool      `json:"expected_cache_read,omitempty"`
+	ActualCacheRead         bool      `json:"actual_cache_read,omitempty"`
+	PreviousFrontierMatched bool      `json:"previous_frontier_matched,omitempty"`
 }
 
 type usageFileDelta struct {
@@ -97,6 +137,7 @@ type usageFileDelta struct {
 	cacheReadTokens   int64
 	cacheWriteTokens  int64
 	totalTokens       int64
+	cacheObservation  usageFileCacheObservation
 }
 
 func NewUsageFileStore(historyRoot string) *UsageFileStore {
@@ -115,6 +156,20 @@ func (store *UsageFileStore) UpsertEvent(event usageFileEvent) error {
 	event.Status = strings.TrimSpace(event.Status)
 	event.Model = strings.TrimSpace(event.Model)
 	event.Provider = strings.TrimSpace(event.Provider)
+	event.ResolvedChannelID = strings.TrimSpace(event.ResolvedChannelID)
+	event.ResolvedModelID = strings.TrimSpace(event.ResolvedModelID)
+	event.Endpoint = strings.TrimSpace(event.Endpoint)
+	event.RequestPath = strings.TrimSpace(event.RequestPath)
+	event.CacheDomainID = strings.TrimSpace(event.CacheDomainID)
+	event.CacheRouteID = strings.TrimSpace(event.CacheRouteID)
+	event.CachePolicy = strings.TrimSpace(event.CachePolicy)
+	event.CanonicalBodyHash = strings.TrimSpace(event.CanonicalBodyHash)
+	event.StableFrontierHash = strings.TrimSpace(event.StableFrontierHash)
+	event.StableFrontierPath = strings.TrimSpace(event.StableFrontierPath)
+	event.CacheResetReason = strings.TrimSpace(event.CacheResetReason)
+	if event.BreakpointCount < 0 {
+		event.BreakpointCount = 0
+	}
 	if event.At.IsZero() {
 		event.At = time.Now().UTC()
 	} else {
@@ -125,6 +180,11 @@ func (store *UsageFileStore) UpsertEvent(event usageFileEvent) error {
 	event.CacheReadTokens = nonNegativeInt64(event.CacheReadTokens)
 	event.CacheWriteTokens = nonNegativeInt64(event.CacheWriteTokens)
 	event.TotalTokens = event.InputTokens + event.OutputTokens + event.CacheReadTokens + event.CacheWriteTokens
+	if event.LegacyUnknown {
+		event.CacheReadPresent = false
+		event.CacheWritePresent = false
+	}
+	event.ActualCacheRead = event.CacheReadPresent && event.CacheReadTokens > 0
 
 	if err := os.MkdirAll(filepath.Dir(store.path), 0o755); err != nil {
 		return fmt.Errorf("create usage directory: %w", err)
@@ -153,7 +213,8 @@ func (store *UsageFileStore) UpsertEvent(event usageFileEvent) error {
 	doc.EventIndex = buildUsageEventIndex(doc.RecentEvents)
 	doc.SchemaVersion = usageFileSchemaVersion
 	doc.UpdatedAt = time.Now().UTC()
-	return writeJSONFileAtomic(store.path, doc)
+	_, writeErr := writeJSONFileAtomic(store.path, doc)
+	return writeErr
 }
 
 func (store *UsageFileStore) LookupEvent(needle string) (usageFileEvent, bool, error) {
@@ -224,11 +285,84 @@ func readUsageFileDocument(path string) (usageFileDocument, error) {
 	if doc.SchemaVersion == 0 {
 		doc.SchemaVersion = 1
 	}
+	if doc.SchemaVersion < usageFileSchemaVersion {
+		migrateUsageFileDocumentToSchema4(&doc)
+		doc.EventIndex = buildUsageEventIndex(doc.RecentEvents)
+	}
 	doc.RecentEvents = trimRecentUsageEvents(doc.RecentEvents, usageRecentEventLimit)
 	if len(doc.EventIndex) == 0 {
 		doc.EventIndex = buildUsageEventIndex(doc.RecentEvents)
 	}
 	return doc, nil
+}
+
+func migrateUsageFileDocumentToSchema4(doc *usageFileDocument) {
+	if doc == nil || doc.SchemaVersion >= usageFileSchemaVersion {
+		return
+	}
+	doc.Totals.usageFileCacheObservation = legacyUsageFileObservation(
+		doc.Totals.ProviderCalls,
+		doc.Totals.InputTokens,
+		doc.Totals.CacheReadTokens,
+		doc.Totals.CacheWriteTokens,
+	)
+	for index := range doc.Models {
+		model := &doc.Models[index]
+		model.usageFileCacheObservation = legacyUsageFileObservation(
+			model.ProviderCalls,
+			model.InputTokens,
+			model.CacheReadTokens,
+			model.CacheWriteTokens,
+		)
+	}
+	for dayIndex := range doc.Daily {
+		day := &doc.Daily[dayIndex]
+		day.usageFileCacheObservation = legacyUsageFileObservation(
+			day.ProviderCalls,
+			day.InputTokens,
+			day.CacheReadTokens,
+			day.CacheWriteTokens,
+		)
+		for modelIndex := range day.Models {
+			model := &day.Models[modelIndex]
+			model.usageFileCacheObservation = legacyUsageFileObservation(
+				model.ProviderCalls,
+				model.InputTokens,
+				model.CacheReadTokens,
+				model.CacheWriteTokens,
+			)
+		}
+	}
+	for index := range doc.RecentEvents {
+		event := &doc.RecentEvents[index]
+		if normalizeUsageEventKind(event.Kind) != usageEventKindProvider {
+			continue
+		}
+		event.LegacyUnknown = true
+		event.CacheReadPresent = false
+		event.CacheWritePresent = false
+		event.ActualCacheRead = false
+	}
+	doc.EventIndex = nil
+	doc.SchemaVersion = usageFileSchemaVersion
+}
+
+func legacyUsageFileObservation(providerCalls int64, inputTokens int64, cacheReadTokens int64, cacheWriteTokens int64) usageFileCacheObservation {
+	providerCalls = nonNegativeInt64(providerCalls)
+	inputTokens = nonNegativeInt64(inputTokens)
+	cacheReadTokens = nonNegativeInt64(cacheReadTokens)
+	cacheWriteTokens = nonNegativeInt64(cacheWriteTokens)
+	promptTokens := inputTokens + cacheReadTokens + cacheWriteTokens
+	return usageFileCacheObservation{
+		CacheReadUnknownCalls:     providerCalls,
+		CacheWriteUnknownCalls:    providerCalls,
+		UnknownPromptTokens:       promptTokens,
+		LegacyUnknownCalls:        providerCalls,
+		LegacyUnknownPromptTokens: promptTokens,
+		LegacyInputTokens:         inputTokens,
+		LegacyCacheReadTokens:     cacheReadTokens,
+		LegacyCacheWriteTokens:    cacheWriteTokens,
+	}
 }
 
 func upsertRecentUsageEvent(items []usageFileEvent, event usageFileEvent) []usageFileEvent {
@@ -294,8 +428,37 @@ func usageFileEventDelta(event usageFileEvent) usageFileDelta {
 			cacheReadTokens:  nonNegativeInt64(event.CacheReadTokens),
 			cacheWriteTokens: nonNegativeInt64(event.CacheWriteTokens),
 			totalTokens:      nonNegativeInt64(event.TotalTokens),
+			cacheObservation: usageFileCacheObservationFromEvent(event),
 		}
 	}
+}
+
+func usageFileCacheObservationFromEvent(event usageFileEvent) usageFileCacheObservation {
+	promptTokens := nonNegativeInt64(event.InputTokens) + nonNegativeInt64(event.CacheReadTokens) + nonNegativeInt64(event.CacheWriteTokens)
+	if event.LegacyUnknown {
+		return legacyUsageFileObservation(1, event.InputTokens, event.CacheReadTokens, event.CacheWriteTokens)
+	}
+	observation := usageFileCacheObservation{}
+	if event.CacheReadPresent {
+		observation.CacheReadObservedCalls = 1
+		observation.ObservedInputTokens = nonNegativeInt64(event.InputTokens)
+		observation.ObservedCacheReadTokens = nonNegativeInt64(event.CacheReadTokens)
+	} else {
+		observation.CacheReadUnknownCalls = 1
+		observation.UnknownPromptTokens = promptTokens
+	}
+	if event.CacheWritePresent {
+		observation.CacheWriteObservedCalls = 1
+	} else {
+		observation.CacheWriteUnknownCalls = 1
+	}
+	if event.CacheReadPresent && event.CacheWritePresent {
+		observation.CacheCompleteObservedCalls = 1
+		observation.CompleteInputTokens = nonNegativeInt64(event.InputTokens)
+		observation.CompleteCacheReadTokens = nonNegativeInt64(event.CacheReadTokens)
+		observation.CompleteCacheWriteTokens = nonNegativeInt64(event.CacheWriteTokens)
+	}
+	return observation
 }
 
 func negateUsageFileDelta(value usageFileDelta) usageFileDelta {
@@ -309,6 +472,28 @@ func negateUsageFileDelta(value usageFileDelta) usageFileDelta {
 		cacheReadTokens:   -value.cacheReadTokens,
 		cacheWriteTokens:  -value.cacheWriteTokens,
 		totalTokens:       -value.totalTokens,
+		cacheObservation:  negateUsageFileCacheObservation(value.cacheObservation),
+	}
+}
+
+func negateUsageFileCacheObservation(value usageFileCacheObservation) usageFileCacheObservation {
+	return usageFileCacheObservation{
+		CacheReadObservedCalls:     -value.CacheReadObservedCalls,
+		CacheReadUnknownCalls:      -value.CacheReadUnknownCalls,
+		CacheWriteObservedCalls:    -value.CacheWriteObservedCalls,
+		CacheWriteUnknownCalls:     -value.CacheWriteUnknownCalls,
+		CacheCompleteObservedCalls: -value.CacheCompleteObservedCalls,
+		ObservedInputTokens:        -value.ObservedInputTokens,
+		ObservedCacheReadTokens:    -value.ObservedCacheReadTokens,
+		CompleteInputTokens:        -value.CompleteInputTokens,
+		CompleteCacheReadTokens:    -value.CompleteCacheReadTokens,
+		CompleteCacheWriteTokens:   -value.CompleteCacheWriteTokens,
+		UnknownPromptTokens:        -value.UnknownPromptTokens,
+		LegacyUnknownCalls:         -value.LegacyUnknownCalls,
+		LegacyUnknownPromptTokens:  -value.LegacyUnknownPromptTokens,
+		LegacyInputTokens:          -value.LegacyInputTokens,
+		LegacyCacheReadTokens:      -value.LegacyCacheReadTokens,
+		LegacyCacheWriteTokens:     -value.LegacyCacheWriteTokens,
 	}
 }
 
@@ -326,6 +511,7 @@ func applyUsageFileDelta(doc *usageFileDocument, event usageFileEvent, delta usa
 	doc.Totals.CacheReadTokens = clampNonNegativeInt64(doc.Totals.CacheReadTokens + delta.cacheReadTokens)
 	doc.Totals.CacheWriteTokens = clampNonNegativeInt64(doc.Totals.CacheWriteTokens + delta.cacheWriteTokens)
 	doc.Totals.TotalTokens = clampNonNegativeInt64(doc.Totals.TotalTokens + delta.totalTokens)
+	applyUsageFileCacheObservation(&doc.Totals.usageFileCacheObservation, delta.cacheObservation)
 
 	doc.Models = applyUsageModelDelta(doc.Models, event, delta)
 
@@ -351,12 +537,10 @@ func applyUsageModelDelta(items []usageFileModel, event usageFileEvent, delta us
 	if model == "" {
 		return items
 	}
+	provider := strings.TrimSpace(event.Provider)
 	for index := range items {
-		if items[index].Model != model {
+		if strings.TrimSpace(items[index].Model) != model || strings.TrimSpace(items[index].Provider) != provider {
 			continue
-		}
-		if provider := strings.TrimSpace(event.Provider); provider != "" {
-			items[index].Provider = provider
 		}
 		applyUsageModelCounters(&items[index], delta)
 		return items
@@ -364,7 +548,7 @@ func applyUsageModelDelta(items []usageFileModel, event usageFileEvent, delta us
 	if delta.totalTokens <= 0 && delta.providerCalls <= 0 {
 		return items
 	}
-	item := usageFileModel{Model: model, Provider: strings.TrimSpace(event.Provider)}
+	item := usageFileModel{Model: model, Provider: provider}
 	applyUsageModelCounters(&item, delta)
 	return append(items, item)
 }
@@ -379,6 +563,7 @@ func applyUsageModelCounters(item *usageFileModel, delta usageFileDelta) {
 	item.CacheReadTokens = clampNonNegativeInt64(item.CacheReadTokens + delta.cacheReadTokens)
 	item.CacheWriteTokens = clampNonNegativeInt64(item.CacheWriteTokens + delta.cacheWriteTokens)
 	item.TotalTokens = clampNonNegativeInt64(item.TotalTokens + delta.totalTokens)
+	applyUsageFileCacheObservation(&item.usageFileCacheObservation, delta.cacheObservation)
 }
 
 func applyUsageDailyDelta(item *usageFileDaily, delta usageFileDelta) {
@@ -394,6 +579,29 @@ func applyUsageDailyDelta(item *usageFileDaily, delta usageFileDelta) {
 	item.CacheReadTokens = clampNonNegativeInt64(item.CacheReadTokens + delta.cacheReadTokens)
 	item.CacheWriteTokens = clampNonNegativeInt64(item.CacheWriteTokens + delta.cacheWriteTokens)
 	item.TotalTokens = clampNonNegativeInt64(item.TotalTokens + delta.totalTokens)
+	applyUsageFileCacheObservation(&item.usageFileCacheObservation, delta.cacheObservation)
+}
+
+func applyUsageFileCacheObservation(item *usageFileCacheObservation, delta usageFileCacheObservation) {
+	if item == nil {
+		return
+	}
+	item.CacheReadObservedCalls = clampNonNegativeInt64(item.CacheReadObservedCalls + delta.CacheReadObservedCalls)
+	item.CacheReadUnknownCalls = clampNonNegativeInt64(item.CacheReadUnknownCalls + delta.CacheReadUnknownCalls)
+	item.CacheWriteObservedCalls = clampNonNegativeInt64(item.CacheWriteObservedCalls + delta.CacheWriteObservedCalls)
+	item.CacheWriteUnknownCalls = clampNonNegativeInt64(item.CacheWriteUnknownCalls + delta.CacheWriteUnknownCalls)
+	item.CacheCompleteObservedCalls = clampNonNegativeInt64(item.CacheCompleteObservedCalls + delta.CacheCompleteObservedCalls)
+	item.ObservedInputTokens = clampNonNegativeInt64(item.ObservedInputTokens + delta.ObservedInputTokens)
+	item.ObservedCacheReadTokens = clampNonNegativeInt64(item.ObservedCacheReadTokens + delta.ObservedCacheReadTokens)
+	item.CompleteInputTokens = clampNonNegativeInt64(item.CompleteInputTokens + delta.CompleteInputTokens)
+	item.CompleteCacheReadTokens = clampNonNegativeInt64(item.CompleteCacheReadTokens + delta.CompleteCacheReadTokens)
+	item.CompleteCacheWriteTokens = clampNonNegativeInt64(item.CompleteCacheWriteTokens + delta.CompleteCacheWriteTokens)
+	item.UnknownPromptTokens = clampNonNegativeInt64(item.UnknownPromptTokens + delta.UnknownPromptTokens)
+	item.LegacyUnknownCalls = clampNonNegativeInt64(item.LegacyUnknownCalls + delta.LegacyUnknownCalls)
+	item.LegacyUnknownPromptTokens = clampNonNegativeInt64(item.LegacyUnknownPromptTokens + delta.LegacyUnknownPromptTokens)
+	item.LegacyInputTokens = clampNonNegativeInt64(item.LegacyInputTokens + delta.LegacyInputTokens)
+	item.LegacyCacheReadTokens = clampNonNegativeInt64(item.LegacyCacheReadTokens + delta.LegacyCacheReadTokens)
+	item.LegacyCacheWriteTokens = clampNonNegativeInt64(item.LegacyCacheWriteTokens + delta.LegacyCacheWriteTokens)
 }
 
 func clampNonNegativeInt64(value int64) int64 {

@@ -7,12 +7,13 @@ import (
 	"encoding/json"
 	"fmt"
 	"hash/crc32"
+	"path/filepath"
 	"sync"
 
 	"cursor/internal/appdata"
 )
 
-const captureSchema = "cursorhub.usage.capture/v1"
+const captureSchema = "vibeone.usage.capture/v1"
 
 // CaptureSpool is the durable capture WAL used by Relay workers and OTLP.
 type CaptureSpool struct {
@@ -37,6 +38,16 @@ func OpenCaptureSpool(root ...string) (*CaptureSpool, error) {
 
 func openCaptureSpool(root string, limit int64) (*CaptureSpool, error) {
 	return openCaptureSpoolWithBudget(root, limit, testSpoolBudget(limit))
+}
+
+// captureSpoolRelativeRoot 返回 capture spool 相对 usage 数据根的路径,
+// secure fs 的全部入口都只接受相对路径。
+func captureSpoolRelativeRoot() string {
+	relative, err := filepath.Rel(appdata.UsageDataRootPath(), appdata.UsageCaptureSpoolRootPath())
+	if err != nil {
+		return "capture-spool"
+	}
+	return relative
 }
 
 func openCaptureSpoolWithBudget(root string, limit, budget int64) (*CaptureSpool, error) {

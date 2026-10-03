@@ -1,6 +1,6 @@
 // Package codexauth 是本机 Codex 账号凭据的唯一权威持有者(只读)。
 // 读取顺序:live ~/.codex/auth.json(未被接管时)→ 接管快照
-// ~/.cursorhub/clients/original/codex-auth.json(接管后 live 只剩占位 key,
+// ~/.vibeone/data/usage/clients/original/codex-auth.json(接管后 live 只剩占位 key,
 // 真实 OAuth 材料被接管引擎整份保留在快照里,见 Global Constraints 甲/乙)。
 // 本包是该快照的唯一权威读取方;接管引擎(internal/clients)只写不读、
 // 不解析 JWT、不用 token 发任何请求。
@@ -52,8 +52,8 @@ type manager struct {
 var defaultManager manager
 
 // livePath / snapshotPath 每次调用重新解析 HOME(appdata.RootDir 同样如此),
-// 保证测试可用 t.Setenv("HOME") 重定向。快照路径写死,与 internal/clients/paths.go
-// 的 originalDirPath 保持一致但不 import 该包,避免依赖环。
+// 保证测试可用 t.Setenv("HOME") 重定向。快照路径直接复用 internal/clients/paths.go
+// 的 originalDirPath 所用的同一个 appdata 常量,不 import internal/clients,避免依赖环。
 func livePath() (string, error) {
 	home, err := os.UserHomeDir()
 	if err != nil {
@@ -63,7 +63,7 @@ func livePath() (string, error) {
 }
 
 func snapshotPath() string {
-	return filepath.Join(appdata.RootDir(), "clients", "original", "codex-auth.json")
+	return filepath.Join(appdata.UsageClientOriginalRootPath(), "codex-auth.json")
 }
 
 // Load 重新读盘并刷新缓存。只读不刷新;任何失败降级 not-logged-in,绝不报错中断。

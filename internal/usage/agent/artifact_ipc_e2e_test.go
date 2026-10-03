@@ -18,7 +18,7 @@ import (
 
 func TestArtifactPagesRoundTripRealBlobOverIPC(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
-	payload := bytes.Repeat([]byte("cursorhub-page\x00"), (1<<20)/15+19)
+	payload := bytes.Repeat([]byte("vibeone-page\x00"), (1<<20)/15+19)
 	blobs := store.NewBlobStore()
 	artifact, err := blobs.Put(context.Background(), bytes.NewReader(payload))
 	if err != nil {

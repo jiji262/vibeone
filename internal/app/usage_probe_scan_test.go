@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"cursor/internal/testhome"
 	"cursor/internal/usage"
 	"cursor/internal/usage/collector"
 	"cursor/internal/usage/store"
@@ -21,14 +22,12 @@ import (
 // 所以不碰用户库、不需要 leader 锁, 可以和正在运行的应用并存。
 // 带 CPU profile, 用来回答「每个候选文件的时间到底花在哪」而不是靠读代码猜。
 //
-//	CURSORHUB_PROBE_SCAN=1 go test ./internal/app/ -run ProbeRealScanHotPath -v -timeout 20m
-//	go tool pprof -top -nodecount=30 /tmp/cursorhub-scan-cpu.prof
+//	VIBEONE_PROBE_SCAN=1 go test ./internal/app/ -run '^TestProbeRealScanHotPath$' -v -timeout 20m
+//	go tool pprof -top -nodecount=30 /tmp/vibeone-scan-cpu.prof
 func TestProbeRealScanHotPath(t *testing.T) {
-	if os.Getenv("CURSORHUB_PROBE_SCAN") == "" {
-		t.Skip("set CURSORHUB_PROBE_SCAN=1 to profile a real scan into a temp database")
-	}
+	testhome.RealHome(t, "VIBEONE_PROBE_SCAN", "set VIBEONE_PROBE_SCAN=1 to profile a real scan into a temp database")
 	budget := 120 * time.Second
-	if raw := os.Getenv("CURSORHUB_PROBE_SCAN_SECONDS"); raw != "" {
+	if raw := os.Getenv("VIBEONE_PROBE_SCAN_SECONDS"); raw != "" {
 		parsed, err := time.ParseDuration(raw + "s")
 		if err != nil {
 			t.Fatal(err)
@@ -62,7 +61,7 @@ func TestProbeRealScanHotPath(t *testing.T) {
 	// 统计扫描 goroutine 阻塞在哪个函数上。
 	// 采样器自身是 stop-the-world(runtime.Stack(all=true)),会把被测对象拖慢约 3 倍,
 	// 只在定位阻塞点时开启;比较吞吐时必须关掉。
-	wallEnabled := os.Getenv("CURSORHUB_PROBE_SCAN_WALL") != ""
+	wallEnabled := os.Getenv("VIBEONE_PROBE_SCAN_WALL") != ""
 	wallStop := make(chan struct{})
 	wallCounts := make(map[string]int)
 	var wallMu sync.Mutex
@@ -107,7 +106,7 @@ func TestProbeRealScanHotPath(t *testing.T) {
 		}
 	}()
 
-	profile, err := os.Create("/tmp/cursorhub-scan-cpu.prof")
+	profile, err := os.Create("/tmp/vibeone-scan-cpu.prof")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -153,11 +152,11 @@ func TestProbeRealScanHotPath(t *testing.T) {
 		t.Logf("PER-CANDIDATE %s (%.1f files/min)",
 			elapsed/time.Duration(completed), float64(completed)/elapsed.Minutes())
 	}
-	t.Log("profile: go tool pprof -top -nodecount=30 /tmp/cursorhub-scan-cpu.prof")
+	t.Log("profile: go tool pprof -top -nodecount=30 /tmp/vibeone-scan-cpu.prof")
 
 	// 二遍扫描:同一个库立刻再 Run 一次,量增量路径(discovery index + checkpoint)
 	// 是否生效。健康状态下第二遍应为秒级——所有候选被指纹/游标跳过。
-	if os.Getenv("CURSORHUB_PROBE_SCAN_SECOND_PASS") != "" && runErr == nil {
+	if os.Getenv("VIBEONE_PROBE_SCAN_SECOND_PASS") != "" && runErr == nil {
 		secondStarted := time.Now()
 		secondReports, secondErr := collector.NewCoordinator(pricedIngest, newUsageCollectors(database)...).
 			Run(ctx, usage.DefaultSettings())
@@ -172,7 +171,7 @@ func TestProbeRealScanHotPath(t *testing.T) {
 	}
 
 	// 扫完把库拷出来,好在 t.TempDir() 清理前查表大小与字段分布。
-	if keep := os.Getenv("CURSORHUB_PROBE_SCAN_DB"); keep != "" {
+	if keep := os.Getenv("VIBEONE_PROBE_SCAN_DB"); keep != "" {
 		if err := database.Close(); err != nil {
 			t.Fatal(err)
 		}

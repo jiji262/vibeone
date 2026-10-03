@@ -42,6 +42,13 @@ export const ANTHROPIC_THINKING_EFFORT_DEFAULT = "xhigh";
 export const OPENAI_ENDPOINT_RESPONSES = "/v1/responses";
 export const OPENAI_ENDPOINT_CHAT_COMPLETIONS = "/v1/chat/completions";
 export const OPENAI_ENDPOINT_CUSTOM = "/custom";
+export const PROMPT_CACHE_MODE_AUTO = "auto";
+export const PROMPT_CACHE_MODE_OFF = "off";
+export const PROMPT_CACHE_MODE_IMPLICIT = "implicit";
+export const PROMPT_CACHE_MODE_HYBRID = "hybrid";
+export const ANTHROPIC_IMAGE_PLACEMENT_AUTO = "auto";
+export const ANTHROPIC_IMAGE_PLACEMENT_PRESERVE = "preserve";
+export const ANTHROPIC_IMAGE_PLACEMENT_RELOCATE = "relocate-last-user";
 export const OPENAI_EXTRA_PARAMS_DEFAULT_JSON = `{
   "service_tier": "priority"
 }`;
@@ -50,6 +57,8 @@ export const EXTRA_PARAMS_DEFAULT_JSON = `{
 export const CUSTOM_HEADERS_DEFAULT_JSON = `{
 }`;
 const SUPPORTED_OPENAI_ENDPOINTS = new Set([OPENAI_ENDPOINT_RESPONSES, OPENAI_ENDPOINT_CHAT_COMPLETIONS, OPENAI_ENDPOINT_CUSTOM]);
+const SUPPORTED_PROMPT_CACHE_MODES = new Set([PROMPT_CACHE_MODE_AUTO, PROMPT_CACHE_MODE_OFF, PROMPT_CACHE_MODE_IMPLICIT, PROMPT_CACHE_MODE_HYBRID]);
+const SUPPORTED_ANTHROPIC_IMAGE_PLACEMENTS = new Set([ANTHROPIC_IMAGE_PLACEMENT_AUTO, ANTHROPIC_IMAGE_PLACEMENT_PRESERVE, ANTHROPIC_IMAGE_PLACEMENT_RELOCATE]);
 const SUPPORTED_ROUTE_MODES = new Set(["local", "upstream"]);
 const PROXY_STATE_EVENT = "proxy:state";
 const USER_CONFIG_CHANGED_EVENT = "user-config:changed";
@@ -197,6 +206,7 @@ export function buildModelAdapterTestRequestHash(source) {
     asString(adapter.displayName),
     adapter.type === "openai" ? asString(adapter.reasoningEffort || "medium") : "",
     adapter.type === "openai" ? normalizeOpenAIEndpoint(adapter.openAIEndpoint) : "",
+    adapter.type === "openai" ? asString(adapter.promptCacheMode || PROMPT_CACHE_MODE_AUTO) : "",
     adapter.type === "openai" ? (adapter.openAIExtraParamsEnabled ? "1" : "0") : "0",
     adapter.type === "openai" && adapter.openAIExtraParamsEnabled ? asString(adapter.openAIExtraParamsJSON) : "",
     adapter.customHeadersEnabled ? "1" : "0",
@@ -207,6 +217,7 @@ export function buildModelAdapterTestRequestHash(source) {
     String(asPositiveInteger(adapter.maxCompletionTokens)),
     String(asPositiveInteger(adapter.anthropicMaxTokens)),
     adapter.type === "anthropic" ? asString(adapter.anthropicThinkingEffort || ANTHROPIC_THINKING_EFFORT_DEFAULT) : "",
+    adapter.type === "anthropic" ? asString(adapter.anthropicImagePlacement || ANTHROPIC_IMAGE_PLACEMENT_AUTO) : "",
   ].join("\n"));
 }
 
@@ -283,10 +294,12 @@ export function createEmptyModelAdapter() {
     apiKey: "",
     // credentialSource 白名单:"" = 普通渠道;"local-codex" = 本机 Codex 账号(Plan 4)。
     credentialSource: "",
+    anthropicImagePlacement: ANTHROPIC_IMAGE_PLACEMENT_AUTO,
     tooltipData: "备注",
     modelID: "",
     reasoningEffort: "medium",
     openAIEndpoint: OPENAI_ENDPOINT_RESPONSES,
+    promptCacheMode: PROMPT_CACHE_MODE_AUTO,
     openAIExtraParamsEnabled: false,
     openAIExtraParamsJSON: OPENAI_EXTRA_PARAMS_DEFAULT_JSON,
     customHeadersEnabled: false,
@@ -314,6 +327,16 @@ function normalizeOpenAIEndpoint(value) {
 
 function isValidOpenAIEndpoint(value) {
   return normalizeOpenAIEndpoint(value) !== "";
+}
+
+function normalizePromptCacheMode(value) {
+  const text = asString(value).toLowerCase();
+  return SUPPORTED_PROMPT_CACHE_MODES.has(text) ? text : PROMPT_CACHE_MODE_AUTO;
+}
+
+function normalizeAnthropicImagePlacement(value) {
+  const text = asString(value).toLowerCase();
+  return SUPPORTED_ANTHROPIC_IMAGE_PLACEMENTS.has(text) ? text : ANTHROPIC_IMAGE_PLACEMENT_AUTO;
 }
 
 function validateJSONObject(value, label) {
@@ -392,12 +415,18 @@ export function normalizeModelAdapter(source) {
     apiKey: asString(raw.apiKey || raw.key),
     // credentialSource 白名单:"" = 普通渠道;"local-codex" = 本机 Codex 账号(Plan 4)。
     credentialSource: asString(raw.credentialSource) === "local-codex" ? "local-codex" : "",
+    anthropicImagePlacement: normalizedType === "anthropic"
+      ? normalizeAnthropicImagePlacement(raw.anthropicImagePlacement ?? raw.anthropic_image_placement)
+      : "",
     tooltipData: asString(raw.tooltipData),
     modelID: asString(raw.modelID),
-    reasoningEffort: SUPPORTED_REASONING_EFFORTS.has(normalizedReasoningEffort)
+    reasoningEffort: normalizedType === "openai" && SUPPORTED_REASONING_EFFORTS.has(normalizedReasoningEffort)
       ? normalizedReasoningEffort
-      : "medium",
+      : (normalizedType === "openai" ? "medium" : ""),
     openAIEndpoint: normalizedType === "openai" ? normalizedOpenAIEndpoint : "",
+    promptCacheMode: normalizedType === "openai"
+      ? normalizePromptCacheMode(raw.promptCacheMode ?? raw.prompt_cache_mode)
+      : "",
     openAIExtraParamsEnabled,
     openAIExtraParamsJSON,
     customHeadersEnabled,
@@ -407,20 +436,20 @@ export function normalizeModelAdapter(source) {
     contextWindowTokens: asPositiveInteger(
       raw.contextWindowTokens ?? raw.context_window_tokens ?? raw.maxInputTokens ?? raw.max_input_tokens,
     ),
-    maxCompletionTokens: asPositiveInteger(
-      raw.maxCompletionTokens ?? raw.max_completion_tokens ?? raw.max_tokens ?? raw.max_token,
-    ),
-    anthropicMaxTokens: asPositiveInteger(
-      raw.anthropicMaxTokens ?? raw.anthropic_max_tokens ?? raw.max_tokens,
-    ),
+    maxCompletionTokens: normalizedType === "openai"
+      ? asPositiveInteger(raw.maxCompletionTokens ?? raw.max_completion_tokens ?? raw.max_tokens ?? raw.max_token)
+      : 0,
+    anthropicMaxTokens: normalizedType === "anthropic"
+      ? asPositiveInteger(raw.anthropicMaxTokens ?? raw.anthropic_max_tokens ?? raw.max_tokens)
+      : 0,
     anthropicThinkingEffort: normalizedType === "anthropic"
       ? (SUPPORTED_ANTHROPIC_THINKING_EFFORTS.has(normalizedAnthropicThinkingEffort)
         ? normalizedAnthropicThinkingEffort
         : ANTHROPIC_THINKING_EFFORT_DEFAULT)
       : "",
-    thinkingBudgetTokens: asPositiveInteger(
-      raw.thinkingBudgetTokens ?? raw.thinking_budget_tokens,
-    ),
+    thinkingBudgetTokens: normalizedType === "anthropic"
+      ? asPositiveInteger(raw.thinkingBudgetTokens ?? raw.thinking_budget_tokens)
+      : 0,
   };
 }
 
@@ -434,6 +463,7 @@ export function createEmptyProviderModel(modelID = "", displayName = "") {
     enabled: true,
     reasoningEffort: "medium",
     openAIEndpoint: OPENAI_ENDPOINT_RESPONSES,
+    promptCacheMode: PROMPT_CACHE_MODE_AUTO,
     openAIExtraParamsEnabled: false,
     openAIExtraParamsJSON: OPENAI_EXTRA_PARAMS_DEFAULT_JSON,
     anthropicExtraParamsEnabled: false,
@@ -456,6 +486,7 @@ export function createEmptyProvider() {
     apiKey: "",
     // credentialSource 白名单:"" = 普通渠道;"local-codex" = 本机 Codex 账号(Plan 4)。
     credentialSource: "",
+    anthropicImagePlacement: ANTHROPIC_IMAGE_PLACEMENT_AUTO,
     customHeadersEnabled: false,
     customHeadersJSON: CUSTOM_HEADERS_DEFAULT_JSON,
     models: [],
@@ -475,9 +506,12 @@ export function normalizeProviderModel(source, providerType = "openai") {
     enabled: asBoolean(raw.enabled, true),
     reasoningEffort: normalizedType === "openai" && SUPPORTED_REASONING_EFFORTS.has(asString(raw.reasoningEffort).toLowerCase())
       ? asString(raw.reasoningEffort).toLowerCase()
-      : "medium",
+      : (normalizedType === "openai" ? "medium" : ""),
     openAIEndpoint: normalizedType === "openai"
       ? normalizeOpenAIEndpoint(raw.openAIEndpoint ?? raw.endpoint)
+      : "",
+    promptCacheMode: normalizedType === "openai"
+      ? normalizePromptCacheMode(raw.promptCacheMode ?? raw.prompt_cache_mode)
       : "",
     openAIExtraParamsEnabled: normalizedType === "openai" && asBoolean(raw.openAIExtraParamsEnabled),
     openAIExtraParamsJSON: normalizedType === "openai"
@@ -488,12 +522,12 @@ export function normalizeProviderModel(source, providerType = "openai") {
       ? asString(raw.anthropicExtraParamsJSON) || EXTRA_PARAMS_DEFAULT_JSON
       : "",
     contextWindowTokens: asPositiveInteger(raw.contextWindowTokens),
-    maxCompletionTokens: asPositiveInteger(raw.maxCompletionTokens),
-    anthropicMaxTokens: asPositiveInteger(raw.anthropicMaxTokens),
+    maxCompletionTokens: normalizedType === "openai" ? asPositiveInteger(raw.maxCompletionTokens) : 0,
+    anthropicMaxTokens: normalizedType === "anthropic" ? asPositiveInteger(raw.anthropicMaxTokens) : 0,
     anthropicThinkingEffort: normalizedType === "anthropic" && SUPPORTED_ANTHROPIC_THINKING_EFFORTS.has(asString(raw.anthropicThinkingEffort).toLowerCase())
       ? asString(raw.anthropicThinkingEffort).toLowerCase()
       : (normalizedType === "anthropic" ? ANTHROPIC_THINKING_EFFORT_DEFAULT : ""),
-    thinkingBudgetTokens: asPositiveInteger(raw.thinkingBudgetTokens),
+    thinkingBudgetTokens: normalizedType === "anthropic" ? asPositiveInteger(raw.thinkingBudgetTokens) : 0,
   };
 }
 
@@ -510,6 +544,9 @@ export function normalizeProvider(source) {
     apiKey: asString(raw.apiKey || raw.key),
     // credentialSource 白名单:"" = 普通渠道;"local-codex" = 本机 Codex 账号(Plan 4)。
     credentialSource: asString(raw.credentialSource) === "local-codex" ? "local-codex" : "",
+    anthropicImagePlacement: normalizedType === "anthropic"
+      ? normalizeAnthropicImagePlacement(raw.anthropicImagePlacement ?? raw.anthropic_image_placement)
+      : "",
     customHeadersEnabled: asBoolean(raw.customHeadersEnabled),
     customHeadersJSON: asString(raw.customHeadersJSON) || CUSTOM_HEADERS_DEFAULT_JSON,
     models: asArray(raw.models).map((model) => normalizeProviderModel(model, normalizedType || "openai")),
@@ -528,6 +565,8 @@ export function providersFromModelAdapters(source) {
       adapter.type,
       adapter.baseURL,
       adapter.apiKey,
+      adapter.credentialSource,
+      adapter.anthropicImagePlacement,
       String(adapter.customHeadersEnabled),
       adapter.customHeadersJSON,
     ].join("\n");
@@ -545,6 +584,8 @@ export function providersFromModelAdapters(source) {
         type: adapter.type,
         baseURL: adapter.baseURL,
         apiKey: adapter.apiKey,
+        credentialSource: adapter.credentialSource,
+        anthropicImagePlacement: adapter.anthropicImagePlacement,
         customHeadersEnabled: adapter.customHeadersEnabled,
         customHeadersJSON: adapter.customHeadersJSON,
         models: [],
@@ -572,6 +613,7 @@ export function flattenProvidersToModelAdapters(source) {
         baseURL: provider.baseURL,
         apiKey: provider.apiKey,
         credentialSource: provider.credentialSource,
+        anthropicImagePlacement: provider.anthropicImagePlacement,
         customHeadersEnabled: provider.customHeadersEnabled,
         customHeadersJSON: provider.customHeadersJSON,
       }));
@@ -744,6 +786,8 @@ function createEmptyHomeMetrics() {
     cacheReadTokens: 0,
     cacheWriteTokens: 0,
     cacheHitRate: null,
+    cache: normalizeHomeCacheMetrics(null),
+    recentCache: normalizeHomeCacheWindows(null),
     updatedAt: "",
     daily: [],
     models: [],
@@ -806,6 +850,52 @@ function asNullableRate(value) {
   return null;
 }
 
+function normalizeHomeCacheMetrics(source) {
+  const raw = source && typeof source === "object" ? source : {};
+  return {
+    observedCalls: asPositiveInteger(raw.observedCalls),
+    unknownCalls: asPositiveInteger(raw.unknownCalls),
+    writeObservedCalls: asPositiveInteger(raw.writeObservedCalls),
+    writeUnknownCalls: asPositiveInteger(raw.writeUnknownCalls),
+    completeObservedCalls: asPositiveInteger(raw.completeObservedCalls),
+    observedInputTokens: asPositiveInteger(raw.observedInputTokens),
+    observedCacheReadTokens: asPositiveInteger(raw.observedCacheReadTokens),
+    completeInputTokens: asPositiveInteger(raw.completeInputTokens),
+    completeCacheReadTokens: asPositiveInteger(raw.completeCacheReadTokens),
+    completeCacheWriteTokens: asPositiveInteger(raw.completeCacheWriteTokens),
+    unknownPromptTokens: asPositiveInteger(raw.unknownPromptTokens),
+    legacyUnknownCalls: asPositiveInteger(raw.legacyUnknownCalls),
+    legacyUnknownPromptTokens: asPositiveInteger(raw.legacyUnknownPromptTokens),
+    legacyInputTokens: asPositiveInteger(raw.legacyInputTokens),
+    legacyCacheReadTokens: asPositiveInteger(raw.legacyCacheReadTokens),
+    legacyCacheWriteTokens: asPositiveInteger(raw.legacyCacheWriteTokens),
+    hitRate: asNullableRate(raw.hitRate),
+    hitRateWithWrite: asNullableRate(raw.hitRateWithWrite),
+    coverage: asNullableRate(raw.coverage),
+    writeCoverage: asNullableRate(raw.writeCoverage),
+    completeCoverage: asNullableRate(raw.completeCoverage),
+    legacyHitRate: asNullableRate(raw.legacyHitRate),
+  };
+}
+
+function normalizeHomeCacheWindow(source) {
+  const raw = source && typeof source === "object" ? source : {};
+  return {
+    providerCalls: asPositiveInteger(raw.providerCalls),
+    cache: normalizeHomeCacheMetrics(raw.cache),
+  };
+}
+
+function normalizeHomeCacheWindows(source) {
+  const raw = source && typeof source === "object" ? source : {};
+  return {
+    last24Hours: normalizeHomeCacheWindow(raw.last24Hours),
+    last7Days: normalizeHomeCacheWindow(raw.last7Days),
+    lastN: normalizeHomeCacheWindow(raw.lastN),
+    lastNLimit: asPositiveInteger(raw.lastNLimit),
+  };
+}
+
 // 轮次口径按 usage.json 原样透出：valid = 回合正常收尾，invalid = 中途出错，
 // 两者都是真实信号，用量页与中继页都直接依赖它们，不再折算成 providerCalls。
 function normalizeHomeMetricsModel(source) {
@@ -822,6 +912,7 @@ function normalizeHomeMetricsModel(source) {
     promptTokensTotal: asPositiveInteger(raw.promptTokensTotal),
     requestTokensTotal: asPositiveInteger(raw.requestTokensTotal),
     cacheHitRate: asNullableRate(raw.cacheHitRate),
+    cache: normalizeHomeCacheMetrics(raw.cache),
   };
 }
 
@@ -831,11 +922,29 @@ function normalizeHomeMetricsEvent(source) {
     at: asString(raw.at),
     model: asString(raw.model),
     provider: asString(raw.provider),
+    resolvedChannelID: asString(raw.resolvedChannelID),
+    resolvedModelID: asString(raw.resolvedModelID),
+    endpoint: asString(raw.endpoint),
+    requestPath: asString(raw.requestPath),
+    cacheDomainID: asString(raw.cacheDomainID),
+    cacheRouteID: asString(raw.cacheRouteID),
+    cachePolicy: asString(raw.cachePolicy),
+    canonicalBodyHash: asString(raw.canonicalBodyHash),
+    stableFrontierHash: asString(raw.stableFrontierHash),
+    stableFrontierPath: asString(raw.stableFrontierPath),
+    cacheResetReason: asString(raw.cacheResetReason),
     inputTokens: asPositiveInteger(raw.inputTokens),
     outputTokens: asPositiveInteger(raw.outputTokens),
     cacheReadTokens: asPositiveInteger(raw.cacheReadTokens),
     cacheWriteTokens: asPositiveInteger(raw.cacheWriteTokens),
     totalTokens: asPositiveInteger(raw.totalTokens),
+    cacheReadPresent: asBoolean(raw.cacheReadPresent),
+    cacheWritePresent: asBoolean(raw.cacheWritePresent),
+    legacyUnknown: asBoolean(raw.legacyUnknown),
+    breakpointCount: asPositiveInteger(raw.breakpointCount),
+    expectedCacheRead: asBoolean(raw.expectedCacheRead),
+    actualCacheRead: asBoolean(raw.actualCacheRead),
+    previousFrontierMatched: asBoolean(raw.previousFrontierMatched),
   };
 }
 
@@ -855,6 +964,7 @@ function normalizeHomeMetricsDay(source) {
     promptTokensTotal: asPositiveInteger(raw.promptTokensTotal),
     requestTokensTotal: asPositiveInteger(raw.requestTokensTotal),
     cacheHitRate: asNullableRate(raw.cacheHitRate),
+    cache: normalizeHomeCacheMetrics(raw.cache),
     models: asArray(raw.models).map((model) => normalizeHomeMetricsModel(model)),
   };
 }
@@ -871,6 +981,8 @@ function normalizeHomeMetrics(source) {
     cacheReadTokens: asPositiveInteger(raw.cacheReadTokens),
     cacheWriteTokens: asPositiveInteger(raw.cacheWriteTokens),
     cacheHitRate: asNullableRate(raw.cacheHitRate),
+    cache: normalizeHomeCacheMetrics(raw.cache),
+    recentCache: normalizeHomeCacheWindows(raw.recentCache),
     updatedAt: asString(raw.updatedAt),
     daily: asArray(raw.daily).map((day) => normalizeHomeMetricsDay(day)),
     models: asArray(raw.models).map((model) => normalizeHomeMetricsModel(model)),
@@ -990,7 +1102,9 @@ function createEmptyCursorCAStatus() {
     orphans: [],
     legacyShared: [],
     lastError: "",
-    state: "unsupported",
+    // 空串 = 还没探测回来。界面状态色经 cursorCAState 的 || "unsupported" 兜底,
+    // 开始使用清单据此区分「未知」与「未安装」,避免启动时闪现。
+    state: "",
   };
 }
 

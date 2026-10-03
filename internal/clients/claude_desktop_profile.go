@@ -6,7 +6,7 @@ import (
 
 // buildClaudeDesktopProfile 构造 3p 网关 profile:base_url 指向本地中继的
 // /claude 前缀,key 用占位符(中继会剥离并注入渠道真实 key)。
-// inferenceModels 写四档稳定别名而非真实模型名——CursorHub 是仅中继模式,
+// inferenceModels 写四档稳定别名而非真实模型名——VibeOne 是仅中继模式,
 // 别名让切 Provider 只动中继内存映射,桌面 App 侧零写盘(spec §4.1)。
 func buildClaudeDesktopProfile(gatewayBaseURL string, gatewayAPIKey string) map[string]any {
 	models := make([]any, 0, 4)

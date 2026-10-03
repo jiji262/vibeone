@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"cursor/internal/modelchannel"
+	"cursor/internal/promptcache"
 )
 
 type ModelAdapterConfig struct {
@@ -16,12 +17,14 @@ type ModelAdapterConfig struct {
 	BaseURL                     string `json:"baseURL" yaml:"baseURL"`
 	APIKey                      string `json:"apiKey" yaml:"apiKey"`
 	CredentialSource            string `json:"credentialSource,omitempty" yaml:"credentialSource,omitempty"`
+	AnthropicImagePlacement     string `json:"anthropicImagePlacement,omitempty" yaml:"anthropicImagePlacement,omitempty"`
 	TooltipData                 string `json:"tooltipData" yaml:"tooltipData"`
 	ModelID                     string `json:"modelID" yaml:"modelID"`
 	ReasoningEffort             string `json:"reasoningEffort" yaml:"reasoningEffort"`
 	OpenAIEndpoint              string `json:"openAIEndpoint" yaml:"openAIEndpoint"`
 	OpenAIExtraParamsEnabled    bool   `json:"openAIExtraParamsEnabled" yaml:"openAIExtraParamsEnabled"`
 	OpenAIExtraParamsJSON       string `json:"openAIExtraParamsJSON" yaml:"openAIExtraParamsJSON"`
+	PromptCacheMode             string `json:"promptCacheMode,omitempty" yaml:"promptCacheMode,omitempty"`
 	CustomHeadersEnabled        bool   `json:"customHeadersEnabled" yaml:"customHeadersEnabled"`
 	CustomHeadersJSON           string `json:"customHeadersJSON" yaml:"customHeadersJSON"`
 	AnthropicExtraParamsEnabled bool   `json:"anthropicExtraParamsEnabled" yaml:"anthropicExtraParamsEnabled"`
@@ -51,28 +54,35 @@ func NormalizeModelAdapterConfigs(input []ModelAdapterConfig) ([]ModelAdapterCon
 			return nil, err
 		}
 		next := ModelAdapterConfig{
-			DisplayName:          strings.TrimSpace(item.DisplayName),
-			Type:                 nextType,
-			BaseURL:              baseURL,
-			APIKey:               strings.TrimSpace(item.APIKey),
-			CredentialSource:     credentialSource,
-			TooltipData:          strings.TrimSpace(item.TooltipData),
-			ModelID:              strings.TrimSpace(item.ModelID),
-			ReasoningEffort:      normalizeReasoningEffort(item.ReasoningEffort),
-			OpenAIEndpoint:       modelchannel.NormalizeOpenAIEndpoint(item.Type, item.OpenAIEndpoint),
-			ContextWindowTokens:  normalizeMaxCompletionTokens(item.ContextWindowTokens),
-			MaxCompletionTokens:  normalizeMaxCompletionTokens(item.MaxCompletionTokens),
-			AnthropicMaxTokens:   normalizeMaxCompletionTokens(item.AnthropicMaxTokens),
-			ThinkingBudgetTokens: normalizeMaxCompletionTokens(item.ThinkingBudgetTokens),
+			DisplayName:             strings.TrimSpace(item.DisplayName),
+			Type:                    nextType,
+			BaseURL:                 baseURL,
+			APIKey:                  strings.TrimSpace(item.APIKey),
+			CredentialSource:        credentialSource,
+			AnthropicImagePlacement: string(promptcache.NormalizeImagePlacement(item.AnthropicImagePlacement)),
+			TooltipData:             strings.TrimSpace(item.TooltipData),
+			ModelID:                 strings.TrimSpace(item.ModelID),
+			ReasoningEffort:         normalizeReasoningEffort(item.ReasoningEffort),
+			OpenAIEndpoint:          modelchannel.NormalizeOpenAIEndpoint(item.Type, item.OpenAIEndpoint),
+			ContextWindowTokens:     normalizeMaxCompletionTokens(item.ContextWindowTokens),
+			MaxCompletionTokens:     normalizeMaxCompletionTokens(item.MaxCompletionTokens),
+			AnthropicMaxTokens:      normalizeMaxCompletionTokens(item.AnthropicMaxTokens),
+			ThinkingBudgetTokens:    normalizeMaxCompletionTokens(item.ThinkingBudgetTokens),
 		}
 		if next.CredentialSource == CredentialSourceLocalCodex {
 			next.APIKey = ""
 			next.OpenAIEndpoint = modelchannel.OpenAIEndpointResponses
 		}
 		if next.Type == "openai" {
+			next.AnthropicImagePlacement = ""
+			next.AnthropicMaxTokens = 0
+			next.ThinkingBudgetTokens = 0
 			next.OpenAIExtraParamsEnabled = item.OpenAIExtraParamsEnabled
 			next.OpenAIExtraParamsJSON = strings.TrimSpace(item.OpenAIExtraParamsJSON)
+			next.PromptCacheMode = string(promptcache.NormalizeMode(item.PromptCacheMode))
 		} else if next.Type == "anthropic" {
+			next.ReasoningEffort = ""
+			next.MaxCompletionTokens = 0
 			next.AnthropicThinkingEffort = normalizeAnthropicThinkingEffort(item.AnthropicThinkingEffort)
 			next.AnthropicExtraParamsEnabled = item.AnthropicExtraParamsEnabled
 			next.AnthropicExtraParamsJSON = strings.TrimSpace(item.AnthropicExtraParamsJSON)
@@ -133,6 +143,7 @@ func ProvidersFromModelAdapters(adapters []ModelAdapterConfig) []ProviderConfig 
 			strconv.FormatBool(adapter.CustomHeadersEnabled),
 			strings.TrimSpace(adapter.CustomHeadersJSON),
 			strings.TrimSpace(adapter.CredentialSource),
+			strings.TrimSpace(adapter.AnthropicImagePlacement),
 		}, "\n")
 		providerIndex, exists := indexes[key]
 		if exists {
@@ -147,15 +158,16 @@ func ProvidersFromModelAdapters(adapters []ModelAdapterConfig) []ProviderConfig 
 		if !exists {
 			providerName := providerDisplayNameFromAdapter(adapter)
 			provider := ProviderConfig{
-				ID:                   buildProviderConfigID(adapter.Type, adapter.BaseURL, providerName, adapter.APIKey, adapter.CustomHeadersJSON, key),
-				DisplayName:          providerName,
-				Type:                 adapter.Type,
-				BaseURL:              adapter.BaseURL,
-				APIKey:               adapter.APIKey,
-				CredentialSource:     adapter.CredentialSource,
-				CustomHeadersEnabled: adapter.CustomHeadersEnabled,
-				CustomHeadersJSON:    adapter.CustomHeadersJSON,
-				Models:               []ProviderModelConfig{},
+				ID:                      buildProviderConfigID(adapter.Type, adapter.BaseURL, providerName, adapter.APIKey, adapter.CustomHeadersJSON, key),
+				DisplayName:             providerName,
+				Type:                    adapter.Type,
+				BaseURL:                 adapter.BaseURL,
+				APIKey:                  adapter.APIKey,
+				CredentialSource:        adapter.CredentialSource,
+				AnthropicImagePlacement: adapter.AnthropicImagePlacement,
+				CustomHeadersEnabled:    adapter.CustomHeadersEnabled,
+				CustomHeadersJSON:       adapter.CustomHeadersJSON,
+				Models:                  []ProviderModelConfig{},
 			}
 			providers = append(providers, provider)
 			providerIndex = len(providers) - 1
@@ -172,6 +184,7 @@ func ProvidersFromModelAdapters(adapters []ModelAdapterConfig) []ProviderConfig 
 			OpenAIEndpoint:              adapter.OpenAIEndpoint,
 			OpenAIExtraParamsEnabled:    adapter.OpenAIExtraParamsEnabled,
 			OpenAIExtraParamsJSON:       adapter.OpenAIExtraParamsJSON,
+			PromptCacheMode:             adapter.PromptCacheMode,
 			AnthropicExtraParamsEnabled: adapter.AnthropicExtraParamsEnabled,
 			AnthropicExtraParamsJSON:    adapter.AnthropicExtraParamsJSON,
 			ContextWindowTokens:         adapter.ContextWindowTokens,

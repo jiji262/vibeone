@@ -19,9 +19,9 @@ func resolveFixtureConfig(t *testing.T) (Config, string) {
 
 func TestTierFromAlias(t *testing.T) {
 	cases := []struct{ model, want string }{
-		{"cursorhub-haiku", "haiku"},
-		{"cursorhub-opus", "opus"},
-		{"CURSORHUB-FABLE", "fable"},
+		{"vibeone-haiku", "haiku"},
+		{"vibeone-opus", "opus"},
+		{"VIBEONE-FABLE", "fable"},
 		{"claude-sonnet-4-6", "sonnet"}, // 非别名回退默认档
 		{"", "sonnet"},
 	}

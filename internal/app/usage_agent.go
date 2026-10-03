@@ -287,7 +287,10 @@ func buildUsageAgentService(input usageAgentServiceInput) (*service.Service, []a
 	}
 	otelControl, err := usageruntime.NewOTelController(usageruntime.OTelControllerConfig{
 		Settings: input.settings, Factory: factory, AllowDegradedStart: true,
-		OnStartupFailure:  input.adapters.health.RecordOTelStartupFailure,
+		OnStartupFailure: func(code string, cause error) {
+			logger.Errorf("%s: %v", desktopUsageOTelDegradedMessage, cause)
+			input.adapters.health.RecordOTelStartupFailure(code)
+		},
 		OnStartupRecovery: input.adapters.health.ClearOTelStartupFailure,
 	})
 	if err != nil {

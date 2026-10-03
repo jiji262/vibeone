@@ -7,6 +7,7 @@ import {
   cursorStatusTone,
   isTakeoverClient,
   isUIClient,
+  takeoverPaused,
 } from "../src/state/uiClients.js";
 
 test("界面清单把 Cursor 排在接管客户端之前", () => {
@@ -32,15 +33,17 @@ test("Cursor 三态与 clientStatusTone 同值域", () => {
 test("Cursor 状态文案与色阶一一对应", () => {
   assert.equal(cursorStatusText(false, "local"), "服务未启动");
   assert.equal(cursorStatusText(true, "local"), "转发中");
-  assert.equal(cursorStatusText(true, "upstream"), "已旁路");
+  assert.equal(cursorStatusText(true, "upstream"), "不经过中继");
 });
 
-test("证书未安装优先于旁路判定，且文案不复用「已旁路」", () => {
-  assert.equal(cursorStatusTone(true, "local", "untrusted"), "warn");
-  assert.equal(cursorStatusText(true, "local", "untrusted"), "未安装证书");
-  // 用户没装证书时看到「已关闭本地中继」会以为是自己关的
-  assert.notEqual(cursorStatusText(true, "upstream", "untrusted"), "已旁路");
-  assert.equal(cursorStatusText(true, "upstream", "untrusted"), "未安装证书");
+// 只用 Claude Code / Codex 的用户从不装证书,激活后第一眼不该是黄色告警。
+test("证书未安装是 idle 灰「未接入」，优先于旁路判定且不复用旁路文案", () => {
+  assert.equal(cursorStatusTone(true, "local", "untrusted"), "idle");
+  assert.equal(cursorStatusText(true, "local", "untrusted"), "未接入");
+  // 用户没装证书时看到「不经过中继」会以为是自己关的
+  assert.equal(cursorStatusTone(true, "upstream", "untrusted"), "idle");
+  assert.notEqual(cursorStatusText(true, "upstream", "untrusted"), "不经过中继");
+  assert.equal(cursorStatusText(true, "upstream", "untrusted"), "未接入");
 });
 
 test("服务未启动仍优先显示", () => {
@@ -57,6 +60,7 @@ test("探测失败是 danger", () => {
   assert.equal(cursorStatusText(true, "local", "error"), "证书状态未知");
 });
 
+// warn 只留给「装过但有残留」:它需要用户处理,从没装过则不需要。
 test("有残留证书时提示但不阻断", () => {
   assert.equal(cursorStatusTone(true, "local", "needs_attention"), "warn");
   assert.equal(cursorStatusText(true, "local", "needs_attention"), "检测到残留证书");
@@ -64,5 +68,15 @@ test("有残留证书时提示但不阻断", () => {
 
 test("缺省参数保持旧行为", () => {
   assert.equal(cursorStatusTone(true, "local"), "ok");
-  assert.equal(cursorStatusText(true, "upstream"), "已旁路");
+  assert.equal(cursorStatusText(true, "upstream"), "不经过中继");
+});
+
+// 接管开关还开着,但服务停了:配置已按停止流程恢复,CLI 这时并不走本机中继。
+test("接管开着但服务未运行 = 已暂停", () => {
+  assert.equal(takeoverPaused({ enabled: true }, false), true);
+  assert.equal(takeoverPaused({ enabled: true }, undefined), true);
+  assert.equal(takeoverPaused({ enabled: true }, true), false);
+  assert.equal(takeoverPaused({ enabled: false }, false), false);
+  assert.equal(takeoverPaused(undefined, false), false);
+  assert.equal(takeoverPaused(null, true), false);
 });

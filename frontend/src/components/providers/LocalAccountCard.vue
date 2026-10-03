@@ -63,9 +63,15 @@ async function refresh() {
   }
 }
 
-// 启用为渠道:构造 local-codex 草稿 → 私有端点模型发现 → 全部启用入池。
+// 添加为渠道:先说明风险 → 构造 local-codex 草稿 → 私有端点模型发现 → 全部启用入池。
 async function handleEnable() {
   if (enabling.value) return;
+  const confirmed = await showModal({
+    title: "把本机 Codex 登录添加为渠道？",
+    content: "这不是 OpenAI 公开的 API 用法，频繁调用可能让登录失效，失效期间 Codex 命令行也用不了。",
+    confirmText: "添加",
+  });
+  if (!confirmed) return;
   enabling.value = true;
   try {
     const draft = {
@@ -79,15 +85,15 @@ async function handleEnable() {
     const models = (Array.isArray(discovery?.models) ? discovery.models : [])
       .map((option) => ({ modelID: option.id, displayName: option.displayName || option.id, enabled: true }));
     if (models.length === 0) {
-      await showModal({ title: "启用失败", content: "私有端点未返回可用模型,请稍后重试。", showCancel: false });
+      await showModal({ title: "添加失败", content: "私有端点未返回可用模型,请稍后重试。", showCancel: false });
       return;
     }
     const result = await saveProviderAt(-1, { ...draft, models });
     if (!result.ok) {
-      await showModal({ title: "启用失败", content: result.error, showCancel: false });
+      await showModal({ title: "添加失败", content: result.error, showCancel: false });
     }
   } catch (error) {
-    await showModal({ title: "启用失败", content: toUserError(error), showCancel: false });
+    await showModal({ title: "添加失败", content: toUserError(error), showCancel: false });
   } finally {
     enabling.value = false;
   }
@@ -106,7 +112,7 @@ onMounted(refresh);
     <div class="absolute inset-y-0 left-0 w-[3px]" :class="spineClass"></div>
     <div class="flex flex-wrap items-center gap-4">
       <div class="grid size-10 shrink-0 place-items-center rounded-xl bg-chip">
-        <span class="icon-[bxl--openai] text-[18px] text-ink-2"></span>
+        <span class="icon-[mdi--console] text-[18px] text-ink-2"></span>
       </div>
       <div class="min-w-0 flex-1">
         <div class="truncate text-[16.5px] font-semibold">本机 Codex 账号</div>
@@ -120,7 +126,7 @@ onMounted(refresh);
       </div>
       <div class="ml-auto flex shrink-0 items-center gap-2">
         <Button v-if="cardState === 'ok'" variant="primary" size="sm" :disabled="enabling" @click="handleEnable">
-          {{ enabling ? "正在拉取模型..." : "启用为渠道" }}
+          {{ enabling ? "正在拉取模型..." : "添加为渠道（实验）" }}
         </Button>
         <Button v-else-if="cardState === 'enabled' || cardState === 'enabled-invalid'" variant="secondary" size="sm" @click="openEditor">编辑</Button>
         <Button v-if="cardState !== 'enabled'" variant="secondary" size="sm" :disabled="checking" @click="refresh">重新检测</Button>

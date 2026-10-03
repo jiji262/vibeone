@@ -29,10 +29,10 @@ func TestUpdateConfigOnlyAcceptsConcreteHTTPClient(t *testing.T) {
 }
 
 func TestUpdaterUsesExplicitCheckAndProductionTrustConstants(t *testing.T) {
-	if DefaultManifestURL != "https://api.github.com/repos/jiji262/cursorhub/releases/latest" {
+	if DefaultManifestURL != "https://api.github.com/repos/jiji262/vibeone/releases/latest" {
 		t.Fatalf("manifest URL = %q", DefaultManifestURL)
 	}
-	if CatalogAssetName != "cursorhub-usage-price-catalog.json" || SignatureAssetName != CatalogAssetName+".sig" {
+	if CatalogAssetName != "vibeone-usage-price-catalog.json" || SignatureAssetName != CatalogAssetName+".sig" {
 		t.Fatalf("asset names = %q / %q", CatalogAssetName, SignatureAssetName)
 	}
 	calls := 0
@@ -205,7 +205,7 @@ func TestProductionEndpointsRequireHTTPSGitHubAllowlist(t *testing.T) {
 	}
 }
 
-func TestProductionManifestIsPinnedToCursorHubLatestRelease(t *testing.T) {
+func TestProductionManifestIsPinnedToVibeOneLatestRelease(t *testing.T) {
 	path := appdata.UsagePriceCatalogPath()
 	endpoint := "https://api.github.com/repos/attacker/repo/releases/latest"
 	if _, err := NewUpdater(UpdateConfig{ManifestURL: endpoint, CatalogPath: path}); err == nil {

@@ -55,6 +55,10 @@ func Init() {
 		if logFilePath != "" {
 			slog.Info("应用日志已写入文件", "path", logFilePath, "pid", os.Getpid())
 		}
+		if fileErr == nil && crashRedirectEnabled {
+			// 日志目录已经就绪才接管 fd 2，否则 crash.log 无处可开。
+			redirectCrashOutput()
+		}
 	})
 }
 

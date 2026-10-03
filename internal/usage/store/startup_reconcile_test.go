@@ -16,7 +16,7 @@ import (
 	"cursor/internal/usage"
 )
 
-const crashPutHelper = "CURSORHUB_USAGE_CRASH_PUT_HELPER"
+const crashPutHelper = "VIBEONE_USAGE_CRASH_PUT_HELPER"
 const startupReferencedContent = "referenced startup evidence"
 
 func TestOpenReconcilesCrashOnlyOrphanSubprocess(t *testing.T) {

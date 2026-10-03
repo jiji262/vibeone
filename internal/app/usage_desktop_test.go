@@ -143,7 +143,7 @@ func TestBindUsageServiceAndAccessorAreConcurrentSafe(t *testing.T) {
 
 func TestDesktopUsageCompositionSurvivesUnavailableIPC(t *testing.T) {
 	deps := defaultDesktopUsageDependencies()
-	// 生产实现会打开真实的 ~/.cursorhub 用量数据库；测试必须替换掉。
+	// 生产实现会打开真实的 ~/.vibeone 用量数据库；测试必须替换掉。
 	deps.startUsageRuntime = func(context.Context) (*agent.InProcess, error) {
 		return nil, errors.New("usage runtime is disabled in tests")
 	}
@@ -188,7 +188,7 @@ func newDesktopCompositionFixture(t *testing.T) *desktopCompositionFixture {
 
 func (fixture *desktopCompositionFixture) dependencies() desktopUsageDependencies {
 	return desktopUsageDependencies{
-		// 绝不能走生产实现：它会打开真实的 ~/.cursorhub 用量数据库。
+		// 绝不能走生产实现：它会打开真实的 ~/.vibeone 用量数据库。
 		startUsageRuntime: func(context.Context) (*agent.InProcess, error) {
 			fixture.calls = append(fixture.calls, "runtime")
 			return nil, errors.New("usage runtime is disabled in tests")
@@ -222,7 +222,7 @@ func (fixture *desktopCompositionFixture) dependencies() desktopUsageDependencie
 
 func (fixture *desktopCompositionFixture) prepareRelay(config usageRuntime.RelayRealtimeConfig) (usageRuntime.RelayRealtimeComponents, error) {
 	fixture.calls = append(fixture.calls, "relay")
-	sequencer, err := config.OpenSequencer("cursorhub-relay")
+	sequencer, err := config.OpenSequencer("vibeone-relay")
 	if err != nil || sequencer == nil {
 		fixture.t.Fatalf("OpenSequencer() = %#v, %v", sequencer, err)
 	}
@@ -263,7 +263,7 @@ func missingDesktopIPCPaths(t *testing.T) agent.IPCPaths {
 }
 
 func desktopPreparedRelay(config usageRuntime.RelayRealtimeConfig) (usageRuntime.RelayRealtimeComponents, error) {
-	sequencer, err := config.OpenSequencer("cursorhub-relay")
+	sequencer, err := config.OpenSequencer("vibeone-relay")
 	if err != nil {
 		return usageRuntime.RelayRealtimeComponents{}, err
 	}

@@ -58,6 +58,11 @@ func (s *ProxyService) StopProxy() (ProxyState, error) {
 	if err := s.ClearCursorSettings(); err != nil {
 		return fail("clear_cursor_settings", err)
 	}
+	// 设置已清 = Cursor 回到直连官方，登录缓存必须同步还原成用户自己的 token。
+	// 还原失败不判停机失败：没有备份时它本就是 no-op，有备份时也不该卡住停止。
+	if err := trustOps.RestoreCursorAccount(s); err != nil {
+		logger.Errorf("停止服务时还原 Cursor 登录缓存失败: %v", err)
+	}
 	if s.backendHost != nil {
 		logger.Infof("stopping embedded backend listen_addr=%s", s.backendHost.ListenAddr())
 		if err := s.backendHost.Stop(ctx); err != nil && !errors.Is(err, context.Canceled) {
@@ -100,6 +105,10 @@ func (s *ProxyService) ShutdownForQuit() {
 		}
 	}
 	if err := s.ClearCursorSettings(); err != nil {
+		finalErr = errors.Join(finalErr, err)
+	}
+	// 与 StopProxy 同理：退出后 Cursor 直连官方，不能留着我们注入的假登录态。
+	if err := trustOps.RestoreCursorAccount(s); err != nil {
 		finalErr = errors.Join(finalErr, err)
 	}
 	// 退出前尽力恢复被接管客户端;失败并入 finalErr,不阻断退出流程。

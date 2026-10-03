@@ -22,6 +22,22 @@ type turnUsageSnapshot struct {
 	UsagePresent      bool
 	CacheReadPresent  bool
 	CacheWritePresent bool
+	CacheDiagnostics  modeladapter.CacheDiagnostics
+}
+
+func turnUsageSnapshotFromModelEvent(event modeladapter.ModelEvent) turnUsageSnapshot {
+	return turnUsageSnapshot{
+		Provider:          event.Provider,
+		Model:             event.Model,
+		InputTokens:       event.InputTokens,
+		OutputTokens:      event.OutputTokens,
+		CacheReadTokens:   event.CacheReadTokens,
+		CacheWriteTokens:  event.CacheWriteTokens,
+		UsagePresent:      event.UsagePresent,
+		CacheReadPresent:  event.CacheReadPresent,
+		CacheWritePresent: event.CacheWritePresent,
+		CacheDiagnostics:  event.CacheDiagnostics,
+	}
 }
 
 func (snapshot turnUsageSnapshot) hasAny() bool {
@@ -347,13 +363,30 @@ func (service *Service) recordTurnUsageSnapshot(stream *ActiveStream, conversati
 			At:      lastEventAt,
 			// 用量看板的模型分布环靠这两个字段（historymetrics/usage_json.go 读
 			// json 的 model / provider），上游没有，整取上游文件时务必回贴。
-			Model:            modelName,
-			Provider:         provider,
-			InputTokens:      usage.InputTokens,
-			OutputTokens:     usage.OutputTokens,
-			CacheReadTokens:  usage.CacheReadTokens,
-			CacheWriteTokens: usage.CacheWriteTokens,
-			UsagePresent:     usage.UsagePresent,
+			Model:                   modelName,
+			Provider:                provider,
+			InputTokens:             usage.InputTokens,
+			OutputTokens:            usage.OutputTokens,
+			CacheReadTokens:         usage.CacheReadTokens,
+			CacheWriteTokens:        usage.CacheWriteTokens,
+			UsagePresent:            usage.UsagePresent,
+			CacheReadPresent:        usage.CacheReadPresent,
+			CacheWritePresent:       usage.CacheWritePresent,
+			ResolvedChannelID:       usage.CacheDiagnostics.ResolvedChannelID,
+			ResolvedModelID:         usage.CacheDiagnostics.ResolvedModelID,
+			Endpoint:                usage.CacheDiagnostics.Endpoint,
+			RequestPath:             usage.CacheDiagnostics.RequestPath,
+			CacheDomainID:           usage.CacheDiagnostics.CacheDomainID,
+			CacheRouteID:            usage.CacheDiagnostics.CacheRouteID,
+			CachePolicy:             usage.CacheDiagnostics.CachePolicy,
+			CanonicalBodyHash:       usage.CacheDiagnostics.CanonicalBodyHash,
+			StableFrontierHash:      usage.CacheDiagnostics.StableFrontierHash,
+			StableFrontierPath:      usage.CacheDiagnostics.StableFrontierPath,
+			BreakpointCount:         usage.CacheDiagnostics.BreakpointCount,
+			ExpectedCacheRead:       usage.CacheDiagnostics.ExpectedCacheRead,
+			ActualCacheRead:         usage.CacheDiagnostics.ActualCacheRead,
+			PreviousFrontierMatched: usage.CacheDiagnostics.PreviousFrontierMatched,
+			CacheResetReason:        usage.CacheDiagnostics.ResetReason,
 		}); err != nil {
 			return err
 		}

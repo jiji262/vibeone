@@ -84,7 +84,7 @@ func findPEMByFingerprint(output, sha1Fingerprint string) []byte {
 // 用 MkdirTemp 而不是 CreateTemp：清理时整目录删掉，不用担心 security 是否
 // 在旁边留下衍生文件。
 func writeTempCert(certPEM []byte) (string, func(), error) {
-	dir, err := os.MkdirTemp("", "cursorhub-trust-")
+	dir, err := os.MkdirTemp("", "vibeone-trust-")
 	if err != nil {
 		return "", nil, fmt.Errorf("创建临时证书目录失败: %w", err)
 	}

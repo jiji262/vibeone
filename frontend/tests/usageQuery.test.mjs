@@ -159,7 +159,7 @@ test("URL route 可往返 canonical query", () => {
   assert.equal(queryFromRoute({ range: "nope" }).range, "7d");
 });
 
-test("删除只传 CursorHub identity", () => {
+test("删除只传 VibeOne identity", () => {
   assert.deepEqual(deleteScope(["request:r1", "session:s1"]), { identities: ["request:r1", "session:s1"] });
 });
 

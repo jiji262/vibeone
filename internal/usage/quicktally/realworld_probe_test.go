@@ -2,23 +2,18 @@ package quicktally
 
 import (
 	"context"
-	"os"
 	"testing"
 	"time"
+
+	"cursor/internal/testhome"
 )
 
 // Manual probe: 真机全量轻扫计时。快速通道的存在意义就是分钟级出数,超过 5 分钟
 // 就失去意义——这条探针给出真实数字。
 //
-//	CURSORHUB_PROBE_QUICKTALLY=1 go test ./internal/usage/quicktally/ -run Probe -v
+//	VIBEONE_PROBE_QUICKTALLY=1 go test ./internal/usage/quicktally/ -run '^TestProbeRealQuickTally$' -v
 func TestProbeRealQuickTally(t *testing.T) {
-	if os.Getenv("CURSORHUB_PROBE_QUICKTALLY") == "" {
-		t.Skip("set CURSORHUB_PROBE_QUICKTALLY=1 to time a real quick scan")
-	}
-	home, err := os.UserHomeDir()
-	if err != nil {
-		t.Fatal(err)
-	}
+	home := testhome.RealHome(t, "VIBEONE_PROBE_QUICKTALLY", "set VIBEONE_PROBE_QUICKTALLY=1 to time a real quick scan")
 	started := time.Now()
 	rows := Collect(context.Background(), home, nil)
 	elapsed := time.Since(started)

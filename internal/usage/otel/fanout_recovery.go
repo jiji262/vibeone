@@ -48,8 +48,8 @@ func (planner *FanoutPlanner) EnsureEnvelope(
 	ctx context.Context,
 	envelope realtime.CaptureEnvelope,
 ) (realtime.FanoutRecord, error) {
-	if envelope.Attributes[FanoutSnapshotAttribute] == "" ||
-		envelope.Attributes[FanoutSnapshotAttribute] != planner.SnapshotID() {
+	snapshotID := SnapshotIDFromAttributes(envelope.Attributes)
+	if snapshotID == "" || snapshotID != planner.SnapshotID() {
 		return realtime.FanoutRecord{}, ErrFanoutSnapshotUnavailable
 	}
 	signal, err := signalFromEnvelope(envelope)
@@ -89,7 +89,7 @@ func decodeCapturedHTTP(envelope realtime.CaptureEnvelope, message proto.Message
 }
 
 func signalFromEnvelope(envelope realtime.CaptureEnvelope) (Signal, error) {
-	if signal, ok := parseFanoutSignal(envelope.Attributes[FanoutSignalAttribute]); ok {
+	if signal, ok := parseFanoutSignal(SignalFromAttributes(envelope.Attributes)); ok {
 		return signal, nil
 	}
 	if signal, ok := signalFromKind(envelope.Kind); ok {

@@ -59,7 +59,7 @@ func TestCodexOwnedDriftBlocksComposeButUnownedFieldComposes(t *testing.T) {
 	writeTestFile(t, paths.CodexConfig, []byte("model = \"gpt\"\n"))
 	mustEnable(t, manager, Codex)
 	current, _ := os.ReadFile(paths.CodexConfig)
-	edited := strings.Replace(string(current), "log_user_prompt = true", "log_user_prompt = false", 1)
+	edited := strings.Replace(string(current), "log_user_prompt = false", "log_user_prompt = \"user-choice\"", 1)
 	writeTestFile(t, paths.CodexConfig, []byte(edited))
 	before, _ := os.ReadFile(paths.CodexConfig)
 	err := manager.Compose(Codex, appendBytes("\n[projects.\"/work\"]\ntrust_level = \"trusted\"\n"))
@@ -70,7 +70,7 @@ func TestCodexOwnedDriftBlocksComposeButUnownedFieldComposes(t *testing.T) {
 	assertFileBytes(t, paths.CodexConfig, before)
 
 	writeTestFile(t, paths.CodexConfig, current)
-	withUnknown := strings.Replace(string(current), "log_user_prompt = true", "custom = \"keep\"\nlog_user_prompt = true", 1)
+	withUnknown := strings.Replace(string(current), "log_user_prompt = false", "custom = \"keep\"\nlog_user_prompt = false", 1)
 	writeTestFile(t, paths.CodexConfig, []byte(withUnknown))
 	if err := manager.Compose(Codex, appendBytes("\n[projects.\"/work\"]\ntrust_level = \"trusted\"\n")); err != nil {
 		t.Fatal(err)
@@ -209,7 +209,7 @@ func TestDisablePreservesCodexOwnedUserEditAndRemovesUnchangedOverlay(t *testing
 	writeTestFile(t, paths.CodexConfig, []byte("model = \"gpt\"\n"))
 	mustEnable(t, manager, Codex)
 	current, _ := os.ReadFile(paths.CodexConfig)
-	edited := strings.Replace(string(current), "log_user_prompt = true", "log_user_prompt = false", 1)
+	edited := strings.Replace(string(current), "log_user_prompt = false", "log_user_prompt = \"user-choice\"", 1)
 	writeTestFile(t, paths.CodexConfig, []byte(edited))
 
 	if err := manager.Disable(Codex); err != nil {
@@ -217,7 +217,7 @@ func TestDisablePreservesCodexOwnedUserEditAndRemovesUnchangedOverlay(t *testing
 	}
 	data, _ := os.ReadFile(paths.CodexConfig)
 	text := string(data)
-	if !strings.Contains(text, "log_user_prompt = false") {
+	if !strings.Contains(text, `log_user_prompt = "user-choice"`) {
 		t.Fatalf("user edit missing:\n%s", text)
 	}
 	if strings.Contains(text, "exporter =") || strings.Contains(text, testToken) {

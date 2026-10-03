@@ -8,13 +8,13 @@ import (
 	"time"
 )
 
-// Replacing CursorHub.app in place leaves launchd's agent process running the
+// Replacing VibeOne.app in place leaves launchd's agent process running the
 // previous binary: applyInstall sees a matching registration and returns on the
 // fast path, so the stale agent keeps serving old RPC behaviour until logout.
 // Reconcile must notice the executable changed and restart it.
 func TestReconcileRestartsAgentAfterExecutableReplacement(t *testing.T) {
 	home := isolateAgentTestHome(t)
-	executable := filepath.Join(home, "CursorHub")
+	executable := filepath.Join(home, "VibeOne")
 	writeTestExecutable(t, executable, "build-one")
 
 	platform := &fakePlatformInstaller{present: true}
@@ -45,7 +45,7 @@ func TestReconcileRestartsAgentAfterExecutableReplacement(t *testing.T) {
 
 func TestReconcileDoesNotRestartWhenAgentIsDisabled(t *testing.T) {
 	home := isolateAgentTestHome(t)
-	executable := filepath.Join(home, "CursorHub")
+	executable := filepath.Join(home, "VibeOne")
 	writeTestExecutable(t, executable, "build-one")
 
 	platform := &fakePlatformInstaller{present: true}

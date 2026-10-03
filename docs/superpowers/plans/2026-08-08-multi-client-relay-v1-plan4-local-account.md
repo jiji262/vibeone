@@ -1169,7 +1169,7 @@ func TestCodexLocalAccountInjectsTokenAndSanitizes(t *testing.T) {
 
 	host := bindLocalCodexFixture(t, upstream.URL)
 	request := httptest.NewRequest(http.MethodPost, "/codex/responses",
-		strings.NewReader(`{"model":"cursorhub-main","temperature":0.7,"store":true,"input":[{"role":"system","content":"x"}]}`))
+		strings.NewReader(`{"model":"vibeone-main","temperature":0.7,"store":true,"input":[{"role":"system","content":"x"}]}`))
 	recorder := httptest.NewRecorder()
 	host.mux.ServeHTTP(recorder, request)
 
@@ -1202,7 +1202,7 @@ func TestCodexLocalAccountWithoutLoginReturns503(t *testing.T) {
 	codexauth.Load()
 	host := bindLocalCodexFixture(t, "http://127.0.0.1:0")
 	request := httptest.NewRequest(http.MethodPost, "/codex/responses",
-		strings.NewReader(`{"model":"cursorhub-main","input":[]}`))
+		strings.NewReader(`{"model":"vibeone-main","input":[]}`))
 	recorder := httptest.NewRecorder()
 	host.mux.ServeHTTP(recorder, request)
 	if recorder.Code != http.StatusServiceUnavailable || !strings.Contains(recorder.Body.String(), "codex login") {
@@ -1221,7 +1221,7 @@ func TestCodexLocalAccount401MarksInvalidated(t *testing.T) {
 
 	host := bindLocalCodexFixture(t, upstream.URL)
 	request := httptest.NewRequest(http.MethodPost, "/codex/responses",
-		strings.NewReader(`{"model":"cursorhub-main","input":[]}`))
+		strings.NewReader(`{"model":"vibeone-main","input":[]}`))
 	recorder := httptest.NewRecorder()
 	host.mux.ServeHTTP(recorder, request)
 
@@ -1240,7 +1240,7 @@ func TestCodexLocalAccountRejectsChatCompletionsShape(t *testing.T) {
 	loginLocalCodexFixture(t)
 	host := bindLocalCodexFixture(t, "http://127.0.0.1:0")
 	request := httptest.NewRequest(http.MethodPost, "/codex/chat/completions",
-		strings.NewReader(`{"model":"cursorhub-main","messages":[]}`))
+		strings.NewReader(`{"model":"vibeone-main","messages":[]}`))
 	recorder := httptest.NewRecorder()
 	host.mux.ServeHTTP(recorder, request)
 	if recorder.Code != http.StatusServiceUnavailable {
@@ -1798,8 +1798,8 @@ import (
 // (client_version 必需、{"models":[...]} 结构、条目字段名)。只读请求,
 // 不消耗推理配额,但仍须用户知情:设置环境变量方可执行。
 func TestLocalCodexRealModelsSmoke(t *testing.T) {
-	if os.Getenv("CURSORHUB_LOCAL_CODEX_SMOKE") == "" {
-		t.Skip("真实账号 smoke:须用户知情并设置 CURSORHUB_LOCAL_CODEX_SMOKE=1")
+	if os.Getenv("VIBEONE_LOCAL_CODEX_SMOKE") == "" {
+		t.Skip("真实账号 smoke:须用户知情并设置 VIBEONE_LOCAL_CODEX_SMOKE=1")
 	}
 	state := codexauth.Load()
 	if state.Status != codexauth.StatusOK {
@@ -1836,8 +1836,8 @@ import (
 // 裁剪(故意携带违禁参数)、URL 覆写、SSE 解析。消耗少量真实订阅配额,
 // 须用户明确同意后设置环境变量执行。
 func TestLocalCodexRealResponsesSmoke(t *testing.T) {
-	if os.Getenv("CURSORHUB_LOCAL_CODEX_SMOKE_RESPONSES") == "" {
-		t.Skip("真实推理 smoke:消耗订阅配额,须用户同意并设置 CURSORHUB_LOCAL_CODEX_SMOKE_RESPONSES=1")
+	if os.Getenv("VIBEONE_LOCAL_CODEX_SMOKE_RESPONSES") == "" {
+		t.Skip("真实推理 smoke:消耗订阅配额,须用户同意并设置 VIBEONE_LOCAL_CODEX_SMOKE_RESPONSES=1")
 	}
 	state := codexauth.Load()
 	if state.Status != codexauth.StatusOK {
@@ -1915,8 +1915,8 @@ Expected: 第一条仅命中注释(若有);第二条的每个命中点逐一确�
 执行前**必须停下向用户说明**:models smoke 只读不耗配额;responses smoke 会消耗少量真实 ChatGPT 订阅配额;两者都要求本机已 `codex login`。用户同意后执行:
 
 ```bash
-CURSORHUB_LOCAL_CODEX_SMOKE=1 go test ./internal/client/ -run TestLocalCodexRealModelsSmoke -v
-CURSORHUB_LOCAL_CODEX_SMOKE_RESPONSES=1 go test ./internal/backend/agent/model/ -run TestLocalCodexRealResponsesSmoke -v
+VIBEONE_LOCAL_CODEX_SMOKE=1 go test ./internal/client/ -run TestLocalCodexRealModelsSmoke -v
+VIBEONE_LOCAL_CODEX_SMOKE_RESPONSES=1 go test ./internal/backend/agent/model/ -run TestLocalCodexRealResponsesSmoke -v
 ```
 
 Expected: 两个测试 PASS,models smoke 的 `t.Logf` 输出真实模型清单(与设计 spec §3.5 的 9 模型清单对照,条目字段名若与宽松解析假设不符,回 Task 5 修正 `localCodexModelEntry` 后重跑)。用户拒绝或本机无登录态时:记录「未执行 + 原因」,完成度表述降级为「单测全绿、真实端点未验证」,**不得声称全链路已验证**。

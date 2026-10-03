@@ -104,6 +104,8 @@ Section "uninstall"
 
     # Append-only safeguard: the portable/settings path calls this same entry.
     # Usage facts live outside $INSTDIR and are intentionally preserved.
+    # 数据树不删：$PROFILE\.vibeone（即 os.UserHomeDir()/.vibeone）是用量事实的根，
+    # 卸载删掉它会丢数据。任何变量下的 .vibeone 都不许出现在 RMDir 里。
     IfFileExists "$INSTDIR\${PRODUCT_EXECUTABLE}" 0 usage_cleanup_done
     nsExec::ExecToLog '"$INSTDIR\${PRODUCT_EXECUTABLE}" --usage-agent-uninstall'
     Pop $0

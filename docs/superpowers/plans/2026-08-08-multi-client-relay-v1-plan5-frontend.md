@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - **双侧镜像铁律**:`clients` / `relayListenAddr` 的前端归一化与校验必须与 Go 侧 `internal/backend/server/config/types.go`(`normalizeClientBinding`,736 行起)、`clients_resolve.go` 语义一致;改一侧必须对照另一侧。`Config.Providers` 是权威状态,`ModelAdapters` 是派生投影,永远不是写入源。
-- 客户端 ID 固定 `claude-code` / `codex`(`serverconfig.ClientClaudeCode/ClientCodex`);档位 claude-code = `haiku/sonnet/opus/fable`、codex = `main`;别名前缀 `cursorhub-`(`serverconfig.TierAliasPrefix`);默认档 claude-code=`sonnet`、codex=`main`(`serverconfig.DefaultTier`);codex 的 `reasoningEffort` 空值归一为 `medium`(Go `normalizeReasoningEffort`)。
+- 客户端 ID 固定 `claude-code` / `codex`(`serverconfig.ClientClaudeCode/ClientCodex`);档位 claude-code = `haiku/sonnet/opus/fable`、codex = `main`;别名前缀 `vibeone-`(`serverconfig.TierAliasPrefix`);默认档 claude-code=`sonnet`、codex=`main`(`serverconfig.DefaultTier`);codex 的 `reasoningEffort` 空值归一为 `medium`(Go `normalizeReasoningEffort`)。
 - **前端测试策略**:仓库无前端测试框架;纯函数层放 `frontend/src/state/` 与 `frontend/src/data/` 的零依赖模块,测试放 `frontend/tests/*.test.mjs`(**不在 `src/` 内**,避免被 i18n 扫描器收录),用 `node --test` 跑(Node 22 内置)。Vue 装配层任务以 `npm run build` + 手动 smoke 清单验证(与 Plan 1 Task 6「纯装配」同一豁免逻辑)。
 - **GUI smoke 验证豁免政策**:本计划各任务的「手动 smoke」清单均要求交互式 `wails3 dev` 桌面 GUI,在无头 agent 沙箱(无显示环境、不能操作真实桌面窗口)中**不可执行**。执行者在该类环境下允许降级为「静态验证」——`npm run build` 构建通过 + 对照 Interfaces 段声明的依赖签名逐一核对调用点/字段名——并须在对应 Step 的清单下方如实记录「验证豁免记录」与未跑清单项,不得虚构已执行的 GUI 操作或截图。降级后的静态验证**不能替代**真机验证:所有此类任务在合并主分支前,必须由具备 GUI 环境的人工(或后续专门的真机验证任务)按清单补跑一次,并将截图/终端输出作为证据归档;补跑前该任务在 Change Delivery Gate 中只计入「静态验证通过」,不计入「smoke 验证通过」。
 - **i18n**:新增界面文案直接写中文字面量,不手写 `$ls()`;任何跑过 `cd frontend && npm run build` 的任务,必须把再生成的 `src/i18n/generated/catalog.json` 与 `src/i18n/locales/*.json` 一并提交(catalog 是纯生成物,禁止手改);en-US/ja-JP/ru-RU 空翻译在 Task 10 统一补齐(当前基线:三个文件 `grep -c '": ""'` 均为 0,收尾必须回到 0)。托盘文案不走前端 i18n,在 Go 侧按 `en-US → ja-JP → ru-RU → 默认 zh-CN` 的 if/else 链写(对照 `internal/app/runner.go:201-255`)。
@@ -59,7 +59,7 @@ func (s *ProxyService) GetLocalAccountStatus() LocalAccountStatus // 每次调�
 
 消费约定(Task 8 各步骤据此起草,不得自行发明字段):
 
-1. **没有 `RepairClientTakeover`**。Plan 2 把残留清洗内化在 Apply/快照路径,并在 `DetectClientDrift` 注释中明确分工:「检测半边 = DetectClientDrift;修复半边 = ApplyClientTakeover 重放或 RestoreClientTakeover 恢复」。前端「检测并修复」按此组合实现(见 Task 8 Step 3 `handleRepair`);`snapshotBroken=true` 时「检测并修复」不做自动动作,展示手工出路(manifest 路径 `~/.cursorhub/clients/original/manifest.json` + 备份目录 `~/.cursorhub/clients/backups/`,见 Task 8 TakeoverControls 增补)。
+1. **没有 `RepairClientTakeover`**。Plan 2 把残留清洗内化在 Apply/快照路径,并在 `DetectClientDrift` 注释中明确分工:「检测半边 = DetectClientDrift;修复半边 = ApplyClientTakeover 重放或 RestoreClientTakeover 恢复」。前端「检测并修复」按此组合实现(见 Task 8 Step 3 `handleRepair`);`snapshotBroken=true` 时「检测并修复」不做自动动作,展示手工出路(manifest 路径 `~/.vibeone/clients/original/manifest.json` + 备份目录 `~/.vibeone/clients/backups/`,见 Task 8 TakeoverControls 增补)。
 2. **接管态字段是 `managed` / `drift`**(不存在 `applied` / `drifted`);启用绑定 + `drift=true` 即「配置被外部修改/接管异常」。
 3. **`snapshotCapturedAt` 是 Unix 毫秒**(引擎 `time.Now().UnixMilli()`),展示前必须 `dayjs(snapshotCapturedAt).format("YYYY-MM-DD HH:mm")`,禁止直接插值裸数字。
 4. **OAuth 警示读 `State.codexLoginMaterial`**(状态 DTO,`DetectClientDrift`/`ListClientStates` 返回),不在收录草稿 DTO 里;收录第一步消费 `ImportClientProviderDraft` 的 `found/providerType/baseURL/apiKey`。
@@ -85,7 +85,7 @@ Task 1-7 **不依赖**上述契约,可在 Plan 2 合入前完成;Task 9 前置 P
   - `const CLIENT_TIERS = { "claude-code": ["haiku","sonnet","opus","fable"], codex: ["main"] }`
   - `const CLIENT_PROVIDER_TYPE = { "claude-code": "anthropic", codex: "openai" }`
   - `const CLIENT_DEFAULT_TIER = { "claude-code": "sonnet", codex: "main" }`
-  - `const TIER_ALIAS_PREFIX = "cursorhub-"` / `function tierAlias(tier): string`
+  - `const TIER_ALIAS_PREFIX = "vibeone-"` / `function tierAlias(tier): string`
   - `function createEmptyClientBinding(clientID): object`
   - `function normalizeClientBinding(clientID, source): object`(镜像 Go `normalizeClientBinding`)
   - `function normalizeClients(source): object`(恒返回两个固定客户端的完整绑定)
@@ -189,8 +189,8 @@ test("resolveTierTarget 覆写优先且标记 overridden", () => {
 });
 
 test("tierAlias 拼接稳定别名前缀", () => {
-  assert.equal(tierAlias("sonnet"), "cursorhub-sonnet");
-  assert.equal(tierAlias("main"), "cursorhub-main");
+  assert.equal(tierAlias("sonnet"), "vibeone-sonnet");
+  assert.equal(tierAlias("main"), "vibeone-main");
 });
 ```
 
@@ -226,8 +226,8 @@ export const CLIENT_DEFAULT_TIER = {
   [CLIENT_CODEX]: "main",
 };
 
-export const TIER_ALIAS_PREFIX = "cursorhub-";
-export const RELAY_PLACEHOLDER_KEY = "cursorhub-relay";
+export const TIER_ALIAS_PREFIX = "vibeone-";
+export const RELAY_PLACEHOLDER_KEY = "vibeone-relay";
 
 const CLIENT_REASONING_EFFORTS = new Set(["low", "medium", "high", "xhigh", "max"]);
 
@@ -239,7 +239,7 @@ function boolOf(value) {
   return value === true;
 }
 
-// tierAlias 返回写入客户端配置的稳定别名,如 cursorhub-sonnet。
+// tierAlias 返回写入客户端配置的稳定别名,如 vibeone-sonnet。
 export function tierAlias(tier) {
   return TIER_ALIAS_PREFIX + tier;
 }
@@ -984,7 +984,7 @@ git add internal/app/tray_clients.go internal/app/tray_clients_test.go internal/
 git commit -m "feat(app): 托盘每客户端 Provider 切换子菜单"
 ```
 
-Smoke 备忘(与 Task 6 合并执行):`wails3 dev` → 托盘出现 Claude Code / Codex 子菜单;在界面新增 anthropic Provider 后子菜单自动出现该项;点击勾选项后 `~/.cursorhub/config.yaml` 的 `clients.<id>.primaryProviderId` 变更且勾选迁移。
+Smoke 备忘(与 Task 6 合并执行):`wails3 dev` → 托盘出现 Claude Code / Codex 子菜单;在界面新增 anthropic Provider 后子菜单自动出现该项;点击勾选项后 `~/.vibeone/config.yaml` 的 `clients.<id>.primaryProviderId` 变更且勾选迁移。
 
 ---
 
@@ -1563,7 +1563,7 @@ Expected: 构建通过,无未解析 import。
 1. 侧栏出现「03 客户端接入」,点击进入列表页,两张固定卡片(Claude Code / Codex);
 2. 本机存在 `~/.claude` → Claude Code 卡片显示"检测到本机安装,可接管"(只读探测,不写文件);
 3. 启动服务后状态条出现「中继 127.0.0.1:18081」;
-4. 手工在 `~/.cursorhub/config.yaml` 给 claude-code 配 `enabled: true` + 有效 `primaryProviderId` 并重载 → 卡片脊线转绿、状态"接管中"、档位 chip 展示 `cursorhub-haiku → <真实模型>` 等四条;
+4. 手工在 `~/.vibeone/config.yaml` 给 claude-code 配 `enabled: true` + 有效 `primaryProviderId` 并重载 → 卡片脊线转绿、状态"接管中"、档位 chip 展示 `vibeone-haiku → <真实模型>` 等四条;
 5. `curl -s -X POST http://127.0.0.1:18081/claude/v1/messages -d '{}'` 后 10 秒内卡片活跃度变为"最近请求 N 秒前"。
 
 > **验证豁免记录(已于 2026-08-09 真机补跑,豁免解除)**:首轮在无头 agent 沙箱中不可执行,曾降级为静态验证。2026-08-09 在真实 macOS 桌面用本分支代码构建并启动应用(三监听 18080/18081/18090 全部就位、授权已激活)完成补跑,证据为逐屏截图:
@@ -1571,7 +1571,7 @@ Expected: 构建通过,无未解析 import。
 > - [x] 1. 侧栏出现「客户端接入」,进入列表页,两张固定卡片(Claude Code / Codex)
 > - [x] 2. Claude Code 与 Codex 均显示「检测到本机安装,可接管」(只读探测,全程未写客户端文件)
 > - [x] 3. 状态条显示「中继 127.0.0.1:18081」
-> - [x] 4a. 档位 chip 的别名→真实模型对照渲染正确:Codex 行显示 `cursorhub-main → gpt-5.6-sol`
+> - [x] 4a. 档位 chip 的别名→真实模型对照渲染正确:Codex 行显示 `vibeone-main → gpt-5.6-sol`
 > - [ ] 4b. **未验证**:`enabled: true` 下的脊线转绿与「接管中」态。刻意跳过——该步会改写验证者本机真实的 `~/.claude/settings.json` 与 `~/.codex/*`;快照/恢复链路已由 `internal/client` 的 StopProxy/ShutdownForQuit 测试覆盖,但**接管态的界面渲染仍缺真机证据**,留待下次有可牺牲环境时补
 > - [x] 5. `curl -X POST http://127.0.0.1:18081/codex/v1/responses` 后卡片活跃度变为「Last request 10 sec ago」,且 Claude Code 行仍为「No requests yet」,证明活跃度按客户端隔离且界面实时轮询
 >
@@ -1931,7 +1931,7 @@ onMounted(async () => {
             >
               <span class="truncate">{{ relayBaseURL }}</span><span class="shrink-0">⧉</span>
             </button>
-            <span class="text-[11px] leading-5 text-ink-faint">接管后写入客户端配置的地址(只读)。客户端状态栏显示的模型名是 cursorhub- 前缀稳定别名,真实指向见右侧档位映射。</span>
+            <span class="text-[11px] leading-5 text-ink-faint">接管后写入客户端配置的地址(只读)。客户端状态栏显示的模型名是 vibeone- 前缀稳定别名,真实指向见右侧档位映射。</span>
           </div>
 
           <!-- ③ 联动:开关经 SaveUserConfig 钩子由 Plan 3 的声明式同步引擎消费,
@@ -2051,9 +2051,9 @@ Run: `cd frontend && npm run build`
 `wails3 dev` 确认:
 1. 列表页「详情」→ 详情页,标题/图标正确;`/client-editor?id=grok` 直接访问 → 重定向回列表;
 2. 右栏只出现协议兼容 Provider(claude-code 页看不到 openai 型);点另一张卡 → toast「主 Provider 已切换,立即生效」,`config.yaml` 的 `primaryProviderId` 即时变化,托盘勾选同步迁移(Task 4 订阅);
-3. 档位映射:四档(codex 一档)各显示 `cursorhub-<tier> → host / 真实模型 ID`;给 haiku 档覆写另一模型 → 「已覆写」徽标出现;切换主 Provider → 覆写档指向不变、跟随档自动变;「恢复跟随」→ 徽标消失;
+3. 档位映射:四档(codex 一档)各显示 `vibeone-<tier> → host / 真实模型 ID`;给 haiku 档覆写另一模型 → 「已覆写」徽标出现;切换主 Provider → 覆写档指向不变、跟随档自动变;「恢复跟随」→ 徽标消失;
 4. 未选主 Provider 时开接管开关 → 提示「尚未选择主 Provider」;
-5. claude-code 详情页:服务运行且接管启用时开启桌面 App 开关 → 桌面配置 `deploymentMode` 变 3p、profile 写入四档 `cursorhub-*` 别名;关闭 → 恢复官方;VS Code 开关开启 → `config.json` 出现 `primaryApiKey` 标记,关闭 → 标记移除;跳过引导开启 → `~/.claude.json` 出现 `hasCompletedOnboarding=true`(无桌面 App 环境时验证零写盘);
+5. claude-code 详情页:服务运行且接管启用时开启桌面 App 开关 → 桌面配置 `deploymentMode` 变 3p、profile 写入四档 `vibeone-*` 别名;关闭 → 恢复官方;VS Code 开关开启 → `config.json` 出现 `primaryApiKey` 标记,关闭 → 标记移除;跳过引导开启 → `~/.claude.json` 出现 `hasCompletedOnboarding=true`(无桌面 App 环境时验证零写盘);
 6. codex 详情页:推理强度下拉保存后 `config.yaml` 的 `reasoningEffort` 变化。
 
 - [ ] **Step 6: 全量验证 + Commit**
@@ -2226,7 +2226,7 @@ async function handleRepair() {
   await run(async () => {
     const state = await detectClientDrift(props.clientId);
     status.value = state;
-    if (state?.snapshotBroken) { await showModal({ title: "快照记录已损坏", content: "无法自动修复:请从备份目录 ~/.cursorhub/clients/backups/ 手工取回配置,删除损坏的 manifest.json 后重新接管。", showCancel: false }); return; }
+    if (state?.snapshotBroken) { await showModal({ title: "快照记录已损坏", content: "无法自动修复:请从备份目录 ~/.vibeone/clients/backups/ 手工取回配置,删除损坏的 manifest.json 后重新接管。", showCancel: false }); return; }
     if (binding.value?.enabled && state?.drift) {
       await applyClientTakeover(props.clientId);
       message.success("检测到漂移,已重新应用接管配置");
@@ -2254,7 +2254,7 @@ onUnmounted(() => {
 
 <template>
   <div class="flex flex-col gap-3">
-    <div v-if="snapshotBroken" class="border border-danger-edge bg-danger-tint px-3 py-2.5"><div class="text-[12px] font-bold text-danger-soft">快照记录已损坏</div><div class="mt-0.5 text-[11px] leading-5 text-danger-soft">自动恢复不可用。请从 ~/.cursorhub/clients/backups/ 手工取回配置文件,删除 ~/.cursorhub/clients/original/manifest.json 后重新接管。</div></div>
+    <div v-if="snapshotBroken" class="border border-danger-edge bg-danger-tint px-3 py-2.5"><div class="text-[12px] font-bold text-danger-soft">快照记录已损坏</div><div class="mt-0.5 text-[11px] leading-5 text-danger-soft">自动恢复不可用。请从 ~/.vibeone/clients/backups/ 手工取回配置文件,删除 ~/.vibeone/clients/original/manifest.json 后重新接管。</div></div>
     <div v-if="drifted" class="border border-danger-edge bg-danger-tint px-3 py-2.5">
       <div class="text-[12px] font-bold text-danger-soft">配置被外部修改</div>
       <div class="mt-0.5 text-[11px] leading-5 text-danger-soft">客户端配置与接管预期不一致(可能被外部配置管理工具或手工编辑改动)。</div>
@@ -2778,11 +2778,11 @@ Run: `cd frontend && npm run build`
 `wails3 dev` 确认(需真实渠道 Key):
 1. 未绑定客户端开开关 → 弹出向导;第 1 步正确读出 `~/.claude/settings.json` 现有 BaseURL 并按情形展示(命中/收录卡/无配置);
 2. 收录卡「拉取模型并收录」→ 02 页出现新 Provider,向导自动进第 2 步且已预选;
-3. 第 3 步「应用并验证」→ `~/.claude/settings.json` env 段被写入 `ANTHROPIC_BASE_URL=http://127.0.0.1:18081/claude` 与 `cursorhub-*` 别名;验证框显示首字延迟与 t/s;完成后列表页脊线绿;
+3. 第 3 步「应用并验证」→ `~/.claude/settings.json` env 段被写入 `ANTHROPIC_BASE_URL=http://127.0.0.1:18081/claude` 与 `vibeone-*` 别名;验证框显示首字延迟与 t/s;完成后列表页脊线绿;
 4. 手工把 live 文件的 BASE_URL 改成别的值 → 10 秒内列表页脊线转红 + 「配置被外部修改」,详情页出现漂移横幅;「重新应用」→ 恢复绿;再次手改后选「停用接管」→ 快照恢复 + 开关关闭(引擎侧关闭,界面经 reloadUserConfig 同步);
 5. 详情页「原始快照:」显示 `YYYY-MM-DD HH:mm` 格式日期(非裸毫秒数);
 6. 「检测并修复」:开关已关但 live 仍被占位 key 接管(残留场景)→ 恢复快照并提示「检测到接管残留」;开关开且漂移 → 重放接管;无异常 → 提示「未检测到需要修复的问题」;
-7. 手工写坏 `~/.cursorhub/clients/original/manifest.json` → 详情页出现「快照记录已损坏」损坏提示,「检测并修复」给出手工出路(备份目录 + 删除 manifest 重新接管)而非报错。
+7. 手工写坏 `~/.vibeone/clients/original/manifest.json` → 详情页出现「快照记录已损坏」损坏提示,「检测并修复」给出手工出路(备份目录 + 删除 manifest 重新接管)而非报错。
 
 - [ ] **Step 8: 全量验证 + Commit**
 
@@ -3131,7 +3131,7 @@ grep -n '": ""' src/i18n/locales/en-US.json | wc -l
 - [ ] **Step 3: 补齐 en-US / ja-JP / ru-RU 翻译**
 
 对 Step 2 清单里的每个 id,在三个 locale 文件中把 `""` 替换为对应译文。翻译约束:
-- 术语固定:Provider / 中继 = relay(リレー/ретранслятор)/ 接管 = takeover(接管する→テイクオーバー可用「引き継ぎ」/перехват)/ 档位 = tier / 稳定别名 = stable alias;`cursorhub-*`、`Claude Code`、`Codex`、URL、模型 ID 等专有串原样保留;
+- 术语固定:Provider / 中继 = relay(リレー/ретранслятор)/ 接管 = takeover(接管する→テイクオーバー可用「引き継ぎ」/перехват)/ 档位 = tier / 稳定别名 = stable alias;`vibeone-*`、`Claude Code`、`Codex`、URL、模型 ID 等专有串原样保留;
 - 模板文案(`kind: "template"`)必须保留 `${...}` 插值占位的相对语序合法性(插值内容不译);
 - 不改动任何既有条目,不删除孤儿条目。
 

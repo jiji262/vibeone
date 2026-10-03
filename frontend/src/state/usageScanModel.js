@@ -4,7 +4,8 @@
 const SOURCE_LABELS = {
   "claude-code": "Claude Code",
   codex: "Codex",
-  "cursorhub-legacy": "历史归档",
+  // 与 internal/usage/collector/legacy 的 SourceID 保持一致。
+  "vibeone-legacy": "历史归档",
 };
 
 const SCAN_STATES = new Set(["queued", "running", "completed"]);

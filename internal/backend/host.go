@@ -36,7 +36,7 @@ const (
 // tabServerEnv 指定自建 Cursor Tab 服务地址（例如 https://tab.example.com）。
 // 留空则 Tab 补全请求按常规上游转发，不经任何第三方服务。
 // 自建服务端见仓库内 cursor-tab-server/。
-const tabServerEnv = "CURSORHUB_TAB_SERVER_URL"
+const tabServerEnv = "VIBEONE_TAB_SERVER_URL"
 
 // tabServerBaseURL 返回用户配置的自建 Tab 服务地址，未配置时返回空串。
 func tabServerBaseURL() string {
@@ -56,6 +56,8 @@ type Host struct {
 	lastRunErr error
 
 	mux http.Handler
+
+	backfill transcriptBackfill
 }
 
 func NewHost(store *serverconfig.Store, controlPlaneAuth upstream.AuthorizationProvider) (*Host, error) {
@@ -74,6 +76,7 @@ func NewHost(store *serverconfig.Store, controlPlaneAuth upstream.AuthorizationP
 		healthHTTP:       newLoopbackHTTPClient(),
 		controlPlaneAuth: controlPlaneAuth,
 	}
+	host.backfill.run = forwarder.BackfillCursorTranscripts
 	if err := host.rebuild(cfg); err != nil {
 		return nil, err
 	}
@@ -221,6 +224,7 @@ func (host *Host) Start(ctx context.Context) error {
 			logger.Errorf("%v", runErr)
 		}
 	}(httpServer, listener)
+	host.backfill.start()
 	return nil
 }
 
@@ -229,9 +233,17 @@ func (host *Host) Stop(ctx context.Context) error {
 		return nil
 	}
 	host.runMu.Lock()
+	// 取消回填与摘下 httpServer 在同一把锁里:Start 持锁时启动回填,两者由此线性化。
+	backfillDone := host.backfill.cancelRun()
 	serverInstance := host.httpServer
 	host.httpServer = nil
 	host.runMu.Unlock()
+	// 先关 HTTP 服务再等回填,两段等待重叠而不是串行分摊同一个 ctx。
+	defer func() {
+		if err := host.backfill.await(ctx, backfillDone); err != nil {
+			logger.Errorf("%v", err)
+		}
+	}()
 	if serverInstance == nil {
 		return nil
 	}

@@ -13,7 +13,7 @@ import (
 const (
 	localTokenBytes                = 32
 	DefaultAddress                 = "127.0.0.1:18082"
-	DefaultTokenHeader             = "X-CursorHub-Usage-Token"
+	DefaultTokenHeader             = "X-VibeOne-Usage-Token"
 	MaxHTTPWireBytes               = 16 << 20
 	MaxHTTPDecodedBytes            = 64 << 20
 	GRPCMaxRecvMsgSize             = 16 << 20

@@ -74,6 +74,9 @@ func isRootLegacyHistoryArtifact(name string) bool {
 	if strings.TrimSpace(name) == usageFileName || strings.TrimSpace(name) == usageFileName+".lock" {
 		return false
 	}
+	if strings.TrimSpace(name) == transcriptBackfillIndexName {
+		return false
+	}
 	if strings.HasSuffix(name, ".json") || strings.HasSuffix(name, ".jsonl") {
 		return true
 	}

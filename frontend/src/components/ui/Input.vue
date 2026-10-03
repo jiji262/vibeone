@@ -15,6 +15,9 @@ const props = defineProps({
   mono: { type: Boolean, default: false },
   size: { type: String, default: "md", validator: (value) => ["sm", "md", "lg"].includes(value) },
   allowVisibilityToggle: { type: Boolean, default: false },
+  // 未聚焦、未报错时的描边色。直接传 class 会输给这里的 border-transparent（tailwind 产物里它排在后面），
+  // 所以单开一个口子；聚焦与报错仍由下方 tone 接管。
+  borderClass: { type: String, default: "border-transparent" },
 });
 
 const emit = defineEmits(["update:modelValue"]);
@@ -38,7 +41,7 @@ const sizeClass = computed(() => ({
 const toneClass = computed(() =>
   props.invalid
     ? "bg-card border-[1.5px] border-danger shadow-ring-danger"
-    : "border-[1.5px] border-transparent bg-field focus:border-accent focus:bg-card focus:shadow-ring",
+    : `border-[1.5px] ${props.borderClass} bg-field focus:border-accent focus:bg-card focus:shadow-ring`,
 );
 
 watch(

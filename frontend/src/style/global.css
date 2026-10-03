@@ -72,7 +72,7 @@
   --atr-card: 255 255 255; /* #FFFFFF */
   --atr-well: 242 242 237; /* #F2F2ED */
   --atr-well-2: 248 248 246; /* #F8F8F6 */
-  --atr-field: 239 239 234; /* #EFEFEA */
+  --atr-field: 232 232 225; /* #E8E8E1 */
   --atr-chip: 235 235 229; /* #EBEBE5 */
   --atr-foot: 249 249 245; /* #F9F9F5 */
   --atr-hairline: 230 230 223; /* #E6E6DF */
@@ -157,7 +157,7 @@
   --atr-card: 27 29 26; /* #1B1D1A */
   --atr-well: 23 25 22; /* #171916 */
   --atr-well-2: 25 27 24; /* #191B18 */
-  --atr-field: 20 22 19; /* #141613 */
+  --atr-field: 37 40 34; /* #252822 */
   --atr-chip: 36 39 34; /* #242722 */
   --atr-foot: 22 24 21; /* #161815 */
   --atr-hairline: 42 45 40; /* #2A2D28 */

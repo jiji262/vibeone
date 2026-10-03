@@ -325,7 +325,6 @@ func NewService(historyRoot string, resolver modeladapter.ChannelResolver) *Serv
 		appendSeq:          newAppendSequenceTracker(),
 	}
 	service.startHistoryMaintenance()
-	store.SyncAllCursorTranscriptsBestEffort()
 	return service
 }
 
@@ -1575,21 +1574,21 @@ func (service *Service) driveProvider(stream *ActiveStream) error {
 	service.setTurnPhase(stream, TurnPhaseProviderRunning)
 
 	providerRequest := ProviderRequest{
-		RequestID:          requestID,
-		ConversationID:     conversationID,
-		RunID:              requestID,
-		ModelCallID:        modelCallID,
-		ModelID:            modelID,
-		Mode:               compiled.Mode,
-		ThinkingEffort:     compiled.Mode.String(),
-		Messages:           compiled.Messages,
-		StableMessageCount: compiled.StableMessageCount,
-		Tools:              compiled.Tools,
-		MaxTokens:          maxTokens,
-		RequestKnobs:       requestKnobs,
-		CompileSummary:     compiled.CompileSummary,
-		Observer:           service.recorder,
-		ArtifactPaths:      &modeladapter.LLMArtifactPaths{},
+		RequestID:      requestID,
+		ConversationID: conversationID,
+		RunID:          requestID,
+		ModelCallID:    modelCallID,
+		ModelID:        modelID,
+		Mode:           compiled.Mode,
+		ThinkingEffort: compiled.Mode.String(),
+		Messages:       compiled.Messages,
+		StableMessages: compiled.StableMessages,
+		Tools:          compiled.Tools,
+		MaxTokens:      maxTokens,
+		RequestKnobs:   requestKnobs,
+		CompileSummary: compiled.CompileSummary,
+		Observer:       service.recorder,
+		ArtifactPaths:  &modeladapter.LLMArtifactPaths{},
 	}
 	providerRequest.ThinkingEffort = thinkingEffort
 	service.debug.LogProvider(context.Background(), requestID, conversationID, "provider_request_prepared", map[string]any{
@@ -1602,6 +1601,7 @@ func (service *Service) driveProvider(stream *ActiveStream) error {
 		"max_tokens":             maxTokens,
 		"request_knobs":          requestKnobs,
 		"message_count":          len(compiled.Messages),
+		"stable_message_count":   len(compiled.StableMessages),
 		"tool_count":             len(compiled.Tools),
 		"compile_summary_length": len(compiled.CompileSummary),
 	})
@@ -1663,6 +1663,14 @@ func withPreviousCacheFrontierHint(requestKnobs map[string]any, conversation *Co
 		"canonical_body_hash": prefix.CanonicalBodyHash,
 		"frontier_hash":       frontierHash,
 		"frontier_path":       prefix.FrontierPath,
+		"cache_domain_id":     prefix.CacheDomainID,
+		"cache_route_id":      prefix.CacheRouteID,
+		"cache_policy":        prefix.CachePolicy,
+		"resolved_channel_id": prefix.ResolvedChannelID,
+		"provider":            prefix.Provider,
+		"endpoint":            prefix.Endpoint,
+		"openai_endpoint":     prefix.OpenAIEndpoint,
+		"model":               prefix.Model,
 		"breakpoint_count":    prefix.BreakpointCount,
 		"request_id":          strings.TrimSpace(prefix.RequestID),
 		"model_call_id":       strings.TrimSpace(prefix.ModelCallID),

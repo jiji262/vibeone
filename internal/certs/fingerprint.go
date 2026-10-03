@@ -16,7 +16,7 @@ import (
 //
 // 它同时是信任库按主题枚举的查询键（见 internal/cursor 的 ListOurCACerts），
 // 所以生成端与探测端必须共用这一个来源，不能各写一份字面量。
-const CASubjectCommonName = "CursorHub Local Relay CA"
+const CASubjectCommonName = "VibeOne Local Relay CA"
 
 // FingerprintSHA256 返回证书 DER（cert.Raw）的 SHA-256，大写、无分隔符。
 //

@@ -14,7 +14,7 @@ import (
 func TestDeleteFactsFTSRefsAndTombstonesIdentity(t *testing.T) {
 	db := openTestStore(t)
 	seedQueryFacts(t, db)
-	if err := db.IndexSearchDocuments(context.Background(), []SearchDocument{{EntityType: "request", EntityID: "request-1", Field: SearchFieldResponse, Text: "delete me", Project: "cursorhub"}}); err != nil {
+	if err := db.IndexSearchDocuments(context.Background(), []SearchDocument{{EntityType: "request", EntityID: "request-1", Field: SearchFieldResponse, Text: "delete me", Project: "vibeone"}}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := db.db.Exec(`INSERT INTO observations(id,provenance_key,source_tool,subject_type,subject_id,kind,

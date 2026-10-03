@@ -16,7 +16,7 @@ func TestEnsureAssistantHomeRejectsRootJunctionWithoutOutsideWrites(t *testing.T
 		t.Skipf("junction creation unavailable: %v", err)
 	}
 
-	if err := ensureAssistantHome(); err == nil {
+	if err := ensureAssistantLayout(); err == nil {
 		t.Fatal("assistant root junction must be rejected")
 	}
 	if _, err := os.Stat(filepath.Join(external, "data")); !os.IsNotExist(err) {
@@ -45,7 +45,7 @@ func TestEnsureAssistantHomeRejectsUsageAncestorJunctions(t *testing.T) {
 			if err := createUsageTestJunction(link, external); err != nil {
 				t.Skipf("junction creation unavailable: %v", err)
 			}
-			if err := ensureAssistantHome(); err == nil {
+			if err := ensureAssistantLayout(); err == nil {
 				t.Fatal("usage ancestor junction must be rejected")
 			}
 			if test.outside != "" {

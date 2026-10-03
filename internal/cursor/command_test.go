@@ -31,7 +31,7 @@ func TestSwapCommandRunnerIsScopedToSubtest(t *testing.T) {
 
 	// 子测试结束后 t.Cleanup 已执行。真实实现执行一个不存在的命令会失败，
 	// 但绝不会返回 sentinel —— 以此证明 fake 已被摘掉。
-	_, err := runCommand(context.Background(), "cursorhub-no-such-binary-xyz")
+	_, err := runCommand(context.Background(), "vibeone-no-such-binary-xyz")
 	if errors.Is(err, sentinel) {
 		t.Fatal("子测试结束后 runCommand 仍是 fake —— t.Cleanup 未生效")
 	}

@@ -9,7 +9,7 @@ import (
 	"cursor/internal/usage/overlay"
 )
 
-const sourceTokenDomain = "cursorhub-usage-source-v1\x00"
+const sourceTokenDomain = "vibeone-usage-source-v1\x00"
 
 // DeriveSourceTokens creates stable source-specific wire credentials from the
 // owner-only 32-byte master token. The master itself is never sent by overlays.

@@ -46,7 +46,7 @@ func (gateway *DefaultProviderGateway) StartStream(ctx context.Context, req Prov
 		ModelID:             req.ModelID,
 		ThinkingEffort:      req.ThinkingEffort,
 		Messages:            req.Messages,
-		StableMessageCount:  req.StableMessageCount,
+		StableMessages:      req.StableMessages,
 		Tools:               append([]json.RawMessage(nil), req.Tools...),
 		MaxTokens:           req.MaxTokens,
 		Stream:              true,

@@ -1,6 +1,8 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import ownKeyArt from "@/assets/illustrations/own-key.png";
+import SegmentedControl from "@/components/ui/SegmentedControl.vue";
 import FilterMenu from "@/components/usage/FilterMenu.vue";
 import DonutCard from "@/components/usage/local/DonutCard.vue";
 import HeatmapCard from "@/components/usage/local/HeatmapCard.vue";
@@ -33,7 +35,7 @@ const kpiRows = computed(() => localKpiRows(dashboard.value.kpis, {
 }));
 const scanCompletionText = computed(() => kpiRows.value.some((row) => row.some((kpi) => kpi.partial))
   ? "扫描结果已刷新；未定价模型继续以费用下限标注。"
-  : "全部数字已精确化;之后每次启动只增量扫描变化的文件。");
+  : "统计完成，数字已是精确值；之后每次启动只增量扫描变化的文件。");
 const timezone = computed(() => store.query.timezone);
 const scanBusy = ref(false);
 const scanError = ref("");
@@ -55,6 +57,10 @@ watch(() => JSON.stringify([store.scanProgress, store.health?.scanProgress]), ()
 }, { immediate: true });
 
 // 总览/明细双视图,经路由 query 同步,右上角切换。
+const VIEW_OPTIONS = [
+  { label: "总览", value: "overview", icon: "icon-[mdi--view-dashboard-outline]" },
+  { label: "明细", value: "records", icon: "icon-[mdi--file-document-outline]" },
+];
 const route = useRoute();
 const router = useRouter();
 const view = ref(route.query.view === "records" ? "records" : "overview");
@@ -72,6 +78,9 @@ const showSkeleton = computed(() => scanSkeletonActive(scanRows.value, kpiRows.v
 const bannerRows = computed(() => visibleScanRows(scanRows.value, showSkeleton.value, scanActive.value));
 // 快速统计出数后,扫描横幅降调为「后台补全」——数字已在,进度只关乎精确化。
 const scanRefining = computed(() => bannerRows.value.length > 0 && !showSkeleton.value);
+// 空态:没有扫描在跑、所选范围内也没有任何用量时,用插画代替一屏零值。
+const usageEmpty = computed(() => Boolean(store.dashboard) && !store.error && !scanBusy.value && !scanActive.value
+  && bannerRows.value.length === 0 && !(dashboard.value.kpis || []).some((kpi) => Number(kpi?.value) > 0));
 // 扫描收尾提示:横幅从「有进度」变为「无进度」时亮一条完成横幅,10s 自淡出。
 // 盯的是可见行:横幅根本没出现过的静默扫描,不值得一条"完成"提示。
 const scanFinished = ref(false);
@@ -164,25 +173,22 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto p-5 [&>*]:shrink-0">
-    <div class="flex flex-wrap items-center gap-2.5">
-      <h1 class="text-[19px] font-semibold text-ink">用量</h1>
-      <span class="font-num text-[12px] text-ink-3">本机历史 · claude-code / codex</span>
+  <div class="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto px-6 pb-8 xl:px-10 [&>*]:shrink-0">
+    <!-- 页头与其他页同规格(pt-[26px]、下距 20px):外层 gap-3.5 已占 14px,这里只补 pb-1.5 -->
+    <header class="flex flex-wrap items-center gap-x-5 gap-y-3 pb-1.5 pt-[26px]">
+      <div class="min-w-0">
+        <h1 class="text-[26px] font-semibold tracking-[-0.02em]">用量</h1>
+        <p class="mt-[5px] text-[14px] text-ink-2">
+          <span>Claude Code、Codex 的本机历史</span> ·
+          <button
+            type="button"
+            class="text-accent-ink transition-colors hover:brightness-110"
+            @click="router.push('/clients/cursor/usage')"
+          >Cursor 用量 →</button>
+        </p>
+      </div>
       <div class="ml-auto flex items-center gap-2.5">
-        <div class="flex items-center gap-0.5 rounded-full bg-chip p-0.5">
-          <button
-            type="button"
-            class="center-row gap-1.5 rounded-full px-3.5 py-1.5 text-[12.5px] transition-colors"
-            :class="view === 'overview' ? 'bg-ink text-card' : 'text-ink-2 hover:text-ink'"
-            @click="setView('overview')"
-          ><span class="icon-[mdi--view-dashboard-outline] text-[14px]"></span>总览</button>
-          <button
-            type="button"
-            class="center-row gap-1.5 rounded-full px-3.5 py-1.5 text-[12.5px] transition-colors"
-            :class="view === 'records' ? 'bg-ink text-card' : 'text-ink-2 hover:text-ink'"
-            @click="setView('records')"
-          ><span class="icon-[mdi--file-document-outline] text-[14px]"></span>明细</button>
-        </div>
+        <SegmentedControl :model-value="view" :options="VIEW_OPTIONS" aria-label="用量视图" @update:model-value="setView" />
         <button
           type="button"
           class="center-row h-[36px] gap-1.5 rounded bg-accent px-4 text-[13.5px] font-medium text-accent-on transition-opacity disabled:opacity-60"
@@ -193,7 +199,7 @@ onBeforeUnmount(() => {
           {{ scanLabel }}
         </button>
       </div>
-    </div>
+    </header>
 
     <div class="flex flex-wrap items-center gap-2.5">
       <RangePills
@@ -219,14 +225,21 @@ onBeforeUnmount(() => {
 
     <div v-if="scanFinished" class="flex items-center gap-2.5 rounded-3xl bg-accent-tint px-[26px] py-3.5">
       <span class="icon-[mdi--check] text-[17px] text-accent-ink"></span>
-      <span class="text-[13.5px] font-medium text-accent-deep">本地历史扫描完成</span>
+      <span class="text-[13.5px] font-medium text-accent-ink">本机历史扫描完成</span>
       <span class="text-[12.5px] text-accent-ink">{{ scanCompletionText }}</span>
       <button type="button" class="center-row ml-auto size-6 rounded-full text-accent-ink hover:bg-card" @click="scanFinished = false">
         <span class="icon-[ic--round-close] text-[15px]"></span>
       </button>
     </div>
 
-    <template v-if="view === 'overview'">
+    <div v-if="view === 'overview' && usageEmpty" class="border border-dashed border-dash bg-well px-8 py-12 text-center">
+      <img :src="ownKeyArt" alt="一把钥匙连着一只计量表的示意图" class="atr-art mx-auto w-[320px]" />
+      <div class="mt-5 text-[18px] font-semibold tracking-[-0.01em]">这段时间还没有用量</div>
+      <p class="mx-auto mt-2 max-w-[440px] text-[14px] leading-[1.7] text-ink-2">
+        用量来自 Claude Code、Codex 在这台电脑上的历史记录。点右上角「立即扫描」读取一次，或者调宽时间范围。
+      </p>
+    </div>
+    <template v-else-if="view === 'overview'">
     <div v-for="(row, rowIndex) in kpiRows" :key="rowIndex" class="grid grid-cols-2 gap-3.5 lg:grid-cols-5">
       <div v-for="kpi in row" :key="kpi.key" class="flex flex-col gap-2 rounded-2xl bg-card px-5 pb-3.5 pt-4 shadow-card" :title="kpi.note || undefined">
         <div class="text-[13px] text-ink-2">{{ kpi.label }}</div>

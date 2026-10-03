@@ -53,6 +53,12 @@ type ConversationRequestPrefix struct {
 	RequestID               string    `json:"request_id,omitempty"`
 	ModelCallID             string    `json:"model_call_id,omitempty"`
 	Provider                string    `json:"provider,omitempty"`
+	ResolvedChannelID       string    `json:"resolved_channel_id,omitempty"`
+	CacheDomainID           string    `json:"cache_domain_id,omitempty"`
+	CacheRouteID            string    `json:"cache_route_id,omitempty"`
+	CachePolicy             string    `json:"cache_policy,omitempty"`
+	CacheResetReason        string    `json:"cache_reset_reason,omitempty"`
+	Endpoint                string    `json:"endpoint,omitempty"`
 	OpenAIEndpoint          string    `json:"openai_endpoint,omitempty"`
 	Model                   string    `json:"model,omitempty"`
 	PromptTokensTotal       int64     `json:"prompt_tokens_total,omitempty"`
@@ -282,7 +288,7 @@ type ProviderRequest struct {
 	Mode                agentv1.AgentMode
 	ThinkingEffort      string
 	Messages            []modeladapter.Message
-	StableMessageCount  int
+	StableMessages      []modeladapter.Message
 	Tools               []json.RawMessage
 	MaxTokens           int
 	RequestKnobs        map[string]any
@@ -318,11 +324,11 @@ type PromptContextMessage struct {
 }
 
 type CompiledConversation struct {
-	Mode               agentv1.AgentMode
-	Messages           []modeladapter.Message
-	StableMessageCount int
-	Tools              []json.RawMessage
-	CompileSummary     string
+	Mode           agentv1.AgentMode
+	Messages       []modeladapter.Message
+	StableMessages []modeladapter.Message
+	Tools          []json.RawMessage
+	CompileSummary string
 }
 
 type ToolRequestKind string

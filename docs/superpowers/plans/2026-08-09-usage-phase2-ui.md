@@ -4,7 +4,7 @@
 >
 > **2026-08-12 handoff audit:** 仅回填当前源码可证明且已在本机重新验证的实现/绿色步骤。历史 RED、逐任务独立 commit、桌面 smoke 保持未勾选；构建命令以当前 `npm run build` 为准。
 
-**Goal:** 在 CursorHub 新增离线的用量主 Tab，使用户能以一致的筛选口径查看 Dashboard、Session、请求、原始证据、搜索、导出、删除和采集设置。
+**Goal:** 在 VibeOne 新增离线的用量主 Tab，使用户能以一致的筛选口径查看 Dashboard、Session、请求、原始证据、搜索、导出、删除和采集设置。
 
 **Architecture:** Phase 1 的 `bridge.UsageService` 是唯一入口；`usageApi.js` 静态导入 Task 11 生成的 binding，并由 `createUsageApi(bindings)` 为 Node tests 注入 fake。`usageQuery.js`/`usageFormat.js` 统一口径，`usageState.js` 持有筛选、global health、event reconnect 与增量刷新；大 Blob 仅在请求详情按需读取。
 
@@ -247,7 +247,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { deleteScope } from "../src/state/usageQuery.js";
 import { sourceControl, settingMethod, scanRequest, normalizeRoots } from "../src/state/usageSettings.js";
-test("删除只传 CursorHub identity，永不包含源文件路径", () => {
+test("删除只传 VibeOne identity，永不包含源文件路径", () => {
   assert.deepEqual(deleteScope(["request:r1", "session:s1"]), { identities: ["request:r1", "session:s1"] });
 });
 test("Relay 只读且三个独立动作命中固定 bridge", () => {
@@ -291,5 +291,5 @@ Expected: 全部 Node tests PASS；Vite build 退出 0；grep 无输出且 exit 
 
 1. Dashboard、Session、Request、Bucket、导出使用同一 `UsageQuery` 口径；所有数字能下钻到可用证据或明确的 capture-level 边界。
 2. 列表永不预加载 raw；raw、headers 与认证仅从详情的用户动作读取，API wrapper 不记录其内容。
-3. 关闭来源保留既有历史；删除只影响 CursorHub facts/FTS/Blob 引用，并经 Phase 1 tombstone 阻止再导入。
+3. 关闭来源保留既有历史；删除只影响 VibeOne facts/FTS/Blob 引用，并经 Phase 1 tombstone 阻止再导入。
 4. 9 个纯前端测试、`yarn build`、三语无空翻译、generated catalog 来源检查、`git diff --check` 与 desktop smoke 均有证据后，才能提交 Phase 2。

@@ -10,14 +10,20 @@ import ProviderModelRow from "@/components/providers/ProviderModelRow.vue";
 import { findPresetByBaseURL, presetHasPlaceholder, PROVIDER_PRESETS } from "@/data/providerPresets";
 import { getLocalAccountStatus } from "@/services/clientApi";
 import {
+  ANTHROPIC_IMAGE_PLACEMENT_AUTO,
+  ANTHROPIC_IMAGE_PLACEMENT_PRESERVE,
+  ANTHROPIC_IMAGE_PLACEMENT_RELOCATE,
   ANTHROPIC_THINKING_EFFORT_DEFAULT,
   appState,
   createEmptyProvider,
   createEmptyProviderModel,
   CUSTOM_HEADERS_DEFAULT_JSON,
+  EXTRA_PARAMS_DEFAULT_JSON,
   discoverProviderModels,
   normalizeProvider,
   OPENAI_ENDPOINT_RESPONSES,
+  OPENAI_EXTRA_PARAMS_DEFAULT_JSON,
+  PROMPT_CACHE_MODE_AUTO,
   saveProviderAt,
   toUserError,
   validateProviders,
@@ -37,6 +43,11 @@ const providerTypes = [
   { label: "OpenAI 兼容", value: "openai" },
   { label: "Anthropic", value: "anthropic" },
 ];
+const anthropicImagePlacementOptions = [
+  { label: "自动（默认保留原位置）", value: ANTHROPIC_IMAGE_PLACEMENT_AUTO },
+  { label: "保留历史图片原位置", value: ANTHROPIC_IMAGE_PLACEMENT_PRESERVE },
+  { label: "搬到最后一条用户消息", value: ANTHROPIC_IMAGE_PLACEMENT_RELOCATE },
+];
 const presetRegionLabels = { global: "国际", cn: "国内", relay: "中转" };
 
 const draft = reactive(createEmptyProvider());
@@ -52,7 +63,7 @@ const localAccount = ref(null);
 
 const isNew = computed(() => props.index < 0);
 const isLocalAccount = computed(() => draft.credentialSource === "local-codex");
-const title = computed(() => (isNew.value ? "新增 Provider" : draft.displayName || "管理 Provider"));
+const title = computed(() => (isNew.value ? "新增渠道" : draft.displayName || "管理渠道"));
 const selectedModels = computed(() => draft.models.filter((model) => model.enabled));
 const visibleModels = computed(() => {
   const query = searchQuery.value.trim().toLowerCase();
@@ -114,14 +125,25 @@ function applyPreset(presetId) {
 function handleProviderTypeChange(type) {
   if (draft.type === type) return;
   draft.type = type;
+  draft.anthropicImagePlacement = type === "anthropic"
+    ? (draft.anthropicImagePlacement || ANTHROPIC_IMAGE_PLACEMENT_AUTO)
+    : "";
   draft.models = draft.models.map((model) => ({
     ...createEmptyProviderModel(model.modelID, model.displayName),
     ...model,
-    reasoningEffort: type === "openai" ? (model.reasoningEffort || "medium") : "medium",
+    reasoningEffort: type === "openai" ? (model.reasoningEffort || "medium") : "",
     openAIEndpoint: type === "openai" ? (model.openAIEndpoint || OPENAI_ENDPOINT_RESPONSES) : "",
+    promptCacheMode: type === "openai" ? (model.promptCacheMode || PROMPT_CACHE_MODE_AUTO) : "",
+    openAIExtraParamsEnabled: type === "openai" ? Boolean(model.openAIExtraParamsEnabled) : false,
+    openAIExtraParamsJSON: type === "openai" ? (model.openAIExtraParamsJSON || OPENAI_EXTRA_PARAMS_DEFAULT_JSON) : "",
+    anthropicExtraParamsEnabled: type === "anthropic" ? Boolean(model.anthropicExtraParamsEnabled) : false,
+    anthropicExtraParamsJSON: type === "anthropic" ? (model.anthropicExtraParamsJSON || EXTRA_PARAMS_DEFAULT_JSON) : "",
     anthropicThinkingEffort: type === "anthropic"
       ? (model.anthropicThinkingEffort || ANTHROPIC_THINKING_EFFORT_DEFAULT)
       : "",
+    maxCompletionTokens: type === "openai" ? Number(model.maxCompletionTokens || 0) : 0,
+    anthropicMaxTokens: type === "anthropic" ? Number(model.anthropicMaxTokens || 0) : 0,
+    thinkingBudgetTokens: type === "anthropic" ? Number(model.thinkingBudgetTokens || 0) : 0,
   }));
   discoveryError.value = "";
   discoveredEndpoint.value = "";
@@ -238,7 +260,7 @@ async function handleSave() {
             :model-value="selectedPresetId"
             :options="presetOptions"
             placeholder="选择常用厂商 / 中转站…"
-            aria-label="Provider 预设"
+            aria-label="渠道预设"
             @update:model-value="applyPreset"
           />
           <span v-if="presetPlaceholderHint" class="text-[13px] text-warn-ink">{{ presetPlaceholderHint }}</span>
@@ -284,6 +306,14 @@ async function handleSave() {
         <label class="flex flex-col gap-2">
           <span class="text-[14px] font-medium">模型列表地址 <span class="font-normal text-ink-3">可选</span></span>
           <Input v-model="draft.modelsURL" mono placeholder="留空自动使用 /v1/models" />
+        </label>
+
+        <label v-if="draft.type === 'anthropic'" class="flex flex-col gap-2">
+          <span class="text-[14px] font-medium">历史图片位置</span>
+          <Select v-model="draft.anthropicImagePlacement" :options="anthropicImagePlacementOptions" />
+          <span class="text-[12.5px] leading-[1.55] text-ink-3">
+            自动模式优先保持消息前缀稳定；仅在兼容端点确实丢失历史图片时选择搬移。
+          </span>
         </label>
 
         <div class="flex items-center gap-2.5 text-[13.5px] text-ink-2">

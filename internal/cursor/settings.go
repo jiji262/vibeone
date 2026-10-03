@@ -2,6 +2,7 @@ package cursor
 
 import (
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -9,7 +10,6 @@ import (
 	"fmt"
 	"net"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -80,7 +80,7 @@ func SetSystemNodeExtraCACerts(caCertPath string) error {
 
 	switch runtime.GOOS {
 	case "darwin":
-		out, err := exec.Command("launchctl", "setenv", "NODE_EXTRA_CA_CERTS", caCertPath).CombinedOutput()
+		out, err := runCommand(context.Background(), "launchctl", "setenv", "NODE_EXTRA_CA_CERTS", caCertPath)
 		if err != nil {
 			return fmt.Errorf("写入 macOS 用户环境变量失败: %v: %s", err, strings.TrimSpace(string(out)))
 		}
@@ -103,7 +103,7 @@ func ClearSystemNodeExtraCACerts() error {
 
 	switch runtime.GOOS {
 	case "darwin":
-		out, err := exec.Command("launchctl", "unsetenv", "NODE_EXTRA_CA_CERTS").CombinedOutput()
+		out, err := runCommand(context.Background(), "launchctl", "unsetenv", "NODE_EXTRA_CA_CERTS")
 		if err != nil {
 			return fmt.Errorf("清理 macOS 用户环境变量失败: %v: %s", err, strings.TrimSpace(string(out)))
 		}

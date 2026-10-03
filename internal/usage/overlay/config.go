@@ -15,7 +15,14 @@ const (
 	Claude          Source = "claude"
 	Codex           Source = "codex"
 	defaultEndpoint        = "http://127.0.0.1:18082"
+
+	// UsageTokenHeader 是 overlay 写进 Claude/Codex 配置的 usage token 头名。
+	UsageTokenHeader = "X-VibeOne-Usage-Token"
 )
+
+// codexOwnedHeaderKeys 是 Codex 内联 headers 表里归我们管的 key。剥离按 key 判定,
+// 不要求 value 等于当前 token —— token 轮换后按值匹配会把旧头永久留在用户配置里。
+var codexOwnedHeaderKeys = []string{UsageTokenHeader}
 
 type Paths struct {
 	ClaudeSettings string
@@ -108,7 +115,7 @@ func validateProductionPaths(paths Paths, options Options) error {
 		return fmt.Errorf("custom overlay writer is test-only")
 	}
 	if filepath.Clean(options.RawBodyRoot) != filepath.Clean(appdata.UsageRawRootPath()) {
-		return fmt.Errorf("Claude raw body root must use CursorHub usage storage")
+		return fmt.Errorf("Claude raw body root must use VibeOne usage storage")
 	}
 	wantClaudeManifest, _ := appdata.UsageOverlayStatePath(string(Claude))
 	wantCodexManifest, _ := appdata.UsageOverlayStatePath(string(Codex))
@@ -118,7 +125,7 @@ func validateProductionPaths(paths Paths, options Options) error {
 		ClaudeLock: wantClaudeLock, CodexLock: wantCodexLock}
 	if !samePath(paths.ClaudeManifest, want.ClaudeManifest) || !samePath(paths.CodexManifest, want.CodexManifest) ||
 		!samePath(paths.ClaudeLock, want.ClaudeLock) || !samePath(paths.CodexLock, want.CodexLock) {
-		return fmt.Errorf("overlay state paths must use per-tool CursorHub usage storage")
+		return fmt.Errorf("overlay state paths must use per-tool VibeOne usage storage")
 	}
 	return nil
 }

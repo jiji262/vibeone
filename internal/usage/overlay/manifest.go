@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"maps"
 )
 
 const manifestVersion = 3
@@ -29,6 +30,9 @@ type manifest struct {
 type stateWrite struct {
 	config []byte
 	state  *manifest
+	// onlyOwnedKey 非空时只刷新 LastAppliedOwned 的这一个键:文件里还留着用户漂移时,
+	// 全量重算会把漂移吸收成「我们的」。
+	onlyOwnedKey string
 }
 
 func newManifest(source Source, original fileSnapshot, owned json.RawMessage) *manifest {
@@ -95,6 +99,12 @@ func (m *Manager) writeStateExpected(source Source, before stateFiles, write sta
 	applied, err := ownedFingerprints(source, write.config)
 	if err != nil {
 		return err
+	}
+	if write.onlyOwnedKey != "" {
+		refreshed := make(map[string]string, len(write.state.LastAppliedOwned))
+		maps.Copy(refreshed, write.state.LastAppliedOwned)
+		refreshed[write.onlyOwnedKey] = applied[write.onlyOwnedKey]
+		applied = refreshed
 	}
 	write.state.LastAppliedOwned = applied
 	encoded, err := encodeManifest(write.state)

@@ -2,12 +2,12 @@ version: "3"
 
 # 构建元信息（修改后可执行：wails3 task common:update:build-assets）
 info:
-  companyName: "CursorHub"
-  productName: "CursorHub"
-  productIdentifier: "com.cursorhub.app"
-  description: "CursorHub"
-  copyright: "© 2026, CursorHub"
-  comments: "CursorHub"
+  companyName: "VibeOne"
+  productName: "VibeOne"
+  productIdentifier: "com.vibeone.app"
+  description: "VibeOne"
+  copyright: "© 2026, VibeOne"
+  comments: "VibeOne"
   version: "0.0.45"
 
 dev_mode:

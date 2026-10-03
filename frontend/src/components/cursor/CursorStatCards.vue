@@ -2,8 +2,8 @@
 import Tooltip from "@/components/ui/Tooltip.vue";
 import { showModal } from "@/composables/useModal";
 import { appState, saveIncludeCacheWriteInHitRate } from "@/state/appState";
+import { cacheCoverageForScope, cacheRateForScope } from "@/state/cacheMetrics";
 import {
-  cacheHitRates,
   deriveTokens,
   estimateCost,
   formatFull,
@@ -14,22 +14,41 @@ import {
 import { computed } from "vue";
 
 const tokens = computed(() => deriveTokens(appState.homeMetrics));
-const hitRates = computed(() => cacheHitRates(tokens.value));
 const includeCacheWrite = computed(() => appState.includeCacheWriteInHitRate);
-const cacheHitRate = computed(() => (includeCacheWrite.value ? hitRates.value.withWrite : hitRates.value.default));
+const recentLimit = computed(() => appState.homeMetrics.recentCache?.lastNLimit || 0);
+const recentLabel = computed(() => (recentLimit.value > 0 ? `最近 ${recentLimit.value} 次` : "最近调用"));
+const recentWindow = computed(() => appState.homeMetrics.recentCache?.lastN || {});
+const recentCache = computed(() => recentWindow.value.cache || {});
+const cacheHitRate = computed(() => cacheRateForScope(recentCache.value, includeCacheWrite.value));
+const cacheCoverage = computed(() => cacheCoverageForScope(recentCache.value, includeCacheWrite.value));
 const cost = computed(() => estimateCost(tokens.value));
 const requestTokens = computed(() => splitCompact(tokens.value.request));
 
-const cacheTooltip = computed(() => [
-  `当前口径：${includeCacheWrite.value ? "计入缓存创建" : "默认口径"}`,
-  `公式：缓存读取 /（缓存读取 +${includeCacheWrite.value ? " 缓存创建 +" : ""} 非缓存输入）`,
-  `默认 ${formatPercent(hitRates.value.default, 2)}% · 计入创建 ${formatPercent(hitRates.value.withWrite, 2)}%`,
-].join("\n"));
+function scopedRate(cache) {
+  return cacheRateForScope(cache, includeCacheWrite.value);
+}
+
+function percentText(value, digits = 1) {
+  const formatted = formatPercent(value, digits);
+  return formatted === "—" ? formatted : `${formatted}%`;
+}
+
+const cacheTooltip = computed(() => {
+  const windows = appState.homeMetrics.recentCache || {};
+  return [
+    `命中率算法：${includeCacheWrite.value ? "计入缓存写入" : "默认"}`,
+    `最近 24 小时 ${percentText(scopedRate(windows.last24Hours?.cache))}`,
+    `最近 7 天 ${percentText(scopedRate(windows.last7Days?.cache))}`,
+    `${recentLabel.value} ${percentText(cacheHitRate.value)} · 有缓存数据 ${percentText(cacheCoverage.value)}`,
+    `历史累计 ${percentText(scopedRate(appState.homeMetrics.cache))}`,
+    "渠道没有报告缓存数据的请求，不计入命中率。",
+  ].join("\n");
+});
 
 async function handleToggleCacheScope() {
   const result = await saveIncludeCacheWriteInHitRate(!includeCacheWrite.value);
   if (!result?.ok) {
-    await showModal({ title: "保存失败", content: String(result?.error || "口径切换未能保存"), showCancel: false });
+    await showModal({ title: "保存失败", content: String(result?.error || "命中率算法切换未能保存"), showCancel: false });
   }
 }
 </script>
@@ -37,23 +56,24 @@ async function handleToggleCacheScope() {
 <template>
   <div class="flex flex-col gap-3">
     <div class="center-row gap-2">
-      <span class="font-num text-[11.5px] font-medium tracking-[0.14em] text-ink-3">累计 · 仅 Cursor 流量</span>
+      <span class="font-num text-[11.5px] font-medium tracking-[0.14em] text-ink-2">本机统计 · 仅 Cursor 流量</span>
       <span class="h-px flex-1 bg-hairline"></span>
     </div>
 
     <div class="grid grid-cols-2 gap-4 lg:grid-cols-[1.2fr_1fr_1fr_1fr]">
       <div class="rounded-2xl bg-card px-6 py-[22px] shadow-card">
         <div class="center-row gap-1.5 text-[14px] text-ink-2">
-          缓存命中率<Tooltip :content="cacheTooltip" />
+          {{ recentLabel }}缓存命中率<Tooltip :content="cacheTooltip" />
         </div>
-        <div class="mt-2.5 font-num text-[42px] font-medium leading-none tracking-[-0.03em] text-accent-ink">
-          {{ formatPercent(cacheHitRate) }}<span class="text-[22px]">%</span>
+        <!-- 缓存是 cache 青：accent 在这套界面里只表示中继 / 选中 -->
+        <div class="mt-2.5 font-num text-[42px] font-medium leading-none tracking-[-0.03em] text-cache-ink">
+          {{ percentText(cacheHitRate) }}
         </div>
         <div class="mt-3 h-[5px] overflow-hidden rounded-full bg-track-2">
-          <span class="block h-full rounded-full bg-accent transition-[width] duration-300" :style="{ width: `${(cacheHitRate || 0) * 100}%` }"></span>
+          <span class="block h-full rounded-full bg-cache transition-[width] duration-300" :style="{ width: `${(cacheHitRate || 0) * 100}%` }"></span>
         </div>
-        <button type="button" class="mt-2 text-[13px] text-ink-3 transition-colors hover:text-accent-ink" @click="handleToggleCacheScope">
-          累计 · {{ includeCacheWrite ? "计入缓存创建" : "默认口径" }}
+        <button type="button" class="mt-2 text-[13px] text-ink-2 transition-colors hover:text-ink" @click="handleToggleCacheScope">
+          有缓存数据 {{ percentText(cacheCoverage) }} · {{ includeCacheWrite ? "计入缓存写入" : "默认算法" }}
         </button>
       </div>
 
@@ -76,9 +96,11 @@ async function handleToggleCacheScope() {
       </div>
 
       <div class="rounded-2xl bg-card px-6 py-[22px] shadow-card">
-        <div class="text-[14px] text-ink-2">按 Opus 价格估算</div>
+        <div class="text-[14px] text-ink-2">预估费用</div>
         <div class="mt-2.5 font-num text-[30px] font-medium leading-none tracking-[-0.02em]">{{ formatUSD(cost.total) }}</div>
         <div class="mt-2.5 text-[13.5px] text-ink-2">缓存省下 {{ formatUSD(cost.saved) }}</div>
+        <!-- keep-all 让这句只在逗号处折行，不在窄卡里甩出单字；放不下时 anywhere 兜底 -->
+        <div class="mt-1 text-[12px] leading-[1.5] text-ink-2 [word-break:keep-all] [overflow-wrap:anywhere]">按 Opus 单价粗估，不区分实际模型</div>
       </div>
     </div>
   </div>

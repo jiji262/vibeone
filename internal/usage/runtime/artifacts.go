@@ -85,7 +85,7 @@ func (store *EvidenceStore) PutEvidence(ctx context.Context, evidence realtime.E
 		return usage.Artifact{}, errors.New("usage evidence publisher returned invalid metadata")
 	}
 	artifact.SourceID = evidence.SourceID
-	artifact.MediaType = realtime.EvidenceMediaType
+	artifact.MediaType = usage.EvidenceMediaType
 	artifact.CapturedAt = evidence.CapturedAt.UTC()
 	artifact.CaptureLevel = usage.CaptureLevelTransportFull
 	artifact.Content = nil

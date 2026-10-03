@@ -20,7 +20,7 @@ func TestEnsureAssistantHomeRejectsUsageRootAncestorSymlink(t *testing.T) {
 	if err := os.Symlink(target, RootDir()); err != nil {
 		t.Fatal(err)
 	}
-	if err := ensureAssistantHome(); err == nil {
+	if err := ensureAssistantLayout(); err == nil {
 		t.Fatal("usage ancestor symlink must be rejected")
 	}
 }

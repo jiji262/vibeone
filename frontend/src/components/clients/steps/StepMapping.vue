@@ -30,7 +30,7 @@ const isCodex = computed(() => props.clientId === CLIENT_CODEX);
 // 这一段回答「为什么会有好几档」——不解释这件事，逐档编辑就是无源之水。
 const introText = computed(() => (isCodex.value
   ? `Codex 只发一种请求，所以只有一条对应关系：它发出的每个请求实际打到哪个渠道的哪个模型。`
-  : `${meta.value.name} 会按任务难度自己挑档位：琐碎小活走 Haiku，日常对话走 Sonnet，难题走 Opus。下面决定每个档位实际打到你的哪个模型。`));
+  : `${meta.value.name} 的请求里只写档位名（Haiku / Sonnet / Opus / Fable）。下表决定每个档位实际发往你的哪个模型；你在 ${meta.value.name} 里用 /model 切换档位，这里的对应关系照样生效。`));
 
 const tone = computed(() => {
   const worst = worstRow(props.rows);

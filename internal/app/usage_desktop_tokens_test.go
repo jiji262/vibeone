@@ -45,7 +45,8 @@ func TestDesktopUsageFailureMessagesDoNotExposeTokens(t *testing.T) {
 	}
 	secrets := []string{master, tokens[overlay.Claude], tokens[overlay.Codex]}
 	messages := []string{desktopUsagePrepareFailureMessage, desktopUsageReconcileFailureMessage,
-		desktopUsageBindFailureMessage, desktopUsageCaptureFailureMessage, desktopUsageShutdownFailureMessage}
+		desktopUsageBindFailureMessage, desktopUsageCaptureFailureMessage, desktopUsageShutdownFailureMessage,
+		desktopUsageOTelDegradedMessage}
 	for _, message := range messages {
 		for _, secret := range secrets {
 			if strings.Contains(message, secret) {

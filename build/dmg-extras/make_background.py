@@ -90,7 +90,7 @@ def render(s):
     d = ImageDraw.Draw(im, "RGBA")
 
     brand_mark(im, 40 * s, 39 * s, s)
-    d.text((78 * s, 39 * s), "CursorHub", font=font("cjk-medium", 16, s), fill=INK)
+    d.text((78 * s, 39 * s), "VibeOne", font=font("cjk-medium", 16, s), fill=INK)
     tracked(d, (79 * s, 61 * s), "LOCAL RELAY", font("mono", 8.5, s), INK_3, 2.2 * s)
     tracked(d, ((WIN_W - 104) * s, 46 * s), "INSTALL", font("mono", 9, s), INK_3, 2.4 * s)
 
@@ -105,7 +105,7 @@ def render(s):
     tx = 238 * s
     d.text((tx, (FIX_XY[1] - 30) * s), "打开时提示「已损坏」？",
            font=font("cjk-medium", 13, s), fill=INK)
-    d.text((tx, (FIX_XY[1] - 4) * s), "先把 CursorHub 拖进「应用程序」，",
+    d.text((tx, (FIX_XY[1] - 4) * s), "先把 VibeOne 拖进「应用程序」，",
            font=font("cjk", 11.5, s), fill=INK_2)
     d.text((tx, (FIX_XY[1] + 20) * s), "再双击左边的脚本移除隔离属性。",
            font=font("cjk", 11.5, s), fill=INK_2)

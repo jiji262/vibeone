@@ -15,12 +15,14 @@ const (
 	desktopUsageBindFailureMessage      = "用量服务绑定失败，模型代理将继续启动"
 	desktopUsageCaptureFailureMessage   = "用量捕获启动失败，模型代理将继续启动"
 	desktopUsageShutdownFailureMessage  = "用量捕获停止失败"
+	desktopUsageOTelDegradedMessage     = "OTel 采集降级启动，用量捕获继续运行"
 )
 
 type desktopProxyStartConfig struct {
 	startCapture      func(context.Context) error
 	startProxy        func() error
 	logCaptureFailure func(string)
+	logCaptureCause   func(error)
 }
 
 func startDesktopModelProxy(ctx context.Context, config desktopProxyStartConfig) error {
@@ -28,8 +30,13 @@ func startDesktopModelProxy(ctx context.Context, config desktopProxyStartConfig)
 		return fmt.Errorf("desktop model proxy start is not configured")
 	}
 	if config.startCapture != nil {
-		if err := config.startCapture(ctx); err != nil && config.logCaptureFailure != nil {
-			config.logCaptureFailure(desktopUsageCaptureFailureMessage)
+		if err := config.startCapture(ctx); err != nil {
+			if config.logCaptureFailure != nil {
+				config.logCaptureFailure(desktopUsageCaptureFailureMessage)
+			}
+			if config.logCaptureCause != nil {
+				config.logCaptureCause(err)
+			}
 		}
 	}
 	return config.startProxy()

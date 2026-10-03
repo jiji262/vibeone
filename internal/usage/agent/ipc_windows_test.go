@@ -12,7 +12,7 @@ import (
 )
 
 func TestWindowsNamedPipeIsConnectableByCurrentUser(t *testing.T) {
-	endpoint := fmt.Sprintf(`\\.\pipe\cursorhub-usage-test-%d-%d`, os.Getpid(), time.Now().UnixNano())
+	endpoint := fmt.Sprintf(`\\.\pipe\vibeone-usage-test-%d-%d`, os.Getpid(), time.Now().UnixNano())
 	paths := IPCPaths{Endpoint: endpoint, Leader: t.TempDir() + `\leader.lock`}
 	listener, err := ListenIPC(paths)
 	if err != nil {

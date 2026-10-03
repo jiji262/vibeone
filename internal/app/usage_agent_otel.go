@@ -15,7 +15,7 @@ import (
 	"cursor/internal/usage/runtime"
 )
 
-const usageAgentOTelProducer = "cursorhub-otel"
+const usageAgentOTelProducer = "vibeone-otel"
 
 type productionUsageAgentOTelFactory struct {
 	input       usageAgentOTelFactoryInput
@@ -60,6 +60,11 @@ func cloneUsageAgentSourceTokens(tokens map[overlay.Source]string) map[overlay.S
 	return map[overlay.Source]string{overlay.Claude: tokens[overlay.Claude], overlay.Codex: tokens[overlay.Codex]}
 }
 
+// usageAgentPlannerLocalTokens 汇总转发前必须剥掉的本机凭据。
+func usageAgentPlannerLocalTokens(generation usageAgentOTelGeneration) []string {
+	return []string{generation.sourceTokens[overlay.Claude], generation.sourceTokens[overlay.Codex]}
+}
+
 func (factory *productionUsageAgentOTelFactory) NewRuntime(ctx context.Context) (runtime.OTelRuntimeChildren, error) {
 	if factory == nil || factory.loader == nil {
 		return runtime.OTelRuntimeChildren{}, errors.New("usage agent OTel factory is not configured")
@@ -102,11 +107,12 @@ func (factory *productionUsageAgentOTelFactory) buildGeneration(
 func (factory *productionUsageAgentOTelFactory) buildChildren(generation usageAgentOTelGeneration) (runtime.OTelRuntimeChildren, error) {
 	planner := otel.NewFanoutPlanner(generation.snapshot, generation.fanout, otel.FanoutPlannerOptions{
 		SnapshotID:     generation.snapshotID,
-		LocalTokens:    []string{generation.sourceTokens[overlay.Claude], generation.sourceTokens[overlay.Codex]},
+		LocalTokens:    usageAgentPlannerLocalTokens(generation),
 		LocalEndpoints: []string{otel.DefaultAddress},
 	})
-	receiver, err := factory.newReceiver(otel.Config{SourceTokens: generation.sourceTokens, Sequencer: generation.sequencer,
-		Fanout: planner, Diagnostics: factory.input.Diagnostics}, generation.capture)
+	receiver, err := factory.newReceiver(otel.Config{SourceTokens: generation.sourceTokens,
+		Sequencer: generation.sequencer, Fanout: planner,
+		Diagnostics: factory.input.Diagnostics}, generation.capture)
 	if err != nil {
 		return runtime.OTelRuntimeChildren{}, err
 	}

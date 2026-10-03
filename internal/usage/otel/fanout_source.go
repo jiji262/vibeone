@@ -9,15 +9,35 @@ import (
 )
 
 const (
-	FanoutSourceAttribute      = "cursorhub.otel.exporter_source"
-	FanoutSignalAttribute      = "cursorhub.otel.signal"
-	FanoutSnapshotAttribute    = "cursorhub.otel.exporter_snapshot_id"
-	fanoutSourceStateAttribute = "cursorhub.otel.exporter_source_state"
+	FanoutSourceAttribute      = "vibeone.otel.exporter_source"
+	FanoutSignalAttribute      = "vibeone.otel.signal"
+	FanoutSnapshotAttribute    = "vibeone.otel.exporter_snapshot_id"
+	fanoutSourceStateAttribute = "vibeone.otel.exporter_source_state"
 	fanoutReencodedAttribute   = "proto_reencoded"
 	fanoutSourceKnown          = "known"
 	fanoutSourceUnknown        = "unknown"
 	fanoutSourceAmbiguous      = "ambiguous"
 )
+
+// SnapshotIDFromAttributes 读 capture 的 exporter snapshot id。
+// 导出供 internal/usage/runtime 的恢复路径复用。
+func SnapshotIDFromAttributes(attributes map[string]string) string {
+	return attributes[FanoutSnapshotAttribute]
+}
+
+// SourceFromAttributes 读 capture 的 exporter source。
+func SourceFromAttributes(attributes map[string]string) string {
+	return attributes[FanoutSourceAttribute]
+}
+
+// SignalFromAttributes 读 capture 的 OTLP signal。
+func SignalFromAttributes(attributes map[string]string) string {
+	return attributes[FanoutSignalAttribute]
+}
+
+func sourceStateFromAttributes(attributes map[string]string) string {
+	return attributes[fanoutSourceStateAttribute]
+}
 
 var (
 	ErrFanoutSourceUnknown   = errors.New("fanout source is unknown")
@@ -35,7 +55,7 @@ func (planner *FanoutPlanner) resolveDestination(
 	if len(planner.snapshot.sourceDestinations) == 0 {
 		return "", Destination{}, false, nil
 	}
-	state := envelope.Attributes[fanoutSourceStateAttribute]
+	state := sourceStateFromAttributes(envelope.Attributes)
 	switch state {
 	case fanoutSourceAmbiguous:
 		return "", Destination{}, false, ErrFanoutSourceAmbiguous
@@ -45,7 +65,7 @@ func (planner *FanoutPlanner) resolveDestination(
 	default:
 		return "", Destination{}, false, ErrFanoutSourceUnknown
 	}
-	source := overlay.Source(envelope.Attributes[FanoutSourceAttribute])
+	source := overlay.Source(SourceFromAttributes(envelope.Attributes))
 	if source != overlay.Claude && source != overlay.Codex {
 		return "", Destination{}, false, ErrFanoutSourceUnknown
 	}
@@ -90,13 +110,18 @@ func annotateSource(attributes map[string]string, source overlay.Source, state s
 	}
 }
 
+// reservedFanoutAttributes 是保留 key:外部 exporter 不许伪造其中任何一个,
+// 少剥一个就等于给它留了一条冒充 source/snapshot 的后门。
+var reservedFanoutAttributes = []string{
+	FanoutSourceAttribute, fanoutSourceStateAttribute, FanoutSignalAttribute,
+	FanoutSnapshotAttribute, fanoutReencodedAttribute,
+}
+
 func stripReservedFanoutAttributes(records []semanticRecord) {
 	for index := range records {
-		delete(records[index].attributes, FanoutSourceAttribute)
-		delete(records[index].attributes, fanoutSourceStateAttribute)
-		delete(records[index].attributes, FanoutSignalAttribute)
-		delete(records[index].attributes, FanoutSnapshotAttribute)
-		delete(records[index].attributes, fanoutReencodedAttribute)
+		for _, key := range reservedFanoutAttributes {
+			delete(records[index].attributes, key)
+		}
 	}
 }
 

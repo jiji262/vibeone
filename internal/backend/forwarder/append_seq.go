@@ -10,9 +10,14 @@ import (
 
 const appendSequenceRetention = 10 * time.Minute
 
+// appendSequenceSweepInterval 限制过期状态回收的频率。回收是 O(活跃 request 数)
+// 且要逐个抢 state 锁；挂在每一次 BidiAppend 上会在多会话并发时把全局锁变成瓶颈。
+const appendSequenceSweepInterval = 30 * time.Second
+
 type appendSequenceTracker struct {
-	mu     sync.Mutex
-	states map[string]*appendSequenceState
+	mu        sync.Mutex
+	states    map[string]*appendSequenceState
+	lastSweep time.Time
 }
 
 type appendSequenceState struct {
@@ -52,13 +57,16 @@ func (tracker *appendSequenceTracker) Acquire(ctx context.Context, requestID str
 
 func (tracker *appendSequenceTracker) state(requestID string) *appendSequenceState {
 	now := time.Now().UTC()
-	cutoff := now.Add(-appendSequenceRetention)
 
 	tracker.mu.Lock()
 	defer tracker.mu.Unlock()
-	for key, state := range tracker.states {
-		if state == nil || state.expired(cutoff) {
-			delete(tracker.states, key)
+	if now.Sub(tracker.lastSweep) >= appendSequenceSweepInterval {
+		tracker.lastSweep = now
+		cutoff := now.Add(-appendSequenceRetention)
+		for key, state := range tracker.states {
+			if state == nil || state.expired(cutoff) {
+				delete(tracker.states, key)
+			}
 		}
 	}
 	if state, ok := tracker.states[requestID]; ok && state != nil {

@@ -7,15 +7,16 @@ const account = useCursorAccount();
 
 <template>
   <section class="flex flex-col rounded-2xl bg-card px-6 py-[22px] shadow-card">
-    <h3 class="text-[15px] font-semibold">Cursor 账号</h3>
+    <h3 class="text-[15px] font-semibold">Cursor 账号（可选）</h3>
+    <!-- 中继期间 Cursor 用的是本机占位身份（internal/backend/host.go），这里的登录只给插件市场等功能用；关联风险要写明 -->
     <p class="mt-1.5 text-[13.5px] leading-[1.65] text-ink-2">
-      登录后 Cursor 里的插件市场、Skills 与 MCP 才能经本机中继正常加载。不影响模型转发，也不会改变 Cursor 客户端当前登录的账号。
+      中继期间 Cursor 显示的是本机占位账号；插件市场、Skills 与 MCP 需要一个真实的 Cursor 账号，只在这里单独登录。这次登录不会改变 Cursor 窗口里显示的账号，也不影响模型转发。注意：同一台电脑会同时发出占位身份和真实账号的请求，Cursor 可以把两者关联起来。
     </p>
 
     <div class="mt-4 flex items-center gap-3">
       <span
         class="grid size-[34px] shrink-0 place-items-center rounded-full text-[13px] font-semibold"
-        :class="account.signedIn.value ? 'bg-info text-info-on' : 'bg-chip text-ink-3'"
+        :class="account.signedIn.value ? 'bg-track text-ink' : 'bg-chip text-ink-3'"
       >{{ account.initial.value }}</span>
       <span class="min-w-0 flex-1">
         <span class="block truncate text-[14px] font-semibold">{{ account.name.value }}</span>

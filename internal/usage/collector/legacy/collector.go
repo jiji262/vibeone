@@ -1,4 +1,4 @@
-// Package legacy imports the read-only CursorHub history/usage.json snapshot.
+// Package legacy imports the read-only VibeOne history/usage.json snapshot.
 package legacy
 
 import (
@@ -15,7 +15,7 @@ import (
 )
 
 const (
-	SourceID                    = "cursorhub-legacy"
+	SourceID                    = "vibeone-legacy"
 	parserVersion               = "legacy-usage-v1-v2"
 	maxLegacyUsageBytes   int64 = 8 * 1024 * 1024
 	maxLegacyDailyCount         = 4096

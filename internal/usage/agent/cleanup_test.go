@@ -93,7 +93,7 @@ func TestCleanupOrphanRemovesStaleRegistrationForMissingExecutable(t *testing.T)
 	platform := &fakePlatformInstaller{present: true}
 	cleaner := cleanupForTest(t, platform, new(cleanupOverlay))
 	cleaner.registeredExecutable = func() (string, error) {
-		return filepath.Join(t.TempDir(), "missing-cursorhub"), nil
+		return filepath.Join(t.TempDir(), "missing-vibeone"), nil
 	}
 	removed, err := cleaner.CleanupOrphan(context.Background())
 	if err != nil || !removed {
@@ -106,7 +106,7 @@ func TestCleanupOrphanRemovesStaleRegistrationForMissingExecutable(t *testing.T)
 
 func TestCleanupOrphanLeavesLiveRegistrationAlone(t *testing.T) {
 	isolateAgentTestHome(t)
-	executable := filepath.Join(t.TempDir(), "cursorhub")
+	executable := filepath.Join(t.TempDir(), "vibeone")
 	writeCleanupFixture(t, executable)
 	platform := &fakePlatformInstaller{present: true}
 	cleaner := cleanupForTest(t, platform, new(cleanupOverlay))
@@ -214,18 +214,18 @@ func cleanupForTest(t *testing.T, platform platformInstaller, restorer OverlayRe
 		t.Fatal(err)
 	}
 	return &Cleanup{
-		installer:            &Installer{platform: platform, prepare: func() error { return nil }, executable: func() (string, error) { return "/tmp/cursorhub", nil }},
+		installer:            &Installer{platform: platform, prepare: func() error { return nil }, executable: func() (string, error) { return "/tmp/vibeone", nil }},
 		intent:               NewIntentStore(),
 		overlay:              restorer,
 		paths:                paths,
-		registeredExecutable: func() (string, error) { return "/tmp/cursorhub", nil },
+		registeredExecutable: func() (string, error) { return "/tmp/vibeone", nil },
 		stat:                 os.Stat,
 	}
 }
 
 func guardCleanupTestHome(t *testing.T) {
 	t.Helper()
-	home := os.Getenv("CURSORHUB_USAGE_TEST_HOME")
+	home := os.Getenv("VIBEONE_USAGE_TEST_HOME")
 	root := appdata.UsageDataRootPath()
 	if !cleanupTestHomeIsolated(home, root) {
 		t.Fatalf("cleanup fixture requires an isolated usage home: home=%q root=%q", home, root)

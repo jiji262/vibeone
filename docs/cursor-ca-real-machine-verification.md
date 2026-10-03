@@ -25,7 +25,7 @@ Cursor 的 MITM 根证书模块（2026-08-20 落地，commit 范围 `2fc5c2e..d9
 - [ ] **0.1 真机往返测试**
 
   ```bash
-  CURSORHUB_PROBE_CERT=1 go test ./internal/cursor/ -run TestProbeRealKeychainRoundTrip -v
+  VIBEONE_PROBE_CERT=1 go test ./internal/cursor/ -run '^TestProbeRealKeychainRoundTrip$' -v
   ```
 
   测试会现场用 `openssl req -x509` 生成一次性自签证书（**不碰**应用真实 CA），install → 校验 →
@@ -54,7 +54,7 @@ UAC → `-addstore` 成功 → 再探测仍为空 → **UAC 死循环**。现改
 - [ ] **A.1 `Get-ChildItem Cert:\LocalMachine\Root` 的实际返回形态**
 
   期望：每张证书一个 `X509Certificate2`，`.Thumbprint` 是 40 位大写 hex、无分隔符；
-  `.Subject` 是未本地化的 DN（`CN=CursorHub Local Relay CA, OU=..., O=...`）。
+  `.Subject` 是未本地化的 DN（`CN=VibeOne Local Relay CA, OU=Local Relay, O=VibeOne`）。
 
   *怎么测*：装上证书后手跑那段 PowerShell，核对输出行数与格式。
   *猜错了*：I4 白修，UAC 死循环照旧。
@@ -72,10 +72,13 @@ UAC → `-addstore` 成功 → 再探测仍为空 → **UAC 死循环**。现改
 
 - [ ] **A.4 `-like` 通配在真实 CN 上的行为**
 
+  代码只按一个 CN 查询：`certs.CASubjectCommonName`。早期泄露私钥的共享根证书不按 CN 匹配，
+  只按 `legacySharedCASHA1s` 里的指纹识别并强制轮换。
+
   *怎么测*：
   ```powershell
   Get-ChildItem Cert:\LocalMachine\Root |
-    Where-Object { $_.Subject -like '*CursorHub Local Relay CA*' } | Measure-Object
+    Where-Object { $_.Subject -like '*VibeOne Local Relay CA*' } | Measure-Object
   ```
   *猜错了*：漏判（同 A.1），或误把别人的根证书当孤儿删掉（严重）。
 

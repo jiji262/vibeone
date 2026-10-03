@@ -12,8 +12,8 @@ import (
 )
 
 func TestDarwinFastPathRequiresLiveActualRegistration(t *testing.T) {
-	desired, _ := NewInstallSpec("/Applications/CursorHub.app/Contents/MacOS/cursorhub")
-	old, _ := NewInstallSpec("/Applications/OldCursorHub.app/Contents/MacOS/cursorhub")
+	desired, _ := NewInstallSpec("/Applications/VibeOne.app/Contents/MacOS/vibeone")
+	old, _ := NewInstallSpec("/Applications/OldVibeOne.app/Contents/MacOS/vibeone")
 	for _, test := range []struct {
 		name    string
 		actual  InstallSpec
@@ -71,8 +71,8 @@ func TestDarwinRepairRestoresLoadedDefinitionOnFailure(t *testing.T) {
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	desired, _ := NewInstallSpec("/Applications/CursorHub.app/Contents/MacOS/cursorhub")
-	old, _ := NewInstallSpec("/Applications/OldCursorHub.app/Contents/MacOS/cursorhub")
+	desired, _ := NewInstallSpec("/Applications/VibeOne.app/Contents/MacOS/vibeone")
+	old, _ := NewInstallSpec("/Applications/OldVibeOne.app/Contents/MacOS/vibeone")
 	desiredPayload, _ := MarshalDarwinLaunchAgent(desired)
 	if err := os.WriteFile(path, desiredPayload, 0o600); err != nil {
 		t.Fatal(err)
@@ -108,7 +108,7 @@ func TestDarwinRepairRestoresLoadedDefinitionOnFailure(t *testing.T) {
 
 func TestDarwinRecoversLoadedRegistrationWithoutReceipt(t *testing.T) {
 	home := darwinTestHome(t)
-	spec, _ := NewInstallSpec("/Applications/CursorHub.app/Contents/MacOS/cursorhub")
+	spec, _ := NewInstallSpec("/Applications/VibeOne.app/Contents/MacOS/vibeone")
 	recorder := &recordingCommands{output: darwinPrintFixture(spec, true)}
 	installer := &darwinInstaller{homeDir: func() (string, error) { return home, nil }, userID: func() int { return 501 }, run: recorder.run}
 	if err := installer.Install(context.Background(), spec); err != nil {

@@ -50,7 +50,7 @@ function handleCopyAlias() {
     <div class="flex flex-col items-stretch lg:flex-row lg:items-center">
       <!-- 格 1:客户端嘴里说的名字，永远不变 -->
       <div class="min-w-0 flex-1 rounded-xl bg-card px-4 py-3">
-        <div class="font-num text-[11px] font-medium tracking-[0.14em] text-ink-3">客户端里的名字</div>
+        <div class="font-num text-[11px] font-medium tracking-[0.14em] text-ink-2">工具里的名字</div>
         <button
           type="button"
           class="mt-2 flex max-w-full items-center gap-2 font-num text-[16px] font-semibold text-ink transition-colors hover:text-accent-ink"

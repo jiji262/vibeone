@@ -73,11 +73,11 @@ const KPI_LABELS = {
   total_messages: "总消息数",
   user_messages: "用户消息数",
 };
-// vibecafe 的取色语义:费用绿、活跃时长蓝、缓存弱化;映射到 Atrium 的对应 token。
+// 一色一义:费用走 cost、缓存走 cache;活跃时长没有角色色,用正文色(accent/info 不兼职)。
 const KPI_TONES = {
-  estimated_cost_micro_usd: "text-accent-ink",
-  active_seconds: "text-info",
-  cache_tokens: "text-ink-3",
+  estimated_cost_micro_usd: "text-cost-ink",
+  active_seconds: "text-ink",
+  cache_tokens: "text-cache-ink",
 };
 
 function kpiText(key, kpi) {

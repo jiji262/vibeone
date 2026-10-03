@@ -138,7 +138,7 @@ func assertLocalToken(t *testing.T, value string) {
 }
 
 func TestLoadOrCreateLocalTokenIsAtomicAcrossProcesses(t *testing.T) {
-	if os.Getenv("CURSORHUB_OTEL_TOKEN_HELPER") == "1" {
+	if os.Getenv("VIBEONE_OTEL_TOKEN_HELPER") == "1" {
 		waitForLocalTokenStart()
 		value, err := LoadOrCreateLocalToken()
 		if err != nil {
@@ -154,7 +154,7 @@ func TestLoadOrCreateLocalTokenIsAtomicAcrossProcesses(t *testing.T) {
 	commands := make([]*exec.Cmd, callers)
 	for index := range commands {
 		command := exec.Command(os.Args[0], "-test.run=^TestLoadOrCreateLocalTokenIsAtomicAcrossProcesses$")
-		command.Env = append(os.Environ(), "CURSORHUB_OTEL_TOKEN_HELPER=1", "CURSORHUB_OTEL_TOKEN_START="+start,
+		command.Env = append(os.Environ(), "VIBEONE_OTEL_TOKEN_HELPER=1", "VIBEONE_OTEL_TOKEN_START="+start,
 			"HOME="+home, "USERPROFILE="+home)
 		commands[index] = command
 	}
@@ -187,7 +187,7 @@ func TestLoadOrCreateLocalTokenIsAtomicAcrossProcesses(t *testing.T) {
 }
 
 func waitForLocalTokenStart() {
-	start := os.Getenv("CURSORHUB_OTEL_TOKEN_START")
+	start := os.Getenv("VIBEONE_OTEL_TOKEN_START")
 	deadline := time.Now().Add(5 * time.Second)
 	for time.Now().Before(deadline) {
 		if _, err := os.Stat(start); err == nil {

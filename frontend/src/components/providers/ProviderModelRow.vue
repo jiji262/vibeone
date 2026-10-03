@@ -7,6 +7,10 @@ import {
   OPENAI_ENDPOINT_CUSTOM,
   OPENAI_ENDPOINT_RESPONSES,
   OPENAI_EXTRA_PARAMS_DEFAULT_JSON,
+  PROMPT_CACHE_MODE_AUTO,
+  PROMPT_CACHE_MODE_HYBRID,
+  PROMPT_CACHE_MODE_IMPLICIT,
+  PROMPT_CACHE_MODE_OFF,
 } from "@/state/appState";
 import { computed } from "vue";
 
@@ -32,6 +36,13 @@ const openAIEndpointOptions = [
   { label: "/v1/responses", value: OPENAI_ENDPOINT_RESPONSES },
   { label: "/v1/chat/completions", value: OPENAI_ENDPOINT_CHAT_COMPLETIONS },
   { label: "自定义完整请求地址", value: OPENAI_ENDPOINT_CUSTOM },
+];
+
+const promptCacheModeOptions = [
+  { label: "自动判断", value: PROMPT_CACHE_MODE_AUTO },
+  { label: "关闭", value: PROMPT_CACHE_MODE_OFF },
+  { label: "仅隐式缓存", value: PROMPT_CACHE_MODE_IMPLICIT },
+  { label: "隐式 + 稳定前缀断点", value: PROMPT_CACHE_MODE_HYBRID },
 ];
 
 const isAnthropic = computed(() => props.providerType === "anthropic");
@@ -127,6 +138,13 @@ function setPositiveInteger(key, value) {
         <label v-if="!isAnthropic" class="col-span-2 flex flex-col gap-1.5">
           <span class="text-[13px] text-ink-2">请求端点</span>
           <Select v-model="model.openAIEndpoint" :options="openAIEndpointOptions" />
+        </label>
+        <label v-if="!isAnthropic" class="col-span-2 flex flex-col gap-1.5">
+          <span class="text-[13px] text-ink-2">Prompt Cache</span>
+          <Select v-model="model.promptCacheMode" :options="promptCacheModeOptions" />
+          <span class="text-[12px] leading-[1.5] text-ink-3">
+            自动模式只在已确认支持的 Responses 模型和端点启用稳定前缀断点。
+          </span>
         </label>
         <label class="flex flex-col gap-1.5">
           <span class="text-[13px] text-ink-2">上下文窗口</span>

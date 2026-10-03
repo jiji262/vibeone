@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- **CA 主题常量**：`CursorHub Local Relay CA`（`internal/certs/local_ca.go:129` 现有字面量，Task 2 提成常量后全项目共用这一个来源）
+- **CA 主题常量**：`VibeOne Local Relay CA`（`internal/certs/local_ca.go:129` 现有字面量，Task 2 提成常量后全项目共用这一个来源）
 - **指纹格式**：SHA-256 用于展示与 `certs` 内部比对（大写、无分隔符、over `cert.Raw`）；SHA-1 用于系统命令（`security` / `certutil` 只认它）。两者不可混用
 - **`internal/cursor/settings.go:54` 的 `sha256.Sum256(certPEM)` 哈希的是 PEM 文本**，与 `cert.Raw` 的哈希数值不同，禁止拿来当证书指纹
 - **禁止**在 `GetState` / `emitState` 路径里做证书探测（那是 10 秒心跳，`MainLayout.vue:22`）
@@ -70,7 +70,7 @@ func TestSwapCommandRunnerIsScopedToSubtest(t *testing.T) {
 
 	// 子测试结束后 t.Cleanup 已执行。真实实现执行一个不存在的命令会失败，
 	// 但绝不会返回 sentinel —— 以此证明 fake 已被摘掉。
-	_, err := runCommand(context.Background(), "cursorhub-no-such-binary-xyz")
+	_, err := runCommand(context.Background(), "vibeone-no-such-binary-xyz")
 	if errors.Is(err, sentinel) {
 		t.Fatal("子测试结束后 runCommand 仍是 fake —— t.Cleanup 未生效")
 	}
@@ -244,7 +244,7 @@ git commit -m "refactor(cursor): 外部命令走可注入 seam，为证书路径
 - Create: `internal/certs/fingerprint_test.go`
 
 **Interfaces:**
-- Produces: `const CASubjectCommonName = "CursorHub Local Relay CA"`；`func FingerprintSHA256(certPEM []byte) (string, error)`（大写无分隔 hex，over `cert.Raw`）
+- Produces: `const CASubjectCommonName = "VibeOne Local Relay CA"`；`func FingerprintSHA256(certPEM []byte) (string, error)`（大写无分隔 hex，over `cert.Raw`）
 
 - [ ] **Step 1: 写失败测试**
 
@@ -263,7 +263,7 @@ import (
 func TestFingerprintSHA256MatchesKnownValues(t *testing.T) {
 	cases := map[string]string{
 		"legacy_shared_ca.crt":    "836E6BB84F6C3E63316DBB4EC257223AF09F7490E7AAE09030B8515ED61EE9FF",
-		"legacy_cursorhub_ca.crt": "D12446E8A6D5D4431F43C47E9186B172F3677D89C918BF1D2963A76046FE120C",
+		"legacy_shared_relay_ca.crt": "D12446E8A6D5D4431F43C47E9186B172F3677D89C918BF1D2963A76046FE120C",
 	}
 	for name, want := range cases {
 		pemBytes, err := os.ReadFile(filepath.Join("testdata", name))
@@ -346,7 +346,7 @@ import (
 //
 // 它同时是信任库按主题枚举的查询键（见 internal/cursor 的 ListOurCACerts），
 // 所以生成端与探测端必须共用这一个来源，不能各写一份字面量。
-const CASubjectCommonName = "CursorHub Local Relay CA"
+const CASubjectCommonName = "VibeOne Local Relay CA"
 
 // FingerprintSHA256 返回证书 DER（cert.Raw）的 SHA-256，大写、无分隔符。
 //
@@ -371,7 +371,7 @@ func FingerprintSHA256(certPEM []byte) (string, error) {
 ```go
 		Subject: pkix.Name{
 			CommonName:         CASubjectCommonName,
-			Organization:       []string{"CursorHub"},
+			Organization:       []string{"VibeOne"},
 			OrganizationalUnit: []string{"Local Relay"},
 		},
 ```
@@ -392,7 +392,7 @@ git commit -m "feat(certs): 提取 CA 主题常量与跨平台 SHA-256 指纹函
 
 ### Task 3: macOS 按 CN 枚举信任库 + 按指纹删除 + 强制安装
 
-`security verify-cert` **不能**用作信任探测：实测对未安装的 legacy CursorHub CA 也返回 rc=0 成功，因为它与当前 CA 的 Subject 相同，链构建按名字找到了已信任的锚点。而 CA 轮换恰恰产生一串同 Subject 的证书。正确原语是按 CN 枚举后比对指纹。
+`security verify-cert` **不能**用作信任探测：实测对未安装的历史共享根证书（已作废的那张）也返回 rc=0 成功，因为它与当前 CA 的 Subject 相同，链构建按名字找到了已信任的锚点。而 CA 轮换恰恰产生一串同 Subject 的证书。正确原语是按 CN 枚举后比对指纹。
 
 **Files:**
 - Create: `internal/cursor/trust_types.go`（无 build tag，三平台共用的类型与哨兵错误）
@@ -428,11 +428,11 @@ import (
 const fakeFindCertificateOutput = `SHA-1 hash: 556F94D1F23087CF7AA3EBD58348E53495DA3D04
 SHA-256 hash: BD657EACBB7CA68359ACE1D3591419C26BC38000000000000000000000000000
 keychain: "/Users/tester/Library/Keychains/login.keychain-db"
-    "labl"<blob>="CursorHub Local Relay CA"
+    "labl"<blob>="VibeOne Local Relay CA"
 SHA-1 hash: AA11BB22CC33DD44EE55FF66778899AABBCCDDEE
 SHA-256 hash: 1111111111111111111111111111111111111111111111111111111111111111
 keychain: "/Users/tester/Library/Keychains/login.keychain-db"
-    "labl"<blob>="CursorHub Local Relay CA"
+    "labl"<blob>="VibeOne Local Relay CA"
 `
 
 func TestListOurCACertsParsesAllFingerprints(t *testing.T) {
@@ -713,13 +713,13 @@ import (
 
 // certutil -store Root 的输出形状（截取）：每张证书一段，指纹在 "Cert Hash(sha1):" 行。
 const fakeCertutilStoreOutput = `================ Certificate 12 ================
-Subject: CN=CursorHub Local Relay CA, OU=Local Relay, O=CursorHub
+Subject: CN=VibeOne Local Relay CA, OU=Local Relay, O=VibeOne
 Cert Hash(sha1): 556f94d1f23087cf7aa3ebd58348e53495da3d04
 ================ Certificate 13 ================
 Subject: CN=Some Other Root
 Cert Hash(sha1): ffffffffffffffffffffffffffffffffffffffff
 ================ Certificate 14 ================
-Subject: CN=CursorHub Local Relay CA, OU=Local Relay, O=CursorHub
+Subject: CN=VibeOne Local Relay CA, OU=Local Relay, O=VibeOne
 Cert Hash(sha1): aa11bb22cc33dd44ee55ff66778899aabbccddee
 `
 
@@ -732,7 +732,7 @@ func TestListOurCACertsFiltersBySubject(t *testing.T) {
 		t.Fatalf("ListOurCACerts: %v", err)
 	}
 	if len(got) != 2 {
-		t.Fatalf("want 2 CursorHub certs, got %d: %#v", len(got), got)
+		t.Fatalf("want 2 VibeOne certs, got %d: %#v", len(got), got)
 	}
 	if got[0].FingerprintSHA1 != "556F94D1F23087CF7AA3EBD58348E53495DA3D04" {
 		t.Fatalf("指纹必须归一化成大写: %q", got[0].FingerprintSHA1)
@@ -1447,7 +1447,7 @@ func (s *ProxyService) RemoveCursorCATrust(ctx context.Context) (CursorCAStatus,
 			firstErr = err
 		}
 	}
-	// 不删 ~/.cursorhub/data/ 下的 ca.crt / ca.key：那是应用自己的资产，
+	// 不删 ~/.vibeone/data/ 下的 ca.crt / ca.key：那是应用自己的资产，
 	// 删了下次启动会重新生成，反而产生新的孤儿。
 	_ = appdata.CACertFilePath
 	return s.collectCursorCAStatus(ctx), firstErr
@@ -1722,7 +1722,7 @@ const testCertSHA1 = "91D513898BAB438BCF1CA9971F1082CFE54BF9A1"
 
 func loadTestCertPEM(t *testing.T) []byte {
 	t.Helper()
-	data, err := os.ReadFile(filepath.Join("..", "certs", "testdata", "legacy_cursorhub_ca.crt"))
+	data, err := os.ReadFile(filepath.Join("..", "certs", "testdata", "legacy_shared_relay_ca.crt"))
 	if err != nil {
 		t.Fatalf("read test cert: %v", err)
 	}
@@ -2123,7 +2123,7 @@ func (s *ProxyService) GetCursorCAStatus() CursorCAStatus {
 - [ ] **Step 5: 生成绑定并加前端封装**
 
 ```bash
-cd ~/codes/cursorhub && wails3 generate bindings -f '' -clean=true
+cd ~/codes/vibeone && wails3 generate bindings -f '' -clean=true
 ```
 
 `frontend/src/services/clientApi.js` 追加（照抄该文件既有的 `withApiLogging` 写法）：
@@ -2418,17 +2418,17 @@ const ACTION_LABEL = { install: "安装证书", reinstall: "重新安装证书",
 // 说明写成单个 \n 字符串:i18n 静态扫描要求整段作为一个翻译单元,
 // 在模板里用 <span> 或 {{ }} 切句子会被拆成互不相关的碎片。
 const SAFETY_NOTICE = [
-  "Cursor 用私有加密协议与官方服务器通信。要让它改用你自己的模型渠道，CursorHub 必须在本机充当中间人 —— 这需要一张由本机签发、且被系统信任的证书。",
+  "Cursor 用私有加密协议与官方服务器通信。要让它改用你自己的模型渠道，VibeOne 必须在本机充当中间人 —— 这需要一张由本机签发、且被系统信任的证书。",
   "",
-  "只解密哪些流量：仅 *.cursor.sh（任意子域）。Cursor 的其余请求以 CONNECT 隧道原样转发，不解密、不落盘 —— CursorHub 只能看到目标主机名和字节数，看不到内容。",
+  "只解密哪些流量：仅 *.cursor.sh（任意子域）。Cursor 的其余请求以 CONNECT 隧道原样转发，不解密、不落盘 —— VibeOne 只能看到目标主机名和字节数，看不到内容。",
   "",
   "接管范围：不修改操作系统的全局代理设置，只写 Cursor 自己的 settings.json。注意 Cursor 的全部 HTTP 流量都会经由 127.0.0.1:18080，只是非 *.cursor.sh 的部分不解密。",
   "",
-  "这张证书：每台设备首次使用时独立生成，私钥只存在 ~/.cursorhub/data/ca.key（文件权限 600），不随安装包分发、不上传。",
+  "这张证书：每台设备首次使用时独立生成，私钥只存在 ~/.vibeone/data/ca.key（文件权限 600），不随安装包分发、不上传。",
   "",
   "能力边界：扩展密钥用法只有服务器认证（serverAuth），且 pathlen:0 不能再签发下级 CA；macOS 上信任策略只勾选 SSL。",
   "",
-  "撤销：随时点「移除证书」，或在钥匙串访问里搜索 CursorHub Local Relay CA 手动删除。移除后 Cursor 自动回到直连官方。",
+  "撤销：随时点「移除证书」，或在钥匙串访问里搜索 VibeOne Local Relay CA 手动删除。移除后 Cursor 自动回到直连官方。",
 ].join("\n");
 
 async function run(action, successText, failTitle) {
@@ -2594,7 +2594,7 @@ import (
 
 // TestProbeRealKeychainRoundTrip 是 env-gated 真机往返测试：install → 校验 → remove → 校验。
 //
-// 默认跳过。启用：CURSORHUB_PROBE_CERT=1 go test ./internal/cursor/ -run TestProbeRealKeychain -v
+// 默认跳过。启用：VIBEONE_PROBE_CERT=1 go test ./internal/cursor/ -run TestProbeRealKeychain -v
 //
 // 它会真的动本机登录钥匙串并弹出授权框，所以：
 //   - 必须用一次性生成的自签证书，绝不能用应用的真实 CA
@@ -2604,8 +2604,8 @@ import (
 // 存在的理由见 docs/spec/common-mistakes.md「用 fake 命令测系统集成，真机路径从未跑过」：
 // fake-command 单测只能覆盖编排顺序，覆盖不了 security 对入参的真实约束。
 func TestProbeRealKeychainRoundTrip(t *testing.T) {
-	if os.Getenv("CURSORHUB_PROBE_CERT") != "1" {
-		t.Skip("set CURSORHUB_PROBE_CERT=1 to run（会动真实钥匙串并弹授权框）")
+	if os.Getenv("VIBEONE_PROBE_CERT") != "1" {
+		t.Skip("set VIBEONE_PROBE_CERT=1 to run（会动真实钥匙串并弹授权框）")
 	}
 
 	dir := t.TempDir()
@@ -2613,7 +2613,7 @@ func TestProbeRealKeychainRoundTrip(t *testing.T) {
 	keyPath := filepath.Join(dir, "probe-ca.key")
 	gen := exec.Command("openssl", "req", "-x509", "-newkey", "rsa:2048",
 		"-keyout", keyPath, "-out", certPath, "-days", "1", "-nodes",
-		"-subj", "/CN=CursorHub Probe DO NOT TRUST")
+		"-subj", "/CN=VibeOne Probe DO NOT TRUST")
 	if out, err := gen.CombinedOutput(); err != nil {
 		t.Fatalf("生成探针证书失败: %v: %s", err, out)
 	}
@@ -2655,7 +2655,7 @@ func TestProbeRealKeychainRoundTrip(t *testing.T) {
 	}
 	// 信任设置也必须清干净：只做 delete-certificate 会在 admin 域留孤儿。
 	out, err := exec.Command("security", "dump-trust-settings", "-d").CombinedOutput()
-	if err == nil && strings.Contains(string(out), "CursorHub Probe") {
+	if err == nil && strings.Contains(string(out), "VibeOne Probe") {
 		t.Fatal("admin 域仍留有探针证书的信任设置 —— remove-trusted-cert 未生效")
 	}
 }
@@ -2698,7 +2698,7 @@ git diff --check
 - [ ] **Step 5: 全量验证**
 
 ```bash
-cd ~/codes/cursorhub
+cd ~/codes/vibeone
 gofmt -l ./internal/ && go vet ./internal/...
 go build ./... && go test ./...
 GOOS=linux go build ./internal/cursor/ ./internal/certs/ && GOOS=windows go build ./internal/cursor/ ./internal/certs/
@@ -2709,12 +2709,12 @@ Expected: 全部通过，`go test ./...` 无 FAIL
 
 - [ ] **Step 6: 真机手工验收（macOS）**
 
-1. 删掉本机 CA 让状态回到未安装：`security delete-certificate -c "CursorHub Local Relay CA" -t login.keychain-db`
+1. 删掉本机 CA 让状态回到未安装：`security delete-certificate -c "VibeOne Local Relay CA" -t login.keychain-db`
 2. 启动应用，进 Cursor 页 → 证书卡应显示「未安装证书」，中继页 Cursor 行显示同样文案
 3. 启动服务 → **不应**弹任何系统授权框；Claude Code / Codex 接管正常
 4. 点「安装证书」→ 看到安全说明 → 确认 → 弹一次钥匙串授权 → 卡片变「已安装」
 5. 重启服务 → Cursor 正常走中继
-6. 点「移除证书」→ Cursor 立即回到直连官方，`~/.cursorhub/data/ca.crt` 与 `ca.key` **仍在**
+6. 点「移除证书」→ Cursor 立即回到直连官方，`~/.vibeone/data/ca.crt` 与 `ca.key` **仍在**
 
 - [ ] **Step 7: 提交**
 

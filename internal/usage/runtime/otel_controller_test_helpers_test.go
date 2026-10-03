@@ -6,7 +6,7 @@ import (
 )
 
 type degradedControllerCallbacks struct {
-	failure  func(string)
+	failure  func(string, error)
 	recovery func()
 }
 

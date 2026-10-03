@@ -149,6 +149,13 @@ test("scan progress 使用 null-prototype allowlist，拒绝 __proto__ 与未知
   assert.equal(store.scanProgress.codex.completed, 1);
 });
 
+test("legacy 采集器 source id 在 scan source allowlist 内", () => {
+  // 从 allowlist 里删掉会让历史归档源的扫描进度事件被静默丢弃。
+  const store = createUsageStore({});
+  store.applyScanProgress({ sourceID: "vibeone-legacy", completed: 3, total: 9, eventCursor: "1" });
+  assert.equal(store.scanProgress["vibeone-legacy"].completed, 3);
+});
+
 test("无效 cursor 不刷新、不写入 progress，状态保持不变", async () => {
   let sessions = 0;
   const store = createUsageStore({ sessions: async () => ({ items: [++sessions] }) });

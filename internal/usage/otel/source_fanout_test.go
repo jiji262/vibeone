@@ -62,7 +62,7 @@ func TestExporterSourceRecognizesOnlyOfficialCodexOrigins(t *testing.T) {
 	}
 }
 
-func TestLegacyServiceFallbackIsLimitedToOneConfiguredSource(t *testing.T) {
+func TestSharedTokenServiceFallbackIsLimitedToOneConfiguredSource(t *testing.T) {
 	codex := sourceSnapshot(t, "https://codex.example/v1/logs")
 	single, _ := NewSourceAwareOriginalExporterSnapshot(map[overlay.Source]OriginalExporterSnapshot{
 		overlay.Codex: codex,
@@ -74,11 +74,11 @@ func TestLegacyServiceFallbackIsLimitedToOneConfiguredSource(t *testing.T) {
 	records := []semanticRecord{{attributes: map[string]string{"service.name": "codex_exec"}}}
 	source, state := NewFanoutPlanner(single, nil, FanoutPlannerOptions{}).classifySource(records, "")
 	if source != overlay.Codex || state != "" {
-		t.Fatalf("single-source legacy fallback = %q/%q", source, state)
+		t.Fatalf("single-source shared-token fallback = %q/%q", source, state)
 	}
 	source, state = NewFanoutPlanner(multi, nil, FanoutPlannerOptions{}).classifySource(records, "")
 	if source != "" || state != fanoutSourceUnknown {
-		t.Fatalf("multi-source legacy fallback crossed trust boundary = %q/%q", source, state)
+		t.Fatalf("multi-source shared-token fallback crossed trust boundary = %q/%q", source, state)
 	}
 }
 

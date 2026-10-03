@@ -2,7 +2,11 @@
 // 抽出来，让面板组件只管排版。口径没有任何变化：数据源仍是本机 usage.json。
 import { appState, saveIncludeCacheWriteInHitRate, syncHomeMetrics } from "@/state/appState";
 import {
-  cacheHitRates,
+  cacheCoverageForScope,
+  cacheRateForScope,
+  observedTokensForScope,
+} from "@/state/cacheMetrics";
+import {
   deriveTokens,
   estimateCost,
   estimateCostByModels,
@@ -25,31 +29,9 @@ export const CHART_MAX_DAYS = 14;
 
 const RANGE_LENGTHS = { today: 1, "7d": 7, "30d": 30 };
 
-function toNumberSafe(value) {
-  const number = Number(value);
-  return Number.isFinite(number) ? number : 0;
-}
-
-// 把模型桶合并回「一天的计数」形状，筛选打开后 KPI / 图表都用它。
+// 模型桶与按日桶共享同一计数形状，统一走 sumDays 才能同时合并 cache presence。
 function countersFromModels(models) {
-  const empty = {
-    providerCalls: 0,
-    turnsTotal: 0,
-    validTurnsTotal: 0,
-    invalidTurnsTotal: 0,
-    cacheReadTokens: 0,
-    cacheWriteTokens: 0,
-    promptTokensTotal: 0,
-    requestTokensTotal: 0,
-  };
-  return models.reduce((total, model) => ({
-    ...total,
-    providerCalls: total.providerCalls + toNumberSafe(model.providerCalls),
-    cacheReadTokens: total.cacheReadTokens + toNumberSafe(model.cacheReadTokens),
-    cacheWriteTokens: total.cacheWriteTokens + toNumberSafe(model.cacheWriteTokens),
-    promptTokensTotal: total.promptTokensTotal + toNumberSafe(model.promptTokensTotal),
-    requestTokensTotal: total.requestTokensTotal + toNumberSafe(model.requestTokensTotal),
-  }), empty);
+  return sumDays(models);
 }
 
 // 按日桶由 Go 侧以 UTC 日期归档（usage_store.go），这里的时间段筛选必须同口径，
@@ -108,7 +90,7 @@ export function useUsageData() {
         date: day.date,
         models,
         total: tokens.request,
-        hitRate: cacheHitRates(tokens).default,
+        hitRate: cacheRateForScope(source.cache, false),
         cost: estimateCostByModels(models, tokens).total,
       };
     }),
@@ -150,11 +132,16 @@ export function useUsageData() {
     });
   });
 
-  const previousTokens = computed(() => deriveTokens(sumDays(previousDays.value)));
+  const previousTotals = computed(() => sumDays(previousDays.value));
+  const previousTokens = computed(() => deriveTokens(previousTotals.value));
   const includeCacheWrite = computed(() => appState.includeCacheWriteInHitRate);
-  const hitRates = computed(() => cacheHitRates(currentTokens.value));
-  const currentHitRate = computed(() => (includeCacheWrite.value ? hitRates.value.withWrite : hitRates.value.default));
-  const altHitRate = computed(() => (includeCacheWrite.value ? hitRates.value.default : hitRates.value.withWrite));
+  const currentCache = computed(() => currentTotals.value.cache || {});
+  const currentHitRate = computed(() => cacheRateForScope(currentCache.value, includeCacheWrite.value));
+  const altHitRate = computed(() => cacheRateForScope(currentCache.value, !includeCacheWrite.value));
+  const currentCoverage = computed(() => cacheCoverageForScope(currentCache.value, includeCacheWrite.value));
+  const observedCacheTokens = computed(() => observedTokensForScope(currentCache.value, includeCacheWrite.value));
+  const cacheWindows = computed(() => appState.homeMetrics.recentCache || {});
+  const legacyHitRate = computed(() => currentCache.value.legacyHitRate ?? null);
   const cost = computed(() => estimateCostByModels(currentModels.value, currentTokens.value));
   const previousCost = computed(() => estimateCost(previousTokens.value));
 
@@ -176,7 +163,7 @@ export function useUsageData() {
   }
 
   const hitDelta = computed(() => {
-    const previousHit = cacheHitRates(previousTokens.value).default;
+    const previousHit = cacheRateForScope(previousTotals.value.cache, includeCacheWrite.value);
     if (!previousDays.value.length || previousHit === null || currentHitRate.value === null) return null;
     const up = currentHitRate.value >= previousHit;
     return { text: `${up ? "+" : "−"}${Math.abs((currentHitRate.value - previousHit) * 100).toFixed(1)}pt`, up };
@@ -184,9 +171,9 @@ export function useUsageData() {
 
   const kpis = computed(() => {
     const hasPrevious = previousDays.value.length > 0;
-    const previousSum = sumDays(previousDays.value);
+    const previousSum = previousTotals.value;
     const tokens = splitCompact(currentTokens.value.request);
-    const calls = currentTotals.value.providerCalls ?? 0;
+    const calls = currentTotals.value.providerCalls ?? currentTotals.value.providerCallsTotal ?? 0;
     return [
       { key: "calls", label: "请求数", value: formatFull(calls), unit: "", delta: deltaOf(calls, previousSum.providerCalls, hasPrevious), spark: sparkValues((day) => day.providerCalls) },
       { key: "turns", label: "对话轮次", value: filtersActive.value ? "—" : formatFull(currentTotals.value.turnsTotal), unit: "", delta: deltaOf(currentTotals.value.turnsTotal, previousSum.turnsTotal, hasPrevious), spark: sparkValues((day) => day.turnsTotal) },
@@ -195,7 +182,7 @@ export function useUsageData() {
       tokenKpi("output", "输出", currentTokens.value.output, sparkValues((day) => day.output)),
       tokenKpi("cacheRead", "缓存读取", currentTokens.value.cacheRead, sparkValues((day) => day.cacheRead)),
       { key: "cost", label: "估算成本", value: formatUSD(cost.value.total), unit: "", delta: deltaOf(cost.value.total, previousCost.value.total, hasPrevious), spark: sparkValues((day) => day.cost) },
-      { key: "hit", label: "缓存命中率", value: formatPercent(currentHitRate.value), unit: "%", delta: hitDelta.value, spark: sparkValues((day) => (day.hitRate || 0) * 100), progress: currentHitRate.value },
+      { key: "hit", label: "缓存命中率", value: formatPercent(currentHitRate.value), unit: "%", delta: hitDelta.value, spark: sparkValues((day) => (cacheRateForScope(day.cache, includeCacheWrite.value) || 0) * 100), progress: currentHitRate.value },
     ];
   });
 
@@ -220,7 +207,8 @@ export function useUsageData() {
     activeRange, modelFilter, providerFilter, expandedDate,
     filtersActive, modelOptions, providerOptions,
     days, selectedDays, currentTokens, currentModels, currentEvents,
-    currentHitRate, altHitRate, includeCacheWrite, cost,
+    currentCache, currentHitRate, altHitRate, currentCoverage, observedCacheTokens,
+    cacheWindows, legacyHitRate, includeCacheWrite, cost,
     chartDays, chartTruncated, tableRows, rangeLabel, updatedAtText, kpis,
     shareOfTotal, toggleRow, refresh, toggleCacheScope,
   };

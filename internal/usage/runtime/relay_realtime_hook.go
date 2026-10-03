@@ -9,6 +9,9 @@ import (
 	"cursor/internal/usage/realtime"
 )
 
+// RelayCaptureStartFailureCode 报告 relay 捕获 worker 未能启动,桌面侧失败码可原样到达 UI。
+const RelayCaptureStartFailureCode = "relay_capture_start_failed"
+
 type RelaySequencer interface {
 	RelayLease() (realtime.RelaySequenceLease, error)
 }
@@ -62,7 +65,7 @@ func PrepareRelayRealtime(config RelayRealtimeConfig) (RelayRealtimeComponents, 
 }
 func applyRelayDefaults(config *RelayRealtimeConfig) {
 	if config.ProducerName == "" {
-		config.ProducerName = "cursorhub-relay"
+		config.ProducerName = "vibeone-relay"
 	}
 	if config.OpenSequencer == nil {
 		config.OpenSequencer = func(name string) (RelaySequencer, error) { return realtime.OpenProducerSequencer(name) }
@@ -91,6 +94,7 @@ type relayRealtimeHook struct {
 func (hook *relayRealtimeHook) Start(ctx context.Context) error {
 	spool, err := hook.config.OpenSpool()
 	if err != nil {
+		hook.config.Health.RecordRelayCaptureStartFailure()
 		return safeHookError("open relay capture spool", err)
 	}
 	options := realtime.RelayWorkerOptions{Queue: hook.queue, Sink: spool, Health: hook.config.WorkerHealth,
@@ -107,8 +111,10 @@ func (hook *relayRealtimeHook) Start(ctx context.Context) error {
 		return errors.Join(err, gapErr, spool.Close())
 	}); err != nil {
 		_ = spool.Close()
+		hook.config.Health.RecordRelayCaptureStartFailure()
 		return err
 	}
+	hook.config.Health.clearFailure(RelayCaptureStartFailureCode)
 	return nil
 }
 func (hook *relayRealtimeHook) Shutdown(ctx context.Context) error {

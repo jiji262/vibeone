@@ -6,10 +6,11 @@ import (
 	"strings"
 	"testing"
 
+	"cursor/internal/appdata"
 	serverconfig "cursor/internal/backend/server/config"
 )
 
-// setTempHome 把 HOME 指向临时目录,保证测试绝不触碰真实 ~/.claude、~/.cursorhub。
+// setTempHome 把 HOME 指向临时目录,保证测试绝不触碰真实 ~/.claude、~/.vibeone。
 func setTempHome(t *testing.T) string {
 	t.Helper()
 	home := t.TempDir()
@@ -42,7 +43,8 @@ func TestPathsFollowHome(t *testing.T) {
 	if err != nil || authPath != filepath.Join(home, ".codex", "auth.json") {
 		t.Fatalf("codex auth 路径 = %q err=%v", authPath, err)
 	}
-	wantPrefix := filepath.Join(home, ".cursorhub", "data", "usage", "clients")
+	// 数据根目录名由 internal/appdata 决定,这里不重复字面量,避免改名时两处不同步。
+	wantPrefix := filepath.Join(appdata.RootDir(), "data", "usage", "clients")
 	if !strings.HasPrefix(originalDirPath(), wantPrefix) || !strings.HasPrefix(backupsDirPath(), wantPrefix) {
 		t.Fatalf("快照/备份目录未落在 %s: %q %q", wantPrefix, originalDirPath(), backupsDirPath())
 	}
@@ -115,7 +117,7 @@ func TestLiveIsManaged(t *testing.T) {
 		t.Fatal("无文件不应判定为接管")
 	}
 	path, _ := claudeSettingsPath()
-	writeFileT(t, path, `{"env":{"ANTHROPIC_AUTH_TOKEN":"cursorhub-relay"}}`)
+	writeFileT(t, path, `{"env":{"ANTHROPIC_AUTH_TOKEN":"vibeone-relay"}}`)
 	if !liveIsManaged(serverconfig.ClientClaudeCode) {
 		t.Fatal("占位 key 应判定为接管")
 	}
@@ -124,7 +126,7 @@ func TestLiveIsManaged(t *testing.T) {
 		t.Fatal("非法 JSON 宽松读取应返回未接管")
 	}
 	authPath, _ := codexAuthPath()
-	writeFileT(t, authPath, `{"OPENAI_API_KEY":"cursorhub-relay"}`)
+	writeFileT(t, authPath, `{"OPENAI_API_KEY":"vibeone-relay"}`)
 	if !liveIsManaged(serverconfig.ClientCodex) {
 		t.Fatal("codex 占位 key 应判定为接管")
 	}

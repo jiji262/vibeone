@@ -23,6 +23,22 @@ func TestLookupExactOpenAIModel(t *testing.T) {
 	if capability.MaxOutputTokens != 32_768 {
 		t.Fatalf("max output = %d, want 32768", capability.MaxOutputTokens)
 	}
+	if !capability.PromptCache.Implicit || capability.PromptCache.Explicit || capability.PromptCache.MinimumTokens != 2_048 {
+		t.Fatalf("legacy prompt cache capability = %+v", capability.PromptCache)
+	}
+}
+
+func TestLookupGPT56AndNewerSupportsExplicitPromptCache(t *testing.T) {
+	for _, modelID := range []string{"gpt-5.6-sol", "gpt-5.7", "gpt-6", "gpt-6.1-preview"} {
+		capability := Lookup("openai", modelID)
+		if !capability.PromptCache.Implicit || !capability.PromptCache.Explicit || capability.PromptCache.MinimumTokens != 1_024 {
+			t.Fatalf("%s prompt cache capability = %+v", modelID, capability.PromptCache)
+		}
+	}
+	legacy := Lookup("openai", "gpt-5.5")
+	if !legacy.PromptCache.Implicit || legacy.PromptCache.Explicit {
+		t.Fatalf("GPT-5.5 prompt cache capability = %+v", legacy.PromptCache)
+	}
 }
 
 func TestLookupFallsBackToLongestPrefix(t *testing.T) {

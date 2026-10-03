@@ -8,7 +8,31 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+
+	"cursor/internal/buildinfo"
 )
+
+// installerReport 是安装脚本唯一的对外通道：日志给人看，回执给下次启动读。
+type installerReport struct {
+	logPath     string
+	resultPath  string
+	fromVersion string
+	toVersion   string
+}
+
+func (m *Manager) installerReport() installerReport {
+	report := installerReport{
+		logPath:     updateLogPath(),
+		resultPath:  updateResultPath(),
+		fromVersion: buildinfo.CurrentVersion(),
+	}
+	m.mu.Lock()
+	if m.readyInfo != nil {
+		report.toVersion = m.readyInfo.Version
+	}
+	m.mu.Unlock()
+	return report
+}
 
 func (m *Manager) spawnInstaller(archivePath string, usageAgentEnabled bool) error {
 	switch runtime.GOOS {
@@ -38,11 +62,12 @@ func (m *Manager) spawnDarwinInstaller(archivePath string, usageAgentEnabled boo
 		return err
 	}
 
-	scriptPath, err := writeHelperScript("cursorhub-update-*.sh", darwinInstallerScript)
+	scriptPath, err := writeHelperScript("vibeone-update-*.sh", darwinInstallerScript)
 	if err != nil {
 		return err
 	}
 
+	report := m.installerReport()
 	cmd := exec.Command(
 		"/bin/sh",
 		scriptPath,
@@ -51,6 +76,10 @@ func (m *Manager) spawnDarwinInstaller(archivePath string, usageAgentEnabled boo
 		appBundlePath,
 		executablePath,
 		updateBoolFlag(usageAgentEnabled),
+		report.logPath,
+		report.resultPath,
+		report.fromVersion,
+		report.toVersion,
 	)
 	return cmd.Start()
 }
@@ -65,11 +94,12 @@ func (m *Manager) spawnWindowsInstaller(archivePath string, usageAgentEnabled bo
 		return err
 	}
 
-	scriptPath, err := writeHelperScript("cursorhub-update-*.ps1", windowsInstallerScript)
+	scriptPath, err := writeHelperScript("vibeone-update-*.ps1", windowsInstallerScript)
 	if err != nil {
 		return err
 	}
 
+	report := m.installerReport()
 	cmd := exec.Command(
 		"powershell",
 		"-NoProfile",
@@ -87,6 +117,14 @@ func (m *Manager) spawnWindowsInstaller(archivePath string, usageAgentEnabled bo
 		executablePath,
 		"-UsageAgentEnabled",
 		updateBoolFlag(usageAgentEnabled),
+		"-LogPath",
+		report.logPath,
+		"-ResultPath",
+		report.resultPath,
+		"-FromVersion",
+		report.fromVersion,
+		"-ToVersion",
+		report.toVersion,
 	)
 	return cmd.Start()
 }
@@ -105,11 +143,12 @@ func (m *Manager) spawnLinuxInstaller(archivePath string, usageAgentEnabled bool
 		return fmt.Errorf("当前 Linux 安装目录不可写，无法执行原地更新: %w", err)
 	}
 
-	scriptPath, err := writeHelperScript("cursorhub-update-*.sh", linuxInstallerScript)
+	scriptPath, err := writeHelperScript("vibeone-update-*.sh", linuxInstallerScript)
 	if err != nil {
 		return err
 	}
 
+	report := m.installerReport()
 	cmd := exec.Command(
 		"/bin/sh",
 		scriptPath,
@@ -117,6 +156,10 @@ func (m *Manager) spawnLinuxInstaller(archivePath string, usageAgentEnabled bool
 		archivePath,
 		executablePath,
 		updateBoolFlag(usageAgentEnabled),
+		report.logPath,
+		report.resultPath,
+		report.fromVersion,
+		report.toVersion,
 	)
 	return cmd.Start()
 }
@@ -167,7 +210,7 @@ func ensureWritableDirectory(dir string) error {
 		return errors.New("target directory is empty")
 	}
 
-	probe, err := os.CreateTemp(dir, ".cursorhub-writecheck-*")
+	probe, err := os.CreateTemp(dir, ".vibeone-writecheck-*")
 	if err != nil {
 		return err
 	}

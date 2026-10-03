@@ -45,7 +45,7 @@ func TestProductionSpoolConstructorsRejectRootOverride(t *testing.T) {
 func TestProductionSpoolRejectsSymlinkedUsageRoot(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
-	dataRoot := filepath.Join(home, ".cursorhub", "data")
+	dataRoot := filepath.Join(home, ".vibeone", "data")
 	if err := os.MkdirAll(dataRoot, 0o755); err != nil {
 		t.Fatal(err)
 	}

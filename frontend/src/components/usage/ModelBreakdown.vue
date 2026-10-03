@@ -48,7 +48,7 @@ const segments = computed(() => {
   const head = rows.value.slice(0, MAX_SEGMENTS);
   const tail = rows.value.slice(MAX_SEGMENTS);
   const list = head.map((row, index) => ({
-    key: row.model,
+    key: `${row.provider}\u0000${row.model}`,
     label: row.model,
     provider: row.provider,
     calls: row.calls,

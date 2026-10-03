@@ -11,7 +11,7 @@ import (
 	"cursor/internal/appdata"
 )
 
-const fanoutSchema = "cursorhub.usage.fanout/v1"
+const fanoutSchema = "vibeone.usage.fanout/v1"
 
 type FanoutCapacityPolicy string
 

@@ -14,8 +14,17 @@ func TestNSISUsesSharedUsageUninstallEntryBeforeDeletingBinary(t *testing.T) {
 	if entryAt < 0 || deleteAt < 0 || entryAt >= deleteAt {
 		t.Fatalf("NSIS cleanup ordering entry=%d delete=%d", entryAt, deleteAt)
 	}
-	if strings.Contains(data, `RMDir /r "$AppData\.cursorhub\data\usage"`) {
-		t.Fatal("NSIS must preserve usage facts")
+	// 用量事实的数据根必须保住，卸载删掉它会丢数据。数据根是
+	// os.UserHomeDir()/.vibeone，在 NSIS 里是 $PROFILE 而不是 $AppData——
+	// 所以判据不能钉死某个变量名，凡是删到 .vibeone 的 RMDir 一律拒绝。
+	for _, line := range strings.Split(data, "\n") {
+		trimmed := strings.TrimSpace(line)
+		if !strings.HasPrefix(trimmed, "RMDir") {
+			continue
+		}
+		if strings.Contains(trimmed, ".vibeone") {
+			t.Fatalf("NSIS must never delete the usage data root: %s", trimmed)
+		}
 	}
 }
 

@@ -20,7 +20,7 @@ import (
 
 func TestBlobPutDeduplicatesRawBytes(t *testing.T) {
 	setUsageHome(t)
-	payload := bytes.Repeat([]byte("cursorhub-usage\x00"), 4096)
+	payload := bytes.Repeat([]byte("vibeone-usage\x00"), 4096)
 	store := NewBlobStore()
 
 	first, err := store.Put(context.Background(), bytes.NewReader(payload))

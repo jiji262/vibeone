@@ -34,7 +34,7 @@ func TestApplyClaudeDesktopGateway(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if err := ApplyClaudeDesktopGateway(paths, backupDir, "http://127.0.0.1:18081/claude", "cursorhub-relay"); err != nil {
+	if err := ApplyClaudeDesktopGateway(paths, backupDir, "http://127.0.0.1:18081/claude", "vibeone-relay"); err != nil {
 		t.Fatalf("apply: %v", err)
 	}
 	normal := readTestJSON(t, paths.NormalConfig)
@@ -47,7 +47,7 @@ func TestApplyClaudeDesktopGateway(t *testing.T) {
 	}
 	profile := readTestJSON(t, paths.profilePath())
 	if profile["inferenceGatewayBaseUrl"] != "http://127.0.0.1:18081/claude" ||
-		profile["inferenceGatewayApiKey"] != "cursorhub-relay" ||
+		profile["inferenceGatewayApiKey"] != "vibeone-relay" ||
 		profile["inferenceGatewayAuthScheme"] != "bearer" ||
 		profile["inferenceProvider"] != "gateway" {
 		t.Fatalf("profile 网关字段错误: %#v", profile)
@@ -57,7 +57,7 @@ func TestApplyClaudeDesktopGateway(t *testing.T) {
 		t.Fatalf("应写四档别名: %#v", models)
 	}
 	first := models[0].(map[string]any)
-	if first["name"] != "cursorhub-haiku" || first["labelOverride"] != "cursorhub-haiku" {
+	if first["name"] != "vibeone-haiku" || first["labelOverride"] != "vibeone-haiku" {
 		t.Fatalf("模型应为稳定别名: %#v", first)
 	}
 	if _, exists := first["supports1m"]; exists {
@@ -75,7 +75,7 @@ func TestApplyClaudeDesktopGateway(t *testing.T) {
 
 func TestApplyClaudeDesktopGatewayIdempotent(t *testing.T) {
 	paths, backupDir := desktopFixture(t)
-	baseURL, key := "http://127.0.0.1:18081/claude", "cursorhub-relay"
+	baseURL, key := "http://127.0.0.1:18081/claude", "vibeone-relay"
 	if err := ApplyClaudeDesktopGateway(paths, backupDir, baseURL, key); err != nil {
 		t.Fatalf("first apply: %v", err)
 	}
@@ -126,7 +126,7 @@ func TestApplyClaudeDesktopGatewayIdempotent(t *testing.T) {
 
 func TestRestoreClaudeDesktopOfficial(t *testing.T) {
 	paths, backupDir := desktopFixture(t)
-	if err := ApplyClaudeDesktopGateway(paths, backupDir, "http://127.0.0.1:18081/claude", "cursorhub-relay"); err != nil {
+	if err := ApplyClaudeDesktopGateway(paths, backupDir, "http://127.0.0.1:18081/claude", "vibeone-relay"); err != nil {
 		t.Fatal(err)
 	}
 	// 预置 enterpriseConfig 残留(旧版本行为/手改),恢复时应精确清理。
@@ -163,7 +163,7 @@ func TestRestoreClaudeDesktopOfficial(t *testing.T) {
 
 func TestRestoreKeepsForeignAppliedID(t *testing.T) {
 	paths, backupDir := desktopFixture(t)
-	if err := ApplyClaudeDesktopGateway(paths, backupDir, "http://127.0.0.1:18081/claude", "cursorhub-relay"); err != nil {
+	if err := ApplyClaudeDesktopGateway(paths, backupDir, "http://127.0.0.1:18081/claude", "vibeone-relay"); err != nil {
 		t.Fatal(err)
 	}
 	// 用户手动切到其它 profile:appliedId 已不指向我们,恢复时绝不覆盖。
@@ -191,7 +191,7 @@ func TestApplyRollsBackOnFailure(t *testing.T) {
 	if err := os.WriteFile(paths.ProfileDir, []byte("x"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := ApplyClaudeDesktopGateway(paths, backupDir, "http://127.0.0.1:18081/claude", "cursorhub-relay"); err == nil {
+	if err := ApplyClaudeDesktopGateway(paths, backupDir, "http://127.0.0.1:18081/claude", "vibeone-relay"); err == nil {
 		t.Fatal("profile 写入失败时 apply 应报错")
 	}
 	normal := readTestJSON(t, paths.NormalConfig)

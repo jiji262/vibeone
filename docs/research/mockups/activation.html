@@ -1,0 +1,782 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VibeOne 激活页改版稿</title>
+<!--
+  VibeOne 激活页 高保真改版稿
+  依据：docs/research/2026-09-30-pm-positioning-copy-visual-audit.md §3.3、§3.4、§4.1、§6、§7.3、§8.1、§8.2
+  参考现状：frontend/src/views/Activation.vue、assets/before-activation-v0.0.45.webp
+
+  参数：
+    ?state=first|expired|online|blocked|devices|return   默认 first
+    ?theme=day|night                                      默认 day
+    ?chrome=0                                             隐藏右下角设计稿切换条（标注层仍由 notes 控制）
+    ?notes=1                                              显示设计标注层（对应报告条目）
+    ?os=mac|win                                           能力卡 1、2 的平台分句，默认 mac
+    ?filled=1                                             激活码预填，按钮呈可点击态
+    ?dialog=renew|remove                                  直接打开「如何续期」/「移除证书并还原改动」弹窗
+
+  偏离说明（与报告文案或线框不一致的地方，及原因）：
+  1. 信任条：报告 A10 用「A · B · C」中点拼接。本稿按设计要求改成一句话：
+     「没有广告和返利链接，不收集你的使用数据，更新由你手动安装。」+ 链接「联网清单 →」。
+     语义与报告逐项一致（没有写「无遥测」「更新只在你点击时」）。
+  2. 激活码格式提示（A7）：去掉「形如 VBON-XXXX-XXXX-XXXX-XXXX」半句，因为占位符已经就是这个格式，
+     两处重复会让提示变成两行。保留「在购买凭据里 / 可以直接粘贴 / 大小写和短横线都不影响」。
+  3. 支持入口（A9）：报告写「遇到问题：{支持渠道}」。渠道要等 §10 决策 2，本稿用「遇到问题？联系支持」
+     作为链接文字占位；购买入口按报告在决策前隐藏，只在 ?notes=1 下以虚线占位露出。
+  4. 回访状态的右栏：§8.2 线框里「移除证书并还原改动」在右栏和底栏各出现一次。本稿回访态只保留右栏那处
+     （带「不想继续用了？」引导），底栏不再重复；首次打开态保留在左栏底部（A15）。
+  5. 到期态的状态框用 warn 而不是现状代码里的 danger：到期是「需要你做一步」，不是故障；
+     danger 只留给 blocked（报告 §11 #14 明确 blocked 保留 danger）。状态框结构与报告一致：
+     border-{tone}-edge + bg-{tone}-surface。warn 目前没有 -edge / -surface token，稿中用
+     warn-tint 作底、warn 55% 作边临时代替，落地时应在 design_theme_v2/build_palette.py 补这两个 token。
+  6. 输入框：报告 §11 #30 建议修 field token 而不是全局加边框。本稿只能写 mockups/，无法重跑
+     emit_css.py，所以用「card 底 + ink 50% 的 1px 发丝边」模拟目标效果（对画布约 3.1:1），
+     标注层注明落地方式。
+  7. 回访态 H1 下不再重复营销副标题；§8.2 线框的「正文」放进状态框里，H1 本身就是状态句。
+  8. ?state=return：§8.2 回访构图的完整演示，取最常见的「需联网校验」，并叠加一次「校验没连上服务器」
+     的报错，用来说明错误文案怎么写。expired / online / blocked 三态同样使用 §8.2 的右栏。
+  9. 回访右栏多列了一行「Codex 接管开关」，与 Claude Code 行并列，免得读者以为只接管了一个工具。
+  10. 副标题首词写成「渠道（Provider）」：A1 原文没有括注，但 §6 规定「每页首次出现写渠道（Provider）」，
+      首次打开态这里就是全页第一次出现，按 §6 补上。
+  11. blocked 态 H1 在「上的」后放了 U+200B：keep-all 下这句没有任何断点，窗口 1024–1160 宽时整句溢出被裁掉。
+      与 H1 里「Claude Code」用 U+00A0 同一类做法（控制字符写进翻译串，不加标签）；另加 overflow-wrap 兜底。
+  12. 设备超限态保留一个次按钮「重新激活」：主动作是「解绑」，但用户改了激活码或已在别处解绑时需要能重试，
+      否则这一态是死路（§3.3 的同类问题）。
+  13. 回访态（校验失败）的报错去掉了「在此之前你的配置不会有任何变化」：状态框已经说了配置都还在；
+      而且授权失效期间 CLI 配置是「已临时还原」的，这句容易被读成过度承诺。
+-->
+<link rel="stylesheet" href="assets/daybreak.css">
+<script>
+  // 首帧前定主题，避免闪白
+  (function () {
+    var p = new URLSearchParams(location.search);
+    document.documentElement.setAttribute("data-theme", p.get("theme") === "night" ? "night" : "day");
+  })();
+</script>
+<style>
+  html, body { height: auto; overflow: auto; }
+  body { -webkit-font-smoothing: antialiased; }
+  [hidden] { display: none !important; }
+  button, input { font: inherit; color: inherit; -webkit-appearance: none; appearance: none; border-radius: 0; }
+  button { cursor: pointer; }
+  .mono { font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
+  :focus { outline: none; }
+  :focus-visible { outline: 2px solid rgb(var(--atr-ink)); outline-offset: 2px; }
+
+  /* ── 窗口：视口即窗口，两栏 ─────────────────────────────── */
+  .app {
+    display: grid;
+    grid-template-columns: 1.12fr 0.88fr;
+    height: 100vh;
+    overflow: hidden;
+    background: rgb(var(--atr-canvas));
+    color: rgb(var(--atr-ink));
+  }
+  .col-left {
+    display: flex; flex-direction: column;
+    min-height: 0; overflow-y: auto;
+    padding: 64px 64px 40px;
+  }
+  .col-left > * { flex-shrink: 0; }
+  .col-right {
+    display: flex; flex-direction: column;
+    min-height: 0; overflow-y: auto;
+    padding: 64px 56px 48px;
+    background: rgb(var(--atr-sidebar));
+  }
+  .col-right > * { flex-shrink: 0; }
+
+  /* ── 品牌 ───────────────────────────────────────────────── */
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-name { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
+  .brandmark { display: grid; place-items: center; flex-shrink: 0; width: var(--s); height: var(--s); background: rgb(var(--atr-ink)); }
+  .brandmark svg { width: calc(var(--s) * 0.78); height: calc(var(--s) * 0.78); display: block; }
+  .bm-line { fill: rgb(var(--atr-canvas)); }
+  .bm-pulse { fill: rgb(var(--atr-accent)); }
+
+  /* ── 标题与副标题 ───────────────────────────────────────── */
+  .h1 {
+    margin: 48px 0 0;
+    max-width: 590px;
+    font-size: 38px; line-height: 1.16; font-weight: 600; letter-spacing: -0.022em;
+    /* 单个翻译单元：不用 <br>。keep-all 让中文只在空格和标点后断行，
+       「Claude Code」之间是 U+00A0；balance 为渐进增强（macOS 12 WebKit 不支持时退回贪心断行） */
+    word-break: keep-all;
+    text-wrap: balance;
+    /* keep-all 下没有空格的中文状态句会整句不可断，1024–1160 宽时溢出被裁掉；
+       长状态句在断点处放 U+200B，overflow-wrap 兜底任何语种都不裁字 */
+    overflow-wrap: anywhere;
+  }
+  .lede { margin: 18px 0 0; max-width: 540px; font-size: 16px; line-height: 1.75; color: rgb(var(--atr-ink-2)); }
+  .lede, .status p, .hint, .cap p, .aside-note, .trust { text-wrap: pretty; }
+
+  /* ── 状态框：border-{tone}-edge + bg-{tone}-surface ─────────── */
+  .status {
+    margin-top: 28px; max-width: 440px; /* 与表单同宽，右缘对齐 */
+    display: grid; grid-template-columns: 16px 1fr; column-gap: 12px;
+    padding: 16px 20px 16px 16px;
+    border: 1px solid; font-size: 14px; line-height: 1.65;
+  }
+  .status .glyph { width: 16px; height: 16px; margin-top: 3px; }
+  .status p { margin: 0; color: rgb(var(--atr-ink-1)); }
+  .status .reason { margin-top: 10px; padding-top: 10px; border-top: 1px solid; font-size: 13px; color: rgb(var(--atr-ink-2)); }
+  .status .reason .mono { font-size: 12.5px; }
+  .tone-danger { border-color: rgb(var(--atr-danger-edge)); background: rgb(var(--atr-danger-surface)); }
+  .tone-danger .glyph { color: rgb(var(--atr-danger-ink)); }
+  .tone-danger .reason { border-top-color: rgb(var(--atr-danger-edge)); }
+  /* warn 暂无 -edge / -surface token：tint 作底，55% 基色作边（见偏离说明 5） */
+  .tone-warn { border-color: rgb(var(--atr-warn) / 0.55); background: rgb(var(--atr-warn-tint)); }
+  .tone-warn .glyph { color: rgb(var(--atr-warn-ink)); }
+  .tone-warn .reason { border-top-color: rgb(var(--atr-warn) / 0.4); }
+  .status-title { font-weight: 600; color: rgb(var(--atr-ink)); display: flex; justify-content: space-between; gap: 12px; }
+
+  /* ── 表单 ───────────────────────────────────────────────── */
+  .form { margin-top: 36px; max-width: 440px; display: flex; flex-direction: column; }
+  .label { font-size: 14px; font-weight: 500; }
+  .field {
+    margin-top: 10px; width: 100%; height: 52px; padding: 0 18px;
+    font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 18px; letter-spacing: 0.06em;
+    color: rgb(var(--atr-ink));
+    background: rgb(var(--atr-card));
+    border: 1px solid rgb(var(--atr-ink) / 0.5);
+    transition: border-color 180ms, box-shadow 180ms;
+  }
+  .field::placeholder { color: rgb(var(--atr-ink-3)); }
+  .field:focus-visible, .field:focus { outline: none; border-color: rgb(var(--atr-accent-ink)); box-shadow: 0 0 0 3px rgb(var(--atr-accent) / 0.22); }
+  .hint { margin: 8px 0 0; font-size: 13px; line-height: 1.6; color: rgb(var(--atr-ink-2)); }
+
+  .actions { margin-top: 22px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .btn {
+    height: 48px; padding: 0 26px; border: 0;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    font-size: 16px; font-weight: 600; white-space: nowrap;
+    transition: filter 180ms, background-color 180ms;
+  }
+  .btn-primary { background: rgb(var(--atr-accent)); color: rgb(var(--atr-on-accent)); }
+  .btn-primary:hover { filter: brightness(1.05); }
+  .btn-secondary { background: rgb(var(--atr-card)); color: rgb(var(--atr-ink)); box-shadow: inset 0 0 0 1px rgb(var(--atr-hairline-strong)); }
+  .btn-secondary:hover { background: rgb(var(--atr-well)); }
+  /* A8：禁用态实底，不用 opacity；对所有变体生效（折叠表单里的次按钮同样要看得出不可点） */
+  .btn:disabled, .btn:disabled:hover { background: rgb(var(--atr-track)); color: rgb(var(--atr-ink-2)); box-shadow: none; cursor: not-allowed; filter: none; }
+  .btn-sm { height: 30px; padding: 0 12px; font-size: 13.5px; }
+  .btn-hint { margin: 8px 0 0; font-size: 12.5px; color: rgb(var(--atr-ink-2)); min-height: 20px; }
+
+  .link {
+    padding: 0; border: 0; background: none; color: rgb(var(--atr-ink-1));
+    text-decoration: underline; text-decoration-color: rgb(var(--atr-hairline-strong));
+    text-decoration-thickness: 1px; text-underline-offset: 3px;
+  }
+  .link:hover { color: rgb(var(--atr-ink)); text-decoration-color: rgb(var(--atr-ink-2)); }
+  .disclosure { margin-top: 18px; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; text-decoration: none; }
+  .disclosure svg { width: 14px; height: 14px; transition: transform 180ms; }
+  .disclosure[aria-expanded="true"] svg { transform: rotate(180deg); }
+  .support { margin-top: 18px; font-size: 13.5px; color: rgb(var(--atr-ink-2)); display: flex; flex-direction: column; gap: 4px; }
+  .pending { display: none; }
+  .notes-on .pending { display: block; opacity: 0.75; outline: 1px dashed rgb(var(--atr-ink) / 0.4); outline-offset: 2px; width: fit-content; }
+
+  .inline-error { margin-top: 14px; max-width: 440px; display: grid; grid-template-columns: 16px 1fr; gap: 10px; font-size: 13.5px; line-height: 1.6; color: rgb(var(--atr-ink-1)); }
+  .inline-error svg { width: 16px; height: 16px; margin-top: 2px; color: rgb(var(--atr-danger-ink)); }
+
+  /* ── 设备名额 ───────────────────────────────────────────── */
+  .devices { margin-top: 12px; background: rgb(var(--atr-card)); box-shadow: var(--atr-shadow-card); }
+  .device { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-top: 1px solid rgb(var(--atr-hairline)); }
+  .device:first-child { border-top: 0; }
+  .device-name { font-size: 14px; font-weight: 500; }
+  .device-meta { margin-top: 2px; display: flex; gap: 14px; font-size: 12.5px; color: rgb(var(--atr-ink-2)); }
+
+  /* ── 左栏底部：信任条、还原入口、底栏 ─────────────────────── */
+  .bottom { margin-top: auto; padding-top: 36px; display: flex; flex-direction: column; gap: 10px; }
+  .trust { margin: 0; max-width: 480px; font-size: 12.5px; line-height: 1.6; color: rgb(var(--atr-ink-2)); }
+  .trust .link, .restore .link { color: rgb(var(--atr-ink-2)); }
+  .trust .link:hover, .restore .link:hover { color: rgb(var(--atr-ink)); }
+  .restore { font-size: 12.5px; color: rgb(var(--atr-ink-2)); }
+  .footer { margin-top: 8px; display: flex; align-items: center; gap: 20px; font-size: 13.5px; color: rgb(var(--atr-ink-2)); }
+  .select { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: inherit; height: 26px; }
+  .select svg { width: 14px; height: 14px; }
+  .theme { display: inline-flex; align-items: center; gap: 8px; }
+  .seg { display: inline-flex; gap: 2px; padding: 2px; background: rgb(var(--atr-track)); }
+  .seg button { display: grid; place-items: center; width: 26px; height: 22px; border: 0; background: transparent; color: rgb(var(--atr-ink-2)); }
+  .seg button[aria-pressed="true"] { background: rgb(var(--atr-card)); color: rgb(var(--atr-ink)); box-shadow: var(--atr-shadow-card); }
+  .seg svg { width: 13px; height: 13px; }
+
+  /* ── 右栏：N1 与信号路径（全页唯一的「大胆」） ─────────────── */
+  .n1 { margin: 0; }
+  .n1-plate {
+    margin: 0 -56px; padding: 22px 40px 18px;
+    border-top: 1px solid rgb(var(--atr-hairline-strong));
+    border-bottom: 1px solid rgb(var(--atr-hairline-strong));
+    background: rgb(var(--atr-card));
+  }
+  .n1-plate img { display: block; width: 100%; height: auto; aspect-ratio: 1200 / 343; max-height: 150px; object-fit: contain; }
+  .path {
+    margin-top: 12px; display: flex; align-items: center; gap: 10px;
+    font-size: 11.5px; color: rgb(var(--atr-ink-2)); white-space: nowrap;
+  }
+  .path .atr-wire { flex: 1; min-width: 20px; }
+  .path .node { display: inline-flex; align-items: center; gap: 6px; }
+  .path .relay { color: rgb(var(--atr-ink-1)); font-weight: 500; }
+
+  .section-label { margin-top: 36px; font-size: 11.5px; font-weight: 500; letter-spacing: 0.14em; color: rgb(var(--atr-ink-2)); }
+  .card { margin-top: 12px; background: rgb(var(--atr-card)); box-shadow: var(--atr-shadow-card); }
+  .cap { display: grid; grid-template-columns: 20px 1fr; column-gap: 14px; padding: 18px 22px 18px 20px; border-top: 1px solid rgb(var(--atr-hairline)); }
+  .cap:first-child { border-top: 0; }
+  .cap svg { width: 20px; height: 20px; margin-top: 1px; color: rgb(var(--atr-ink-2)); }
+  .cap h3 { margin: 0; font-size: 15.5px; font-weight: 600; line-height: 1.45; }
+  .cap p { margin: 5px 0 0; font-size: 13.5px; line-height: 1.65; color: rgb(var(--atr-ink-2)); }
+  .kbd { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12px; padding: 0 4px; box-shadow: inset 0 0 0 1px rgb(var(--atr-hairline-strong)); color: rgb(var(--atr-ink-1)); background: rgb(var(--atr-well)); }
+  .aside-note { margin: 14px 0 0; font-size: 13px; line-height: 1.6; color: rgb(var(--atr-ink-2)); }
+
+  /* 回访：你的配置都还在 */
+  .config-panel .section-label { margin-top: 0; }
+  .config-panel { padding-top: 84px; }
+  .kv { display: grid; grid-template-columns: 1fr auto; align-items: baseline; column-gap: 16px; padding: 14px 20px; border-top: 1px solid rgb(var(--atr-hairline)); font-size: 14px; }
+  .kv:first-child { border-top: 0; }
+  .kv dt { color: rgb(var(--atr-ink-1)); }
+  .kv dd { margin: 0; text-align: right; color: rgb(var(--atr-ink)); font-weight: 500; }
+  /* 附注单独占一整行（左对齐），窄右栏里不再把「开」和附注挤成三行碎句 */
+  .kv dd.kv-note { grid-column: 1 / -1; margin-top: 3px; text-align: left; font-size: 12.5px; font-weight: 400; color: rgb(var(--atr-ink-2)); }
+  .kv .num { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 13.5px; }
+  .config-panel .restore { margin-top: 28px; font-size: 13px; }
+
+  /* ── 窄窗口：< 1024 上下单栏，H1 30px ─────────────────────── */
+  @media (max-width: 1023.98px) {
+    .app { display: block; height: auto; overflow: visible; }
+    .col-left { overflow: visible; padding: 48px 40px 40px; }
+    .col-right { overflow: visible; padding: 40px 40px 48px; border-top: 1px solid rgb(var(--atr-hairline)); }
+    .col-right > section { max-width: 720px; }
+    .col-right > section.config-panel { max-width: 560px; }
+    .n1-plate { margin: 0; padding: 20px 32px 16px; border: 1px solid rgb(var(--atr-hairline-strong)); }
+    .h1 { margin-top: 36px; font-size: 30px; max-width: 560px; }
+    .bottom { margin-top: 0; }
+    .config-panel { padding-top: 0; }
+  }
+
+  /* ── 弹窗（唯一允许投影的层级之一） ───────────────────────── */
+  .scrim { position: fixed; inset: 0; z-index: 75; /* 压在标注层（70）之上：弹窗打开时页面标注随页面一起被遮住，弹窗自带前置说明 */ display: grid; place-items: center; background: var(--atr-scrim); }
+  .modal { width: min(460px, calc(100vw - 48px)); background: rgb(var(--atr-card)); box-shadow: var(--atr-shadow-modal); padding: 24px 24px 20px; }
+  .modal h2 { margin: 0; font-size: 18px; font-weight: 600; }
+  .modal p, .modal li { font-size: 14px; line-height: 1.65; color: rgb(var(--atr-ink-1)); }
+  .modal ul { margin: 12px 0 0; padding-left: 18px; list-style: square; }
+  .modal .foot { margin-top: 20px; display: flex; justify-content: flex-end; gap: 10px; }
+  .modal .btn { height: 38px; padding: 0 16px; font-size: 14.5px; }
+  .btn-danger { background: rgb(var(--atr-danger)); color: rgb(var(--atr-on-danger)); }
+  .dlg-note { display: none; }
+  .notes-on .dlg-note { display: block; margin: 12px 0 0; padding: 4px 6px 5px; background: rgb(var(--atr-inverse)); color: rgb(var(--atr-inverse-ink)); font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 10.5px; line-height: 1.5; }
+
+  /* ── 设计稿外壳：切换条与标注层（不属于产品） ─────────────── */
+  .mk-bar {
+    position: fixed; right: 14px; bottom: 14px; z-index: 80;
+    width: 300px; background: rgb(var(--atr-card)); box-shadow: var(--atr-shadow-pop);
+    font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 11px; color: rgb(var(--atr-ink-1));
+  }
+  .mk-bar header { display: flex; justify-content: space-between; align-items: center; padding: 7px 10px; border-bottom: 1px solid rgb(var(--atr-hairline)); letter-spacing: 0.08em; color: rgb(var(--atr-ink-2)); }
+  .mk-bar header button { border: 0; background: none; font-size: 11px; color: rgb(var(--atr-ink-2)); padding: 0; }
+  .mk-bar .rows { padding: 8px 10px 10px; display: grid; grid-template-columns: 40px 1fr; gap: 6px 8px; align-items: center; }
+  .mk-bar.collapsed .rows { display: none; }
+  .mk-bar .opts { display: flex; flex-wrap: wrap; gap: 4px; }
+  .mk-bar .opts button { border: 0; padding: 2px 6px; background: rgb(var(--atr-well)); color: rgb(var(--atr-ink-1)); font-size: 11px; }
+  .mk-bar .opts button[aria-pressed="true"] { background: rgb(var(--atr-inverse)); color: rgb(var(--atr-inverse-ink)); }
+
+  .mk-notes { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 70; pointer-events: none; }
+  .mk-box { position: absolute; outline: 1px dashed rgb(var(--atr-ink) / 0.55); outline-offset: 0; }
+  .mk-chip {
+    position: absolute; width: max-content; max-width: 210px; padding: 3px 6px 4px;
+    background: rgb(var(--atr-inverse)); color: rgb(var(--atr-inverse-ink));
+    font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 10.5px; line-height: 1.4; letter-spacing: 0;
+  }
+  .mk-chip b { font-weight: 600; color: rgb(var(--atr-inverse-ink)); }
+  .mk-lead { position: absolute; background: rgb(var(--atr-ink) / 0.55); }
+  .mk-legend { padding: 40px 64px 64px; background: rgb(var(--atr-canvas)); border-top: 1px solid rgb(var(--atr-hairline-strong)); color: rgb(var(--atr-ink-1)); }
+  .mk-legend h2 { margin: 0; font-size: 11.5px; font-weight: 500; letter-spacing: 0.14em; color: rgb(var(--atr-ink-2)); }
+  .mk-legend ul { margin: 14px 0 0; padding: 0; list-style: none; max-width: 980px; font-size: 13px; line-height: 1.6; }
+  .mk-legend li { padding: 6px 0; border-top: 1px solid rgb(var(--atr-hairline)); }
+  .mk-legend li b { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12px; font-weight: 600; margin-right: 6px; }
+  .mk-legend li span { display: block; color: rgb(var(--atr-ink-2)); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<!-- 可复用的内联图标 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-editor" viewBox="0 0 20 20"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter"><rect x="2.75" y="3.75" width="14.5" height="12.5"/><path d="M2.75 7.25h14.5M5.75 10.25h5M5.75 13h7.5"/></g></symbol>
+    <symbol id="i-terminal" viewBox="0 0 20 20"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter"><rect x="2.75" y="3.75" width="14.5" height="12.5"/><path d="M6 8.25l2.25 2-2.25 2M10.5 12.5h3.75"/></g></symbol>
+    <symbol id="i-usage" viewBox="0 0 20 20"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter"><path d="M2.75 16.25h14.5"/><rect x="4.25" y="10.25" width="2.5" height="6"/><rect x="8.75" y="5.25" width="2.5" height="11"/><rect x="13.25" y="8.25" width="2.5" height="8"/></g></symbol>
+    <symbol id="g-danger" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square"><rect x="1.75" y="1.75" width="12.5" height="12.5"/><path d="M8 4.75v4.25M8 11.25v.25"/></g></symbol>
+    <symbol id="g-warn" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter"><path d="M8 1.25L14.75 8 8 14.75 1.25 8z"/><path d="M8 5v3.5M8 10.75v.25"/></g></symbol>
+    <symbol id="i-chev" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 16 16"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square"><rect x="5.5" y="5.5" width="5" height="5"/><path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1 1M11.6 11.6l1 1M3.4 12.6l1-1M11.6 4.4l1-1"/></g></symbol>
+    <symbol id="i-moon" viewBox="0 0 16 16"><path d="M13.5 10.2A5.8 5.8 0 0 1 5.8 2.5 5.8 5.8 0 1 0 13.5 10.2z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="miter"/></symbol>
+    <symbol id="brand" viewBox="0 0 1024 1024">
+      <rect x="168" y="564" width="200" height="56" class="bm-line"/>
+      <rect x="656" y="564" width="200" height="56" class="bm-line"/>
+      <rect x="368" y="364" width="56" height="256" class="bm-pulse"/>
+      <rect x="368" y="364" width="288" height="56" class="bm-pulse"/>
+      <rect x="600" y="364" width="56" height="256" class="bm-pulse"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="app" id="app">
+  <!-- ═══ 左栏 ═══ -->
+  <main class="col-left" id="left">
+    <div class="brand">
+      <span class="brandmark" style="--s:34px"><svg aria-hidden="true"><use href="#brand"/></svg></span>
+      <span class="brand-name">VibeOne</span>
+    </div>
+
+    <!-- 首次打开 / 设备名额：营销 H1 -->
+    <div data-show="first devices">
+      <h1 class="h1" data-note="§4.1 A1 / §2.2 H1 单个翻译单元" data-note-detail="§4.1 A1 / §2.2 H1 做成单个翻译单元：去掉 &lt;br&gt;，keep-all + U+00A0 控制断行" data-note-at="r">用你自己的 Key，接入 Cursor、Claude&nbsp;Code 和 Codex</h1>
+      <p class="lede" data-note="§4.1 A1 副标题" data-note-detail="§4.1 A1 副标题只写今天成立的事：按协议分配、Key 在本机、只说「模型请求」" data-note-at="end">渠道（Provider）和模型在一处管理，按协议分给各个工具。Key 只存在这台电脑上，模型请求从这里直接发往你选的渠道。</p>
+    </div>
+
+    <!-- 回访：H1 = 状态句 -->
+    <h1 class="h1" data-show="expired" data-note="§8.2 / A3 H1 = 状态句" data-note-detail="§8.2 / §4.1 A3 回访 H1 换成状态句" data-note-at="r">授权已到期</h1>
+    <h1 class="h1" data-show="online return" data-note="§8.2 / A3 H1 = 状态句" data-note-detail="§8.2 / §4.1 A3 回访 H1 换成状态句" data-note-at="r">联网校验一次即可继续</h1>
+    <h1 class="h1" data-show="blocked" data-note="§8.2 / A3 H1 = 状态句" data-note-detail="§8.2 / §4.1 A3 回访 H1 换成状态句；「上的」后放 U+200B（keep-all 下唯一断点），窗口 1024–1160 宽时在此断成两行，不再溢出被裁" data-note-at="r">这台电脑上的&#8203;授权信息无法校验</h1>
+
+    <!-- 状态框 -->
+    <div class="status tone-warn" data-show="expired" role="status" data-note="§3.3 D1 / A5 到期：warn 框" data-note-detail="§3.3 D1 / §4.1 A5 状态框 warn：到期是「要你做一步」，不是故障（偏离说明 5）" data-note-at="rb">
+      <svg class="glyph" aria-hidden="true"><use href="#g-warn"/></svg>
+      <div>
+        <p>续期后点「我已续期，立即校验」即可恢复，不用重新输入激活码；你的渠道和接管设置都还在。</p>
+        <div class="reason">授权服务器返回：激活码已于 <span class="mono">2026-09-28</span> 到期。</div>
+      </div>
+    </div>
+
+    <div class="status tone-warn" data-show="online return" role="status" data-note="§4.1 A6 / §8.2 需联网：warn 框" data-note-detail="§4.1 A6 / §8.2 需联网：只留「立即校验」一个主动作" data-note-at="rb">
+      <svg class="glyph" aria-hidden="true"><use href="#g-warn"/></svg>
+      <div>
+        <p>激活码 <span class="mono">VBON-••••-Q9XD</span> 还保存在这台电脑上，不用重新输入；你的渠道和接管设置都还在。</p>
+        <div class="reason">上次联网校验：<span class="mono">2026-09-22 14:08</span></div>
+      </div>
+    </div>
+
+    <div class="status tone-danger" data-show="blocked" role="alert" data-note="§3.3 D2 / A4 danger-edge + danger-surface" data-note-detail="§3.3 D2 / §4.1 A4 保留 danger：border-danger-edge + bg-danger-surface（Relay.vue:197 同写法）" data-note-at="rb">
+      <svg class="glyph" aria-hidden="true"><use href="#g-danger"/></svg>
+      <div>
+        <p>重新输入原激活码即可恢复，你的渠道和接管设置都还在。重新激活可能会占用一个设备名额，旧的记录可以在弹出的列表里解绑。</p>
+        <div class="reason" data-note="A4 / A11 后端原因" data-note-detail="§4.1 A4 / A11 显示后端原因（按错误码映射成本地化文案），不写推测的「电脑名称变了」" data-note-at="end">具体原因：本机保存的授权信息与这台电脑不匹配。</div>
+      </div>
+    </div>
+
+    <!-- 到期：主按钮 = 我已续期，立即校验 -->
+    <div data-show="expired">
+      <div class="actions" data-note="§3.3 D1 主按钮 = 立即校验" data-note-detail="§3.3 D1 主按钮调 refreshLicense；「如何续期」弹窗说明渠道（决策 2），续期页上线前不放外链" data-note-at="r">
+        <button type="button" class="btn btn-primary" data-act="verify">我已续期，立即校验</button>
+        <button type="button" class="btn btn-secondary" data-act="renew">如何续期</button>
+      </div>
+      <button type="button" class="link disclosure" aria-expanded="false" aria-controls="alt-form" data-act="toggle-form" data-note="§4.1 A5 输入框折叠" data-note-detail="§4.1 A5 输入框折叠成文字链" data-note-at="r">使用新的激活码<svg aria-hidden="true"><use href="#i-chev"/></svg></button>
+    </div>
+
+    <!-- 需联网 / 回访 -->
+    <div data-show="online return">
+      <div class="actions">
+        <button type="button" class="btn btn-primary" data-act="verify">立即校验</button>
+      </div>
+      <div class="inline-error" data-show="return" role="alert" data-note="错误文案：发生了什么 + 怎么办" data-note-detail="错误文案：说清发生了什么 + 怎么办；「配置都还在」已由上方状态框交代，这里不重复" data-note-at="r">
+        <svg aria-hidden="true"><use href="#g-danger"/></svg>
+        <span>没有连上授权服务器，这次校验没有完成。检查网络或代理设置后，再点一次「立即校验」。</span>
+      </div>
+      <button type="button" class="link disclosure" aria-expanded="false" aria-controls="alt-form" data-act="toggle-form" data-note="§4.1 A6 输入框折叠" data-note-detail="§4.1 A6 输入框折叠成「改用其他激活码」" data-note-at="r">改用其他激活码<svg aria-hidden="true"><use href="#i-chev"/></svg></button>
+    </div>
+
+    <!-- 激活码表单：first / blocked / devices 直接展开；expired / online / return 折叠 -->
+    <form class="form" id="alt-form" data-form autocomplete="off" onsubmit="return false">
+      <label class="label" for="code">激活码</label>
+      <input class="field" id="code" name="code" placeholder="VBON-XXXX-XXXX-XXXX-XXXX" spellcheck="false" autocomplete="off" aria-describedby="code-hint btn-hint"
+             data-note="§4.1 A14 / §11 #30 输入框边界约 3.1:1" data-note-detail="§4.1 A14 / §11 #30 field 对比度不足：稿中 card 底 + ink 50% 发丝边模拟（对画布约 3.1:1）；落地改 build_palette.py 的 field，不全局加边框" data-note-at="rb">
+      <p class="hint" id="code-hint" data-note="§4.1 A7 格式提示" data-note-detail="§4.1 A7 格式提示（占位符已给格式，见偏离说明 2）" data-note-at="end">激活码在购买凭据里。可以直接粘贴，大小写和短横线都不影响。</p>
+
+      <!-- 设备名额已满 -->
+      <div data-show="devices">
+        <div class="status tone-warn" role="alert" style="margin-top:20px" data-note="§6 / §4.9 解绑 / 已停用" data-note-detail="设备名额：解绑即自动续上激活；「封禁」一律改「已停用」（§6、§4.9）" data-note-at="rb">
+          <svg class="glyph" aria-hidden="true"><use href="#g-warn"/></svg>
+          <div>
+            <div class="status-title"><span>这个激活码的设备名额已用完</span><span class="mono" style="font-weight:500">3 / 3</span></div>
+            <p style="margin-top:4px">解绑其中一台，这台电脑会接着自动激活。被解绑的电脑需要重新激活才能继续使用。</p>
+          </div>
+        </div>
+        <div class="devices" role="list" aria-label="已绑定设备">
+          <div class="device" role="listitem">
+            <div><div class="device-name">MacBook-Pro</div><div class="device-meta"><span class="mono">macOS 15.6</span><span>昨天在线</span></div></div>
+            <button type="button" class="btn btn-secondary btn-sm">解绑</button>
+          </div>
+          <div class="device" role="listitem">
+            <div><div class="device-name">studio-imac</div><div class="device-meta"><span class="mono">macOS 14.7</span><span>12 天前在线</span></div></div>
+            <button type="button" class="btn btn-secondary btn-sm">解绑</button>
+          </div>
+          <div class="device" role="listitem">
+            <div><div class="device-name">DESKTOP-4KQ2M1R</div><div class="device-meta"><span class="mono">Windows 11</span><span>47 天前在线</span></div></div>
+            <button type="button" class="btn btn-secondary btn-sm">解绑</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button type="submit" class="btn btn-primary" id="activate" data-act="activate" data-note="§4.1 A8 禁用态实底，不用 opacity" data-note-detail="§4.1 A8 保留 48px 原生按钮；禁用态 track 底 + ink-2 字（约 4.96:1），不用 opacity" data-note-at="rb">激活并启动服务</button>
+      </div>
+      <p class="btn-hint" id="btn-hint">输入完整的激活码后可以点击</p>
+    </form>
+
+    <div class="support" data-note="§4.1 A9 支持渠道待决策 2" data-note-detail="§4.1 A9 / §3.3 D3 求助入口；渠道待 §10 决策 2" data-note-at="r">
+      <span>遇到问题？<button type="button" class="link" style="color:inherit">联系支持</button></span>
+      <span class="pending" data-show="first devices blocked">还没有激活码？<button type="button" class="link" style="color:inherit">获取激活码</button>（决策 2 拍板后显示）</span>
+    </div>
+
+    <div class="bottom">
+      <p class="trust" data-note="§4.1 A10 待 C1、/guide 放行、联网清单落地后上线" data-note-detail="§4.1 A10 信任条 / 前置条件：C1 落地 + /guide 放行 + 联网清单上线" data-note-at="end">
+        没有广告和返利链接，不收集你的使用数据，更新由你手动安装。<a class="link" href="#network" title="打开指南里的联网清单（/guide#network）">联网清单 →</a>
+      </p>
+      <div class="restore" data-show="first devices" data-note="§4.1 A15 待 C4 落地后上线" data-note-detail="§4.1 A15 / 前置条件 C4：不受授权闸门限制" data-note-at="end">
+        <button type="button" class="link" data-act="remove">移除证书并还原改动</button>
+      </div>
+      <div class="footer" data-note="§4.1 A12 ink-3 → ink-2" data-note-detail="§4.1 A12 底栏 ink-3 → ink-2" data-note-at="r">
+        <span class="mono">v0.0.46</span>
+        <button type="button" class="select" aria-haspopup="listbox">简体中文<svg aria-hidden="true"><use href="#i-chev"/></svg></button>
+        <span class="theme">主题
+          <span class="seg" role="group" aria-label="主题">
+            <button type="button" data-theme-btn="day" aria-label="日光主题"><svg aria-hidden="true"><use href="#i-sun"/></svg></button>
+            <button type="button" data-theme-btn="night" aria-label="夜幕主题"><svg aria-hidden="true"><use href="#i-moon"/></svg></button>
+          </span>
+        </span>
+      </div>
+    </div>
+  </main>
+
+  <!-- ═══ 右栏 ═══ -->
+  <aside class="col-right" id="right">
+    <!-- 首次打开：N1 + 三件事 -->
+    <section data-show="first devices" aria-label="激活后可以做的事">
+      <figure class="n1">
+        <div class="n1-plate" data-note="§4.1 A16 / §7.3 N1 移到右栏顶部" data-note-detail="§4.1 A16 / §7.3 N1 移到右栏顶部，显示高约 150px；从 hero 演进，加本机虚线与表盘" data-note-at="in-tl">
+          <img class="atr-art" src="assets/illustrations/n1-hero.png" onerror="this.onerror=null;this.src='assets/current/hero.png'" alt="三个编程工具经本机中继连到多个渠道的示意图">
+        </div>
+        <figcaption class="path mono" id="path" data-note="§7.3 图注即信号路径" data-note-detail="§7.3 图注 = 信号路径：工具名只写在图注里；激活时虚线转 live（全页唯一动效）" data-note-at="below">
+          <span class="node">Cursor · Claude&nbsp;Code · Codex</span>
+          <i class="atr-wire" aria-hidden="true"></i>
+          <span class="node relay"><span class="brandmark" style="--s:13px"><svg aria-hidden="true"><use href="#brand"/></svg></span>本机中继</span>
+          <i class="atr-wire" aria-hidden="true"></i>
+          <span class="node">你的渠道</span>
+        </figcaption>
+      </figure>
+
+      <h2 class="section-label mono">激活后可以做的三件事</h2>
+      <div class="card" data-note="§4.1 A2 三项能力一张卡" data-note-detail="§4.1 A2 三行一张卡、发丝线分隔、去掉数字徽标；20px 直角线性图标（ink-2），无品牌 logo。§3.4：P1，须与侧栏「指南」入口同一个 PR 上线" data-note-at="in-tr">
+        <div class="cap">
+          <svg aria-hidden="true"><use href="#i-editor"/></svg>
+          <div>
+            <h3>接入 Cursor</h3>
+            <p data-os="mac">在 Cursor 页安装一张系统信任的本机根证书（需要管理员授权），再按 <span class="kbd">⌘Q</span> 完全退出并重开 Cursor，模型下拉里就是你自己的模型。</p>
+            <p data-os="win">在 Cursor 页安装一张系统信任的本机根证书（需要管理员授权），再关掉 Cursor 的全部窗口后重新打开，模型下拉里就是你自己的模型。</p>
+          </div>
+        </div>
+        <div class="cap">
+          <svg aria-hidden="true"><use href="#i-terminal"/></svg>
+          <div>
+            <h3>接入 Claude&nbsp;Code 与 Codex</h3>
+            <p data-os="mac">选一个协议匹配的渠道，VibeOne 改写它们的配置，指向本机中继。之后在菜单栏托盘里就能换渠道。</p>
+            <p data-os="win">选一个协议匹配的渠道，VibeOne 改写它们的配置，指向本机中继。之后在任务栏托盘里就能换渠道。</p>
+          </div>
+        </div>
+        <div class="cap" data-note="§4.1 A2 「不接管也能看」待 C1 落地后上线" data-note-detail="§4.1 A2 第 3 行「不接管也能看」要等 C1（OTel 默认关闭）落地后才成立" data-note-at="in-tr">
+          <svg aria-hidden="true"><use href="#i-usage"/></svg>
+          <div>
+            <h3>看清本机用量</h3>
+            <p>扫描 Claude&nbsp;Code、Codex 在这台电脑上的历史记录，按模型和项目估算 token 与费用，不接管也能看。Cursor 的用量在 Cursor 页单独统计。</p>
+          </div>
+        </div>
+      </div>
+      <p class="aside-note" data-note="§4.1 A2 卡下小字待 C2 落地后上线" data-note-detail="§4.1 A2 卡下小字 / 前置条件 C2（现在证书没装也会删 Cursor 代理键）" data-note-at="below">服务在激活后自动启动。只用 Claude&nbsp;Code / Codex 的话，不需要安装证书。</p>
+    </section>
+
+    <!-- 回访：你的配置都还在 -->
+    <section class="config-panel" data-show="expired online blocked return" aria-label="你的配置都还在">
+      <h2 class="section-label mono">你的配置都还在</h2>
+      <dl class="card" data-note="§8.2 / A3 来自配置，不显示漂移" data-note-detail="§8.2 / §4.1 A3 数据来自配置（appState.js:2041-2046）；只显示开关，不显示实时漂移" data-note-at="above-r">
+        <div class="kv"><dt>渠道（Provider）</dt><dd><span class="num">3</span> 个</dd></div>
+        <div class="kv"><dt>启用模型</dt><dd><span class="num">12</span> 个</dd></div>
+        <div class="kv"><dt>Claude&nbsp;Code 接管开关</dt><dd>开</dd><dd class="kv-note">服务已停，配置已临时还原</dd></div>
+        <div class="kv"><dt>Codex 接管开关</dt><dd>关</dd></div>
+        <div class="kv"><dt>Cursor 本机证书</dt><dd>已安装</dd></div>
+      </dl>
+      <p class="aside-note">恢复授权后服务自动启动，按原来的开关重新接管。</p>
+      <div class="restore" data-note="§4.1 A15 待 C4 落地后上线" data-note-detail="§4.1 A15 / 前置条件 C4：退出路径不受授权闸门限制" data-note-at="end">
+        不想继续用了？<button type="button" class="link" data-act="remove">移除证书并还原改动</button>
+      </div>
+    </section>
+  </aside>
+</div>
+
+<!-- 弹窗 -->
+<div class="scrim" id="dlg-renew" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="dlg-renew-t">
+    <h2 id="dlg-renew-t">如何续期</h2>
+    <p>在你购买激活码的地方续期同一个激活码。续期成功后回到这里，点「我已续期，立即校验」，不用重新输入激活码。</p>
+    <p style="color:rgb(var(--atr-ink-2));font-size:13px">续期入口的具体位置等 §10 决策 2 拍板后写进这里；续期页上线前，这里不放外链。</p>
+    <div class="foot"><button type="button" class="btn btn-secondary" data-act="close">知道了</button></div>
+  </div>
+</div>
+<div class="scrim" id="dlg-remove" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="dlg-remove-t">
+    <h2 id="dlg-remove-t">移除证书并还原改动</h2>
+    <p>不需要先激活。VibeOne 会依次：</p>
+    <ul>
+      <li>从系统信任中移除本机根证书（需要管理员授权）</li>
+      <li>还原 VibeOne 对 Cursor 设置做过的改动</li>
+      <li>把 Claude&nbsp;Code、Codex 的配置恢复成第一次接管前的版本</li>
+      <li>停止本机中继</li>
+    </ul>
+    <p style="color:rgb(var(--atr-ink-2));font-size:13px">你的渠道和 Key 仍留在数据目录 <span class="mono">~/.vibeone</span>，需要时可以手动删除。</p>
+    <p class="dlg-note"><b>§3.1 C4</b> 整个弹窗随 C4 上线。第 2 条待 C2（写入前记下原值、还原时写回）落地；第 3 条按 C3 现状是整份恢复，文案不写「字段级保留」。</p>
+    <div class="foot">
+      <button type="button" class="btn btn-secondary" data-act="close">取消</button>
+      <button type="button" class="btn btn-danger" data-act="close">移除并还原</button>
+    </div>
+  </div>
+</div>
+
+<!-- 设计稿切换条（?chrome=0 隐藏） -->
+<div class="mk-bar" id="mk-bar" hidden>
+  <header><span>激活页改版稿</span><button type="button" id="mk-collapse">收起</button></header>
+  <div class="rows">
+    <span>状态</span><div class="opts" data-group="state"></div>
+    <span>主题</span><div class="opts" data-group="theme"></div>
+    <span>系统</span><div class="opts" data-group="os"></div>
+    <span>标注</span><div class="opts" data-group="notes"></div>
+  </div>
+</div>
+<div class="mk-notes" id="mk-notes" aria-hidden="true"></div>
+<section class="mk-legend" id="mk-legend" hidden>
+  <h2 class="mono">标注明细（?notes=1，只列当前状态可见的条目）</h2>
+  <ul id="mk-legend-list"></ul>
+</section>
+
+<script>
+(function () {
+  var STATES = { first: "首次打开", expired: "到期", online: "需联网", blocked: "无法校验", devices: "设备超限", "return": "回访（校验失败）" };
+  var params = new URLSearchParams(location.search);
+  var S = {
+    state: STATES[params.get("state")] ? params.get("state") : "first",
+    theme: params.get("theme") === "night" ? "night" : "day",
+    os: params.get("os") === "win" ? "win" : "mac",
+    chrome: params.get("chrome") !== "0",
+    notes: params.get("notes") === "1",
+    filled: params.get("filled") === "1",
+    dialog: params.get("dialog")
+  };
+  var SAMPLE_CODE = "VBON-7K2F-M4QD-8HX1-Q9XD";
+  var FOLDED = { expired: 1, online: 1, "return": 1 };
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var code = $("#code"), activate = $("#activate"), form = $("#alt-form");
+
+  function syncURL() {
+    var p = new URLSearchParams();
+    if (S.state !== "first") p.set("state", S.state);
+    if (S.theme !== "day") p.set("theme", S.theme);
+    if (S.os !== "mac") p.set("os", S.os);
+    if (!S.chrome) p.set("chrome", "0");
+    if (S.notes) p.set("notes", "1");
+    var q = p.toString();
+    history.replaceState(null, "", location.pathname + (q ? "?" + q : ""));
+  }
+
+  function canSubmit() { return code.value.replace(/[\s-]/g, "").length >= 20; }
+  function syncButton() {
+    var ok = canSubmit();
+    activate.disabled = !ok;
+    $("#btn-hint").style.visibility = ok ? "hidden" : "visible";
+  }
+
+  function render() {
+    document.documentElement.setAttribute("data-theme", S.theme);
+    document.body.classList.toggle("notes-on", S.notes);
+    $$("[data-show]").forEach(function (el) { el.hidden = el.getAttribute("data-show").split(" ").indexOf(S.state) < 0; });
+    $$("[data-os]").forEach(function (el) { el.hidden = el.getAttribute("data-os") !== S.os; });
+    $$("[data-theme-btn]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-theme-btn") === S.theme)); });
+
+    // 表单：回访态默认折叠
+    var folded = !!FOLDED[S.state];
+    form.hidden = folded;
+    $$("[data-act=toggle-form]").forEach(function (b) { b.setAttribute("aria-expanded", "false"); });
+    // 折叠后展开的表单只能有一个主动作：激活按钮降为次按钮；
+    // 设备超限时主动作是「解绑」，激活按钮降为次按钮「重新激活」（改了激活码或在别处解绑后重试）
+    activate.className = "btn " + (folded || S.state === "devices" ? "btn-secondary" : "btn-primary");
+    activate.textContent = S.state === "blocked" || S.state === "devices" ? "重新激活" : "激活并启动服务";
+    code.value = (S.state === "devices" || S.filled) ? SAMPLE_CODE : "";
+    syncButton();
+    setWire(false);
+
+    $("#mk-bar").hidden = !S.chrome;
+    buildBar();
+    requestAnimationFrame(drawNotes);
+  }
+
+  function setWire(live) {
+    $$("#path .atr-wire").forEach(function (w) { w.classList.toggle("atr-wire-live", live); });
+  }
+
+  // ── 交互 ──
+  code.addEventListener("input", syncButton);
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest("[data-act],[data-theme-btn]");
+    if (!t) return;
+    if (t.hasAttribute("data-theme-btn")) { S.theme = t.getAttribute("data-theme-btn"); syncURL(); render(); return; }
+    var act = t.getAttribute("data-act");
+    if (act === "toggle-form") {
+      var open = t.getAttribute("aria-expanded") !== "true";
+      t.setAttribute("aria-expanded", String(open));
+      form.hidden = !open;
+      if (open) code.focus();
+      requestAnimationFrame(drawNotes);
+    } else if (act === "activate" && !activate.disabled) {
+      // 全页唯一编排过的动效：激活时信号路径转 live（prefers-reduced-motion 下 daybreak.css 已停掉动画）
+      activate.disabled = true; activate.textContent = "激活中…";
+      setWire(true);
+      setTimeout(function () { activate.textContent = S.state === "blocked" || S.state === "devices" ? "重新激活" : "激活并启动服务"; setWire(false); syncButton(); }, 2400);
+    } else if (act === "verify") {
+      t.textContent = "校验中…";
+      setTimeout(function () { t.textContent = S.state === "expired" ? "我已续期，立即校验" : "立即校验"; }, 1600);
+    } else if (act === "renew") { openDialog("renew"); }
+    else if (act === "remove") { openDialog("remove"); }
+    else if (act === "close") { closeDialog(); }
+  });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeDialog(); });
+  function openDialog(name) { var d = $("#dlg-" + name); if (!d) return; d.hidden = false; var b = $("button", d); if (b) b.focus(); }
+  function closeDialog() { $$(".scrim").forEach(function (d) { d.hidden = true; }); }
+
+  // ── 设计稿切换条 ──
+  function opt(group, value, label, active) {
+    var b = document.createElement("button");
+    b.type = "button"; b.textContent = label; b.setAttribute("aria-pressed", String(active));
+    b.addEventListener("click", function () {
+      if (group === "notes") S.notes = value; else S[group] = value;
+      syncURL(); render();
+    });
+    return b;
+  }
+  function buildBar() {
+    var g = function (n) { var el = $('[data-group="' + n + '"]'); el.innerHTML = ""; return el; };
+    var st = g("state"); Object.keys(STATES).forEach(function (k) { st.appendChild(opt("state", k, STATES[k], S.state === k)); });
+    var th = g("theme"); th.appendChild(opt("theme", "day", "日光", S.theme === "day")); th.appendChild(opt("theme", "night", "夜幕", S.theme === "night"));
+    var os = g("os"); os.appendChild(opt("os", "mac", "macOS", S.os === "mac")); os.appendChild(opt("os", "win", "Windows", S.os === "win"));
+    var nt = g("notes"); nt.appendChild(opt("notes", false, "关", !S.notes)); nt.appendChild(opt("notes", true, "开", S.notes));
+  }
+  $("#mk-collapse").addEventListener("click", function () {
+    var bar = $("#mk-bar"); bar.classList.toggle("collapsed");
+    this.textContent = bar.classList.contains("collapsed") ? "展开" : "收起";
+  });
+
+  // ── 标注层：虚线框 + 细引线 + mono 小字；完整说明列在页面下方的「标注明细」 ──
+  function visible(el) { return !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length) && !el.closest("[hidden]"); }
+  // 元素里文字 / 行内子元素的真实范围（块元素不能按容器宽度算）
+  // 只取文字行与行内控件（按钮、输入框、图标）的矩形，块级子元素按整行宽度算会失真
+  function lineRects(el) {
+    var out = [];
+    var walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+    for (var n = walker.currentNode; n; n = walker.nextNode()) {
+      if (n.nodeType === 3) {
+        if (!n.nodeValue.trim() || n.parentElement.closest("[hidden]")) continue;
+        var range = document.createRange(); range.selectNodeContents(n);
+        out = out.concat(Array.prototype.slice.call(range.getClientRects()));
+      } else if (n !== el && /^(BUTTON|INPUT|svg)$/.test(n.tagName) && !n.closest("[hidden]")) {
+        out.push(n.getBoundingClientRect());
+      }
+    }
+    return out.filter(function (rc) { return rc.width > 0 && rc.height > 0; });
+  }
+  function chipHTML(txt) {
+    var m = txt.match(/^((?:§[\d.]+|[A-Z]\d+)(?:\s(?:\/\s)?(?:§[\d.]+|#\d+|[A-Z]\d+))*)\s(.*)$/);
+    return m ? "<b>" + m[1] + "</b> " + m[2] : txt;
+  }
+  function drawNotes() {
+    var layer = $("#mk-notes"); layer.innerHTML = "";
+    var legend = $("#mk-legend"); legend.hidden = !S.notes;
+    var list = $("#mk-legend-list"); list.innerHTML = "";
+    if (!S.notes) return;
+    var placed = [];
+    var vw = document.documentElement.clientWidth;
+    var sx = window.scrollX, sy = window.scrollY;
+    var wide = vw >= 1024;
+    $$("[data-note]").forEach(function (el) {
+      if (!visible(el)) return;
+      var r = el.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > window.innerHeight + 2000) return;
+      var box = document.createElement("div"); box.className = "mk-box";
+      box.style.cssText = "left:" + (r.left + sx - 3) + "px;top:" + (r.top + sy - 3) + "px;width:" + (r.width + 6) + "px;height:" + (r.height + 6) + "px";
+      layer.appendChild(box);
+
+      var short = el.getAttribute("data-note"), detail = el.getAttribute("data-note-detail") || "";
+      var li = document.createElement("li"); li.innerHTML = chipHTML(short);
+      if (detail) { var sp = document.createElement("span"); sp.textContent = detail; li.appendChild(sp); }
+      list.appendChild(li);
+
+      var chip = document.createElement("div"); chip.className = "mk-chip"; chip.innerHTML = chipHTML(short);
+      if (detail) chip.title = detail;
+      layer.appendChild(chip);
+      var at = el.getAttribute("data-note-at") || "r";
+      var inLeft = !!el.closest(".col-left");
+      var limitRight = wide && inLeft ? el.closest(".col-left").getBoundingClientRect().right + 48 : vw - 8;
+      var rects = lineRects(el), x, y, lead = null;
+      var anchorX, anchorY;
+      if (at === "r" || at === "rb") {
+        anchorX = at === "rb" || !rects.length ? r.right : Math.max.apply(null, rects.map(function (rc) { return rc.right; }));
+        anchorY = r.top + Math.min(10, r.height / 2);
+      } else if (at === "end") {
+        var bottom = Math.max.apply(null, rects.map(function (rc) { return rc.bottom; }));
+        var last = rects.filter(function (rc) { return rc.bottom > bottom - 4; });
+        anchorX = Math.max.apply(null, last.map(function (rc) { return rc.right; }));
+        anchorY = (Math.min.apply(null, last.map(function (rc) { return rc.top; })) + bottom) / 2;
+      }
+      if (anchorX !== undefined) {
+        var room = limitRight - anchorX - 16;
+        chip.style.maxWidth = Math.max(110, Math.min(210, room)) + "px";
+        var cw = chip.offsetWidth, ch = chip.offsetHeight;
+        if (room >= 110) {
+          x = anchorX + 16; y = anchorY - Math.min(9, ch / 2);
+          lead = { x1: anchorX + 3, x2: x, y: anchorY };
+        } else { at = "above-r"; }
+      }
+      cw = chip.offsetWidth; ch = chip.offsetHeight;
+      if (at === "above-r") { x = r.right - cw; y = r.top - ch - 6; }
+      else if (at === "in-tl") { x = r.left + 8; y = r.top + 8; }
+      else if (at === "in-tr") { x = r.right - cw - 8; y = r.top + 8; }
+      else if (at === "below") { x = r.left; y = r.bottom + 6; }
+      // 避让：与已放置的标注重叠就往下推
+      var guard = 0;
+      while (guard++ < 30 && placed.some(function (p) { return x < p.x + p.w + 4 && x + cw + 4 > p.x && y < p.y + p.h + 4 && y + ch + 4 > p.y; })) { y += 8; }
+      x = Math.max(4, Math.min(x, vw - cw - 4));
+      chip.style.left = (x + sx) + "px"; chip.style.top = (y + sy) + "px";
+      placed.push({ x: x, y: y, w: cw, h: ch });
+      if (lead) {
+        var hl = document.createElement("div"); hl.className = "mk-lead";
+        hl.style.cssText = "left:" + (lead.x1 + sx) + "px;top:" + (lead.y + sy) + "px;width:" + (lead.x2 - lead.x1) + "px;height:1px";
+        layer.appendChild(hl);
+        var chipMid = y + Math.min(9, ch / 2);
+        if (Math.abs(chipMid - lead.y) > 1) {
+          var vl = document.createElement("div"); vl.className = "mk-lead";
+          vl.style.cssText = "left:" + (lead.x2 - 1 + sx) + "px;top:" + (Math.min(chipMid, lead.y) + sy) + "px;width:1px;height:" + Math.abs(chipMid - lead.y) + "px";
+          layer.appendChild(vl);
+        }
+      }
+    });
+  }
+  window.addEventListener("resize", function () { requestAnimationFrame(drawNotes); });
+  $$(".col-left, .col-right").forEach(function (c) { c.addEventListener("scroll", function () { requestAnimationFrame(drawNotes); }); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { requestAnimationFrame(drawNotes); });
+
+  render();
+  if (S.dialog === "renew" || S.dialog === "remove") openDialog(S.dialog);
+})();
+</script>
+</body>
+</html>

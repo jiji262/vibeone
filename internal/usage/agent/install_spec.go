@@ -9,9 +9,9 @@ import (
 )
 
 const (
-	MacLaunchAgentLabel    = "com.cursorhub.usage-agent"
+	MacLaunchAgentLabel    = "com.vibeone.usage-agent"
 	MacLaunchAgentFilename = MacLaunchAgentLabel + ".plist"
-	WindowsTaskName        = `\CursorHub\UsageAgent`
+	WindowsTaskName        = `\VibeOne\UsageAgent`
 	UsageAgentRunArgument  = "--usage-agent"
 	maxRegistrationBytes   = 1 << 20
 )

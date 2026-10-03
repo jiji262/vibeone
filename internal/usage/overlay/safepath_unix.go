@@ -134,7 +134,7 @@ func createTempAt(parent int) (*os.File, string, error) {
 		if _, err := rand.Read(bytes); err != nil {
 			return nil, "", err
 		}
-		name := ".cursorhub-overlay-" + hex.EncodeToString(bytes)
+		name := ".vibeone-overlay-" + hex.EncodeToString(bytes)
 		fd, err := unix.Openat(parent, name, unix.O_RDWR|unix.O_CREAT|unix.O_EXCL|unix.O_CLOEXEC|unix.O_NOFOLLOW, 0o600)
 		if err == unix.EEXIST {
 			continue

@@ -49,7 +49,7 @@ func testCodexRoundTrip(t *testing.T) {
 	assertSingleCodexOTel(t, paths.CodexConfig)
 	assertContainsFile(t, paths.CodexConfig, "[projects.\"/work\"]")
 	assertManifestHidesToken(t, paths.CodexManifest)
-	if err := manager.Compose(Codex, appendBytes("\n[model_providers.relay]\nname = \"CursorHub\"\n")); err != nil {
+	if err := manager.Compose(Codex, appendBytes("\n[model_providers.relay]\nname = \"VibeOne\"\n")); err != nil {
 		t.Fatalf("compose takeover: %v", err)
 	}
 	assertContainsFile(t, paths.CodexConfig, "[model_providers.relay]")
@@ -82,9 +82,9 @@ func TestClaudeOverlayOwnsEnhancedTelemetryAndAbsoluteRawRoot(t *testing.T) {
 		"OTEL_EXPORTER_OTLP_METRICS_ENDPOINT": "http://127.0.0.1:18082/v1/metrics",
 		"OTEL_EXPORTER_OTLP_LOGS_ENDPOINT":    "http://127.0.0.1:18082/v1/logs",
 		"OTEL_EXPORTER_OTLP_TRACES_ENDPOINT":  "http://127.0.0.1:18082/v1/traces",
-		"OTEL_EXPORTER_OTLP_METRICS_HEADERS":  "X-CursorHub-Usage-Token=" + testClaudeToken,
-		"OTEL_EXPORTER_OTLP_LOGS_HEADERS":     "X-CursorHub-Usage-Token=" + testClaudeToken,
-		"OTEL_EXPORTER_OTLP_TRACES_HEADERS":   "X-CursorHub-Usage-Token=" + testClaudeToken,
+		"OTEL_EXPORTER_OTLP_METRICS_HEADERS":  UsageTokenHeader + "=" + testClaudeToken,
+		"OTEL_EXPORTER_OTLP_LOGS_HEADERS":     UsageTokenHeader + "=" + testClaudeToken,
+		"OTEL_EXPORTER_OTLP_TRACES_HEADERS":   UsageTokenHeader + "=" + testClaudeToken,
 		"OTEL_LOG_TOOL_DETAILS":               "1",
 	}
 	for key, expected := range want {
@@ -95,7 +95,7 @@ func TestClaudeOverlayOwnsEnhancedTelemetryAndAbsoluteRawRoot(t *testing.T) {
 	if env["UNKNOWN"] != "kept" || settings["statusLine"] == nil {
 		t.Fatal("unknown Claude settings were not preserved")
 	}
-	if env["OTEL_EXPORTER_OTLP_HEADERS"] != "X-CursorHub-Usage-Token="+testClaudeToken {
+	if env["OTEL_EXPORTER_OTLP_HEADERS"] != UsageTokenHeader+"="+testClaudeToken {
 		t.Fatal("local receiver token header missing")
 	}
 	// facts-only:内容型采集 env 一律不注入,存量残留也要被 apply 清掉。
@@ -144,7 +144,7 @@ func TestCodexOverlayPreservesCommentsAndUnknownTablesWithoutDuplicateOTel(t *te
 		}
 	}
 	assertSingleCodexOTel(t, paths.CodexConfig)
-	for _, owned := range []string{"log_user_prompt = true", "exporter = { otlp-http",
+	for _, owned := range []string{"log_user_prompt = false", "exporter = { otlp-http",
 		"trace_exporter = { otlp-http", "metrics_exporter = { otlp-http"} {
 		if !strings.Contains(text, owned) {
 			t.Fatalf("missing %q in:\n%s", owned, text)
@@ -158,10 +158,10 @@ func TestCodexOverlayPreservesCommentsAndUnknownTablesWithoutDuplicateOTel(t *te
 func TestCodexOverlayMatchesReceiverGolden(t *testing.T) {
 	options := Options{SourceTokens: map[Source]string{Claude: strings.Repeat("B", 43), Codex: strings.Repeat("A", 43)}, Endpoint: defaultEndpoint}
 	want := "[otel]\n" +
-		"exporter = { otlp-http = { endpoint = \"http://127.0.0.1:18082/v1/logs\", protocol = \"binary\", headers = { \"X-CursorHub-Usage-Token\" = \"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\" } } }\n" +
-		"trace_exporter = { otlp-http = { endpoint = \"http://127.0.0.1:18082/v1/traces\", protocol = \"binary\", headers = { \"X-CursorHub-Usage-Token\" = \"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\" } } }\n" +
-		"metrics_exporter = { otlp-http = { endpoint = \"http://127.0.0.1:18082/v1/metrics\", protocol = \"binary\", headers = { \"X-CursorHub-Usage-Token\" = \"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\" } } }\n" +
-		"log_user_prompt = true\n"
+		"exporter = { otlp-http = { endpoint = \"http://127.0.0.1:18082/v1/logs\", protocol = \"binary\", headers = { \"X-VibeOne-Usage-Token\" = \"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\" } } }\n" +
+		"trace_exporter = { otlp-http = { endpoint = \"http://127.0.0.1:18082/v1/traces\", protocol = \"binary\", headers = { \"X-VibeOne-Usage-Token\" = \"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\" } } }\n" +
+		"metrics_exporter = { otlp-http = { endpoint = \"http://127.0.0.1:18082/v1/metrics\", protocol = \"binary\", headers = { \"X-VibeOne-Usage-Token\" = \"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\" } } }\n" +
+		"log_user_prompt = false\n"
 	if got := string(codexOverlayTable(options)); got != want {
 		t.Fatalf("Codex overlay:\n%s\nwant:\n%s", got, want)
 	}
@@ -265,7 +265,7 @@ func TestDisablePreservesActiveRelayTakeover(t *testing.T) {
 		manager, paths := newTestManager(t, nil)
 		writeTestFile(t, paths.CodexConfig, []byte("model = \"gpt\"\n"))
 		mustEnable(t, manager, Codex)
-		if err := manager.Compose(Codex, appendBytes("\n[model_providers.relay]\nname = \"CursorHub\"\n")); err != nil {
+		if err := manager.Compose(Codex, appendBytes("\n[model_providers.relay]\nname = \"VibeOne\"\n")); err != nil {
 			t.Fatal(err)
 		}
 		if err := manager.Disable(Codex); err != nil {

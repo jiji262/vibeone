@@ -18,17 +18,21 @@ func (wal *segmentWAL) fileInfo(path string) (os.FileInfo, error) {
 
 func (wal *segmentWAL) computeDiskUsage() (int64, error) {
 	var total int64
-	err := filepath.WalkDir(wal.root, func(_ string, entry os.DirEntry, err error) error {
+	err := filepath.WalkDir(wal.root, func(path string, entry os.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
-		if !entry.IsDir() {
-			info, statErr := entry.Info()
-			if statErr != nil {
-				return statErr
+		if entry.IsDir() {
+			if entry.Name() == quarantineDirName && path != wal.root {
+				return filepath.SkipDir
 			}
-			total += info.Size()
+			return nil
 		}
+		info, statErr := entry.Info()
+		if statErr != nil {
+			return statErr
+		}
+		total += info.Size()
 		return nil
 	})
 	return total, err

@@ -59,7 +59,7 @@ func NewFanoutPlanner(snapshot OriginalExporterSnapshot, appender FanoutAppender
 		planner.localTokens = append(planner.localTokens, options.LocalToken)
 	}
 	if len(planner.tokenHeaders) == 0 {
-		planner.tokenHeaders = []string{DefaultTokenHeader, fanoutLegacyTokenHeader}
+		planner.tokenHeaders = defaultFanoutTokenHeaders(DefaultTokenHeader)
 	}
 	for _, endpoint := range options.LocalEndpoints {
 		if canonical := canonicalFanoutEndpoint(endpoint); canonical != "" {

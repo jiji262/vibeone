@@ -21,6 +21,7 @@ import {
 import { applyClientTakeover, restoreClientTakeover } from "@/services/clientApi";
 import { appState, reloadUserConfig, saveClientBinding, startService, syncServiceState, toUserError } from "@/state/appState";
 import { CLIENT_DEFAULT_TIER, normalizeClientBinding } from "@/state/clientBindings";
+import { takeoverPaused } from "@/state/uiClients";
 import { computed, onMounted, reactive, ref, watch } from "vue";
 
 const props = defineProps({
@@ -66,6 +67,8 @@ const mappingSummary = computed(() => {
 });
 const applySummary = computed(() => {
   if (!binding.enabled) return "还没接管";
+  // 与摘要条徽标同口径:服务停了配置已恢复,不能继续说「接管中」。
+  if (takeoverPaused(binding, appState.serviceRunning)) return "已暂停（服务未运行）";
   return verification.successSummary.value ? `接管中 · ${verification.successSummary.value}` : "接管中 · 本次还没测过";
 });
 
@@ -157,7 +160,8 @@ async function handleApply() {
       return;
     }
     await applyClientTakeover(props.clientId);
-    message.success("已接管，配置写入完成");
+    // 客户端只在进程启动时读配置，不带上这句用户会在旧会话里试。
+    message.success("已接管，重开一个终端会话后生效");
     manualStep.value = null;
     await verification.verify();
   } catch (error) {
@@ -172,7 +176,7 @@ async function handleDisable() {
   if (saving.value) return;
   const confirmed = await showModal({
     title: "停用接管",
-    content: `将把 ${meta.value.name} 的配置还原成接管前的样子，它会回到官方直连，你配置的渠道不再对它生效。`,
+    content: `将把 ${meta.value.name} 的配置文件恢复成第一次接管前的版本，你配置的渠道不再对它生效。`,
     confirmText: "停用并还原",
   });
   if (!confirmed) return;

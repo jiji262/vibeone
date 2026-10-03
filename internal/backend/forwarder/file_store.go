@@ -42,7 +42,8 @@ type conversationProcessLock struct {
 }
 
 type ConversationFileStore struct {
-	root string
+	root         string
+	contextCache *conversationContextCache
 }
 
 type conversationContextFile struct {
@@ -55,7 +56,10 @@ type conversationContextFile struct {
 
 // NewConversationFileStore 创建 JSON history 文件存储。
 func NewConversationFileStore(historyRoot string) *ConversationFileStore {
-	return &ConversationFileStore{root: strings.TrimSpace(historyRoot)}
+	return &ConversationFileStore{
+		root:         strings.TrimSpace(historyRoot),
+		contextCache: newConversationContextCache(),
+	}
 }
 
 // HistoryDir 返回 history 根路径。
@@ -427,7 +431,14 @@ func (store *ConversationFileStore) readConversationLocked(conversationID string
 }
 
 func (store *ConversationFileStore) readContextLocked(conversationID string) ([]HistoryEntry, error) {
-	body, err := os.ReadFile(store.contextPath(conversationID))
+	path := store.contextPath(conversationID)
+	stamp, hasStamp := statContextFile(path)
+	if hasStamp {
+		if cached, ok := store.contextCache.Get(path, stamp); ok {
+			return cached, nil
+		}
+	}
+	body, err := os.ReadFile(path)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
 			return make([]HistoryEntry, 0, 16), nil
@@ -437,6 +448,11 @@ func (store *ConversationFileStore) readContextLocked(conversationID string) ([]
 	var context conversationContextFile
 	if err := json.Unmarshal(body, &context); err != nil {
 		return nil, fmt.Errorf("decode conversation context %q: %w", conversationID, err)
+	}
+	// 只有「读前 stat == 读后 stat」才敢入缓存：否则读到的可能是被其他写者
+	// 换掉一半的旧内容，缓存下来会一直返回错的历史。
+	if stampAfter, ok := statContextFile(path); hasStamp && ok && stampAfter == stamp {
+		store.contextCache.Put(path, stamp, context.Items, int64(len(body)))
 	}
 	return append([]HistoryEntry(nil), context.Items...), nil
 }
@@ -474,11 +490,14 @@ func (store *ConversationFileStore) writeConversationMetaLocked(conversationID s
 	if err := refreshConversationRuntimeState(conversation); err != nil {
 		return err
 	}
-	metadata := cloneConversationFile(conversation)
+	// 浅拷贝后立刻清空 Entries：state.json 本来就不含历史，深拷贝整条历史只是
+	// 为了把它扔掉——在 append 热路径上这是纯浪费。其余字段只被序列化，不会改写。
+	metadata := *conversation
+	metadata.Entries = nil
 	metadata.SchemaVersion = conversationSchemaVersion
 	metadata.ContextVersion = contextVersionForEntries(conversation.Entries)
-	metadata.Entries = nil
-	return writeJSONFileAtomic(store.statePath(conversationID), metadata)
+	_, err := writeJSONFileAtomic(store.statePath(conversationID), &metadata)
+	return err
 }
 
 func (store *ConversationFileStore) writeContextLocked(conversationID string, conversation *ConversationFile) error {
@@ -487,9 +506,23 @@ func (store *ConversationFileStore) writeContextLocked(conversationID string, co
 		ConversationID: strings.TrimSpace(conversationID),
 		Version:        contextVersionForEntries(conversation.Entries),
 		UpdatedAt:      time.Now().UTC(),
-		Items:          append([]HistoryEntry(nil), conversation.Entries...),
+		// 不复制：context 只用于本次序列化，序列化结束即丢弃。
+		Items: conversation.Entries,
 	}
-	return writeJSONFileAtomic(store.contextPath(conversationID), context)
+	path := store.contextPath(conversationID)
+	// context.json 是机器读写的历史事实，体量到 MB 级；缩进只会让每次写入多出
+	// 一份全量副本（CPU + 分配），对人类可读性没有实际收益。
+	written, err := writeJSONFileAtomicCompact(path, context)
+	if err != nil {
+		store.contextCache.Invalidate(path)
+		return err
+	}
+	if stamp, ok := statContextFile(path); ok {
+		store.contextCache.Put(path, stamp, conversation.Entries, written)
+	} else {
+		store.contextCache.Invalidate(path)
+	}
+	return nil
 }
 
 func (store *ConversationFileStore) syncCursorTranscriptBestEffort(conversationID string, conversation *ConversationFile) {
@@ -500,60 +533,43 @@ func (store *ConversationFileStore) syncCursorTranscriptBestEffort(conversationI
 	if folder == "" {
 		return
 	}
+	if path, err := cursorTranscriptPath(folder, conversationID); err == nil {
+		liveCursorTranscripts.Store(path, struct{}{})
+	}
 	if err := store.syncCursorTranscript(conversationID, conversation, folder); err != nil {
 		log.Printf("forwarder transcript sync failed conversation_id=%s err=%v", strings.TrimSpace(conversationID), err)
 	}
 }
 
 func (store *ConversationFileStore) syncCursorTranscript(conversationID string, conversation *ConversationFile, transcriptsFolder string) error {
-	return store.syncCursorTranscriptWithLatestStatus(conversationID, conversation, transcriptsFolder, false)
+	_, err := store.syncCursorTranscriptWithLatestStatus(conversationID, conversation, transcriptsFolder, false)
+	return err
 }
 
-func (store *ConversationFileStore) syncCursorTranscriptWithLatestStatus(conversationID string, conversation *ConversationFile, transcriptsFolder string, includeLatestStatus bool) error {
+// syncCursorTranscriptWithLatestStatus 返回是否真的写了文件：投影与现有字节相同就不写，
+// 既不换 inode 吞掉 Cursor 刚追加的行，也省掉一次目录 F_FULLFSYNC。
+func (store *ConversationFileStore) syncCursorTranscriptWithLatestStatus(conversationID string, conversation *ConversationFile, transcriptsFolder string, includeLatestStatus bool) (bool, error) {
 	if store == nil || conversation == nil {
-		return nil
+		return false, nil
 	}
 	path, err := cursorTranscriptPath(transcriptsFolder, conversationID)
 	if err != nil {
-		return err
+		return false, err
 	}
 	data, err := projectCursorTranscriptJSONLWithLatestStatus(conversation, includeLatestStatus)
 	if err != nil {
-		return err
+		return false, err
 	}
 	if len(data) == 0 {
-		return nil
+		return false, nil
 	}
-	data = preserveCursorAppendedTurnEnded(path, data)
-	return writeCursorTranscriptAtomic(path, data)
-}
-
-func (store *ConversationFileStore) SyncAllCursorTranscriptsBestEffort() {
-	if store == nil {
-		return
-	}
-	conversationIDs, err := store.ListConversationIDs()
-	if err != nil {
-		log.Printf("forwarder transcript backfill scan failed err=%v", err)
-		return
-	}
-	for _, conversationID := range conversationIDs {
-		conversation, err := store.LoadConversation(conversationID)
-		if err != nil {
-			log.Printf("forwarder transcript backfill load failed conversation_id=%s err=%v", conversationID, err)
-			continue
-		}
-		if conversation == nil || conversation.AgentTranscriptsFolder == "" {
-			continue
-		}
-		info, err := os.Stat(conversation.AgentTranscriptsFolder)
-		if err != nil || !info.IsDir() {
-			continue
-		}
-		if err := store.syncCursorTranscriptWithLatestStatus(conversationID, conversation, conversation.AgentTranscriptsFolder, true); err != nil {
-			log.Printf("forwarder transcript backfill failed conversation_id=%s err=%v", conversationID, err)
+	if existing, readErr := os.ReadFile(path); readErr == nil {
+		data = preserveCursorAppendedTurnEnded(existing, data)
+		if bytes.Equal(existing, data) {
+			return false, nil
 		}
 	}
+	return true, writeCursorTranscriptAtomic(path, data)
 }
 
 func contextVersionForEntries(entries []HistoryEntry) int64 {
@@ -851,21 +867,40 @@ func validateConversationID(conversationID string) (string, error) {
 	return normalized, nil
 }
 
-func writeJSONFileAtomic(path string, payload any) error {
+// writeJSONFileAtomic 以缩进格式原子写入；返回落盘字节数。
+func writeJSONFileAtomic(path string, payload any) (int64, error) {
+	return writeJSONFile(path, payload, true)
+}
+
+// writeJSONFileAtomicCompact 与 writeJSONFileAtomic 相同，但不缩进：
+// 供 MB 级的机读文件使用，省掉一份全量副本。
+func writeJSONFileAtomicCompact(path string, payload any) (int64, error) {
+	return writeJSONFile(path, payload, false)
+}
+
+func writeJSONFile(path string, payload any, indent bool) (int64, error) {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		return fmt.Errorf("create parent directory: %w", err)
+		return 0, fmt.Errorf("create parent directory: %w", err)
 	}
 	data, err := json.Marshal(payload)
 	if err != nil {
-		return fmt.Errorf("marshal json: %w", err)
+		return 0, fmt.Errorf("marshal json: %w", err)
 	}
-	var pretty bytes.Buffer
-	if err := json.Indent(&pretty, data, "", "  "); err == nil {
-		data = pretty.Bytes()
+	if indent {
+		var pretty bytes.Buffer
+		if err := json.Indent(&pretty, data, "", "  "); err == nil {
+			data = pretty.Bytes()
+		}
 	}
+	// 目标已存在时不需要再 fsync 父目录：目录项本来就在，rename 只是换了它指向的
+	// inode。而临时文件本身从来没有 Sync 过——这条路径的持久化语义一直是「尽力而为
+	// 的原子替换」，不是「崩溃后新内容必然可见」。在 append 热路径上，macOS 的
+	// 目录 Sync 会发 F_FULLFSYNC（单次 10–30ms），是纯粹的成本。
+	_, statErr := os.Stat(path)
+	destinationExists := statErr == nil
 	file, tempPath, err := openUniqueArtifactTempFile(path)
 	if err != nil {
-		return fmt.Errorf("open temp file: %w", err)
+		return 0, fmt.Errorf("open temp file: %w", err)
 	}
 	renamed := false
 	defer func() {
@@ -873,18 +908,29 @@ func writeJSONFileAtomic(path string, payload any) error {
 			_ = os.Remove(tempPath)
 		}
 	}()
-	if _, err := file.Write(append(data, '\n')); err != nil {
+	// 分两次写，而不是 append(data, '\n')：后者会为了一个字节把整份 MB 级
+	// 载荷重新分配复制一遍。
+	written, err := file.Write(data)
+	if err != nil {
 		file.Close()
-		return fmt.Errorf("write temp file: %w", err)
+		return 0, fmt.Errorf("write temp file: %w", err)
 	}
+	if _, err := file.WriteString("\n"); err != nil {
+		file.Close()
+		return 0, fmt.Errorf("write temp file: %w", err)
+	}
+	written++
 	if err := file.Close(); err != nil {
-		return fmt.Errorf("close temp file: %w", err)
+		return 0, fmt.Errorf("close temp file: %w", err)
 	}
 	if err := renameArtifactTempFile(tempPath, path); err != nil {
-		return fmt.Errorf("rename temp file: %w", err)
+		return 0, fmt.Errorf("rename temp file: %w", err)
 	}
 	renamed = true
-	return syncDirectory(filepath.Dir(path))
+	if destinationExists {
+		return int64(written), nil
+	}
+	return int64(written), syncDirectory(filepath.Dir(path))
 }
 
 func fileExists(path string) (bool, error) {

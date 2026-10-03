@@ -10,7 +10,7 @@ import (
 	serverconfig "cursor/internal/backend/server/config"
 )
 
-// newTestManager 构造落在临时目录的配置管理器,避免测试污染 ~/.cursorhub。
+// newTestManager 构造落在临时目录的配置管理器,避免测试污染 ~/.vibeone。
 func newTestManager(t *testing.T, mutate func(*serverconfig.Config)) *serverconfig.Manager {
 	t.Helper()
 	dir := t.TempDir()

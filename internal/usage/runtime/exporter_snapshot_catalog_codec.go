@@ -14,7 +14,7 @@ import (
 	"cursor/internal/usage/otel"
 )
 
-const exporterSnapshotCatalogSchema = "cursorhub.usage.otel-exporter-snapshot/v1"
+const exporterSnapshotCatalogSchema = "vibeone.usage.otel-exporter-snapshot/v1"
 
 type exporterSnapshotCatalogEntry struct {
 	Schema     string          `json:"schema"`

@@ -16,12 +16,12 @@ func TestApplyClaudeMergesEnvAndPreservesOtherKeys(t *testing.T) {
 	env, _ := settings["env"].(map[string]any)
 	expect := map[string]string{
 		"ANTHROPIC_BASE_URL":             "http://127.0.0.1:18081/claude",
-		"ANTHROPIC_AUTH_TOKEN":           "cursorhub-relay",
-		"ANTHROPIC_MODEL":                "cursorhub-sonnet",
-		"ANTHROPIC_DEFAULT_HAIKU_MODEL":  "cursorhub-haiku",
-		"ANTHROPIC_DEFAULT_SONNET_MODEL": "cursorhub-sonnet",
-		"ANTHROPIC_DEFAULT_OPUS_MODEL":   "cursorhub-opus",
-		"ANTHROPIC_DEFAULT_FABLE_MODEL":  "cursorhub-fable",
+		"ANTHROPIC_AUTH_TOKEN":           "vibeone-relay",
+		"ANTHROPIC_MODEL":                "vibeone-sonnet",
+		"ANTHROPIC_DEFAULT_HAIKU_MODEL":  "vibeone-haiku",
+		"ANTHROPIC_DEFAULT_SONNET_MODEL": "vibeone-sonnet",
+		"ANTHROPIC_DEFAULT_OPUS_MODEL":   "vibeone-opus",
+		"ANTHROPIC_DEFAULT_FABLE_MODEL":  "vibeone-fable",
 		"API_TIMEOUT_MS":                 "600000", // 用户自己的 env 变量必须保留
 	}
 	for key, want := range expect {
@@ -67,7 +67,7 @@ func TestApplyClaudeCreatesFileWhenMissing(t *testing.T) {
 	}
 	path, _ := claudeSettingsPath()
 	env, _ := readJSONObjectLoose(path)["env"].(map[string]any)
-	if got, _ := env["ANTHROPIC_AUTH_TOKEN"].(string); got != "cursorhub-relay" {
+	if got, _ := env["ANTHROPIC_AUTH_TOKEN"].(string); got != "vibeone-relay" {
 		t.Fatalf("占位 key 未写入: %q", got)
 	}
 	// relayBaseURL 尾斜杠应被归一,不产生 //claude

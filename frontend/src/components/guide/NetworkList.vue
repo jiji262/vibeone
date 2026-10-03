@@ -1,0 +1,132 @@
+<script setup>
+// 联网清单(报告 §5):VibeOne 会联网的场景逐条列出,四列「目的地 / 什么时候 / 发送什么 / 能否关闭」。
+// 不写「只在 N 种情况下联网」这种把话说死的句子;只写今天代码成立的事——
+// 18082 的用量接收目前默认开启、界面上还关不掉,就如实这么写。
+// OTel 两行按代码核实:Codex 的 overlay 生效期间强制 log_user_prompt = false(internal/usage/overlay/codex.go),
+// 但用户用命令行 -c 或 profile 自己打开时仍会记录并被转发,所以不写「不含提示词原文」;
+// 工具参数来自 Claude 侧 OTEL_LOG_TOOL_DETAILS 与 Codex 的工具调用事件;
+// 用户原来配置过的导出地址会被冻结成快照、收到的数据原样转发过去(internal/usage/runtime/exporter_snapshot*.go)。
+// 授权服务器收到的 device.os 是「系统-架构」(internal/license/manager.go Activate)。
+// 引用的界面名以代码为准:本机 Codex 渠道叫「本机 Codex 账号」(LocalAccountCard);
+// 价格表检查(CheckUsagePriceCatalogUpdate)目前没有界面入口,GitHub 行只写「检查更新」。
+// host 单独一行等宽显示;没有中文名的目的地(域名本身就是名字)只填 host。
+const ROWS = [
+  {
+    key: "provider",
+    dest: "你配置的渠道",
+    when: "每次模型请求；拉取模型列表和测速时",
+    sends: "请求内容 + 你的 API Key",
+    off: "不能（这是核心功能）",
+  },
+  {
+    key: "search",
+    dest: "百度，失败时换 DuckDuckGo",
+    when: "Cursor Agent 调用联网搜索时",
+    sends: "模型生成的搜索词（可能带代码标识符或项目名）",
+    off: "目前不能",
+  },
+  {
+    key: "fetch",
+    dest: "目标网址",
+    when: "Cursor Agent 抓取网页时",
+    sends: "对目标 URL 的普通 GET 请求",
+    off: "目前不能",
+  },
+  {
+    key: "cursor",
+    dest: "Cursor 官方",
+    host: "*.cursor.sh",
+    when: "Tab 补全、提交信息生成等不经过渠道的请求",
+    sends: "Cursor 原有的请求，但 Authorization 换成本机占位 token",
+    off: "关掉 Cursor 接入即可",
+  },
+  {
+    key: "cursor-account",
+    host: "api2.cursor.sh",
+    when: "在「Cursor 账号」卡里登录后，插件、Skills、MCP 的请求",
+    sends: "你的 Cursor 账号凭据",
+    off: "不登录就不会发",
+  },
+  {
+    key: "chatgpt",
+    host: "chatgpt.com",
+    when: "使用「本机 Codex 账号」渠道（实验）时",
+    sends: "本机 Codex 的 OAuth 凭据与请求",
+    off: "不启用这个渠道就不会发",
+  },
+  {
+    key: "license",
+    dest: "授权服务器",
+    when: "激活、每次启动、定期校验",
+    sends: "激活码或授权凭据、设备标识、设备名、系统与架构、应用版本；服务器能看到你的 IP。服务器可以下发公告、要求升级、停用授权。",
+    off: "不能（这是授权制的前提）",
+  },
+  {
+    key: "github",
+    dest: "GitHub",
+    when: "你点「检查更新」时",
+    sends: "普通下载请求",
+    off: "不点就不会发",
+  },
+  {
+    key: "otel",
+    dest: "本机",
+    host: "127.0.0.1:18082",
+    when: "用量统计开启时（目前默认开启），Claude Code / Codex 自己往这里发",
+    sends: "用量指标与工具调用细节，可能含工具参数（例如命令和文件路径），Codex 还可能带上工具输出片段。为此 VibeOne 会在它们的配置里写入导出设置。",
+    off: "目前界面上还没有开关",
+  },
+  {
+    key: "otel-forward",
+    dest: "你原来配置的 OTel 导出地址",
+    when: "你在 Claude Code 或 Codex 里自己配置过 OTel 导出地址时",
+    sends: "上一行收到的数据，原样转发。VibeOne 写入的设置不会让 Claude Code 或 Codex 记录提示词原文；如果你在别处（例如环境变量、项目设置或命令行参数）自己打开了提示词记录，提示词原文也会被接收并转发。",
+    off: "目前界面上还没有开关",
+  },
+];
+
+const CELL = "py-[13px] pr-[18px] align-top";
+</script>
+
+<template>
+  <section id="network" class="scroll-mt-4 bg-card px-6 pb-3.5 pt-[26px] shadow-card xl:px-8">
+    <h2 class="text-[19px] font-semibold tracking-[-0.01em]">联网清单</h2>
+    <p class="mt-[5px] text-[14px] leading-[1.6] text-ink-2">下面列出 VibeOne 会联网的场景。</p>
+    <!-- 窄窗口下四列挤不下时横向滚动,不把「什么时候」压成一字一行 -->
+    <div class="mt-[18px] overflow-x-auto">
+      <table class="w-full min-w-[560px] table-fixed border-collapse text-left text-[13.5px] leading-[1.58]">
+        <colgroup>
+          <col class="w-[21%]" />
+          <col class="w-[22%]" />
+          <col class="w-[35%]" />
+          <col class="w-[22%]" />
+        </colgroup>
+        <thead>
+          <tr class="border-b border-hairline-strong text-[12.5px] text-ink-2">
+            <th scope="col" class="pb-2.5 pr-[18px] font-semibold">目的地</th>
+            <th scope="col" class="pb-2.5 pr-[18px] font-semibold">什么时候</th>
+            <th scope="col" class="pb-2.5 pr-[18px] font-semibold">发送什么</th>
+            <th scope="col" class="pb-2.5 font-semibold">能否关闭</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-hairline">
+          <tr v-for="row in ROWS" :key="row.key">
+            <th scope="row" :class="CELL" class="font-semibold">
+              <div v-if="row.dest">{{ row.dest }}</div>
+              <div
+                v-if="row.host"
+                class="break-all font-num text-[12px]"
+                :class="row.dest ? 'mt-0.5 font-normal text-ink-2' : 'font-medium'"
+              >
+                {{ row.host }}
+              </div>
+            </th>
+            <td :class="CELL">{{ row.when }}</td>
+            <td :class="CELL" class="text-ink-2">{{ row.sends }}</td>
+            <td class="py-[13px] align-top">{{ row.off }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</template>

@@ -6,6 +6,7 @@ import { CLIENT_META } from "@/components/clients/clientMeta";
 import { appState } from "@/state/appState";
 import { CLIENT_DEFAULT_TIER, resolveTierTarget } from "@/state/clientBindings";
 import { clientStatusText, clientStatusTone } from "@/state/clientUiSelectors";
+import { takeoverPaused } from "@/state/uiClients";
 import { computed } from "vue";
 
 const props = defineProps({
@@ -21,14 +22,21 @@ const emit = defineEmits(["disable"]);
 const TONE_BADGE = { ok: "accent", warn: "warn", danger: "danger", idle: "neutral" };
 
 const meta = computed(() => CLIENT_META[props.clientId] || { name: "", icon: "" });
-const tone = computed(() => clientStatusTone(props.binding, props.takeoverState));
+// 接管开着但服务停了:配置已按停止流程整份恢复,CLI 并不走本机中继。与侧栏圆点、中继页同口径报「已暂停」,
+// 并盖过漂移 / 快照损坏——那两种情况由下方 TakeoverControls 单独给出处理入口。
+const paused = computed(() => takeoverPaused(props.binding, appState.serviceRunning));
+const tone = computed(() => (paused.value ? "idle" : clientStatusTone(props.binding, props.takeoverState)));
 // 徽标与侧栏圆点同口径：漂移时这里也说漂移，不会一个说「接管中」一个亮黄灯。
-const statusText = computed(() => clientStatusText(props.binding, props.installed, props.takeoverState));
+const statusText = computed(() => (paused.value
+  ? "已暂停（服务未运行）"
+  : clientStatusText(props.binding, props.installed, props.takeoverState)));
 const progressText = computed(() => `第 ${props.stepIndex} 步 / 共 3 步`);
 
 const currentEffectiveText = computed(() => {
   const target = resolveTierTarget(appState.providers, props.binding, CLIENT_DEFAULT_TIER[props.clientId]);
   if (!target) return "已接管 · 还没解析出当前生效的模型";
+  // 暂停时这份绑定并没有在生效,只说「启动后」会发往哪里。
+  if (paused.value) return `服务启动后生效：${target.provider.displayName} / ${target.model.modelID}`;
   return `当前生效 · ${target.provider.displayName} / ${target.model.modelID}`;
 });
 
@@ -45,10 +53,11 @@ const subText = computed(() => {
       <h2 class="min-w-0 flex-1 truncate text-[16px] font-semibold">{{ meta.name }}</h2>
       <template v-if="binding.enabled">
         <Badge :tone="TONE_BADGE[tone]" size="sm">{{ statusText }}</Badge>
-        <Switch compact :enabled="true" :busy="saving" label="接管" enabled-text="已接管" @change="emit('disable')" />
+        <!-- 状态已由左侧徽标说出，开关不再重复「已接管」；label 只作 aria-label -->
+        <Switch bare compact :enabled="true" :busy="saving" label="接管" @change="emit('disable')" />
       </template>
       <span v-else class="font-num text-[12.5px] text-ink-3">{{ progressText }}</span>
     </div>
-    <div class="mt-1.5 text-[13px]" :class="binding.enabled ? 'text-accent-ink' : 'text-ink-2'">{{ subText }}</div>
+    <div class="mt-1.5 text-[13px]" :class="binding.enabled && !paused ? 'text-accent-ink' : 'text-ink-2'">{{ subText }}</div>
   </section>
 </template>

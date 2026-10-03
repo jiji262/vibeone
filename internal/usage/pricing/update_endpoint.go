@@ -23,10 +23,22 @@ func validateManifestEndpoint(endpoint string, allowTestHTTP bool) error {
 	if allowedTestEndpoint(parsed, allowTestHTTP) {
 		return nil
 	}
-	if endpoint != DefaultManifestURL {
+	if !isReleaseManifestURL(parsed) {
 		return fmt.Errorf("price catalog manifest must use %s", DefaultManifestURL)
 	}
 	return nil
+}
+
+func isReleaseManifestURL(parsed *url.URL) bool {
+	if parsed.Scheme != "https" || strings.ToLower(parsed.Hostname()) != "api.github.com" {
+		return false
+	}
+	if parsed.RawQuery != "" || parsed.Fragment != "" {
+		return false
+	}
+	parts := strings.Split(strings.TrimPrefix(parsed.Path, "/"), "/")
+	return len(parts) == 5 && parts[0] == "repos" && parts[1] == "jiji262" &&
+		parts[2] == "vibeone" && parts[3] == "releases" && parts[4] == "latest"
 }
 
 func validateReleaseAssetEndpoint(endpoint, assetName string, allowTestHTTP bool) error {
@@ -90,15 +102,20 @@ func validateGitHubReleaseAssetPath(parsed *url.URL, assetName string) error {
 func validateAnyGitHubReleaseAssetPath(parsed *url.URL) error {
 	parts := strings.Split(strings.TrimPrefix(parsed.Path, "/"), "/")
 	if parsed.RawQuery != "" || parsed.Fragment != "" || len(parts) != 6 ||
-		parts[0] != "jiji262" || parts[1] != "cursorhub" || parts[2] != "releases" || parts[3] != "download" ||
+		parts[0] != "jiji262" || parts[1] != "vibeone" || parts[2] != "releases" || parts[3] != "download" ||
 		!strictReleaseTag.MatchString(parts[4]) || !isCatalogAssetName(parts[5]) {
-		return fmt.Errorf("price catalog asset must use a CursorHub release download URL")
+		return fmt.Errorf("price catalog asset must use a VibeOne release download URL")
 	}
 	return nil
 }
 
 func isCatalogAssetName(value string) bool {
-	return value == CatalogAssetName || value == SignatureAssetName
+	switch value {
+	case CatalogAssetName, SignatureAssetName:
+		return true
+	default:
+		return false
+	}
 }
 
 func parseUpdateEndpoint(endpoint string, allowPort bool) (*url.URL, error) {

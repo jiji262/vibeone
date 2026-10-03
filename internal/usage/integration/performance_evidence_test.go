@@ -115,7 +115,7 @@ func writePerformanceEvidence(t *testing.T, evidence performanceEvidence) {
 		t.Fatal(err)
 	}
 	t.Logf("usage performance evidence: %s", content)
-	path := os.Getenv("CURSORHUB_USAGE_PERF_EVIDENCE")
+	path := os.Getenv("VIBEONE_USAGE_PERF_EVIDENCE")
 	if path == "" {
 		return
 	}

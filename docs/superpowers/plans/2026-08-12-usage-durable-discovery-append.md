@@ -10,7 +10,7 @@
 
 ## Global Constraints
 
-- Work only in `~/.config/superpowers/worktrees/cursorhub/usage-dashboard` on `codex/usage-dashboard`.
+- Work only in `~/.config/superpowers/worktrees/vibeone/usage-dashboard` on `codex/usage-dashboard`.
 - Follow `docs/superpowers/specs/2026-08-12-usage-durable-discovery-append-design.md` exactly.
 - Functions stay at most 50 lines, files at most 300 lines, nesting at most 3, positional parameters at most 3, and cyclomatic complexity at most 10.
 - Write and run each failing test before its production implementation.

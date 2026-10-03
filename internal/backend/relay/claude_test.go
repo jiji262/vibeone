@@ -63,8 +63,8 @@ func TestClaudeRewritesAliasAndInjectsAuth(t *testing.T) {
 
 	host := bindClaudeFixture(t, upstream.URL)
 	request := httptest.NewRequest(http.MethodPost, "/claude/v1/messages",
-		strings.NewReader(`{"model":"cursorhub-haiku","max_tokens":100,"messages":[]}`))
-	request.Header.Set("Authorization", "Bearer cursorhub-relay") // 客户端占位 key 必须被剥离
+		strings.NewReader(`{"model":"vibeone-haiku","max_tokens":100,"messages":[]}`))
+	request.Header.Set("Authorization", "Bearer vibeone-relay") // 客户端占位 key 必须被剥离
 	recorder := httptest.NewRecorder()
 	host.mux.ServeHTTP(recorder, request)
 
@@ -95,7 +95,7 @@ func TestClaudeStreamsSSE(t *testing.T) {
 
 	host := bindClaudeFixture(t, upstream.URL)
 	request := httptest.NewRequest(http.MethodPost, "/claude/v1/messages",
-		strings.NewReader(`{"model":"cursorhub-sonnet","stream":true,"messages":[]}`))
+		strings.NewReader(`{"model":"vibeone-sonnet","stream":true,"messages":[]}`))
 	recorder := httptest.NewRecorder()
 	host.mux.ServeHTTP(recorder, request)
 	if recorder.Code != http.StatusOK {
@@ -115,7 +115,7 @@ func TestClaudeDisabledBindingReturns503(t *testing.T) {
 		t.Fatalf("new host: %v", err)
 	}
 	request := httptest.NewRequest(http.MethodPost, "/claude/v1/messages",
-		strings.NewReader(`{"model":"cursorhub-sonnet"}`))
+		strings.NewReader(`{"model":"vibeone-sonnet"}`))
 	recorder := httptest.NewRecorder()
 	host.mux.ServeHTTP(recorder, request)
 	if recorder.Code != http.StatusServiceUnavailable {

@@ -89,7 +89,7 @@ watch(
       role="tab"
       :aria-selected="option.value === modelValue"
       :disabled="disabled"
-      class="relative z-10 center-row h-[32px] shrink-0 justify-center gap-2 whitespace-nowrap rounded-sm px-[14px] text-[14px] outline-none transition-colors disabled:cursor-not-allowed"
+      class="relative z-10 center-row h-[32px] shrink-0 justify-center gap-2 whitespace-nowrap rounded-sm px-[14px] text-[14px] outline-none transition-colors focus-visible:shadow-[inset_0_0_0_1.5px_rgb(var(--atr-accent))] disabled:cursor-not-allowed"
       :class="option.value === modelValue ? 'font-semibold text-ink' : 'font-medium text-ink-2 hover:text-ink'"
       @click="selectOption(option)"
     >
@@ -97,8 +97,7 @@ watch(
       <span>{{ option.label }}</span>
       <span
         v-if="option.badge !== undefined && option.badge !== null && option.badge !== ''"
-        class="font-num text-[12.5px] font-medium leading-none"
-        :class="option.value === modelValue ? 'text-accent-ink' : 'text-ink-3'"
+        class="font-num text-[12.5px] font-medium leading-none text-ink-2"
       >
         {{ option.badge }}
       </span>

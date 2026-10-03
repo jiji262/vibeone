@@ -134,7 +134,7 @@ func createTempAt(parent windows.Handle) (*os.File, string, error) {
 		if _, err := rand.Read(buffer); err != nil {
 			return nil, "", err
 		}
-		name := ".cursorhub-client-" + hex.EncodeToString(buffer)
+		name := ".vibeone-client-" + hex.EncodeToString(buffer)
 		handle, err := ntOpenClientFile(parent, name, windows.FILE_CREATE,
 			windows.FILE_GENERIC_READ|windows.FILE_GENERIC_WRITE|windows.DELETE|windows.WRITE_DAC)
 		if isClientNTExists(err) {

@@ -8,6 +8,11 @@ import { cursorCaCardModel, residueFingerprints } from "@/state/cursorCaSelector
 import { installCursorCA, removeCursorCA } from "@/services/clientApi";
 import { computed, ref } from "vue";
 
+// emphasized:证书没装时由页面置顶，并用 warn 左竖线标出（accent 在侧栏表示「当前选中」，不能兼职）。
+defineProps({
+  emphasized: { type: Boolean, default: false },
+});
+
 const message = useMessage();
 const busy = ref(false);
 const model = computed(() => cursorCaCardModel(appState.cursorCAStatus));
@@ -16,6 +21,7 @@ const TONE_BADGE = { accent: "accent", warn: "warn", danger: "danger", idle: "ne
 const ACTION_LABEL = { install: "安装证书", reinstall: "重新安装证书", retry: "重新检测" };
 
 const PLATFORM_WINDOWS = "windows";
+const isWindowsCard = computed(() => (appState.cursorCAStatus || {}).platform === PLATFORM_WINDOWS);
 
 // 说明写成单个 \n 字符串:i18n 静态扫描按字面量逐个切分翻译单元——
 // 数组 + join("\n") 里的每个数组元素都是独立字面量，会被拆成互不相关的碎片
@@ -23,25 +29,46 @@ const PLATFORM_WINDOWS = "windows";
 // 不做拼接、不做模板插值。四份文案对应 darwin/windows × 有/无残留证书，
 // 平台无关的段落（尤其是「仅 *.cursor.sh」「以 CONNECT 隧道原样转发」两句）逐字保持一致——
 // 这是逐句对照代码核实过的安全承诺，不是可精简的重复。
-const SAFETY_NOTICE_DARWIN = "Cursor 用私有加密协议与官方服务器通信。要让它改用你自己的模型渠道，CursorHub 必须在本机充当中间人 —— 这需要一张由本机签发、且被系统信任的证书。\n\n只解密哪些流量：仅 *.cursor.sh（任意子域）。Cursor 的其余请求以 CONNECT 隧道原样转发，不解密、不落盘 —— CursorHub 只能看到目标主机名和字节数，看不到内容。\n\n接管范围：不修改操作系统的全局代理设置，只写 Cursor 自己的 settings.json。注意 Cursor 的全部 HTTP 流量都会经由 127.0.0.1:18080，只是非 *.cursor.sh 的部分不解密。\n\n这张证书：每台设备首次使用时独立生成，私钥只存在 ~/.cursorhub/data/ca.key（文件权限 600），不随安装包分发、不上传。\n\n能力边界：扩展密钥用法只有服务器认证（serverAuth），且 pathlen:0 不能再签发下级 CA；macOS 上信任策略只勾选 SSL。\n\n撤销：随时点「移除证书」，或在钥匙串访问里搜索 CursorHub Local Relay CA 手动删除。移除后 Cursor 自动回到直连官方。";
+// 钥匙串/证书存储里的条目名是 VibeOne Local Relay CA（certs.CASubjectCommonName），四条文案里逐字一致。
+// 「会改动什么」一段照 C2 修好前的真实行为写：5 个代理项停服时直接删键（cursor.ClearUserProxySettings），
+// NODE_EXTRA_CA_CERTS 停服时 launchctl unsetenv，两者都不还原原值；停服不碰信任库。
+// Windows 真机验证清单还没勾完，所以两条 Windows 文案开头先给手动删除方法；
+// 证书装在 LocalMachine\Root（windows_cert.go），对应的管理单元是 certlm.msc，不是 certmgr.msc。
+// macOS 手动删除必须两步，与指南页脚「完全卸载」第 1 步一致：证书装在登录钥匙串、信任写在 admin 域
+// (darwin_cert.go InstallCACert 的 add-trusted-cert -d)，只在钥匙串里删证书会留下孤儿信任条目
+// (RemoveCACertByFingerprint 的注释)；remove-trusted-cert 只接受证书文件路径，本机 CA 即 ~/.vibeone/data/ca.crt。
+// 「撤销」段与移除确认只说「不再经过本机中继」：「直连官方」要等真机验证（报告 §6），
+// 且已开着的 Cursor 要重开才读到清掉的设置，不能说「立即」。
+const SAFETY_NOTICE_DARWIN = "Cursor 用私有加密协议与官方服务器通信。要让它改用你自己的模型渠道，VibeOne 必须在本机充当中间人 —— 这需要一张由本机签发、且被系统信任的证书。\n\n只解密哪些流量：仅 *.cursor.sh（任意子域）。Cursor 的其余请求以 CONNECT 隧道原样转发，不解密、不落盘 —— VibeOne 只能看到目标主机名和字节数，看不到内容。\n\n会改动什么：不修改操作系统的全局代理设置。Cursor 设置里的 5 个代理项会被写入并覆盖你原来的值；停止服务时删除这 5 项，包括你原来自己设置的值。Cursor 的登录缓存会被改写：中继期间 Cursor 设置页会显示本机占位账号和 Ultra 字样，这不代表你获得了 Cursor 的付费权益；停止服务后恢复原来的登录。macOS 上还会设置用户级环境变量 NODE_EXTRA_CA_CERTS，这次登录会话里的 Node 应用都会读到它；停止服务时清除，包括你原来自己设置的值。停止服务不会移除证书，要移除请点「移除证书」。注意 Cursor 的全部 HTTP 流量都会经由 127.0.0.1:18080，只是非 *.cursor.sh 的部分不解密。\n\n这张证书：每台设备首次使用时独立生成，私钥只存在 ~/.vibeone/data/ca.key（文件权限 600），不随安装包分发、不上传。\n\n能力边界：扩展密钥用法只有服务器认证（serverAuth），且 pathlen:0 不能再签发下级 CA；macOS 上信任策略只勾选 SSL。\n\n撤销：随时点「移除证书」。要手动删除：先在终端执行 security remove-trusted-cert -d ~/.vibeone/data/ca.crt 撤掉信任设置（需要管理员授权），再打开「钥匙串访问」，在「登录」钥匙串里删除 VibeOne Local Relay CA。移除后 Cursor 不再经过本机中继。";
 
-const SAFETY_NOTICE_DARWIN_WITH_RESIDUE = "Cursor 用私有加密协议与官方服务器通信。要让它改用你自己的模型渠道，CursorHub 必须在本机充当中间人 —— 这需要一张由本机签发、且被系统信任的证书。\n\n只解密哪些流量：仅 *.cursor.sh（任意子域）。Cursor 的其余请求以 CONNECT 隧道原样转发，不解密、不落盘 —— CursorHub 只能看到目标主机名和字节数，看不到内容。\n\n接管范围：不修改操作系统的全局代理设置，只写 Cursor 自己的 settings.json。注意 Cursor 的全部 HTTP 流量都会经由 127.0.0.1:18080，只是非 *.cursor.sh 的部分不解密。\n\n这张证书：每台设备首次使用时独立生成，私钥只存在 ~/.cursorhub/data/ca.key（文件权限 600），不随安装包分发、不上传。\n\n授权预告：检测到残留证书，本次会先清理再安装。macOS 上清理与安装可能连续弹出多次系统授权确认（每张证书各一次，系统限制无法合并）。\n\n能力边界：扩展密钥用法只有服务器认证（serverAuth），且 pathlen:0 不能再签发下级 CA；macOS 上信任策略只勾选 SSL。\n\n撤销：随时点「移除证书」，或在钥匙串访问里搜索 CursorHub Local Relay CA 手动删除。移除后 Cursor 自动回到直连官方。";
+const SAFETY_NOTICE_DARWIN_WITH_RESIDUE = "Cursor 用私有加密协议与官方服务器通信。要让它改用你自己的模型渠道，VibeOne 必须在本机充当中间人 —— 这需要一张由本机签发、且被系统信任的证书。\n\n只解密哪些流量：仅 *.cursor.sh（任意子域）。Cursor 的其余请求以 CONNECT 隧道原样转发，不解密、不落盘 —— VibeOne 只能看到目标主机名和字节数，看不到内容。\n\n会改动什么：不修改操作系统的全局代理设置。Cursor 设置里的 5 个代理项会被写入并覆盖你原来的值；停止服务时删除这 5 项，包括你原来自己设置的值。Cursor 的登录缓存会被改写：中继期间 Cursor 设置页会显示本机占位账号和 Ultra 字样，这不代表你获得了 Cursor 的付费权益；停止服务后恢复原来的登录。macOS 上还会设置用户级环境变量 NODE_EXTRA_CA_CERTS，这次登录会话里的 Node 应用都会读到它；停止服务时清除，包括你原来自己设置的值。停止服务不会移除证书，要移除请点「移除证书」。注意 Cursor 的全部 HTTP 流量都会经由 127.0.0.1:18080，只是非 *.cursor.sh 的部分不解密。\n\n这张证书：每台设备首次使用时独立生成，私钥只存在 ~/.vibeone/data/ca.key（文件权限 600），不随安装包分发、不上传。\n\n授权预告：检测到残留证书，本次会先清理再安装。macOS 上清理与安装可能连续弹出多次系统授权确认（每张证书各一次，系统限制无法合并）。\n\n能力边界：扩展密钥用法只有服务器认证（serverAuth），且 pathlen:0 不能再签发下级 CA；macOS 上信任策略只勾选 SSL。\n\n撤销：随时点「移除证书」。要手动删除：先在终端执行 security remove-trusted-cert -d ~/.vibeone/data/ca.crt 撤掉信任设置（需要管理员授权），再打开「钥匙串访问」，在「登录」钥匙串里删除 VibeOne Local Relay CA。移除后 Cursor 不再经过本机中继。";
 
-const SAFETY_NOTICE_WINDOWS = "Cursor 用私有加密协议与官方服务器通信。要让它改用你自己的模型渠道，CursorHub 必须在本机充当中间人 —— 这需要一张由本机签发、且被系统信任的证书。\n\n只解密哪些流量：仅 *.cursor.sh（任意子域）。Cursor 的其余请求以 CONNECT 隧道原样转发，不解密、不落盘 —— CursorHub 只能看到目标主机名和字节数，看不到内容。\n\n接管范围：不修改操作系统的全局代理设置，只写 Cursor 自己的 settings.json。注意 Cursor 的全部 HTTP 流量都会经由 127.0.0.1:18080，只是非 *.cursor.sh 的部分不解密。\n\n这张证书：每台设备首次使用时独立生成，私钥只存在 %USERPROFILE%\\.cursorhub\\data\\ca.key（文件权限 600），不随安装包分发、不上传。\n\n能力边界：扩展密钥用法只有服务器认证（serverAuth），且 pathlen:0 不能再签发下级 CA；证书装进本机 Root 证书存储 —— 影响这台电脑的所有用户，安装与移除都需要管理员授权（UAC）。\n\n撤销：随时点「移除证书」，或在 certmgr.msc 的「受信任的根证书颁发机构」里搜索 CursorHub Local Relay CA 手动删除。移除后 Cursor 自动回到直连官方。";
+const SAFETY_NOTICE_WINDOWS = "Windows 上的证书安装还是 Beta。如需手动删除：运行 certlm.msc，在「受信任的根证书颁发机构 › 证书」里删除 VibeOne Local Relay CA。\n\nCursor 用私有加密协议与官方服务器通信。要让它改用你自己的模型渠道，VibeOne 必须在本机充当中间人 —— 这需要一张由本机签发、且被系统信任的证书。\n\n只解密哪些流量：仅 *.cursor.sh（任意子域）。Cursor 的其余请求以 CONNECT 隧道原样转发，不解密、不落盘 —— VibeOne 只能看到目标主机名和字节数，看不到内容。\n\n会改动什么：不修改操作系统的全局代理设置。Cursor 设置里的 5 个代理项会被写入并覆盖你原来的值；停止服务时删除这 5 项，包括你原来自己设置的值。Cursor 的登录缓存会被改写：中继期间 Cursor 设置页会显示本机占位账号和 Ultra 字样，这不代表你获得了 Cursor 的付费权益；停止服务后恢复原来的登录。停止服务不会移除证书，要移除请点「移除证书」。注意 Cursor 的全部 HTTP 流量都会经由 127.0.0.1:18080，只是非 *.cursor.sh 的部分不解密。\n\n这张证书：每台设备首次使用时独立生成，私钥只存在 %USERPROFILE%\\.vibeone\\data\\ca.key（文件权限 600），不随安装包分发、不上传。\n\n能力边界：扩展密钥用法只有服务器认证（serverAuth），且 pathlen:0 不能再签发下级 CA；证书装进本机 Root 证书存储 —— 影响这台电脑的所有用户，安装与移除都需要管理员授权（UAC）。\n\n撤销：随时点「移除证书」，或按开头的方法在 certlm.msc 里手动删除。移除后 Cursor 不再经过本机中继。";
 
-const SAFETY_NOTICE_WINDOWS_WITH_RESIDUE = "Cursor 用私有加密协议与官方服务器通信。要让它改用你自己的模型渠道，CursorHub 必须在本机充当中间人 —— 这需要一张由本机签发、且被系统信任的证书。\n\n只解密哪些流量：仅 *.cursor.sh（任意子域）。Cursor 的其余请求以 CONNECT 隧道原样转发，不解密、不落盘 —— CursorHub 只能看到目标主机名和字节数，看不到内容。\n\n接管范围：不修改操作系统的全局代理设置，只写 Cursor 自己的 settings.json。注意 Cursor 的全部 HTTP 流量都会经由 127.0.0.1:18080，只是非 *.cursor.sh 的部分不解密。\n\n这张证书：每台设备首次使用时独立生成，私钥只存在 %USERPROFILE%\\.cursorhub\\data\\ca.key（文件权限 600），不随安装包分发、不上传。\n\n授权预告：检测到残留证书，本次会先清理再安装。Windows 上清理与安装合并成一次管理员授权（UAC）。\n\n能力边界：扩展密钥用法只有服务器认证（serverAuth），且 pathlen:0 不能再签发下级 CA；证书装进本机 Root 证书存储 —— 影响这台电脑的所有用户，安装与移除都需要管理员授权（UAC）。\n\n撤销：随时点「移除证书」，或在 certmgr.msc 的「受信任的根证书颁发机构」里搜索 CursorHub Local Relay CA 手动删除。移除后 Cursor 自动回到直连官方。";
+const SAFETY_NOTICE_WINDOWS_WITH_RESIDUE = "Windows 上的证书安装还是 Beta。如需手动删除：运行 certlm.msc，在「受信任的根证书颁发机构 › 证书」里删除 VibeOne Local Relay CA。\n\nCursor 用私有加密协议与官方服务器通信。要让它改用你自己的模型渠道，VibeOne 必须在本机充当中间人 —— 这需要一张由本机签发、且被系统信任的证书。\n\n只解密哪些流量：仅 *.cursor.sh（任意子域）。Cursor 的其余请求以 CONNECT 隧道原样转发，不解密、不落盘 —— VibeOne 只能看到目标主机名和字节数，看不到内容。\n\n会改动什么：不修改操作系统的全局代理设置。Cursor 设置里的 5 个代理项会被写入并覆盖你原来的值；停止服务时删除这 5 项，包括你原来自己设置的值。Cursor 的登录缓存会被改写：中继期间 Cursor 设置页会显示本机占位账号和 Ultra 字样，这不代表你获得了 Cursor 的付费权益；停止服务后恢复原来的登录。停止服务不会移除证书，要移除请点「移除证书」。注意 Cursor 的全部 HTTP 流量都会经由 127.0.0.1:18080，只是非 *.cursor.sh 的部分不解密。\n\n这张证书：每台设备首次使用时独立生成，私钥只存在 %USERPROFILE%\\.vibeone\\data\\ca.key（文件权限 600），不随安装包分发、不上传。\n\n授权预告：检测到残留证书，本次会先清理再安装。Windows 上清理与安装合并成一次管理员授权（UAC）。\n\n能力边界：扩展密钥用法只有服务器认证（serverAuth），且 pathlen:0 不能再签发下级 CA；证书装进本机 Root 证书存储 —— 影响这台电脑的所有用户，安装与移除都需要管理员授权（UAC）。\n\n撤销：随时点「移除证书」，或按开头的方法在 certlm.msc 里手动删除。移除后 Cursor 不再经过本机中继。";
 
 // 移除确认文案同样分平台：darwin 的登录钥匙串写入不弹系统级管理员授权，
 // Windows 的 Root 存储写入必须提权，缺了这句用户会被 UAC 弹窗打个措手不及。
-const REMOVE_CONFIRM_DARWIN = "移除后 Cursor 会立即回到直连官方上游，Claude Code / Codex 不受影响。\n\n随时可以重新安装。";
-const REMOVE_CONFIRM_WINDOWS = "移除后 Cursor 会立即回到直连官方上游，Claude Code / Codex 不受影响。\n\n会弹出管理员授权（UAC）。\n\n随时可以重新安装。";
+const REMOVE_CONFIRM_DARWIN = "移除后 Cursor 不再经过本机中继，Claude Code / Codex 不受影响。\n\n随时可以重新安装。";
+const REMOVE_CONFIRM_WINDOWS = "移除后 Cursor 不再经过本机中继，Claude Code / Codex 不受影响。\n\n会弹出管理员授权（UAC）。\n\n随时可以重新安装。";
 
 // needs_attention 内联提示：会不会连续弹多次系统授权，两个平台口径不同——
 // Windows 一次批量提权就能清完全部残留，macOS 的钥匙串命令一次只接受一张证书，
-// 残留不止一张就会连续弹好几次。判据必须用去重后的残留数量（residueFingerprints），
-// 否则同一张 legacy 共享 CA 会被同时算进 orphans 与 legacyShared，误判成"多张"。
+// 残留不止一张就会连续弹好几次。判据用去重后的残留数量（residueFingerprints），
+// 其中的去重是防御性的：当前两张历史共享 CA 的 CN 与本机 CA 不同，落不进 orphans，
+// 两条来源实际不会重叠（见 cursorCaSelectors.js 的说明）。
 const RESIDUE_NOTICE_SINGLE = "重新安装会先清理它们，再装当前证书。会请求一次系统授权。";
 const RESIDUE_NOTICE_MULTIPLE = "重新安装会先清理它们，再装当前证书。macOS 上可能连续请求多次系统授权（残留证书各一次）。";
+
+// 装完证书还差一步：Cursor 只在进程启动时读 settings.json 与 NODE_EXTRA_CA_CERTS，
+// 已经开着的那个 Cursor 读不到我们刚写的东西。这一步用弹窗说而不是 toast——
+// toast 几秒就消失，而漏了这步的表现是「装了证书模型还是没出现」，用户无从归因。
+const RESTART_NOTICE_DARWIN = "证书已装好，但 Cursor 只在启动时读取配置，现在开着的这个读不到。\n\n请按 ⌘Q 完全退出 Cursor（只关窗口不算），再重新打开——你接入的模型才会出现在模型列表里。";
+const RESTART_NOTICE_WINDOWS = "证书已装好，但 Cursor 只在启动时读取配置，现在开着的这个读不到。\n\n请关掉 Cursor 的全部窗口彻底退出，再重新打开——你接入的模型才会出现在模型列表里。";
+
+function restartNoticeFor(status) {
+  return (status || {}).platform === PLATFORM_WINDOWS ? RESTART_NOTICE_WINDOWS : RESTART_NOTICE_DARWIN;
+}
 
 function hasResidueCerts(status) {
   return residueFingerprints(status).length > 0;
@@ -69,14 +96,18 @@ function removeConfirmFor(status) {
   return (status || {}).platform === PLATFORM_WINDOWS ? REMOVE_CONFIRM_WINDOWS : REMOVE_CONFIRM_DARWIN;
 }
 
+// 返回是否成功：安装分支要在成功后接一个弹窗，失败时不能弹。
+// successText 为空表示收尾交给调用方，不再补 toast。
 async function run(action, successText, failTitle) {
   busy.value = true;
   try {
     await action();
     await syncCursorCAStatus();
-    message.success(successText);
+    if (successText) message.success(successText);
+    return true;
   } catch (error) {
     await showModal({ title: failTitle, content: toUserError(error), showCancel: false });
+    return false;
   } finally {
     busy.value = false;
   }
@@ -88,18 +119,25 @@ async function handlePrimary() {
     return;
   }
   const confirmed = await showModal({
-    title: "安装本机证书",
+    title: "安装本机根证书",
     kicker: "需要系统授权",
     content: safetyNoticeFor(appState.cursorCAStatus),
     confirmText: "我已了解，继续安装",
   });
   if (!confirmed) return;
-  await run(installCursorCA, "证书已安装", "安装证书失败");
+  if (!(await run(installCursorCA, "", "安装证书失败"))) return;
+  await showModal({
+    title: "证书已安装，还差最后一步",
+    kicker: "重开 Cursor",
+    content: restartNoticeFor(appState.cursorCAStatus),
+    confirmText: "知道了",
+    showCancel: false,
+  });
 }
 
 async function handleRemove() {
   const confirmed = await showModal({
-    title: "移除本机证书",
+    title: "移除本机根证书",
     kicker: "需要系统授权",
     content: removeConfirmFor(appState.cursorCAStatus),
     confirmText: "移除",
@@ -111,9 +149,14 @@ async function handleRemove() {
 </script>
 
 <template>
-  <section class="flex flex-col rounded-2xl bg-card px-6 py-[22px] shadow-card">
+  <!-- 强调态换成实线边框再加左竖线，不和 shadow-card 的发丝线叠成复合边 -->
+  <section
+    class="flex flex-col rounded-2xl bg-card px-6 py-[22px]"
+    :class="emphasized ? 'border border-hairline border-l-2 border-l-warn' : 'shadow-card'"
+  >
     <div class="flex items-center gap-3">
-      <h3 class="text-[15px] font-semibold">本机证书</h3>
+      <h3 class="text-[15px] font-semibold">本机根证书</h3>
+      <Badge v-if="isWindowsCard" :dot="false" size="sm">Beta</Badge>
       <Badge :tone="TONE_BADGE[model.tone]" size="sm">{{ model.title }}</Badge>
       <div class="ml-auto flex items-center gap-2">
         <Button

@@ -57,7 +57,7 @@ func TestSSEDirectPreservesUnterminatedOversizeBytesAndRecordsCaptureGap(t *test
 	host, queue := observedClaudeHost(t, upstream.URL, 32)
 	recorder := &firstByteRecorder{ResponseRecorder: httptest.NewRecorder(), startedAt: time.Now()}
 	host.mux.ServeHTTP(recorder, httptest.NewRequest(http.MethodPost, "/claude/v1/messages",
-		bytes.NewBufferString(`{"model":"cursorhub-sonnet","stream":true,"messages":[]}`)))
+		bytes.NewBufferString(`{"model":"vibeone-sonnet","stream":true,"messages":[]}`)))
 
 	if recorder.firstWrite.IsZero() || !bytes.Equal(recorder.Body.Bytes(), payload) {
 		t.Fatalf("direct SSE changed/delayed: first=%v len=%d want=%d", recorder.firstWrite, recorder.Body.Len(), len(payload))

@@ -28,7 +28,7 @@ func TestForwardCutsIdleUpstream(t *testing.T) {
 	host := bindClaudeFixture(t, upstream.URL)
 	host.idleTimeoutOverride = 200 * time.Millisecond
 	request := httptest.NewRequest(http.MethodPost, "/claude/v1/messages",
-		strings.NewReader(`{"model":"cursorhub-sonnet","stream":true,"messages":[]}`))
+		strings.NewReader(`{"model":"vibeone-sonnet","stream":true,"messages":[]}`))
 	recorder := httptest.NewRecorder()
 	done := make(chan struct{})
 	go func() {

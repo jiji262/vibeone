@@ -1,6 +1,8 @@
 <script setup>
-// 品牌标记：与应用图标（build/appicon.py）同一个形——中继节点 + 一进一出。
-// 界面里出现在侧栏与激活页，尺寸小，所以只画轮廓，不画三条支路。
+// 品牌标记「一道脉冲」：与应用图标同一个形，几何真源是 build/logo/build_logo.py，
+// 五个矩形的坐标从生成的 vibeone-icon.svg 原样抄过来（viewBox 1024）。
+// 一条信号线（canvas 色）上只有一个方波脉冲（accent 色）：Vibe = 脉冲，One = 唯一。
+// 界面里尺寸小，不画超椭圆底板，用 bg-ink 方块代替。
 defineProps({
   size: { type: Number, default: 34 },
 });
@@ -8,13 +10,15 @@ defineProps({
 
 <template>
   <span
-    class="grid shrink-0 place-items-center rounded-lg bg-accent"
+    class="grid shrink-0 place-items-center bg-ink"
     :style="{ width: `${size}px`, height: `${size}px` }"
   >
-    <svg :width="size * 0.66" :height="size * 0.66" viewBox="0 0 512 512" fill="none" aria-hidden="true">
-      <rect x="150" y="150" width="212" height="212" rx="62" stroke="currentColor" stroke-width="46" class="text-accent-on" />
-      <rect x="56" y="233" width="94" height="46" rx="23" fill="currentColor" class="text-accent-on" />
-      <rect x="362" y="233" width="94" height="46" rx="23" fill="currentColor" class="text-accent-on" />
+    <svg :width="size * 0.78" :height="size * 0.78" viewBox="0 0 1024 1024" aria-hidden="true">
+      <rect x="168" y="564" width="200" height="56" fill="currentColor" class="text-canvas" />
+      <rect x="656" y="564" width="200" height="56" fill="currentColor" class="text-canvas" />
+      <rect x="368" y="364" width="56" height="256" fill="currentColor" class="text-accent" />
+      <rect x="368" y="364" width="288" height="56" fill="currentColor" class="text-accent" />
+      <rect x="600" y="364" width="56" height="256" fill="currentColor" class="text-accent" />
     </svg>
   </span>
 </template>

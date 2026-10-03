@@ -2,10 +2,10 @@ package app
 
 import (
 	"context"
-	"os"
 	"testing"
 	"time"
 
+	"cursor/internal/testhome"
 	"cursor/internal/usage/agent"
 )
 
@@ -13,9 +13,7 @@ import (
 // Guarded by an env var so it never runs in CI. The leader lock protects
 // against a concurrently running app.
 func TestProbeRealRuntimeStartupPhases(t *testing.T) {
-	if os.Getenv("CURSORHUB_PROBE_REAL_RUNTIME") == "" {
-		t.Skip("set CURSORHUB_PROBE_REAL_RUNTIME=1 to run against the real HOME")
-	}
+	testhome.RealHome(t, "VIBEONE_PROBE_REAL_RUNTIME", "set VIBEONE_PROBE_REAL_RUNTIME=1 to run against the real HOME")
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer cancel()
 

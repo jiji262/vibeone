@@ -1,5 +1,6 @@
 <script setup>
 import Button from "@/components/ui/Button.vue";
+import { CLIENT_META } from "@/components/clients/clientMeta";
 import { useMessage } from "@/composables/useMessage";
 import { showModal } from "@/composables/useModal";
 import {
@@ -69,8 +70,9 @@ function handleReapply() {
 // 完成后 reloadUserConfig 把引擎写回的 enabled=false 同步进 appState.clients。
 async function handleDisable() {
   const confirmed = await showModal({
-    title: "停用接管并恢复官方配置",
-    content: "将恢复接管前的原始配置快照,客户端回到官方直连。",
+    // 与 ClientDetailPanel 的停用确认同一句:恢复的是第一次接管前的快照,不一定是「官方直连」。
+    title: "停用接管",
+    content: `将把 ${CLIENT_META[props.clientId]?.name || ""} 的配置文件恢复成第一次接管前的版本，你配置的渠道不再对它生效。`,
     confirmText: "停用并恢复",
     cancelText: "取消",
   });
@@ -92,7 +94,7 @@ async function handleRepair() {
   await run(async () => {
     const state = await detectClientDrift(props.clientId);
     status.value = state;
-    if (state?.snapshotBroken) { await showModal({ title: "快照记录已损坏", content: "无法自动修复:请从备份目录 ~/.cursorhub/clients/backups/ 手工取回配置,删除损坏的 manifest.json 后重新接管。", showCancel: false }); return; }
+    if (state?.snapshotBroken) { await showModal({ title: "快照记录已损坏", content: "无法自动修复:请从备份目录 ~/.vibeone/data/usage/clients/backups/ 手工取回配置,删除损坏的 manifest.json 后重新接管。", showCancel: false }); return; }
     if (binding.value?.enabled && state?.drift) {
       await applyClientTakeover(props.clientId);
       message.success("检测到漂移,已重新应用接管配置");
@@ -122,11 +124,11 @@ onUnmounted(() => {
   <div class="flex flex-col gap-3">
     <div v-if="snapshotBroken" class="rounded-lg border border-danger-edge bg-danger-surface px-3 py-2.5">
       <div class="text-[12px] font-bold text-danger-ink">快照记录已损坏</div>
-      <div class="mt-0.5 text-[11px] leading-5 text-danger-ink">自动恢复不可用。请从 ~/.cursorhub/clients/backups/ 手工取回配置文件,删除 ~/.cursorhub/clients/original/manifest.json 后重新接管。</div>
+      <div class="mt-0.5 text-[11px] leading-5 text-danger-ink">自动恢复不可用。请从 ~/.vibeone/data/usage/clients/backups/ 手工取回配置文件,删除 ~/.vibeone/data/usage/clients/original/manifest.json 后重新接管。</div>
     </div>
     <div v-if="drifted && !suspended" class="rounded-lg border border-warn bg-warn-tint px-3 py-2.5">
       <div class="text-[12px] font-bold text-warn-ink">配置被外部修改</div>
-      <div class="mt-0.5 text-[11px] leading-5 text-warn-ink">客户端配置与接管预期不一致(可能被外部配置管理工具或手工编辑改动)。</div>
+      <div class="mt-0.5 text-[11px] leading-5 text-warn-ink">配置文件与接管预期不一致(可能被外部配置管理工具或手工编辑改动)。</div>
       <div class="mt-2 flex gap-2">
         <Button variant="primary" :disabled="busy" @click="handleReapply">重新应用</Button>
         <Button variant="default" :disabled="busy" @click="handleDisable">停用接管</Button>

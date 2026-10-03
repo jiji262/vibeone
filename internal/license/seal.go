@@ -9,9 +9,10 @@ import (
 
 // sealSalt 参与本机封装密钥派生。它不是秘密（二进制里可见），
 // 作用是让封装值与本机指纹绑定，而不是提供密码学保密性。
-const sealSalt = "cursorhub.license.seal.v1"
+const sealSalt = "vibeone.license.seal.v1"
 
-// sealKey 由本机指纹派生。指纹变化（换机、拷贝凭据到别的机器）会导致封装校验失败。
+// sealKey 由本机指纹与封装盐派生封装密钥。
+// 指纹变化（换机、拷贝凭据到别的机器）会导致封装校验失败。
 func sealKey() []byte {
 	sum := sha256.Sum256([]byte(sealSalt + "|" + Fingerprint()))
 	return sum[:]
@@ -50,11 +51,11 @@ func computeSeal(stored *storedLicense) string {
 
 // verifySeal 校验凭据是否属于本机且未被手工改写。
 func verifySeal(stored *storedLicense) bool {
-	if stored == nil {
+	if stored == nil || stored.Seal == "" {
 		return false
 	}
 	expected := computeSeal(stored)
-	if expected == "" || stored.Seal == "" {
+	if expected == "" {
 		return false
 	}
 	return hmac.Equal([]byte(expected), []byte(stored.Seal))

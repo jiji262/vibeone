@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"net/http"
+	"strings"
 	"testing"
 
 	"cursor/internal/usage/realtime"
@@ -158,7 +159,7 @@ func TestFanoutPlannerGRPCUsesDeterministicProtoAndSnapshotTransport(t *testing.
 	if record.GRPCMethod != SignalLogs.grpcMethod() || record.GRPCCompressor != "gzip" || record.Metadata["authorization"][0] != "Bearer upstream-secret" {
 		t.Fatalf("gRPC transport changed: %#v", record)
 	}
-	if len(record.Metadata["x-cursorhub-usage-token"]) != 0 || record.Metadata["x-cursorhub-fanout-hop"][0] != "1" {
+	if len(record.Metadata[strings.ToLower(DefaultTokenHeader)]) != 0 || record.Metadata[strings.ToLower(FanoutHopHeader)][0] != "1" {
 		t.Fatalf("unsafe gRPC metadata: %#v", record.Metadata)
 	}
 }

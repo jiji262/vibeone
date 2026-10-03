@@ -120,7 +120,7 @@ func TestCodexLocalAccountInjectsTokenAndSanitizes(t *testing.T) {
 
 	host := bindLocalCodexFixture(t, upstream.URL)
 	request := httptest.NewRequest(http.MethodPost, "/codex/responses",
-		strings.NewReader(`{"model":"cursorhub-main","temperature":0.7,"store":true,"input":[{"role":"system","content":"x"}]}`))
+		strings.NewReader(`{"model":"vibeone-main","temperature":0.7,"store":true,"input":[{"role":"system","content":"x"}]}`))
 	recorder := httptest.NewRecorder()
 	host.mux.ServeHTTP(recorder, request)
 
@@ -153,7 +153,7 @@ func TestCodexLocalAccountWithoutLoginReturns503(t *testing.T) {
 	codexauth.Load()
 	host := bindLocalCodexFixture(t, "http://127.0.0.1:0")
 	request := httptest.NewRequest(http.MethodPost, "/codex/responses",
-		strings.NewReader(`{"model":"cursorhub-main","input":[]}`))
+		strings.NewReader(`{"model":"vibeone-main","input":[]}`))
 	recorder := httptest.NewRecorder()
 	host.mux.ServeHTTP(recorder, request)
 	if recorder.Code != http.StatusServiceUnavailable || !strings.Contains(recorder.Body.String(), "codex login") {
@@ -172,7 +172,7 @@ func TestCodexLocalAccount401MarksInvalidated(t *testing.T) {
 
 	host := bindLocalCodexFixture(t, upstream.URL)
 	request := httptest.NewRequest(http.MethodPost, "/codex/responses",
-		strings.NewReader(`{"model":"cursorhub-main","input":[]}`))
+		strings.NewReader(`{"model":"vibeone-main","input":[]}`))
 	recorder := httptest.NewRecorder()
 	host.mux.ServeHTTP(recorder, request)
 
@@ -198,7 +198,7 @@ func TestCodexLocalAccount429AnnotatesQuotaExhausted(t *testing.T) {
 
 	host := bindLocalCodexFixture(t, upstream.URL)
 	request := httptest.NewRequest(http.MethodPost, "/codex/responses",
-		strings.NewReader(`{"model":"cursorhub-main","input":[]}`))
+		strings.NewReader(`{"model":"vibeone-main","input":[]}`))
 	recorder := httptest.NewRecorder()
 	host.mux.ServeHTTP(recorder, request)
 
@@ -221,7 +221,7 @@ func TestCodexLocalAccount400AnnotatesSporadicRetry(t *testing.T) {
 
 	host := bindLocalCodexFixture(t, upstream.URL)
 	request := httptest.NewRequest(http.MethodPost, "/codex/responses",
-		strings.NewReader(`{"model":"cursorhub-main","input":[]}`))
+		strings.NewReader(`{"model":"vibeone-main","input":[]}`))
 	recorder := httptest.NewRecorder()
 	host.mux.ServeHTTP(recorder, request)
 
@@ -244,7 +244,7 @@ func TestCodexLocalAccount400KeepsFieldLevelWithoutRetryHint(t *testing.T) {
 
 	host := bindLocalCodexFixture(t, upstream.URL)
 	request := httptest.NewRequest(http.MethodPost, "/codex/responses",
-		strings.NewReader(`{"model":"cursorhub-main","input":[]}`))
+		strings.NewReader(`{"model":"vibeone-main","input":[]}`))
 	recorder := httptest.NewRecorder()
 	host.mux.ServeHTTP(recorder, request)
 
@@ -263,7 +263,7 @@ func TestCodexLocalAccountRejectsChatCompletionsShape(t *testing.T) {
 	loginLocalCodexFixture(t)
 	host := bindLocalCodexFixture(t, "http://127.0.0.1:0")
 	request := httptest.NewRequest(http.MethodPost, "/codex/chat/completions",
-		strings.NewReader(`{"model":"cursorhub-main","messages":[]}`))
+		strings.NewReader(`{"model":"vibeone-main","messages":[]}`))
 	recorder := httptest.NewRecorder()
 	host.mux.ServeHTTP(recorder, request)
 	if recorder.Code != http.StatusServiceUnavailable {

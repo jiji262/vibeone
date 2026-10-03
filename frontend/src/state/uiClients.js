@@ -21,18 +21,47 @@ export function isUIClient(clientID) {
 // caState 来自后端 DeriveCursorCAState,取值 unsupported/error/untrusted/needs_attention/ok。
 // 判定优先级:服务未启动 > 证书异常 > 旁路 > 正常。
 // 证书态优先于旁路是刻意的——两者语义正交,不能合并:用户没装证书时若显示
-// 「已关闭本地中继」,他会以为是自己关的。
+// 「不经过中继」,他会以为是自己关的。
+// untrusted 是 idle 不是 warn:只用 Claude Code / Codex 的用户从不装证书,那是「没接」不是「坏了」;
+// warn 只留给装过但有残留(needs_attention)与用户自己关的旁路。
 export function cursorStatusTone(serviceRunning, routingMode, caState) {
   if (!serviceRunning) return "idle";
   if (caState === "error") return "danger";
-  if (caState === "untrusted" || caState === "needs_attention") return "warn";
+  if (caState === "untrusted") return "idle";
+  if (caState === "needs_attention") return "warn";
   return routingMode === "upstream" ? "warn" : "ok";
 }
 
 export function cursorStatusText(serviceRunning, routingMode, caState) {
   if (!serviceRunning) return "服务未启动";
   if (caState === "error") return "证书状态未知";
-  if (caState === "untrusted") return "未安装证书";
+  if (caState === "untrusted") return "未接入";
   if (caState === "needs_attention") return "检测到残留证书";
-  return routingMode === "upstream" ? "已旁路" : "转发中";
+  return routingMode === "upstream" ? "不经过中继" : "转发中";
+}
+
+// cursorCaBlocksRelay:证书未安装时后端会主动清掉 Cursor 的代理设置
+// (internal/client/lifecycle_start.go 的 syncCursorProxySettings),Cursor 因此直连官方,
+// 我们的模型根本不会出现在它的列表里。
+// 只认 untrusted:needs_attention 是「已信任 + 有残留」,代理设置照写,链路仍通;
+// error 是探测失败,既不写也不清,那时我们并不知道通没通,不能替用户断言「未接入」。
+export function cursorCaBlocksRelay(caState) {
+  return caState === "untrusted";
+}
+
+// takeoverPaused:接管开关还开着,但服务没在跑。停止服务时接管的配置文件已整份恢复,
+// 这时 CLI 并不走本机中继——报「接管中」是假话,报「未接管」又会让人以为开关被关了。
+export function takeoverPaused(binding, serviceRunning) {
+  return binding?.enabled === true && serviceRunning !== true;
+}
+
+// relayBadgeStatus:中继页顶部徽标,说的是整条链路。服务停止优先:那时三个工具都不转发,
+// 先报「Cursor 不经过中继」会让人以为只有 Cursor 出了问题。其次是旁路(用户自己关的中继要先说清);
+// 服务在跑但 Cursor 被证书挡在外面时只报「运行中」,不能继续报「转发中」——那时转发的只有
+// Claude / Codex;也不告警——只用 CLI 的用户本来就不装证书。
+export function relayBadgeStatus(serviceRunning, routingMode, caState) {
+  if (!serviceRunning) return { tone: "neutral", text: "已停止" };
+  if (routingMode === "upstream") return { tone: "warn", text: "Cursor 不经过中继" };
+  if (cursorCaBlocksRelay(caState)) return { tone: "accent", text: "运行中" };
+  return { tone: "accent", text: "转发中" };
 }

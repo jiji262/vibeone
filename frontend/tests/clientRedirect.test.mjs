@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { resolveClientRoute, resolveLegacyClientEditorRedirect } from "../src/router/clientRedirect.js";
+import { resolveClientRoute } from "../src/router/clientRedirect.js";
 
 test("合法 id 落到该客户端自己的路径", () => {
   assert.deepEqual(resolveClientRoute({ id: "codex" }), { path: "/clients/codex", query: {} });
@@ -23,8 +23,4 @@ test("wizard=1 透传,其余值丢弃", () => {
     path: "/clients/claude-code",
     query: {},
   });
-});
-
-test("旧导出名与新函数同一实现", () => {
-  assert.equal(resolveLegacyClientEditorRedirect, resolveClientRoute);
 });

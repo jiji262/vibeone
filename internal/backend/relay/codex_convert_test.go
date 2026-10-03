@@ -26,7 +26,7 @@ func TestCodexConvertNonStreaming(t *testing.T) {
 
 	host := bindCodexFixture(t, upstream.URL, "/v1/chat/completions")
 	request := httptest.NewRequest(http.MethodPost, "/codex/v1/responses", strings.NewReader(
-		`{"model":"cursorhub-main","instructions":"be nice","input":[{"role":"user","content":"hi"}],`+
+		`{"model":"vibeone-main","instructions":"be nice","input":[{"role":"user","content":"hi"}],`+
 			`"tools":[{"type":"function","name":"run","parameters":{"type":"object"}}],"max_output_tokens":100}`))
 	recorder := httptest.NewRecorder()
 	host.mux.ServeHTTP(recorder, request)
@@ -90,7 +90,7 @@ func TestCodexConvertStreaming(t *testing.T) {
 
 	host := bindCodexFixture(t, upstream.URL, "/v1/chat/completions")
 	request := httptest.NewRequest(http.MethodPost, "/codex/v1/responses",
-		strings.NewReader(`{"model":"cursorhub-main","input":"hi","stream":true}`))
+		strings.NewReader(`{"model":"vibeone-main","input":"hi","stream":true}`))
 	recorder := httptest.NewRecorder()
 	host.mux.ServeHTTP(recorder, request)
 
@@ -146,7 +146,7 @@ func TestCodexConvertStreamHeartbeatsResetIdleTimeout(t *testing.T) {
 	host := bindCodexFixture(t, upstream.URL, "/v1/chat/completions")
 	host.idleTimeoutOverride = 200 * time.Millisecond
 	request := httptest.NewRequest(http.MethodPost, "/codex/v1/responses",
-		strings.NewReader(`{"model":"cursorhub-main","input":"hi","stream":true}`))
+		strings.NewReader(`{"model":"vibeone-main","input":"hi","stream":true}`))
 	recorder := httptest.NewRecorder()
 	done := make(chan struct{})
 	go func() {
@@ -178,7 +178,7 @@ func TestCodexConvertUpstreamError(t *testing.T) {
 
 	host := bindCodexFixture(t, upstream.URL, "/v1/chat/completions")
 	request := httptest.NewRequest(http.MethodPost, "/codex/v1/responses",
-		strings.NewReader(`{"model":"cursorhub-main","input":"hi"}`))
+		strings.NewReader(`{"model":"vibeone-main","input":"hi"}`))
 	recorder := httptest.NewRecorder()
 	host.mux.ServeHTTP(recorder, request)
 
@@ -203,7 +203,7 @@ func TestCodexReverseDirectionStays503(t *testing.T) {
 	// 渠道 responses 形态 + 客户端 chat 形态:V1 明确不做反向转换。
 	host := bindCodexFixture(t, "https://example.invalid", "/v1/responses")
 	request := httptest.NewRequest(http.MethodPost, "/codex/v1/chat/completions",
-		strings.NewReader(`{"model":"cursorhub-main","messages":[]}`))
+		strings.NewReader(`{"model":"vibeone-main","messages":[]}`))
 	recorder := httptest.NewRecorder()
 	host.mux.ServeHTTP(recorder, request)
 	if recorder.Code != http.StatusServiceUnavailable {

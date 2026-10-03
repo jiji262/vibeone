@@ -228,7 +228,7 @@ func shutdownHooks(ctx context.Context, hooks []LifecycleHook) error {
 func (runner *Runner) Health() usage.AgentHealth {
 	runner.mu.Lock()
 	defer runner.mu.Unlock()
-	return usage.AgentHealth{ID: "cursorhub-usage-agent", Running: runner.running, IPCConnected: runner.running, EventConnected: runner.running, Recoverable: true, LastStartedAt: runner.startedAt}
+	return usage.AgentHealth{ID: "vibeone-usage-agent", Running: runner.running, IPCConnected: runner.running, EventConnected: runner.running, Recoverable: true, LastStartedAt: runner.startedAt}
 }
 
 func (runner *Runner) markStarted() bool {

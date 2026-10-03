@@ -60,8 +60,8 @@
 │┃    点击开关,进入首次接管向导                                                       │ ← 唯一一处引导语
 ├──────────────────────────────────────────────────────────────────────────────────┤
 │┃02 ▤ Codex ᴼᴬᴵ                           ● 接管中 · 10秒前 (tooltip)  ●── 详情      │ ← spine绿;ᴼᴬᴵ协议角标(图标)
-│┃    当前渠道 ▾ CursorHub-Main                                                      │ ← 快切入口,点击展开
-│┃    [cursorhub-main → gpt-5.6-sol]  [cursorhub-fast → gpt-5.6-mini 已覆写]         │
+│┃    当前渠道 ▾ VibeOne-Main                                                      │ ← 快切入口,点击展开
+│┃    [vibeone-main → gpt-5.6-sol]    [vibeone-fast → gpt-5.6-mini 已覆写]           │
 ├──────────────────────────────────────────────────────────────────────────────────┤
 │ 接管前自动快照原始配置;停用接管或退出应用时恢复,客户端回到官方直连。                        │
 └──────────────────────────────────────────────────────────────────────────────────┘
@@ -71,25 +71,25 @@
 
 ```
 │┃02 ▤ Codex ᴼᴬᴵ                           ● 接管中 · 10秒前            ●── 详情      │
-│┃    当前渠道 ▴ CursorHub-Main                                                      │
+│┃    当前渠道 ▴ VibeOne-Main                                                        │
 │┃    ┌────────────────────────────────────────────────────────────────────────┐   │
 │┃    │ 选择主 Provider(仅显示 OpenAI 兼容渠道):                                     │   │
-│┃    │  ✓ CursorHub-Main          CursorHub-Backup         + 新增 Provider        │   │
-│┃    │    api.cursorhub.dev         api2.cursorhub.dev                           │   │
+│┃    │  ✓ VibeOne-Main            VibeOne-Backup           + 新增 Provider        │   │
+│┃    │    api.vibeone.dev           api2.vibeone.dev                             │   │
 │┃    └────────────────────────────────────────────────────────────────────────┘   │
-│┃    [cursorhub-main → gpt-5.6-sol]  [cursorhub-fast → gpt-5.6-mini 已覆写]         │
+│┃    [vibeone-main → gpt-5.6-sol]    [vibeone-fast → gpt-5.6-mini 已覆写]           │
 ```
-点击「CursorHub-Backup」→ 立即调用 `saveClientBinding`(同 `handleSelectPrimary` 逻辑),热生效,toast「已切换到 CursorHub-Backup」,展开区自动收起。同一时刻只允许一张卡片展开(单例,仿 `TierMappingTable.vue` 的 `expandedTier`)。未绑定卡片的「当前渠道」区不可点击,避免和「点开关进向导」两个入口打架。
+点击「VibeOne-Backup」→ 立即调用 `saveClientBinding`(同 `handleSelectPrimary` 逻辑),热生效,toast「已切换到 VibeOne-Backup」,展开区自动收起。同一时刻只允许一张卡片展开(单例,仿 `TierMappingTable.vue` 的 `expandedTier`)。未绑定卡片的「当前渠道」区不可点击,避免和「点开关进向导」两个入口打架。
 
 #### 漂移异常态(合并方案的关键差异点——修复按钮内联,不再要求跳详情页)
 
 ```
 │┃02 ▤ Codex ᴼᴬᴵ                           ⚠ 配置被外部修改             ●── 详情      │ ← spine warn橙(非红)
-│┃    当前渠道 ▾ CursorHub-Main(存疑,建议核对)                                       │
-│┃    ┌ 客户端配置已被其他工具改写,以下为 CursorHub 记录值,可能与实际不符 ──────────┐   │ ← 内联横幅,取自方向二/三
+│┃    当前渠道 ▾ VibeOne-Main(存疑,建议核对)                                         │
+│┃    ┌ 客户端配置已被其他工具改写,以下为 VibeOne 记录值,可能与实际不符 ────────────┐   │ ← 内联横幅,取自方向二/三
 │┃    │              [ 重新应用(覆盖客户端) ]   [ 停用接管,恢复官方直连 ]           │   │   不跳转即可修复
 │┃    └────────────────────────────────────────────────────────────────────────┘   │
-│┃    [cursorhub-main → gpt-5.6-sol]  [cursorhub-fast → gpt-5.6-mini 已覆写]         │
+│┃    [vibeone-main → gpt-5.6-sol]    [vibeone-fast → gpt-5.6-mini 已覆写]           │
 ```
 
 「服务未运行」是全局态,不再逐卡标红,改为页头下方常驻横幅(复用 `appState.relayRunning`,无新后端):
@@ -112,7 +112,7 @@
 │┃    — 未绑定 —                                   │
 ├─────────────────────────────────────────────────┤
 │┃02 ▤ Codex ᴼᴬᴵ          ● 接管中   ●── 详情      │
-│┃    当前渠道 ▾ CursorHub-Main                    │
+│┃    当前渠道 ▾ VibeOne-Main                      │
 │┃    [main→sol] [fast→mini✎]                       │
 ├─────────────────────────────────────────────────┤
 │ 接管前自动快照…停用/退出恢复。                       │
@@ -195,16 +195,16 @@
 
 ## 涉及文件
 
-- `~/codes/cursorhub/.claude/worktrees/multi-client-relay-plan1/frontend/src/views/ClientConfig.vue`
-- `~/codes/cursorhub/.claude/worktrees/multi-client-relay-plan1/frontend/src/views/ClientEditor.vue`
-- `~/codes/cursorhub/.claude/worktrees/multi-client-relay-plan1/frontend/src/views/ModelConfig.vue`(视觉密度参照)
-- `~/codes/cursorhub/.claude/worktrees/multi-client-relay-plan1/frontend/src/components/clients/TierMappingTable.vue`(单例展开手法来源)
-- `~/codes/cursorhub/.claude/worktrees/multi-client-relay-plan1/frontend/src/components/clients/TakeoverControls.vue`(漂移横幅/修复按钮内联挂载点)
-- `~/codes/cursorhub/.claude/worktrees/multi-client-relay-plan1/frontend/src/components/clients/TakeoverWizard.vue`
-- `~/codes/cursorhub/.claude/worktrees/multi-client-relay-plan1/frontend/src/components/clients/clientMeta.js`
-- `~/codes/cursorhub/.claude/worktrees/multi-client-relay-plan1/frontend/src/components/ui/Switch.vue`
-- `~/codes/cursorhub/.claude/worktrees/multi-client-relay-plan1/frontend/src/components/ui/Select.vue`
-- `~/codes/cursorhub/.claude/worktrees/multi-client-relay-plan1/frontend/src/components/ui/Button.vue`
-- `~/codes/cursorhub/.claude/worktrees/multi-client-relay-plan1/frontend/src/state/clientBindings.js`
-- `~/codes/cursorhub/.claude/worktrees/multi-client-relay-plan1/frontend/src/style/global.css`(warn token 核对)
-- `~/codes/cursorhub/.claude/worktrees/multi-client-relay-plan1/frontend/src/i18n/locales/{en-US,ja-JP,ru-RU}.json`
+- `~/codes/vibeone/.claude/worktrees/multi-client-relay-plan1/frontend/src/views/ClientConfig.vue`
+- `~/codes/vibeone/.claude/worktrees/multi-client-relay-plan1/frontend/src/views/ClientEditor.vue`
+- `~/codes/vibeone/.claude/worktrees/multi-client-relay-plan1/frontend/src/views/ModelConfig.vue`(视觉密度参照)
+- `~/codes/vibeone/.claude/worktrees/multi-client-relay-plan1/frontend/src/components/clients/TierMappingTable.vue`(单例展开手法来源)
+- `~/codes/vibeone/.claude/worktrees/multi-client-relay-plan1/frontend/src/components/clients/TakeoverControls.vue`(漂移横幅/修复按钮内联挂载点)
+- `~/codes/vibeone/.claude/worktrees/multi-client-relay-plan1/frontend/src/components/clients/TakeoverWizard.vue`
+- `~/codes/vibeone/.claude/worktrees/multi-client-relay-plan1/frontend/src/components/clients/clientMeta.js`
+- `~/codes/vibeone/.claude/worktrees/multi-client-relay-plan1/frontend/src/components/ui/Switch.vue`
+- `~/codes/vibeone/.claude/worktrees/multi-client-relay-plan1/frontend/src/components/ui/Select.vue`
+- `~/codes/vibeone/.claude/worktrees/multi-client-relay-plan1/frontend/src/components/ui/Button.vue`
+- `~/codes/vibeone/.claude/worktrees/multi-client-relay-plan1/frontend/src/state/clientBindings.js`
+- `~/codes/vibeone/.claude/worktrees/multi-client-relay-plan1/frontend/src/style/global.css`(warn token 核对)
+- `~/codes/vibeone/.claude/worktrees/multi-client-relay-plan1/frontend/src/i18n/locales/{en-US,ja-JP,ru-RU}.json`

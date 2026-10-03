@@ -93,7 +93,8 @@ func TestReceiverHTTPAuthAndMalformed(t *testing.T) {
 		want                               int
 	}{
 		{name: "missing auth", contentType: "application/x-protobuf", body: valid, want: http.StatusUnauthorized},
-		{name: "custom token", contentType: "application/x-protobuf", body: valid, headers: map[string]string{"X-CursorHub-Usage-Token": testToken}, want: http.StatusOK},
+		{name: "custom token", contentType: "application/x-protobuf", body: valid, headers: map[string]string{DefaultTokenHeader: testToken}, want: http.StatusOK},
+		{name: "unknown token header", contentType: "application/x-protobuf", body: valid, headers: map[string]string{"X-Other-Usage-Token": testToken}, want: http.StatusUnauthorized},
 		{name: "malformed protobuf", contentType: "application/x-protobuf", body: []byte{0xff}, headers: bearerHeader(), want: http.StatusBadRequest},
 		{name: "malformed json", contentType: "application/json", body: []byte("{"), headers: bearerHeader(), want: http.StatusBadRequest},
 		{name: "bad gzip", contentType: "application/json", contentEncoding: "gzip", body: []byte("not-gzip"), headers: bearerHeader(), want: http.StatusBadRequest},
@@ -226,7 +227,7 @@ func TestReceiverLocalTokenNeverPersistsInEnvelope(t *testing.T) {
 	body, _ := marshalHTTP(t, logRequest(), "protobuf")
 	request, _ := http.NewRequest(http.MethodPost, "http://"+running.address+"/v1/logs", bytes.NewReader(body))
 	request.Header.Set("Authorization", "Bearer "+testToken)
-	request.Header.Set("X-CursorHub-Usage-Token", testToken)
+	request.Header.Set(DefaultTokenHeader, testToken)
 	request.Header.Set("Content-Type", "application/x-protobuf")
 	response, err := http.DefaultClient.Do(request)
 	if err != nil {
@@ -237,7 +238,7 @@ func TestReceiverLocalTokenNeverPersistsInEnvelope(t *testing.T) {
 		t.Fatalf("status = %d, want 200", response.StatusCode)
 	}
 	envelope := sink.snapshot()[0]
-	if envelope.Headers.Get("Authorization") != "" || envelope.Headers.Get("X-CursorHub-Usage-Token") != "" {
+	if envelope.Headers.Get("Authorization") != "" || envelope.Headers.Get(DefaultTokenHeader) != "" {
 		t.Fatalf("local auth token persisted in headers: %#v", envelope.Headers)
 	}
 	if bytes.Contains(envelope.Payload, []byte(testToken)) {

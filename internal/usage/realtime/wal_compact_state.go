@@ -33,6 +33,32 @@ func (wal *segmentWAL) rotateStateLocked() (bool, error) {
 	return true, nil
 }
 
+// rotateAfterQuarantineLocked 在本次打开期间隔离过外来 schema 整文件或坏尾
+// (含尾部混入外来 schema)时强制轮转一次 canonical state,清掉可能指向已挪走
+// 或被截断字节的悬空 put。标志在这里被消费:轮转成功即清零,后续没有新隔离的
+// rebuild 不会重演轮转;轮转因预算放不下而跳过时保留标志,留给下一次 rebuild 再试,
+// 否则这次隔离留下的悬空 put 永远没人清。
+//
+// 轮转会重写 canonical state 并删掉旧文件,diskUsed 必须跟着重算——与
+// compactCurrentStateLocked 在 rotateStateLocked 之后无条件重算 diskUsed 是同一既定
+// 模式;不重算会让 diskUsed 偏高,窄窗口内可能把容量误判为不可恢复。
+func (wal *segmentWAL) rotateAfterQuarantineLocked() error {
+	if !wal.quarantinePendingRotation {
+		return nil
+	}
+	rotated, err := wal.rotateStateLocked()
+	if err != nil || !rotated {
+		return err
+	}
+	wal.quarantinePendingRotation = false
+	diskUsed, err := wal.computeDiskUsage()
+	if err != nil {
+		return err
+	}
+	wal.diskUsed = diskUsed
+	return nil
+}
+
 func (wal *segmentWAL) publishCanonicalStateLocked() (string, error) {
 	wal.nextState++
 	final := filepath.Join(wal.root, fmt.Sprintf("%020d%s", wal.nextState, walStateSuffix))

@@ -38,6 +38,13 @@ test("多 source 各自独立计数与标签", () => {
   assert.deepEqual(rows.map((row) => row.label).sort(), ["Claude Code", "Codex"]);
 });
 
+test("legacy 采集器 source id 被标注为「历史归档」", () => {
+  // 标签表必须认得 Go 侧 legacy collector 的 source id,否则该行会退化成裸 id。
+  const tracker = createScanTracker(() => 0);
+  const rows = tracker.update({ "vibeone-legacy": { completed: 1, total: 10 } });
+  assert.deepEqual(rows.map((row) => row.label), ["历史归档"]);
+});
+
 test("ETA 文案分档", () => {
   assert.equal(formatEta(30), "剩余不到 2 分钟");
   assert.equal(formatEta(600), "剩余约 10 分钟");

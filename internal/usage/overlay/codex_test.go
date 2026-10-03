@@ -87,7 +87,7 @@ func TestCodexValidatorAcceptsRealSyntaxFixtures(t *testing.T) {
 		"model = \"gpt-5\"\nmodel_reasoning_effort = \"high\"\n[projects.\"/Users/me/work\"]\ntrust_level = \"trusted\"\n",
 		"instructions = \"\"\"line one\nline two\"\"\"\nfeatures = [\"a\", \"b\",]\nvalue = { nested.key = \"ok\", count = 2 }\n",
 		"[[hooks]]\nname = 'one'\n\n[[hooks]]\nname = 'two'\n[hooks.env]\nKEY = \"value\"\n",
-		"[otel]\nexporter = { otlp-http = { endpoint = \"http://127.0.0.1:18082/v1/logs\", protocol = \"binary\", headers = { \"X-CursorHub-Usage-Token\" = \"token\" } } }\nlog_user_prompt = true\n",
+		"[otel]\nexporter = { otlp-http = { endpoint = \"http://127.0.0.1:18082/v1/logs\", protocol = \"binary\", headers = { \"X-VibeOne-Usage-Token\" = \"token\" } } }\nlog_user_prompt = true\n",
 	}
 	for index, fixture := range fixtures {
 		if err := validateCodex([]byte(fixture)); err != nil {

@@ -20,6 +20,8 @@ import (
 	runtimecore "cursor/internal/backend/agent/core"
 	"cursor/internal/modelcaps"
 	"cursor/internal/netproxy"
+	"cursor/internal/promptcache"
+	"cursor/internal/providerusage"
 )
 
 // AnthropicAdapter 实现 Anthropic 兼容流式请求。
@@ -178,21 +180,15 @@ func anthropicEndpointURL(baseURL string) string {
 	return parsed.String()
 }
 
-// shouldRelocateAnthropicImages 判断是否需要把图片块搬运到末条 user 消息。
-//
-// 官方 Anthropic 端点（api.anthropic.com）可正确处理任意位置的图片，保持原样；
-// 其余第三方中转站默认启用搬运，规避「非末尾图片被丢弃」的转换问题。
+// shouldRelocateAnthropicImages 只服从 Provider 级兼容覆盖。
+// auto 默认保持原位置，避免每个 tool pass 把历史图片搬到新的末条 user 消息而重写前缀。
 func isOfficialAnthropicBaseURL(baseURL string) bool {
 	base := strings.ToLower(strings.TrimSpace(baseURL))
 	return base != "" && strings.Contains(base, "api.anthropic.com")
 }
 
-func shouldRelocateAnthropicImages(baseURL string) bool {
-	base := strings.TrimSpace(baseURL)
-	if base == "" {
-		return false
-	}
-	return !isOfficialAnthropicBaseURL(base)
+func shouldRelocateAnthropicImages(override string) bool {
+	return promptcache.ResolveAnthropicImagePlacement(override) == promptcache.ImagePlacementRelocateLastUser
 }
 
 // ApplyAnthropicCompatibleAuthHeaders 同时兼容 Anthropic 原生 x-api-key 和 Bearer token 代理。
@@ -264,14 +260,32 @@ func (adapter *AnthropicAdapter) Stream(ctx context.Context, req StreamRequest, 
 	finishedAt := time.Time{}
 	requestURL := anthropicEndpointURL(baseURL)
 	body := cloneRequestBodyOverride(req.RequestBodyOverride)
-	if len(body) == 0 {
+	generatedBody := len(body) == 0
+	var stableProviderMessages []anthropicMessage
+	cacheFrontier := anthropicCacheFrontier{}
+	currentCacheIdentity := cacheIdentity{}
+	stablePrefixReason := "request_body_override"
+	if generatedBody {
 		thinkingConfig := buildAnthropicThinkingConfig(req)
-		relocateImages := shouldRelocateAnthropicImages(baseURL)
+		relocateImages := shouldRelocateAnthropicImages(req.AnthropicImagePlacement)
 		thinkingBlocksExpected := anthropicThinkingBlocksExpected(thinkingConfig)
-		stableMessageCount := anthropicStableProviderMessageCount(req.Messages, req.StableMessageCount, thinkingBlocksExpected)
 		systemParts, messages, err := normalizeAnthropicProviderMessages(req.Messages, thinkingBlocksExpected, relocateImages)
 		if err != nil {
 			return err
+		}
+		if len(req.StableMessages) > 0 {
+			stableSystemParts, stableMessages, stableErr := normalizeAnthropicProviderMessages(req.StableMessages, thinkingBlocksExpected, relocateImages)
+			switch {
+			case stableErr != nil:
+				stablePrefixReason = "stable_normalize_failed"
+			case !anthropicCanonicalEqual(stableSystemParts, systemParts):
+				stablePrefixReason = "system_prefix_mismatch"
+			default:
+				stableProviderMessages = stableMessages
+				stablePrefixReason = "candidate_normalized"
+			}
+		} else {
+			stablePrefixReason = "empty_stable_snapshot"
 		}
 
 		tools := make([]anthropicTool, 0, len(req.Tools))
@@ -318,11 +332,6 @@ func (adapter *AnthropicAdapter) Stream(ctx context.Context, req StreamRequest, 
 		if systemValue := anthropicProviderSystemValue(baseURL, systemParts); systemValue != nil {
 			body["system"] = systemValue
 		}
-		frontier := buildAnthropicCacheFrontier(body, stableMessageCount)
-		req.RequestKnobs = annotateAnthropicRequestKnobs(req.RequestKnobs, body, frontier)
-		body = cloneRequestBodyOverride(body)
-		applyAnthropicCacheBreakpoints(body, frontier.BreakpointPositions)
-		frontier.BreakpointCount = len(frontier.BreakpointPositions)
 	}
 	// applyAnthropicThinkingConfig 在 override 块之外无条件调用，确保 RequestBodyOverride
 	// 路径与正常构造路径行为一致：disabled 时强制 thinking:{type:disabled} 并清理冲突字段，
@@ -334,7 +343,33 @@ func (adapter *AnthropicAdapter) Stream(ctx context.Context, req StreamRequest, 
 		recordLLMSummaryArtifact(req, buildLLMSummaryPayload(req, "anthropic", modelID, startedAt, time.Time{}, finishedAt, "", 0, 0, 0, 0, err))
 		return err
 	}
-	recordLLMRequestArtifact(req, "anthropic", modelID, "POST", requestURL, body)
+	if generatedBody {
+		// cache_control 由最终请求映射独占；先清除 extra params 或兼容层遗留的标记，
+		// 再验证稳定快照并按最多四类位置重新写入，避免断点超量或边界污染。
+		clearAnthropicCacheControls(body)
+		stableMessageCount, finalReason := anthropicFinalStableMessageCount(body, stableProviderMessages)
+		stablePrefixReason = finalReason
+		cacheFrontier = buildAnthropicCacheFrontier(body, stableMessageCount)
+		body = cloneRequestBodyOverride(body)
+		applyAnthropicCacheBreakpoints(body, cacheFrontier.BreakpointPositions)
+		cacheFrontier = hashAnthropicCacheFrontier(body, cacheFrontier)
+		effectiveModelID := providerBodyModelID(body, modelID)
+		currentCacheIdentity = cacheIdentity{
+			Provider:  "anthropic",
+			ChannelID: strings.TrimSpace(req.ResolvedChannelID),
+			RouteID:   promptcache.RouteID("anthropic", baseURL, requestURL),
+			Endpoint:  providerRequestPath(requestURL),
+			ModelID:   effectiveModelID,
+			Policy:    "explicit",
+			DomainID:  promptcache.DomainID("anthropic", req.ResolvedChannelID, baseURL, requestURL, effectiveModelID),
+		}
+		req.RequestKnobs = annotateAnthropicRequestKnobs(req.RequestKnobs, body, cacheFrontier, currentCacheIdentity)
+		setRequestKnob(req, "anthropic_image_placement", string(promptcache.ResolveAnthropicImagePlacement(req.AnthropicImagePlacement)))
+		setRequestKnob(req, "stable_prefix_final_reason", stablePrefixReason)
+	}
+	resolvedRequestModelID := providerBodyModelID(body, modelID)
+	cacheDiagnostics := cacheDiagnosticsFromRequest(req, requestURL)
+	recordLLMRequestArtifact(req, "anthropic", resolvedRequestModelID, "POST", requestURL, body)
 
 	payload, err := json.Marshal(body)
 	if err != nil {
@@ -356,7 +391,7 @@ func (adapter *AnthropicAdapter) Stream(ctx context.Context, req StreamRequest, 
 			httpReq.Header.Set("anthropic-version", "2023-06-01")
 			httpReq.Header.Set("content-type", "application/json")
 			httpReq.Header.Set("User-Agent", AnthropicClaudeCodeUserAgent)
-			applyAnthropicBetaHeaders(httpReq, modelID, req.ResolvedContextWindowTokens)
+			applyAnthropicBetaHeaders(httpReq, resolvedRequestModelID, req.ResolvedContextWindowTokens)
 			if err := ApplyCustomHeaders(httpReq, req.CustomHeadersEnabled, req.CustomHeadersJSON); err != nil {
 				return nil, err
 			}
@@ -378,10 +413,18 @@ func (adapter *AnthropicAdapter) Stream(ctx context.Context, req StreamRequest, 
 	// 并返回 400。这里按运行时证据回退一次「不带 thinking 字段」的等价请求，
 	// 避免为每个别名 ID 维护静态名单。
 	if retryBody, ok := anthropicThinkingDisableFallbackBody(body, req, resp.StatusCode); ok {
+		if generatedBody {
+			cacheFrontier = hashAnthropicCacheFrontier(retryBody, cacheFrontier)
+			currentCacheIdentity.ModelID = providerBodyModelID(retryBody, modelID)
+			currentCacheIdentity.DomainID = promptcache.DomainID("anthropic", req.ResolvedChannelID, baseURL, requestURL, currentCacheIdentity.ModelID)
+			req.RequestKnobs = annotateAnthropicRequestKnobs(req.RequestKnobs, retryBody, cacheFrontier, currentCacheIdentity)
+			cacheDiagnostics = cacheDiagnosticsFromRequest(req, requestURL)
+		}
 		if retryPayload, marshalErr := json.Marshal(retryBody); marshalErr == nil {
 			_ = resp.Body.Close()
 			setRequestKnob(req, "anthropic_thinking_disable_fallback", true)
-			recordLLMRequestArtifact(req, "anthropic", modelID, "POST", requestURL, retryBody)
+			body = retryBody
+			recordLLMRequestArtifact(req, "anthropic", providerBodyModelID(retryBody, modelID), "POST", requestURL, retryBody)
 			retryResp, retryErr := doProviderRequestWithRetry(streamCtx, adapter.client, "anthropic", req.RequestID, req.ModelCallID, buildHTTPRequest(retryPayload))
 			if retryErr != nil {
 				if idleErr := streamIdle.Err(); idleErr != nil {
@@ -404,12 +447,7 @@ func (adapter *AnthropicAdapter) Stream(ctx context.Context, req StreamRequest, 
 		return err
 	}
 
-	type anthropicUsage struct {
-		InputTokens              *int64 `json:"input_tokens,omitempty"`
-		OutputTokens             *int64 `json:"output_tokens,omitempty"`
-		CacheCreationInputTokens *int64 `json:"cache_creation_input_tokens,omitempty"`
-		CacheReadInputTokens     *int64 `json:"cache_read_input_tokens,omitempty"`
-	}
+	type anthropicUsage = providerusage.AnthropicUsage
 
 	type contentBlock struct {
 		Type  string `json:"type"`
@@ -447,7 +485,7 @@ func (adapter *AnthropicAdapter) Stream(ctx context.Context, req StreamRequest, 
 	thinkingStarted := time.Time{}
 	currentThinkingSignature := ""
 	thinkParser := &anthropicThinkTagParser{}
-	currentModel := modelID
+	currentModel := resolvedRequestModelID
 	inputTokens := int64(0)
 	outputTokens := int64(0)
 	cacheReadTokens := int64(0)
@@ -545,25 +583,27 @@ func (adapter *AnthropicAdapter) Stream(ctx context.Context, req StreamRequest, 
 	flushTaggedTextTail := func() error {
 		return emitTaggedTextParts(thinkParser.Flush())
 	}
-	applyUsage := func(usage anthropicUsage) {
-		if usage.InputTokens != nil {
-			usagePresent = true
-			inputTokens = maxInt64(*usage.InputTokens, 0)
+	applyUsage := func(usage anthropicUsage) error {
+		flat, err := providerusage.FlattenAnthropicUsage(usage)
+		if err != nil {
+			return err
 		}
-		if usage.OutputTokens != nil {
-			usagePresent = true
-			outputTokens = maxInt64(*usage.OutputTokens, 0)
+		usagePresent = usagePresent || flat.UsagePresent
+		if flat.InputPresent {
+			inputTokens = flat.InputNonCached
 		}
-		if usage.CacheReadInputTokens != nil {
-			usagePresent = true
+		if flat.OutputPresent {
+			outputTokens = flat.OutputTotal
+		}
+		if flat.CacheReadPresent {
 			cacheReadPresent = true
-			cacheReadTokens = maxInt64(*usage.CacheReadInputTokens, 0)
+			cacheReadTokens = flat.CacheRead
 		}
-		if usage.CacheCreationInputTokens != nil {
-			usagePresent = true
+		if flat.CacheWritePresent {
 			cacheWritePresent = true
-			cacheWriteTokens = maxInt64(*usage.CacheCreationInputTokens, 0)
+			cacheWriteTokens = flat.CacheWrite
 		}
+		return nil
 	}
 	errorFromEvent := func(event anthropicEvent) error {
 		finishReason = "error"
@@ -618,7 +658,9 @@ func (adapter *AnthropicAdapter) Stream(ctx context.Context, req StreamRequest, 
 			if strings.TrimSpace(event.Message.Model) != "" {
 				currentModel = strings.TrimSpace(event.Message.Model)
 			}
-			applyUsage(event.Message.Usage)
+			if err := applyUsage(event.Message.Usage); err != nil {
+				return err
+			}
 		case "content_block_start":
 			if strings.TrimSpace(event.ContentBlock.Type) == "tool_use" {
 				if err := flushTaggedTextTail(); err != nil {
@@ -706,7 +748,9 @@ func (adapter *AnthropicAdapter) Stream(ctx context.Context, req StreamRequest, 
 				return err
 			}
 		case "message_delta":
-			applyUsage(event.Usage)
+			if err := applyUsage(event.Usage); err != nil {
+				return err
+			}
 			if strings.TrimSpace(event.Delta.StopReason) != "" {
 				finishReason = strings.TrimSpace(event.Delta.StopReason)
 			}
@@ -731,6 +775,7 @@ func (adapter *AnthropicAdapter) Stream(ctx context.Context, req StreamRequest, 
 				UsagePresent:      usagePresent,
 				CacheReadPresent:  cacheReadPresent,
 				CacheWritePresent: cacheWritePresent,
+				CacheDiagnostics:  cacheDiagnosticsWithUsage(cacheDiagnostics, cacheReadPresent, cacheReadTokens),
 				FinishReason:      finishReason,
 			}); err != nil {
 				return err
@@ -809,12 +854,23 @@ type anthropicCacheFrontier struct {
 }
 
 func buildAnthropicCacheFrontier(canonicalBody map[string]any, stableMessageCount int) anthropicCacheFrontier {
-	frontier := anthropicCacheFrontier{
-		CanonicalBodyHash:   anthropicCanonicalHash(canonicalBody),
-		BreakpointPositions: anthropicCacheBreakpointPositions(canonicalBody, stableMessageCount),
+	positions := anthropicCacheBreakpointPositions(canonicalBody, stableMessageCount)
+	frontierPath := ""
+	if stableMessageCount > 0 {
+		frontierPath = anthropicMessageCacheBreakpointPath(canonicalBody, stableMessageCount)
 	}
-	if len(frontier.BreakpointPositions) > 0 {
-		frontier.FrontierPath = frontier.BreakpointPositions[len(frontier.BreakpointPositions)-1]
+	if frontierPath == "" && len(positions) > 0 {
+		frontierPath = positions[len(positions)-1]
+	}
+	return anthropicCacheFrontier{
+		FrontierPath:        frontierPath,
+		BreakpointPositions: positions,
+	}
+}
+
+func hashAnthropicCacheFrontier(canonicalBody map[string]any, frontier anthropicCacheFrontier) anthropicCacheFrontier {
+	frontier.CanonicalBodyHash = anthropicCanonicalHash(canonicalBody)
+	if frontier.FrontierPath != "" {
 		frontier.FrontierHash = anthropicCanonicalPrefixHash(canonicalBody, frontier.FrontierPath)
 	}
 	frontier.BreakpointCount = len(frontier.BreakpointPositions)
@@ -1021,34 +1077,106 @@ func parseAnthropicMessageBlockPath(position string) (int, int, bool) {
 	return messageIndex, blockIndex, true
 }
 
-func annotateAnthropicRequestKnobs(requestKnobs map[string]any, canonicalBody map[string]any, frontier anthropicCacheFrontier) map[string]any {
+func annotateAnthropicRequestKnobs(requestKnobs map[string]any, canonicalBody map[string]any, frontier anthropicCacheFrontier, current cacheIdentity) map[string]any {
 	if len(requestKnobs) == 0 {
 		requestKnobs = map[string]any{}
 	}
-	previousHash := anthropicPreviousFrontierHash(requestKnobs)
-	previousPath := anthropicPreviousFrontierPath(requestKnobs)
+	previousHash := previousCacheFrontierHash(requestKnobs)
+	previousPath := previousCacheFrontierPath(requestKnobs)
+	previous := previousCacheIdentity(requestKnobs)
 	currentPreviousFrontierHash := ""
 	if previousPath != "" {
 		currentPreviousFrontierHash = anthropicCanonicalPrefixHash(canonicalBody, previousPath)
 	}
-	frontier.PreviousFrontierMatched = previousHash != "" && currentPreviousFrontierHash == previousHash
-	frontier.ExpectedCacheRead = frontier.PreviousFrontierMatched && frontier.BreakpointCount > 0
+	domainMatched := previous.DomainID != "" && previous.DomainID == current.DomainID
+	frontier.PreviousFrontierMatched = domainMatched && previousHash != "" && currentPreviousFrontierHash == previousHash
+	resetReason := cacheResetReason(previousHash, previousPath, previous, current, currentPreviousFrontierHash)
+	frontier.ExpectedCacheRead = frontier.PreviousFrontierMatched && frontier.BreakpointCount > 0 && resetReason == ""
 	requestKnobs["cache_frontier"] = map[string]any{
 		"canonical_body_hash":          frontier.CanonicalBodyHash,
 		"frontier_hash":                frontier.FrontierHash,
 		"frontier_path":                frontier.FrontierPath,
+		"cache_domain_id":              current.DomainID,
+		"cache_route_id":               current.RouteID,
+		"cache_policy":                 current.Policy,
+		"provider":                     current.Provider,
+		"resolved_channel_id":          current.ChannelID,
+		"resolved_model_id":            current.ModelID,
+		"endpoint":                     current.Endpoint,
+		"reset_reason":                 resetReason,
 		"breakpoint_positions":         append([]string(nil), frontier.BreakpointPositions...),
 		"breakpoint_count":             frontier.BreakpointCount,
 		"expected_cache_read":          frontier.ExpectedCacheRead,
 		"previous_frontier_matched":    frontier.PreviousFrontierMatched,
 		"previous_frontier_hash":       previousHash,
 		"previous_frontier_path":       previousPath,
+		"previous_cache_domain_id":     previous.DomainID,
+		"previous_cache_route_id":      previous.RouteID,
+		"previous_resolved_channel_id": previous.ChannelID,
+		"previous_model_id":            previous.ModelID,
+		"previous_endpoint":            previous.Endpoint,
+		"previous_cache_policy":        previous.Policy,
+		"cache_domain_matched":         domainMatched,
 		"current_previous_prefix_hash": currentPreviousFrontierHash,
 	}
 	return requestKnobs
 }
 
-func anthropicPreviousFrontierHash(requestKnobs map[string]any) string {
+type cacheIdentity struct {
+	Provider  string
+	ChannelID string
+	RouteID   string
+	Endpoint  string
+	ModelID   string
+	Policy    string
+	DomainID  string
+}
+
+func previousCacheIdentity(requestKnobs map[string]any) cacheIdentity {
+	return cacheIdentity{
+		Provider:  previousCacheFrontierValue(requestKnobs, "provider"),
+		ChannelID: previousCacheFrontierValue(requestKnobs, "resolved_channel_id"),
+		RouteID:   previousCacheFrontierValue(requestKnobs, "cache_route_id"),
+		Endpoint:  previousCacheFrontierValue(requestKnobs, "endpoint"),
+		ModelID:   previousCacheFrontierValue(requestKnobs, "model"),
+		Policy:    previousCacheFrontierValue(requestKnobs, "cache_policy"),
+		DomainID:  previousCacheFrontierValue(requestKnobs, "cache_domain_id"),
+	}
+}
+
+func cacheResetReason(previousHash string, previousPath string, previous cacheIdentity, current cacheIdentity, currentPreviousFrontierHash string) string {
+	different := func(left string, right string) bool {
+		return strings.TrimSpace(left) != "" && strings.TrimSpace(left) != strings.TrimSpace(right)
+	}
+	switch {
+	case strings.TrimSpace(previousHash) == "":
+		return "no_previous_frontier"
+	case different(previous.Provider, current.Provider):
+		return "provider_changed"
+	case different(previous.Endpoint, current.Endpoint):
+		return "endpoint_changed"
+	case different(previous.ModelID, current.ModelID):
+		return "model_changed"
+	case different(previous.Policy, current.Policy):
+		return "cache_policy_changed"
+	case different(previous.RouteID, current.RouteID):
+		return "cache_route_changed"
+	case different(previous.ChannelID, current.ChannelID):
+		return "channel_or_account_changed"
+	case strings.TrimSpace(previous.DomainID) == "":
+		return "previous_cache_domain_unknown"
+	case strings.TrimSpace(previous.DomainID) != strings.TrimSpace(current.DomainID):
+		return "cache_domain_changed"
+	case strings.TrimSpace(previousPath) == "":
+		return "previous_frontier_path_missing"
+	case strings.TrimSpace(currentPreviousFrontierHash) != strings.TrimSpace(previousHash):
+		return "stable_prefix_changed"
+	default:
+		return ""
+	}
+}
+
+func previousCacheFrontierHash(requestKnobs map[string]any) string {
 	if len(requestKnobs) == 0 {
 		return ""
 	}
@@ -1056,14 +1184,14 @@ func anthropicPreviousFrontierHash(requestKnobs map[string]any) string {
 	if value != "" {
 		return value
 	}
-	previous, ok := requestKnobs["previous_cache_frontier"].(map[string]any)
-	if !ok {
-		return ""
-	}
-	return strings.TrimSpace(anthropicStringValue(previous["frontier_hash"]))
+	return previousCacheFrontierValue(requestKnobs, "frontier_hash")
 }
 
-func anthropicPreviousFrontierPath(requestKnobs map[string]any) string {
+func previousCacheFrontierPath(requestKnobs map[string]any) string {
+	return previousCacheFrontierValue(requestKnobs, "frontier_path")
+}
+
+func previousCacheFrontierValue(requestKnobs map[string]any, key string) string {
 	if len(requestKnobs) == 0 {
 		return ""
 	}
@@ -1071,7 +1199,7 @@ func anthropicPreviousFrontierPath(requestKnobs map[string]any) string {
 	if !ok {
 		return ""
 	}
-	return strings.TrimSpace(anthropicStringValue(previous["frontier_path"]))
+	return strings.TrimSpace(anthropicStringValue(previous[key]))
 }
 
 func anthropicStringValue(value any) string {
@@ -1097,36 +1225,67 @@ func anthropicCanonicalHash(value any) string {
 func anthropicCanonicalPrefixHash(body map[string]any, frontierPath string) string {
 	prefix := cloneRequestBodyOverride(body)
 	if strings.TrimSpace(frontierPath) == "" {
+		clearAnthropicCacheControls(prefix)
 		return anthropicCanonicalHash(prefix)
 	}
-	trimAnthropicBodyAfterFrontier(prefix, frontierPath)
+	if !trimAnthropicBodyAfterFrontier(prefix, frontierPath) {
+		return ""
+	}
+	clearAnthropicCacheControls(prefix)
 	return anthropicCanonicalHash(prefix)
 }
 
-func trimAnthropicBodyAfterFrontier(body map[string]any, frontierPath string) {
-	if strings.HasPrefix(frontierPath, "tools[") {
-		return
+func clearAnthropicCacheControls(value any) {
+	switch item := value.(type) {
+	case map[string]any:
+		delete(item, "cache_control")
+		for _, child := range item {
+			clearAnthropicCacheControls(child)
+		}
+	case []any:
+		for _, child := range item {
+			clearAnthropicCacheControls(child)
+		}
 	}
-	if strings.HasPrefix(frontierPath, "system[") {
+}
+
+func trimAnthropicBodyAfterFrontier(body map[string]any, frontierPath string) bool {
+	for _, field := range []string{"tools", "system"} {
+		if !strings.HasPrefix(frontierPath, field+"[") {
+			continue
+		}
+		index, ok := parseAnthropicBracketIndex(frontierPath, field)
+		items, itemsOK := body[field].([]any)
+		if !ok || !itemsOK || index < 0 || index >= len(items) {
+			return false
+		}
+		body[field] = items[:index+1]
 		delete(body, "messages")
-		return
+		if field == "tools" {
+			delete(body, "system")
+		}
+		return true
 	}
 	messageIndex, blockIndex, ok := parseAnthropicMessageBlockPath(frontierPath)
 	if !ok {
-		return
+		return false
 	}
 	messages, ok := body["messages"].([]any)
 	if !ok || messageIndex < 0 || messageIndex >= len(messages) {
-		return
+		return false
 	}
 	messages = messages[:messageIndex+1]
 	message, ok := messages[messageIndex].(map[string]any)
-	if ok {
-		if content, ok := message["content"].([]any); ok && blockIndex >= 0 && blockIndex < len(content) {
-			message["content"] = content[:blockIndex+1]
-		}
+	if !ok {
+		return false
 	}
+	content, ok := message["content"].([]any)
+	if !ok || blockIndex < 0 || blockIndex >= len(content) {
+		return false
+	}
+	message["content"] = content[:blockIndex+1]
 	body["messages"] = messages
+	return true
 }
 
 type anthropicMessage struct {
@@ -1134,28 +1293,29 @@ type anthropicMessage struct {
 	Content []map[string]any `json:"content"`
 }
 
-func anthropicStableProviderMessageCount(input []Message, stableReplayMessageCount int, thinkingEnabled bool) int {
-	if len(input) == 0 || stableReplayMessageCount <= 0 {
-		return 0
+func anthropicFinalStableMessageCount(body map[string]any, stableMessages []anthropicMessage) (int, string) {
+	if len(stableMessages) == 0 {
+		return 0, "empty_stable_provider_snapshot"
 	}
-	stableReplayMessages := make([]Message, 0, stableReplayMessageCount)
-	for _, message := range input {
-		if strings.TrimSpace(message.Role) == "system" {
-			continue
+	fullMessages, ok := anthropicMessagesFromBody(body)
+	if !ok {
+		return 0, "final_messages_unreadable"
+	}
+	if len(stableMessages) > len(fullMessages) {
+		return 0, "stable_provider_snapshot_longer_than_full"
+	}
+	for index := range stableMessages {
+		if !anthropicCanonicalEqual(stableMessages[index], fullMessages[index]) {
+			return 0, fmt.Sprintf("provider_message_mismatch_at_%d", index)
 		}
-		if len(stableReplayMessages) >= stableReplayMessageCount {
-			break
-		}
-		stableReplayMessages = append(stableReplayMessages, message)
 	}
-	if len(stableReplayMessages) == 0 {
-		return 0
-	}
-	_, messages, err := normalizeAnthropicProviderMessages(stableReplayMessages, thinkingEnabled, false)
-	if err != nil {
-		return 0
-	}
-	return len(messages)
+	return len(stableMessages), "verified"
+}
+
+func anthropicCanonicalEqual(left any, right any) bool {
+	leftPayload, leftErr := json.Marshal(left)
+	rightPayload, rightErr := json.Marshal(right)
+	return leftErr == nil && rightErr == nil && bytes.Equal(leftPayload, rightPayload)
 }
 
 func applyAnthropicMessageCacheBreakpoints(messages []anthropicMessage, stableMessageCountOverride ...int) {

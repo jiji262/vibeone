@@ -23,7 +23,7 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
-const testLocalTokenHeader = "X-CursorHub-Usage-Token"
+const testLocalTokenHeader = "X-VibeOne-Usage-Token"
 
 func TestFanoutHTTPPreservesOriginalRequest(t *testing.T) {
 	body := []byte("compressed-otel-entity")
@@ -42,10 +42,9 @@ func TestFanoutHTTPPreservesOriginalRequest(t *testing.T) {
 	record.ContentType = "application/x-protobuf"
 	record.ContentEncoding = "gzip"
 	record.Headers = http.Header{
-		"Authorization":          {"Bearer original-upstream"},
-		"content-encoding":       {"br"},
-		"x-cursorhub-fanout-hop": {"0"},
-		testLocalTokenHeader:     {"local-secret"},
+		"Authorization":      {"Bearer original-upstream"},
+		"content-encoding":   {"br"},
+		testLocalTokenHeader: {"local-secret"},
 	}
 	record.TLS.InsecureSkipVerify = true
 	spool := newMemorySpool(record)
@@ -93,8 +92,8 @@ func TestFanoutGRPCPreservesMethodProtoMetadataAndTLS(t *testing.T) {
 	record.Signal, record.GRPCMethod = "logs", method
 	record.GRPCCompressor, record.ContentEncoding = "gzip", "identity"
 	record.Metadata = map[string][]string{
-		"authorization":     {"Bearer original-upstream"},
-		"x-cursorhub-token": {"legacy-local-secret"},
+		"authorization": {"Bearer original-upstream"},
+		strings.ToLower(FanoutDefaultTokenHeader): {"local-secret"},
 	}
 	record.TLS.InsecureSkipVerify = true
 	spool := newMemorySpool(record)
@@ -108,8 +107,8 @@ func TestFanoutGRPCPreservesMethodProtoMetadataAndTLS(t *testing.T) {
 		t.Fatalf("method/proto changed: method=%q logs=%v", got.method, got.logs)
 	}
 	if got.metadata.Get("authorization")[0] != "Bearer original-upstream" ||
-		len(got.metadata.Get("x-cursorhub-token")) != 0 ||
-		got.metadata.Get("x-cursorhub-fanout-hop")[0] != "1" || !<-compressed {
+		len(got.metadata.Get(strings.ToLower(FanoutDefaultTokenHeader))) != 0 ||
+		got.metadata.Get(strings.ToLower(FanoutHopHeader))[0] != "1" || !<-compressed {
 		t.Fatalf("metadata changed: %#v", got.metadata)
 	}
 }

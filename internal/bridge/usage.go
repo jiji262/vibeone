@@ -254,7 +254,7 @@ func (service *UsageService) GetUsageHealth() (usage.Health, error) {
 	health, err := bridgeCall(service, service.queryTimeout, service.client.GetHealth)
 	if errors.Is(err, agent.ErrUnavailable) ||
 		(errors.Is(err, context.DeadlineExceeded) && service.parent.Err() == nil) {
-		return disconnectedUsageHealth(service.now()), nil
+		return disconnectedUsageHealth(service.now(), err), nil
 	}
 	return health, err
 }
@@ -279,11 +279,20 @@ func (service *UsageService) CheckUsagePriceCatalogUpdate() (usage.CatalogUpdate
 	return bridgeCall(service, service.mutationTimeout, service.client.CheckPriceCatalogUpdate)
 }
 
-func disconnectedUsageHealth(now time.Time) usage.Health {
+// disconnectedUsageHealth 把真实病因带进 LastError。
+//
+// 只报一句「不可用」等于把线上问题变成不可诊断：用户看到空面板,
+// 界面上唯一能读到的就是这条文案,里面没有原因就什么都回传不了。
+func disconnectedUsageHealth(now time.Time, cause error) usage.Health {
+	lastError := agent.ErrUnavailable.Error()
+	var unavailable *agent.UnavailableError
+	if errors.As(cause, &unavailable) && unavailable.Cause != nil {
+		lastError = unavailable.Error()
+	}
 	return usage.Health{
 		ID: "local", Agent: usage.AgentHealth{
-			ID: "cursorhub-usage-agent", Recoverable: true, Action: "reconnect",
-			LastError: agent.ErrUnavailable.Error(),
+			ID: "vibeone-usage-agent", Recoverable: true, Action: "reconnect",
+			LastError: lastError,
 		},
 		Sources: []usage.SourceHealth{}, Gaps: []usage.DataGap{}, GeneratedAt: now.UTC(),
 	}

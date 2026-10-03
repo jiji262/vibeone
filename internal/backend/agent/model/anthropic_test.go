@@ -88,6 +88,9 @@ func TestAnthropicAdapterOmitsSyntheticSystemForCompatibleRelay(t *testing.T) {
 		if _, exists := body["thinking"]; !exists {
 			t.Error("thinking config missing from relay request")
 		}
+		if got := countAnthropicCacheControlsForTest(body); got != 1 {
+			t.Errorf("compatible relay cache_control count = %d, want 1: %#v", got, body)
+		}
 		writer.Header().Set("Content-Type", "text/event-stream")
 		fmt.Fprint(writer, "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"model\":\"claude-sonnet-5\",\"usage\":{\"input_tokens\":1}}}\n\n")
 		fmt.Fprint(writer, "event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"OK\"}}\n\n")
@@ -100,13 +103,15 @@ func TestAnthropicAdapterOmitsSyntheticSystemForCompatibleRelay(t *testing.T) {
 	adapter.client = server.Client()
 	text := ""
 	err := adapter.Stream(context.Background(), StreamRequest{
-		BaseURL:                 server.URL + "/api",
-		APIKey:                  "test-key",
-		ProviderModelID:         "claude-sonnet-5",
-		AnthropicThinkingEffort: "xhigh",
-		Messages:                []Message{{Role: "user", Content: "Reply exactly OK."}},
-		MaxTokens:               32,
-		RequestKnobs:            map[string]any{},
+		BaseURL:                     server.URL + "/api",
+		APIKey:                      "test-key",
+		ProviderModelID:             "claude-sonnet-5",
+		AnthropicThinkingEffort:     "xhigh",
+		AnthropicExtraParamsEnabled: true,
+		AnthropicExtraParamsJSON:    `{"messages":[{"role":"user","content":[{"type":"text","text":"Reply exactly OK.","cache_control":{"type":"ephemeral"}},{"type":"text","text":"duplicate marker","cache_control":{"type":"ephemeral"}}]}]}`,
+		Messages:                    []Message{{Role: "user", Content: "Reply exactly OK."}},
+		MaxTokens:                   32,
+		RequestKnobs:                map[string]any{},
 	}, func(event ModelEvent) error {
 		if event.Kind == ModelEventKindTextDelta {
 			text += event.Text
@@ -182,6 +187,28 @@ func TestAnthropicMessageCacheBreakpointsPreserveAppendOnlyHistory(t *testing.T)
 			}
 		})
 	}
+}
+
+func countAnthropicCacheControlsForTest(value any) int {
+	count := 0
+	switch item := value.(type) {
+	case map[string]any:
+		if _, ok := item["cache_control"]; ok {
+			count++
+		}
+		for _, child := range item {
+			count += countAnthropicCacheControlsForTest(child)
+		}
+	case []any:
+		for _, child := range item {
+			count += countAnthropicCacheControlsForTest(child)
+		}
+	case []map[string]any:
+		for _, child := range item {
+			count += countAnthropicCacheControlsForTest(child)
+		}
+	}
+	return count
 }
 
 func anthropicMessagesForAppendOnlyTest(count int) []anthropicMessage {

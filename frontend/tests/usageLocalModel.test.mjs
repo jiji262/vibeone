@@ -118,7 +118,7 @@ test("环形分布费用档用 ranking 的估价,未定价条目不出现", () =
   assert.equal(model.segments[0].key, "claude-code");
 });
 
-test("KPI 折成 2×5,费用绿色调,未知值显示 —", () => {
+test("KPI 折成 2×5,按一色一义取色,未知值显示 —", () => {
   const rows = localKpiRows([
     { key: "estimated_cost_micro_usd", value: 1_234_000, known: true },
     { key: "tokens", value: 1000, known: true },
@@ -126,7 +126,9 @@ test("KPI 折成 2×5,费用绿色调,未知值显示 —", () => {
   assert.equal(rows.length, 2);
   assert.equal(rows[0].length, 5);
   assert.equal(rows[1].length, 5);
-  assert.equal(rows[0][0].tone, "text-accent-ink");
+  assert.equal(rows[0][0].tone, "text-cost-ink"); // 费用 → cost
+  assert.equal(rows[0][4].tone, "text-cache-ink"); // 缓存 Token → cache
+  assert.equal(rows[1][0].tone, "text-ink"); // 活跃时长不占角色色
   assert.match(rows[0][0].value, /^\$1\.23/);
   assert.equal(rows[1][2].value, "—"); // sessions 缺失
 });

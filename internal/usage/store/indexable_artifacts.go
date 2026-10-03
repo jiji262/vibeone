@@ -7,13 +7,15 @@ import (
 	"fmt"
 	"hash"
 	"strconv"
+
+	"cursor/internal/usage"
 )
 
 const (
 	jsonArtifactMediaType      = "application/json"
 	jsonLinesArtifactMediaType = "application/x-ndjson"
 	jsonLinesAliasMediaType    = "application/jsonl"
-	evidenceArtifactMediaType  = "application/vnd.cursorhub.usage-evidence.v1"
+	evidenceArtifactMediaType  = usage.EvidenceMediaType
 	maxIndexableArtifactBytes  = 1 << 20
 	maxIndexableArtifactPage   = 128
 )

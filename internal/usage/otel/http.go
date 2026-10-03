@@ -100,10 +100,12 @@ func (*Receiver) writeHTTPResponse(writer http.ResponseWriter, response proto.Me
 	_, _ = writer.Write(body)
 }
 
+// requestHasFanoutHop 对头名 EqualFold 匹配:gRPC 侧 metadata key 是全小写,
+// 漏认就会形成转发回环。
 func requestHasFanoutHop(header http.Header) bool {
 	for key, values := range header {
-		if strings.EqualFold(key, FanoutHopHeader) {
-			return hasFanoutHop(values)
+		if strings.EqualFold(key, FanoutHopHeader) && hasFanoutHop(values) {
+			return true
 		}
 	}
 	return false

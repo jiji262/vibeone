@@ -1,4 +1,4 @@
-# CursorHub 多客户端接入设计(合并 z-switch 功能)
+# VibeOne 多客户端接入设计(合并 z-switch 功能)
 
 日期:2026-08-08
 状态:已评审通过,待实现计划
@@ -7,7 +7,7 @@
 
 z-switch(`~/codes/z-switch`,Tauri 2)为 Claude Code / Codex / Grok 三个 CLI 客户端提供 API 中转站一键切换:默认原子改写客户端配置文件,可选本地 `127.0.0.1:8899` 纯透传代理实现免重启热切换。
 
-本设计将 z-switch 的能力合并进 CursorHub,目标:
+本设计将 z-switch 的能力合并进 VibeOne,目标:
 
 1. 统一 Provider 池:一个中转站只录入一次,所有客户端共享。
 2. CLI 客户端(V1:Claude Code、Codex)经本地中继接入,切换 Provider 免重启热生效。
@@ -92,7 +92,7 @@ Provider(统一池,「模型接入」页维护,权威状态)
   - Codex:单档 + reasoning effort;
   - 每档默认「跟随主 Provider」(切主时按模型名启发式自动匹配预填,可改);
   - 可展开覆写为任意兼容渠道模型;覆写档显示「已覆写」徽标,切主 Provider 时覆写保持不变。徽标保证覆写可见性,防止"切了没生效"的困惑;
-  - **别名对照展示**:每档同时显示写入客户端的稳定别名与当前真实指向,如 `cursorhub-sonnet → code.sora.locker / claude-sonnet-4-6`,消除用户在客户端里看到别名时的困惑。
+  - **别名对照展示**:每档同时显示写入客户端的稳定别名与当前真实指向,如 `vibeone-sonnet → code.sora.locker / claude-sonnet-4-6`,消除用户在客户端里看到别名时的困惑。
 
 **首次接管流程(向导式,三步)**:
 
@@ -136,10 +136,10 @@ z-switch 热切的最大限制:模型名已落盘进客户端配置,切到模型
 
 - Claude Code(`~/.claude/settings.json`,只合并 env 段,保留 statusLine/hooks/permissions 等):
   - `ANTHROPIC_BASE_URL=http://127.0.0.1:18081/claude`
-  - `ANTHROPIC_MODEL=cursorhub-sonnet`、`ANTHROPIC_DEFAULT_HAIKU_MODEL=cursorhub-haiku`、`ANTHROPIC_DEFAULT_SONNET_MODEL=cursorhub-sonnet`、`ANTHROPIC_DEFAULT_OPUS_MODEL=cursorhub-opus`、`ANTHROPIC_DEFAULT_FABLE_MODEL=cursorhub-fable`
-  - `ANTHROPIC_AUTH_TOKEN=cursorhub-relay`(固定占位符,兼作「检测并修复」的识别标记)
+  - `ANTHROPIC_MODEL=vibeone-sonnet`、`ANTHROPIC_DEFAULT_HAIKU_MODEL=vibeone-haiku`、`ANTHROPIC_DEFAULT_SONNET_MODEL=vibeone-sonnet`、`ANTHROPIC_DEFAULT_OPUS_MODEL=vibeone-opus`、`ANTHROPIC_DEFAULT_FABLE_MODEL=vibeone-fable`
+  - `ANTHROPIC_AUTH_TOKEN=vibeone-relay`(固定占位符,兼作「检测并修复」的识别标记)
 - Codex(`~/.codex/auth.json` + `config.toml` 双文件):
-  - `base_url=http://127.0.0.1:18081/codex/v1`、`model=cursorhub-main`、`wire_api="responses"`(固定)、auth 写占位 key。
+  - `base_url=http://127.0.0.1:18081/codex/v1`、`model=vibeone-main`、`wire_api="responses"`(固定)、auth 写占位 key。
 
 代价(接受):客户端 UI 状态栏显示别名而非真实模型名。
 
@@ -148,9 +148,9 @@ z-switch 热切的最大限制:模型名已落盘进客户端配置,切到模型
 | 组件 | 位置 | 职责 |
 |---|---|---|
 | Relay ingress | `internal/backend/relay`(新) | 监听 18081;按路径前缀识别客户端;解析 body 将别名替换为渠道真实模型 ID;注入渠道鉴权头(anthropic 按 x-api-key / authorization,openai 恒 Bearer);应用渠道级调参(extra params 合并、token 上限),与 Cursor 路径行为一致;SSE 流式直通不缓冲;复用 `config.Manager` 热加载与 `providerStreamIdleTimeout`;剔除逐跳头与客户端鉴权头 |
-| Client takeover | `internal/clients`(新) | 表驱动客户端适配器(仿 `internal/cursor/settings.go` 的 Apply/Clear 模式):apply / restore;首次接管前原始快照存 `~/.cursorhub/clients/original/`;每次写盘前备份到 `~/.cursorhub/backups/`;全部走原子写;Claude 只合并 env 段;Codex 双文件写 + 失败回滚;live 文件非法 JSON 时拒绝写入绝不覆盖 |
+| Client takeover | `internal/clients`(新) | 表驱动客户端适配器(仿 `internal/cursor/settings.go` 的 Apply/Clear 模式):apply / restore;首次接管前原始快照存 `~/.vibeone/clients/original/`;每次写盘前备份到 `~/.vibeone/backups/`;全部走原子写;Claude 只合并 env 段;Codex 双文件写 + 失败回滚;live 文件非法 JSON 时拒绝写入绝不覆盖 |
 
-**Plan 2 前置约束(2026-08-08 补,Plan 4 依赖)**:Codex 接管会把 live `~/.codex/auth.json` 写成占位 key,真实 OAuth 登录材料仅存在于 `~/.cursorhub/clients/original/` 快照中。Plan 4(本机账号渠道)要把该登录态用作上游凭据,因此 Plan 2 的快照实现必须满足两条:
+**Plan 2 前置约束(2026-08-08 补,Plan 4 依赖)**:Codex 接管会把 live `~/.codex/auth.json` 写成占位 key,真实 OAuth 登录材料仅存在于 `~/.vibeone/clients/original/` 快照中。Plan 4(本机账号渠道)要把该登录态用作上游凭据,因此 Plan 2 的快照实现必须满足两条:
 
 1. Codex 快照**完整保留 `tokens` 段**(`id_token` / `access_token` / `refresh_token` / `account_id`),不得像 z-switch 那样只留可还原的最小子集;
 2. 快照对 Plan 4 的 `internal/codexauth` **可读**,且约定 `internal/codexauth` 是该文件的唯一权威读取方——接管与本机账号渠道同时开启时,不得出现两条链路各自解析、各自刷新的竞态。

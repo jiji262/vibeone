@@ -57,7 +57,7 @@ func TestCodexResponsesPassthrough(t *testing.T) {
 
 	host := bindCodexFixture(t, upstream.URL, "/v1/responses")
 	request := httptest.NewRequest(http.MethodPost, "/codex/v1/responses",
-		strings.NewReader(`{"model":"cursorhub-main","input":[]}`))
+		strings.NewReader(`{"model":"vibeone-main","input":[]}`))
 	recorder := httptest.NewRecorder()
 	host.mux.ServeHTTP(recorder, request)
 
@@ -80,7 +80,7 @@ func TestCodexShapeMismatchReturns503(t *testing.T) {
 	// 本用例仅守住反向(chat 请求→responses 渠道)的显式降级。
 	host := bindCodexFixture(t, "https://example.invalid", "/v1/responses")
 	request := httptest.NewRequest(http.MethodPost, "/codex/v1/chat/completions",
-		strings.NewReader(`{"model":"cursorhub-main"}`))
+		strings.NewReader(`{"model":"vibeone-main"}`))
 	recorder := httptest.NewRecorder()
 	host.mux.ServeHTTP(recorder, request)
 	if recorder.Code != http.StatusServiceUnavailable {
@@ -108,7 +108,7 @@ func TestCodexBaseURLWithVersion(t *testing.T) {
 	// 构造 BaseURL=".../v1" 的配置
 	host := bindCodexFixture(t, upstream.URL+"/v1", "/v1/responses")
 	request := httptest.NewRequest(http.MethodPost, "/codex/v1/responses",
-		strings.NewReader(`{"model":"cursorhub-main","input":[]}`))
+		strings.NewReader(`{"model":"vibeone-main","input":[]}`))
 	recorder := httptest.NewRecorder()
 	host.mux.ServeHTTP(recorder, request)
 

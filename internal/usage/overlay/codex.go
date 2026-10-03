@@ -36,7 +36,10 @@ func applyCodex(data []byte, options Options) ([]byte, json.RawMessage, error) {
 		return nil, nil, err
 	}
 	rootOwned := collectRanges(data, rootOwnedRanges)
-	withoutRootOwned := replaceCodexRanges(data, rootOwnedRanges, nil)
+	withoutRootOwned, err := moveCodexRootOTelIntoTable(replaceCodexRanges(data, rootOwnedRanges, nil))
+	if err != nil {
+		return nil, nil, err
+	}
 	ranges := codexOTelRanges(withoutRootOwned)
 	removedRanges := codexOwnedSectionRanges(withoutRootOwned)
 	owned := codexOwnership{
@@ -77,13 +80,15 @@ func codexOverlayTable(options Options) []byte {
 	} {
 		builder.WriteString(signal.key + " = " + codexLocalExporter(options, signal.path) + "\n")
 	}
-	builder.WriteString("log_user_prompt = true\n")
+	// 提示词原文不进用量链路:Codex 默认即 false(prompt 记为 [REDACTED],token 照常上报),
+	// 用量统计用不到原文;强制 false 后转发给用户自有 exporter 的数据也不含原文。与 Claude 侧 facts-only 一致。
+	builder.WriteString("log_user_prompt = false\n")
 	return []byte(builder.String())
 }
 
 func codexLocalExporter(options Options, path string) string {
 	return `{ otlp-http = { endpoint = ` + tomlString(options.Endpoint+path) +
-		`, protocol = "binary", headers = { "X-CursorHub-Usage-Token" = ` +
+		`, protocol = "binary", headers = { ` + tomlString(UsageTokenHeader) + ` = ` +
 		tomlString(options.sourceToken(Codex)) + ` } } }`
 }
 

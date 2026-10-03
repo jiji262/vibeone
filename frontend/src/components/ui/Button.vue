@@ -3,6 +3,8 @@ import { computed } from "vue";
 
 // Atrium 按钮：primary = accent 底；default/secondary = card 底 + 描边；
 // ghost/text = 无底无边；danger = 危险主按钮。高度 30/34/38，radius 8。
+// 禁用态统一 ink-2 字（opacity 半透明会把字压到约 2:1，看不清也看不出不可点）；
+// 有底色的变体再换成 track 实底，ghost / text 本来没底，禁用时也不凭空长出一块底。
 const props = defineProps({
   variant: {
     type: String,
@@ -23,10 +25,10 @@ const sizeClass = computed(() => ({
 }[props.size]));
 
 const variantClass = computed(() => ({
-  default: "bg-card text-ink border border-hairline-strong hover:bg-well",
-  secondary: "bg-card text-ink border border-hairline-strong hover:bg-well",
-  primary: "bg-accent text-accent-on hover:brightness-[1.06]",
-  danger: "bg-danger text-danger-on hover:brightness-[1.06]",
+  default: "bg-card text-ink border border-hairline-strong hover:bg-well disabled:bg-track",
+  secondary: "bg-card text-ink border border-hairline-strong hover:bg-well disabled:bg-track",
+  primary: "bg-accent text-accent-on hover:brightness-[1.06] disabled:bg-track",
+  danger: "bg-danger text-danger-on hover:brightness-[1.06] disabled:bg-track",
   ghost: "bg-transparent text-ink-2 hover:bg-chip hover:text-ink",
   text: "bg-transparent text-ink-2 hover:text-ink",
 }[props.variant]));
@@ -35,7 +37,7 @@ const variantClass = computed(() => ({
 <template>
   <button
     type="button"
-    class="center-row shrink-0 cursor-pointer justify-center gap-2 whitespace-nowrap rounded font-semibold outline-none transition focus-visible:shadow-ring disabled:pointer-events-none disabled:opacity-50"
+    class="center-row shrink-0 cursor-pointer justify-center gap-2 whitespace-nowrap rounded font-semibold outline-none transition focus-visible:shadow-ring disabled:pointer-events-none disabled:text-ink-2"
     :class="[sizeClass, variantClass]"
   >
     <slot />

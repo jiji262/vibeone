@@ -28,7 +28,7 @@ func TestRelayDirectPreservesGzipEntityAndFourStages(t *testing.T) {
 
 	host, queue := observedClaudeHost(t, upstream.URL, 16)
 	request := httptest.NewRequest(http.MethodPost, "/claude/v1/messages",
-		bytes.NewBufferString(`{"model":"cursorhub-sonnet","messages":[]}`))
+		bytes.NewBufferString(`{"model":"vibeone-sonnet","messages":[]}`))
 	request.Header.Set("Accept-Encoding", "br")
 	recorder := httptest.NewRecorder()
 	host.mux.ServeHTTP(recorder, request)
@@ -66,7 +66,7 @@ func TestRelayConvertedNegotiatesGzipAndCapturesBothEntities(t *testing.T) {
 	}
 	queue := attachObserver(t, host, 32)
 	request := httptest.NewRequest(http.MethodPost, "/codex/v1/responses",
-		bytes.NewBufferString(`{"model":"cursorhub-main","input":"hi"}`))
+		bytes.NewBufferString(`{"model":"vibeone-main","input":"hi"}`))
 	request.Header.Set("Accept-Encoding", "br")
 	recorder := httptest.NewRecorder()
 	host.mux.ServeHTTP(recorder, request)
@@ -102,7 +102,7 @@ func TestRelayConvertedDecodesZlibWrappedDeflate(t *testing.T) {
 	host := bindCodexFixture(t, upstream.URL, "/v1/chat/completions")
 	recorder := httptest.NewRecorder()
 	host.mux.ServeHTTP(recorder, httptest.NewRequest(http.MethodPost, "/codex/v1/responses",
-		bytes.NewBufferString(`{"model":"cursorhub-main","input":"hi"}`)))
+		bytes.NewBufferString(`{"model":"vibeone-main","input":"hi"}`)))
 	if recorder.Code != http.StatusOK || !bytes.Contains(recorder.Body.Bytes(), []byte(`"output_text":"ok"`)) {
 		t.Fatalf("deflate response = %d %q", recorder.Code, recorder.Body.Bytes())
 	}
@@ -122,7 +122,7 @@ func TestSSEDirectCapturesOrderedRawFramesWithoutChangingBytes(t *testing.T) {
 
 	host, queue := observedClaudeHost(t, upstream.URL, 32)
 	request := httptest.NewRequest(http.MethodPost, "/claude/v1/messages",
-		bytes.NewBufferString(`{"model":"cursorhub-sonnet","stream":true,"messages":[]}`))
+		bytes.NewBufferString(`{"model":"vibeone-sonnet","stream":true,"messages":[]}`))
 	recorder := httptest.NewRecorder()
 	host.mux.ServeHTTP(recorder, request)
 
@@ -156,7 +156,7 @@ func TestSSEConvertedCapturesDecodedUpstreamAndExactDownstreamFrames(t *testing.
 	host := bindCodexFixture(t, upstream.URL, "/v1/chat/completions")
 	queue := attachObserver(t, host, 128)
 	request := httptest.NewRequest(http.MethodPost, "/codex/v1/responses",
-		bytes.NewBufferString(`{"model":"cursorhub-main","input":"hi","stream":true}`))
+		bytes.NewBufferString(`{"model":"vibeone-main","input":"hi","stream":true}`))
 	recorder := httptest.NewRecorder()
 	host.mux.ServeHTTP(recorder, request)
 
@@ -184,7 +184,7 @@ func TestProviderUsageCaptureIncludesExclusiveTokenAttributes(t *testing.T) {
 	host, queue := observedClaudeHost(t, upstream.URL, 16)
 	recorder := httptest.NewRecorder()
 	host.mux.ServeHTTP(recorder, httptest.NewRequest(http.MethodPost, "/claude/v1/messages",
-		bytes.NewBufferString(`{"model":"cursorhub-sonnet","messages":[]}`)))
+		bytes.NewBufferString(`{"model":"vibeone-sonnet","messages":[]}`)))
 	events := receiveAvailable(t, queue, 5)
 	for _, event := range events {
 		if event.Kind != string(RelayUsageStageProviderUsage) {
@@ -212,7 +212,7 @@ func TestSaturatedProductionRelayPreservesStatusBodyAndExactGap(t *testing.T) {
 	observer := mustUsageObserver(t, queue, UsageSequenceLease{ProducerID: "relay-full", Start: 1, End: 8})
 	host.SetUsageObserver(observer)
 	request := httptest.NewRequest(http.MethodPost, "/claude/v1/messages",
-		bytes.NewBufferString(`{"model":"cursorhub-sonnet","messages":[]}`))
+		bytes.NewBufferString(`{"model":"vibeone-sonnet","messages":[]}`))
 	recorder := &firstByteRecorder{ResponseRecorder: httptest.NewRecorder(), startedAt: time.Now()}
 	host.mux.ServeHTTP(recorder, request)
 

@@ -158,8 +158,8 @@ func TestAdapterStoresByteExactEvidenceBeforeIngest(t *testing.T) {
 	if batch.Artifacts[0].SourceID != envelope.Source {
 		t.Fatalf("CAS artifact source was not mapped from envelope: %#v", batch.Artifacts[0])
 	}
-	if batch.Artifacts[0].MediaType != EvidenceMediaType {
-		t.Fatalf("CAS artifact media type = %q, want %q", batch.Artifacts[0].MediaType, EvidenceMediaType)
+	if batch.Artifacts[0].MediaType != usage.EvidenceMediaType {
+		t.Fatalf("CAS artifact media type = %q, want %q", batch.Artifacts[0].MediaType, usage.EvidenceMediaType)
 	}
 }
 

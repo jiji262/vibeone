@@ -11,9 +11,10 @@ import (
 )
 
 const (
-	DefaultManifestURL  = "https://api.github.com/repos/jiji262/cursorhub/releases/latest"
-	CatalogAssetName    = "cursorhub-usage-price-catalog.json"
-	SignatureAssetName  = CatalogAssetName + ".sig"
+	DefaultManifestURL = "https://api.github.com/repos/jiji262/vibeone/releases/latest"
+	CatalogAssetName   = "vibeone-usage-price-catalog.json"
+	SignatureAssetName = CatalogAssetName + ".sig"
+
 	maxManifestBytes    = 4 << 20
 	maxCatalogBytes     = 2 << 20
 	maxSignatureBytes   = 8 << 10

@@ -1,4 +1,4 @@
-# CursorHub 常见错误
+# VibeOne 常见错误
 
 ## Usage 历史采集
 
@@ -13,6 +13,14 @@
 
 - **根因**：Discover 后 rollout 正常 append 会改变 size/mtime；若 Prepare 阶段要求元数据完全相等，就会拒绝仍然有效的冻结前缀。
 - **预防**：同一文件 ID 的增长使用 `candidatePrefixStillValid`；读取、哈希和 checkpoint 仍以 Discover 时冻结的 size 为界。同尺寸替换或文件 ID 改变必须重试。
+
+### schema 防护只考虑「目录放错」，没考虑升版与改名
+
+- **现象**：capture-spool 里残留一份用旧 schema 写的 `.wal` + `.state`，`OpenCaptureSpool` 直接失败。四个打开方（relay worker、gap sink、RealtimeHook、每代 OTel）全部起不来；`RealtimeHook` 的失败还会让 `startComponents` 整体中止，整个用量页不可用。
+- **根因**：`ErrSchemaMismatch` 被刻意排除在坏尾隔离之外，用来防止 capture 与 fanout 打开对方的目录。防的是「放错」，没考虑「同一个 spool 的 schema 变了」。
+- **规则**：schema 不匹配要分两种。命中兄弟 spool 的 schema 仍然 fail-closed；未知 schema 整组 rename 进 `quarantine/`，只挪不删，隔离区有独立上限并从 spool 预算里剔除（否则隔离字节不可回收，最终把采集额度吃光）。
+- **降级**：捕获打不开不得让整个用量运行时起不来——`RealtimeHook` 降级启动并后台退避重试，健康字段用数值（`captureQuarantinedGroups` / `captureQuarantinedBytes` / `captureSpoolUnavailableSince`），因为各层清洗器只改字符串。
+- **反直觉**：`quarantineReserve()` 这个名字指的是「留给隔离与 state 的物理上限」，不是隔离区配额；隔离区上限要另设常量。
 
 ## OTel 恢复
 
@@ -44,9 +52,9 @@
 - **规则**：`launchctl bootstrap` 只接受 `.plist` 结尾的路径，否则一律 `Bootstrap failed: 5: Input/output error`。预提交暂存文件必须是 `.usage-agent-<hex>.plist`（保留前导点，避免崩溃残留被登录期扫描自动加载）。
 - **预防**：凡是包装 `launchctl` / `schtasks` / `security` 这类外部命令的安装器，至少留一条**真机往返测试**（install → 校验 → uninstall → 校验），fake-command 单测只能覆盖编排顺序，覆盖不了外部工具的入参约束。
 - **模板落地**：`internal/cursor/cert_probe_darwin_test.go`（`TestProbeRealKeychainRoundTrip`）是本仓库第一条这类真机往返测试。它**已写好但尚未被执行过** —— env-gated 默认 `t.Skip`，所以「覆盖了 `security` 对入参的真实约束」这句话在有人真机跑过并贴出输出之前不成立（下一条坑就是这么漏的）。它现在的价值是**模板**，不是**证据**。后续任何包装系统级证书 / 密钥 / 计划任务命令的代码，照此模板写一条，三条约束缺一不可：
-  1. **一次性自签证书**：现场用 `openssl req -x509 -newkey rsa:2048 ...` 生成，绝不能用应用自己的真实 CA（`~/.cursorhub/data/ca.crt`）—— 探针污染的是探针自己的证书，不是产品资产。
+  1. **一次性自签证书**：现场用 `openssl req -x509 -newkey rsa:2048 ...` 生成，绝不能用应用自己的真实 CA（`~/.vibeone/data/ca.crt`）—— 探针污染的是探针自己的证书，不是产品资产。
   2. **`t.Cleanup` 无条件收尾**：无论前面的断言是否失败都要执行清理（删除钥匙串里的探针证书），清理本身失败时不能吞掉，要在错误信息里打印手工清理命令（如 `security delete-certificate -Z <fingerprint> -t login.keychain-db`），否则开发机上会静默堆积测试证书。
-  3. **env-gated，默认跳过**：`CURSORHUB_PROBE_CERT=1` 才运行，未设置时 `t.Skip`；绝不能出现在 `go test ./...` 的默认路径或 CI 里 —— 它会真的动本机登录钥匙串并弹出系统授权框，无人值守环境跑不过，CI 环境更是污染源。
+  3. **env-gated，默认跳过**：`VIBEONE_PROBE_CERT=1` 才运行，未设置时 `t.Skip`；绝不能出现在 `go test ./...` 的默认路径或 CI 里 —— 它会真的动本机登录钥匙串并弹出系统授权框，无人值守环境跑不过，CI 环境更是污染源。
 
 ### 「fake 命令测不出入参约束」本仓已第二次发生：`remove-trusted-cert -Z`
 
@@ -67,6 +75,43 @@
 - **根因**：`prepareDesktopUsageServices` 的 `onPrepareFailure` / `onReconcileFailure` 是 `func()`，真实 error 被丢弃，`app.log` 里只剩"用量采集器注册修复失败"一句，无法定位。
 - **预防**：fail-open 的降级钩子必须接 `error` 并连原因一起记日志。用户能回传的只有 `app.log`，钩子吞掉 cause 等于把线上问题变成不可诊断。
 
+## OTel overlay 接管字段
+
+### 改接管字段的写入值,旧版本写进用户文件的值必须被认作「我们的」
+
+- **背景**(2026-09-30):Codex overlay 过去强制写 `log_user_prompt = true`,VibeOne 又会把收到的数据原样转发到用户原来配置的导出地址——提示词原文因此可能离开本机。改为强制 `false`(Codex 默认即 `false`,`codex.user_prompt` 只带 `[REDACTED]` 与长度,用量统计不读提示词)。
+- **三个陷阱**:
+  1. **接管键集合不能变**:`ensureNoOwnedDrift` 按键集合比对 `LastAppliedOwned`。把 `log_user_prompt` 从 `codexOwnedFields` 删掉,所有已生效的老用户下次启动都会报 `DriftError`。
+  2. **恢复路径只认本二进制的写入值**:`restoreCodex` 用当前代码重算 applied 表判定「是不是我们的」。只改写入值的话,旧版写进去的 `true` 会被当成用户改动保留下来,永远留在文件里。修法是 `legacyCodexAppliedValues`(只收 `log_user_prompt → true` 一项;放宽到任意值会吞掉用户真实改动,变异测试钉着)。
+  3. **`writeStateExpected` 会从写出的文件重算全部接管指纹**:在漂移状态下做「只改一行」的写入(升级用户在旧版期间改过别的接管字段),若照常写 manifest,会把用户的漂移吸收成「我们的」,下次 Enable 就会覆盖用户改动。要用 `stateWrite.onlyOwnedKey` 只刷新指定键。
+- **升级后要刷新 `OverlayFingerprint`**:Enable 沿用旧 manifest 时,文件逐字节等于上次输出才刷新;否则 Disable 走不了快路径,慢路径对部分布局无法逐字节还原(留下 0 字节文件、点号行挪位)。
+- **规则**:凡改 overlay 接管字段的写入值,同一次改动里必须:保持键集合不变;把旧写入值加进恢复与漂移判定的「我们的」集合;为「旧版已生效 → 升级后 Enable / 直接 Disable / Compose / 旧版期间用户改过别的字段」各写一条用真实旧版状态构造的测试(范式:`internal/usage/overlay/codex_prompt_privacy*_test.go`),并做变异检验。
+- **已知取舍**:`OverlayControl.ApplyOTel` 按 Claude → Codex 顺序 Enable,首个错误即返回;Claude 侧有漂移时 Codex 的旧值降级轮不到。只有用户同时把 Codex logs exporter 改到自己的 collector 才会外流,概率很低,暂不改运行时的错误语义。
+
+### 根级点号键 + 冲突恢复生成非法 TOML(已修,2026-10-01)
+
+- **现象**:用户原配置用根级点号键(如 `otel.exporter = "none"`、`otel.log_user_prompt = true`),overlay 生效期间任何接管字段记了冲突(例如把 `trace_exporter` 改成 `"none"`),Disable 永久失败:`restore Codex OTel table: … duplicate or conflicting table "otel"`,本机 token 留在 config.toml 里。新旧版本都受影响,与提示词无关。同一路径下「用户删掉某个接管行」也会被插回原值。
+- **根因**:同一组接管键在原文件里有两种写法——`[otel]` 表(`owned.Table`)与根级点号键(`owned.RootOwnedAssignments`)。慢路径逐键合并只作用在 `[otel]` 表上,随后 `insertCodexRootAssignments` 把根级点号赋值**不看冲突、不看表是否还在**整段插回。冲突让 `[otel]` 表留了下来时,根级 `otel.x` 与 `[otel]` 表头在 TOML 里是重复定义同一张表;冲突字段的原值也被插回,覆盖了用户的改动。同一条慢路径里 `filterRemovedCodexSections`(codexcompare.go)早就按冲突过滤 `[otel.x]` 子表,根级赋值却漏了同一条规则。
+- **修法**:`restoreCodexRootAssignments`(codexroot.go):先按冲突过滤(且只认写入方收进来的 `otel.<接管键>` 形态);结果里还有 `[otel]` 表时,把剩余赋值改写成表内相对键(只去掉首段 `otel` 与其后的点,其余键段、引号、取值、行尾注释原样)写进这张表;`[otel]` 表没了但还剩 `[otel.x]` 子表(用户把某字段改写成子表)时,在第一个子表前新建 `[otel]` 表放它们——本仓校验器不接受「根级点号键 + 同前缀表头」;都没有时照旧插回根部,保持原写法。
+- **为何漏检**:恢复测试几乎都用 `[otel]` 表写法的原文件;根级点号键只在「无冲突」流程里测过(fast path 或空表分支恰好绕开了插回冲突)。直到对抗式测试把「点号原文件 × 冲突」两个维度组合起来才暴露。
+- **规则**:同一份数据存在多种表示(表 / 点号键 / 子表)时,恢复与合并的每条规则(冲突过滤、保留用户改动、去掉本机凭据)必须对**每一种表示**各实现一遍,并各有一条「× 冲突」的测试。新增 overlay 恢复分支时,先列出原文件的全部写法,再与「无冲突 / 有冲突 / 用户删行」交叉成测试矩阵(范式:`codex_dotted_restore_test.go`、`codex_prompt_privacy_adversarial_test.go`)。
+- **后续(2026-10-03 已修)**:当时记下的三条既有限制都已修复,见下一条。
+
+- **残留外观差异**(既有行为,新旧代码一致):慢路径(无冲突但文件被改过)下,点号键后面紧跟其他表时空行位置不同;夹在点号行之间的注释会被提到前面,带缩进的点号行会留下一行空白。语义不变;稳态的 Enable/Disable 走指纹快路径,逐字节一致。
+
+### 写法规整只做了一半:表头注释、点号改写、点号表作前缀、混写非接管键(已修,2026-10-03)
+
+- **现象**(四条,全部探针复现):①生效期间表头被改成 `[otel] # mine`,停用「成功」但 token 留在文件里;②生效期间整张 `[otel]` 表被改写成根级 `otel.x = …`,同上;③原文件 `otel.x = …` + `[otel.y.z]` 子表,启用被拒;④原文件 `otel.environment` 与 `otel.exporter` 混写,启用被拒(`generated Codex overlay is invalid: duplicate or conflicting table "otel"`)。
+- **根因**:①`exactCodexRoot` 拿整行重走严格的 `canonicalTOMLHeader`,而同包 `parseCollectedHeader` 早就容忍行尾注释——同一个「找 [otel] 表」有两套解析,严格的那套认不出就当没有这张表;②恢复只从 `[otel]` 表读当前接管值,点号写法的当前值被当成缺失、全记冲突,而冲突清洗只处理「存在」的字段;③校验器 `makeTOMLHeaderPrefix` 不接受点号键所建的表作表头前缀,比 TOML 1.0 严;④apply 只把**接管**键从根部收走,非接管 `otel.*` 留在根部,随后追加的 `[otel]` 表与之重复定义。
+- **修法**:①直接用 `collectTOMLHeaders` 已解析的 `header.canonical`;②③④共用 `moveCodexRootOTelIntoTable`(codexroot.go):把根部 `otel.*` 改写成表内相对键并入 `[otel]` 表——apply 用它收编剩余的非接管键,restore 在合并前用它规整用户的点号改写;新建的 `[otel]` 放在**第一个表头之前**(追加到文末会让 `otel.resource.x` + `[otel.resource.attrs]` 这类原文件变成「点号键扩展表头隐式建出的表」,codex 与校验器都拒绝);校验器按 TOML 1.0 允许点号表作前缀、仍拒绝被表头重新定义。上一轮为绕开校验器写的「只剩子表时新建 `[otel]` 表」分支随之删掉,原值回到根部保持点号写法。
+- **与写法无关的兜底**(`rejectLeftoverCodexToken`,codexrestore.go):逐种写法规整永远补不全——评审与对抗测试又找出 6 种 codex 能读的等价改写(多段点号键、把 exporter 展开成 `[otel.exporter.otlp-http]` 子表、根级内联 `otel = {…}`、删掉 `[otel]` 表头、注释掉 exporter 行……),停用都会「成功但留 token」。现在恢复结果只要还含本机 usage token(且原文件自己不含),就拒绝且零写入。这条兜底才是规则②真正成立的保证,规整只负责让常见写法能成功停用。
+- **顺带**:校验器曾接受原样的控制字符、DEL 与单独的 CR(`checkTOMLRawBytes` 补上,TOML 1.0 不允许,codex 同样拒绝);又曾拒绝多行字符串里的 CRLF、以及行尾反斜杠后跟空白或 CRLF(Windows 下常见,codex 接受,已放开)。
+- **第三轮评审再抓一个**:新建 `[otel]` 改放到第一个表头之前后,`removeCodexSeparator` 不看自己删的是不是空行——最常见的「`model = …` 紧跟 `[mcp_servers.x]`」原文件在生效期间被改写成点号键时,把上一行的换行删掉、两行粘成一行,停用被拒。现在只删真正的空行。教训:改了某段内容「放在哪」,要回头查所有按「前一个字节」做判断的收尾逻辑。
+- **外部判定**:改校验器前先用真机 codex 判定(`CODEX_HOME=$(mktemp -d)` 放入待测 config.toml,跑 `codex mcp list`;解析失败会打印 `failed to load bootstrap configuration`)。codex 0.154 接受「点号键 + 子表」「表头注释」,拒绝「重复 [otel]」「点号键后再写 [otel] 表头」,与 TOML 1.0 一致。**校验器只能比 codex 更严,不能更松**——更松会让我们写出 codex 读不了的配置。
+- **为何漏检**:每条都只在「某种写法 × 某个流程」的组合下出现,而测试矩阵按单一维度铺(只测表写法的冲突、只测点号写法的无冲突)。上一轮的对抗式测试把它们找了出来,当时以 skip 记账而不是放过。
+- **规则**:①同一概念(找 [otel] 表、读当前接管值)只能有一套解析;新增解析入口前先 grep 现成的那一套。②overlay 要求「启用前、生效中、停用后」三个时刻对同一组写法给出同一个结论:能启用的写法必须能停用干净,生效期间用户改成的任何 codex 能读的写法,停用结果只能是「成功且无 token」或「拒绝且零写入」,绝不能「成功但留 token」——靠末端兜底保证,不靠穷举写法。③碰到「比规范更严/更松」的校验器,以真机工具的判定为准做差分测试(范式:`codex_overlay_layouts_adversarial_test.go` 的 `ValidatorMatchesCodex`,外部判定用 python3 tomllib + `CODEX_HOME=$(mktemp -d) codex mcp list`),再决定改到哪里;校验器只能比 codex 严,不能比它松。
+- **仍存在的限制**(都是 fail-closed:拒绝且零写入,不会出现「停用成功却留 token」;但被拒期间 token 仍在用户文件里,直到用户改回):①TOML 1.1 写法(跨行内联表、内联表尾逗号、`\e`/`\x` 转义、省略秒的时间)与文件开头的 UTF-8 BOM,codex 0.154 接受、本仓拒绝(BOM 要让 overlay 各个扫描器一起认,单独放开校验器不够)——原文件这样写时无法启用;生效期间改成这样时停用被拒,要用户改回。②生效期间把 `[otel]` 改写成点号键后,Enable/Compose 会把四个接管键都报成漂移(`ownedFingerprints` 只读 `[otel]` 表),值其实没变;停用不受影响。③只有非接管点号键(如 `otel.environment`)的原文件,改过文件后停用会变成 `[otel]` 表写法;规整出的 `[otel]` 放在第一个表头之前,原本写在该表头上方的注释(如 `# MCP servers`)会落到 `[otel]` 上方。都只在慢路径出现,稳态停用仍逐字节还原。
+
 ## Bidi 上行通道
 
 ### BidiAppend 把「ack」绑在「actor 处理完成」上,高负载时被 mitm 判成 502
@@ -86,6 +131,56 @@
 - **规则(复活对称性)**:复活终态资源时,凡是「终结路径清理过、新生路径会重建、或能自主行动」的状态,复活路径必须同样清理。**计时器最优先**——旧 turn 的 orphan/checkpoint 计时器走无条件取消语义,漏清 token 会在新 turn 出生窗口(run 命令尚未处理时)把它误杀。
 - **superseded cancel 代际语义**:`TurnEpoch` 在 OpenStream 与 ConversationID 同锁盖章(dispatch 顺序=代际顺序);superseded cancel 携带发起方代际,目标更新则忽略(较新者胜出),用户 cancel(epoch=0)永远生效——消除近同时双 run 经有界等待超时后互杀的问题。并发对决测试 20 轮钉住「恰好旧者死、新者活」。
 
+## 会话历史持久化
+
+### 每追加一条事件就整份重写 context.json,并发子代理一多就把整个后端拖死
+
+- **现象**(2026-08-31 真机):Cursor 报 `An unexpected error occurred`,app.log 两分钟 61 条 `转发失败… net/http: timeout awaiting response headers`,路径全是 BidiAppend。VibeOne 常驻 300%+ CPU、3.2 GB physical footprint,到 18090 有 **1130 条 ESTABLISHED + 1941 条 TIME_WAIT**、1849 个 fd。
+- **触发条件**:plan 模式的子代理扇出。真机 `subagent_type_name=explore/generalPurpose` 的会话同时活着 **~150 个**(`find ~/.vibeone/history -maxdepth 2 -name context.json -mmin -3 | wc -l`),每个 context 0.2–2 MB。
+- **定位的关键一步**:`curl -w '%{time_total}' http://127.0.0.1:18090/healthz` —— 一个零工作量的 handler 实测 **0.13–5.3 s**,而 TCP connect 只要 0.4 ms。这一条就把「某把锁卡住了 BidiAppend」排除掉,证明是**整个进程被 CPU/GC 饿死**。怀疑单条路径慢之前,先拿最便宜的 handler 量一次基线。
+- **根因**:`AppendEntries` 追加一条事件的成本是 O(整个会话),而且重复很多遍——读回整份 context.json 并 `json.Unmarshal`、`json.Marshal` 后再 `json.Indent` 出第二份全量副本、`append(data,'\n')` 为一个字节再复制一遍、`cloneConversationFile` 把整条历史深拷贝出来只为了把 `Entries` 置空、两次 `syncDirectory`(macOS 上是 F_FULLFSYNC,单次 10–30 ms)。基准实测:往 1.22 MB 的 context 追加一条,**61–102 ms / 9.2 MB 分配 / 5669 次分配**。
+- **修法**:①`conversationContextCache` 把已解析的 entries 常驻内存,按 `(size, mtime)` 指纹校验,命中即免去读盘+反序列化;②context.json 改紧凑写(`writeJSONFileAtomicCompact`);③去掉纯浪费的深拷贝与 `append(data,'\n')`;④目标文件已存在时不再 fsync 父目录(临时文件本来就没 Sync 过,这条路径的语义一直是「尽力而为的原子替换」);⑤`appendSequenceTracker` 的过期清扫从「每次 BidiAppend」降到 30s 一次;⑥mitm 到 backend 的 client 设 `MaxIdleConnsPerHost`(默认值 2 导致上面的连接风暴)。修后:**6.2–8.9 ms / 2.1–2.4 MB / 1052 次分配**,`LoadConversation` 从 8.5–12.6 ms 降到 0.16–0.31 ms。
+- **规则一**:任何「每个事件都要把聚合体整份重写一遍」的持久化,成本是 O(历史长度 × 事件速率 × 并发会话数)。单会话下看不出来,多会话扇出会以三次方的姿态爆掉。落这类结构时先问:**同一份数据在一次写入里被完整遍历/序列化/拷贝了几遍?**
+- **规则二**:`encoding/json` 序列化 `json.RawMessage` 时会对它跑一遍 `compact` 校验——profile 里 `json.appendCompact`+`stateInString` 占了修后剩余 CPU 的 59%。用 RawMessage 存大载荷时,全量重写的下限就在这里,真要再降只能改成追加式日志。
+- **遗留**:context.json 仍是全量重写。彻底解法是追加式(JSONL)历史 + 周期快照,但会牵动 compaction / rewind / ReplaceEntries / 导入,单独立项。
+- **回归入口**:`internal/backend/forwarder/file_store_bench_test.go`(单会话 append/load + 48 会话并发轮次)、`context_cache_test.go`(外部改写必须失效、返回值不得污染缓存、按字节 LRU)。
+
+## 启动路径
+
+### 构造函数里做 O(全部历史) 的回填,主窗口每次启动等 26 秒
+
+- **现象**(2026-09-30 真机):每次打开 25–26s 才出现主界面;app.log 里 logger.Init 首行到「应用版本」(ApplicationStarted)恒定 25–26s 空档。窗口出来后服务状态、首页指标还要再卡约 20s。
+- **定位**:从 shell 起第二个实例——单实例检查在 `application.New` 里,慢段在它之前,第二实例会完整重放这一段——第 3/8/22 秒各发一次 SIGQUIT 取 goroutine 栈(Go 栈回溯靠 pclntab,strip 过的发布包照样能用)。三次都停在 `NewHost → rebuild → forwarder.NewService → SyncAllCursorTranscriptsBestEffort`。
+- **根因**:transcript 回填(2391 会话 / 1.5GB:逐个解码 context.json、重写 Cursor transcript、F_FULLFSYNC,内容不变也写)挂在 `NewService` 构造函数上;`NewHost` 在 `app.Run` 之前同步构造;`Host.Start` 持 `runMu` 重建时再跑一遍,`GetState` 被卡。实测主要成本是 JSON 解码(0 写入时仍要 20s),不是 fsync。
+- **为何漏检**:功能来自上游,开发机历史小时看不出来;「Host.Start 前置构建 rebuild 23s」曾被当作高负载现象记下(见「退出钩子不与启动流程串行」),没追到 rebuild 里到底在做什么。
+- **修法**:回填移出构造函数,由 Host 在服务起来后后台跑一次(`host_backfill.go`:Stop 取消并有界等待;Stop 超时后再 Start 会补跑)。`BackfillCursorTranscripts` 用指纹索引(state/context/transcript 的 size+mtime、目录是否存在)零 IO 跳过,字节相同不写。真机:`NewHost` 26s → 20ms;回填首次 20s(后台)、之后 353ms。
+- **规则一**:`app.Run` 之前执行的任何构造函数,成本必须与用户数据量无关。新增构造期工作先问「它会随历史长大吗」,会就挪到后台,并交给有生命周期的属主(能取消、能等退出)。
+- **规则二**:同步工作挪到后台,「启动时没有并发写者」这个隐含前提随之消失。本例暴露两处:读快照在锁内、写在锁外(旧快照覆盖实时写入);`includeLatestStatus` 补的状态行与 Cursor 自己追加的 `turn_ended` 叠成两行。后台化必须重审锁范围与语义冲突:读-判-写放进同一把会话锁;本进程实时写过的会话交给实时路径。
+- **规则三**:指纹只覆盖输入文件,不覆盖代码。投影输出变了必须 bump `transcriptBackfillIndexVersion`;`TestTranscriptProjectionChangeRequiresIndexVersionBump` 把全部输出分支钉在一个哈希上。
+- **反直觉**:只读 state.json 预筛不可靠——真机 1262 个 state 里没有 transcript 目录的会话,1243 个的目录在 context 的 `request_context` 条目里(`normalizeLoadedConversation` 会恢复)。
+- **测试教训**:带「跳过标记」的夹具会让守护测试空转。经实时路径落盘的会话自带 live 标记,回填直接跳过,于是把同步回填塞回 `NewService`,测试照样通过。夹具必须先 `simulateProcessRestart`,守护测试一律做变异检验。并发测试别靠时间窗口:用进程内锁表的等待者数(`refs>=2`)做确定性握手,高负载下漏检率从 7–59% 降到 0。
+
+## 界面文案与状态口径
+
+### 对外承诺写在文案里,却没人回到代码核对
+
+- **现象**(2026-09-30 PM 审计):指南写「VibeOne 没有服务端」「请求不过任何第三方」「只改用户级配置，随时一键还原」,证书卡写「两者都在停止服务或移除证书时自动还原」、手动删证书指向 certmgr.msc。逐条对照代码,至少 7 处与代码相反或误导:授权服务器会上送设备信息;Cursor 设置是删键而不是还原;装的是系统级根证书;Windows 证书在 `Cert:\LocalMachine\Root`(certmgr.msc 只看当前用户);macOS 只删钥匙串里的证书会留下 admin 域孤儿信任设置。
+- **根因**:文案是按「想做到的样子」写的,代码后来变了或从没做到;没有任何测试把文案和 Go 侧事实绑在一起。
+- **规则**:凡是关于「数据去哪、改了用户什么、怎么撤销」的句子,写之前找到对应代码行;依赖尚未修的后端行为时写「现在的如实版」,不提前写修好后的承诺。能从 Go 源码取到的事实(证书 CN、路径)用测试直接读 Go 常量比对(范式:`frontend/tests/onboardingCopy.test.mjs` 读 `internal/certs/fingerprint.go` 的 `CASubjectCommonName`),再做一次变异检验确认测试会红。
+- **联网清单是单一真源**:指南 `NetworkList.vue` 与 README「联网清单」必须同步改;新增任何出站请求(含本机 OTel 转发到用户原导出地址这类间接出站)都要在两处各加一行。
+
+### 同一个「已接入」概念,三处各算各的
+
+- **现象**:中继页页头写「1 / 3 个工具已接入」,旁边却是「本机中继没有运行」;同页「开始使用」清单又说 Cursor 还没接入。
+- **根因**:CLI 的计数走 `clientStatusTone`(不看服务是否运行),Cursor 只看证书,清单另要用户手动确认——三套判据散在三个文件里。
+- **规则**:状态判定集中在 `state/onboarding.js`,并且**把两种语义起成两个名字**:`toolConnected`(技术上此刻是否走本机中继,给中继页与侧栏)与 `checklistToolDone`(上手是否完成,给清单,Cursor 需要用户确认、与服务是否运行无关)。停服暂停态只认 `uiClients.takeoverPaused`。新增任何「已接入 / 已完成 / 已暂停」展示前,先在这两个模块里找现成判据,找不到就加在那里,不要在组件里再写一份。
+
+### 探测类状态的默认值写成「不支持」,「还不知道」无从区分
+
+- **现象**:启动时开始使用清单闪现一下又消失,Cursor 行闪一下绿色。
+- **根因**:`createEmptyCursorCAStatus().state` 默认 `"unsupported"`,探测回来之前的「未知」与真实的「不支持」同值,依赖它的判定只能二选一地猜。
+- **规则**:异步探测得到的状态,默认值必须是独立的「未知」(本仓用空串),界面展示的兜底(`cursorCAState` 的 `|| "unsupported"`)放在派生层。凡是会因状态未知而出现/消失的 UI,先判未知再判取值。
+
 ## 前端测试
 
 ### 测试文件漏 import `wailsSetup.mjs`，且没有 test runner
@@ -104,7 +199,7 @@
 ### Dashboard 查询混入全局 mutation 锁,扫描期间必超时
 
 - **根因**：`GetDashboard → ensureBucketCache` 每次查询都 `usageMutationMu.LockContext`;而扫描 ingest 每批次持同一把锁(还做增量桶重建)。首扫几小时内锁近乎常驻,查询排队 15s 超时,界面只见 `context deadline exceeded`。
-- **对照 vibe-usage**：它的查询读预聚合 state.json,天然与采集解耦。CursorHub 的等价性质是「WAL 快照读 + 预聚合 bucket 缓存」——**查询路径绝不允许出现 usageMutationMu**。已注册时区走无锁 EXISTS 快路径;实测 3.7GB 库全表聚合仅 0.17s,锁才是唯一瓶颈。
+- **对照 vibe-usage**：它的查询读预聚合 state.json,天然与采集解耦。VibeOne 的等价性质是「WAL 快照读 + 预聚合 bucket 缓存」——**查询路径绝不允许出现 usageMutationMu**。已注册时区走无锁 EXISTS 快路径;实测 3.7GB 库全表聚合仅 0.17s,锁才是唯一瓶颈。
 - **预防**：新增任何查询入口先 grep `usageMutationMu`,读路径命中即设计错误。锁名单里只允许真实写操作。
 
 ### 扫描只发终态事件,进度条整场冻在 0
@@ -116,7 +211,7 @@
 
 - **根因**：`recoverMaintenanceOnOpen` 同步做 blob CAS 对账(扫 2.6GB+ 盘),`deleteStartupTimeout=30s` 每次启动都打满;进程内运行时下它挡住 Open,首个 RPC 30s 预算内等不到就绪,界面报 `usage agent is unavailable: context deadline exceeded`。真机探针实测:`store.Open` 31.8s,其余装配 <0.4s。
 - **预防**：启动维护是错误全吞的尽力而为语义,没有资格阻塞 Open——后台 goroutine 执行,Close 先 cancel 再等 done。断言「Open 触发的恢复已生效」的测试必须先调 `AwaitStartupMaintenance()`。新增任何 Open 期工作前先问:首个查询等得起吗?
-- **诊断手段**：`internal/app/usage_probe*_test.go` 是 env-gated 真机探针(`CURSORHUB_PROBE_REAL_RUNTIME=1`),分阶段计时启动;怀疑启动慢先跑它,不要猜。
+- **诊断手段**：`internal/app/usage_probe*_test.go` 是 env-gated 真机探针(`VIBEONE_PROBE_REAL_RUNTIME=1`),分阶段计时启动;怀疑启动慢先跑它,不要猜。
 
 ### 派生库损坏时修库不如重建
 
@@ -255,7 +350,7 @@
 
 ### 用量数据把同一份 session 存了四遍,29GB 全是衍生拷贝
 
-- **现象**:~/.cursorhub 膨胀到 31GB。构成:blobs CAS 12G(session JSONL 原文切段 gzip)+ claude-raw-bodies 11G(经 settings.json 注入 OTEL_LOG_RAW_API_BODIES 让 Claude Code 自己落的完整 API body,写后永不清理)+ usage.db 6G(其中搜索/FTS 层 4G,search_origin_documents.content 又存了 2G 原文)。加上 ~/.claude/~/.codex 源文件,同一数据在盘上四份。
+- **现象**:~/.vibeone 膨胀到 31GB。构成:blobs CAS 12G(session JSONL 原文切段 gzip)+ claude-raw-bodies 11G(经 settings.json 注入 OTEL_LOG_RAW_API_BODIES 让 Claude Code 自己落的完整 API body,写后永不清理)+ usage.db 6G(其中搜索/FTS 层 4G,search_origin_documents.content 又存了 2G 原文)。加上 ~/.claude/~/.codex 源文件,同一数据在盘上四份。
 - **对照**:vibe-usage 全部本地落盘 31MB——config 111B + 上传去重哈希 1MB + codex 聚合缓存 30MB,零原文拷贝。
 - **关键验证**:token/费用/明细全部只依赖事实表(logical_requests/network_attempts/sessions 的 token 列)+ quicktally 轻解析;blobs/raw-bodies/FTS 不参与任何用户可见功能(搜索与 artifact 下钻在前端均为死代码)。
 - **修法(facts-only)**:①`usage.RetainRawEvidence=false` 截断三条写入路径(collector retainRaw、adapter storeEvidence、overlay 不再注入三个内容型 env 且 apply 清除存量残留);②迁移 011 用标记表一次性清空证据/搜索表(迁移文件每次启动重放,无条件 DELETE 会在每次重开库时误删——已踩);③迁移后 freelist>20% 触发 VACUUM 收缩文件。保留路径测试用 usagetest.WithRawEvidence 翻开维持覆盖。
@@ -266,7 +361,7 @@
 - **坑 1(迁移重放)**:本仓迁移文件每次启动全量重放,清理类 DML 必须用标记表限定一次,否则每次重开库都会误删运行期数据——store 的 crash/reopen 测试当场抓出。
 - **坑 2(特殊命令形态)**:FTS5 的 `INSERT INTO fts(fts) VALUES('delete-all')` 不能写成 `INSERT..SELECT..WHERE` 来附加条件——不被识别为特殊命令,在应用内直接报错、整个迁移事务回滚,店面表现为"用量库根本没打开"。条件化的特殊命令只能放 Go 侧按标记执行。
 - **坑 3(墓碑放大)**:external-content FTS 由 AFTER DELETE 触发器逐行同步,而 fts5 的行删除=把原文再索引一遍作为删除记录——真机 883MB 倒排删完反涨到 1.5GB。正确顺序:先 DELETE 内容表(触发器随它去),收尾对整表发一次 'delete-all' 复位。
-- **验证方式**:动真机库前先在副本上彩排——env 门禁的 probe 测试(`CURSORHUB_PROBE_PRUNE_DB=<copy> go test -run TestProbePruneRealCopy`)直接调用 store.Open 走真实迁移+VACUUM,拿到 6161MB→1266MB/5min 的实测再上真机。
+- **验证方式**:动真机库前先在副本上彩排——env 门禁的 probe 测试(`VIBEONE_PROBE_PRUNE_DB=<copy> go test -run TestProbePruneRealCopy`)直接调用 store.Open 走真实迁移+VACUUM,拿到 6161MB→1266MB/5min 的实测再上真机。
 
 ### 「本轮快照」拍在写入它的阶段之前,快照永远是旧的
 
@@ -364,3 +459,41 @@
   ```
 
   改前改后跑同样负载对比失败数,才算证明修好了。
+
+### 默认 go test ./... 写进开发者真实 ~/.vibeone,还执行真实 launchctl
+
+- **现象**:真实 `app.log` 混进测试文案;`~/.vibeone/data/usage/blobs` 多出测试 blob;`~/.vibeone-rawbody-tests` 常驻;internal/backend 的测试按真实 history 里的绝对路径**改写了 `~/.cursor/projects/*/agent-transcripts`**,并删掉 history 下的旧版残留;internal/client 的 7 个测试真的执行 `launchctl unsetenv NODE_EXTRA_CA_CERTS`。
+- **根因**:①`logger.Init` 是 `sync.Once`,**第一个**打日志的测试决定 app.log 与 crash.log 落点,之后 `t.Setenv("HOME")` 的测试照样写进去;②逐测试 `t.Setenv` 覆盖不到「测试进程已经初始化过的全局状态」;③外部命令没走 `runCommand` 注入点(`exec.Command("launchctl", …)` 直调),隔离 HOME 挡不住系统级副作用。
+- **为何漏检**:单跑某个测试时它自己设了 HOME,看起来是隔离的;默认顺序下 relay 包的 logger 碰巧绑到某个 `t.TempDir`,只有 `-run`/`-shuffle` 才暴露;空 HOME 下 history 为空,backend 的删除与 transcript 回写根本不触发——必须预置 fixture 才复现。
+- **规则**:
+  1. 凡测试包(直接或间接)依赖解析主目录的代码,必须有 `TestMain` 调用 `testhome.Main(m)`;`internal/testhome` 的静态守卫按 import 图强制,appdata 的运行时守卫在测试进程解析到真实主目录时 panic。
+  2. env-gated 真机探针用 `testhome.RealHome(t, env, reason)`,且只能 `-run` 每一级锚定单独运行(`^TestX$`、`^TestX$/^sub$`):RealHome 只还原环境变量,logger 等进程级缓存不会还原。
+  3. 包装 launchctl/security/certutil/schtasks 的调用一律走 `runCommand`;测试进程中 `defaultRunCommand` 默认拒绝,探针用 `allowSystemCommands(t)` 显式放行。
+- **反直觉**:`login.keychain-db` 这类相对钥匙串名按 `$HOME` 解析,钥匙串探针不能脱离真实 HOME;darwin 默认构建里 `user.Current()` 走 libc 不看 `$HOME`,`-tags osusergo`/无 cgo 时却回退读 `$HOME`;测试里 exec 的 `go` 命令会随 HOME 把 GOCACHE/GOPATH/GOENV 落进临时目录,go 遥测子进程还会在删除后把目录重新建出来(`GO_TELEMETRY_CHILD=2` 关掉)。
+- **验证手法**:不隔离 HOME 跑全量,`-overlay` 替换 GOROOT 的 os/exec 记录并中和系统命令,前后对 `~/.vibeone`、`~/.cursor/projects` 做 Lstat 快照 diff;要证明「不写」必须用预置了数据的 fixture HOME,空 HOME 证明不了。
+
+### appdata.SecureReadDir 的 DirEntry.Info() 按展示名重新 lstat，secure 分支必炸
+
+- **现象**：`wal.quarantineUsage()` 早期实现直接对 `appdata.SecureReadDir` 返回的 `entry` 调 `entry.Info()` 取隔离文件的大小与 mtime；secure 模式（真机 `~/.vibeone` 路径）下必定 `ENOENT`。
+- **根因**：`SecureReadDir` 用 `openat` 系列 fd 定位到目标目录后，靠 `os.NewFile(dirFD, relativeDir)` 包出一个 `*os.File` 再 `ReadDir(-1)`——`relativeDir` 只是给这个 `*os.File` 的展示名（相对 usage 根的路径），不是进程 CWD 下的真实路径。标准库 `os.DirEntry.Info()` 的实现是 `os.Lstat(filepath.Join(展示名, entry.Name()))`，按路径重新查一次，完全绕开了当初用来避免符号链接与越权访问的 fd。展示名对不上任何 CWD 可达路径，`Lstat` 必定 `ENOENT`。
+- **规则**：`SecureReadDir`/任何基于 `os.NewFile(fd, 展示名)` 包出来的 `ReadDir` 结果，只能用其 `Name()` / `IsDir()`；要拿 size / mtime / 其它 `os.FileInfo` 字段必须另开一次 fd 相对访问（本仓做法：`wal.fileInfo(path)` 内部走 `wal.fsOpen` 打开后 `file.Stat()`，全程走 fd，不重新按路径查找）。
+- **反直觉**：godoc 对 `fs.DirEntry.Info()` 没有任何“可能重新走文件系统路径”的警告，看起来是本地缓存字段；只有对着 `os.ReadDir`/`os.File.ReadDir` 的具体实现追一层才会发现它是按 `filepath.Join(dirname, name)` 现查的——`dirname` 是构造 `*os.File` 时给的名字，不是 fd。同一个坑在非 secure（相对 CWD 的真实路径）分支上不会炸，因为那时展示名恰好是可达路径，掩盖了问题只在 secure 分支存在。
+- **验证手法**：`internal/usage/realtime/wal_quarantine_secure_test.go` 的 `TestSecureOpenQuarantinesForeignSchemaGroup` 专门在 secure 分支（`appdata` fd 沙箱）下触发隔离并读统计，能钉住这条路径；只在非 secure 分支跑测试测不出来。本仓 `internal/usage/runtime/exporter_snapshot_catalog_io.go` 同样调用 `appdata.SecureReadDir`，但只用了 `entry.Name()`，从未调 `.Info()`，侥幸没触发——新增任何消费 `SecureReadDir` 结果并需要文件元数据的代码前，先确认没有直接调 `.Info()`。
+
+### 用 os.Remove 语义的测试去证明 appdata secure 删除路径,第三次栽在同一族坑上
+
+- **现象**:隔离区淘汰改成「读不到元数据的条目也进组、也能删」之后,secure 分支(生产)上一个悬空符号链接就能让 `OpenCaptureSpool` 永久失败 —— 坏尾路径的 `reserveQuarantineBudget` 跑在 `fsTruncate` 之前,坏尾清不掉,每次启动同样报 `too many levels of symbolic links`。改动前那些条目被整条跳过,压根碰不到删除,所以这是改出来的回归。
+- **根因**:`appdata.SecureRemove` 先用 `O_RDWR|O_NOFOLLOW` 打开目标钉住 inode 并要求 `S_IFREG`。对 WAL 段成立(本进程自己写的 regular file),对隔离区不成立 —— 隔离区按设计可见、鼓励用户手动清理,里面必然出现悬空符号链接(裸 `ELOOP`)、fifo/socket(`usage path is not a regular file`)。两者既非 `ENOENT` 也非 `fs.ErrPermission`,任何「只分级这两类」的错误处理都会把它们当真故障冒泡。修法是给隔离区专用一条不钉 inode 的 `appdata.SecureUnlink`(fd 相对 `Unlinkat`,不跟随末段,confinement 不变),与 `SecureRemoveSocket` 同一套路。**顺带**:`SecureRemove` 的 `O_RDWR` 还把 mode-0000 的文件误判成权限不足,而 unlink 只需要目录写权限 —— 同一个原语选错,两种残留都删不掉。
+- **为何漏检(硬规则)**:`openCaptureSpool(root, …)` 是**非 secure** 分支,`os.Remove` 删悬空链接毫无问题;生产的 `OpenCaptureSpool` / `OpenFanoutSpool` 拒绝 root 覆盖,**永远**走 `openSecureSegmentWAL`。所以凡是断言「usage 根下某个文件能被删/能被读」的测试,必须至少有一条跑 secure 分支(范式:`t.Setenv("HOME", t.TempDir())` + `appdata.EnsureAssistantHome()` + `OpenCaptureSpool()`,见 `wal_quarantine_secure_test.go`)。本族坑本仓已第三次发生:①`SecureRemove` 删不掉 unix socket;②`SecureReadDir` 的 `DirEntry.Info()` 按展示名重新 lstat;③本条。三次的共性都是「非 secure 分支恰好成立,掩盖了只在 secure 分支存在的前提」。
+- **另一条**:分级错误时「已经做了一半」要么回滚、要么让账重新按事实计算。`removeQuarantineGroupLocked` 逐个 unlink,撞上拒绝时前几个文件已经删了,调用方却按「整组没删」跳过 `total -= group.bytes` —— 拿虚高的账继续淘汰会多删一个本该留下的更新的组,收尾还写一条假的「仍超上限」告警。被拒分支上重新 `quarantineUsage()` 按磁盘计量即可,代价只在罕见路径上付。
+- **再一条(同一状态两套结论)**:同一个软状态在两条路径上必须给同一个结论。隔离区超额按 §4.1 是「保留数据 + 告警」,写入后的淘汰照此只发 `retained`;而写入前的 `reserveQuarantineBudget` 腾不出空间时返回 `SpoolCapacityError{Reclaimable:false}` —— 对 capture 即 `Irrecoverable()`。因为它跑在 `fsTruncate` 之前,坏尾永远清不掉,spool 从此打不开且重启不自愈。**判据**:给某条路径加「放不下就报错」之前,先找到同一状态的另一条路径是怎么下结论的;两边不一致时,以「不会把系统卡死」的那一边为准。
+- **验证手法**:每条修复都用 `go test -overlay` 做变异检验 —— 把被守护的那行改回旧写法,新测试必须变红、旧测试可能照旧绿(旧测试绿正好证明它没在守护这行)。不做变异检验就说不清「测试覆盖了这个修复」。造「删不掉但目录可写」的现场用 `chflags uchg`(darwin);把目录设成只读证不了这件事 —— 隔离产物的写入本身就会先失败,是另一个原因。
+
+### 生产实现加了互斥,内存测试替身没加,全量测试偶发 fatal error
+
+- **现象**:`go test ./...` 偶发 `fatal error: concurrent map writes`,栈在 `internal/usage/collector/claude`。`fatal error` 不是 `t.Fatal`——它直接打死整个测试二进制,同一次运行里**其余所有包的结果一并作废**,所以表现为"全量测试随机整片失败",而不是某个用例红。
+- **根因**:`planCandidates` 用 4 个 worker 并发预检,注释写着「discovery staging 的 SQL 写自带全局互斥(store 的 usageMutationMu / 内存版的 mu)」——这句话对生产的 `ephemeralDiscoveryRecords`(有 `mu sync.Mutex`)成立,但对测试替身 `memoryDiscoveryIndex` 不成立:它的 `entries` map 与 `upserts` 计数器裸写。并发要求写在生产实现里,替身没跟上。
+- **为何漏检**:包里只有一个测试用多候选调 `PrepareScanRun`(`TestInspectionPersistsPerCandidateBeforeBatchCommit`,2 个候选),其余全是单候选——单候选只有一个 worker 拿到活,并发窗口根本不开。默认 `go test ./...` 不带 `-race`,map 写冲突只有在两个 worker 恰好同时改 map 时才由 runtime 抓到。
+- **别被复现命令带偏**:同包的 `TestDenseClaudeDiscovery*` 用的是真 SQLite `store.NewDiscoveryIndexRepository`(自带写锁),跑它一万遍也复现不出来。定位并发问题时先确认**哪个测试注入的是哪个替身**,不要按包名猜。
+- **规则**:实现里任何「调用方会并发调我」的注释,都是对**所有**实现(含测试替身)的契约。新增或修改并发调用点时,把该接口在测试里的每个实现都过一遍;替身的同步方式与生产实现对齐(本包统一 `mu sync.Mutex`),并发计数器的读取也要加锁(范式见 `earlyUpsertProbe`)。
+- **验证手法**:`go test -race -count=100 -run '^TestPrepare|^TestInspection' ./internal/usage/collector/claude/`。整包 `-race -count>1` 跑不了——dense(40 万条)与 128MiB append 两个测试在 `-race` 下会撞满 `go test` 默认 10 分钟 panic 超时,得单独给 `-timeout`。

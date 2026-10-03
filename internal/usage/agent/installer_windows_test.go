@@ -140,7 +140,7 @@ func windowsTestHome(t *testing.T) string {
 
 func TestWindowsMatchingHealthyInstallIsNoOp(t *testing.T) {
 	windowsTestHome(t)
-	spec, _ := NewInstallSpec(`C:\Program Files\CursorHub\CursorHub.exe`)
+	spec, _ := NewInstallSpec(`C:\Program Files\VibeOne\VibeOne.exe`)
 	desired, _ := MarshalWindowsTask(spec, "S-1-5-21-1234")
 	path := appdata.UsageWindowsTaskXMLPath()
 	if err := os.WriteFile(path, desired, 0o600); err != nil {
@@ -167,8 +167,8 @@ func TestWindowsInstallRepairsMismatchedDefinition(t *testing.T) {
 		t.Fatal(err)
 	}
 	recorder := new(windowsCommandRecorder)
-	spec, _ := NewInstallSpec(`C:\Program Files\CursorHub\CursorHub.exe`)
-	old, _ := NewInstallSpec(`C:\Program Files\OldCursorHub\CursorHub.exe`)
+	spec, _ := NewInstallSpec(`C:\Program Files\VibeOne\VibeOne.exe`)
+	old, _ := NewInstallSpec(`C:\Program Files\OldVibeOne\VibeOne.exe`)
 	recorder.output, _ = MarshalWindowsTask(old, "S-1-5-21-1234")
 	installer := &windowsInstaller{run: recorder.run, query: recorder.query, userID: func() (string, error) { return "S-1-5-21-1234", nil }}
 	if err := installer.Install(context.Background(), spec); err != nil {
@@ -187,7 +187,7 @@ func TestWindowsInstallRepairsMismatchedDefinition(t *testing.T) {
 
 func TestWindowsInstallRepairsUnhealthyMatchingDefinition(t *testing.T) {
 	windowsTestHome(t)
-	spec, _ := NewInstallSpec(`C:\Program Files\CursorHub\CursorHub.exe`)
+	spec, _ := NewInstallSpec(`C:\Program Files\VibeOne\VibeOne.exe`)
 	desired, _ := MarshalWindowsTask(spec, "S-1-5-21-1234")
 	if err := os.WriteFile(appdata.UsageWindowsTaskXMLPath(), desired, 0o600); err != nil {
 		t.Fatal(err)
@@ -222,8 +222,8 @@ func TestWindowsInstallRollsBackTaskXMLOnRunFailure(t *testing.T) {
 	if err := os.WriteFile(path, []byte("previous-definition"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	spec, _ := NewInstallSpec(`C:\Program Files\CursorHub\CursorHub.exe`)
-	old, _ := NewInstallSpec(`C:\Program Files\OldCursorHub\CursorHub.exe`)
+	spec, _ := NewInstallSpec(`C:\Program Files\VibeOne\VibeOne.exe`)
+	old, _ := NewInstallSpec(`C:\Program Files\OldVibeOne\VibeOne.exe`)
 	oldPayload, _ := MarshalWindowsTask(old, "S-1-5-21-1234")
 	recorder := &windowsCommandRecorder{output: oldPayload, failOnce: map[string]error{"/Run": errors.New("boom")}}
 	installer := &windowsInstaller{run: recorder.run, query: recorder.query, userID: func() (string, error) { return "S-1-5-21-1234", nil }}

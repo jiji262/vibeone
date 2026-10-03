@@ -7,15 +7,17 @@ import (
 
 // HomeMetricsSummary 定义用量统计摘要（全量累计 + 按日构成）。
 type HomeMetricsSummary struct {
-	ProviderCallsTotal int      `json:"providerCallsTotal"`
-	TurnsTotal         int      `json:"turnsTotal"`
-	ValidTurnsTotal    int      `json:"validTurnsTotal"`
-	InvalidTurnsTotal  int      `json:"invalidTurnsTotal"`
-	RequestTokensTotal int64    `json:"requestTokensTotal"`
-	PromptTokensTotal  int64    `json:"promptTokensTotal"`
-	CacheReadTokens    int64    `json:"cacheReadTokens"`
-	CacheWriteTokens   int64    `json:"cacheWriteTokens"`
-	CacheHitRate       *float64 `json:"cacheHitRate"`
+	ProviderCallsTotal int                     `json:"providerCallsTotal"`
+	TurnsTotal         int                     `json:"turnsTotal"`
+	ValidTurnsTotal    int                     `json:"validTurnsTotal"`
+	InvalidTurnsTotal  int                     `json:"invalidTurnsTotal"`
+	RequestTokensTotal int64                   `json:"requestTokensTotal"`
+	PromptTokensTotal  int64                   `json:"promptTokensTotal"`
+	CacheReadTokens    int64                   `json:"cacheReadTokens"`
+	CacheWriteTokens   int64                   `json:"cacheWriteTokens"`
+	CacheHitRate       *float64                `json:"cacheHitRate"`
+	Cache              HomeMetricsCache        `json:"cache"`
+	RecentCache        HomeMetricsCacheWindows `json:"recentCache"`
 	// UpdatedAt 是本机 usage.json 的写入时间，用量页据此标注数据新鲜度。
 	UpdatedAt string `json:"updatedAt"`
 	// Daily 按日期升序，用量页的时间段切换与每日构成图直接消费它。
@@ -26,31 +28,54 @@ type HomeMetricsSummary struct {
 	RecentEvents []HomeMetricsEvent `json:"recentEvents"`
 }
 
+type HomeMetricsCache = historymetrics.CacheMetrics
+type HomeMetricsCacheWindow = historymetrics.CacheWindow
+type HomeMetricsCacheWindows = historymetrics.CacheWindows
+
 // HomeMetricsEvent 是一次上游调用的明细。
 type HomeMetricsEvent struct {
-	At               string `json:"at"`
-	Model            string `json:"model"`
-	Provider         string `json:"provider"`
-	InputTokens      int64  `json:"inputTokens"`
-	OutputTokens     int64  `json:"outputTokens"`
-	CacheReadTokens  int64  `json:"cacheReadTokens"`
-	CacheWriteTokens int64  `json:"cacheWriteTokens"`
-	TotalTokens      int64  `json:"totalTokens"`
+	At                      string `json:"at"`
+	Model                   string `json:"model"`
+	Provider                string `json:"provider"`
+	ResolvedChannelID       string `json:"resolvedChannelID"`
+	ResolvedModelID         string `json:"resolvedModelID"`
+	Endpoint                string `json:"endpoint"`
+	RequestPath             string `json:"requestPath"`
+	CacheDomainID           string `json:"cacheDomainID"`
+	CacheRouteID            string `json:"cacheRouteID"`
+	CachePolicy             string `json:"cachePolicy"`
+	CanonicalBodyHash       string `json:"canonicalBodyHash"`
+	StableFrontierHash      string `json:"stableFrontierHash"`
+	StableFrontierPath      string `json:"stableFrontierPath"`
+	CacheResetReason        string `json:"cacheResetReason"`
+	InputTokens             int64  `json:"inputTokens"`
+	OutputTokens            int64  `json:"outputTokens"`
+	CacheReadTokens         int64  `json:"cacheReadTokens"`
+	CacheWriteTokens        int64  `json:"cacheWriteTokens"`
+	TotalTokens             int64  `json:"totalTokens"`
+	CacheReadPresent        bool   `json:"cacheReadPresent"`
+	CacheWritePresent       bool   `json:"cacheWritePresent"`
+	LegacyUnknown           bool   `json:"legacyUnknown"`
+	BreakpointCount         int    `json:"breakpointCount"`
+	ExpectedCacheRead       bool   `json:"expectedCacheRead"`
+	ActualCacheRead         bool   `json:"actualCacheRead"`
+	PreviousFrontierMatched bool   `json:"previousFrontierMatched"`
 }
 
 // HomeMetricsModel 是按模型聚合的用量。
 type HomeMetricsModel struct {
-	Model              string   `json:"model"`
-	Provider           string   `json:"provider"`
-	ProviderCalls      int      `json:"providerCalls"`
-	InputTokens        int64    `json:"inputTokens"`
-	OutputTokens       int64    `json:"outputTokens"`
-	CacheReadTokens    int64    `json:"cacheReadTokens"`
-	CacheWriteTokens   int64    `json:"cacheWriteTokens"`
-	TotalTokens        int64    `json:"totalTokens"`
-	PromptTokensTotal  int64    `json:"promptTokensTotal"`
-	RequestTokensTotal int64    `json:"requestTokensTotal"`
-	CacheHitRate       *float64 `json:"cacheHitRate"`
+	Model              string           `json:"model"`
+	Provider           string           `json:"provider"`
+	ProviderCalls      int              `json:"providerCalls"`
+	InputTokens        int64            `json:"inputTokens"`
+	OutputTokens       int64            `json:"outputTokens"`
+	CacheReadTokens    int64            `json:"cacheReadTokens"`
+	CacheWriteTokens   int64            `json:"cacheWriteTokens"`
+	TotalTokens        int64            `json:"totalTokens"`
+	PromptTokensTotal  int64            `json:"promptTokensTotal"`
+	RequestTokensTotal int64            `json:"requestTokensTotal"`
+	CacheHitRate       *float64         `json:"cacheHitRate"`
+	Cache              HomeMetricsCache `json:"cache"`
 }
 
 // HomeMetricsDay 是单日用量构成。
@@ -68,6 +93,7 @@ type HomeMetricsDay struct {
 	PromptTokensTotal  int64              `json:"promptTokensTotal"`
 	RequestTokensTotal int64              `json:"requestTokensTotal"`
 	CacheHitRate       *float64           `json:"cacheHitRate"`
+	Cache              HomeMetricsCache   `json:"cache"`
 	Models             []HomeMetricsModel `json:"models"`
 }
 
@@ -99,6 +125,8 @@ func (service *MetricsService) GetHomeMetricsSummary() (HomeMetricsSummary, erro
 		CacheReadTokens:    summary.CacheReadTokens,
 		CacheWriteTokens:   summary.CacheWriteTokens,
 		CacheHitRate:       summary.CacheHitRate,
+		Cache:              summary.Cache,
+		RecentCache:        summary.RecentCache,
 		UpdatedAt:          summary.UpdatedAt,
 		Daily:              homeMetricsDays(summary.Daily),
 		Models:             homeMetricsModels(summary.Models),
@@ -113,14 +141,32 @@ func homeMetricsEvents(events []historymetrics.EventRecord) []HomeMetricsEvent {
 	result := make([]HomeMetricsEvent, 0, len(events))
 	for _, event := range events {
 		result = append(result, HomeMetricsEvent{
-			At:               event.At,
-			Model:            event.Model,
-			Provider:         event.Provider,
-			InputTokens:      event.InputTokens,
-			OutputTokens:     event.OutputTokens,
-			CacheReadTokens:  event.CacheReadTokens,
-			CacheWriteTokens: event.CacheWriteTokens,
-			TotalTokens:      event.TotalTokens,
+			At:                      event.At,
+			Model:                   event.Model,
+			Provider:                event.Provider,
+			ResolvedChannelID:       event.ResolvedChannelID,
+			ResolvedModelID:         event.ResolvedModelID,
+			Endpoint:                event.Endpoint,
+			RequestPath:             event.RequestPath,
+			CacheDomainID:           event.CacheDomainID,
+			CacheRouteID:            event.CacheRouteID,
+			CachePolicy:             event.CachePolicy,
+			CanonicalBodyHash:       event.CanonicalBodyHash,
+			StableFrontierHash:      event.StableFrontierHash,
+			StableFrontierPath:      event.StableFrontierPath,
+			CacheResetReason:        event.CacheResetReason,
+			InputTokens:             event.InputTokens,
+			OutputTokens:            event.OutputTokens,
+			CacheReadTokens:         event.CacheReadTokens,
+			CacheWriteTokens:        event.CacheWriteTokens,
+			TotalTokens:             event.TotalTokens,
+			CacheReadPresent:        event.CacheReadPresent,
+			CacheWritePresent:       event.CacheWritePresent,
+			LegacyUnknown:           event.LegacyUnknown,
+			BreakpointCount:         event.BreakpointCount,
+			ExpectedCacheRead:       event.ExpectedCacheRead,
+			ActualCacheRead:         event.ActualCacheRead,
+			PreviousFrontierMatched: event.PreviousFrontierMatched,
 		})
 	}
 	return result
@@ -144,6 +190,7 @@ func homeMetricsModels(models []historymetrics.ModelBucket) []HomeMetricsModel {
 			PromptTokensTotal:  model.PromptTokensTotal,
 			RequestTokensTotal: model.RequestTokensTotal,
 			CacheHitRate:       model.CacheHitRate,
+			Cache:              model.Cache,
 		})
 	}
 	return result
@@ -169,6 +216,7 @@ func homeMetricsDays(days []historymetrics.DayBucket) []HomeMetricsDay {
 			PromptTokensTotal:  day.PromptTokensTotal,
 			RequestTokensTotal: day.RequestTokensTotal,
 			CacheHitRate:       day.CacheHitRate,
+			Cache:              day.Cache,
 			Models:             homeMetricsModels(day.Models),
 		})
 	}

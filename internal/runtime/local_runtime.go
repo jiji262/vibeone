@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"cursor/internal/modelchannel"
+	"cursor/internal/promptcache"
 )
 
 var (
@@ -47,6 +48,8 @@ type ModelAdapterConfig struct {
 	// CredentialSource 标记凭据来源:"" = 静态 apiKey;"local-codex" = 本机 Codex 账号,
 	// 凭据由 internal/codexauth 运行时注入,APIKey 恒空。
 	CredentialSource string `json:"credentialSource,omitempty"`
+	// AnthropicImagePlacement 控制 Anthropic 兼容端点的历史图片位置策略。
+	AnthropicImagePlacement string `json:"anthropicImagePlacement,omitempty"`
 	// TooltipData 表示当前声明中的 TooltipData。
 	TooltipData string `json:"tooltipData"`
 	// ModelID 表示当前声明中的 ModelID。
@@ -59,6 +62,8 @@ type ModelAdapterConfig struct {
 	OpenAIExtraParamsEnabled bool `json:"openAIExtraParamsEnabled"`
 	// OpenAIExtraParamsJSON 表示 OpenAI 额外请求参数 JSON 对象。
 	OpenAIExtraParamsJSON string `json:"openAIExtraParamsJSON"`
+	// PromptCacheMode 控制 OpenAI prompt cache 的 auto/off/implicit/hybrid 策略。
+	PromptCacheMode string `json:"promptCacheMode,omitempty"`
 	// CustomHeadersEnabled 表示是否启用自定义请求头。
 	CustomHeadersEnabled bool `json:"customHeadersEnabled"`
 	// CustomHeadersJSON 表示自定义请求头 JSON 对象。
@@ -113,28 +118,35 @@ func NormalizeModelAdapterConfigs(input []ModelAdapterConfig) ([]ModelAdapterCon
 			return nil, err
 		}
 		next := ModelAdapterConfig{
-			DisplayName:          strings.TrimSpace(item.DisplayName),
-			Type:                 normalizeModelAdapterType(item.Type),
-			BaseURL:              baseURL,
-			APIKey:               strings.TrimSpace(item.APIKey),
-			CredentialSource:     credentialSource,
-			TooltipData:          strings.TrimSpace(item.TooltipData),
-			ModelID:              strings.TrimSpace(item.ModelID),
-			ReasoningEffort:      normalizeReasoningEffort(item.ReasoningEffort),
-			OpenAIEndpoint:       modelchannel.NormalizeOpenAIEndpoint(item.Type, item.OpenAIEndpoint),
-			ContextWindowTokens:  normalizeMaxCompletionTokens(item.ContextWindowTokens),
-			MaxCompletionTokens:  normalizeMaxCompletionTokens(item.MaxCompletionTokens),
-			AnthropicMaxTokens:   normalizeMaxCompletionTokens(item.AnthropicMaxTokens),
-			ThinkingBudgetTokens: normalizeMaxCompletionTokens(item.ThinkingBudgetTokens),
+			DisplayName:             strings.TrimSpace(item.DisplayName),
+			Type:                    normalizeModelAdapterType(item.Type),
+			BaseURL:                 baseURL,
+			APIKey:                  strings.TrimSpace(item.APIKey),
+			CredentialSource:        credentialSource,
+			AnthropicImagePlacement: string(promptcache.NormalizeImagePlacement(item.AnthropicImagePlacement)),
+			TooltipData:             strings.TrimSpace(item.TooltipData),
+			ModelID:                 strings.TrimSpace(item.ModelID),
+			ReasoningEffort:         normalizeReasoningEffort(item.ReasoningEffort),
+			OpenAIEndpoint:          modelchannel.NormalizeOpenAIEndpoint(item.Type, item.OpenAIEndpoint),
+			ContextWindowTokens:     normalizeMaxCompletionTokens(item.ContextWindowTokens),
+			MaxCompletionTokens:     normalizeMaxCompletionTokens(item.MaxCompletionTokens),
+			AnthropicMaxTokens:      normalizeMaxCompletionTokens(item.AnthropicMaxTokens),
+			ThinkingBudgetTokens:    normalizeMaxCompletionTokens(item.ThinkingBudgetTokens),
 		}
 		if next.CredentialSource == "local-codex" {
 			next.APIKey = ""
 			next.OpenAIEndpoint = modelchannel.OpenAIEndpointResponses
 		}
 		if next.Type == "openai" {
+			next.AnthropicImagePlacement = ""
+			next.AnthropicMaxTokens = 0
+			next.ThinkingBudgetTokens = 0
 			next.OpenAIExtraParamsEnabled = item.OpenAIExtraParamsEnabled
 			next.OpenAIExtraParamsJSON = strings.TrimSpace(item.OpenAIExtraParamsJSON)
+			next.PromptCacheMode = string(promptcache.NormalizeMode(item.PromptCacheMode))
 		} else if next.Type == "anthropic" {
+			next.ReasoningEffort = ""
+			next.MaxCompletionTokens = 0
 			next.AnthropicThinkingEffort = normalizeAnthropicThinkingEffort(item.AnthropicThinkingEffort)
 			next.AnthropicExtraParamsEnabled = item.AnthropicExtraParamsEnabled
 			next.AnthropicExtraParamsJSON = strings.TrimSpace(item.AnthropicExtraParamsJSON)
@@ -283,6 +295,8 @@ type ResolvedChannel struct {
 	APIKey string
 	// CredentialSource 透传渠道凭据来源,router 据此决定是否运行时注入凭据。
 	CredentialSource string
+	// AnthropicImagePlacement 控制 Anthropic 历史图片位置策略。
+	AnthropicImagePlacement string
 	// Model 表示当前声明中的 Model。
 	Model string
 	// TimeoutMS 表示当前声明中的 TimeoutMS。
@@ -299,6 +313,8 @@ type ResolvedChannel struct {
 	OpenAIExtraParamsEnabled bool
 	// OpenAIExtraParamsJSON 表示 OpenAI 额外请求参数 JSON 对象。
 	OpenAIExtraParamsJSON string
+	// PromptCacheMode 控制 OpenAI prompt cache 策略。
+	PromptCacheMode string
 	// CustomHeadersEnabled 表示是否启用自定义请求头。
 	CustomHeadersEnabled bool
 	// CustomHeadersJSON 表示自定义请求头 JSON 对象。
@@ -437,6 +453,7 @@ func (s *FixedChannelService) SelectChannelForModel(ctx context.Context, modelID
 			BaseURL:                     strings.TrimSpace(adapter.BaseURL),
 			APIKey:                      strings.TrimSpace(adapter.APIKey),
 			CredentialSource:            strings.TrimSpace(adapter.CredentialSource),
+			AnthropicImagePlacement:     strings.TrimSpace(adapter.AnthropicImagePlacement),
 			Model:                       strings.TrimSpace(adapter.ModelID),
 			TimeoutMS:                   configurableChannelTimeoutMS,
 			ContextWindowTokens:         configurableChannelContextWindowTokens,
@@ -445,6 +462,7 @@ func (s *FixedChannelService) SelectChannelForModel(ctx context.Context, modelID
 			OpenAIEndpoint:              strings.TrimSpace(adapter.OpenAIEndpoint),
 			OpenAIExtraParamsEnabled:    adapter.OpenAIExtraParamsEnabled,
 			OpenAIExtraParamsJSON:       strings.TrimSpace(adapter.OpenAIExtraParamsJSON),
+			PromptCacheMode:             strings.TrimSpace(adapter.PromptCacheMode),
 			CustomHeadersEnabled:        adapter.CustomHeadersEnabled,
 			CustomHeadersJSON:           strings.TrimSpace(adapter.CustomHeadersJSON),
 			AnthropicExtraParamsEnabled: adapter.AnthropicExtraParamsEnabled,

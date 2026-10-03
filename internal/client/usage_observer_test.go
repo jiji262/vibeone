@@ -42,7 +42,7 @@ func TestAttachUsageObserverReachesLazilyCreatedRelayHost(t *testing.T) {
 	requestCtx, cancelRequest := context.WithCancel(context.Background())
 	request, err := http.NewRequestWithContext(requestCtx, http.MethodPost,
 		service.relayHost.BaseURL()+"/claude/v1/messages",
-		bytes.NewBufferString(`{"model":"cursorhub-tier-default"}`))
+		bytes.NewBufferString(`{"model":"vibeone-tier-default"}`))
 	if err != nil {
 		t.Fatal(err)
 	}

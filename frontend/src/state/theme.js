@@ -2,22 +2,21 @@ import { ref } from "vue";
 
 // Atrium 双主题：day(日光，默认) / night(夜幕)。只存本机，不进后端配置。
 // 用户没手动选过就跟随系统，选过之后固定，系统再变也不跟。
-const STORAGE_KEY = "cursorhub.theme";
+const STORAGE_KEY = "vibeone.theme";
 const THEMES = ["day", "night"];
-// 旧「纸墨」主题的存量取值，读到就折算成新主题，避免升级后白屏或错色。
-const LEGACY_THEMES = { paper: "day", ink: "night" };
 
 export const currentTheme = ref("day");
 
 let systemQuery = null;
 
+// 认不得的存量取值一律当「没选过」，回落到跟随系统。
+function normalizeStoredTheme(saved) {
+  return THEMES.includes(saved) ? saved : "";
+}
+
 function readStoredTheme() {
   try {
-    const saved = window.localStorage.getItem(STORAGE_KEY) || "";
-    if (THEMES.includes(saved)) {
-      return saved;
-    }
-    return LEGACY_THEMES[saved] || "";
+    return normalizeStoredTheme(window.localStorage.getItem(STORAGE_KEY) || "");
   } catch {
     return "";
   }

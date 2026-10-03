@@ -51,7 +51,7 @@ func TestRelayForwardMarksProviderActivity(t *testing.T) {
 	host := bindLocalCodexFixture(t, upstream.URL)
 	startUnix := time.Now().Unix()
 	request := httptest.NewRequest(http.MethodPost, "/codex/responses",
-		strings.NewReader(`{"model":"cursorhub-main","input":[]}`))
+		strings.NewReader(`{"model":"vibeone-main","input":[]}`))
 	recorder := httptest.NewRecorder()
 	host.mux.ServeHTTP(recorder, request)
 	if recorder.Code != http.StatusOK {

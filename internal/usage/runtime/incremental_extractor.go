@@ -10,7 +10,7 @@ import (
 	"sort"
 	"unicode/utf8"
 
-	"cursor/internal/usage/realtime"
+	"cursor/internal/usage"
 	"cursor/internal/usage/store"
 )
 
@@ -34,7 +34,7 @@ func streamIncrementalDocuments(ctx context.Context, mediaType string, source io
 	switch base {
 	case "application/x-ndjson", "application/jsonl":
 		return streamJSONLinesDocuments(ctx, source, &ordinal, emit)
-	case "application/json", realtime.EvidenceMediaType:
+	case "application/json", usage.EvidenceMediaType:
 		content, err := readIncrementalSingleton(ctx, source)
 		if err != nil {
 			return err

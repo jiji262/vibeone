@@ -101,6 +101,8 @@ type StreamRequest struct {
 	OpenAIExtraParamsEnabled bool
 	// OpenAIExtraParamsJSON 表示 OpenAI 额外请求参数 JSON 对象。
 	OpenAIExtraParamsJSON string
+	// PromptCacheMode 控制 OpenAI prompt cache 的 auto/off/implicit/hybrid 策略。
+	PromptCacheMode string
 	// CustomHeadersEnabled 表示是否启用自定义请求头。
 	CustomHeadersEnabled bool
 	// CustomHeadersJSON 表示自定义请求头 JSON 对象。
@@ -109,6 +111,8 @@ type StreamRequest struct {
 	AnthropicExtraParamsEnabled bool
 	// AnthropicExtraParamsJSON 表示 Anthropic 额外请求参数 JSON 对象。
 	AnthropicExtraParamsJSON string
+	// AnthropicImagePlacement 控制历史图片保持原位或搬到最后一个 user 消息。
+	AnthropicImagePlacement string
 	// AnthropicMaxTokens 表示 Anthropic 兼容 provider 的 max_tokens。
 	AnthropicMaxTokens int
 	// AnthropicThinkingEffort 表示 Anthropic adaptive thinking 的 output_config.effort。
@@ -117,8 +121,9 @@ type StreamRequest struct {
 	ThinkingBudgetTokens int
 	// Messages 表示按顺序排列的消息列表。
 	Messages []Message
-	// StableMessageCount 表示 messages 中可作为稳定缓存前缀的 provider-visible 消息数量。
-	StableMessageCount int
+	// StableMessages 是与 Messages 同源、经过相同编译阶段的稳定候选快照。
+	// router 与 provider 还会在最终请求表示上验证它确实是严格前缀。
+	StableMessages []Message
 	// Tools 表示原始工具描述 JSON 列表。
 	Tools []json.RawMessage
 	// MaxTokens 表示本轮最大输出 token 数。
@@ -175,6 +180,25 @@ const (
 	ModelEventKindProviderError ModelEventKind = "provider_error"
 )
 
+type CacheDiagnostics struct {
+	Provider                string
+	ResolvedChannelID       string
+	ResolvedModelID         string
+	Endpoint                string
+	RequestPath             string
+	CacheDomainID           string
+	CacheRouteID            string
+	CachePolicy             string
+	CanonicalBodyHash       string
+	StableFrontierHash      string
+	StableFrontierPath      string
+	BreakpointCount         int
+	ExpectedCacheRead       bool
+	ActualCacheRead         bool
+	PreviousFrontierMatched bool
+	ResetReason             string
+}
+
 // ModelEvent 表示一条统一模型事件。
 type ModelEvent struct {
 	// Kind 表示事件类型。
@@ -225,6 +249,8 @@ type ModelEvent struct {
 	CacheReadPresent bool
 	// CacheWritePresent 表示 provider 明确返回了 cache write token 字段。
 	CacheWritePresent bool
+	// CacheDiagnostics 描述本次最终请求的缓存域、策略和稳定前缀。
+	CacheDiagnostics CacheDiagnostics
 	// ToolInvocation 表示完成收口的工具调用意图。
 	ToolInvocation *runtimecore.ToolInvocation
 	// FinishReason 表示回合结束原因。

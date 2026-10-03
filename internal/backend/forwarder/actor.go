@@ -182,7 +182,7 @@ func (service *Service) dispatchInboundIntentAsync(ctx context.Context, intent I
 
 // asyncInboundIntentFailure 定义异步派发后 processing 阶段错误的收敛策略：
 // run 起不来必须在流上可见地失败；其余 intent 的错误只记录，不把整个 turn 判死
-//（与旧同步路径「返回 400、turn 继续」的语义对齐）。
+// （与旧同步路径「返回 400、turn 继续」的语义对齐）。
 func (service *Service) asyncInboundIntentFailure(stream *ActiveStream, intent InboundIntent) func(error) {
 	return func(err error) {
 		if err == nil {
@@ -782,17 +782,7 @@ func (service *Service) applyProviderModelEvent(stream *ActiveStream, event mode
 	case modeladapter.ModelEventKindTurnFinished:
 		stream.mu.Lock()
 		stream.ProviderFinishReason = strings.TrimSpace(event.FinishReason)
-		stream.ProviderUsage = turnUsageSnapshot{
-			Provider:          event.Provider,
-			Model:             event.Model,
-			InputTokens:       event.InputTokens,
-			OutputTokens:      event.OutputTokens,
-			CacheReadTokens:   event.CacheReadTokens,
-			CacheWriteTokens:  event.CacheWriteTokens,
-			UsagePresent:      event.UsagePresent,
-			CacheReadPresent:  event.CacheReadPresent,
-			CacheWritePresent: event.CacheWritePresent,
-		}
+		stream.ProviderUsage = turnUsageSnapshotFromModelEvent(event)
 		stream.UpdatedAt = time.Now().UTC()
 		stream.mu.Unlock()
 		return nil

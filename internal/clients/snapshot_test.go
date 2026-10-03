@@ -59,13 +59,13 @@ func TestCaptureSanitizesResidue(t *testing.T) {
 	setTempHome(t)
 	// 崩溃残留场景:live 里躺着本应用的占位配置,不能把它存成恢复基线
 	claudePath, _ := claudeSettingsPath()
-	writeFileT(t, claudePath, `{"env":{"ANTHROPIC_AUTH_TOKEN":"cursorhub-relay","ANTHROPIC_BASE_URL":"http://127.0.0.1:18081/claude","API_TIMEOUT_MS":"600000"},"hooks":{}}`)
+	writeFileT(t, claudePath, `{"env":{"ANTHROPIC_AUTH_TOKEN":"vibeone-relay","ANTHROPIC_BASE_URL":"http://127.0.0.1:18081/claude","API_TIMEOUT_MS":"600000"},"hooks":{}}`)
 	if err := CaptureOriginal(serverconfig.ClientClaudeCode); err != nil {
 		t.Fatalf("capture: %v", err)
 	}
 	data, _ := os.ReadFile(filepath.Join(originalDirPath(), "claude-settings.json"))
 	text := string(data)
-	if strings.Contains(text, "cursorhub-relay") || strings.Contains(text, "127.0.0.1") {
+	if strings.Contains(text, "vibeone-relay") || strings.Contains(text, "127.0.0.1") {
 		t.Fatalf("残留未清洗: %s", text)
 	}
 	if !strings.Contains(text, "API_TIMEOUT_MS") || !strings.Contains(text, "hooks") {
@@ -74,13 +74,13 @@ func TestCaptureSanitizesResidue(t *testing.T) {
 
 	authPath, _ := codexAuthPath()
 	configPath, _ := codexConfigPath()
-	writeFileT(t, authPath, `{"OPENAI_API_KEY":"cursorhub-relay","tokens":{"id_token":"x"}}`)
+	writeFileT(t, authPath, `{"OPENAI_API_KEY":"vibeone-relay","tokens":{"id_token":"x"}}`)
 	writeFileT(t, configPath, "model_provider = \"custom\"\nbase_url = \"http://127.0.0.1:18081/codex/v1\"\n")
 	if err := CaptureOriginal(serverconfig.ClientCodex); err != nil {
 		t.Fatalf("capture codex: %v", err)
 	}
 	authSnap, _ := os.ReadFile(filepath.Join(originalDirPath(), "codex-auth.json"))
-	if strings.Contains(string(authSnap), "cursorhub-relay") {
+	if strings.Contains(string(authSnap), "vibeone-relay") {
 		t.Fatal("codex auth 占位 key 未清洗")
 	}
 	if !strings.Contains(string(authSnap), "id_token") {
@@ -100,7 +100,7 @@ func TestRestoreRoundTrip(t *testing.T) {
 	if err := CaptureOriginal(serverconfig.ClientClaudeCode); err != nil {
 		t.Fatalf("capture: %v", err)
 	}
-	writeFileT(t, path, `{"env":{"ANTHROPIC_AUTH_TOKEN":"cursorhub-relay"}}`)
+	writeFileT(t, path, `{"env":{"ANTHROPIC_AUTH_TOKEN":"vibeone-relay"}}`)
 	if err := Restore(serverconfig.ClientClaudeCode); err != nil {
 		t.Fatalf("restore: %v", err)
 	}
@@ -122,7 +122,7 @@ func TestRestoreDeletesFilesThatDidNotExist(t *testing.T) {
 	}
 	authPath, _ := codexAuthPath()
 	configPath, _ := codexConfigPath()
-	writeFileT(t, authPath, `{"OPENAI_API_KEY":"cursorhub-relay"}`)
+	writeFileT(t, authPath, `{"OPENAI_API_KEY":"vibeone-relay"}`)
 	writeFileT(t, configPath, "model_provider = \"custom\"\n")
 	if err := Restore(serverconfig.ClientCodex); err != nil {
 		t.Fatalf("restore: %v", err)
@@ -145,7 +145,7 @@ func TestRestoreCodexRollsBackAuthOnConfigFailure(t *testing.T) {
 		t.Fatalf("capture: %v", err)
 	}
 	// 模拟接管后的 live,再让 config 恢复必然失败(目标是目录)
-	writeFileT(t, authPath, `{"OPENAI_API_KEY":"cursorhub-relay"}`)
+	writeFileT(t, authPath, `{"OPENAI_API_KEY":"vibeone-relay"}`)
 	if err := os.Remove(configPath); err != nil {
 		t.Fatalf("remove: %v", err)
 	}
@@ -157,7 +157,7 @@ func TestRestoreCodexRollsBackAuthOnConfigFailure(t *testing.T) {
 	}
 	// 回滚基准是「本次 Restore 调用开始时」的字节,不是原始快照
 	data, _ := os.ReadFile(authPath)
-	if string(data) != `{"OPENAI_API_KEY":"cursorhub-relay"}` {
+	if string(data) != `{"OPENAI_API_KEY":"vibeone-relay"}` {
 		t.Fatalf("auth 应回滚到恢复前字节: %q", data)
 	}
 }
@@ -265,5 +265,20 @@ func TestManifestCorruptFailureModes(t *testing.T) {
 	// 错误信息必须给出用户出路:manifest 路径 + 备份目录路径
 	if !strings.Contains(err.Error(), manifestPath()) || !strings.Contains(err.Error(), backupsDirPath()) {
 		t.Fatalf("错误信息未给出手工出路: %v", err)
+	}
+}
+
+// TestImportExistingIgnoresOurPlaceholder 钉住:本应用写入的占位残留不算「用户已有的
+// 第三方配置」,否则接管向导会把占位 key 预填成用户渠道密钥。
+func TestImportExistingIgnoresOurPlaceholder(t *testing.T) {
+	setTempHome(t)
+	path, _ := claudeSettingsPath()
+	writeFileT(t, path, `{"env":{"ANTHROPIC_BASE_URL":"https://relay.example","ANTHROPIC_AUTH_TOKEN":"vibeone-relay"}}`)
+	draft, err := ImportExisting(serverconfig.ClientClaudeCode)
+	if err != nil {
+		t.Fatalf("import: %v", err)
+	}
+	if draft.Found {
+		t.Fatalf("占位残留不应被当成第三方配置: %+v", draft)
 	}
 }

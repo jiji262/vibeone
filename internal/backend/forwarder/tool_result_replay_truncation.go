@@ -22,15 +22,9 @@ const (
 	projectedMcpReplayLimit        = 32 * projectedReplayKiB
 )
 
-func limitProjectedToolResultReplay(toolName string, content string, resultText string, fromStoredToolCall bool, historical bool) string {
+func limitProjectedToolResultReplay(toolName string, content string, resultText string, fromStoredToolCall bool) string {
 	if compacted, ok := compactProjectedGenerateImageResultReplay(toolName, content, resultText); ok {
 		return compacted
-	}
-	if historical {
-		if compacted, ok := compactHistoricalEditErrorReplay(toolName, content); ok {
-			content = compacted
-			fromStoredToolCall = false
-		}
 	}
 	if compacted, ok := compactProjectedEditToolResultReplay(toolName, content); ok {
 		content = compacted
@@ -265,38 +259,6 @@ func compactProjectedEditToolResultReplay(toolName string, content string) (stri
 		return string(encoded), true
 	}
 	return "", false
-}
-
-func compactHistoricalEditErrorReplay(toolName string, content string) (string, bool) {
-	switch strings.TrimSpace(toolName) {
-	case "PatchEdit", "PatchEditLines", "PatchEditSpan", "Edit", "Write":
-	default:
-		return "", false
-	}
-	trimmed := strings.TrimSpace(content)
-	if trimmed == "" {
-		return "", false
-	}
-	var payload map[string]any
-	if err := json.Unmarshal([]byte(trimmed), &payload); err != nil {
-		return "", false
-	}
-	errorPayload, ok := payload["error"].(map[string]any)
-	if !ok {
-		return "", false
-	}
-	if firstJSONText(errorPayload, "error", "modelVisibleError") == "" {
-		return "", false
-	}
-	encoded, err := json.Marshal(map[string]any{
-		"error": map[string]any{
-			"error": "historical edit error omitted from replay; re-read the file before editing",
-		},
-	})
-	if err != nil {
-		return "", false
-	}
-	return string(encoded), true
 }
 
 func firstJSONText(payload map[string]any, keys ...string) string {

@@ -116,7 +116,7 @@ func TestAcquirePreservesTempRootMode(t *testing.T) {
 	if err != nil {
 		t.Skipf("inspect /tmp: %v", err)
 	}
-	dir, err := os.MkdirTemp("/tmp", "cursorhub-filelock-")
+	dir, err := os.MkdirTemp("/tmp", "vibeone-filelock-")
 	if err != nil {
 		t.Skipf("create /tmp fixture: %v", err)
 	}

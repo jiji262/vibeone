@@ -134,14 +134,14 @@ func assertCodexLocalSignalExporters(t *testing.T, path string) {
 			t.Fatalf("missing local %s exporter in:\n%s", key, text)
 		}
 	}
-	if strings.Count(text, `"X-CursorHub-Usage-Token" = "`+testToken+`"`) != 3 {
+	if strings.Count(text, `"`+UsageTokenHeader+`" = "`+testToken+`"`) != 3 {
 		t.Fatalf("each Codex signal must authenticate locally:\n%s", text)
 	}
 }
 
 func assertClaudeLocalSignalHeaders(t *testing.T, path string) {
 	t.Helper()
-	want := "X-CursorHub-Usage-Token=" + testClaudeToken
+	want := UsageTokenHeader + "=" + testClaudeToken
 	for _, key := range []string{"OTEL_EXPORTER_OTLP_HEADERS", "OTEL_EXPORTER_OTLP_LOGS_HEADERS",
 		"OTEL_EXPORTER_OTLP_TRACES_HEADERS", "OTEL_EXPORTER_OTLP_METRICS_HEADERS"} {
 		assertClaudeEnv(t, path, key, want)
@@ -164,7 +164,7 @@ func assertCodexDecoderSeesLocalSignals(t *testing.T, path string) {
 		if exporter == nil || exporter.Protocol != "http" || exporter.ContentType != "application/x-protobuf" {
 			t.Fatalf("decoded %s exporter = %#v", signal, exporter)
 		}
-		if exporter.Headers["X-CursorHub-Usage-Token"] != testToken {
+		if exporter.Headers[UsageTokenHeader] != testToken {
 			t.Fatalf("decoded %s token header = %#v", signal, exporter.Headers)
 		}
 	}

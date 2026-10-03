@@ -16,6 +16,8 @@ import (
 	runtimecore "cursor/internal/backend/agent/core"
 	"cursor/internal/modelchannel"
 	"cursor/internal/netproxy"
+	"cursor/internal/promptcache"
+	"cursor/internal/providerusage"
 )
 
 // OpenAIAdapter 实现 OpenAI 兼容流式请求。
@@ -486,9 +488,11 @@ func (adapter *OpenAIAdapter) streamChatCompletions(ctx context.Context, req Str
 		recordLLMSummaryArtifact(req, buildLLMSummaryPayload(req, "openai", modelID, startedAt, time.Time{}, finishedAt, "", 0, 0, 0, 0, err))
 		return err
 	}
+	finalizeOpenAIChatPromptCache(bodyMap, req, modelID, baseURL)
 	body = bodyMap
 	requestURL := OpenAIEndpointURL(baseURL, req.OpenAIEndpoint)
-	recordLLMRequestArtifact(req, "openai", modelID, "POST", requestURL, body)
+	cacheDiagnostics := cacheDiagnosticsFromRequest(req, requestURL)
+	recordLLMRequestArtifact(req, "openai", providerBodyModelID(bodyMap, modelID), "POST", requestURL, body)
 
 	payload, err := json.Marshal(body)
 	if err != nil {
@@ -557,18 +561,12 @@ func (adapter *OpenAIAdapter) streamChatCompletions(ctx context.Context, req Str
 			} `json:"delta"`
 			FinishReason *string `json:"finish_reason"`
 		} `json:"choices"`
-		Model string `json:"model"`
-		Usage *struct {
-			PromptTokens        int64 `json:"prompt_tokens"`
-			CompletionTokens    int64 `json:"completion_tokens"`
-			PromptTokensDetails *struct {
-				CachedTokens int64 `json:"cached_tokens"`
-			} `json:"prompt_tokens_details,omitempty"`
-		} `json:"usage,omitempty"`
+		Model string                     `json:"model"`
+		Usage *providerusage.OpenAIUsage `json:"usage,omitempty"`
 	}
 
 	tools := make(map[int]*openAIToolAccumulator)
-	currentModel := modelID
+	currentModel := providerBodyModelID(bodyMap, modelID)
 	inputTokens := int64(0)
 	outputTokens := int64(0)
 	cacheReadTokens := int64(0)
@@ -576,6 +574,7 @@ func (adapter *OpenAIAdapter) streamChatCompletions(ctx context.Context, req Str
 	usagePresent := false
 	cacheReadPresent := false
 	cacheWritePresent := false
+	usageAccumulator := providerusage.OpenAIUsageAccumulator{}
 	firstEventAt := time.Time{}
 	finishReason := ""
 	turnFinishedPending := false
@@ -620,6 +619,7 @@ func (adapter *OpenAIAdapter) streamChatCompletions(ctx context.Context, req Str
 			UsagePresent:      usagePresent,
 			CacheReadPresent:  cacheReadPresent,
 			CacheWritePresent: cacheWritePresent,
+			CacheDiagnostics:  cacheDiagnosticsWithUsage(cacheDiagnostics, cacheReadPresent, cacheReadTokens),
 			FinishReason:      finishReason,
 		})
 	}
@@ -709,37 +709,22 @@ func (adapter *OpenAIAdapter) streamChatCompletions(ctx context.Context, req Str
 		}
 		return fmt.Errorf("openai chat stream error")
 	}
-	applyUsage := func(usage *struct {
-		PromptTokens        int64 `json:"prompt_tokens"`
-		CompletionTokens    int64 `json:"completion_tokens"`
-		PromptTokensDetails *struct {
-			CachedTokens int64 `json:"cached_tokens"`
-		} `json:"prompt_tokens_details,omitempty"`
-	}) {
+	applyUsage := func(usage *providerusage.OpenAIUsage) error {
 		if usage == nil {
-			return
+			return nil
 		}
-		usagePresent = true
-		promptTokens := usage.PromptTokens
-		cachedTokens := int64(0)
-		if usage.PromptTokensDetails != nil {
-			cacheReadPresent = true
-			cachedTokens = usage.PromptTokensDetails.CachedTokens
+		flat, err := usageAccumulator.Apply(*usage)
+		if err != nil {
+			return err
 		}
-		if promptTokens < 0 {
-			promptTokens = 0
-		}
-		if cachedTokens < 0 {
-			cachedTokens = 0
-		}
-		if cachedTokens > promptTokens {
-			cachedTokens = promptTokens
-		}
-		inputTokens = promptTokens - cachedTokens
-		outputTokens = maxInt64(usage.CompletionTokens, 0)
-		cacheReadTokens = cachedTokens
-		cacheWriteTokens = 0
-		cacheWritePresent = true
+		inputTokens = flat.InputNonCached
+		outputTokens = flat.OutputTotal
+		cacheReadTokens = flat.CacheRead
+		cacheWriteTokens = flat.CacheWrite
+		usagePresent = flat.UsagePresent
+		cacheReadPresent = flat.CacheReadPresent
+		cacheWritePresent = flat.CacheWritePresent
+		return nil
 	}
 	scanner := bufio.NewScanner(resp.Body)
 	scanner.Buffer(make([]byte, 0, 64*1024), openAIStreamMaxTokenSize)
@@ -778,14 +763,7 @@ func (adapter *OpenAIAdapter) streamChatCompletions(ctx context.Context, req Str
 			if strings.TrimSpace(chunk.Model) != "" {
 				currentModel = strings.TrimSpace(chunk.Model)
 			}
-			applyUsage(chunk.Usage)
-			if err := flushTaggedContentTail(); err != nil {
-				return fail(err)
-			}
-			if err := flushThinkingCompleted(); err != nil {
-				return fail(err)
-			}
-			if err := flushTurnFinished(); err != nil {
+			if err := applyUsage(chunk.Usage); err != nil {
 				return fail(err)
 			}
 			continue
@@ -794,7 +772,9 @@ func (adapter *OpenAIAdapter) streamChatCompletions(ctx context.Context, req Str
 		if strings.TrimSpace(chunk.Model) != "" {
 			currentModel = strings.TrimSpace(chunk.Model)
 		}
-		applyUsage(chunk.Usage)
+		if err := applyUsage(chunk.Usage); err != nil {
+			return fail(err)
+		}
 
 		if text := choice.Delta.Content; text != "" {
 			if err := emitTaggedContentParts(thinkParser.Consume(text)); err != nil {
@@ -917,12 +897,30 @@ func (adapter *OpenAIAdapter) streamResponses(ctx context.Context, req StreamReq
 	finishedAt := time.Time{}
 	overrideBody := cloneRequestBodyOverride(req.RequestBodyOverride)
 	var body any = overrideBody
-	if len(overrideBody) == 0 {
+	generatedBody := len(overrideBody) == 0
+	stableInstructions := ""
+	var stableInput []map[string]any
+	stablePrefixReason := "request_body_override"
+	if generatedBody {
 		instructions, input, err := normalizeOpenAIResponsesInput(req.Messages)
 		if err != nil {
 			finishedAt = time.Now().UTC()
 			recordLLMSummaryArtifact(req, buildLLMSummaryPayload(req, "openai", modelID, startedAt, time.Time{}, finishedAt, "", 0, 0, 0, 0, err))
 			return err
+		}
+		stablePrefixReason = "empty_stable_snapshot"
+		if len(req.StableMessages) > 0 {
+			candidateInstructions, candidateInput, stableErr := normalizeOpenAIResponsesInput(req.StableMessages)
+			switch {
+			case stableErr != nil:
+				stablePrefixReason = "stable_normalize_failed"
+			case !promptcache.CanonicalEqual(candidateInstructions, instructions):
+				stablePrefixReason = "instructions_prefix_mismatch"
+			default:
+				stableInstructions = candidateInstructions
+				stableInput = candidateInput
+				stablePrefixReason = "candidate_normalized"
+			}
 		}
 		requestBody := openAIResponsesRequestBody{
 			Model:        modelID,
@@ -975,10 +973,17 @@ func (adapter *OpenAIAdapter) streamResponses(ctx context.Context, req StreamReq
 	if isLocalCodexRequest(req) {
 		SanitizeCodexResponsesBody(bodyMap)
 	}
+	if !generatedBody {
+		stableInstructions = ""
+		stableInput = nil
+	}
+	finalizeOpenAIResponsesPromptCache(bodyMap, req, modelID, baseURL, stableInstructions, stableInput)
+	setRequestKnob(req, "stable_prefix_provider_reason", stablePrefixReason)
 	body = bodyMap
 
 	requestURL := resolveResponsesRequestURL(req, baseURL)
-	recordLLMRequestArtifact(req, "openai", modelID, "POST", requestURL, body)
+	cacheDiagnostics := cacheDiagnosticsFromRequest(req, requestURL)
+	recordLLMRequestArtifact(req, "openai", providerBodyModelID(bodyMap, modelID), "POST", requestURL, body)
 
 	payload, err := json.Marshal(body)
 	if err != nil {
@@ -1036,13 +1041,7 @@ func (adapter *OpenAIAdapter) streamResponses(ctx context.Context, req StreamReq
 		return err
 	}
 
-	type openAIResponsesUsage struct {
-		InputTokens        int64 `json:"input_tokens"`
-		OutputTokens       int64 `json:"output_tokens"`
-		InputTokensDetails *struct {
-			CachedTokens int64 `json:"cached_tokens"`
-		} `json:"input_tokens_details,omitempty"`
-	}
+	type openAIResponsesUsage = providerusage.OpenAIUsage
 	type openAIResponsesOutputContent struct {
 		Type string `json:"type"`
 		Text string `json:"text"`
@@ -1096,7 +1095,7 @@ func (adapter *OpenAIAdapter) streamResponses(ctx context.Context, req StreamReq
 	completedTools := make(map[string]struct{})
 	imageGenerations := make(map[string]*openAIImageGenerationAccumulator)
 	completedImageGenerations := make(map[string]struct{})
-	currentModel := modelID
+	currentModel := providerBodyModelID(bodyMap, modelID)
 	inputTokens := int64(0)
 	outputTokens := int64(0)
 	cacheReadTokens := int64(0)
@@ -1104,6 +1103,7 @@ func (adapter *OpenAIAdapter) streamResponses(ctx context.Context, req StreamReq
 	usagePresent := false
 	cacheReadPresent := false
 	cacheWritePresent := false
+	usageAccumulator := providerusage.OpenAIUsageAccumulator{}
 	firstEventAt := time.Time{}
 	finishReason := ""
 	turnFinishedPending := false
@@ -1164,6 +1164,7 @@ func (adapter *OpenAIAdapter) streamResponses(ctx context.Context, req StreamReq
 			UsagePresent:      usagePresent,
 			CacheReadPresent:  cacheReadPresent,
 			CacheWritePresent: cacheWritePresent,
+			CacheDiagnostics:  cacheDiagnosticsWithUsage(cacheDiagnostics, cacheReadPresent, cacheReadTokens),
 			FinishReason:      effectiveFinishReason(),
 		})
 	}
@@ -1229,25 +1230,22 @@ func (adapter *OpenAIAdapter) streamResponses(ctx context.Context, req StreamReq
 		recordLLMSummaryArtifact(req, buildLLMSummaryPayload(req, "openai", currentModel, startedAt, firstEventAt, finishedAt, finishReason, inputTokens, outputTokens, cacheReadTokens, cacheWriteTokens, streamErr))
 		return streamErr
 	}
-	applyUsage := func(usage *openAIResponsesUsage) {
+	applyUsage := func(usage *openAIResponsesUsage) error {
 		if usage == nil {
-			return
+			return nil
 		}
-		usagePresent = true
-		promptTokens := maxInt64(usage.InputTokens, 0)
-		cachedTokens := int64(0)
-		if usage.InputTokensDetails != nil {
-			cacheReadPresent = true
-			cachedTokens = maxInt64(usage.InputTokensDetails.CachedTokens, 0)
+		flat, err := usageAccumulator.Apply(*usage)
+		if err != nil {
+			return err
 		}
-		if cachedTokens > promptTokens {
-			cachedTokens = promptTokens
-		}
-		inputTokens = promptTokens - cachedTokens
-		outputTokens = maxInt64(usage.OutputTokens, 0)
-		cacheReadTokens = cachedTokens
-		cacheWriteTokens = 0
-		cacheWritePresent = true
+		inputTokens = flat.InputNonCached
+		outputTokens = flat.OutputTotal
+		cacheReadTokens = flat.CacheRead
+		cacheWriteTokens = flat.CacheWrite
+		usagePresent = flat.UsagePresent
+		cacheReadPresent = flat.CacheReadPresent
+		cacheWritePresent = flat.CacheWritePresent
+		return nil
 	}
 	completeTool := func(key string, accumulator *openAIToolAccumulator) error {
 		if accumulator == nil {
@@ -1523,7 +1521,9 @@ func (adapter *OpenAIAdapter) streamResponses(ctx context.Context, req StreamReq
 			if strings.TrimSpace(event.Response.Model) != "" {
 				currentModel = strings.TrimSpace(event.Response.Model)
 			}
-			applyUsage(event.Response.Usage)
+			if err := applyUsage(event.Response.Usage); err != nil {
+				return fail(err)
+			}
 		}
 
 		switch strings.TrimSpace(event.Type) {

@@ -9,11 +9,18 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"cursor/internal/testhome"
 )
+
+// probeCertCommonName 是探针证书的 CN。生成（openssl -subj）与校验
+// （dump-trust-settings 的断言）必须同一处来源：两边各写一份字面量时，
+// 改了一处就会让「信任设置没清干净」这条断言永远为假。
+const probeCertCommonName = "VibeOne Probe DO NOT TRUST"
 
 // TestProbeRealKeychainRoundTrip 是 env-gated 真机往返测试：install → 校验 → remove → 校验。
 //
-// 默认跳过。启用：CURSORHUB_PROBE_CERT=1 go test ./internal/cursor/ -run TestProbeRealKeychain -v
+// 默认跳过。启用：VIBEONE_PROBE_CERT=1 go test ./internal/cursor/ -run '^TestProbeRealKeychainRoundTrip$' -v
 //
 // 它会真的动本机登录钥匙串并弹出授权框，所以：
 //   - 必须用一次性生成的自签证书，绝不能用应用的真实 CA
@@ -23,16 +30,15 @@ import (
 // 存在的理由见 docs/spec/common-mistakes.md「用 fake 命令测系统集成，真机路径从未跑过」：
 // fake-command 单测只能覆盖编排顺序，覆盖不了 security 对入参的真实约束。
 func TestProbeRealKeychainRoundTrip(t *testing.T) {
-	if os.Getenv("CURSORHUB_PROBE_CERT") != "1" {
-		t.Skip("set CURSORHUB_PROBE_CERT=1 to run（会动真实钥匙串并弹授权框）")
-	}
+	testhome.RealHome(t, "VIBEONE_PROBE_CERT", "set VIBEONE_PROBE_CERT=1 to run（会动真实钥匙串并弹授权框）")
+	allowSystemCommands(t)
 
 	dir := t.TempDir()
 	certPath := filepath.Join(dir, "probe-ca.crt")
 	keyPath := filepath.Join(dir, "probe-ca.key")
 	gen := exec.Command("openssl", "req", "-x509", "-newkey", "rsa:2048",
 		"-keyout", keyPath, "-out", certPath, "-days", "1", "-nodes",
-		"-subj", "/CN=CursorHub Probe DO NOT TRUST")
+		"-subj", "/CN="+probeCertCommonName)
 	if out, err := gen.CombinedOutput(); err != nil {
 		t.Fatalf("生成探针证书失败: %v: %s", err, out)
 	}
@@ -74,7 +80,7 @@ func TestProbeRealKeychainRoundTrip(t *testing.T) {
 	}
 	// 信任设置也必须清干净：只做 delete-certificate 会在 admin 域留孤儿。
 	out, err := exec.Command("security", "dump-trust-settings", "-d").CombinedOutput()
-	if err == nil && strings.Contains(string(out), "CursorHub Probe") {
+	if err == nil && strings.Contains(string(out), probeCertCommonName) {
 		t.Fatal("admin 域仍留有探针证书的信任设置 —— remove-trusted-cert 未生效")
 	}
 }

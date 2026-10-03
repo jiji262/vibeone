@@ -1,0 +1,1013 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VibeOne 指南 改版高保真稿</title>
+<!--
+  指南页改版高保真稿（依据 docs/research/2026-09-30-pm-positioning-copy-visual-audit.md §4.2、§5、§8.3）
+
+  参数
+    ?theme=day|night          日光 / 夜幕（设置 <html data-theme>）
+    ?tab=cursor|claude|codex  「接入你的工具」当前页签
+    ?providers=0|1            0 = 还没有渠道（默认，首次进入）；1 = 已有渠道（第 1 步打勾，hero 按钮换成锚点）
+    ?os=mac|win               平台相关的句子（退出方式、证书 Beta、卸载步骤）
+    ?notes=1                  显示设计标注层（每处改动对应的报告条目）
+    ?chrome=0                 隐藏右下角参数浮层与标注层，用于截取纯净画面
+    ?panel=1                  参数浮层默认收起成右下角小钮，加这个参数则一打开就展开
+
+  偏离说明（相对报告原文，逐条写明原因）
+    1. 侧栏第一组去掉「共用」标题、只留发丝线：brief 写了分组「共用」，但报告 §4.3 侧栏 P1 明确要求去掉第一组标题
+       （英文 Shared 不好理解）。以报告为准。
+    2. 侧栏分组标题、LOCAL RELAY、徽标数字由 ink-3 改 ink-2：MainLayout 现用 ink-3，对 sidebar 约 2.79:1；
+       报告 §4.3「text-ink-3 系统性误用」与 A12 的方向一致，本稿新增或改动的文字一律不用 ink-3。
+    3. hero 正文第一次提到证书时写成「系统信任的本机根证书（安装时需要管理员授权）」：G4 原文是「一张本机证书」，
+       但 §6 术语表规定首次出现必须写「系统信任」和「需要管理员授权」，hero 正是本页首次出现。
+    4. G3 的四项改动完整放在 Cursor 页签的「会改动什么」里，信任卡 2 只写摘要并指回页签：同一份清单写两遍会各自走样
+       （§8.3 末尾「不要写三份文案」同理）。
+    5. 线框里每步的 [去做 →] [去安装 →] 去掉箭头，改成普通次按钮：全页箭头 ≤ 2 处，只留给 hero 的真正跳转。
+    6. 线框的「完成信号」对用户写成「怎么算接好」：前者是内部说法。
+    7. SegmentedControl 的 Beta 徽标固定 ink-2：原组件选中时用 accent-ink，但 accent 在本应用表示中继 / 选中，
+       Beta 不属于这层含义（一色一义）；未选中时原组件用 ink-3，对比度不够。
+    8. 「会改动什么」里的四项不编号：它们不是顺序步骤（报告 G3 原文用了 ①–④）。
+    9. 能力格「托盘换渠道」整格点击后进入 Claude Code 页：托盘本身不是页面，那一页的主渠道就是托盘里勾选的那一项。
+   10. 卸载步骤补全了 WebView 存储的实际位置（报告 §4.7 只说「WebView 本地存储」）：
+       macOS 是 ~/Library/WebKit/com.vibeone.app（CFBundleIdentifier 见 build/darwin/Info.plist，开发机上已确认目录存在）；
+       Windows 是 %APPDATA%\VibeOne.exe（Wails v3 alpha.74 的 WebviewUserDataPath 为空时的默认值，未在 Windows 真机核对）。
+   11. Windows 手动删证书写 certlm.msc，不写报告 §4.4 与现有证书卡里的 certmgr.msc：安装走 certutil -addstore Root 提权，
+       落在 Cert:\LocalMachine\Root（internal/cursor/windows_cert.go:28）；certmgr.msc 打开的是当前用户存储，certlm.msc 才是本机存储。
+       同时给两个平台都补上手动删除方法：C4 落地前，授权失效就进不了 Cursor 页，应用内无法移除证书。
+   12. Claude Code「会改动什么」的副标题不写「其他设置原样保留」：接管期间确实不动其他键，但停止时整份恢复会覆盖这之后的修改，
+       这句话读起来像「随时一键还原」（§9 第 9 条）。改成只陈述接管改哪里，还原语义留给下方的琥珀色说明。
+   13. 插画显示尺寸放大：步骤小图 70px → 104px、改动清单小图 80px → 108px、信任卡 128px → 148px 高。
+       按 §7.1「显示约 1.5px 线宽」与 G11（线宽约 0.5px）的问题，原尺寸下 n6 / n4 的线宽只有约 0.4px。
+       n4 / n6 仍低于 1px，要达标需要按这些位置的实际显示宽度重新出图（见标注）。
+-->
+<link rel="stylesheet" href="assets/daybreak.css">
+<script>
+  // 在首帧前把参数落到 <html> 上，避免主题闪烁
+  (function () {
+    var q = new URLSearchParams(location.search);
+    var root = document.documentElement;
+    root.setAttribute("data-theme", q.get("theme") === "night" ? "night" : "day");
+    root.setAttribute("data-os", q.get("os") === "win" ? "win" : "mac");
+    root.setAttribute("data-providers", q.get("providers") === "1" ? "1" : "0");
+    if (q.get("chrome") === "0") root.classList.add("chrome-off");
+    if (q.get("notes") === "1" && q.get("chrome") !== "0") root.classList.add("notes-on");
+  })();
+</script>
+<style>
+  html, body { height: auto; overflow: auto; }
+  body { min-height: 100vh; }
+  a { color: inherit; }
+  :focus-visible { outline: 2px solid rgb(var(--atr-accent-ink)); outline-offset: 2px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  code, .mono { font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace; }
+  code { font-size: 0.92em; }
+
+  /* 参数驱动的显隐 */
+  html[data-providers="0"] [data-when="some"],
+  html[data-providers="1"] [data-when="none"],
+  html[data-os="mac"] .os-win,
+  html[data-os="win"] .os-mac { display: none !important; }
+
+  /* ── 应用外壳 ─────────────────────────────────────────── */
+  .app { display: flex; min-height: 100vh; background: rgb(var(--atr-canvas)); color: rgb(var(--atr-ink)); }
+
+  .side {
+    position: sticky; top: 0; height: 100vh; width: 232px; flex: 0 0 232px;
+    display: flex; flex-direction: column;
+    background: rgb(var(--atr-sidebar)); padding: 16px 14px 18px;
+  }
+  .side-lights { height: 22px; }
+  html[data-os="win"] .side-lights { display: none; }
+  .brand { display: flex; align-items: center; gap: 12px; padding: 0 8px 22px; }
+  .brand-name { display: block; font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
+  .brand-sub { display: block; margin-top: 1px; font-family: "IBM Plex Mono", monospace; font-size: 11.5px; letter-spacing: 0.12em; color: rgb(var(--atr-ink-2)); }
+  .mark { display: grid; place-items: center; flex: none; background: rgb(var(--atr-ink)); }
+  .mark .c { fill: rgb(var(--atr-canvas)); }
+  .mark .a { fill: rgb(var(--atr-accent)); }
+
+  .nav-group { display: flex; flex-direction: column; gap: 3px; padding-bottom: 8px; }
+  .nav-head { display: flex; align-items: center; gap: 8px; height: 16px; padding: 0 12px; margin-bottom: 6px; }
+  .nav-head span:first-child:not(.rule) { font-family: "IBM Plex Mono", monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.16em; color: rgb(var(--atr-ink-2)); }
+  .rule { flex: 1; height: 1px; background: rgb(var(--atr-hairline)); }
+  .nav-item {
+    display: flex; align-items: center; gap: 12px; width: 100%; height: 40px; padding: 0 12px;
+    border: 0; border-left: 2px solid transparent; background: transparent;
+    font: inherit; font-size: 15px; font-weight: 500; color: rgb(var(--atr-nav-idle));
+    text-align: left; text-decoration: none; cursor: pointer; transition: background-color 180ms;
+  }
+  .nav-item:hover { background: rgb(var(--atr-card) / 0.6); }
+  .nav-item[aria-current="page"] { border-left-color: rgb(var(--atr-accent)); background: rgb(var(--atr-card)); font-weight: 600; color: rgb(var(--atr-ink)); }
+  .nav-item.tall { height: 42px; font-size: 14.5px; }
+  .nav-item svg { width: 16px; height: 16px; flex: none; }
+  .nav-badge { margin-left: auto; font-family: "IBM Plex Mono", monospace; font-weight: 500; font-size: 12.5px; color: rgb(var(--atr-ink-2)); }
+  .nav-badge.on { font-size: 11.5px; color: rgb(var(--atr-accent-ink)); }
+  .dot { display: inline-block; width: 6px; height: 6px; flex: none; background: rgb(var(--atr-dot)); }
+  .dot.ok { background: rgb(var(--atr-accent)); }
+  .side-fill { flex: 1; }
+
+  .main { flex: 1 1 0; min-width: 0; container-type: inline-size; container-name: main; }
+  .page { display: flex; flex-direction: column; gap: 18px; padding: 0 24px 36px; }
+  /* 断点按主区宽度（容器查询）：主区 ≥ 1048 等于应用里 xl（视口 ≥ 1280）的内边距 */
+  @container main (min-width: 1048px) { .page { padding: 0 40px 44px; } }
+  .page-head { padding-top: 26px; padding-bottom: 2px; }
+  .page-head h1 { margin: 0; font-size: 26px; font-weight: 600; letter-spacing: -0.02em; }
+  .page-head p { margin: 5px 0 0; font-size: 14px; color: rgb(var(--atr-ink-2)); }
+
+  .card { background: rgb(var(--atr-card)); box-shadow: var(--atr-shadow-card); }
+  .sec-title { margin: 0; font-size: 19px; font-weight: 600; letter-spacing: -0.01em; }
+  .sec-sub { margin: 5px 0 0; font-size: 14px; line-height: 1.6; color: rgb(var(--atr-ink-2)); }
+  .inline-link { color: rgb(var(--atr-ink)); font-weight: 600; text-decoration: underline; text-decoration-color: rgb(var(--atr-hairline-strong)); text-underline-offset: 3px; }
+  .inline-link:hover { text-decoration-color: rgb(var(--atr-ink)); }
+
+  /* 按钮：primary = accent 底 + 近黑字；secondary = card 底 + 发丝线 */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    border: 0; font: inherit; font-weight: 600; white-space: nowrap; text-decoration: none; cursor: pointer;
+    transition: filter 180ms, background-color 180ms;
+  }
+  .btn-primary { height: 42px; padding: 0 20px; font-size: 14.5px; background: rgb(var(--atr-accent)); color: rgb(var(--atr-on-accent)); }
+  .btn-primary:hover { filter: brightness(1.06); }
+  .btn-secondary { height: 30px; padding: 0 12px; font-size: 13.5px; background: rgb(var(--atr-card)); color: rgb(var(--atr-ink)); box-shadow: inset 0 0 0 1px rgb(var(--atr-hairline-strong)); }
+  .btn-secondary.lg { height: 42px; padding: 0 18px; font-size: 14.5px; }
+  .btn-secondary:hover { background: rgb(var(--atr-well)); }
+
+  /* ── ① Hero ─────────────────────────────────────────── */
+  .hero { display: flex; align-items: stretch; }
+  .hero-text { flex: 1 1 0; min-width: 0; padding: 38px 40px 40px; }
+  .kicker { font-family: "IBM Plex Mono", monospace; font-size: 11.5px; font-weight: 500; letter-spacing: 0.16em; color: rgb(var(--atr-accent-ink)); }
+  .hero-title { margin: 14px 0 0; max-width: 420px; font-size: 32px; line-height: 1.22; font-weight: 600; letter-spacing: -0.02em; text-wrap: balance; }
+  .hero-body { margin: 16px 0 0; max-width: 440px; font-size: 15px; line-height: 1.75; color: rgb(var(--atr-ink-2)); }
+  .hero-cta { margin-top: 24px; }
+  .hero-art { flex: 0 0 52%; min-width: 0; margin: 0; display: flex; flex-direction: column; background: rgb(var(--atr-well)); box-shadow: inset 1px 0 0 rgb(var(--atr-hairline)); }
+  .hero-art-img { flex: 1; display: flex; align-items: center; justify-content: center; overflow: hidden; padding: 26px 0 14px; }
+  .hero-art-img img { display: block; flex: none; width: 110%; max-width: none; height: auto; }
+
+  /* 图注即信号路径：全页唯一的动效（流动虚线），reduced-motion 下静止 */
+  .signal {
+    display: flex; align-items: center; gap: 12px; padding: 14px 24px 15px;
+    box-shadow: inset 0 1px 0 rgb(var(--atr-hairline));
+    font-family: "IBM Plex Mono", monospace; font-size: 11.5px; color: rgb(var(--atr-ink-2)); white-space: nowrap;
+  }
+  .signal .wire { flex: 1 1 32px; min-width: 22px; max-width: 110px; }
+  .signal-node { display: inline-flex; align-items: center; gap: 7px; color: rgb(var(--atr-ink)); font-weight: 500; }
+
+  /* ── ② 接入你的工具 ─────────────────────────────────────── */
+  .tools { padding: 26px 32px 24px; scroll-margin-top: 16px; }
+  .tools-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px 28px; }
+
+  .seg { position: relative; display: inline-flex; align-items: center; gap: 2px; padding: 3px; background: rgb(var(--atr-chip)); }
+  .seg-ind { position: absolute; top: 3px; bottom: 3px; left: 3px; width: 0; background: rgb(var(--atr-card)); box-shadow: inset 0 0 0 1px rgb(var(--atr-hairline-strong)); pointer-events: none; }
+  .seg.ready .seg-ind { transition: transform 200ms ease-out, width 200ms ease-out; }
+  .seg [role="tab"] {
+    position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 8px;
+    height: 32px; padding: 0 14px; border: 0; background: transparent; cursor: pointer;
+    font: inherit; font-size: 14px; font-weight: 500; color: rgb(var(--atr-ink-2)); white-space: nowrap;
+  }
+  .seg [role="tab"]:hover { color: rgb(var(--atr-ink)); }
+  .seg [role="tab"][aria-selected="true"] { font-weight: 600; color: rgb(var(--atr-ink)); }
+  .seg-badge { font-family: "IBM Plex Mono", monospace; font-size: 11.5px; font-weight: 500; color: rgb(var(--atr-ink-2)); }
+
+  .panel { margin-top: 24px; }
+  .panel-grid { display: grid; grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr); gap: 32px; align-items: start; }
+
+  .steps { list-style: none; margin: 0; padding: 0; }
+  .step { position: relative; display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; column-gap: 16px; padding-bottom: 24px; }
+  .step:last-child { padding-bottom: 4px; }
+  .step:not(:last-child)::before { content: ""; position: absolute; left: 13.5px; top: 36px; bottom: 8px; width: 1px; background: rgb(var(--atr-hairline-strong)); }
+  .step-mark {
+    display: grid; place-items: center; width: 28px; height: 28px;
+    font-family: "IBM Plex Mono", monospace; font-size: 12.5px; font-weight: 600; color: rgb(var(--atr-ink-2));
+    background: rgb(var(--atr-card)); box-shadow: inset 0 0 0 1px rgb(var(--atr-hairline-strong));
+  }
+  .step.is-next .step-mark { color: rgb(var(--atr-ink)); box-shadow: inset 0 0 0 1.5px rgb(var(--atr-ink)); }
+  .step.is-done .step-mark { color: rgb(var(--atr-on-accent)); background: rgb(var(--atr-accent)); box-shadow: none; }
+  .step-mark svg { width: 15px; height: 15px; }
+  .step-title { margin: 4px 0 0; font-size: 15.5px; font-weight: 600; }
+  .step-body { margin: 5px 0 0; font-size: 13.5px; line-height: 1.65; color: rgb(var(--atr-ink-2)); text-wrap: pretty; }
+  .step-act { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 11px; }
+  .step-state { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: rgb(var(--atr-ink-2)); }
+  .step-art { width: 120px; height: 116px; margin-top: 2px; display: grid; place-items: center; background: rgb(var(--atr-well-2)); }
+  .step-art img { display: block; max-width: 104px; max-height: 104px; width: auto; height: auto; }
+  .scope { margin: 20px 0 0 44px; padding-top: 14px; box-shadow: inset 0 1px 0 rgb(var(--atr-hairline)); font-size: 13px; line-height: 1.65; color: rgb(var(--atr-ink-2)); }
+  .scope b { color: rgb(var(--atr-ink)); font-weight: 600; }
+
+  .changes { padding: 20px 22px 22px; background: rgb(var(--atr-well)); }
+  .changes-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+  .changes-title { margin: 0; font-size: 15.5px; font-weight: 600; }
+  .changes-sub { margin: 4px 0 0; font-size: 13px; line-height: 1.55; color: rgb(var(--atr-ink-2)); }
+  .changes-art { flex: none; width: 108px; height: auto; margin: -6px -4px 0 0; }
+  .change-list { margin: 14px 0 0; }
+  .change { padding: 12px 0 11px; box-shadow: inset 0 1px 0 rgb(var(--atr-hairline-strong)); }
+  .change dt { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font-size: 13.5px; font-weight: 600; }
+  .change dt code { font-size: 12px; font-weight: 500; color: rgb(var(--atr-ink-2)); }
+  .change dd { margin: 4px 0 0; font-size: 13px; line-height: 1.6; color: rgb(var(--atr-ink-2)); }
+  .change details { margin-top: 6px; }
+  .change summary { display: inline-block; cursor: pointer; font-size: 12.5px; color: rgb(var(--atr-ink)); text-decoration: underline; text-decoration-color: rgb(var(--atr-hairline-strong)); text-underline-offset: 3px; list-style: none; }
+  .change summary::-webkit-details-marker { display: none; }
+  .keys { margin: 6px 0 0; padding: 0; list-style: none; font-family: "IBM Plex Mono", monospace; font-size: 11.5px; line-height: 1.75; color: rgb(var(--atr-ink-1)); }
+
+  .callout { margin-top: 12px; padding: 11px 14px 12px; background: rgb(var(--atr-warn-tint)); box-shadow: inset 2px 0 0 rgb(var(--atr-warn)); font-size: 13px; line-height: 1.6; color: rgb(var(--atr-ink)); }
+  .callout b { margin-right: 6px; font-weight: 600; color: rgb(var(--atr-warn-ink)); }
+  .after-stop { margin: 12px 0 0; font-size: 13px; line-height: 1.6; color: rgb(var(--atr-ink-2)); }
+
+  .done { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 24px; padding-top: 16px; box-shadow: inset 0 1px 0 rgb(var(--atr-hairline)); font-size: 13.5px; }
+  .done-label { font-weight: 600; }
+  .done-text { color: rgb(var(--atr-ink-2)); }
+  .done-status { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; font-family: "IBM Plex Mono", monospace; font-size: 12px; color: rgb(var(--atr-ink-2)); }
+
+  /* ── ③ 信任卡 ─────────────────────────────────────────── */
+  .trust { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .tcard { display: flex; flex-direction: column; padding: 24px 26px 26px; }
+  .twell { position: relative; display: grid; place-items: center; height: 168px; background: rgb(var(--atr-well-2)); }
+  .twell img { display: block; height: 148px; width: auto; max-width: 92%; object-fit: contain; }
+  /* 标题只在空格与标点处断行，避免「改 / 了」这种把词拆开的折行 */
+  .ttitle { margin: 18px 0 0; font-size: 16.5px; font-weight: 600; line-height: 1.4; text-wrap: balance; word-break: keep-all; overflow-wrap: anywhere; }
+  .tbody { margin: 7px 0 0; font-size: 13.5px; line-height: 1.68; color: rgb(var(--atr-ink-2)); text-wrap: pretty; }
+  .cond-tag { position: absolute; top: -9px; left: 12px; z-index: 1; padding: 2px 7px; font-family: "IBM Plex Mono", monospace; font-size: 11px; font-weight: 500; color: rgb(var(--atr-ink-1)); background: rgb(var(--atr-card)); border: 1px dashed rgb(var(--atr-hairline-strong)); }
+
+  /* ── ④ 联网清单 ──────────────────────────────────────── */
+  .network { padding: 26px 32px 14px; scroll-margin-top: 16px; }
+  .net { width: 100%; margin-top: 18px; border-collapse: collapse; font-size: 13.5px; line-height: 1.58; }
+  .net col.c1 { width: 21%; } .net col.c2 { width: 22%; } .net col.c3 { width: 35%; } .net col.c4 { width: 22%; }
+  .net th { padding: 0 18px 10px 0; text-align: left; vertical-align: bottom; font-size: 12.5px; font-weight: 600; color: rgb(var(--atr-ink-2)); box-shadow: inset 0 -1px 0 rgb(var(--atr-hairline-strong)); }
+  .net td { padding: 13px 18px 13px 0; vertical-align: top; box-shadow: inset 0 -1px 0 rgb(var(--atr-hairline)); text-wrap: pretty; }
+  .net th:last-child, .net td:last-child { padding-right: 0; }
+  .net tbody tr:last-child td { box-shadow: none; }
+  .net .dest { font-weight: 600; word-break: keep-all; }
+  .net .dest code { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; color: rgb(var(--atr-ink-2)); }
+  .net .muted { color: rgb(var(--atr-ink-2)); }
+  .net .verdict b { display: block; font-weight: 600; }
+  .net .verdict span { display: block; margin-top: 1px; font-size: 12.5px; color: rgb(var(--atr-ink-2)); }
+  .net tr.grp th { padding: 18px 0 8px; font-family: "IBM Plex Mono", monospace; font-size: 11.5px; font-weight: 500; letter-spacing: 0.08em; color: rgb(var(--atr-ink-2)); box-shadow: inset 0 -1px 0 rgb(var(--atr-hairline-strong)); }
+
+  /* ── ⑤ 能力三格 ──────────────────────────────────────── */
+  .after { margin-top: 6px; }
+  .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 14px; }
+  .tile { display: flex; flex-direction: column; gap: 10px; padding: 20px 22px 22px; background: rgb(var(--atr-card)); box-shadow: var(--atr-shadow-card); text-decoration: none; color: inherit; transition: box-shadow 180ms, background-color 180ms; }
+  .tile:hover { box-shadow: var(--atr-shadow-raise); background: rgb(var(--atr-well-2)); }
+  .tile-icon { display: grid; place-items: center; width: 40px; height: 40px; margin-bottom: 4px; background: rgb(var(--atr-well)); color: rgb(var(--atr-ink-1)); transition: color 180ms, background-color 180ms; }
+  .tile-icon svg { width: 24px; height: 24px; }
+  .tile:hover .tile-icon { color: rgb(var(--atr-ink)); background: rgb(var(--atr-chip)); }
+  .tile-title { font-size: 15.5px; font-weight: 600; }
+  .tile-body { font-size: 13px; line-height: 1.62; color: rgb(var(--atr-ink-2)); text-wrap: pretty; }
+
+  /* ── ⑥ 页脚 ──────────────────────────────────────────── */
+  .foot { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 32px; margin-top: 10px; padding-top: 22px; box-shadow: inset 0 1px 0 rgb(var(--atr-hairline)); font-size: 13px; line-height: 1.68; color: rgb(var(--atr-ink-2)); text-wrap: pretty; }
+  .foot code, .nw { white-space: nowrap; }
+  .foot h3 { margin: 0 0 5px; font-size: 13.5px; font-weight: 600; color: rgb(var(--atr-ink)); }
+  .foot p { margin: 0 0 16px; }
+  .foot ol { margin: 0; padding: 0; list-style: none; counter-reset: u; }
+  .foot li { display: grid; grid-template-columns: 22px minmax(0, 1fr); margin-bottom: 6px; }
+  .foot li::before { content: counter(u); counter-increment: u; font-family: "IBM Plex Mono", monospace; font-size: 12px; color: rgb(var(--atr-ink-2)); padding-top: 1px; }
+
+  /* ── 窄窗口：主区不足 868px（约等于视口 1100）时改上下排 ─────── */
+  @container main (max-width: 867px) {
+    .hero { flex-direction: column; }
+    .hero-text { padding: 30px 32px 30px; }
+    .hero-title { max-width: 520px; font-size: 30px; }
+    .hero-body { max-width: 560px; }
+    .hero-art { flex: none; box-shadow: inset 0 1px 0 rgb(var(--atr-hairline)); }
+    .hero-art-img { padding: 18px 0 8px; }
+    .hero-art-img img { width: min(100%, 520px); }
+    .tools, .network { padding-left: 24px; padding-right: 24px; }
+    .panel-grid { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+    .trust { grid-template-columns: minmax(0, 1fr); }
+    .tcard { display: grid; grid-template-columns: 184px minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 24px; align-items: start; padding: 20px 22px; }
+    .twell { grid-row: span 2; height: 136px; }
+    .twell img { height: 116px; }
+    .ttitle { margin-top: 0; }
+    .foot { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+    /* 窄窗口下「什么时候」一列最挤：从「发送什么」匀一点宽度，列间距收到 14px */
+    .net col.c1 { width: 20%; } .net col.c2 { width: 24%; } .net col.c3 { width: 34%; }
+    .net th, .net td { padding-right: 14px; }
+  }
+
+  /* ── 设计稿参数浮层（不属于应用画面） ─────────────────────── */
+  .dc {
+    position: fixed; right: 14px; bottom: 14px; z-index: 100;
+    display: grid; grid-template-columns: auto auto; align-items: center; gap: 6px 10px;
+    padding: 10px 12px 12px; background: rgb(var(--atr-card)); box-shadow: var(--atr-shadow-pop);
+    font-size: 12px; color: rgb(var(--atr-ink));
+  }
+  /* 默认收起成一个小钮，展开时才占地方：1280×800 下展开态会盖住「接入你的工具」的页签 */
+  .dc-toggle {
+    grid-column: 1 / -1; justify-self: start; display: inline-flex; align-items: center; gap: 8px; height: 20px; padding: 0; border: 0; background: transparent; cursor: pointer;
+    font-family: "IBM Plex Mono", monospace; font-size: 10.5px; letter-spacing: 0.12em; color: rgb(var(--atr-ink-2));
+  }
+  .dc-toggle::after { content: "+"; font-size: 12px; letter-spacing: 0; color: rgb(var(--atr-ink)); }
+  .dc-toggle[aria-expanded="true"]::after { content: "−"; }
+  .dc:not(.open) { padding: 6px 12px; }
+  .dc:not(.open) > :not(.dc-toggle) { display: none; }
+  .dc-label { color: rgb(var(--atr-ink-2)); }
+  .dc-opts { justify-self: start; display: inline-flex; gap: 2px; padding: 2px; background: rgb(var(--atr-chip)); }
+  .dc-opts button { height: 22px; padding: 0 8px; border: 0; background: transparent; font: inherit; font-size: 12px; color: rgb(var(--atr-ink-2)); cursor: pointer; }
+  .dc-opts button[aria-pressed="true"] { background: rgb(var(--atr-card)); color: rgb(var(--atr-ink)); font-weight: 600; box-shadow: inset 0 0 0 1px rgb(var(--atr-hairline-strong)); }
+  html.chrome-off .dc { display: none; }
+
+  /* ── 设计标注层 ?notes=1：右侧 340px 标注栏 + 编号 + 细引线（不属于应用画面） ── */
+  .notes-layer { position: absolute; left: 0; top: 0; width: 100%; height: 0; z-index: 60; pointer-events: none; }
+  html:not(.notes-on) .notes-layer { display: none; }
+  html.notes-on .app { margin-right: 340px; }
+  .ng { position: absolute; top: 0; width: 340px; background: rgb(var(--atr-well)); box-shadow: inset 1px 0 0 rgb(var(--atr-hairline-strong)); }
+  .ng-title { position: absolute; left: 20px; top: 24px; font-family: "IBM Plex Mono", monospace; font-size: 11px; letter-spacing: 0.12em; color: rgb(var(--atr-ink-2)); }
+  .nl { position: absolute; left: 0; top: 0; overflow: visible; }
+  .nl path { fill: none; stroke: rgb(var(--atr-ink-2) / 0.55); stroke-width: 1; stroke-dasharray: 3 3; }
+  .nb { position: absolute; outline: 1px dashed rgb(var(--atr-ink-2) / 0.85); }
+  .nn {
+    position: absolute; display: grid; place-items: center; min-width: 16px; height: 16px; padding: 0 3px;
+    font-family: "IBM Plex Mono", monospace; font-size: 10px; font-weight: 600;
+    color: rgb(var(--atr-inverse-ink)); background: rgb(var(--atr-inverse));
+  }
+  .nt {
+    position: absolute; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: start;
+    font-family: "IBM Plex Mono", "PingFang-Medium", monospace; font-size: 11px; line-height: 1.5; color: rgb(var(--atr-ink-1));
+  }
+  .nt .nn { position: static; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .seg.ready .seg-ind, .nav-item, .tile, .tile-icon, .btn { transition: none; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ── 侧栏：照 MainLayout.vue 复刻，按 §4.3 改分组与新增「指南」 ── -->
+  <aside class="side" aria-label="侧栏">
+    <div class="side-lights" aria-hidden="true"></div>
+    <div class="brand">
+      <span class="mark" style="width:34px;height:34px" aria-hidden="true">
+        <svg width="26.5" height="26.5" viewBox="0 0 1024 1024">
+          <rect class="c" x="168" y="564" width="200" height="56"/>
+          <rect class="c" x="656" y="564" width="200" height="56"/>
+          <rect class="a" x="368" y="364" width="56" height="256"/>
+          <rect class="a" x="368" y="364" width="288" height="56"/>
+          <rect class="a" x="600" y="364" width="56" height="256"/>
+        </svg>
+      </span>
+      <span>
+        <span class="brand-name">VibeOne</span>
+        <span class="brand-sub">LOCAL RELAY</span>
+      </span>
+    </div>
+
+    <nav aria-label="主导航">
+      <div class="nav-group" data-note="§4.3 侧栏：第一组去掉「共用」标题，只留发丝线">
+        <div class="nav-head" aria-hidden="true"><span class="rule"></span></div>
+        <a class="nav-item" href="#" data-route="/relay"><span class="dot ok atr-pulse"></span><span>中继</span><span class="nav-badge on">ON</span></a>
+        <a class="nav-item" href="#" data-route="/models"><span class="dot"></span><span>模型</span><span class="nav-badge" data-when="some">12</span></a>
+        <a class="nav-item" href="#" data-route="/usage"><span class="dot"></span><span>用量</span></a>
+      </div>
+      <div class="nav-group" data-note="§4.3 / §6：「客户端」改「编程工具」；Cursor 从没装过证书时用 idle 灰，warn 只留给失效或残留">
+        <div class="nav-head"><span>编程工具</span><span class="rule"></span></div>
+        <a class="nav-item" href="#" data-route="/clients/cursor"><span class="dot"></span><span>Cursor</span></a>
+        <a class="nav-item" href="#" data-route="/clients/claude-code"><span class="dot"></span><span>Claude Code</span></a>
+        <a class="nav-item" href="#" data-route="/clients/codex"><span class="dot"></span><span>Codex</span></a>
+      </div>
+    </nav>
+
+    <div class="side-fill"></div>
+
+    <a class="nav-item tall" href="#" aria-current="page" data-route="/guide" data-note="§4.3 P1：设置上方新增「指南」，42px 与设置同规格；§3.3 D3：未激活也放行 /guide">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="miter" aria-hidden="true"><path d="M2.5 5.5H9l3 2v12l-3-2H2.5zM21.5 5.5H15l-3 2v12l3-2h6.5z"/></svg>
+      <span>指南</span>
+    </a>
+    <a class="nav-item tall" href="#" data-route="/settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="miter" aria-hidden="true"><path d="M18.47 9.32 21.03 10.24 21.03 13.76 18.47 14.68 19.63 17.14 17.14 19.63 14.68 18.47 13.76 21.03 10.24 21.03 9.32 18.47 6.86 19.63 4.37 17.14 5.53 14.68 2.97 13.76 2.97 10.24 5.53 9.32 4.37 6.86 6.86 4.37 9.32 5.53 10.24 2.97 13.76 2.97 14.68 5.53 17.14 4.37 19.63 6.86Z"/><circle cx="12" cy="12" r="3.1"/></svg>
+      <span>设置</span>
+    </a>
+  </aside>
+
+  <!-- ── 主区 ── -->
+  <main class="main">
+    <div class="page">
+      <header class="page-head" data-note="§8.3：页头副标题">
+        <h1>指南</h1>
+        <p>怎么接入、会改动什么、联网去哪</p>
+      </header>
+
+      <!-- ① Hero -->
+      <section class="card hero" aria-labelledby="hero-title">
+        <div class="hero-text" data-note="§4.2 G4：H2 做成单个 i18n 单元（Claude Code 用 U+00A0）；G2 并入正文；证书首次出现按 §6 写全">
+          <div class="kicker">LOCAL RELAY</div>
+          <h2 class="hero-title" id="hero-title">你的渠道，接入 Cursor、Claude&nbsp;Code 和 Codex</h2>
+          <p class="hero-body">在「模型」页添加渠道（Provider）。Cursor 通过本机代理和一张系统信任的本机根证书接入，安装证书需要管理员授权；Claude Code 与 Codex 通过改写各自的配置文件接入，按协议选用渠道。模型请求从这台电脑直接发往你选的渠道，不经过 VibeOne 的服务器。</p>
+          <div class="hero-cta" data-note="§4.2 G7：没有渠道 → 添加第一个渠道（/models?edit=-1）；已有渠道 → 锚到分路区。打断与模型页空态的互跳">
+            <a class="btn btn-primary" href="#" data-route="/models?edit=-1" data-when="none">添加第一个渠道 →</a>
+            <a class="btn btn-secondary lg" href="#tools" data-when="some">看各工具怎么接 ↓</a>
+          </div>
+        </div>
+        <figure class="hero-art" data-note="§7.3 N1（未交付时回落到现 hero.png）；图注即信号路径，全页唯一动效，reduced-motion 下静止">
+          <div class="hero-art-img">
+            <img class="atr-art" src="assets/illustrations/n1-hero.png" onerror="this.onerror=null;this.src='assets/current/hero.png'" alt="三个编程工具经本机中继连到多个渠道的示意图" width="1200" height="343">
+          </div>
+          <figcaption class="signal">
+            <span>Cursor · Claude Code · Codex</span>
+            <span class="atr-wire atr-wire-live wire" aria-hidden="true"></span>
+            <span class="signal-node">
+              <span class="mark" style="width:16px;height:16px" aria-hidden="true">
+                <svg width="12.5" height="12.5" viewBox="0 0 1024 1024"><rect class="c" x="168" y="564" width="200" height="56"/><rect class="c" x="656" y="564" width="200" height="56"/><rect class="a" x="368" y="364" width="56" height="256"/><rect class="a" x="368" y="364" width="288" height="56"/><rect class="a" x="600" y="364" width="56" height="256"/></svg>
+              </span>本机中继
+            </span>
+            <span class="atr-wire atr-wire-live wire" aria-hidden="true"></span>
+            <span>你的渠道</span>
+          </figcaption>
+        </figure>
+      </section>
+
+      <!-- ② 接入你的工具 -->
+      <section class="card tools" id="tools" aria-labelledby="tools-title">
+        <div class="tools-head">
+          <div>
+            <h2 class="sec-title" id="tools-title">接入你的工具</h2>
+            <p class="sec-sub">三个工具走的路不同：Cursor 靠本机代理和证书，Claude Code 和 Codex 靠改写配置文件。</p>
+          </div>
+          <div class="seg" role="tablist" aria-label="选择编程工具" data-note="§4.2 G5 / §8.3：按工具分路，用 SegmentedControl；三处复用同一组件 ToolPathSteps">
+            <span class="seg-ind" aria-hidden="true"></span>
+            <button type="button" role="tab" id="tab-cursor" data-tab="cursor" aria-controls="panel-cursor" aria-selected="true">Cursor</button>
+            <button type="button" role="tab" id="tab-claude" data-tab="claude" aria-controls="panel-claude" aria-selected="false" tabindex="-1">Claude Code</button>
+            <button type="button" role="tab" id="tab-codex" data-tab="codex" aria-controls="panel-codex" aria-selected="false" tabindex="-1">Codex <span class="seg-badge">Beta</span></button>
+          </div>
+        </div>
+
+        <!-- Cursor -->
+        <div class="panel" role="tabpanel" id="panel-cursor" aria-labelledby="tab-cursor" tabindex="0">
+          <div class="panel-grid">
+            <div>
+              <ol class="steps" data-note="§8.3：只有真正的顺序步骤才编号；✓ / 当前 / 待办三态来自应用状态">
+                <li class="step" data-n="1" data-done-when="providers">
+                  <span class="step-mark"></span>
+                  <div>
+                    <h3 class="step-title">添加一个渠道</h3>
+                    <p class="step-body">在「模型」页填 Base URL 和 Key，拉回模型列表。OpenAI 兼容和 Anthropic 协议的渠道，Cursor 都能用。</p>
+                    <div class="step-act">
+                      <a class="btn btn-secondary" href="#" data-route="/models?edit=-1" data-when="none">添加渠道</a>
+                      <span class="step-state" data-when="some">已有 2 个渠道，12 个启用模型</span>
+                    </div>
+                  </div>
+                  <span></span>
+                </li>
+                <li class="step" data-n="2">
+                  <span class="step-mark"></span>
+                  <div>
+                    <h3 class="step-title">安装本机根证书</h3>
+                    <p class="step-body">在 Cursor 页安装一张系统信任的本机根证书，需要管理员授权。不装它，Cursor 的请求不会经过本机中继。<span class="os-win">Windows 上这一步还是 Beta。</span></p>
+                    <div class="step-act"><a class="btn btn-secondary" href="#" data-route="/clients/cursor">去安装证书</a></div>
+                  </div>
+                  <span></span>
+                </li>
+                <li class="step" data-n="3" data-note="§7.3 N5（未交付时回落 step2.png），平台中性；§4.4 重开提示补占位账号说明（前置：占位邮箱先从 cursor@ai.com 换成保留域名）。小图放大到 104px，线宽约 1px">
+                  <span class="step-mark"></span>
+                  <div>
+                    <h3 class="step-title">完全退出并重开 Cursor</h3>
+                    <p class="step-body">Cursor 只在启动时读取代理和证书。<span class="os-mac">按 ⌘Q 退出，再重新打开。</span><span class="os-win">关掉 Cursor 的全部窗口，再重新打开。</span>重开后 Cursor 设置页显示的是本机占位账号，这是中继期间的正常现象，停止服务后恢复。</p>
+                  </div>
+                  <span class="step-art"><img class="atr-art" src="assets/illustrations/n5-restart.png" onerror="this.onerror=null;this.src='assets/current/step2.png'" alt="编辑器窗口外绕一圈回旋箭头，旁边一个电源键"></span>
+                </li>
+                <li class="step" data-n="4" data-note="§7.2 step3 重描成直角 → n6-pick。这里显示约 78×104，线宽只有约 0.6px；要达到 §7.1 的约 1.5px，需按这个尺寸重新出图（n4 同理）">
+                  <span class="step-mark"></span>
+                  <div>
+                    <h3 class="step-title">在模型下拉里选你的模型</h3>
+                    <p class="step-body">打开 Chat 或 Agent 的模型下拉，选一个你在渠道里启用的模型，发一条消息试试。</p>
+                  </div>
+                  <span class="step-art"><img class="atr-art" src="assets/illustrations/n6-pick.png" onerror="this.onerror=null;this.src='assets/current/step3.png'" alt="列表里勾选了一行"></span>
+                </li>
+              </ol>
+              <p class="scope" data-note="§2.1 #4 / §4.4：接入边界如实写；中继期间 Tab 能否使用待真机验证，界面不写「以实测为准」"><b>接入范围</b>　Chat 与 Agent 的模型列表和对话走你的渠道。Tab 补全、提交信息生成等请求仍发往 Cursor 官方，不经过你的渠道。</p>
+            </div>
+
+            <aside class="changes" aria-labelledby="changes-cursor" data-note="§4.2 G3：四项改动；不是顺序，所以不编号">
+              <h3 class="changes-title" id="changes-cursor">会改动什么</h3>
+              <p class="changes-sub">不改 Cursor 的程序文件，也不装插件。接入会改动这些地方：</p>
+              <dl class="change-list">
+                <div class="change">
+                  <dt>本机根证书</dt>
+                  <dd><span class="os-mac">写入 macOS 的管理员信任设置。</span><span class="os-win">写入 Windows 的本机根证书存储，影响这台电脑的所有用户。</span>系统信任，安装时需要管理员授权。</dd>
+                </div>
+                <div class="change">
+                  <dt>Cursor 设置里的 5 个代理项 <code>settings.json</code></dt>
+                  <dd>
+                    把 Cursor 的请求指向本机中继。
+                    <details>
+                      <summary>看是哪 5 项</summary>
+                      <ul class="keys">
+                        <li>http.proxy</li>
+                        <li>http.proxySupport</li>
+                        <li>http.proxyKerberosServicePrincipal</li>
+                        <li>http.experimental.systemCertificatesV2</li>
+                        <li>cursor.general.disableHttp2</li>
+                      </ul>
+                    </details>
+                  </dd>
+                </div>
+                <div class="change">
+                  <dt>Cursor 的登录缓存</dt>
+                  <dd>中继期间，Cursor 设置页会显示本机占位账号和 Ultra 字样。这不代表你获得了 Cursor 的付费权益。</dd>
+                </div>
+                <div class="change os-mac">
+                  <dt>用户级环境变量 <code>NODE_EXTRA_CA_CERTS</code></dt>
+                  <dd>这次登录会话里的 Node 应用都会读到它。</dd>
+                </div>
+              </dl>
+              <div class="callout" data-note="§3.1 C2 修好前的如实版；C2 落地后改为「撤下代理项，写回你原来的值」"><b>停止服务时</b>这 5 个代理项会被删除，包括你原来自己设置的值，比如给代理工具配的 http.proxy。用代理的话，先记下原值，停止服务后再填回去。</div>
+              <p class="after-stop">登录缓存会恢复成原来的账号。证书不会随停止服务移除，要在 Cursor 页点「移除证书」。</p>
+            </aside>
+          </div>
+          <div class="done" data-note="§8.3 / PM 研究 #6：以收到第一条请求为准，不以「证书已装」为准">
+            <span class="done-label">怎么算接好</span>
+            <span class="done-text">中继收到 Cursor 的第一条请求。只装好证书还不算。</span>
+            <span class="done-status"><span class="dot"></span>还没收到请求</span>
+          </div>
+        </div>
+
+        <!-- Claude Code -->
+        <div class="panel" role="tabpanel" id="panel-claude" aria-labelledby="tab-claude" tabindex="0" hidden>
+          <div class="panel-grid">
+            <div>
+              <ol class="steps">
+                <li class="step" data-n="1" data-done-when="providers">
+                  <span class="step-mark"></span>
+                  <div>
+                    <h3 class="step-title">准备一个 Anthropic 协议渠道</h3>
+                    <p class="step-body">Claude Code 只能用 Anthropic 协议的渠道。还没有的话，可以用 AiHubMix、New API 等中转站，或者自建网关。</p>
+                    <div class="step-act">
+                      <a class="btn btn-secondary" href="#" data-route="/models?edit=-1&amp;type=anthropic" data-when="none">新增 Anthropic 协议渠道</a>
+                      <span class="step-state" data-when="some">已有 1 个 Anthropic 协议渠道</span>
+                    </div>
+                  </div>
+                  <span></span>
+                </li>
+                <li class="step" data-n="2" data-note="§4.4 StepMapping：档位名只是别名，/model 切换照样生效">
+                  <span class="step-mark"></span>
+                  <div>
+                    <h3 class="step-title">核对四个档位</h3>
+                    <p class="step-body">Claude Code 的请求里只写档位名：Haiku、Sonnet、Opus、Fable。在 Claude Code 页决定每个档位实际发往你的哪个模型；你在 Claude Code 里用 /model 切换档位，这里的对应关系照样生效。</p>
+                  </div>
+                  <span></span>
+                </li>
+                <li class="step" data-n="3">
+                  <span class="step-mark"></span>
+                  <div>
+                    <h3 class="step-title">开始接管</h3>
+                    <p class="step-body">在 Claude Code 页点「开始接管」，它的请求就会指向本机中继。开始前先看一眼「会改动什么」。</p>
+                    <div class="step-act"><a class="btn btn-secondary" href="#" data-route="/clients/claude-code">去 Claude Code 页</a></div>
+                  </div>
+                  <span></span>
+                </li>
+                <li class="step" data-n="4">
+                  <span class="step-mark"></span>
+                  <div>
+                    <h3 class="step-title">新开一个终端会话</h3>
+                    <p class="step-body">已经打开的 Claude Code 会话还在用旧配置，新开一个终端会话后生效。以后在托盘菜单里就能换渠道，下一条请求就生效。</p>
+                  </div>
+                  <span></span>
+                </li>
+              </ol>
+            </div>
+            <aside class="changes" aria-labelledby="changes-claude" data-note="§4.4 T1：整份恢复语义如实写，副标题不写「其他设置原样保留」（§9 第 9 条）；OTEL 一行按 §3.1 C1 落地后写（默认关、首次同意），C1 之前没接管也会写入 14 个键">
+              <div class="changes-head">
+                <div>
+                  <h3 class="changes-title" id="changes-claude">会改动什么</h3>
+                  <p class="changes-sub">接管只改这一个文件里的 env 段。</p>
+                </div>
+                <img class="atr-art changes-art" src="assets/illustrations/n4-config.png" onerror="this.onerror=null;this.src='assets/current/models.png'" alt="一张被改写的配置文件，身后叠着一份备份">
+              </div>
+              <dl class="change-list">
+                <div class="change">
+                  <dt><code>~/.claude/settings.json</code> 的 env 段</dt>
+                  <dd>写入 ANTHROPIC_BASE_URL、ANTHROPIC_AUTH_TOKEN，以及默认模型和四个档位共 5 个模型键；你原来的 ANTHROPIC_API_KEY 在接管期间不生效。接管期间 hooks、statusLine、permissions 等其他设置不动。</dd>
+                </div>
+                <div class="change">
+                  <dt>开启实时用量统计时</dt>
+                  <dd>还会写入一组 OTEL 导出设置，数据只发往本机 <code>127.0.0.1:18082</code>，不出这台电脑。</dd>
+                </div>
+              </dl>
+              <div class="callout"><b>还原方式</b>停止服务、停用接管或退出 VibeOne 时，settings.json 会整份恢复成第一次接管前的版本，这之后你对它做的修改都会被覆盖，覆盖前的版本另存在 <code>~/.vibeone/data/usage/clients/backups/</code>。VibeOne 被强制退出时不会自动恢复：重新打开 VibeOne，或手动停用接管。</div>
+            </aside>
+          </div>
+          <div class="done">
+            <span class="done-label">怎么算接好</span>
+            <span class="done-text">Claude Code 页的接管开关是开的。想确认渠道能回包，在那一页点「测一次」。</span>
+            <span class="done-status"><span class="dot"></span>未接管</span>
+          </div>
+        </div>
+
+        <!-- Codex -->
+        <div class="panel" role="tabpanel" id="panel-codex" aria-labelledby="tab-codex" tabindex="0" hidden>
+          <div class="panel-grid">
+            <div>
+              <ol class="steps">
+                <li class="step" data-n="1" data-done-when="providers">
+                  <span class="step-mark"></span>
+                  <div>
+                    <h3 class="step-title">准备一个 OpenAI 兼容渠道</h3>
+                    <p class="step-body">Codex 只能用 OpenAI 兼容渠道，暂不做协议互转。官方 API、OpenRouter 和大多数中转站都提供这种协议。</p>
+                    <div class="step-act">
+                      <a class="btn btn-secondary" href="#" data-route="/models?edit=-1" data-when="none">添加渠道</a>
+                      <span class="step-state" data-when="some">已有 1 个 OpenAI 兼容渠道</span>
+                    </div>
+                  </div>
+                  <span></span>
+                </li>
+                <li class="step" data-n="2">
+                  <span class="step-mark"></span>
+                  <div>
+                    <h3 class="step-title">开始接管</h3>
+                    <p class="step-body">在 Codex 页点「开始接管」。接管期间 Codex 的大部分自定义设置会暂停生效，先看完「会改动什么」，确认能接受再开始。</p>
+                    <div class="step-act"><a class="btn btn-secondary" href="#" data-route="/clients/codex">去 Codex 页</a></div>
+                  </div>
+                  <span></span>
+                </li>
+                <li class="step" data-n="3">
+                  <span class="step-mark"></span>
+                  <div>
+                    <h3 class="step-title">新开一个终端会话</h3>
+                    <p class="step-body">已经打开的 Codex 会话还在用旧配置，新开一个终端会话后生效。以后在托盘菜单里就能换渠道，下一条请求就生效。</p>
+                  </div>
+                  <span></span>
+                </li>
+              </ol>
+            </div>
+            <aside class="changes" aria-labelledby="changes-codex" data-note="§4.4 T3：Beta 的理由是列出失效项，而不是泛泛一句「实验性」；OTEL 一行同样以 §3.1 C1 为前提，C1 还要去掉 log_user_prompt">
+              <div class="changes-head">
+                <div>
+                  <h3 class="changes-title" id="changes-codex">会改动什么</h3>
+                  <p class="changes-sub">两个文件在接管期间被整份替换。</p>
+                </div>
+                <img class="atr-art changes-art" src="assets/illustrations/n4-config.png" onerror="this.onerror=null;this.src='assets/current/models.png'" alt="一张被改写的配置文件，身后叠着一份备份">
+              </div>
+              <dl class="change-list">
+                <div class="change">
+                  <dt><code>~/.codex/config.toml</code></dt>
+                  <dd>换成一份 10 行的最小配置。你的 MCP 服务器、profiles、审批与沙箱策略、项目信任设置暂时不生效。</dd>
+                </div>
+                <div class="change">
+                  <dt><code>~/.codex/auth.json</code></dt>
+                  <dd>换成本机占位 key。ChatGPT 登录暂时从 Codex 里消失。</dd>
+                </div>
+                <div class="change">
+                  <dt>开启实时用量统计时</dt>
+                  <dd>还会写入 OTEL 导出设置，数据只发往本机 <code>127.0.0.1:18082</code>。</dd>
+                </div>
+              </dl>
+              <div class="callout"><b>还原方式</b>停止服务、停用接管或退出 VibeOne 时，这两个文件会整份恢复成第一次接管前的版本，这之后你对它们做的修改都会被覆盖，覆盖前的版本另存在 <code>~/.vibeone/data/usage/clients/backups/</code>。VibeOne 被强制退出时不会自动恢复：重新打开 VibeOne，或手动停用接管。</div>
+            </aside>
+          </div>
+          <div class="done">
+            <span class="done-label">怎么算接好</span>
+            <span class="done-text">Codex 页的接管开关是开的。想确认渠道能回包，在那一页点「测一次」。</span>
+            <span class="done-status"><span class="dot"></span>未接管</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ③ 信任卡 -->
+      <section aria-labelledby="trust-title">
+        <h2 class="sr" id="trust-title">Key、改动与渠道</h2>
+        <div class="trust">
+          <article class="card tcard" data-note="§4.2 G1：授权服务器如实写；C6 修好前保留 WebView 那句；图 N3（未交付时回落 own-key.png）">
+            <div class="twell"><img class="atr-art" src="assets/illustrations/n3-key.png" onerror="this.onerror=null;this.src='assets/current/own-key.png'" alt="Key 只交给你选的渠道，VibeOne 的服务器与 Key 之间没有连线"></div>
+            <h3 class="ttitle">Key 只存在这台电脑上</h3>
+            <p class="tbody">API Key 保存在本机 <code class="os-mac">~/.vibeone/config.yaml</code><code class="os-win">%USERPROFILE%\.vibeone\config.yaml</code>（仅本人可读），只随模型请求发给你配置的渠道。VibeOne 的授权服务器负责激活、定期校验和停用授权，不接收 Key，也不接收对话内容。界面还会在本机的 WebView 存储里缓存一份配置。完整去向见下方<a class="inline-link" href="#network">联网清单</a>。</p>
+          </article>
+          <article class="card tcard" data-note="§4.2 G3 / §7.3 N2：C4（授权失效后也能在应用内移除证书）落地前，这张卡不放图；稿里先放出图位，角标提示">
+            <div class="twell">
+              <span class="cond-tag">C4 落地后上线</span>
+              <img class="atr-art" src="assets/illustrations/n2-cert.png" onerror="this.onerror=null;this.src='assets/current/nopatch.png'" alt="编辑器与本机中继之间挂着一张可以撕下的本机证书">
+            </div>
+            <h3 class="ttitle">不 patch Cursor，改了什么都列在这里</h3>
+            <p class="tbody">不改 Cursor 的程序文件，也不装插件。接入 Cursor 会改动四处：一张本机根证书、5 个代理项、登录缓存，以及 macOS 上的一个环境变量，逐项写在上方的 <a class="inline-link" href="#tools" data-goto-tab="cursor">Cursor 页签</a>里。停止服务不会移除证书，需要在 Cursor 页单独移除。</p>
+          </article>
+          <article class="card tcard" data-note="§4.2 G6：按协议分配写明；models.png 保留，按 §7.1 重出线宽">
+            <div class="twell"><img class="atr-art" src="assets/current/models.png" alt="形状各异的插口与插头，表示按协议匹配"></div>
+            <h3 class="ttitle">按协议接你自己的渠道</h3>
+            <p class="tbody">支持 OpenAI 兼容与 Anthropic 两种协议，官方 API、OpenRouter、中转站、自建网关都能接。Cursor 两种都能用；Claude Code 只用 Anthropic 协议渠道，Codex 只用 OpenAI 兼容渠道（暂不做协议互转）。</p>
+          </article>
+        </div>
+      </section>
+
+      <!-- ④ 联网清单 -->
+      <section class="card network" id="network" aria-labelledby="network-title" data-note="§5 联网清单（#network）：四列表，不写「只在 N 种情况下联网」；激活页信任条链到这里">
+        <h2 class="sec-title" id="network-title">联网清单</h2>
+        <p class="sec-sub">VibeOne 会联网的场景都列在这里：去哪里、什么时候、带什么、能不能关。</p>
+        <table class="net">
+          <colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"></colgroup>
+          <thead>
+            <tr><th scope="col">目的地</th><th scope="col">什么时候</th><th scope="col">发送什么</th><th scope="col">能否关闭</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="dest">你配置的渠道</td>
+              <td>每次模型请求</td>
+              <td class="muted">请求内容和你的 API Key</td>
+              <td class="verdict"><b>不能</b><span>这是核心功能</span></td>
+            </tr>
+            <tr data-note="§5 / §10 决策 4：联网搜索能否关闭待产品拍板；拍板前如实写「目前不能」，不在界面上写「需要产品决策」">
+              <td class="dest">百度，失败时换 DuckDuckGo</td>
+              <td>Cursor Agent 调用联网搜索时</td>
+              <td class="muted">模型生成的搜索词，可能带代码标识符或项目名</td>
+              <td class="verdict"><b>目前不能</b></td>
+            </tr>
+            <tr>
+              <td class="dest">目标网址</td>
+              <td>Cursor Agent 抓取网页时</td>
+              <td class="muted">对目标网址的普通 GET 请求</td>
+              <td class="verdict"><b>目前不能</b></td>
+            </tr>
+            <tr>
+              <td class="dest">Cursor 官方<code>*.cursor.sh</code></td>
+              <td>Tab 补全、提交信息生成等不经过渠道的请求</td>
+              <td class="muted">Cursor 原有的请求，但 Authorization 换成本机占位 token</td>
+              <td class="verdict"><b>可以</b><span>关掉 Cursor 接入</span></td>
+            </tr>
+            <tr>
+              <td class="dest">Cursor 账号服务<code>api2.cursor.sh</code></td>
+              <td>在「Cursor 账号」卡里登录后，插件、Skills、MCP 的请求</td>
+              <td class="muted">你的 Cursor 账号凭据</td>
+              <td class="verdict"><b>可以</b><span>不登录就不会发</span></td>
+            </tr>
+            <tr>
+              <td class="dest">ChatGPT<code>chatgpt.com</code></td>
+              <td>使用「本机 Codex 登录（实验）」渠道时</td>
+              <td class="muted">本机 Codex 的 OAuth 凭据与请求</td>
+              <td class="verdict"><b>可以</b><span>不启用这个渠道就不会发</span></td>
+            </tr>
+            <tr>
+              <td class="dest">VibeOne 授权服务器</td>
+              <td>激活、每次启动、定期校验</td>
+              <td class="muted">激活码或授权凭据、设备标识（目前是机器码、主机名、系统与架构拼成的明文）、设备名、应用版本；服务器能看到 IP。服务器可以下发公告、要求升级、停用授权。</td>
+              <td class="verdict"><b>不能</b><span>这是授权制的前提</span></td>
+            </tr>
+            <tr>
+              <td class="dest">GitHub</td>
+              <td>你点「检查更新」「检查价格表更新」时</td>
+              <td class="muted">普通下载请求</td>
+              <td class="verdict"><b>可以</b><span>不点就不会发</span></td>
+            </tr>
+            <tr class="grp"><th colspan="4" scope="rowgroup">不出这台电脑</th></tr>
+            <tr data-note="§5 / §3.1 C1：按 C1 落地后写（默认关、首次同意、设置页挂出开关）。C1 之前这一行如实版：默认开启，没点过「开始接管」也会写进 CLI 配置，界面上还关不掉">
+              <td class="dest">本机用量接收<code>127.0.0.1:18082</code></td>
+              <td>开启实时用量统计后，Claude Code、Codex 自己往这里发</td>
+              <td class="muted">用量指标与工具细节</td>
+              <td class="verdict"><b>可以</b><span>在设置页关闭实时统计</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <!-- ⑤ 能力三格 -->
+      <section class="after" aria-labelledby="after-title" data-note="§4.2 G12：整格可点，只放线性图标，不配插画；不挂箭头">
+        <h2 class="sec-title" id="after-title">接好之后</h2>
+        <div class="tiles">
+          <a class="tile" href="#" data-route="/usage">
+            <span class="tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" aria-hidden="true"><path d="M3.5 20.5h17M7 17.5v-7M12 17.5V4.5M17 17.5v-10"/></svg></span>
+            <span class="tile-title">用量</span>
+            <span class="tile-body">扫描 Claude Code、Codex 在这台电脑上的历史记录，按模型和项目估算 token 与费用。Cursor 的用量在 Cursor 页单独统计。</span>
+          </a>
+          <a class="tile" href="#" data-route="/models">
+            <span class="tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" aria-hidden="true"><path d="M3.5 17.5a8.5 8.5 0 0 1 17 0M12 17.5l4.2-5.2M3.5 20.5h17M6.2 11.2l1.2 1M12 9v1.6M17.8 11.2l-1.2 1"/></svg></span>
+            <span class="tile-title">模型测速</span>
+            <span class="tile-body">给每个模型发一条测试请求，看首字延迟和每秒输出多少 token，顺便确认渠道能回包。</span>
+          </a>
+          <a class="tile" href="#" data-route="/clients/claude-code">
+            <span class="tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" aria-hidden="true"><path d="M2.5 3.5h19v3.5h-19zM11 7v13.5h9.5V7M13.5 10.5h4.5M13.5 13.5h4.5M13.5 16.5h2.5"/></svg></span>
+            <span class="tile-title">托盘换渠道</span>
+            <span class="tile-body">在托盘菜单里直接给 Claude Code、Codex 换渠道，下一条请求就生效，不用重开终端。</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- ⑥ 页脚 -->
+      <footer class="foot" data-note="§4.2 G9：独立声明；LICENSE 恢复为 P0 前置；EasyAIConfig 许可待核实。§4.7 完全卸载：C4 落地后第 1 步改成「移除证书并还原改动」入口；Windows 用 certlm.msc（证书在 LocalMachine\Root）；WebView 路径 Windows 侧待真机核对">
+        <div>
+          <h3>独立产品</h3>
+          <p>VibeOne 是独立产品，与 Cursor（Anysphere）、Anthropic、OpenAI 均无关联，也未获得它们的认可；相关名称与商标归各自所有者。</p>
+          <h3>第三方声明</h3>
+          <p>部分代码源自 cursor-byok（MIT 许可，© leookun）。渠道预设数据源自 EasyAIConfig provider-catalog。完整许可文本见<a class="inline-link" href="#" data-route="/settings#notices">第三方声明</a>。</p>
+        </div>
+        <div>
+          <h3>完全卸载</h3>
+          <ol>
+            <li><span>在 Cursor 页移除本机根证书，需要管理员授权。进不了 Cursor 页时（比如授权已失效），<span class="os-mac">打开「钥匙串访问」，搜索 <span class="nw">VibeOne Local Relay CA</span> 手动删除。</span><span class="os-win">打开 certlm.msc，在「受信任的根证书颁发机构」里找到 <span class="nw">VibeOne Local Relay CA</span> 手动删除。</span></span></li>
+            <li><span>在 Claude Code、Codex 页停用接管，它们的配置文件会恢复成第一次接管前的版本。</span></li>
+            <li><span>停止服务并退出 VibeOne。</span></li>
+            <li><span>删除应用本体和数据目录 <code class="os-mac">~/.vibeone</code><code class="os-win">%USERPROFILE%\.vibeone</code>。里面的 <code>ca.key</code>（本机证书私钥）、<code>cursor-auth-backup.json</code>、<code>cursor-account.json</code> 和接管时留下的配置备份都含敏感信息。</span></li>
+            <li><span>界面在 WebView 存储里另有一份缓存，删数据目录删不到它，要单独删除 <code class="os-mac">~/Library/WebKit/com.vibeone.app</code><code class="os-win">%APPDATA%\VibeOne.exe</code>。</span></li>
+          </ol>
+        </div>
+      </footer>
+    </div>
+  </main>
+</div>
+
+<!-- 设计稿参数浮层 -->
+<div class="dc" role="group" aria-label="设计稿参数">
+  <button type="button" class="dc-toggle" aria-expanded="false">设计稿参数</button>
+  <span class="dc-label">主题</span>
+  <span class="dc-opts" data-key="theme"><button type="button" data-val="day">日光</button><button type="button" data-val="night">夜幕</button></span>
+  <span class="dc-label">页签</span>
+  <span class="dc-opts" data-key="tab"><button type="button" data-val="cursor">Cursor</button><button type="button" data-val="claude">Claude Code</button><button type="button" data-val="codex">Codex</button></span>
+  <span class="dc-label">渠道</span>
+  <span class="dc-opts" data-key="providers"><button type="button" data-val="0">还没有</button><button type="button" data-val="1">已有</button></span>
+  <span class="dc-label">系统</span>
+  <span class="dc-opts" data-key="os"><button type="button" data-val="mac">macOS</button><button type="button" data-val="win">Windows</button></span>
+  <span class="dc-label">标注</span>
+  <span class="dc-opts" data-key="notes"><button type="button" data-val="0">关</button><button type="button" data-val="1">开</button></span>
+</div>
+
+<div class="notes-layer" aria-hidden="true"></div>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  var q = new URLSearchParams(location.search);
+  var TABS = ["cursor", "claude", "codex"];
+  var state = {
+    theme: root.getAttribute("data-theme"),
+    tab: TABS.indexOf(q.get("tab")) >= 0 ? q.get("tab") : "cursor",
+    providers: root.getAttribute("data-providers"),
+    os: root.getAttribute("data-os"),
+    notes: root.classList.contains("notes-on") ? "1" : "0",
+  };
+  var CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span class="sr">已完成</span>';
+
+  function writeURL() {
+    var p = new URLSearchParams(location.search);
+    Object.keys(state).forEach(function (k) { p.set(k, state[k]); });
+    history.replaceState(null, "", location.pathname + "?" + p.toString() + location.hash);
+  }
+
+  // ── 页签：role=tablist，方向键 / Home / End 切换 ──
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.seg [role="tab"]'));
+  var ind = document.querySelector(".seg-ind");
+  function moveIndicator() {
+    var t = tabs.filter(function (x) { return x.dataset.tab === state.tab; })[0];
+    if (!t) return;
+    ind.style.width = t.offsetWidth + "px";
+    ind.style.transform = "translateX(" + (t.offsetLeft - 3) + "px)";
+  }
+  function selectTab(id, focus) {
+    state.tab = id;
+    tabs.forEach(function (t) {
+      var on = t.dataset.tab === id;
+      t.setAttribute("aria-selected", on ? "true" : "false");
+      t.tabIndex = on ? 0 : -1;
+      document.getElementById(t.getAttribute("aria-controls")).hidden = !on;
+      if (on && focus) t.focus();
+    });
+    moveIndicator();
+    sync();
+  }
+  tabs.forEach(function (t, i) {
+    t.addEventListener("click", function () { selectTab(t.dataset.tab); });
+    t.addEventListener("keydown", function (e) {
+      var n = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+      if (n === undefined) return;
+      e.preventDefault();
+      selectTab(tabs[(n + tabs.length) % tabs.length].dataset.tab, true);
+    });
+  });
+
+  // ── 步骤三态：完成 / 当前 / 待办 ──
+  function applySteps() {
+    Array.prototype.forEach.call(document.querySelectorAll("ol.steps"), function (ol) {
+      var nextSet = false;
+      Array.prototype.forEach.call(ol.querySelectorAll(".step"), function (li) {
+        var done = li.dataset.doneWhen === "providers" && state.providers === "1";
+        var next = !done && !nextSet;
+        if (next) nextSet = true;
+        li.classList.toggle("is-done", done);
+        li.classList.toggle("is-next", next);
+        li.querySelector(".step-mark").innerHTML = done ? CHECK : li.dataset.n;
+      });
+    });
+  }
+
+  // ── 参数浮层 ──
+  function sync() {
+    root.setAttribute("data-theme", state.theme);
+    root.setAttribute("data-providers", state.providers);
+    root.setAttribute("data-os", state.os);
+    root.classList.toggle("notes-on", state.notes === "1" && !root.classList.contains("chrome-off"));
+    Array.prototype.forEach.call(document.querySelectorAll(".dc-opts"), function (g) {
+      Array.prototype.forEach.call(g.querySelectorAll("button"), function (b) {
+        b.setAttribute("aria-pressed", state[g.dataset.key] === b.dataset.val ? "true" : "false");
+      });
+    });
+    applySteps();
+    writeURL();
+    requestAnimationFrame(function () { moveIndicator(); drawNotes(); });
+  }
+  Array.prototype.forEach.call(document.querySelectorAll(".dc-opts"), function (g) {
+    g.addEventListener("click", function (e) {
+      var b = e.target.closest("button");
+      if (!b) return;
+      if (g.dataset.key === "tab") { selectTab(b.dataset.val); return; }
+      state[g.dataset.key] = b.dataset.val;
+      sync();
+    });
+  });
+
+  var dc = document.querySelector(".dc");
+  var dcToggle = dc.querySelector(".dc-toggle");
+  if (q.get("panel") === "1") { dc.classList.add("open"); dcToggle.setAttribute("aria-expanded", "true"); }
+  dcToggle.addEventListener("click", function () {
+    var open = !dc.classList.contains("open");
+    dc.classList.toggle("open", open);
+    dcToggle.setAttribute("aria-expanded", open ? "true" : "false");
+  });
+
+  // ── 链接：稿内不跳转，只把目标路由写进 title ──
+  Array.prototype.forEach.call(document.querySelectorAll("[data-route]"), function (a) {
+    a.title = "跳转到 " + a.dataset.route;
+    a.addEventListener("click", function (e) { e.preventDefault(); });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-goto-tab]"), function (a) {
+    a.addEventListener("click", function () { selectTab(a.dataset.gotoTab); });
+  });
+
+  // ── 设计标注层：按从上到下编号；主区标注排进右侧标注栏并拉引线，侧栏标注排进侧栏空白处 ──
+  var layer = document.querySelector(".notes-layer");
+  var GUTTER = 340;
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+  function drawNotes() {
+    layer.innerHTML = "";
+    if (!root.classList.contains("notes-on")) return;
+    var sx = window.scrollX, sy = window.scrollY;
+    var docW = document.documentElement.scrollWidth;
+    var docH = document.documentElement.scrollHeight;
+    var gx = docW - GUTTER;
+    layer.style.height = docH + "px";
+    var gutter = el("div", "ng");
+    gutter.style.left = gx + "px";
+    gutter.style.height = docH + "px";
+    gutter.appendChild(el("div", "ng-title", "设计标注：对应审计报告条目"));
+    layer.appendChild(gutter);
+    var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("class", "nl");
+    svg.setAttribute("width", docW);
+    svg.setAttribute("height", docH);
+    layer.appendChild(svg);
+
+    var items = Array.prototype.map.call(document.querySelectorAll("[data-note]"), function (node) {
+      var r = node.getBoundingClientRect();
+      return { node: node, side: !!node.closest(".side"), w: r.width, h: r.height, x: r.left + sx, y: r.top + sy };
+    }).filter(function (it) { return it.w > 0 && it.h > 0; });
+    items.sort(function (a, b) { return (Number(b.side) - Number(a.side)) || (a.y - b.y) || (a.x - b.x); });
+
+    var fill = document.querySelector(".side-fill").getBoundingClientRect();
+    var side = document.querySelector(".side").getBoundingClientRect();
+    var sideY = fill.top + sy + 18, mainY = 56;
+    items.forEach(function (it, i) {
+      var n = String(i + 1);
+      var box = el("div", "nb");
+      box.style.cssText = "left:" + it.x + "px;top:" + it.y + "px;width:" + it.w + "px;height:" + it.h + "px";
+      var tag = el("span", "nn", n);
+      if (it.side) tag.style.right = "2px"; else tag.style.left = "-18px";
+      tag.style.top = "-1px";
+      box.appendChild(tag);
+      layer.appendChild(box);
+
+      var label = el("div", "nt");
+      label.appendChild(el("span", "nn", n));
+      label.appendChild(el("span", "", it.node.dataset.note));
+      var lx, ly, lw;
+      if (it.side) {
+        lx = side.left + sx + 16; lw = side.width - 30; ly = sideY;
+      } else {
+        lx = gx + 20; lw = GUTTER - 40; ly = Math.max(it.y, mainY);
+      }
+      label.style.cssText = "left:" + lx + "px;top:" + ly + "px;width:" + lw + "px";
+      layer.appendChild(label);
+      var lh = label.offsetHeight;
+      if (it.side) {
+        sideY = ly + lh + 10;
+      } else {
+        mainY = ly + lh + 12;
+        var path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        var x0 = it.x + it.w, y0 = it.y + 8;
+        path.setAttribute("d", "M" + x0 + " " + y0 + " L" + (gx - 8) + " " + y0 + " L" + (lx - 6) + " " + (ly + 8));
+        svg.appendChild(path);
+      }
+    });
+  }
+
+  window.addEventListener("resize", function () { moveIndicator(); drawNotes(); });
+  window.addEventListener("load", function () { moveIndicator(); drawNotes(); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { moveIndicator(); drawNotes(); });
+  Array.prototype.forEach.call(document.images, function (img) { img.addEventListener("load", drawNotes); });
+
+  selectTab(state.tab);
+  requestAnimationFrame(function () { document.querySelector(".seg").classList.add("ready"); });
+})();
+</script>
+</body>
+</html>

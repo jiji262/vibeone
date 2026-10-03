@@ -108,7 +108,7 @@ func segmentedSearchBatch(t *testing.T, at time.Time) usage.IngestBatch {
 	}
 	device := usage.DeviceIdentity{ID: "device"}
 	terminal := usage.TerminalIdentity{ID: "terminal"}
-	session := usage.Session{ID: "session", SourceID: usage.SourceCodex, NativeID: "session", Project: "cursorhub",
+	session := usage.Session{ID: "session", SourceID: usage.SourceCodex, NativeID: "session", Project: "vibeone",
 		Device: device, Terminal: terminal, CaptureLevel: usage.CaptureLevelRequestReported,
 		StartedAt: at, EndedAt: at.Add(time.Hour)}
 	requests := []usage.LogicalRequest{

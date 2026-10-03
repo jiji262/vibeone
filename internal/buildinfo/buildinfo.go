@@ -3,9 +3,9 @@ package buildinfo
 import "strings"
 
 const (
-	ReleaseRepo    = "jiji262/cursorhub"
-	UpdateBaseURL  = "https://github.com/jiji262/cursorhub/releases/latest/download/"
-	ReleasePageURL = "https://github.com/jiji262/cursorhub/releases"
+	ReleaseRepo    = "jiji262/vibeone"
+	UpdateBaseURL  = "https://github.com/jiji262/vibeone/releases/latest/download/"
+	ReleasePageURL = "https://github.com/jiji262/vibeone/releases"
 )
 
 // Version is injected at build time from build/config.yml.

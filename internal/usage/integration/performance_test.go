@@ -73,9 +73,9 @@ type performanceSample struct {
 }
 
 func TestPerformance(t *testing.T) {
-	root := os.Getenv("CURSORHUB_USAGE_PERF_FIXTURE")
+	root := os.Getenv("VIBEONE_USAGE_PERF_FIXTURE")
 	if root == "" {
-		t.Skip("set CURSORHUB_USAGE_PERF_FIXTURE to the frozen 8.87GB corpus")
+		t.Skip("set VIBEONE_USAGE_PERF_FIXTURE to the frozen 8.87GB corpus")
 	}
 	root, err := filepath.Abs(root)
 	if err != nil {
@@ -96,15 +96,15 @@ func TestPerformance(t *testing.T) {
 }
 
 func performanceFixtureFromEnvironment(root string) (performanceFixture, error) {
-	checksum := strings.ToLower(strings.TrimSpace(os.Getenv("CURSORHUB_USAGE_PERF_FIXTURE_SHA256")))
+	checksum := strings.ToLower(strings.TrimSpace(os.Getenv("VIBEONE_USAGE_PERF_FIXTURE_SHA256")))
 	if len(checksum) != sha256.Size*2 || strings.Trim(checksum, "0123456789abcdef") != "" {
-		return performanceFixture{}, fmt.Errorf("CURSORHUB_USAGE_PERF_FIXTURE_SHA256 must be a SHA-256 hex digest")
+		return performanceFixture{}, fmt.Errorf("VIBEONE_USAGE_PERF_FIXTURE_SHA256 must be a SHA-256 hex digest")
 	}
-	events, err := environmentPositiveInt("CURSORHUB_USAGE_PERF_EVENT_COUNT")
+	events, err := environmentPositiveInt("VIBEONE_USAGE_PERF_EVENT_COUNT")
 	if err != nil {
 		return performanceFixture{}, err
 	}
-	sessions, err := environmentPositiveInt("CURSORHUB_USAGE_PERF_SESSION_COUNT")
+	sessions, err := environmentPositiveInt("VIBEONE_USAGE_PERF_SESSION_COUNT")
 	if err != nil {
 		return performanceFixture{}, err
 	}
@@ -183,7 +183,7 @@ func performanceSampleRun(t *testing.T, database *store.Store, sources []collect
 	elapsed := time.Since(started)
 	return performanceSample{WarmScanMillis: warm, DashboardMillis: dashboard, SessionListMillis: list, FTSMillis: fts,
 		Candidates: candidates, Sessions: sessions, CPUPercent: cpuPercent(before, after, elapsed), RSSBytes: after.RSSBytes,
-		DiskBytes: mustDirectoryBytes(t, filepath.Join(storeHome, ".cursorhub", "data", "usage"))}
+		DiskBytes: mustDirectoryBytes(t, filepath.Join(storeHome, ".vibeone", "data", "usage"))}
 }
 
 func performanceScan(t *testing.T, database *store.Store, sources []collector.Collector, settings usage.Settings, cursors map[string]usage.CollectorCheckpoint) (int, int) {

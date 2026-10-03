@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** 在 CursorHub 进程内新增第三个监听(默认 `127.0.0.1:18081`)的 OpenAI/Anthropic 兼容中继,按「客户端绑定 + 稳定别名档位映射」把 Claude Code / Codex 的请求路由到统一 Provider 池,并接入现有服务生命周期。
+**Goal:** 在 VibeOne 进程内新增第三个监听(默认 `127.0.0.1:18081`)的 OpenAI/Anthropic 兼容中继,按「客户端绑定 + 稳定别名档位映射」把 Claude Code / Codex 的请求路由到统一 Provider 池,并接入现有服务生命周期。
 
 **Architecture:** 配置层在 `internal/backend/server/config` 扩展 `Config.Clients` 与 `Config.RelayListenAddr`(权威状态,遵循 providers 权威/adapters 派生铁律,客户端绑定按 providerID+modelID 直接寻址,不引入渠道 hash)。新包 `internal/backend/relay` 提供 Host(仿 `internal/backend/host.go` 的 Start/Stop/HealthCheck 模式),`/claude/*`、`/codex/*` 路径前缀标识客户端,JSON body 内模型别名重写为渠道真实模型 ID 后流式转发。生命周期挂进 `internal/client` 的 StartProxy/StopProxy/ShutdownForQuit。
 
@@ -14,7 +14,7 @@
 
 - `Config.Providers` 是权威状态,`ModelAdapters` 是派生投影,永远不是写入源(CLAUDE.md 铁律)。
 - 新配置字段必须同时进 Go `Config` struct 与(Plan 3 的)`frontend/src/state/appState.js`;本计划只做 Go 侧,但字段名以 spec §5 为准:`relayListenAddr`、`clients.<id>.{enabled,primaryProviderId,tierOverrides,reasoningEffort,integrations}`。
-- 客户端 ID 固定:`claude-code`、`codex`。档位:claude-code = `haiku/sonnet/opus/fable`,codex = `main`。别名前缀 `cursorhub-`(如 `cursorhub-sonnet`)。占位 key 常量 `cursorhub-relay`(Plan 2 使用,本计划仅定义)。
+- 客户端 ID 固定:`claude-code`、`codex`。档位:claude-code = `haiku/sonnet/opus/fable`,codex = `main`。别名前缀 `vibeone-`(如 `vibeone-sonnet`)。占位 key 常量 `vibeone-relay`(Plan 2 使用,本计划仅定义)。
 - Relay 默认监听 `127.0.0.1:18081`;`relayListenAddr` 变更需重启服务(与既有两个 listenAddr 一致)。
 - 注释用简体中文,风格对齐现有代码(解释"为什么");函数 ≤50 行;错误信息中文。
 - Commit 规范:`<type>(scope): <中文摘要>`,**不加** Co-Authored-By / Generated-with 尾注;身份 `jiji262 <168751+jiji262@users.noreply.github.com>`(repo-local 已配置)。
@@ -32,7 +32,7 @@
 **Interfaces:**
 - Consumes: 既有 `normalizeListenAddr`、`normalizeReasoningEffort`、`NormalizeProviderConfigs`。
 - Produces(后续任务依赖的确切签名):
-  - `const DefaultRelayListenAddr = "127.0.0.1:18081"`、`const ClientClaudeCode = "claude-code"`、`const ClientCodex = "codex"`、`const RelayPlaceholderKey = "cursorhub-relay"`
+  - `const DefaultRelayListenAddr = "127.0.0.1:18081"`、`const ClientClaudeCode = "claude-code"`、`const ClientCodex = "codex"`、`const RelayPlaceholderKey = "vibeone-relay"`
   - `type TierTargetConfig struct { ProviderID, ModelID string }`
   - `type ClientIntegrationsConfig struct { VSCodeExtension, DesktopApp, SkipOnboarding bool }`
   - `type ClientBindingConfig struct { Enabled bool; PrimaryProviderID string; TierOverrides map[string]TierTargetConfig; ReasoningEffort string; Integrations ClientIntegrationsConfig }`
@@ -183,7 +183,7 @@ Expected: 编译失败(`DefaultRelayListenAddr`、`ClientBindingConfig` 未定�
 	ClientClaudeCode = "claude-code"
 	ClientCodex      = "codex"
 	// RelayPlaceholderKey 写进被接管客户端配置的占位密钥,兼作「检测并修复」的识别标记。
-	RelayPlaceholderKey = "cursorhub-relay"
+	RelayPlaceholderKey = "vibeone-relay"
 ```
 
 在 `RoutingConfig` 定义之前追加类型:
@@ -409,8 +409,8 @@ git commit -m "feat(config): 新增客户端绑定与 relay 监听地址配置�
 **Interfaces:**
 - Consumes: Task 1 的 `ClientBindingConfig`、`ClientTiers`、`findProviderByID`。
 - Produces:
-  - `const TierAliasPrefix = "cursorhub-"`
-  - `func TierAlias(tier string) string` → `"cursorhub-" + tier`
+  - `const TierAliasPrefix = "vibeone-"`
+  - `func TierAlias(tier string) string` → `"vibeone-" + tier`
   - `func DefaultTier(clientID string) string` → claude-code=`sonnet`,codex=`main`
   - `func TierFromAlias(clientID string, modelValue string) string`
   - `func MatchTierModel(provider ProviderConfig, tier string) (ProviderModelConfig, bool)`
@@ -442,9 +442,9 @@ func resolveFixtureConfig(t *testing.T) (Config, string) {
 
 func TestTierFromAlias(t *testing.T) {
 	cases := []struct{ model, want string }{
-		{"cursorhub-haiku", "haiku"},
-		{"cursorhub-opus", "opus"},
-		{"CURSORHUB-FABLE", "fable"},
+		{"vibeone-haiku", "haiku"},
+		{"vibeone-opus", "opus"},
+		{"VIBEONE-FABLE", "fable"},
 		{"claude-sonnet-4-6", "sonnet"}, // 非别名回退默认档
 		{"", "sonnet"},
 	}
@@ -516,9 +516,9 @@ import (
 
 // TierAliasPrefix 是写入客户端配置的稳定模型别名前缀。
 // 别名永不随 Provider 切换变化,切换只改「别名→渠道模型」映射,这是免重启热切的关键。
-const TierAliasPrefix = "cursorhub-"
+const TierAliasPrefix = "vibeone-"
 
-// TierAlias 返回档位对应的稳定别名,如 cursorhub-sonnet。
+// TierAlias 返回档位对应的稳定别名,如 vibeone-sonnet。
 func TierAlias(tier string) string {
 	return TierAliasPrefix + tier
 }
@@ -648,7 +648,7 @@ import (
 	serverconfig "cursor/internal/backend/server/config"
 )
 
-// newTestManager 构造落在临时目录的配置管理器,避免测试污染 ~/.cursorhub。
+// newTestManager 构造落在临时目录的配置管理器,避免测试污染 ~/.vibeone。
 func newTestManager(t *testing.T, mutate func(*serverconfig.Config)) *serverconfig.Manager {
 	t.Helper()
 	dir := t.TempDir()
@@ -988,8 +988,8 @@ func TestClaudeRewritesAliasAndInjectsAuth(t *testing.T) {
 
 	host := bindClaudeFixture(t, upstream.URL)
 	request := httptest.NewRequest(http.MethodPost, "/claude/v1/messages",
-		strings.NewReader(`{"model":"cursorhub-haiku","max_tokens":100,"messages":[]}`))
-	request.Header.Set("Authorization", "Bearer cursorhub-relay") // 客户端占位 key 必须被剥离
+		strings.NewReader(`{"model":"vibeone-haiku","max_tokens":100,"messages":[]}`))
+	request.Header.Set("Authorization", "Bearer vibeone-relay") // 客户端占位 key 必须被剥离
 	recorder := httptest.NewRecorder()
 	host.mux.ServeHTTP(recorder, request)
 
@@ -1020,7 +1020,7 @@ func TestClaudeStreamsSSE(t *testing.T) {
 
 	host := bindClaudeFixture(t, upstream.URL)
 	request := httptest.NewRequest(http.MethodPost, "/claude/v1/messages",
-		strings.NewReader(`{"model":"cursorhub-sonnet","stream":true,"messages":[]}`))
+		strings.NewReader(`{"model":"vibeone-sonnet","stream":true,"messages":[]}`))
 	recorder := httptest.NewRecorder()
 	host.mux.ServeHTTP(recorder, request)
 	if recorder.Code != http.StatusOK {
@@ -1040,7 +1040,7 @@ func TestClaudeDisabledBindingReturns503(t *testing.T) {
 		t.Fatalf("new host: %v", err)
 	}
 	request := httptest.NewRequest(http.MethodPost, "/claude/v1/messages",
-		strings.NewReader(`{"model":"cursorhub-sonnet"}`))
+		strings.NewReader(`{"model":"vibeone-sonnet"}`))
 	recorder := httptest.NewRecorder()
 	host.mux.ServeHTTP(recorder, request)
 	if recorder.Code != http.StatusServiceUnavailable {
@@ -1395,7 +1395,7 @@ func TestCodexResponsesPassthrough(t *testing.T) {
 
 	host := bindCodexFixture(t, upstream.URL, "/v1/responses")
 	request := httptest.NewRequest(http.MethodPost, "/codex/v1/responses",
-		strings.NewReader(`{"model":"cursorhub-main","input":[]}`))
+		strings.NewReader(`{"model":"vibeone-main","input":[]}`))
 	recorder := httptest.NewRecorder()
 	host.mux.ServeHTTP(recorder, request)
 
@@ -1417,7 +1417,7 @@ func TestCodexShapeMismatchReturns503(t *testing.T) {
 	// 渠道是 chat 形态,请求是 responses 形态 → Plan 2 之前直接 503。
 	host := bindCodexFixture(t, "https://example.invalid", "/v1/chat/completions")
 	request := httptest.NewRequest(http.MethodPost, "/codex/v1/responses",
-		strings.NewReader(`{"model":"cursorhub-main"}`))
+		strings.NewReader(`{"model":"vibeone-main"}`))
 	recorder := httptest.NewRecorder()
 	host.mux.ServeHTTP(recorder, request)
 	if recorder.Code != http.StatusServiceUnavailable {
@@ -1691,7 +1691,7 @@ git commit -m "feat(client): relay 接入服务生命周期与状态上报"
 不必启动完整 Wails 应用:写一个一次性 Go 测试驱动(或直接用 relay 包测试已覆盖的路径)。推荐用真实配置目录做一次手动验证:
 
 ```bash
-# 1) 备份并编辑 ~/.cursorhub/config.yaml,追加(providerId 取自现有 providers 段某 anthropic Provider 的 id):
+# 1) 备份并编辑 ~/.vibeone/config.yaml,追加(providerId 取自现有 providers 段某 anthropic Provider 的 id):
 #    clients:
 #      claude-code:
 #        enabled: true
@@ -1710,8 +1710,8 @@ Expected: `ok`
 ```bash
 curl -s -X POST http://127.0.0.1:18081/claude/v1/messages \
   -H 'content-type: application/json' \
-  -H 'authorization: Bearer cursorhub-relay' \
-  -d '{"model":"cursorhub-sonnet","max_tokens":32,"messages":[{"role":"user","content":"Hi"}]}'
+  -H 'authorization: Bearer vibeone-relay' \
+  -d '{"model":"vibeone-sonnet","max_tokens":32,"messages":[{"role":"user","content":"Hi"}]}'
 ```
 
 Expected: 真实上游的 JSON 回包(`"type":"message"`),model 字段为渠道真实模型 ID。
@@ -1719,7 +1719,7 @@ Expected: 真实上游的 JSON 回包(`"type":"message"`),model 字段为渠道�
 ```bash
 curl -s -N -X POST http://127.0.0.1:18081/claude/v1/messages \
   -H 'content-type: application/json' \
-  -d '{"model":"cursorhub-sonnet","max_tokens":32,"stream":true,"messages":[{"role":"user","content":"Hi"}]}' | head -5
+  -d '{"model":"vibeone-sonnet","max_tokens":32,"stream":true,"messages":[{"role":"user","content":"Hi"}]}' | head -5
 ```
 
 Expected: SSE 事件逐行到达(`event: message_start` …),首字延迟明显小于总时长(证明流式直通)。

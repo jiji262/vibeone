@@ -35,7 +35,7 @@ func (m *Manager) EnableContext(ctx context.Context, source Source) error {
 		current, existing := before.config.Data, before.state
 		if existing != nil && existing.Active {
 			if err := m.ensureNoOwnedDrift(source, current, existing, false); err != nil {
-				return err
+				return m.downgradeLegacyCodexPrompt(ctx, before, err)
 			}
 		}
 		overlaid, owned, err := m.apply(source, current)
@@ -43,6 +43,11 @@ func (m *Manager) EnableContext(ctx context.Context, source Source) error {
 			return err
 		}
 		state := existing
+		// 文件恰好是上次的 overlay 输出(如旧版本写入)时刷新指纹,Disable 才能继续走逐字节快路径;
+		// 不等时说明有用户改动,保留旧指纹让 Disable 走合并恢复。
+		if state != nil && state.Active && fingerprint(current) == state.OverlayFingerprint {
+			state.OverlayFingerprint = fingerprint(overlaid)
+		}
 		if state == nil || !state.Active {
 			state = newManifest(source, before.config, owned)
 			state.OriginalOwnedFingerprint, err = ownedFingerprints(source, current)

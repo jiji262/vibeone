@@ -2,20 +2,18 @@ package modeladapter
 
 import (
 	"context"
-	"os"
 	"testing"
 	"time"
 
 	"cursor/internal/codexauth"
+	"cursor/internal/testhome"
 )
 
 // TestLocalCodexRealResponsesSmoke 用真实凭据验证 responses 私有端点全链路:
 // 裁剪(故意携带违禁参数)、URL 覆写、SSE 解析。消耗少量真实订阅配额,
 // 须用户明确同意后设置环境变量执行。
 func TestLocalCodexRealResponsesSmoke(t *testing.T) {
-	if os.Getenv("CURSORHUB_LOCAL_CODEX_SMOKE_RESPONSES") == "" {
-		t.Skip("真实推理 smoke:消耗订阅配额,须用户同意并设置 CURSORHUB_LOCAL_CODEX_SMOKE_RESPONSES=1")
-	}
+	testhome.RealHome(t, "VIBEONE_LOCAL_CODEX_SMOKE_RESPONSES", "真实推理 smoke:消耗订阅配额,须用户同意并设置 VIBEONE_LOCAL_CODEX_SMOKE_RESPONSES=1")
 	state := codexauth.Load()
 	if state.Status != codexauth.StatusOK {
 		t.Skipf("本机 Codex 登录态不可用: %s", state.Status)

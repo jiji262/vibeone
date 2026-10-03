@@ -124,7 +124,7 @@ func (adapter *Adapter) storeEvidence(ctx context.Context, envelope CaptureEnvel
 func completeArtifact(artifact *usage.Artifact, envelope CaptureEnvelope) {
 	artifact.SourceID = envelope.Source
 	if artifact.MediaType == "" {
-		artifact.MediaType = EvidenceMediaType
+		artifact.MediaType = usage.EvidenceMediaType
 	}
 	artifact.CapturedAt = envelope.OccurredAt.UTC()
 	artifact.CaptureLevel = usage.CaptureLevelTransportFull
@@ -226,7 +226,7 @@ func mapArtifact(envelope CaptureEnvelope) (usage.Artifact, error) {
 	}
 	return usage.Artifact{
 		ID: usage.ComputeArtifactID(content), SourceID: envelope.Source,
-		MediaType: EvidenceMediaType, SizeBytes: int64(len(content)), Content: content,
+		MediaType: usage.EvidenceMediaType, SizeBytes: int64(len(content)), Content: content,
 		CapturedAt: envelope.OccurredAt.UTC(), CaptureLevel: usage.CaptureLevelTransportFull,
 	}, nil
 }

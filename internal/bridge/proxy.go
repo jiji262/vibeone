@@ -119,7 +119,7 @@ func (s *ProxyService) SaveUserConfig(cfg UserConfig) error {
 	return s.core.SaveUserConfig(cfg)
 }
 
-// GetCursorAccountStatus 返回 CursorHub 独立 Cursor 账号的脱敏状态。
+// GetCursorAccountStatus 返回 VibeOne 独立 Cursor 账号的脱敏状态。
 func (s *ProxyService) GetCursorAccountStatus() CursorAccountStatus {
 	return s.core.GetCursorAccountStatus()
 }
@@ -129,7 +129,7 @@ func (s *ProxyService) StartCursorAccountLogin() (CursorAccountStatus, error) {
 	return s.core.StartCursorAccountLogin()
 }
 
-// DisconnectCursorAccount 只断开 CursorHub 自己的账号。
+// DisconnectCursorAccount 只断开 VibeOne 自己的账号。
 func (s *ProxyService) DisconnectCursorAccount() (CursorAccountStatus, error) {
 	return s.core.DisconnectCursorAccount()
 }

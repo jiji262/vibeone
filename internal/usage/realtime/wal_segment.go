@@ -28,6 +28,9 @@ type locatedRecord struct {
 }
 
 func (wal *segmentWAL) recover() error {
+	if err := wal.quarantineForeignSchemaLocked(); err != nil {
+		return err
+	}
 	paths, err := wal.segmentPaths()
 	if err != nil {
 		return err
@@ -35,7 +38,7 @@ func (wal *segmentWAL) recover() error {
 	for _, path := range paths {
 		wal.noteSegmentNumber(path)
 		_, err := wal.readSegment(path, wal.identify != nil)
-		if err != nil && (wal.identify != nil || errors.Is(err, ErrSchemaMismatch) || errors.Is(err, ErrSegmentTooLarge)) {
+		if err != nil && (wal.identify != nil || errors.Is(err, ErrSegmentTooLarge)) {
 			return err
 		}
 	}
@@ -61,7 +64,7 @@ func (wal *segmentWAL) readLocatedSegment(path string, quarantine bool) ([]locat
 	if err == nil && int64(len(data)) > wal.limit && len(records) != 1 {
 		err = fmt.Errorf("%w: oversized segment contains %d records", ErrSegmentTooLarge, len(records))
 	}
-	if err == nil || errors.Is(err, ErrSchemaMismatch) || errors.Is(err, ErrSegmentTooLarge) || !quarantine {
+	if err == nil || errors.Is(err, ErrSegmentTooLarge) || !quarantine {
 		return records, err
 	}
 	tail := corruptTailData{path: path, tail: data[offset:], offset: int64(offset), cause: err}
@@ -149,14 +152,12 @@ func encodeFrame(schema string, record json.RawMessage) ([]byte, error) {
 	return frame, nil
 }
 
+// quarantineTail 把坏尾字节挪进隔离区再截断源文件。淘汰必须跟在这里,不只跟在
+// 外来 schema 隔离后面:.corrupt 每个自成一组、只进不出,累积到上限后容量错误会把
+// capture spool 判成不可恢复,重启也不自愈(spec §4.1「每次隔离或坏尾隔离后执行淘汰」)。
 func (wal *segmentWAL) quarantineTail(tail corruptTailData) error {
-	used, err := wal.computeDiskUsage()
-	if err != nil {
+	if err := wal.reserveQuarantineBudget(int64(len(tail.tail))); err != nil {
 		return err
-	}
-	if wal.diskBudget > 0 && int64(len(tail.tail)) > wal.diskBudget-used {
-		return &SpoolCapacityError{Spool: wal.spoolKind, Used: used,
-			Required: int64(len(tail.tail)), Limit: wal.diskBudget}
 	}
 	if err := wal.fsEnsureSubdir("quarantine"); err != nil {
 		return err
@@ -169,6 +170,11 @@ func (wal *segmentWAL) quarantineTail(tail corruptTailData) error {
 		return wal.rollbackQuarantineArtifact(quarantinePath, err)
 	}
 	wal.corruptions = append(wal.corruptions, CorruptTail{tail.path, quarantinePath, tail.offset, tail.cause.Error()})
+	wal.quarantinePendingRotation = true
+	// keep 传本次产物所属的组名:坏尾文件各自成组,组名就是它的文件名。
+	if err := wal.evictQuarantineLocked(quarantineGroupName(filepath.Base(quarantinePath))); err != nil {
+		return err
+	}
 	return wal.fsSyncRoot()
 }
 

@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 )
 
@@ -124,19 +125,19 @@ func parseCertificatePEM(t *testing.T, certPEM []byte) *x509.Certificate {
 	return cert
 }
 
-// TestLoadOrCreateManagerReplacesLegacyCursorHubCertificate 覆盖本项目 2026-08-14 起
-// 内置的 CursorHub Local Relay CA：它的私钥同样进过 git，必须被识别并轮换。
+// TestLoadOrCreateManagerReplacesLegacySharedRelayCertificate 覆盖本项目 2026-08-14 起
+// 内置的那张早期自签根证书：它的私钥同样进过 git，必须被识别并轮换。
 // 上游只认它自己那张 whistle 证书，漏掉这条我们的存量安装不会被轮换。
-func TestLoadOrCreateManagerReplacesLegacyCursorHubCertificate(t *testing.T) {
+func TestLoadOrCreateManagerReplacesLegacySharedRelayCertificate(t *testing.T) {
 	dir := t.TempDir()
 	certPath := filepath.Join(dir, "ca.crt")
 	keyPath := filepath.Join(dir, "ca.key")
-	legacyCert, err := os.ReadFile(filepath.Join("testdata", "legacy_cursorhub_ca.crt"))
+	legacyCert, err := os.ReadFile(filepath.Join("testdata", legacySharedRelayCAFixture))
 	if err != nil {
 		t.Fatalf("read legacy certificate fixture: %v", err)
 	}
 	if !isLegacySharedCA(legacyCert) {
-		t.Fatal("legacy CursorHub certificate fixture fingerprint changed")
+		t.Fatal("legacy shared relay certificate fixture fingerprint changed")
 	}
 	if err := os.WriteFile(certPath, legacyCert, 0o644); err != nil {
 		t.Fatalf("write legacy certificate: %v", err)
@@ -147,7 +148,7 @@ func TestLoadOrCreateManagerReplacesLegacyCursorHubCertificate(t *testing.T) {
 		t.Fatalf("migrate legacy certificate: %v", err)
 	}
 	if isLegacySharedCA(generatedCert) {
-		t.Fatal("legacy CursorHub certificate was not replaced")
+		t.Fatal("legacy shared relay certificate was not replaced")
 	}
 	if _, err := os.Stat(keyPath); err != nil {
 		t.Fatalf("generated private key missing: %v", err)
@@ -187,16 +188,61 @@ func TestLoadOrCreateManagerRecoversFromCertificateWithoutKey(t *testing.T) {
 	}
 }
 
-// TestGeneratedCAUsesCursorHubSubject 锁住品牌 subject，避免整取上游文件时
-// 悄悄漂回 "Cursor BYOK Local CA"（会显示在用户的系统钥匙串里）。
-func TestGeneratedCAUsesCursorHubSubject(t *testing.T) {
+// TestGeneratedCAUsesVibeOneSubject 锁住品牌 subject，避免整取上游文件时
+// 悄悄漂回上游的 CA 主题（它会显示在用户的系统钥匙串里）。
+func TestGeneratedCAUsesVibeOneSubject(t *testing.T) {
 	dir := t.TempDir()
 	_, certPEM, err := LoadOrCreateManager(filepath.Join(dir, "ca.crt"), filepath.Join(dir, "ca.key"))
 	if err != nil {
 		t.Fatalf("LoadOrCreateManager: %v", err)
 	}
 	cert := parseCertificatePEM(t, certPEM)
-	if got, want := cert.Subject.CommonName, "CursorHub Local Relay CA"; got != want {
+	if got, want := cert.Subject.CommonName, "VibeOne Local Relay CA"; got != want {
 		t.Fatalf("CA CommonName = %q, want %q", got, want)
+	}
+	if len(cert.Subject.Organization) != 1 || cert.Subject.Organization[0] != "VibeOne" {
+		t.Fatalf("CA Organization = %v, want [VibeOne]", cert.Subject.Organization)
+	}
+}
+
+// 存量 CA 损坏时以前直接让应用起不来，用户只能手工删文件。
+// 现在改名留证并重签一份，启动照常。
+func TestLoadOrCreateManagerQuarantinesCorruptCA(t *testing.T) {
+	dir := t.TempDir()
+	certPath := filepath.Join(dir, "ca.crt")
+	keyPath := filepath.Join(dir, "ca.key")
+	if err := os.WriteFile(certPath, []byte("-----BEGIN CERTIFICATE-----\nnot a cert\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(keyPath, []byte("garbage private key"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	manager, certPEM, err := LoadOrCreateManager(certPath, keyPath)
+	if err != nil {
+		t.Fatalf("LoadOrCreateManager() error = %v, want recovery from a corrupt CA", err)
+	}
+	if manager == nil || len(certPEM) == 0 {
+		t.Fatal("corrupt CA recovery produced no usable manager")
+	}
+	if _, err := manager.CertificateForServerName("api2.cursor.sh"); err != nil {
+		t.Fatalf("regenerated CA cannot sign leaves: %v", err)
+	}
+	if current, readErr := os.ReadFile(certPath); readErr != nil || !bytes.Equal(current, certPEM) {
+		t.Fatalf("regenerated CA was not persisted: %v", readErr)
+	}
+
+	quarantined := map[string]bool{}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, entry := range entries {
+		if name := entry.Name(); strings.Contains(name, ".corrupt-") {
+			quarantined[strings.SplitN(name, ".corrupt-", 2)[0]] = true
+		}
+	}
+	if !quarantined["ca.crt"] || !quarantined["ca.key"] {
+		t.Fatalf("quarantined files = %v, want both the certificate and the key preserved", quarantined)
 	}
 }

@@ -20,8 +20,11 @@ import (
 // legacySharedCASHA256s 列出所有曾经随二进制分发、私钥进过 git 的根证书。
 // 命中任意一条都必须就地轮换：这些私钥对拿到过仓库或安装包的人全部可读。
 //
-//	836E6B…E9FF  上游 cursor-byok 内置的 whistle CA，本项目 2026-08-05..08-14 也在用
-//	D12446…120C  本项目自签的 "CursorHub Local Relay CA"（2026-08-14 起）
+// 这些指纹是历史事实，与项目命名无关：删掉任何一条都会让泄露私钥的历史根证书
+// 不再被识别与轮换，故只增不减。
+//
+//	836E6B…E9FF  上游内置的共享 whistle CA，本项目 2026-08-05..08-14 也在用
+//	D12446…120C  本项目早期自签的根证书（2026-08-14 起）
 var legacySharedCASHA256s = []string{
 	"836E6BB84F6C3E63316DBB4EC257223AF09F7490E7AAE09030B8515ED61EE9FF",
 	"D12446E8A6D5D4431F43C47E9186B172F3677D89C918BF1D2963A76046FE120C",
@@ -39,7 +42,12 @@ func LoadOrCreateManager(certPath, keyPath string) (*Manager, []byte, error) {
 	if certErr == nil && keyErr == nil {
 		manager, err := NewManagerFromPEM(certPEM, keyPEM)
 		if err != nil {
-			return nil, nil, fmt.Errorf("load installation CA: %w", err)
+			// 存量 CA 解析不了时不能把应用卡在启动：CA 本来就是按安装实例生成的，
+			// 改名留证再重签一份即可，旧指纹的信任条目由信任流程当孤儿清掉。
+			if quarantineErr := quarantineCorruptCA(certPath, keyPath); quarantineErr != nil {
+				return nil, nil, fmt.Errorf("quarantine corrupt installation CA: %w", errors.Join(err, quarantineErr))
+			}
+			return generateAndPersistManager(certPath, keyPath)
 		}
 		if err := os.Chmod(keyPath, 0o600); err != nil {
 			return nil, nil, fmt.Errorf("restrict installation CA private key permissions: %w", err)
@@ -80,6 +88,19 @@ func NewGeneratedManager() (*Manager, []byte, error) {
 		return nil, nil, err
 	}
 	return manager, manager.CACertPEM(), nil
+}
+
+// quarantineCorruptCA 把无法解析的证书/私钥改名保留，绝不删除：
+// 它可能是用户系统信任库里那一条的原件，排查时还需要看。
+func quarantineCorruptCA(paths ...string) error {
+	suffix := fmt.Sprintf(".corrupt-%d", time.Now().Unix())
+	var failures error
+	for _, path := range paths {
+		if err := os.Rename(path, path+suffix); err != nil && !errors.Is(err, os.ErrNotExist) {
+			failures = errors.Join(failures, err)
+		}
+	}
+	return failures
 }
 
 func generateAndPersistManager(certPath, keyPath string) (*Manager, []byte, error) {
@@ -127,7 +148,7 @@ func generateCA() ([]byte, []byte, error) {
 		SerialNumber: serial,
 		Subject: pkix.Name{
 			CommonName:         CASubjectCommonName,
-			Organization:       []string{"CursorHub"},
+			Organization:       []string{"VibeOne"},
 			OrganizationalUnit: []string{"Local Relay"},
 		},
 		NotBefore: now.Add(-5 * time.Minute),

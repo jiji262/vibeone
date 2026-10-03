@@ -5,6 +5,7 @@ import (
 	"errors"
 	"reflect"
 	"sort"
+	"strings"
 	"testing"
 	"time"
 
@@ -185,5 +186,33 @@ func TestUsageBridgeMapsActiveIPCTimeoutToDisconnectedHealth(t *testing.T) {
 	health, err := service.GetUsageHealth()
 	if err != nil || health.Agent.IPCConnected || health.Agent.Running {
 		t.Fatalf("timed-out health = %#v, err=%v", health.Agent, err)
+	}
+}
+
+// 运行时启动失败时,病因必须随健康态一起送到界面。只报一句「不可用」,
+// 用户面板空白却拿不出任何可回传的线索——线上问题直接变成不可诊断。
+func TestUsageBridgeCarriesStartFailureCauseIntoHealth(t *testing.T) {
+	cause := errors.New("open usage store: database disk image is malformed")
+	client := &bridgeClientStub{healthError: &agent.UnavailableError{Cause: cause}}
+	service := newBridgeForTest(t, client, &agentControlStub{}, UsageServiceConfig{})
+	health, err := service.GetUsageHealth()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(health.Agent.LastError, cause.Error()) {
+		t.Fatalf("健康态丢掉了启动失败原因: LastError=%q", health.Agent.LastError)
+	}
+}
+
+// 没有具体病因时保持原样，不能凭空拼出一句带冒号的空原因。
+func TestUsageBridgeKeepsGenericHealthErrorWithoutCause(t *testing.T) {
+	client := &bridgeClientStub{healthError: agent.ErrUnavailable}
+	service := newBridgeForTest(t, client, &agentControlStub{}, UsageServiceConfig{})
+	health, err := service.GetUsageHealth()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if health.Agent.LastError != agent.ErrUnavailable.Error() {
+		t.Fatalf("无病因时不应改写文案: %q", health.Agent.LastError)
 	}
 }

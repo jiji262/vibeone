@@ -6,6 +6,7 @@ import (
 
 	"cursor/internal/usage"
 	"cursor/internal/usage/agent"
+	"cursor/internal/usage/collector/legacy"
 )
 
 // The scan-progress payload crosses two strict decoders (agent
@@ -35,5 +36,21 @@ func TestScanProgressUsesCandidateUnitsAcrossTheStrictChain(t *testing.T) {
 	}
 	if result.Completed > result.Total {
 		t.Fatalf("progress exceeds total: %d/%d", result.Completed, result.Total)
+	}
+}
+
+// legacy 采集器的 source id 必须能穿过 bridge 的严格校验。把它写死成字面量时，
+// 常量一旦改名，legacy 的扫描进度事件会被整片静默判非法——用户只看到进度条不动。
+func TestBridgeAcceptsLegacyCollectorSourceID(t *testing.T) {
+	payload, err := json.Marshal(map[string]any{
+		"sourceId": legacy.SourceID, "status": usage.CollectStatusComplete,
+		"discovered": 1, "completedCandidates": 1, "imported": 1,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := bridgeScanEvent(agent.UsageEvent{
+		Name: agent.EventScanProgress, Payload: payload, Cursor: "1"}); err != nil {
+		t.Fatalf("bridge 拒绝了 legacy 采集器的 source id %q: %v", legacy.SourceID, err)
 	}
 }

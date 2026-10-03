@@ -5,6 +5,7 @@ import Button from "@/components/ui/Button.vue";
 import { CLIENT_META } from "@/components/clients/clientMeta";
 import { appState } from "@/state/appState";
 import { CLIENT_CODEX } from "@/state/clientBindings";
+import { isWindows } from "@/utils/isWindows";
 import { computed } from "vue";
 
 const props = defineProps({
@@ -22,10 +23,24 @@ const emit = defineEmits(["apply", "verify", "start-service"]);
 const meta = computed(() => CLIENT_META[props.clientId] || { name: "", configFiles: [], extraNote: "" });
 
 // 如实说出会动哪几个文件:这是用户在按下「开始接管」前唯一真正想知道的事。
+// 恢复语义照代码说:快照只在第一次接管时拍(snapshot.go CaptureOriginal 幂等),
+// 恢复是整份覆盖,覆盖前的 live 另存进 backups(Restore → backupFile)。整句一个模板字面量,不拆翻译单元;
+// 单文件 / 多文件的代词不同(它 / 它们),写成两条完整模板字面量。
+// 备份目录在 appdata.UsageDataRootPath() 下(internal/appdata/usage_client_paths.go),路径本身不翻译,按平台插值。
+const backupDir = computed(() => (isWindows.value
+  ? "%USERPROFILE%\\.vibeone\\data\\usage\\clients\\backups\\"
+  : "~/.vibeone/data/usage/clients/backups/"));
 const promiseText = computed(() => {
-  const files = (meta.value.configFiles || []).join("、");
-  return `接管会改写 ${files}，把 ${meta.value.name} 的请求指向本机中继。原文件先备份，停用接管或退出应用时自动还原。`;
+  const configFiles = meta.value.configFiles || [];
+  const files = configFiles.join("、");
+  const name = meta.value.name;
+  const dir = backupDir.value;
+  return configFiles.length > 1
+    ? `接管会改写 ${files}，把 ${name} 的请求指向本机中继。停止服务、停用接管或退出 VibeOne 时，这些文件会整份恢复成第一次接管前的版本，这之后你对它们做的修改都会被覆盖（覆盖前的版本另存在 ${dir}）。VibeOne 被强制退出时不会自动恢复，请重新打开 VibeOne，或手动停用接管。`
+    : `接管会改写 ${files}，把 ${name} 的请求指向本机中继。停止服务、停用接管或退出 VibeOne 时，这个文件会整份恢复成第一次接管前的版本，这之后你对它做的修改都会被覆盖（覆盖前的版本另存在 ${dir}）。VibeOne 被强制退出时不会自动恢复，请重新打开 VibeOne，或手动停用接管。`;
 });
+// 配置只在进程启动时读一次：不说这句，用户会在旧会话里试、以为接管没生效。
+const reopenText = computed(() => `已打开的 ${meta.value.name} 会话还在用旧配置，重开一个终端会话后生效。`);
 
 // 三条验收项：写配置 / 服务在跑 / 渠道真的能回包。三件事各自会单独坏，所以分开报。
 const checks = computed(() => [
@@ -40,7 +55,7 @@ const checks = computed(() => [
     key: "service",
     label: "中继服务在运行",
     ok: appState.relayRunning,
-    detail: appState.relayRunning ? appState.relayListenAddr : "服务没启动，客户端会连不上本机",
+    detail: appState.relayRunning ? appState.relayListenAddr : "服务没启动，工具会连不上本机",
     tone: appState.relayRunning ? "ok" : "warn",
     action: appState.relayRunning ? "" : "启动服务",
   },
@@ -76,10 +91,12 @@ function handleAction(key) {
 <template>
   <div class="flex flex-col gap-3">
     <p class="text-[13.5px] leading-[1.7] text-ink-2">{{ promiseText }}</p>
-    <p v-if="meta.extraNote" class="text-[12.5px] leading-[1.6] text-ink-3">{{ meta.extraNote }}</p>
+    <p v-if="meta.extraNote" class="text-[12.5px] leading-[1.6] text-ink-2">{{ meta.extraNote }}</p>
+
+    <p v-if="enabled" class="text-[12.5px] leading-[1.6] text-ink-2">{{ reopenText }}</p>
 
     <div v-if="clientId === CLIENT_CODEX && codexLoginMaterial" class="rounded-lg border border-warn bg-warn-tint px-3 py-2 text-[12.5px] leading-[1.6] text-warn-ink">
-      检测到 Codex 的官方登录态：它会一起备份，停用接管时原样还原。
+      检测到 Codex 的 ChatGPT 登录：它会随 auth.json 一起备份；停止服务、停用接管或退出时，恢复成第一次接管前的版本。
     </div>
 
     <Button v-if="!enabled" variant="primary" :disabled="busy" @click="emit('apply')">
@@ -103,7 +120,7 @@ function handleAction(key) {
       </div>
     </div>
 
-    <p class="text-[12px] leading-[1.5] text-ink-3">
+    <p class="text-[12px] leading-[1.5] text-ink-2">
       「渠道能回包」是直接向渠道发一条真实请求测出来的，不经过本机中继。
     </p>
   </div>

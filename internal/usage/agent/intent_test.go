@@ -152,7 +152,7 @@ func TestIntentControlLockSerializesAcrossProcesses(t *testing.T) {
 	command := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestIntentProcessHelper$")
 	command.Env = append(os.Environ(),
 		"HOME="+home, "USERPROFILE="+home,
-		"CURSORHUB_INTENT_HELPER=1", "CURSORHUB_INTENT_MARKER="+marker,
+		"VIBEONE_INTENT_HELPER=1", "VIBEONE_INTENT_MARKER="+marker,
 	)
 	command.Stdout, command.Stderr = &output, &output
 	if err := command.Start(); err != nil {
@@ -196,10 +196,10 @@ func TestIntentControlLockHonorsContextCancellation(t *testing.T) {
 }
 
 func TestIntentProcessHelper(t *testing.T) {
-	if os.Getenv("CURSORHUB_INTENT_HELPER") != "1" {
+	if os.Getenv("VIBEONE_INTENT_HELPER") != "1" {
 		return
 	}
-	if err := os.WriteFile(os.Getenv("CURSORHUB_INTENT_MARKER"), []byte("started"), 0o600); err != nil {
+	if err := os.WriteFile(os.Getenv("VIBEONE_INTENT_MARKER"), []byte("started"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if err := NewIntentStore().SetDesired(context.Background(), false); err != nil {
@@ -256,7 +256,7 @@ func isolateAgentTestHome(t *testing.T) string {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("USERPROFILE", home)
-	t.Setenv("CURSORHUB_USAGE_TEST_HOME", home)
+	t.Setenv("VIBEONE_USAGE_TEST_HOME", home)
 	return home
 }
 

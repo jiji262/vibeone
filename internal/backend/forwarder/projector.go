@@ -185,7 +185,6 @@ func (projector *HistoryProjector) ProjectPromptReplay(conversation *Conversatio
 			if err := json.Unmarshal(entry.Payload, &payload); err != nil {
 				return nil, fmt.Errorf("decode tool_result entry: %w", err)
 			}
-			historicalToolResult := isHistoricalReplayToolResult(conversation, entry)
 			toolCallID := strings.TrimSpace(payload.ToolCallID)
 			if _, ok := seenToolCalls[toolCallID]; ok {
 				delete(openToolCalls, toolCallID)
@@ -214,7 +213,7 @@ func (projector *HistoryProjector) ProjectPromptReplay(conversation *Conversatio
 					replayMessage, ok := promptengine.BuildToolResultReplayMessage(toolCallID, toolCall)
 					if ok {
 						replayMessage.Name = toolName
-						replayMessage.Content = limitProjectedToolResultReplay(toolName, replayMessage.Content, payload.ResultText, true, historicalToolResult)
+						replayMessage.Content = limitProjectedToolResultReplay(toolName, replayMessage.Content, payload.ResultText, true)
 						messages = append(messages, toModelMessage(replayMessage))
 						continue
 					}
@@ -223,7 +222,7 @@ func (projector *HistoryProjector) ProjectPromptReplay(conversation *Conversatio
 					Role:       "tool",
 					Name:       toolName,
 					ToolCallID: toolCallID,
-					Content:    limitProjectedToolResultReplay(toolName, payload.ResultText, "", false, historicalToolResult),
+					Content:    limitProjectedToolResultReplay(toolName, payload.ResultText, "", false),
 				})
 				continue
 			}
@@ -252,7 +251,7 @@ func (projector *HistoryProjector) ProjectPromptReplay(conversation *Conversatio
 				for _, replay := range replayMessages {
 					if strings.TrimSpace(replay.Role) == "tool" {
 						toolName := firstNonEmpty(strings.TrimSpace(replay.Name), strings.TrimSpace(payload.ToolName))
-						replay.Content = limitProjectedToolResultReplay(toolName, replay.Content, payload.ResultText, true, historicalToolResult)
+						replay.Content = limitProjectedToolResultReplay(toolName, replay.Content, payload.ResultText, true)
 					}
 					messages = append(messages, toModelMessage(replay))
 				}
@@ -297,7 +296,7 @@ func (projector *HistoryProjector) ProjectPromptReplay(conversation *Conversatio
 					Role:       "tool",
 					Name:       effectiveToolName,
 					ToolCallID: strings.TrimSpace(payload.ToolCallID),
-					Content:    limitProjectedToolResultReplay(payload.ToolName, payload.ResultText, "", false, historicalToolResult),
+					Content:    limitProjectedToolResultReplay(payload.ToolName, payload.ResultText, "", false),
 				},
 			)
 		}
@@ -522,14 +521,6 @@ func decodeCompactionSummaryEntry(entry HistoryEntry) (string, bool) {
 	}
 	text := strings.TrimSpace(payload.Summary)
 	return text, text != ""
-}
-
-func isHistoricalReplayToolResult(conversation *ConversationFile, entry HistoryEntry) bool {
-	if conversation == nil || entry.TurnSeq <= 0 {
-		return false
-	}
-	currentTurnSeq := conversation.NextTurnSeq - 1
-	return currentTurnSeq > 0 && entry.TurnSeq < currentTurnSeq
 }
 
 // ProjectLegacyCheckpoint 按需从 JSON history 投影出兼容旧客户端的 checkpoint 结构。

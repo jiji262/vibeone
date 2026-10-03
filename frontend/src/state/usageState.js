@@ -8,7 +8,8 @@ const PANE_RESOURCES = {
   overview: "dashboard", dashboard: "dashboard", settings: "health", health: "health",
   sessions: "sessions", requests: "requests",
 };
-const SCAN_SOURCES = new Set(["claude", "claude-code", "codex", "relay", "otel", "cursorhub-legacy"]);
+// 与 Go 侧采集器 source id 一一对应（vibeone-legacy 见 internal/usage/collector/legacy）。
+const SCAN_SOURCES = new Set(["claude", "claude-code", "codex", "relay", "otel", "vibeone-legacy"]);
 const LIST_PAGE_LIMIT = 100;
 const UPDATE_COLLAPSE_MS = 150;
 

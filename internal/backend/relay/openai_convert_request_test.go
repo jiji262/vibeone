@@ -7,7 +7,7 @@ import (
 
 func TestConvertResponsesRequestBasics(t *testing.T) {
 	input := map[string]any{
-		"model":             "cursorhub-main",
+		"model":             "vibeone-main",
 		"instructions":      "be nice",
 		"input":             "hi",
 		"max_output_tokens": float64(100),

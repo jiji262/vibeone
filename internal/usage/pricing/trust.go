@@ -10,8 +10,8 @@ import (
 )
 
 const (
-	currentSigningKeyID = "cursorhub-pricing-2026-current"
-	nextSigningKeyID    = "cursorhub-pricing-2026-next"
+	currentSigningKeyID = "vibeone-pricing-2026-current"
+	nextSigningKeyID    = "vibeone-pricing-2026-next"
 )
 
 var embeddedSigningKeys = map[string]string{

@@ -4,10 +4,12 @@ package modeladapter
 import (
 	"context"
 	"fmt"
+	"reflect"
 	"strings"
 	"time"
 
 	"cursor/internal/codexauth"
+	"cursor/internal/modelchannel"
 	legacyruntime "cursor/internal/runtime"
 )
 
@@ -26,6 +28,49 @@ type ChannelResolver interface {
 	ProviderStreamIdleTimeout(context.Context) time.Duration
 }
 
+func (router *Router) selectChannel(ctx context.Context, req StreamRequest) (*legacyruntime.ResolvedChannel, error) {
+	requestedModel := strings.TrimSpace(req.ModelID)
+	preferredChannelID := previousCacheFrontierValue(req.RequestKnobs, "resolved_channel_id")
+	previousModel := previousCacheFrontierValue(req.RequestKnobs, "model")
+	preferPrevious := preferredChannelID != "" && (requestedModel == "" ||
+		modelchannel.IsMetaModelAlias(requestedModel) ||
+		requestedModel == preferredChannelID ||
+		(requestedModel == previousModel && previousModel != ""))
+
+	if preferPrevious {
+		if channel, err := router.resolver.SelectChannelForModel(ctx, preferredChannelID); err == nil && channel != nil {
+			annotateChannelResolution(req.RequestKnobs, requestedModel, preferredChannelID, channel.ID, true, "previous_cache_domain")
+			return channel, nil
+		}
+	}
+
+	channel, err := router.resolver.SelectChannelForModel(ctx, requestedModel)
+	if err != nil {
+		return nil, err
+	}
+	if channel != nil {
+		reason := "requested_model"
+		if preferPrevious {
+			reason = "previous_channel_unavailable"
+		}
+		annotateChannelResolution(req.RequestKnobs, requestedModel, preferredChannelID, channel.ID, false, reason)
+	}
+	return channel, nil
+}
+
+func annotateChannelResolution(requestKnobs map[string]any, requestedModel string, preferredChannelID string, selectedChannelID string, sticky bool, reason string) {
+	if requestKnobs == nil {
+		return
+	}
+	requestKnobs["channel_resolution"] = map[string]any{
+		"requested_model":      strings.TrimSpace(requestedModel),
+		"preferred_channel_id": strings.TrimSpace(preferredChannelID),
+		"selected_channel_id":  strings.TrimSpace(selectedChannelID),
+		"sticky":               sticky,
+		"reason":               strings.TrimSpace(reason),
+	}
+}
+
 // NewRouter 创建模型适配路由器。
 func NewRouter(resolver ChannelResolver) *Router {
 	return &Router{
@@ -40,7 +85,7 @@ func (router *Router) Stream(ctx context.Context, req StreamRequest, sink func(M
 	if router == nil || router.resolver == nil {
 		return fmt.Errorf("model adapter resolver is unavailable")
 	}
-	channel, err := router.resolver.SelectChannelForModel(ctx, req.ModelID)
+	channel, err := router.selectChannel(ctx, req)
 	if err != nil {
 		return err
 	}
@@ -69,10 +114,12 @@ func (router *Router) Stream(ctx context.Context, req StreamRequest, sink func(M
 	resolved.OpenAIEndpoint = strings.TrimSpace(channel.OpenAIEndpoint)
 	resolved.OpenAIExtraParamsEnabled = channel.OpenAIExtraParamsEnabled
 	resolved.OpenAIExtraParamsJSON = strings.TrimSpace(channel.OpenAIExtraParamsJSON)
+	resolved.PromptCacheMode = strings.TrimSpace(channel.PromptCacheMode)
 	resolved.CustomHeadersEnabled = channel.CustomHeadersEnabled
 	resolved.CustomHeadersJSON = strings.TrimSpace(channel.CustomHeadersJSON)
 	resolved.AnthropicExtraParamsEnabled = channel.AnthropicExtraParamsEnabled
 	resolved.AnthropicExtraParamsJSON = strings.TrimSpace(channel.AnthropicExtraParamsJSON)
+	resolved.AnthropicImagePlacement = strings.TrimSpace(channel.AnthropicImagePlacement)
 	resolved.AnthropicMaxTokens = channel.AnthropicMaxTokens
 	resolved.AnthropicThinkingEffort = strings.TrimSpace(channel.AnthropicThinkingEffort)
 	resolved.ThinkingBudgetTokens = channel.ThinkingBudgetTokens
@@ -103,6 +150,21 @@ func (router *Router) Stream(ctx context.Context, req StreamRequest, sink func(M
 		resolved.ProviderModelID = strings.TrimSpace(req.ModelID)
 	}
 	resolved.Messages = sanitizeProviderMessages(req.Messages)
+	resolved.StableMessages = sanitizeProviderMessages(req.StableMessages)
+	stableCandidateCount := len(resolved.StableMessages)
+	stablePrefixSafe, stablePrefixReason := providerMessagesHaveStablePrefix(resolved.Messages, resolved.StableMessages)
+	if !stablePrefixSafe {
+		resolved.StableMessages = nil
+	}
+	if resolved.RequestKnobs != nil {
+		resolved.RequestKnobs["stable_prefix"] = map[string]any{
+			"safe":                    stablePrefixSafe,
+			"reason":                  stablePrefixReason,
+			"full_message_count":      len(resolved.Messages),
+			"candidate_message_count": stableCandidateCount,
+			"verified_message_count":  len(resolved.StableMessages),
+		}
+	}
 	if resolved.RequestKnobs != nil {
 		resolved.RequestKnobs["max_tokens"] = resolved.MaxTokens
 		if runtimeThinkingEffort != "" {
@@ -145,6 +207,21 @@ func (router *Router) Stream(ctx context.Context, req StreamRequest, sink func(M
 	default:
 		return fmt.Errorf("unsupported provider %q", resolved.Provider)
 	}
+}
+
+func providerMessagesHaveStablePrefix(full []Message, stable []Message) (bool, string) {
+	if len(stable) == 0 {
+		return false, "empty_stable_snapshot"
+	}
+	if len(stable) > len(full) {
+		return false, "stable_snapshot_longer_than_full"
+	}
+	for index := range stable {
+		if !reflect.DeepEqual(stable[index], full[index]) {
+			return false, fmt.Sprintf("message_mismatch_at_%d", index)
+		}
+	}
+	return true, "verified"
 }
 
 // sanitizeProviderMessages removes replay-only placeholders and trims trailing

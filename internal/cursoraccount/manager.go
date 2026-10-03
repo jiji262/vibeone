@@ -40,7 +40,7 @@ const (
 	refreshMargin = 2 * time.Minute
 )
 
-var ErrNotSignedIn = errors.New("尚未在 CursorHub 中登录 Cursor 账号")
+var ErrNotSignedIn = errors.New("尚未在 VibeOne 中登录 Cursor 账号")
 
 // Status 是可安全返回给前端的脱敏账号状态。
 type Status struct {
@@ -69,7 +69,7 @@ type refreshResponse struct {
 	ShouldLogout bool   `json:"shouldLogout"`
 }
 
-// Manager 持有 CursorHub 自己的 Cursor 登录态，不读写 Cursor 客户端状态库。
+// Manager 持有 VibeOne 自己的 Cursor 登录态，不读写 Cursor 客户端状态库。
 type Manager struct {
 	path   string
 	client *http.Client
@@ -191,7 +191,7 @@ func (manager *Manager) StartLogin() (Status, error) {
 	return manager.Status(), nil
 }
 
-// Disconnect 只清除 CursorHub 自己保存的账号，不调用 Cursor 客户端 logout。
+// Disconnect 只清除 VibeOne 自己保存的账号，不调用 Cursor 客户端 logout。
 func (manager *Manager) Disconnect() (Status, error) {
 	if manager == nil {
 		return Status{State: StateSignedOut}, nil

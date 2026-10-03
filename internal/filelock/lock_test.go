@@ -11,7 +11,7 @@ import (
 )
 
 func TestAcquireSerializesAnotherProcess(t *testing.T) {
-	if os.Getenv("CURSORHUB_LOCK_HELPER") == "1" {
+	if os.Getenv("VIBEONE_LOCK_HELPER") == "1" {
 		runLockHelper(t)
 		return
 	}
@@ -27,10 +27,10 @@ func TestAcquireSerializesAnotherProcess(t *testing.T) {
 
 	command := exec.Command(os.Args[0], "-test.run=TestAcquireSerializesAnotherProcess")
 	command.Env = append(os.Environ(),
-		"CURSORHUB_LOCK_HELPER=1",
-		"CURSORHUB_LOCK_PATH="+lockPath,
-		"CURSORHUB_MARKER_PATH="+markerPath,
-		"CURSORHUB_READY_PATH="+readyPath,
+		"VIBEONE_LOCK_HELPER=1",
+		"VIBEONE_LOCK_PATH="+lockPath,
+		"VIBEONE_MARKER_PATH="+markerPath,
+		"VIBEONE_READY_PATH="+readyPath,
 	)
 	if err := command.Start(); err != nil {
 		t.Fatalf("start helper: %v", err)
@@ -54,15 +54,15 @@ func TestAcquireSerializesAnotherProcess(t *testing.T) {
 }
 
 func runLockHelper(t *testing.T) {
-	if err := os.WriteFile(os.Getenv("CURSORHUB_READY_PATH"), []byte("ready"), 0o600); err != nil {
+	if err := os.WriteFile(os.Getenv("VIBEONE_READY_PATH"), []byte("ready"), 0o600); err != nil {
 		t.Fatalf("write ready marker: %v", err)
 	}
-	lock, err := Acquire(os.Getenv("CURSORHUB_LOCK_PATH"))
+	lock, err := Acquire(os.Getenv("VIBEONE_LOCK_PATH"))
 	if err != nil {
 		t.Fatalf("helper acquire: %v", err)
 	}
 	defer func() { _ = lock.Release() }()
-	if err := os.WriteFile(os.Getenv("CURSORHUB_MARKER_PATH"), []byte("acquired"), 0o600); err != nil {
+	if err := os.WriteFile(os.Getenv("VIBEONE_MARKER_PATH"), []byte("acquired"), 0o600); err != nil {
 		t.Fatalf("write marker: %v", err)
 	}
 }

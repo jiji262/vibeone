@@ -200,6 +200,149 @@ func TestOpenAIChatCompletionsIgnoresBlankFinishReason(t *testing.T) {
 	}
 }
 
+func TestOpenAIChatCompletionsKeepsTaggedContentAcrossUsageMetadata(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		writer.Header().Set("Content-Type", "text/event-stream")
+		chunks := []string{
+			`{"model":"compatible","choices":[{"delta":{"content":"<thi"},"finish_reason":null}]}`,
+			`{"model":"compatible","choices":[],"usage":{"prompt_tokens":5,"prompt_tokens_details":{"cached_tokens":0,"cache_write_tokens":0}}}`,
+			`{"model":"compatible","choices":[{"delta":{"content":"nk>reason</think>done"},"finish_reason":"stop"}],"usage":{"completion_tokens":2}}`,
+		}
+		for _, chunk := range chunks {
+			_, _ = fmt.Fprintf(writer, "data: %s\n\n", chunk)
+		}
+		_, _ = fmt.Fprint(writer, "data: [DONE]\n\n")
+	}))
+	defer server.Close()
+
+	adapter := &OpenAIAdapter{client: server.Client()}
+	events := make([]ModelEvent, 0, 6)
+	err := adapter.Stream(context.Background(), StreamRequest{
+		RequestID:       "request-tagged-metadata",
+		RunID:           "run-tagged-metadata",
+		ModelCallID:     "model-call-tagged-metadata",
+		BaseURL:         server.URL,
+		APIKey:          "test-key",
+		ProviderModelID: "compatible",
+		OpenAIEndpoint:  "/v1/chat/completions",
+		Messages:        []Message{{Role: "user", Content: "hello"}},
+		MaxTokens:       128,
+	}, func(event ModelEvent) error {
+		events = append(events, event)
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("stream failed: %v", err)
+	}
+
+	assertOpenAIEventKindCount(t, events, ModelEventKindThinkingDelta, 1)
+	assertOpenAIEventKindCount(t, events, ModelEventKindThinkingCompleted, 1)
+	assertOpenAIEventKindCount(t, events, ModelEventKindTextDelta, 1)
+	thinking := firstOpenAIEventForTest(events, ModelEventKindThinkingDelta)
+	text := firstOpenAIEventForTest(events, ModelEventKindTextDelta)
+	if thinking == nil || thinking.Text != "reason" || text == nil || text.Text != "done" {
+		t.Fatalf("tagged content events = %#v", events)
+	}
+	finished := firstOpenAIEventForTest(events, ModelEventKindTurnFinished)
+	if finished == nil || finished.InputTokens != 5 || finished.OutputTokens != 2 || !finished.CacheReadPresent || !finished.CacheWritePresent {
+		t.Fatalf("turn usage = %#v", finished)
+	}
+}
+
+func TestOpenAIChatCompletionsMergesPartialUsage(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		writer.Header().Set("Content-Type", "text/event-stream")
+		chunks := []string{
+			`{"model":"gpt-5.6","choices":[],"usage":{"prompt_tokens":100,"prompt_tokens_details":{"cached_tokens":20,"cache_write_tokens":5}}}`,
+			`{"model":"gpt-5.6","choices":[{"delta":{"content":"done"},"finish_reason":"stop"}]}`,
+			`{"model":"gpt-5.6","choices":[]}`,
+			`{"model":"gpt-5.6","choices":[],"usage":{"completion_tokens":30}}`,
+		}
+		for _, chunk := range chunks {
+			_, _ = fmt.Fprintf(writer, "data: %s\n\n", chunk)
+		}
+		_, _ = fmt.Fprint(writer, "data: [DONE]\n\n")
+	}))
+	defer server.Close()
+
+	adapter := &OpenAIAdapter{client: server.Client()}
+	events := make([]ModelEvent, 0, 4)
+	err := adapter.Stream(context.Background(), StreamRequest{
+		RequestID:       "request-partial-chat",
+		RunID:           "run-partial-chat",
+		ModelCallID:     "model-call-partial-chat",
+		BaseURL:         server.URL,
+		APIKey:          "test-key",
+		ProviderModelID: "gpt-5.6",
+		OpenAIEndpoint:  "/v1/chat/completions",
+		Messages:        []Message{{Role: "user", Content: "hello"}},
+		MaxTokens:       128,
+	}, func(event ModelEvent) error {
+		events = append(events, event)
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("stream failed: %v", err)
+	}
+
+	finished := firstOpenAIEventForTest(events, ModelEventKindTurnFinished)
+	if finished == nil {
+		t.Fatalf("turn finished event missing: %#v", events)
+	}
+	if finished.InputTokens != 75 || finished.OutputTokens != 30 || finished.CacheReadTokens != 20 || finished.CacheWriteTokens != 5 {
+		t.Fatalf("merged usage = input:%d output:%d read:%d write:%d, want 75/30/20/5", finished.InputTokens, finished.OutputTokens, finished.CacheReadTokens, finished.CacheWriteTokens)
+	}
+	if !finished.UsagePresent || !finished.CacheReadPresent || !finished.CacheWritePresent {
+		t.Fatalf("merged usage presence lost: %#v", finished)
+	}
+}
+
+func TestOpenAIResponsesMergesPartialUsageAndPreservesExplicitZero(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		writer.Header().Set("Content-Type", "text/event-stream")
+		chunks := []string{
+			`{"type":"response.created","response":{"id":"resp-1","model":"gpt-5.6","status":"in_progress","usage":{"input_tokens":9,"input_tokens_details":{"cached_tokens":0,"cache_write_tokens":0}}}}`,
+			`{"type":"response.completed","response":{"id":"resp-1","model":"gpt-5.6","status":"completed","output_text":"done","usage":{"output_tokens":4}}}`,
+		}
+		for _, chunk := range chunks {
+			_, _ = fmt.Fprintf(writer, "data: %s\n\n", chunk)
+		}
+		_, _ = fmt.Fprint(writer, "data: [DONE]\n\n")
+	}))
+	defer server.Close()
+
+	adapter := &OpenAIAdapter{client: server.Client()}
+	events := make([]ModelEvent, 0, 4)
+	err := adapter.Stream(context.Background(), StreamRequest{
+		RequestID:       "request-partial-responses",
+		RunID:           "run-partial-responses",
+		ModelCallID:     "model-call-partial-responses",
+		BaseURL:         server.URL,
+		APIKey:          "test-key",
+		ProviderModelID: "gpt-5.6",
+		OpenAIEndpoint:  "/v1/responses",
+		Messages:        []Message{{Role: "user", Content: "hello"}},
+		MaxTokens:       128,
+	}, func(event ModelEvent) error {
+		events = append(events, event)
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("stream failed: %v", err)
+	}
+
+	finished := firstOpenAIEventForTest(events, ModelEventKindTurnFinished)
+	if finished == nil {
+		t.Fatalf("turn finished event missing: %#v", events)
+	}
+	if finished.InputTokens != 9 || finished.OutputTokens != 4 || finished.CacheReadTokens != 0 || finished.CacheWriteTokens != 0 {
+		t.Fatalf("merged usage = input:%d output:%d read:%d write:%d, want 9/4/0/0", finished.InputTokens, finished.OutputTokens, finished.CacheReadTokens, finished.CacheWriteTokens)
+	}
+	if !finished.UsagePresent || !finished.CacheReadPresent || !finished.CacheWritePresent {
+		t.Fatalf("explicit zero cache presence lost after partial update: %#v", finished)
+	}
+}
+
 func assertOpenAIEventKindCount(t *testing.T, events []ModelEvent, kind ModelEventKind, want int) {
 	t.Helper()
 	got := 0

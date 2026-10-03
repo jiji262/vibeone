@@ -101,7 +101,7 @@ onMounted(load);
     <div class="flex flex-wrap items-center gap-3">
       <span class="min-w-0 flex-1">
         <span class="block text-[13.5px] font-semibold">{{ headline }}</span>
-        <span class="mt-0.5 block text-[12.5px] text-ink-3">收成渠道后其它客户端也能共用，不用再抄一遍 Key</span>
+        <span class="mt-0.5 block text-[12.5px] text-ink-2">收成渠道后其它工具也能共用，不用再抄一遍 Key</span>
       </span>
       <Button variant="secondary" size="sm" @click="expanded = !expanded">
         {{ expanded ? "收起" : "收录成渠道" }}

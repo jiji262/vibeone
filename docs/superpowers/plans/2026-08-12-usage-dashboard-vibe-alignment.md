@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. Codex 下不要用 subagent-driven-development。
 
-**Goal:** 把 CursorHub `/usage` 三个 pane 的布局、信息密度与视觉语言全量对齐 `https://vibecafe.ai/usage`：圆角卡片、胶囊筛选、彩色关键数值、两组各 5 个 KPI。
+**Goal:** 把 VibeOne `/usage` 三个 pane 的布局、信息密度与视觉语言全量对齐 `https://vibecafe.ai/usage`：圆角卡片、胶囊筛选、彩色关键数值、两组各 5 个 KPI。
 
 **Architecture:** 后端只补 KPI 投影（数据早已在 `DashboardKPIs` 里算好，只是没投影出来），分组与切换完全由前端承担，不改 RPC 契约。前端先落样式基座（radius / 柔和阴影 / 强调色 token），再逐个 pane 重做组件。
 
@@ -131,7 +131,7 @@ cd frontend && npm run build && grep -c "border-radius:12px" dist/assets/index-*
 `docs/superpowers/specs/2026-08-09-local-usage-dashboard-design.md:67` 整行替换为：
 
 ```
-最大程度参考 Vibe Usage 的信息密度、筛选习惯与视觉语言（圆角卡片、胶囊筛选、彩色关键数值），使用 CursorHub 自己的 paper/ink 变量与 `font-num`，不复制 VibeCafé 的品牌元素（logo、品牌色值、文案）。2026-08-12 用户决定推翻原「方角、不复制视觉」的约束。
+最大程度参考 Vibe Usage 的信息密度、筛选习惯与视觉语言（圆角卡片、胶囊筛选、彩色关键数值），使用 VibeOne 自己的 paper/ink 变量与 `font-num`，不复制 VibeCafé 的品牌元素（logo、品牌色值、文案）。2026-08-12 用户决定推翻原「方角、不复制视觉」的约束。
 ```
 
 - [x] **Step 6: 提交**

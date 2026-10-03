@@ -8,7 +8,7 @@ import (
 
 // 首次使用的主路径：启动时门禁判未信任而跳过写代理设置，用户随后点「安装证书」成功。
 // 若安装后不补写，Cursor 的 settings.json 里没有 http.proxy、NODE_EXTRA_CA_CERTS 也没设，
-// 界面却已显示「转发中」—— 宣称接管而实际一个字节都没走 CursorHub。
+// 界面却已显示「转发中」—— 宣称接管而实际一个字节都没走 VibeOne。
 func TestEnsureCursorCATrustAppliesProxySettingsAfterInstall(t *testing.T) {
 	rec := &recordingBackend{proxyRunning: true}
 	swapTrustBackend(t, rec.backend())

@@ -21,7 +21,7 @@ func TestProductionInProcessUsageRuntimeStartsAndStops(t *testing.T) {
 	t.Cleanup(func() { _ = os.RemoveAll(home) })
 	t.Setenv("HOME", home)
 	t.Setenv("USERPROFILE", home)
-	t.Setenv("CURSORHUB_USAGE_TEST_HOME", home)
+	t.Setenv("VIBEONE_USAGE_TEST_HOME", home)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()

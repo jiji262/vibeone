@@ -7,12 +7,12 @@ includes:
   linux: ./build/linux/Taskfile.yml
 
 vars:
-  APP_NAME: "CursorHub"
+  APP_NAME: "VibeOne"
   BIN_DIR: "bin"
   APP_VERSION:
     sh: 'go run ./scripts/release version -config ./build/config.yml'
-  RELEASE_REPO: "jiji262/cursorhub"
-  RELEASE_BASE_NAME: "cursorhub"
+  RELEASE_REPO: "jiji262/vibeone"
+  RELEASE_BASE_NAME: "vibeone"
   RELEASE_SOURCE_PATH: "release-notes.md"
   RELEASE_DIR: '{{.BIN_DIR}}/release/{{.APP_VERSION}}'
   RELEASE_NOTES_PATH: '{{.RELEASE_DIR}}/.release-notes.md'
@@ -188,33 +188,6 @@ tasks:
     cmds:
       - go build -o ./bin/cursor-proxy-debugger ./cmd/cursor-proxy-debugger
 
-  ads:install:
-    summary: 安装广告页依赖
-    dir: '{{.TASKFILE_DIR}}/ads-page'
-    sources:
-      - package.json
-      - yarn.lock
-    generates:
-      - node_modules
-    cmds:
-      - yarn install --frozen-lockfile
-
-  ads:dev:
-    summary: 启动广告页开发服务（http://127.0.0.1:5174/ad/）
-    dir: '{{.TASKFILE_DIR}}/ads-page'
-    deps:
-      - task: ads:install
-    cmds:
-      - yarn dev
-
-  ads:build:
-    summary: 构建广告 ZIP 产物
-    dir: '{{.TASKFILE_DIR}}/ads-page'
-    deps:
-      - task: ads:install
-    cmds:
-      - yarn build
-
   setup:docker:
     summary: 构建 Linux 交叉编译 Docker 镜像
     cmds:
@@ -310,7 +283,6 @@ tasks:
         msg: "未检测到 wails3，请先安装 Wails v3 CLI。"
     cmds:
       - task: release:clean
-      - task: common:update:build-assets
       - task: release:notes
       - task: release:build:macos:arm64
       - task: release:build:macos:amd64
@@ -326,7 +298,6 @@ tasks:
         msg: "未检测到 wails3，请先安装 Wails v3 CLI。"
     cmds:
       - task: release:ensure:dir
-      - task: common:update:build-assets
       - task: release:notes
       - task: release:build:linux:amd64
 
@@ -346,89 +317,6 @@ tasks:
     cmds:
       - echo "release assets verified"
 
-  release:sync:readme:
-    summary: 同步 README 到公开发布仓库（发布日志来源固定为 release-notes.md）
-    internal: true
-    env:
-      GH_PAGER: cat
-      GIT_PAGER: cat
-      PAGER: cat
-    preconditions:
-      - sh: gh --version >/dev/null 2>&1
-        msg: "未检测到 gh，请先安装 GitHub CLI。"
-      - sh: gh auth token >/dev/null 2>&1
-        msg: "gh 未登录，请先执行 gh auth login。"
-    cmds:
-      - |
-        python3 - <<'PY'
-        import base64
-        import json
-        import pathlib
-        import subprocess
-        import sys
-        import time
-
-        RETRYABLE_TOKENS = ("EOF", "timeout", "TLS", "temporarily unavailable", "connection reset", "connection refused")
-
-        def run_gh(cmd, *, input_text=None, allow_404=False, retries=4):
-            last = None
-            for attempt in range(1, retries + 1):
-                completed = subprocess.run(
-                    cmd,
-                    input=input_text,
-                    text=True,
-                    capture_output=True,
-                )
-                if completed.returncode == 0:
-                    return completed
-                stderr = (completed.stderr or "").strip()
-                stdout = (completed.stdout or "").strip()
-                combined = f"{stderr}\n{stdout}".strip()
-                if allow_404 and "404" in combined:
-                    return completed
-                last = completed
-                if not any(token.lower() in combined.lower() for token in RETRYABLE_TOKENS):
-                    return completed
-                if attempt < retries:
-                    time.sleep(min(2 ** (attempt - 1), 5))
-            return last
-
-        repo = "{{.RELEASE_REPO}}"
-        readme_path = pathlib.Path("README.md")
-        content = readme_path.read_bytes()
-        encoded = base64.b64encode(content).decode("ascii")
-
-        get_cmd = [
-            "gh", "api",
-            f"repos/{repo}/contents/README.md",
-        ]
-        result = run_gh(get_cmd, allow_404=True)
-
-        payload = {
-            "message": "docs: sync README from source repo",
-            "content": encoded,
-            "branch": "main",
-        }
-
-        if result.returncode == 0:
-            existing = json.loads(result.stdout)
-            existing_content = base64.b64decode(existing["content"])
-            if existing_content == content:
-                sys.exit(0)
-            payload["sha"] = existing["sha"]
-
-        put_cmd = [
-            "gh", "api",
-            f"repos/{repo}/contents/README.md",
-            "--method", "PUT",
-            "--input", "-",
-        ]
-        completed = run_gh(put_cmd, input_text=json.dumps(payload))
-        if completed.returncode != 0 and completed.stderr:
-            sys.stderr.write(completed.stderr)
-        sys.exit(completed.returncode)
-        PY
-
   release:github:
     summary: 发布当前版本到 GitHub Releases
     env:
@@ -443,7 +331,6 @@ tasks:
     cmds:
       - task: release:verify:assets
       - task: release:manifest
-      - task: release:sync:readme
       - |
         python3 - <<'PY'
         import mimetypes

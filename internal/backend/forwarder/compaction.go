@@ -1646,17 +1646,7 @@ func (service *Service) generateCompactionSummary(ctx context.Context, stream *A
 		case modeladapter.ModelEventKindToolLikeCompleted:
 			return fmt.Errorf("compaction summary generation must not invoke tools")
 		case modeladapter.ModelEventKindTurnFinished:
-			usage = turnUsageSnapshot{
-				Provider:          event.Provider,
-				Model:             event.Model,
-				InputTokens:       event.InputTokens,
-				OutputTokens:      event.OutputTokens,
-				CacheReadTokens:   event.CacheReadTokens,
-				CacheWriteTokens:  event.CacheWriteTokens,
-				UsagePresent:      event.UsagePresent,
-				CacheReadPresent:  event.CacheReadPresent,
-				CacheWritePresent: event.CacheWritePresent,
-			}
+			usage = turnUsageSnapshotFromModelEvent(event)
 			return nil
 		case modeladapter.ModelEventKindProviderError:
 			if event.Err != nil {

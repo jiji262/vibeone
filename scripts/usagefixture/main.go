@@ -20,7 +20,7 @@ type manifest struct {
 	Fixture         string          `json:"fixture"`
 	SourceName      string          `json:"sourceName"`
 	VibeUsageCommit string          `json:"vibeUsageCommit"`
-	CursorHubCommit string          `json:"cursorhubCommit"`
+	VibeOneCommit   string          `json:"vibeoneCommit"`
 	Topology        fixtureTopology `json:"topology"`
 	Files           []manifestFile  `json:"files"`
 }
@@ -105,7 +105,7 @@ func run(options runOptions) error {
 	}
 	item := input.manifest
 	item.VibeUsageCommit = vibeCommit
-	item.CursorHubCommit = cursorCommit
+	item.VibeOneCommit = cursorCommit
 	if err := writeJSON(options.manifestOutput, item); err != nil {
 		return err
 	}

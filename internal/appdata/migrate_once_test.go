@@ -28,7 +28,7 @@ func isolatedHome(t *testing.T) string {
 }
 
 // CPU 剖析(真机全量扫描 180s)显示 store.prepareBlobPut 对**每一次 blob 写入**都调
-// EnsureAssistantHome,而它会做 legacy 目录迁移检查 + 重建整层布局 + 逐级 Fchmod。
+// EnsureAssistantHome,而它会重建整层布局 + 逐级 Fchmod。
 // appdata.openDirAt 因此占掉 Openat 系统调用的 59%,ensureDirsAt 占掉几乎全部 Fchmod;
 // 合计约 9s 的文件生命周期系统调用(Openat/Fchmod/Mkdirat/Renameat),而这些调用是阻塞的。
 // 布局是一次性 bootstrap,每次写 blob 重做一遍是纯浪费。
@@ -42,7 +42,7 @@ func TestEnsureAssistantHomeRunsOncePerRoot(t *testing.T) {
 		}
 	}
 	if *calls != 1 {
-		t.Fatalf("ensureAssistantHome ran %d times, want 1: 布局是一次性 bootstrap", *calls)
+		t.Fatalf("ensureAssistantHomeOnce ran %d times, want 1: 布局是一次性 bootstrap", *calls)
 	}
 }
 
@@ -59,7 +59,7 @@ func TestEnsureAssistantHomeRerunsForANewRoot(t *testing.T) {
 		t.Fatal(err)
 	}
 	if *calls != 2 {
-		t.Fatalf("ensureAssistantHome ran %d times across two roots, want 2", *calls)
+		t.Fatalf("ensureAssistantHomeOnce ran %d times across two roots, want 2", *calls)
 	}
 }
 
@@ -82,6 +82,6 @@ func TestEnsureAssistantHomeDoesNotMemoizeFailure(t *testing.T) {
 		t.Fatalf("retry after a failure must re-run the bootstrap: %v", err)
 	}
 	if *calls != 2 {
-		t.Fatalf("ensureAssistantHome ran %d times, want 2 (失败不缓存)", *calls)
+		t.Fatalf("ensureAssistantHomeOnce ran %d times, want 2 (失败不缓存)", *calls)
 	}
 }

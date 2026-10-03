@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"cursor/internal/usage/overlay"
 	"cursor/internal/usage/realtime"
 	collectorlogspb "go.opentelemetry.io/proto/otlp/collector/logs/v1"
 	collectormetricspb "go.opentelemetry.io/proto/otlp/collector/metrics/v1"
@@ -25,8 +26,12 @@ import (
 const testToken = "test-otel-token"
 
 func TestReceiverDefaultsMatchLocalOverlay(t *testing.T) {
-	if DefaultAddress != "127.0.0.1:18082" || DefaultTokenHeader != "X-CursorHub-Usage-Token" {
+	if DefaultAddress != "127.0.0.1:18082" || DefaultTokenHeader != "X-VibeOne-Usage-Token" {
 		t.Fatalf("receiver defaults = %q / %q", DefaultAddress, DefaultTokenHeader)
+	}
+	// receiver 认的头名必须与 overlay 写进用户配置的头名逐字一致。
+	if DefaultTokenHeader != overlay.UsageTokenHeader {
+		t.Fatalf("receiver header %q != overlay header %q", DefaultTokenHeader, overlay.UsageTokenHeader)
 	}
 	if MaxHTTPWireBytes != 16<<20 || MaxHTTPDecodedBytes != 64<<20 || GRPCMaxRecvMsgSize != 16<<20 {
 		t.Fatalf("receiver limits = %d / %d / %d", MaxHTTPWireBytes, MaxHTTPDecodedBytes, GRPCMaxRecvMsgSize)

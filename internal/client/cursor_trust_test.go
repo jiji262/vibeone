@@ -30,6 +30,8 @@ type recordingBackend struct {
 	proxyRunning bool
 	applyErr     error
 	clearErr     error
+	injectErr    error
+	restoreErr   error
 }
 
 func (r *recordingBackend) backend() trustBackend {
@@ -67,6 +69,14 @@ func (r *recordingBackend) backend() trustBackend {
 			r.calls = append(r.calls, "applysettings")
 			return r.applyErr
 		},
+		InjectCursorAccount: func(*ProxyService) error {
+			r.calls = append(r.calls, "injectaccount")
+			return r.injectErr
+		},
+		RestoreCursorAccount: func(*ProxyService) error {
+			r.calls = append(r.calls, "restoreaccount")
+			return r.restoreErr
+		},
 		ProxyRunning: func(*ProxyService) bool { return r.proxyRunning },
 	}
 }
@@ -77,7 +87,7 @@ const testCertSHA1 = "91D513898BAB438BCF1CA9971F1082CFE54BF9A1"
 
 func loadTestCertPEM(t *testing.T) []byte {
 	t.Helper()
-	data, err := os.ReadFile(filepath.Join("..", "certs", "testdata", "legacy_cursorhub_ca.crt"))
+	data, err := os.ReadFile(filepath.Join("..", "certs", "testdata", "legacy_shared_relay_ca.crt"))
 	if err != nil {
 		t.Fatalf("read test cert: %v", err)
 	}
@@ -154,9 +164,8 @@ func TestRemoveCursorCATrustBatchesTargetsIntoOneChange(t *testing.T) {
 	}
 }
 
-// certs.CASubjectCommonName 与 legacy 共享 CA 的 CN 相同（见 dedupeFingerprints
-// 注释），所以升级机器上同一张证书会同时落进 status.LegacyShared 与
-// status.Orphans。变更集不去重就会对同一指纹下发两次删除，第二次
+// 同一张证书可能同时落进 status.LegacyShared 与 status.Orphans（见
+// dedupeFingerprints 注释）。变更集不去重就会对同一指纹下发两次删除，第二次
 // delete-certificate/-delstore 找不到条目而失败，把一次成功的清理冒泡成失败。
 func TestRemoveCursorCATrustDedupesOverlappingLegacyAndOrphanFingerprints(t *testing.T) {
 	rec := &recordingBackend{

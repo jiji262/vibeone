@@ -96,10 +96,10 @@ watch(() => props.filter, () => {
             <td class="py-2.5 pr-3 text-right font-num text-ink-1">{{ row.inputText }}</td>
             <td class="py-2.5 pr-3 text-right font-num font-medium text-ink">{{ row.outputText }}</td>
             <td class="py-2.5 pr-3 text-right font-num text-ink-3">{{ row.cacheText }}</td>
-            <td class="py-2.5 text-right font-num font-medium text-accent-ink">{{ row.costText }}</td>
+            <td class="py-2.5 text-right font-num font-medium text-cost-ink">{{ row.costText }}</td>
           </tr>
           <tr v-if="!loading && rows.length === 0">
-            <td colspan="9" class="py-8 text-center text-[13px] text-ink-3">此范围内没有记录。调宽时间范围,或点「立即扫描」采集本地历史。</td>
+            <td colspan="9" class="py-8 text-center text-[13px] text-ink-2">此范围内没有记录。调宽时间范围,或点「立即扫描」采集本机历史。</td>
           </tr>
         </tbody>
       </table>

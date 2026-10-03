@@ -17,7 +17,7 @@ import (
 	"cursor/internal/filelock"
 )
 
-const catalogStorageHelperEnv = "CURSORHUB_CATALOG_STORAGE_HELPER"
+const catalogStorageHelperEnv = "VIBEONE_CATALOG_STORAGE_HELPER"
 
 func TestUpdatersCrossProcessRejectStaleWriter(t *testing.T) {
 	home := t.TempDir()
@@ -92,12 +92,12 @@ func TestCatalogStorageCrossProcessHelper(t *testing.T) {
 	if os.Getenv(catalogStorageHelperEnv) != "1" {
 		return
 	}
-	t.Setenv("HOME", os.Getenv("CURSORHUB_CATALOG_STORAGE_HOME"))
-	t.Setenv("USERPROFILE", os.Getenv("CURSORHUB_CATALOG_STORAGE_HOME"))
-	waitForCatalogStorageGate(t, os.Getenv("CURSORHUB_CATALOG_STORAGE_GATE"))
+	t.Setenv("HOME", os.Getenv("VIBEONE_CATALOG_STORAGE_HOME"))
+	t.Setenv("USERPROFILE", os.Getenv("VIBEONE_CATALOG_STORAGE_HOME"))
+	waitForCatalogStorageGate(t, os.Getenv("VIBEONE_CATALOG_STORAGE_GATE"))
 	updater, err := newUpdater(UpdateConfig{
 		Client:        http.DefaultClient,
-		ManifestURL:   os.Getenv("CURSORHUB_CATALOG_STORAGE_ENDPOINT") + "/release",
+		ManifestURL:   os.Getenv("VIBEONE_CATALOG_STORAGE_ENDPOINT") + "/release",
 		CatalogPath:   appdata.UsagePriceCatalogPath(),
 		AllowTestHTTP: true,
 	}, map[string]ed25519.PublicKey{testKeyID: testPrivateKey.Public().(ed25519.PublicKey)})
@@ -114,9 +114,9 @@ func catalogStorageHelperCommand(home, gate, endpoint string) *exec.Cmd {
 	command := exec.Command(os.Args[0], "-test.run=^TestCatalogStorageCrossProcessHelper$")
 	command.Env = append(os.Environ(),
 		catalogStorageHelperEnv+"=1",
-		"CURSORHUB_CATALOG_STORAGE_HOME="+home,
-		"CURSORHUB_CATALOG_STORAGE_GATE="+gate,
-		"CURSORHUB_CATALOG_STORAGE_ENDPOINT="+endpoint,
+		"VIBEONE_CATALOG_STORAGE_HOME="+home,
+		"VIBEONE_CATALOG_STORAGE_GATE="+gate,
+		"VIBEONE_CATALOG_STORAGE_ENDPOINT="+endpoint,
 	)
 	return command
 }

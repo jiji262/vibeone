@@ -26,8 +26,9 @@ function handleCopy() {
 <template>
   <section class="flex flex-col rounded-2xl bg-card px-6 py-[22px] shadow-card">
     <h3 class="text-[15px] font-semibold">接入方式</h3>
-    <p class="mt-1.5 text-[13.5px] leading-[1.65] text-ink-2">
-      Cursor 的模型请求经本机代理转发,不改 Cursor 的安装目录,也不注入插件。
+    <!-- keep-all:只在逗号 / 空格处折行，不把「插件」拆到下一行；放不下时 anywhere 兜底 -->
+    <p class="mt-1.5 text-[13.5px] leading-[1.65] text-ink-2 [word-break:keep-all] [overflow-wrap:anywhere]">
+      Cursor 的模型请求经本机代理转发，不改 Cursor 的程序文件，也不装插件。
     </p>
 
     <div class="mt-4 flex flex-col gap-2.5">

@@ -89,6 +89,6 @@ test("resolveTierTarget 覆写优先且标记 overridden", () => {
 });
 
 test("tierAlias 拼接稳定别名前缀", () => {
-  assert.equal(tierAlias("sonnet"), "cursorhub-sonnet");
-  assert.equal(tierAlias("main"), "cursorhub-main");
+  assert.equal(tierAlias("sonnet"), "vibeone-sonnet");
+  assert.equal(tierAlias("main"), "vibeone-main");
 });

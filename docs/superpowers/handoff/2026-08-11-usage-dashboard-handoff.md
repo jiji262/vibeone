@@ -8,7 +8,7 @@
 **所有代码躺在 worktree 的工作区里,一次 `git checkout` 或 worktree 清理就没了。**
 
 ```bash
-cd ~/.config/superpowers/worktrees/cursorhub/usage-dashboard
+cd ~/.config/superpowers/worktrees/vibeone/usage-dashboard
 git status --short | wc -l    # 179:135 个未追踪 + 44 个已修改
 ```
 
@@ -18,7 +18,7 @@ git status --short | wc -l    # 179:135 个未追踪 + 44 个已修改
 
 | 项 | 值 |
 |---|---|
-| worktree | `~/.config/superpowers/worktrees/cursorhub/usage-dashboard` |
+| worktree | `~/.config/superpowers/worktrees/vibeone/usage-dashboard` |
 | 分支 | `codex/usage-dashboard` @ `f0b69ec` |
 | `internal/usage/` | 388 实现 + 279 测试 = **667 个 .go,92,687 行** |
 | 前端 | `UsageDashboard.vue` / `UsageSettings.vue` / `UsageRequestDetail.vue` + 5 个 state 模块 + `usageApi.js` + `components/usage/` |

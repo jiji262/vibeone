@@ -104,7 +104,7 @@ func testFanoutRecord(endpoint string) realtime.FanoutRecord {
 	return realtime.FanoutRecord{FanoutID: "http" + endpoint, Signal: "logs", Protocol: "http", Endpoint: endpoint,
 		Body: []byte("otlp"), ContentType: "application/x-protobuf", ContentEncoding: "gzip",
 		Headers: http.Header{"Authorization": {"Bearer original-upstream"}, "content-encoding": {"br"},
-			"x-cursorhub-fanout-hop": {"0"}, "X-CursorHub-Usage-Token": {"local-secret"}},
+			"x-vibeone-fanout-hop": {"0"}, "X-VibeOne-Usage-Token": {"local-secret"}},
 		TLS: realtime.TLSSnapshot{InsecureSkipVerify: true}}
 }
 

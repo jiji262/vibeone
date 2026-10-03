@@ -46,7 +46,7 @@ function Assert-CurrentUserOnlyAcl([string]$Path, [string]$Label) {
 function Current-UsagePipe {
   $bytes = [Security.Cryptography.SHA256]::Create().ComputeHash([Text.Encoding]::UTF8.GetBytes((Current-UserSID)))
   $suffix = ([BitConverter]::ToString($bytes[0..7])).Replace('-', '').ToLowerInvariant()
-  return "cursorhub-usage-$suffix"
+  return "vibeone-usage-$suffix"
 }
 
 function Start-ProcessWithHome([string]$Executable, [string]$Arguments, [string]$Home) {
@@ -118,7 +118,7 @@ $evidenceDirectory = Split-Path -Parent $evidencePath
 New-Item -ItemType Directory -Force -Path $evidenceDirectory | Out-Null
 $sandboxBase = Join-Path $evidenceDirectory "usage-native-home-$PID"
 $sandboxHome = New-LongHome $sandboxBase
-$usageRoot = Join-Path $sandboxHome '.cursorhub\data\usage'
+$usageRoot = Join-Path $sandboxHome '.vibeone\data\usage'
 $databasePath = Join-Path $usageRoot 'usage.db'
 
 Add-Check 'repo-root' { Require (Test-Path -LiteralPath (Join-Path $repoRoot 'go.mod') -PathType Leaf) "repo root is invalid: $repoRoot" }
@@ -172,7 +172,7 @@ if ($Cleanup) {
       $env:HOME = $sandboxHome; $env:USERPROFILE = $sandboxHome
       & $binaryPath --usage-agent-install | Out-Host
       Require ($LASTEXITCODE -eq 0) 'usage-agent install failed'
-      & schtasks.exe /Query /TN '\CursorHub\UsageAgent' | Out-Null
+      & schtasks.exe /Query /TN '\VibeOne\UsageAgent' | Out-Null
       Require ($LASTEXITCODE -eq 0) 'usage task was not registered'
     } finally {
       $env:HOME = $savedHome; $env:USERPROFILE = $savedProfile
@@ -184,7 +184,7 @@ if ($Cleanup) {
       $env:HOME = $sandboxHome; $env:USERPROFILE = $sandboxHome
       & $binaryPath --usage-agent-uninstall | Out-Host
       Require ($LASTEXITCODE -eq 0) 'usage-agent uninstall failed'
-      & schtasks.exe /Query /TN '\CursorHub\UsageAgent' 2>$null | Out-Null
+      & schtasks.exe /Query /TN '\VibeOne\UsageAgent' 2>$null | Out-Null
       Require ($LASTEXITCODE -ne 0) 'usage task remains after uninstall'
       Require (Test-Path -LiteralPath $databasePath -PathType Leaf) 'uninstall removed usage database'
       Require (Test-Path -LiteralPath (Join-Path $usageRoot 'blobs') -PathType Container) 'uninstall removed usage blob store'

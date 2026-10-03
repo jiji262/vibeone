@@ -115,7 +115,7 @@ func seedPageFacts(tb testing.TB, store *Store, count int) {
 		device := usage.DeviceIdentity{ID: "laptop"}
 		terminal := usage.TerminalIdentity{ID: "zsh"}
 		batch.Sessions = append(batch.Sessions, usage.Session{ID: sessionID, SourceID: usage.SourceCodex,
-			NativeID: sessionID, Project: "cursorhub", Device: device, Terminal: terminal,
+			NativeID: sessionID, Project: "vibeone", Device: device, Terminal: terminal,
 			CaptureLevel: usage.CaptureLevelRequestReported, StartedAt: started, EndedAt: started.Add(time.Minute)})
 		batch.Requests = append(batch.Requests, usage.LogicalRequest{ID: requestID, SessionID: sessionID,
 			SourceID: usage.SourceCodex, NativeID: requestID, Provider: "openai", Model: "gpt-5",

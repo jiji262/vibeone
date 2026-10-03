@@ -6,14 +6,13 @@
 
 ## 0. 三个必须先知道的结论
 
-### 0.1 本项目 fork 自 leookun/cursor-byok，且 LICENSE 未改
+### 0.1 本项目 fork 自上游仓库
 
 已实证：
 
 | 证据 | 内容 |
 |---|---|
-| `LICENSE` 第 3 行 | `Copyright (c) 2026 leookun` |
-| 首个 commit | `f9ebae0 2026-08-05 feat: CursorHub 初始版本`（历史被压平） |
+| 首个 commit | `f9ebae0 2026-08-05 feat: 初始版本`（历史被压平） |
 | `main.go` | 与上游逐字节相同（含 `package main` / `module cursor` / `EmbeddedResources`） |
 | `internal/` | 上游 202 个文件中 168 个在本仓库同路径存在 |
 | 目录 | `cursor-proxy-debugger` / `cursor-tab-server` / `prompt/` / `proto/` 结构一致 |
@@ -21,7 +20,8 @@
 上游现状：**2402 star / 369 fork / MIT / 每月约 11 个版本 / 作者当天回 issue**。它免费且带广告变现。
 
 两个后果：
-1. **法务**：MIT 要求保留版权与许可声明。目前 LICENSE 首行仍是上游作者，分发形态（闭源 + License 收费）下的署名与来源披露是否到位，需要单独判定。
+1. **法务**：与上游的同源关系是既成事实。仓库已于 2026-09-03 删除 LICENSE 文件；
+   对外分发前需要重新决定许可与署名口径。
 2. **舆情**：上游作者已置顶 issue #292：「这个工具好像被之前不少卖 cursor 破解的拿去二开了，logo 甚至都懒得改」。做付费闭源衍生品，被点名会直接吃社区反噬。
 
 我们相对上游的净增量（这才是真正的产品资产）：
@@ -61,9 +61,9 @@
 |---|---|---|---|---|---|---|
 | farion1231/cc-switch | 128,247 | Tauri2+Rust / React | 8 | ❌ | 免费 + 30 家中转 aff 广告墙 | 5/5 |
 | musistudio/claude-code-router | 36,724 | TS / Electron+CLI+Docker | 10 | 名义上（仅 OpenAI-compat） | 免费 + 渠道联盟码 | 5/5 |
-| leookun/cursor-byok（**上游**） | 2,402 | Go+Wails3+Vue3 | Cursor 系 | ✅ MITM | 免费 + 应用内广告 | 上游，非竞品 |
+| 上游仓库（**本项目 fork 来源**） | 2,402 | Go+Wails3+Vue3 | Cursor 系 | ✅ MITM | 免费 + 应用内广告 | 上游，非竞品 |
 | router-for-me/EasyCLIProxyAPI | 1,307 | Tauri2+Rust / React19 | 11 | ❌ | 免费（无 LICENSE） | 高 |
-| Yimikami/cursor-byok | 53 | Go+Wails3+Vue3 | Cursor | ✅ MITM | 免费 AGPL-3.0 | 中低 |
+| 上游的另一个二开 fork（Yimikami）| 53 | Go+Wails3+Vue3 | Cursor | ✅ MITM | 免费 AGPL-3.0 | 中低 |
 | dengmengmian/agentgate-ai | 29 | Rust+Tauri2 / React | 7 | ❌ | 免费 MIT | 功能高 / 市场低 |
 | NOirBRight/CodexHub | 16 | — | 4 | — | — | 低（设计有料） |
 | Ninthless/StackFerry | 13 | Rust+Tauri | 多 | ❌ | 免费 | 低（实现有料） |
@@ -71,12 +71,12 @@
 
 ### 1.2 critic 找出的六个盲区（五路检索全都没扫到）
 
-1. **CometixSpace/CCursor（Cursor++）**，148★，`npx @cometix/ccursor install`，闭源、npm 分发、已建 Hub + LinuxDO Connect 设备授权。**在 Cursor 扩展宿主内跑 BYOK server 直接拦 ConnectRPC——零 MITM、零 CA。** 作者在 linux.do 原帖（80+ 页）明说要收费。这是与我们最像的竞品。
-2. **Sakana-yuyu/cursor-byok（"Cursor助手"）**，75★，上游最大二开 fork，功能面是我们的超集（多了 Explorer 子代理 / 视觉委派 / Cursor Task 状态同步），免费，中文社区分发。
+1. **CometixSpace/CCursor（Cursor++）**，148★，`npx @cometix/ccursor install`，闭源、npm 分发、已建 Hub + LinuxDO Connect 设备授权。**在 Cursor 扩展宿主内跑 自带密钥服务端 直接拦 ConnectRPC——零 MITM、零 CA。** 作者在 linux.do 原帖（80+ 页）明说要收费。这是与我们最像的竞品。
+2. **上游最大二开 fork（Sakana-yuyu，"Cursor助手"）**，75★，上游最大二开 fork，功能面是我们的超集（多了 Explorer 子代理 / 视觉委派 / Cursor Task 状态同步），免费，中文社区分发。
 3. **yuaotian/antigravity-proxy**（3,631★，作者即 go-cursor-help 26,226★ 的作者）+ **OpsinTech/AntigravityProxyLauncher**（92★，DYLD 注入 + FakeIP + MITM）。灰产流量已从 Cursor 迁到 Antigravity，我们的客户端矩阵少了这一格。
-4. **BYOK-native IDE agent**：Cline 66,464★ / Continue 35,538★ / Kilo 26,925★ / Roo 24,330★。用户「想用自己的 key」最省事的答案是换 agent，不是给 Cursor 装中转。这是真正的机会成本对手。
-5. **买断制先例**：BoltAI（$52–300 买断 + 一年更新，Mac 闭源）、TypingMind（$39–79）。品类不同但证明「闭源 BYOK 桌面 App 能收钱」，是定价直接参照系。发现渠道 byoklist.com。
-6. **Cherry Studio**（50,766★）——中文桌面 BYOK 的实际霸主，多渠道管理经验可直接抄。
+4. **自带密钥原生 IDE agent**：Cline 66,464★ / Continue 35,538★ / Kilo 26,925★ / Roo 24,330★。用户「想用自己的 key」最省事的答案是换 agent，不是给 Cursor 装中转。这是真正的机会成本对手。
+5. **买断制先例**：BoltAI（$52–300 买断 + 一年更新，Mac 闭源）、TypingMind（$39–79）。品类不同但证明「闭源自带密钥桌面 App 能收钱」，是定价直接参照系。该品类另有专门的聚合导航站可作发现渠道。
+6. **Cherry Studio**（50,766★）——中文桌面自带密钥工具的实际霸主，多渠道管理经验可直接抄。
 
 ---
 
@@ -86,11 +86,11 @@
 
 **没人做 Cursor 私有协议。** cc-switch 的 tracker（issue #1855）明写「把配置存在内部数据库而非文件里的工具（如 Cursor）需要另一套接入方式，进度更慢」，5 个 Cursor issue 全被合并关闭；CCR 只有一条 `cursor-compat.ts`（OpenAI chat/completions 简化路径，代码里直接 `console.warn("simplified-missing-context")`）；EasyCLIProxyAPI 全仓 grep `cursor` 只命中 `cursor: wait` 的 CSS；AgentGate 的 `tools/` 下没有 `cursor.rs`。
 
-cc-switch issue #2242 里用户原话最能说明市场：「cursor-byok 支持 cursor 使用 deepseek 等第三方模型，但界面设计不好看；我更希望 CCSwitch 也支持 cursor，一个 CCSwitch 解决所有常用软件原生不支持第三方模型的问题。」——**需求被 128k star 的项目公开挂着做不了，而我们已经做完了。**
+cc-switch issue #2242 里用户原话最能说明市场：「上游那个项目支持 cursor 使用 deepseek 等第三方模型，但界面设计不好看；我更希望 CCSwitch 也支持 cursor，一个 CCSwitch 解决所有常用软件原生不支持第三方模型的问题。」——**需求被 128k star 的项目公开挂着做不了，而我们已经做完了。**
 
 ### 2.2 被证伪的
 
-**「只有 MITM 能接 Cursor」是错的。** Cursor++ 在扩展宿主内做到同等的 Cursor BYOK + 完整 Agent 模式，零证书零 MITM，安装只要一条 npx。护城河的正确表述是「不依赖扩展宿主 API 稳定性、不改 Cursor 安装目录」这个工程取舍，不是「只有我们做得到」。
+**「只有 MITM 能接 Cursor」是错的。** Cursor++ 在扩展宿主内做到同等的 Cursor 自带密钥 + 完整 Agent 模式，零证书零 MITM，安装只要一条 npx。护城河的正确表述是「不依赖扩展宿主 API 稳定性、不改 Cursor 安装目录」这个工程取舍，不是「只有我们做得到」。
 
 **「接管客户端配置文件」对 Claude Desktop 已不成立**——cc-switch 已经支持 Claude Desktop 并自动写入本地网关地址与鉴权令牌。这条差异点只对 Cursor 成立。
 
@@ -172,4 +172,4 @@ npx @cometix/ccursor status
 
 - `gh search` 对 **npm 分发 / linux.do 社区分发 / 中文命名**的项目结构性失明（Cursor++、Windsurf++ 都是靠 critic 二次检索才找到）。候选池因此偏向「有英文自我描述 + GitHub topic」的项目，收录了 3★ 的微型项目却漏了 148★ 的直接竞品。
 - 闭源商业产品（BoltAI/TypingMind/Cursor++）只做了定价与形态层面的了解，未实测。
-- 上游同源关系的**法务判定不在本次范围**——只核实了 LICENSE 首行与文件重合度，未做合规结论。
+- 上游同源关系的**法务判定不在本次范围**——只核实了文件重合度，未做合规结论。

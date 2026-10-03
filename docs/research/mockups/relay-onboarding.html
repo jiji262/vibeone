@@ -1,0 +1,825 @@
+<!doctype html>
+<!--
+  VibeOne 中继页「开始使用」清单 · 高保真设计稿
+  依据：docs/research/2026-09-30-pm-positioning-copy-visual-audit.md §8.4、§4.3（中继页 / 侧栏）、§6 术语、§7.2 插画
+  现状：frontend/src/views/Relay.vue、layouts/MainLayout.vue、components/BrandMark.vue
+
+  URL 参数
+    ?progress=0|2|done   未开始 / 做了一半（默认）/ 全部完成后收起为一行
+    ?collapsed=1         未完成时用户点了「收起」（下次打开仍是收起的一行，状态存 localStorage）
+    ?service=on|off      服务运行（默认）/ 未启动（step2.png 空态）
+    ?tool=cursor|claude|codex|none   清单第 2 步选中的工具（progress=0 默认 none，其余默认 cursor）
+    ?os=mac|win          平台分句（重开 Cursor 的说法、Windows 窗口按钮）
+    ?theme=day|night     日光 / 夜幕
+    ?chrome=0            隐藏右下角状态切换浮层
+    ?notes=1             显示设计标注层（与 chrome=0 可叠加，得到干净的标注图）
+
+  偏离说明（与报告或任务描述不一致的地方，以及原因）
+    1. 侧栏第一组：任务描述写了分组「共用」，报告 §4.3 要求去掉第一组标题、只留发丝线。按报告做。
+    2. 报告线框里的「[去做 →]」「[去安装 →]」去掉箭头：按钮本身就是动作；全页只在两处真正的跳转链接上保留「→」
+       （中继卡底栏「管理 Cursor 接入 →」、清单第 3 步右侧「{工具} 会改动什么 →」，链到指南对应页签，改动清单只在指南写一份）。
+    3. 端口名写「Claude Code 与 Codex 端口」，不写 §6 的「Claude Code · Codex 端口」：避免中点拼接，意思不变。
+    4. 徽标：报告 §4.3 建议徽标写「转发中 · {n} 个工具已接入」。现有徽标右侧已有一条「{0} / {1} 个工具已接入」计数，
+       两处都写数字会重复，所以徽标只写服务状态（运行中 / 转发中 / 已停止），接入数留给右侧计数。报告的核心诉求
+       （不再对只用 CLI 的用户报黄色「Cursor 未接入」）保持不变。
+    5. Cursor 行状态写「未接入」，不写「未接入 · 去安装」：整行本来就是去 Cursor 页的按钮，「去安装」由清单承担。
+    6. 证书从没装过、且清单在显示时，不再出现 :209 那条 warn 横幅：同一件事不在两处提示；warn 只留给「装过但失效
+       或有残留」（§4.3 侧栏条目）。清单关掉以后，从没装过的状态由 Cursor 行的 idle 灰承担。
+    7. 新增（报告未写）：信号路径分段点亮。右段 = 有启用模型（第 1 步完成即亮），左段 = 至少一个工具接通（第 3 步
+       完成即亮），两段都亮才流动。数据都已在 appState（enabledModelCount、connectedClientCount），不需要后端新字段。
+    8. 服务未启动时，页头「启动服务」升为主按钮：它仍是页面上唯一的启动入口（§4.3 P2「不另加启动服务按钮」）。
+       step2.png 放进信号路径中间「本机中继」那一格，而不是另起一块空态区。
+    9. 页头副标题「本机服务的开关与连通情况」→「本机中继的开关与连通情况」：§6 统一叫「本机中继」。
+   10. 小标签（编程工具 / 本机中继 / 你的渠道）与工具状态文字从 ink-3 改 ink-2：文字改了就按 §4.3「新增文案不用 ink-3」处理。
+       侧栏分组标题、LOCAL RELAY、徽标数字同样改 ink-2（ink-3 对 sidebar 约 2.79:1，§4.1 A12），与 guide 稿一致。
+   11. Cursor 第 3 小步的「首个请求 HH:MM」依赖 PM 研究 #6（forwarder 首条记录）。该信号上线前，这一小步只能显示说明、
+       不能自动打勾。Claude Code / Codex 以接管开关为准（§8.4），现有数据即可判定。
+   12. 「把工具连到本机中继」一律叫「接入」（§6 一个概念一个叫法），第 3 步标题写「接入 {工具}」，未选工具时按 §8.4 线框写
+       「完成接入」；Cursor 行的就绪状态写「已接入」，与右侧计数「{0} / {1} 个工具已接入」同词（现有代码写「转发中」，
+       和徽标撞词）。报告 §8.4 的「真正接通」是说明文字，不进界面。
+   13. 全部完成后的一行只陈述发生过的事实（「14:32 收到了 Cursor 的第一条请求」），不写「Cursor 已接通」：服务停止时
+       这一行仍在，现在时的状态句会和中继卡的「已停止」互相矛盾。
+   14. 「完全退出并重开 Cursor」的主句与 guide 稿对齐（「只在启动时读取代理和证书」+ 按平台的退出动作），§8.3 要求三处共用
+       同一份步骤文案；紧凑版省去「重开后显示本机占位账号」那句，交给「Cursor 会改动什么」链过去的指南。
+-->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VibeOne · 中继 · 开始使用清单（设计稿）</title>
+<script>
+  // 主题要在首帧前定下来，避免夜幕截图闪一下日光底
+  (function () {
+    var p = new URLSearchParams(location.search);
+    if (p.get("theme") === "night") document.documentElement.setAttribute("data-theme", "night");
+  })();
+</script>
+<link rel="stylesheet" href="assets/daybreak.css">
+<style>
+  html, body { height: auto; overflow: auto; width: auto; }
+  body { min-height: 100vh; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; text-align: left; }
+  :focus-visible { outline: 2px solid rgb(var(--atr-accent-ink)); outline-offset: 2px; }
+  svg { display: block; flex: none; }
+  p { margin: 0; }
+  .mono { font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace; }
+
+  /* ── 应用外壳 ─────────────────────────────────────────── */
+  .app { display: flex; min-height: 100vh; background: rgb(var(--atr-canvas)); color: rgb(var(--atr-ink)); }
+  .sb { width: 232px; flex: none; display: flex; flex-direction: column; background: rgb(var(--atr-sidebar));
+        padding: 16px 14px 18px; position: sticky; top: 0; height: 100vh; }
+  .sb-traffic { height: 22px; }
+  .brand { display: flex; align-items: center; gap: 12px; padding: 0 8px 22px; }
+  .bm { display: grid; place-items: center; width: 34px; height: 34px; background: rgb(var(--atr-ink)); flex: none; }
+  .bm-line { fill: rgb(var(--atr-canvas)); }
+  .bm-pulse { fill: rgb(var(--atr-accent)); }
+  .brand-name { display: block; font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
+  .brand-sub { display: block; margin-top: 1px; font-size: 11.5px; letter-spacing: 0.12em; color: rgb(var(--atr-ink-2)); }
+  .navgrp { display: flex; flex-direction: column; gap: 3px; padding-bottom: 8px; }
+  .navgrp-head { display: flex; align-items: center; gap: 8px; padding: 0 12px 6px; }
+  .navgrp-head.rule-only { padding: 0 12px 8px; }
+  .navgrp-title { font-size: 11px; font-weight: 500; letter-spacing: 0.16em; color: rgb(var(--atr-ink-2)); }
+  .navgrp-rule { height: 1px; flex: 1; background: rgb(var(--atr-hairline)); }
+  .nav { display: flex; align-items: center; gap: 12px; width: 100%; height: 40px; padding: 0 12px;
+         border-left: 2px solid transparent; font-size: 15px; font-weight: 500; color: rgb(var(--atr-nav-idle));
+         transition: background-color 180ms; }
+  .nav:hover { background: rgb(var(--atr-card) / 0.6); }
+  .nav[aria-current="page"] { border-left-color: rgb(var(--atr-accent)); background: rgb(var(--atr-card));
+                              font-weight: 600; color: rgb(var(--atr-ink)); }
+  .nav-foot { height: 42px; font-size: 14.5px; }
+  .nav-foot svg { color: rgb(var(--atr-ink-2)); }
+  .nav-badge { margin-left: auto; font-weight: 500; }
+  .nav-badge.accent { font-size: 11.5px; color: rgb(var(--atr-accent-ink)); }
+  .nav-badge.muted { font-size: 12.5px; color: rgb(var(--atr-ink-2)); }
+  .dot { width: 6px; height: 6px; flex: none; }
+  .t-ok { background: rgb(var(--atr-accent)); }
+  .t-warn { background: rgb(var(--atr-warn)); }
+  .t-danger { background: rgb(var(--atr-danger)); }
+  .t-idle { background: rgb(var(--atr-dot)); }
+
+  .main { position: relative; flex: 1; min-width: 0; }
+  .wincaps { position: absolute; top: 8px; right: 10px; display: flex; gap: 1px; }
+  .wincaps button { display: grid; place-items: center; width: 30px; height: 23px; color: rgb(var(--atr-ink-3)); }
+  .pg-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 26px 24px 22px; }
+  .pg-head h1 { margin: 0; font-size: 26px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.2; }
+  .pg-head p { margin-top: 5px; font-size: 14px; color: rgb(var(--atr-ink-2)); }
+  .pg-head .acts { margin-left: auto; display: flex; gap: 12px; }
+  .pg-body { display: flex; flex-direction: column; gap: 20px; padding: 0 24px 32px; }
+  @media (min-width: 1280px) {
+    .pg-head, .pg-body { padding-left: 40px; padding-right: 40px; }
+  }
+
+  /* ── 按钮（Button.vue 的尺寸与变体） ─────────────────── */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap;
+         font-weight: 600; flex: none; transition: background-color 180ms, filter 180ms, color 180ms; }
+  .btn-lg { height: 38px; padding: 0 18px; font-size: 14.5px; }
+  .btn-md { height: 34px; padding: 0 14px; font-size: 14px; }
+  .btn-sm { height: 30px; padding: 0 12px; font-size: 13.5px; }
+  .btn-primary { background: rgb(var(--atr-accent)); color: rgb(var(--atr-on-accent)); }
+  .btn-primary:hover { filter: brightness(1.06); }
+  .btn-secondary { background: rgb(var(--atr-card)); color: rgb(var(--atr-ink)); border: 1px solid rgb(var(--atr-hairline-strong)); }
+  .btn-secondary:hover { background: rgb(var(--atr-well)); }
+  .btn-text { height: 30px; padding: 0 6px; font-weight: 500; font-size: 13.5px; color: rgb(var(--atr-ink-2)); gap: 6px; }
+  .btn-text:hover { color: rgb(var(--atr-ink)); }
+  .btn-icon { width: 30px; height: 30px; display: grid; place-items: center; color: rgb(var(--atr-ink-2)); }
+  .btn-icon:hover { color: rgb(var(--atr-ink)); background: rgb(var(--atr-chip)); }
+  .link { font-size: 13.5px; color: rgb(var(--atr-accent-ink)); white-space: nowrap; }
+  .link:hover { filter: brightness(1.1); }
+
+  /* ── 开始使用清单（§8.4，与指南分路区共用的步骤组件：紧凑变体，不带插画） ── */
+  .ob { background: rgb(var(--atr-card)); box-shadow: var(--atr-shadow-card); container-type: inline-size; }
+  .ob-head { display: flex; align-items: center; gap: 12px; padding: 14px 20px 12px 28px; border-bottom: 1px solid rgb(var(--atr-hairline)); }
+  .ob-title { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
+  .ob-count { font-size: 12.5px; color: rgb(var(--atr-ink-2)); }
+  .ob-count b { font-family: "IBM Plex Mono", ui-monospace, monospace; font-weight: 500; color: rgb(var(--atr-ink)); }
+  .ob-head .btn-text, .ob-line .tail { margin-left: auto; }
+  .steps { list-style: none; margin: 0; padding: 0; }
+  .step { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; column-gap: 16px; padding: 14px 28px; }
+  .step + .step { border-top: 1px solid rgb(var(--atr-hairline)); }
+  .step-title { font-size: 15px; font-weight: 600; line-height: 22px; }
+  .step-desc { margin-top: 3px; font-size: 13.5px; line-height: 1.6; color: rgb(var(--atr-ink-2)); max-width: 620px; text-wrap: pretty; }
+  .step-aside { align-self: center; display: flex; align-items: center; gap: 8px; }
+  .step-subs { grid-column: 2 / -1; margin-top: 12px; }
+  @container (max-width: 660px) {
+    .step { grid-template-columns: 22px minmax(0, 1fr); }
+    .step-aside { grid-column: 2; justify-self: start; margin-top: 10px; }
+    .step-aside > .btn-text { margin-left: -6px; } /* 文字按钮的内边距不要把它推离正文左缘 */
+  }
+  .mk { display: grid; place-items: center; width: 22px; height: 22px; font-family: "IBM Plex Mono", ui-monospace, monospace;
+        font-size: 12px; font-weight: 600; }
+  .mk.done { background: rgb(var(--atr-accent)); color: rgb(var(--atr-on-accent)); }
+  .mk.cur { border: 1.5px solid rgb(var(--atr-ink)); color: rgb(var(--atr-ink)); }
+  .mk.todo { border: 1.5px solid rgb(var(--atr-hairline-strong)); color: rgb(var(--atr-ink-2)); }
+  .is-done .step-title { color: rgb(var(--atr-ink-1)); font-weight: 500; }
+
+  .subs { display: grid; grid-template-columns: minmax(0, 1fr); border: 1px solid rgb(var(--atr-hairline)); background: rgb(var(--atr-well-2)); }
+  .sub { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px 13px 16px; }
+  .sub + .sub { border-top: 1px solid rgb(var(--atr-hairline)); }
+  @container (min-width: 760px) {
+    .subs { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
+    .sub + .sub { border-top: 0; border-left: 1px solid rgb(var(--atr-hairline)); }
+  }
+  .sub-head { display: flex; align-items: center; gap: 9px; min-height: 30px; font-size: 14px; font-weight: 600; line-height: 20px; }
+  .sub-head .btn { margin-left: auto; }
+  .mk-s { display: grid; place-items: center; width: 16px; height: 16px; flex: none; border: 1.5px solid rgb(var(--atr-hairline-strong)); }
+  .mk-s.done { border: 0; background: rgb(var(--atr-accent)); color: rgb(var(--atr-on-accent)); }
+  .sub p { font-size: 13px; line-height: 1.6; color: rgb(var(--atr-ink-2)); text-wrap: pretty; }
+  .sub .path { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12px; color: rgb(var(--atr-ink-1)); }
+  .sub-act { margin-top: auto; padding-top: 2px; display: flex; align-items: center; gap: 8px; }
+  .signal { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: rgb(var(--atr-ink-2)); }
+  .signal.ok { color: rgb(var(--atr-accent-ink)); font-weight: 500; }
+  .kbd { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12px; padding: 0 5px; background: rgb(var(--atr-chip)); color: rgb(var(--atr-ink-1)); }
+
+  .ob-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 13px 20px 13px 28px; }
+  .ob-line .lead { font-size: 14.5px; font-weight: 600; }
+  .ob-line .rest { font-size: 13.5px; color: rgb(var(--atr-ink-2)); }
+  .ob-line .tail { display: flex; align-items: center; gap: 4px; }
+
+  /* 分段控件（SegmentedControl.vue 的静态复刻） */
+  .seg { display: inline-flex; gap: 2px; padding: 3px; background: rgb(var(--atr-chip)); }
+  .seg [role="tab"] { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 14px; white-space: nowrap;
+                      font-size: 14px; font-weight: 500; color: rgb(var(--atr-ink-2)); border: 1px solid transparent;
+                      transition: background-color 200ms, color 200ms; }
+  .seg [role="tab"]:hover { color: rgb(var(--atr-ink)); }
+  .seg [role="tab"][aria-selected="true"] { background: rgb(var(--atr-card)); border-color: rgb(var(--atr-hairline-strong));
+                                            color: rgb(var(--atr-ink)); font-weight: 600; }
+  .seg .beta { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 11px; font-weight: 500; color: rgb(var(--atr-ink-2)); }
+  .seg .conn { color: rgb(var(--atr-accent-ink)); }
+
+  /* ── 中继卡（Relay.vue 的现有结构） ─────────────────── */
+  .rc { background: rgb(var(--atr-card)); box-shadow: var(--atr-shadow-raise); overflow: hidden; }
+  .rc-top { display: flex; align-items: center; gap: 12px; padding: 18px 28px 0; }
+  .badge { display: inline-flex; align-items: center; gap: 7px; height: 26px; padding: 0 11px; white-space: nowrap;
+           font-size: 13px; font-weight: 600; }
+  .badge.accent { background: rgb(var(--atr-accent-tint)); color: rgb(var(--atr-accent-ink-deep)); }
+  .badge.neutral { background: rgb(var(--atr-chip)); color: rgb(var(--atr-ink-2)); }
+  .rc-count { font-size: 12.5px; color: rgb(var(--atr-ink-2)); }
+  .route { display: flex; flex-direction: column; align-items: stretch; padding: 22px 28px 26px; }
+  .lbl { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 11.5px; font-weight: 500; letter-spacing: 0.14em; color: rgb(var(--atr-ink-2)); }
+  .tools { flex: 1.1; min-width: 0; background: rgb(var(--atr-well)); padding: 16px 18px; }
+  .tool-list { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+  .tool { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 12px; background: rgb(var(--atr-card)); }
+  .tool:hover { filter: brightness(0.97); }
+  .tool-name { flex: 1; min-width: 0; font-size: 14px; font-weight: 500; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .tool-st { flex: none; font-size: 12.5px; color: rgb(var(--atr-ink-2)); }
+  .tool-st.ok { color: rgb(var(--atr-accent-ink)); }
+  .tool svg { color: rgb(var(--atr-ink-3)); }
+  .wirecol { display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 8px 0; flex: none; }
+  .wirecol .atr-wire { display: none; width: 100%; }
+  .wirecol .atr-wire-v { height: 28px; }
+  /* 信号路径的「就绪」态：与流动态同一种硬边短划，只是不动（渐变例外条款内） */
+  .atr-wire.is-ready { background-image: linear-gradient(90deg, rgb(var(--atr-accent)) 60%, transparent 60%); }
+  .atr-wire-v.is-ready { background-image: linear-gradient(180deg, rgb(var(--atr-accent)) 60%, transparent 60%); }
+  .rb { flex: 1; min-width: 0; padding: 16px 24px; background: rgb(var(--atr-well)); border: 1.5px solid transparent; }
+  .rb.live { background: rgb(var(--atr-accent-sel)); border-color: rgb(var(--atr-accent)); }
+  .rb.live .lbl { color: rgb(var(--atr-accent-ink)); }
+  .rb-state { margin-top: 12px; font-size: 20px; font-weight: 600; line-height: 1.3; }
+  /* 停止态：插画与状态并排，说明整行放在下面，窄格里也不会把「本机中继」拆成两行 */
+  .rb.off { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 16px;
+            padding: 14px 18px 16px; flex: 1.25; }
+  .rb.off img { height: 88px; width: auto; }
+  .rb.off .rb-state { margin-top: 6px; }
+  .rb.off .rb-hint { grid-column: 1 / -1; margin-top: 10px; }
+  .rb-hint { margin-top: 4px; font-size: 13px; line-height: 1.55; color: rgb(var(--atr-ink-2)); }
+  .pv { flex: 1; min-width: 0; padding: 16px 22px; background: rgb(var(--atr-well)); }
+  .pv:hover { filter: brightness(0.97); }
+  .pv-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
+  .pv-n { font-size: 20px; font-weight: 600; line-height: 1.3; }
+  .pv-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .chip { display: grid; place-items: center; width: 28px; height: 28px; background: rgb(var(--atr-chip));
+          font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 10.5px; font-weight: 500; color: rgb(var(--atr-ink-2)); }
+  .pill { display: inline-flex; align-items: center; height: 28px; padding: 0 9px; background: rgb(var(--atr-card));
+          font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12px; color: rgb(var(--atr-ink-2)); }
+  @media (min-width: 1280px) {
+    .route { flex-direction: row; align-items: center; }
+    .wirecol { width: 76px; padding: 0; }
+    .wirecol .atr-wire { display: block; }
+    .wirecol .atr-wire-v { display: none; }
+    .rb { padding: 20px 24px; }
+    .pv { padding: 20px 22px; }
+    .pv-top { display: block; }
+    .pv-n { display: block; margin-top: 12px; }
+    .pv-chips { margin-top: 10px; }
+  }
+  .rc-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; padding: 16px 28px;
+             border-top: 1px solid rgb(var(--atr-hairline)); background: rgb(var(--atr-foot)); }
+  .port { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; color: rgb(var(--atr-ink-2)); }
+  .port:hover:not(:disabled) { color: rgb(var(--atr-ink)); }
+  .port:disabled { opacity: 0.6; cursor: default; }
+  .port .addr { font-family: "IBM Plex Mono", ui-monospace, monospace; color: rgb(var(--atr-ink-1)); }
+  .port svg { color: rgb(var(--atr-accent-ink)); }
+  .rc-foot .link { margin-left: auto; }
+
+  /* ── 设计稿自带：状态切换浮层（不属于应用画面） ─────── */
+  .dz { position: fixed; right: 12px; bottom: 12px; z-index: 60; background: rgb(var(--atr-inverse)); color: rgb(var(--atr-inverse-ink));
+        font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 11px; box-shadow: var(--atr-shadow-pop); }
+  .dz-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 10px;
+            border-bottom: 1px solid rgb(var(--atr-inverse-line)); letter-spacing: 0.08em; }
+  .dz-bar button { color: rgb(var(--atr-inverse-ink-2)); padding: 0 4px; }
+  .dz-body { display: grid; grid-template-columns: auto auto; gap: 6px 10px; align-items: center; padding: 8px 10px 10px; }
+  .dz.min .dz-body { display: none; }
+  .dz-k { color: rgb(var(--atr-inverse-ink-2)); }
+  .dz-opts { display: flex; gap: 3px; }
+  .dz-opts button { padding: 2px 6px; border: 1px solid rgb(var(--atr-inverse-line)); color: rgb(var(--atr-inverse-ink-2)); }
+  .dz-opts button[aria-pressed="true"] { background: rgb(var(--atr-inverse-ink)); color: rgb(var(--atr-inverse)); border-color: rgb(var(--atr-inverse-ink)); }
+
+  /* ── 设计标注层：元素上只挂「编号 + §条目」短标签，完整说明在页面底部图例 ── */
+  .nt-box { position: absolute; z-index: 40; pointer-events: none; outline: 1px dashed rgb(var(--atr-ink) / 0.6); outline-offset: 2px; }
+  .nt-tag { position: absolute; z-index: 41; pointer-events: none; padding: 1px 5px; white-space: nowrap;
+            background: rgb(var(--atr-inverse)); color: rgb(var(--atr-inverse-ink));
+            font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 10.5px; line-height: 1.4; }
+  .nt-tag b { font-weight: 600; margin-right: 4px; }
+  .nt-legend { border: 1px dashed rgb(var(--atr-ink) / 0.6); padding: 14px 18px 16px;
+               font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 11.5px; line-height: 1.5; color: rgb(var(--atr-ink-1)); }
+  .nt-legend h3 { margin: 0 0 8px; font-size: 11.5px; font-weight: 600; letter-spacing: 0.08em; color: rgb(var(--atr-ink)); }
+  .nt-legend ol { list-style: none; margin: 0; padding: 0; columns: 2 380px; column-gap: 28px; }
+  .nt-legend li { display: grid; grid-template-columns: 22px 118px minmax(0, 1fr); gap: 8px; padding: 1.5px 0; break-inside: avoid; }
+  .nt-legend .n { background: rgb(var(--atr-inverse)); color: rgb(var(--atr-inverse-ink)); text-align: center; align-self: start; }
+  .nt-legend .ref { color: rgb(var(--atr-ink)); font-weight: 600; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .nav, .btn, .seg [role="tab"] { transition: none; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sb" id="sidebar" aria-label="主导航"></aside>
+  <main class="main" id="main"></main>
+</div>
+<div id="dz"></div>
+<div id="notes" aria-hidden="true"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  // ── 参数 ──────────────────────────────────────────────
+  const params = new URLSearchParams(location.search);
+  const pick = (key, allowed, fallback) => (allowed.includes(params.get(key)) ? params.get(key) : fallback);
+  const S = {
+    progress: pick("progress", ["0", "2", "done"], "2"),
+    service: pick("service", ["on", "off"], "on"),
+    os: pick("os", ["mac", "win"], "mac"),
+    theme: pick("theme", ["day", "night"], "day"),
+    chrome: params.get("chrome") !== "0",
+    notes: params.get("notes") === "1",
+    tool: null,
+    collapsed: params.get("collapsed") === "1",
+    dismissed: false,
+    reopened: false,
+    dzMin: false,
+  };
+  function defaultTool() {
+    const t = params.get("tool");
+    if (["cursor", "claude", "codex"].includes(t)) return t;
+    if (t === "none") return null;
+    return S.progress === "0" ? null : "cursor";
+  }
+  S.tool = defaultTool();
+
+  // ── 图标（线性、方头，替代 iconify） ───────────────────
+  const svg = (size, body, sw = 1.5) =>
+    `<svg width="${size}" height="${size}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="square" aria-hidden="true">${body}</svg>`;
+  function gear() {
+    const pts = [];
+    for (let i = 0; i < 16; i += 1) {
+      const a = (Math.PI * 2 * i) / 16 - Math.PI / 16;
+      const r = i % 2 === 0 ? 6.4 : 5;
+      pts.push(`${(8 + r * Math.cos(a)).toFixed(2)},${(8 + r * Math.sin(a)).toFixed(2)}`);
+    }
+    return `<polygon points="${pts.join(" ")}" stroke-linejoin="miter"/><rect x="6" y="6" width="4" height="4"/>`;
+  }
+  const I = {
+    check: (s = 14) => svg(s, '<path d="M3.2 8.4l3 2.9L12.8 4.8"/>', 2),
+    chevR: (s = 14) => svg(s, '<path d="M6 3.5L10.5 8 6 12.5"/>'),
+    chevU: (s = 14) => svg(s, '<path d="M3.5 10L8 5.5l4.5 4.5"/>'),
+    chevD: (s = 14) => svg(s, '<path d="M3.5 6L8 10.5 12.5 6"/>'),
+    copy: (s = 13) => svg(s, '<rect x="5.5" y="5.5" width="8" height="8"/><path d="M3 10.5V2.5h8"/>'),
+    book: (s = 16) => svg(s, '<path d="M8 4.2C6.6 3.2 4.6 2.8 1.8 2.8v9.8c2.8 0 4.8.4 6.2 1.4 1.4-1 3.4-1.4 6.2-1.4V2.8c-2.8 0-4.8.4-6.2 1.4zM8 4.2V14"/>'),
+    cog: (s = 16) => svg(s, gear(), 1.4),
+    close: (s = 14) => svg(s, '<path d="M4 4l8 8M12 4l-8 8"/>'),
+    minus: (s = 14) => svg(s, '<path d="M3.5 8h9"/>'),
+  };
+  const brandMark = `
+    <span class="bm" aria-hidden="true">
+      <svg width="26.5" height="26.5" viewBox="0 0 1024 1024">
+        <rect class="bm-line" x="168" y="564" width="200" height="56"/>
+        <rect class="bm-line" x="656" y="564" width="200" height="56"/>
+        <rect class="bm-pulse" x="368" y="364" width="56" height="256"/>
+        <rect class="bm-pulse" x="368" y="364" width="288" height="56"/>
+        <rect class="bm-pulse" x="600" y="364" width="56" height="256"/>
+      </svg>
+    </span>`;
+
+  // ── 派生状态（对应 appState 的字段，不新增持久化） ──────
+  function derive() {
+    const running = S.service === "on";
+    const hasProviders = S.progress !== "0";
+    const providers = hasProviders
+      ? [{ name: "OpenRouter", type: "openai", abbr: "OP", models: 8 }, { name: "自建网关", type: "anthropic", abbr: "AN", models: 4 }]
+      : [];
+    const enabledModels = providers.reduce((n, p) => n + p.models, 0);
+    const cursorLinked = S.progress === "done" && running;
+    const tools = [
+      { id: "cursor", name: "Cursor", tone: cursorLinked ? "ok" : "idle",
+        text: !running ? "服务未启动" : cursorLinked ? "已接入" : "未接入" },
+      { id: "claude", name: "Claude Code", tone: "idle", text: "未接管" },
+      { id: "codex", name: "Codex", tone: "idle", text: "未接管" },
+    ];
+    const connected = tools.filter((t) => t.tone === "ok").length;
+    return {
+      running, hasProviders, providers, enabledModels, tools, connected,
+      cursorDone: S.progress === "done",
+      anthropicCount: providers.filter((p) => p.type === "anthropic").length,
+      openaiCount: providers.filter((p) => p.type === "openai").length,
+    };
+  }
+
+  // ── 侧栏（MainLayout.vue，按 §4.3 调整） ───────────────
+  function renderSidebar(d) {
+    const relayTone = d.running ? "ok" : "idle";
+    const item = (it) => `
+      <button type="button" class="nav" ${it.current ? 'aria-current="page"' : ""} ${it.note || ""}>
+        <span class="dot t-${it.tone} ${it.pulse ? "atr-pulse" : ""}"></span>
+        <span>${it.label}</span>
+        ${it.badge ? `<span class="nav-badge mono ${it.badgeTone}">${it.badge}</span>` : ""}
+      </button>`;
+    const cursorTone = d.tools[0].tone;
+    document.getElementById("sidebar").innerHTML = `
+      ${S.os === "mac" ? '<div class="sb-traffic"></div>' : ""}
+      <div class="brand">
+        ${brandMark}
+        <span><span class="brand-name">VibeOne</span><span class="brand-sub mono">LOCAL RELAY</span></span>
+      </div>
+      <nav class="navgrp" aria-label="本机中继与渠道">
+        <div class="navgrp-head rule-only" data-note="§4.3|第一组去掉「共用」标题，只留发丝线" data-at="ir"><span class="navgrp-rule"></span></div>
+        ${item({ label: "中继", tone: relayTone, pulse: d.running && d.connected > 0, badge: d.running ? "ON" : "", badgeTone: "accent", current: true })}
+        ${item({ label: "模型", tone: "idle", badge: d.enabledModels ? String(d.enabledModels) : "", badgeTone: "muted" })}
+        ${item({ label: "用量", tone: "idle" })}
+      </nav>
+      <nav class="navgrp" aria-label="编程工具">
+        <div class="navgrp-head" data-note="§4.3 §6|客户端 → 编程工具" data-at="ir">
+          <span class="navgrp-title mono">编程工具</span><span class="navgrp-rule"></span>
+        </div>
+        ${item({ label: "Cursor", tone: cursorTone, pulse: cursorTone === "ok",
+                 note: `data-note="§4.3|从没装过证书 = idle 灰，不报 warn 黄" data-at="ir"` })}
+        ${item({ label: "Claude Code", tone: "idle" })}
+        ${item({ label: "Codex", tone: "idle" })}
+      </nav>
+      <div style="flex:1"></div>
+      <button type="button" class="nav nav-foot" data-note="§4.3|新增「指南」，42px，同设置" data-at="ir">${I.book()}<span>指南</span></button>
+      <button type="button" class="nav nav-foot">${I.cog()}<span>设置</span></button>`;
+  }
+
+  // ── 清单：步骤数据 ─────────────────────────────────────
+  const TOOL_NAMES = { cursor: "Cursor", claude: "Claude Code", codex: "Codex" };
+
+  function subSteps(d) {
+    if (S.tool === "cursor") {
+      const done = d.cursorDone;
+      const restart = S.os === "mac"
+        ? `Cursor 只在启动时读取代理和证书。按 <span class="kbd">⌘Q</span> 退出，再重新打开；只关窗口不算。`
+        : `Cursor 只在启动时读取代理和证书。关掉 Cursor 的全部窗口，再重新打开。`;
+      return [
+        { title: "安装本机根证书", done,
+          body: `系统信任的证书，安装时需要管理员授权。停止服务不会移除它，要移除请到 Cursor 页。${S.os === "win" ? "Windows 上的证书安装仍是 Beta。" : ""}`,
+          act: { label: "去安装" }, note: "§4.2 G3|首次出现写明系统信任、需管理员授权、停服不移除" },
+        { title: "完全退出并重开 Cursor", done, body: restart, note: "§4.1 A2|按平台分两句（isWindows）" },
+        { title: "选你的模型，发一条消息", done,
+          body: "在 Cursor 的模型下拉里选你的模型。VibeOne 收到第一条请求，这一步自动打勾。",
+          signal: done ? { ok: true, text: '首个请求 <span class="mono">14:32</span> 到达' } : { ok: false, text: "等待第一条请求" },
+          note: "§8.3|完成信号 = 收到第一条请求（PM 研究 #6）" },
+      ];
+    }
+    if (S.tool === "claude") {
+      return [
+        { title: "开始接管", done: false,
+          body: `到 Claude Code 页选一个 Anthropic 协议渠道，核对四个档位对应的模型，再点「开始接管」。VibeOne 会改写 <span class="path">~/.claude/settings.json</span>。`,
+          act: { label: "去接管" }, signal: { ok: false, text: "接管开关打开后自动打勾" }, note: "§8.4|CLI 以接管开关为准" },
+        { title: "新开一个终端会话", done: false,
+          body: "已经打开的 Claude Code 会话还在用旧配置，新开的会话才会用上你的渠道。" },
+      ];
+    }
+    if (S.tool === "codex") {
+      return [
+        { title: "开始接管", done: false,
+          body: `到 Codex 页选一个 OpenAI 兼容渠道，再点「开始接管」。接管期间 <span class="path">~/.codex/config.toml</span> 会换成最小配置，MCP 服务器、profiles 等设置暂时不生效；停用接管时恢复成第一次接管前的版本。`,
+          act: { label: "去接管" }, signal: { ok: false, text: "接管开关打开后自动打勾" }, note: "§4.4 T3|列出接管期间失效的内容" },
+        { title: "新开一个终端会话", done: false,
+          body: "已经打开的 Codex 会话还在用旧配置，新开的会话才会用上你的渠道。" },
+      ];
+    }
+    return [];
+  }
+
+  function stepThree(d) {
+    if (!S.tool) {
+      return { title: "完成接入",
+        desc: "选好工具后，这里列出剩下的动作：Cursor 要装证书并完全重开；Claude Code 和 Codex 开始接管后，新开一个终端会话。" };
+    }
+    if (S.tool === "cursor") {
+      return { title: "接入 Cursor", desc: "Cursor 通过本机代理和一张本机根证书接入，两种协议的渠道都能用。" };
+    }
+    if (S.tool === "claude") {
+      return { title: "接入 Claude Code",
+        desc: d.anthropicCount
+          ? `Claude Code 通过改写它的配置文件接入，只用 Anthropic 协议渠道；这样的渠道你已有 ${d.anthropicCount} 个。`
+          : "Claude Code 只用 Anthropic 协议渠道，你现在还没有。先在第 1 步添加一个。" };
+    }
+    return { title: "接入 Codex（Beta）",
+      desc: d.openaiCount
+        ? `Codex 通过改写它的配置文件接入，只用 OpenAI 兼容渠道；这样的渠道你已有 ${d.openaiCount} 个。`
+        : "Codex 只用 OpenAI 兼容渠道，你现在还没有。先在第 1 步添加一个。" };
+  }
+
+  function stepStates(d) {
+    const s1 = d.hasProviders;
+    const s2 = Boolean(S.tool);
+    const s3 = S.tool === "cursor" && d.cursorDone;
+    const done = [s1, s2, s3];
+    const current = done.indexOf(false);
+    return { done, current, count: done.filter(Boolean).length };
+  }
+
+  const marker = (i, st) => {
+    if (st.done[i]) return `<span class="mk done" role="img" aria-label="第 ${i + 1} 步，已完成">${I.check(14)}</span>`;
+    return `<span class="mk ${st.current === i ? "cur" : "todo"}" role="img" aria-label="第 ${i + 1} 步，未完成">${i + 1}</span>`;
+  };
+
+  function renderSubs(d, st) {
+    const subs = subSteps(d);
+    if (!subs.length) return "";
+    const firstOpen = subs.findIndex((s) => !s.done);
+    const cells = subs.map((s, i) => {
+      // 服务停止时页头「启动服务」才是这一屏唯一的主动作，清单里的动作一律降为次按钮
+      const primary = d.running && st.current === 2 && i === firstOpen;
+      const act = s.act && !s.done
+        ? `<button type="button" class="btn btn-sm ${primary ? "btn-primary" : "btn-secondary"}">${s.act.label}</button>` : "";
+      const sig = s.signal
+        ? `<span class="signal ${s.signal.ok ? "ok" : ""}">
+             <span class="dot ${s.signal.ok ? "t-ok" : "t-idle atr-pulse"}"></span>${s.signal.text}</span>` : "";
+      return `
+        <div class="sub" ${s.note ? `data-note="${s.note}" data-at="ibr"` : ""}>
+          <div class="sub-head">
+            ${s.done ? `<span class="mk-s done" role="img" aria-label="已完成">${I.check(11)}</span>` : '<span class="mk-s" role="img" aria-label="未完成"></span>'}
+            <span>${s.title}</span>
+            ${act}
+          </div>
+          <p>${s.body}</p>
+          ${sig ? `<div class="sub-act">${sig}</div>` : ""}
+        </div>`;
+    }).join("");
+    return `<div class="step-subs"><div class="subs" style="--n:${subs.length}">${cells}</div></div>`;
+  }
+
+  function renderSeg(d) {
+    const opts = [
+      { v: "cursor", label: "Cursor", conn: d.cursorDone },
+      { v: "claude", label: "Claude Code" },
+      { v: "codex", label: "Codex", beta: true },
+    ];
+    return `
+      <div class="seg" role="tablist" aria-label="选择要接入的工具"
+           data-note="§8.3 §8.4|与指南分路区同一组件（SegmentedControl）；选择只存 localStorage" data-at="tl">
+        ${opts.map((o) => `
+          <button type="button" role="tab" aria-selected="${S.tool === o.v}" data-act="tool" data-v="${o.v}">
+            ${o.conn ? `<span class="conn" role="img" aria-label="已接入">${I.check(13)}</span>` : ""}
+            <span>${o.label}</span>${o.beta ? '<span class="beta">Beta</span>' : ""}
+          </button>`).join("")}
+      </div>`;
+  }
+
+  function renderChecklist(d) {
+    if (S.dismissed) return "";
+    const st = stepStates(d);
+    if (S.progress === "done" && !S.reopened) {
+      return `
+        <section class="ob" aria-label="开始使用" data-note="§8.4|全部完成后收起为一行；不再显示 = 写 localStorage" data-at="tl">
+          <div class="ob-line">
+            <span class="mk done" aria-hidden="true">${I.check(14)}</span>
+            <span class="lead">开始使用已完成</span>
+            <span class="rest"><span class="mono">14:32</span> 收到了 Cursor 的第一条请求。</span>
+            <span class="tail">
+              <button type="button" class="btn btn-text" data-act="reopen">接入另一个工具</button>
+              <button type="button" class="btn-icon" data-act="dismiss" aria-label="不再显示开始使用">${I.close()}</button>
+            </span>
+          </div>
+        </section>`;
+    }
+    const nextStep = ["添加一个渠道", "选择要接入的工具", stepThree(d).title][st.current];
+    const next = nextStep ? `下一步：${nextStep}` : "三步都已完成";
+    if (S.collapsed) {
+      return `
+        <section class="ob" aria-label="开始使用">
+          <div class="ob-line">
+            <span class="lead">开始使用</span>
+            <span class="ob-count">已完成 <b>${st.count} / 3</b></span>
+            <span class="rest">${next}</span>
+            <span class="tail"><button type="button" class="btn btn-text" data-act="expand" aria-expanded="false">展开 ${I.chevD()}</button></span>
+          </div>
+        </section>`;
+    }
+    const three = stepThree(d);
+    const s1 = st.done[0]
+      ? { desc: `已有 ${d.providers.length} 个渠道，共 ${d.enabledModels} 个启用模型。`,
+          aside: '<button type="button" class="btn btn-text">查看渠道</button>' }
+      : { desc: "填 Base URL 和 API Key，拉回模型列表后勾选要用的模型。Cursor 两种协议都能用；Claude Code 只用 Anthropic 协议渠道，Codex 只用 OpenAI 兼容渠道。",
+          aside: `<button type="button" class="btn btn-md ${d.running && st.current === 0 ? "btn-primary" : "btn-secondary"}">添加渠道</button>` };
+    return `
+      <section class="ob" aria-labelledby="ob-title" data-note="§8.4|新增「开始使用」：只做导航、不写配置" data-at="tl">
+        <div class="ob-head">
+          <h2 class="ob-title" id="ob-title" tabindex="-1">开始使用</h2>
+          <span class="ob-count">已完成 <b>${st.count} / 3</b></span>
+          <button type="button" class="btn btn-text" data-act="collapse" aria-expanded="true"
+                  data-note="§8.4|收起状态存 localStorage，不进 config.yaml" data-at="l">收起 ${I.chevU()}</button>
+        </div>
+        <ol class="steps">
+          <li class="step ${st.done[0] ? "is-done" : ""}">
+            ${marker(0, st)}
+            <div><div class="step-title">添加一个渠道（Provider）</div><p class="step-desc">${s1.desc}</p></div>
+            <div class="step-aside">${s1.aside}</div>
+          </li>
+          <li class="step ${st.done[1] ? "is-done" : ""}">
+            ${marker(1, st)}
+            <div>
+              <div class="step-title">选择要接入的工具</div>
+              <p class="step-desc">三个工具的接法不同。这里的选择只决定下面显示哪条路，不会改动任何配置。</p>
+            </div>
+            <div class="step-aside">${renderSeg(d)}</div>
+          </li>
+          <li class="step ${st.done[2] ? "is-done" : ""}">
+            ${marker(2, st)}
+            <div><div class="step-title"><span data-note="§6 §8.4|统一叫「接入」；未选工具时写「完成接入」" data-at="r">${three.title}</span></div><p class="step-desc">${three.desc}</p></div>
+            <div class="step-aside">${S.tool ? `<button type="button" class="link"
+                 data-note="§4.2 G3 §8.3|改动清单只在指南写一份，这里链过去" data-at="l">${TOOL_NAMES[S.tool]} 会改动什么 →</button>` : ""}</div>
+            ${renderSubs(d, st)}
+          </li>
+        </ol>
+      </section>`;
+  }
+
+  // ── 中继卡（Relay.vue 结构，按 §4.3 改文案） ──────────
+  function renderRelayCard(d) {
+    const leftReady = d.running && d.connected > 0;
+    const rightReady = d.running && d.enabledModels > 0;
+    const flowing = leftReady && rightReady;
+    const wireCls = (ready) => `${ready ? "is-ready" : ""} ${flowing ? "atr-wire-live" : ""}`;
+    const wire = (ready, note) => `
+      <div class="wirecol" ${note || ""}>
+        <span class="atr-wire ${wireCls(ready)}"></span>
+        <span class="atr-wire-v ${wireCls(ready)}"></span>
+      </div>`;
+    const badge = !d.running
+      ? { tone: "neutral", text: "已停止", pulse: false }
+      : d.connected > 0 ? { tone: "accent", text: "转发中", pulse: true } : { tone: "accent", text: "运行中", pulse: false };
+    const relayBox = d.running
+      ? `<div class="rb live" data-note="§4.3 :164|本地服务 → 本机中继；删掉非焦点光晕（P2）" data-at="ibr">
+           <div class="lbl">本机中继</div><div class="rb-state">运行中</div>
+         </div>`
+      : `<div class="rb off" data-note="§7.2 §4.3 P2|step2.png 作「服务未启动」空态；不另加启动按钮" data-at="itr">
+           <img class="atr-art" src="assets/current/step2.png" alt="手指按下启动按钮的示意图">
+           <div>
+             <div class="lbl">本机中继</div>
+             <div class="rb-state">未启动</div>
+           </div>
+           <p class="rb-hint">你的工具现在不经过你的渠道。<br>点右上角「启动服务」即可恢复。</p>
+         </div>`;
+    const chips = d.providers.map((p) => `<span class="chip" title="${p.name}">${p.abbr}</span>`).join("");
+    const port = (label, addr) => `
+      <button type="button" class="port" ${d.running ? 'title="点击复制"' : 'disabled title="服务未运行"'}>
+        <span>${label}</span><span class="addr">${addr}</span>${d.running ? I.copy() : ""}
+      </button>`;
+    return `
+      <section class="rc" aria-label="中继状态">
+        <div class="rc-top">
+          <span class="badge ${badge.tone}" data-note="§4.3|徽标只报服务状态；不再对只用 CLI 的人报黄「Cursor 未接入」" data-at="tl">
+            <span class="dot ${badge.tone === "accent" ? "t-ok" : "t-idle"} ${badge.pulse ? "atr-pulse" : ""}"></span>${badge.text}
+          </span>
+          <span class="rc-count mono">${d.connected} / ${d.tools.length} 个工具已接入</span>
+        </div>
+        <div class="route">
+          <div class="tools">
+            <span class="lbl" data-note="§4.3 :63 §6|客户端 → 编程工具 / 工具" data-at="r">编程工具</span>
+            <div class="tool-list">
+              ${d.tools.map((t) => `
+                <button type="button" class="tool">
+                  <span class="dot t-${t.tone}"></span>
+                  <span class="tool-name">${t.name}</span>
+                  <span class="tool-st ${t.tone === "ok" ? "ok" : ""}">${t.text}</span>
+                  ${I.chevR()}
+                </button>`).join("")}
+            </div>
+          </div>
+          ${wire(leftReady, 'data-note="新增|信号路径分段点亮：左段 = 有工具接入；两段都亮才流动" data-at="b"')}
+          ${relayBox}
+          ${wire(rightReady, 'data-note="新增|右段 = 有启用模型（第 1 步完成即亮）" data-at="b"')}
+          <button type="button" class="pv" data-note="§4.3 :180 :191|上游渠道 → 你的渠道；整句「{0} 个启用模型」" data-at="itr">
+            <span class="pv-top"><span class="lbl">你的渠道</span><span class="pv-n">${d.hasProviders ? `${d.providers.length} 个渠道` : "还没有渠道"}</span></span>
+            ${d.hasProviders ? `<span class="pv-chips">${chips}<span class="pill">${d.enabledModels} 个启用模型</span></span>` : ""}
+          </button>
+        </div>
+        <div class="rc-foot">
+          <span data-note="§4.3 :76-77|端口按工具命名" data-at="bl" style="display:contents"></span>
+          ${port("Cursor 端口", "127.0.0.1:18080")}
+          ${port("Claude Code 与 Codex 端口", "127.0.0.1:18081")}
+          <button type="button" class="link" data-note="§4.3 :239|管理客户端 → 管理 Cursor 接入" data-at="br">管理 Cursor 接入 →</button>
+        </div>
+      </section>`;
+  }
+
+  function renderMain(d) {
+    const btn = d.running
+      ? '<button type="button" class="btn btn-lg btn-secondary">停止服务</button>'
+      : `<button type="button" class="btn btn-lg btn-primary" data-note="§4.3 P2|页头按钮是唯一的启动入口；停止时升为主按钮" data-at="bl">启动服务</button>`;
+    document.getElementById("main").innerHTML = `
+      ${S.os === "win" ? `<div class="wincaps"><button type="button" aria-label="最小化">${I.minus()}</button><button type="button" aria-label="关闭窗口">${I.close()}</button></div>` : ""}
+      <header class="pg-head">
+        <div>
+          <h1 id="pg-title" tabindex="-1">中继</h1>
+          <p>本机中继的开关与连通情况</p>
+        </div>
+        <div class="acts">${btn}</div>
+      </header>
+      <div class="pg-body">
+        ${renderChecklist(d)}
+        ${renderRelayCard(d)}
+        <div id="nt-legend"></div>
+      </div>`;
+  }
+
+  // ── 设计稿状态切换浮层 ─────────────────────────────────
+  function renderSwitcher() {
+    const host = document.getElementById("dz");
+    if (!S.chrome) { host.innerHTML = ""; return; }
+    const row = (label, key, opts) => `
+      <span class="dz-k">${label}</span>
+      <span class="dz-opts">${opts.map(([v, t]) => `
+        <button type="button" data-act="param" data-k="${key}" data-v="${v}" aria-pressed="${String(currentParam(key)) === v}">${t}</button>`).join("")}
+      </span>`;
+    host.innerHTML = `
+      <div class="dz ${S.dzMin ? "min" : ""}" role="region" aria-label="设计稿状态切换">
+        <div class="dz-bar"><span>DESIGN STATES</span><button type="button" data-act="dzmin" aria-label="${S.dzMin ? "展开" : "收起"}状态切换">${S.dzMin ? "+" : "–"}</button></div>
+        <div class="dz-body">
+          ${row("progress", "progress", [["0", "0"], ["2", "2"], ["done", "done"]])}
+          ${row("service", "service", [["on", "on"], ["off", "off"]])}
+          ${row("tool", "tool", [["none", "—"], ["cursor", "Cursor"], ["claude", "Claude"], ["codex", "Codex"]])}
+          ${row("os", "os", [["mac", "mac"], ["win", "win"]])}
+          ${row("theme", "theme", [["day", "日光"], ["night", "夜幕"]])}
+          ${row("notes", "notes", [["0", "off"], ["1", "on"]])}
+        </div>
+      </div>`;
+  }
+  function currentParam(key) {
+    if (key === "tool") return S.tool || "none";
+    if (key === "notes") return S.notes ? "1" : "0";
+    return S[key];
+  }
+  function setParam(key, v) {
+    if (key === "tool") S.tool = v === "none" ? null : v;
+    else if (key === "notes") S.notes = v === "1";
+    else S[key] = v;
+    if (key === "progress") { S.tool = v === "0" ? null : (S.tool || "cursor"); S.reopened = false; S.collapsed = false; S.dismissed = false; }
+    if (key === "theme") {
+      if (v === "night") document.documentElement.setAttribute("data-theme", "night");
+      else document.documentElement.removeAttribute("data-theme");
+    }
+    const q = new URLSearchParams(location.search);
+    q.set(key, v);
+    history.replaceState(null, "", `${location.pathname}?${q.toString()}`);
+  }
+
+  // ── 标注层 ─────────────────────────────────────────────
+  function placeNotes() {
+    const layer = document.getElementById("notes");
+    const legend = document.getElementById("nt-legend");
+    layer.innerHTML = "";
+    if (legend) legend.innerHTML = "";
+    if (!S.notes) return;
+    const items = [];
+    document.querySelectorAll("[data-note]").forEach((el) => {
+      const target = el.style.display === "contents" ? el.nextElementSibling : el;
+      if (!target || !target.getBoundingClientRect().width) return;
+      const [ref, text] = el.getAttribute("data-note").split("|");
+      items.push({ target, ref, text, at: el.getAttribute("data-at") || "tl" });
+    });
+    if (legend) {
+      legend.innerHTML = `<section class="nt-legend" aria-label="设计标注"><h3>设计标注（编号对应页面上的虚线框；§ 为 PM 审计定稿的章节）</h3><ol>${
+        items.map((it, i) => `<li><span class="n">${i + 1}</span><span class="ref">${it.ref}</span><span>${it.text}</span></li>`).join("")
+      }</ol></section>`;
+    }
+    const sx = window.scrollX;
+    const sy = window.scrollY;
+    const maxX = document.documentElement.scrollWidth;
+    items.forEach((it, i) => {
+      const r = it.target.getBoundingClientRect();
+      const box = document.createElement("div");
+      box.className = "nt-box";
+      Object.assign(box.style, { left: `${r.left + sx}px`, top: `${r.top + sy}px`, width: `${r.width}px`, height: `${r.height}px` });
+      const tag = document.createElement("div");
+      tag.className = "nt-tag";
+      tag.innerHTML = `<b>${i + 1}</b>${it.ref}`;
+      layer.appendChild(box);
+      layer.appendChild(tag);
+      const tw = tag.offsetWidth;
+      const th = tag.offsetHeight;
+      const L = r.left + sx; const R = r.right + sx; const T = r.top + sy; const B = r.bottom + sy;
+      const midY = T + (r.height - th) / 2;
+      const spots = {
+        tl: [L - 3, T - th - 4], tr: [R - tw + 3, T - th - 4],
+        bl: [L - 3, B + 4], br: [R - tw + 3, B + 4], b: [L + (r.width - tw) / 2, B + 6],
+        l: [L - tw - 8, midY], r: [R + 8, midY], ir: [R - tw - 6, midY],
+        itr: [R - tw - 4, T + 4], ibr: [R - tw - 4, B - th - 4],
+      };
+      const [x, y] = spots[it.at] || spots.tl;
+      tag.style.left = `${Math.max(4, Math.min(x, maxX - tw - 4))}px`;
+      tag.style.top = `${Math.max(4, y)}px`;
+    });
+  }
+
+  // ── 渲染与交互 ─────────────────────────────────────────
+  // 「Claude Code」中间用不换行空格（§4.1 A1 的约定），窄窗口下不会断成两行
+  const keepToolNames = (id) => {
+    const el = document.getElementById(id);
+    el.innerHTML = el.innerHTML.replace(/Claude Code/g, "Claude\u00a0Code");
+  };
+
+  function render() {
+    const d = derive();
+    renderSidebar(d);
+    renderMain(d);
+    keepToolNames("sidebar");
+    keepToolNames("main");
+    renderSwitcher();
+    placeNotes();
+  }
+
+  const FOCUS_AFTER = { collapse: '[data-act="expand"]', expand: '[data-act="collapse"]', reopen: "#ob-title", dismiss: "#pg-title" };
+
+  document.addEventListener("click", (event) => {
+    const t = event.target.closest("[data-act]");
+    if (!t) return;
+    const act = t.getAttribute("data-act");
+    if (act === "tool") S.tool = t.getAttribute("data-v");
+    if (act === "collapse") S.collapsed = true;
+    if (act === "expand") S.collapsed = false;
+    if (act === "dismiss") S.dismissed = true;
+    if (act === "reopen") { S.reopened = true; if (S.tool === "cursor") S.tool = "claude"; }
+    if (act === "dzmin") S.dzMin = !S.dzMin;
+    if (act === "param") setParam(t.getAttribute("data-k"), t.getAttribute("data-v"));
+    render();
+    // 键盘操作后把焦点放回原处；被点的按钮随重绘消失时，落到它的对位按钮或区块标题上
+    if (event.detail !== 0) return;
+    const same = `[data-act="${act}"]${t.dataset.v ? `[data-v="${t.dataset.v}"]` : ""}`;
+    const again = document.querySelector(FOCUS_AFTER[act] || same);
+    if (again) again.focus();
+  });
+  window.addEventListener("resize", placeNotes);
+  window.addEventListener("load", placeNotes);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(placeNotes);
+
+  render();
+})();
+</script>
+</body>
+</html>

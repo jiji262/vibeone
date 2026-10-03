@@ -2,6 +2,7 @@
 import Badge from "@/components/ui/Badge.vue";
 import Button from "@/components/ui/Button.vue";
 import SegmentedControl from "@/components/ui/SegmentedControl.vue";
+import modelsArt from "@/assets/illustrations/models.png";
 import LocalAccountCard from "@/components/providers/LocalAccountCard.vue";
 import ProviderDrawer from "@/components/providers/ProviderDrawer.vue";
 import { showModal } from "@/composables/useModal";
@@ -28,7 +29,7 @@ const router = useRouter();
 const typeTabs = [
   { label: "全部", value: "all" },
   { label: "OpenAI 兼容", value: "openai" },
-  { label: "Anthropic", value: "anthropic" },
+  { label: "Anthropic 协议", value: "anthropic" },
 ];
 
 const activeType = ref("all");
@@ -90,8 +91,9 @@ function errorDetailID(row) {
   return `model-test-error-${modelID}-${buildModelAdapterTestRequestHash(row.adapter)}`;
 }
 
-function protocolIcon(provider) {
-  return provider.type === "anthropic" ? "icon-[logos--claude-icon]" : "icon-[bxl--openai]";
+// 只写协议名,不放厂商 logo:中转站也走这两种协议,logo 会暗示官方关联。
+function protocolLabel(provider) {
+  return provider.type === "anthropic" ? "Anthropic 协议" : "OpenAI 兼容";
 }
 
 function formatHost(value) {
@@ -266,7 +268,7 @@ async function handleDeleteProvider(provider) {
   if (index < 0) return;
   const confirmed = await showModal({
     title: `删除 ${provider.displayName}？`,
-    content: `会一并移除其中 ${enabledModels(provider).length} 个已启用模型，Cursor 的模型列表随即更新。`,
+    content: `会一并移除其中 ${enabledModels(provider).length} 个已启用模型，正在用它的工具（Cursor、Claude Code、Codex）会立刻失去这些模型。`,
     confirmText: "删除",
     danger: true,
   });
@@ -344,8 +346,11 @@ onMounted(async () => {
 
 <template>
   <div class="flex h-full min-h-0 flex-col">
-    <header class="flex flex-wrap items-end gap-x-5 gap-y-3 px-6 pb-5 pt-[26px] xl:px-10">
-      <h1 class="min-w-0 text-[26px] font-semibold tracking-[-0.02em]">模型</h1>
+    <header class="flex flex-wrap items-center gap-x-5 gap-y-3 px-6 pb-5 pt-[26px] xl:px-10">
+      <div class="min-w-0">
+        <h1 class="text-[26px] font-semibold tracking-[-0.02em]">模型</h1>
+        <p class="mt-[5px] text-[14px] text-ink-2">渠道（Provider）与模型，按协议分给各个工具。</p>
+      </div>
       <div class="ml-auto flex items-center gap-2.5">
         <Button
           variant="secondary"
@@ -353,21 +358,21 @@ onMounted(async () => {
           :disabled="batchTesting || anyAdapterTesting || filteredProviders.length === 0"
           @click="handleTestAll"
         >
-          <span class="icon-[mdi--flash-outline] text-[15px] text-warn-ink"></span>
+          <span class="icon-[mdi--flash-outline] text-[15px] text-ink-2"></span>
           {{ batchTesting ? `测试中 ${batchCompleted}/${batchTotal}` : "测试全部" }}
         </Button>
-        <Button variant="primary" size="lg" :disabled="appState.configSaving" @click="openDrawer(-1)">新增 Provider</Button>
+        <Button variant="primary" size="lg" :disabled="appState.configSaving" @click="openDrawer(-1)">新增渠道</Button>
       </div>
     </header>
 
     <div class="flex flex-wrap items-center gap-3 px-6 pb-3 xl:px-10">
-      <SegmentedControl v-model="activeType" :options="typeSegments" aria-label="Provider 类型" />
+      <SegmentedControl v-model="activeType" :options="typeSegments" aria-label="渠道协议" />
       <div class="center-row h-[38px] min-w-[180px] max-w-[320px] flex-1 gap-2.5 rounded bg-field px-3.5 text-[14px]">
         <span class="icon-[mdi--magnify] shrink-0 text-[15px] text-ink-3"></span>
         <input
           v-model="searchQuery"
           class="min-w-0 flex-1 bg-transparent outline-none placeholder:text-ink-3"
-          placeholder="搜 Provider 或 model ID"
+          placeholder="搜渠道或 model ID"
         />
       </div>
       <span v-if="batchTesting" class="ml-auto text-[13.5px] text-ink-3">正在测试 {{ batchCompleted }} / {{ batchTotal }}</span>
@@ -380,19 +385,19 @@ onMounted(async () => {
         @edit="openDrawer"
       />
 
-      <!-- 空态：还没有 Provider -->
+      <!-- 空态：还没有渠道 -->
       <div
         v-if="showEmptyState"
         class="rounded-2xl border border-dashed border-dash bg-well px-8 py-14 text-center"
       >
-        <div class="mx-auto grid size-14 place-items-center rounded-3xl bg-accent-tint font-num text-[20px] font-medium text-accent-ink">+</div>
-        <div class="mt-5 text-[20px] font-semibold tracking-[-0.01em]">还没有 Provider</div>
+        <img :src="modelsArt" alt="不同形状的插头插进同一块插板的示意图" class="atr-art mx-auto w-[240px]" />
+        <div class="mt-5 text-[20px] font-semibold tracking-[-0.01em]">还没有渠道</div>
         <div class="mx-auto mt-2.5 max-w-[420px] text-[15px] leading-[1.7] text-ink-2">
           填一个 Base URL 和 API Key，就能把模型列表拉进来批量勾选，不必逐个重复填。
         </div>
         <div class="mt-6 flex justify-center gap-3">
-          <Button variant="primary" size="lg" @click="openDrawer(-1)">添加第一个 Provider</Button>
-          <Button variant="secondary" size="lg" @click="router.push('/guide')">看指南</Button>
+          <Button variant="primary" size="lg" @click="openDrawer(-1)">添加第一个渠道</Button>
+          <Button variant="secondary" size="lg" @click="router.push('/guide')">各工具怎么接</Button>
         </div>
       </div>
 
@@ -407,11 +412,9 @@ onMounted(async () => {
             : 'border-hairline'"
       >
         <div class="flex flex-wrap items-center gap-x-4 gap-y-3 px-5 py-4">
-          <span
-            class="grid size-10 shrink-0 place-items-center bg-chip"
-            :title="provider.type === 'anthropic' ? 'Anthropic 协议' : 'OpenAI 兼容协议'"
-          >
-            <span :class="protocolIcon(provider)" class="text-[19px]"></span>
+          <!-- min-w 让两种协议徽标等宽,各行渠道名左缘对齐 -->
+          <span class="center-row h-7 min-w-[112px] shrink-0 justify-center border border-hairline px-2.5 text-[12.5px] font-medium text-ink-2">
+            {{ protocolLabel(provider) }}
           </span>
 
           <span class="min-w-[180px] flex-[1_1_260px]">
@@ -427,7 +430,7 @@ onMounted(async () => {
           <span class="ml-auto flex shrink-0 items-center gap-1.5">
             <button
               type="button"
-              class="grid size-8 shrink-0 place-items-center text-ink-3 transition-colors hover:bg-chip hover:text-warn-ink disabled:opacity-40"
+              class="grid size-8 shrink-0 place-items-center text-ink-3 transition-colors hover:bg-chip hover:text-ink disabled:opacity-40"
               :title="`测试 ${provider.displayName} 的全部模型`"
               :disabled="batchTesting || isProviderTesting(provider) || providerTestView(provider).total === 0"
               @click="handleTestProvider(provider)"
@@ -449,7 +452,7 @@ onMounted(async () => {
               v-if="expandedProviderKey === providerKey(provider)"
               type="button"
               class="grid size-8 shrink-0 place-items-center text-ink-3 transition-colors hover:bg-danger-tint hover:text-danger-ink"
-              title="删除 Provider"
+              title="删除渠道"
               @click="handleDeleteProvider(provider)"
             >
               <span class="icon-[mdi--delete-outline] text-[16px]"></span>
@@ -614,8 +617,8 @@ onMounted(async () => {
             </div>
           </div>
 
-          <div v-if="providerTestView(provider).total === 0" class="border border-hairline bg-card px-4 py-6 text-center text-[13.5px] text-ink-3">
-            这个 Provider 还没有勾选任何模型，点「编辑」去挑几个。
+          <div v-if="providerTestView(provider).total === 0" class="border border-hairline bg-card px-4 py-6 text-center text-[13.5px] text-ink-2">
+            这个渠道还没有勾选任何模型，点「编辑」去挑几个。
           </div>
           </div>
         </div>

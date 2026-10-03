@@ -1,8 +1,8 @@
-# CursorHub 本地用量 Dashboard 总实施计划
+# VibeOne 本地用量 Dashboard 总实施计划
 
 > **执行方式：** Codex 使用 `superpowers:executing-plans` 逐项执行；Claude 可使用 `superpowers:subagent-driven-development`。每个任务先 TDD，再做独立 spec review 和 code-quality review。三个 Phase 都属于 V1，不删减范围。
 
-**目标：** 在 CursorHub 内交付本地历史采集、Session parity、请求级事实库、Dashboard/检索/设置，以及 UI 退出后持续工作的 Relay + OTel 实时采集。
+**目标：** 在 VibeOne 内交付本地历史采集、Session parity、请求级事实库、Dashboard/检索/设置，以及 UI 退出后持续工作的 Relay + OTel 实时采集。
 
 **详细计划：**
 
@@ -14,8 +14,8 @@
 ## 固定契约
 
 1. `usage.IngestBatch` 含 Sessions/Requests/Attempts/Events/Artifacts/Observations/Checkpoint；`store.Store.Ingest` 是唯一事实写边界，仅 complete batch 与 transaction commit 推进 cursor。
-2. Phase 1 独占 agent runner/installer/leader/query+event IPC/Wails bridge 与 scheduler；start立即scan、默认30m，mode-aware single-flight 不吞 `rebuild_index`。注册名固定 macOS `com.cursorhub.usage-agent`、Windows `\\CursorHub\\UsageAgent`。Phase 3 只补 updater/uninstall/orphan cleanup。
-3. 所有 CursorHub 自有 Usage 文件都由 `internal/appdata` 的 getter 生成，并位于 `appdata.UsageDataRootPath()` 下；业务包禁止拼接应用根路径或 Usage 相对路径。LaunchAgents/Task Scheduler 的系统注册位置不是 Usage 数据文件。
+2. Phase 1 独占 agent runner/installer/leader/query+event IPC/Wails bridge 与 scheduler；start立即scan、默认30m，mode-aware single-flight 不吞 `rebuild_index`。注册名固定 macOS `com.vibeone.usage-agent`、Windows `\\VibeOne\\UsageAgent`。Phase 3 只补 updater/uninstall/orphan cleanup。
+3. 所有 VibeOne 自有 Usage 文件都由 `internal/appdata` 的 getter 生成，并位于 `appdata.UsageDataRootPath()` 下；业务包禁止拼接应用根路径或 Usage 相对路径。LaunchAgents/Task Scheduler 的系统注册位置不是 Usage 数据文件。
 4. agent 是 SQLite/CAS 唯一 writer；Wails 仅走认证 IPC。两种 Wails event 只是 best-effort invalidation，Emit bool 不是 delivery ack；bridge cursor 支撑重放，UI 按 BigInt cursor 去重/collapse，并在 mount/reconnect full query 补回错过更新。
 5. Wails API 固定为 16 个：原 13 个查询/设置方法，加 `SetUsageAgentEnabled`、`SetUsageOTelEnabled`、`CheckUsagePriceCatalogUpdate`。Phase 1 Task 11 后立即生成 bindings；Phase 2 静态导入生成模块并以 dependency injection 跑 Node tests。
 6. `usage_buckets` identity 包含 `timezone + aggregation_version`；首次查询新时区懒构建缓存，ingest 重建所有已缓存时区的受影响范围。Bucket drawer 同时查询并显示 Sessions 与 Requests。

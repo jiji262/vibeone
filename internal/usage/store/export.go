@@ -53,7 +53,7 @@ func (store *Store) Export(ctx context.Context, request usage.ExportRequest, opt
 	}
 	artifact.SourceID = usage.SourceRelay
 	artifact.MediaType = exportMediaType(request.Format)
-	artifact.Filename = "cursorhub-usage-" + nowUTC().Format("20060102-150405") + "." + request.Format
+	artifact.Filename = "vibeone-usage-" + nowUTC().Format("20060102-150405") + "." + request.Format
 	artifact.CaptureLevel = usage.CaptureLevelTransportFull
 	obsolete, err := store.persistExportArtifact(ctx, request, artifact)
 	if err != nil {

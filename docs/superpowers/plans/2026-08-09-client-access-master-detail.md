@@ -439,7 +439,7 @@ git commit -m "feat(client): 新增客户端导航列组件 ClientRail"
   <div class="flex flex-col gap-3">
     <div v-if="snapshotBroken" class="border border-danger-edge bg-danger-tint px-3 py-2.5">
       <div class="text-[12px] font-bold text-danger-soft">快照记录已损坏</div>
-      <div class="mt-0.5 text-[11px] leading-5 text-danger-soft">自动恢复不可用。请从 ~/.cursorhub/clients/backups/ 手工取回配置文件,删除 ~/.cursorhub/clients/original/manifest.json 后重新接管。</div>
+      <div class="mt-0.5 text-[11px] leading-5 text-danger-soft">自动恢复不可用。请从 ~/.vibeone/clients/backups/ 手工取回配置文件,删除 ~/.vibeone/clients/original/manifest.json 后重新接管。</div>
     </div>
     <div v-if="drifted" class="border border-warn-edge bg-warn-tint px-3 py-2.5">
       <div class="text-[12px] font-bold text-warn">配置被外部修改</div>
@@ -1427,7 +1427,7 @@ git commit -m "i18n(client): 补全客户端接入主从分栏新增文案的三
 
 - [ ] **Step 1: 启动应用,核对默认尺寸(约 1120×760)**
 
-请用户在真实 CursorHub 窗口中打开「客户端接入」页,核对:
+请用户在真实 VibeOne 窗口中打开「客户端接入」页,核对:
 - 左侧导航列(208px)与右侧详情区是否如预期呈现,两个客户端间切换(点击导航行)是否 0 跳转、内容即时刷新。
 - 摘要条 sticky 效果在滚动详情区时是否正常吸顶。
 - 页头统计行数字(`N 个客户端 · M 个已接管 · K 个待处理`)是否与两个客户端的实际接管状态相符。

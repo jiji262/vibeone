@@ -562,7 +562,7 @@ func (e *APIError) Error() string {
 	case "license_expired":
 		return "激活码已过期，请续期后重试"
 	case "device_revoked":
-		return "此设备已被封禁，请联系客服"
+		return "此设备已停用，请联系你购买激活码的渠道"
 	case "fingerprint_collision":
 		return "这台设备已绑定其它激活码，请先在原激活码上解绑"
 	case "ip_blocked":

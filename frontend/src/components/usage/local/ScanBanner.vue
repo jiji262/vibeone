@@ -18,16 +18,16 @@ const title = computed(() => {
   if (props.status === "submitting") return "正在提交扫描任务";
   if (props.status === "queued") return "扫描任务已加入队列";
   if (props.status === "running" && props.rows.length === 0) return "扫描任务已启动";
-  return props.refining ? "正在后台补全精确明细" : "正在扫描本地历史";
+  return props.refining ? "正在后台补全精确明细" : "正在扫描本机历史";
 });
 
 const description = computed(() => {
   if (props.paused) return "进度已保存;继续扫描会从上次停下的文件接着跑。";
-  if (props.status === "submitting") return "正在向本地用量服务提交任务。";
+  if (props.status === "submitting") return "正在向本机用量服务提交任务。";
   if (props.status === "queued") return "已有扫描正在运行;本次任务会自动接续。";
-  if (props.status === "running" && props.rows.length === 0) return "任务已确认运行，正在发现本地历史文件。";
+  if (props.status === "running" && props.rows.length === 0) return "任务已确认运行，正在发现本机历史文件。";
   if (props.refining) return "总量数字已由快速统计给出;费用、会话数与详细记录正在按文件补全,完成后自动精确化。";
-  return "快速统计正在出数;之后每次启动只增量扫描变化的文件。";
+  return "正在快速统计，数字很快出现；之后每次启动只增量扫描变化的文件。";
 });
 </script>
 
@@ -36,7 +36,7 @@ const description = computed(() => {
     <div class="flex items-center gap-3">
       <span v-if="paused" class="icon-[mdi--pause] text-[18px] text-ink-2"></span>
       <span v-else class="icon-[mingcute--loading-fill] animate-spin text-[18px]" :class="refining ? 'text-ink-3' : 'text-accent-ink'"></span>
-      <h2 class="text-[15px] font-medium" :class="paused || refining ? 'text-ink-1' : 'text-accent-deep'">{{ title }}</h2>
+      <h2 class="text-[15px] font-medium" :class="paused || refining ? 'text-ink-1' : 'text-accent-ink'">{{ title }}</h2>
       <span class="text-[12.5px]" :class="paused || refining ? 'text-ink-2' : 'text-accent-ink'">{{ description }}</span>
       <button
         type="button"
@@ -52,7 +52,7 @@ const description = computed(() => {
     <div class="mt-4 space-y-3">
       <div v-for="row in rows" :key="row.sourceID">
         <div class="flex items-baseline gap-3">
-          <span class="w-28 shrink-0 text-[13px] font-medium text-accent-deep">{{ row.label }}</span>
+          <span class="w-28 shrink-0 text-[13px] font-medium text-accent-ink">{{ row.label }}</span>
           <span class="font-num text-[12.5px] text-accent-ink">{{ row.completed.toLocaleString() }} / {{ row.total.toLocaleString() }}</span>
           <span class="font-num text-[12.5px] text-accent-ink">{{ row.percent }}%</span>
           <!-- 补全态不显示 ETA:数字已出,精确化时长不该占据焦点;速率在秒跳段与慢啃段

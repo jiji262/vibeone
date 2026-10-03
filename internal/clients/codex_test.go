@@ -12,11 +12,11 @@ import (
 func TestCodexConfigTemplate(t *testing.T) {
 	got := codexConfigForRelay("http://127.0.0.1:18081", "max")
 	want := "model_provider = \"custom\"\n" +
-		"model = \"cursorhub-main\"\n" +
+		"model = \"vibeone-main\"\n" +
 		"model_reasoning_effort = \"xhigh\"\n" +
 		"disable_response_storage = true\n\n" +
 		"[model_providers.custom]\n" +
-		"name = \"CursorHub\"\n" +
+		"name = \"VibeOne\"\n" +
 		"base_url = \"http://127.0.0.1:18081/codex/v1\"\n" +
 		"wire_api = \"responses\"\n" +
 		"requires_openai_auth = false\n"
@@ -36,7 +36,7 @@ func TestApplyCodexWritesBothFiles(t *testing.T) {
 	}
 	authPath, _ := codexAuthPath()
 	auth := readJSONObjectLoose(authPath)
-	if got, _ := auth["OPENAI_API_KEY"].(string); got != "cursorhub-relay" {
+	if got, _ := auth["OPENAI_API_KEY"].(string); got != "vibeone-relay" {
 		t.Fatalf("auth 占位 key = %q", got)
 	}
 	configPath, _ := codexConfigPath()

@@ -9,7 +9,6 @@ import (
 
 	"cursor/internal/cursor"
 	"cursor/internal/logger"
-	localruntime "cursor/internal/runtime"
 )
 
 // StartProxy 用于处理与 StartProxy 相关的逻辑。
@@ -90,12 +89,6 @@ func (s *ProxyService) StartProxy() (ProxyState, error) {
 		return fail("ensure_proxy", err, true)
 	}
 
-	// 启动时注入账号信息
-	if err := cursor.InjectCursorUserInfo(localruntime.InjectAccountEmail, localruntime.InjectAuthToken); err != nil {
-		logger.Errorf("injectCursorUserInfo failed: %v", err)
-		// 不阻断启动，仅记录日志
-	}
-
 	if s.proxy != nil && !s.proxy.IsRunning() {
 		logger.Infof("starting mitm proxy listen_addr=%s", s.proxy.Snapshot().ListenAddr)
 		if err := s.proxy.Start(); err != nil {
@@ -151,9 +144,19 @@ func (s *ProxyService) StartProxy() (ProxyState, error) {
 //     ClearUserProxySettings 只删自己注入的那几个 key，不会误伤用户配置。
 //
 // 清理失败只记日志：它是尽力而为的自愈，没有资格把启动判失败。
+//
+// Cursor 登录缓存的覆盖 / 还原与这三支严格同门：只有真的写了代理设置才注入，
+// 清设置时必须把用户原来的登录态还回去，探测失败时两边都不动。证书没装却把
+// 登录缓存换成本地假 token，等于把用户踢下官方账号却换不来任何接管能力。
 func (s *ProxyService) syncCursorProxySettings(caStatus CursorCAStatus) error {
 	if shouldApplyProxySettings(caStatus) {
-		return trustOps.ApplyProxySettings(s)
+		if err := trustOps.ApplyProxySettings(s); err != nil {
+			return err
+		}
+		if err := trustOps.InjectCursorAccount(s); err != nil {
+			logger.Errorf("注入 Cursor 本地账号失败: %v", err)
+		}
+		return nil
 	}
 	if caStatus.ProbeFailed {
 		logger.Infof("CA 探测失败：既不写也不清 Cursor 代理设置，维持现状")
@@ -162,6 +165,9 @@ func (s *ProxyService) syncCursorProxySettings(caStatus CursorCAStatus) error {
 	logger.Infof("CA 未信任：清理 Cursor 代理设置，强制回到直连官方（状态 =%s）", DeriveCursorCAState(caStatus))
 	if err := trustOps.ClearCursorSettings(s); err != nil {
 		logger.Errorf("清理 Cursor 代理设置失败: %v", err)
+	}
+	if err := trustOps.RestoreCursorAccount(s); err != nil {
+		logger.Errorf("还原 Cursor 登录缓存失败: %v", err)
 	}
 	return nil
 }

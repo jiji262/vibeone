@@ -9,14 +9,14 @@ import {
   checkForAppUpdates,
   deactivateLicense,
   openConfigWindow,
-  openLicenseRenewalPage,
   openLocalLogsDirectory,
+  refreshLicense,
   toUserError,
   updateViewState,
 } from "@/state/appState";
 import { currentTheme, setTheme } from "@/state/theme";
 import dayjs from "dayjs";
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import { useRouter } from "vue-router";
 
 const router = useRouter();
@@ -26,7 +26,8 @@ const license = computed(() => {
   if (appState.licenseExpired) return { tone: "danger", text: "已到期" };
   if (appState.licenseState !== "active") return { tone: "danger", text: "未激活" };
   if (appState.licenseVerifySoon) return { tone: "warn", text: "待校验" };
-  return { tone: "accent", text: "已激活" };
+  // 中性色:accent 在侧栏表示「当前选中」,不兼职「状态正常」。
+  return { tone: "neutral", text: "已激活" };
 });
 
 const expiresText = computed(() => {
@@ -58,10 +59,22 @@ async function handleDeactivate() {
   router.replace("/activate");
 }
 
-async function handleOpenRenewal() {
-  const result = await openLicenseRenewalPage();
-  if (!result.ok) {
-    await showActionError("打开失败", result.error);
+// 续期页尚未上线:用户在购买渠道续期后回到这里校验一次,结果用轻提示反馈。
+const renewalChecking = ref(false);
+
+async function handleVerifyRenewal() {
+  if (renewalChecking.value) return;
+  renewalChecking.value = true;
+  try {
+    const result = await refreshLicense();
+    if (result.ok && appState.licenseState === "active") {
+      message.success("校验通过，授权已恢复");
+      return;
+    }
+    message.error(result.error || appState.licenseError || "校验未通过，请稍后重试");
+    if (appState.licenseState !== "active") router.replace("/activate");
+  } finally {
+    renewalChecking.value = false;
   }
 }
 
@@ -116,7 +129,7 @@ async function handleCheckForUpdates() {
             <span class="ml-auto font-num text-[14px] text-ink-1">{{ expiresText }}</span>
           </div>
           <div class="flex items-center justify-end gap-3 border-t border-hairline bg-foot px-6 py-4">
-            <Button v-if="appState.licenseExpired" variant="primary" size="sm" @click="handleOpenRenewal">前往续期 →</Button>
+            <Button v-if="appState.licenseExpired" variant="primary" size="sm" :disabled="renewalChecking" @click="handleVerifyRenewal">我已续期，立即校验</Button>
             <Button variant="secondary" size="sm" @click="handleDeactivate">解绑本机</Button>
           </div>
         </section>
@@ -156,8 +169,8 @@ async function handleCheckForUpdates() {
           <h2 class="px-6 pb-3 pt-5 text-[15px] font-semibold">本机文件</h2>
           <div class="flex h-[56px] items-center gap-4 border-t border-hairline px-6">
             <span class="min-w-0">
-              <span class="block text-[14px]">设置目录</span>
-              <span class="block font-num text-[12.5px] text-ink-3">~/.cursorhub</span>
+              <span class="block text-[14px]">数据目录</span>
+              <span class="block text-[12.5px] text-ink-2"><span class="font-num">~/.vibeone</span> · <span>配置、Key、证书与用量数据</span></span>
             </span>
             <Button class="ml-auto" variant="secondary" size="sm" @click="handleOpenConfig">
               打开 <span class="icon-[mdi--open-in-new] text-[13px]"></span>
@@ -166,7 +179,7 @@ async function handleCheckForUpdates() {
           <div class="flex h-[56px] items-center gap-4 border-t border-hairline px-6">
             <span class="min-w-0">
               <span class="block text-[14px]">日志目录</span>
-              <span class="block font-num text-[12.5px] text-ink-3">~/.cursorhub/logs</span>
+              <span class="block font-num text-[12.5px] text-ink-3">~/.vibeone/logs</span>
             </span>
             <Button class="ml-auto" variant="secondary" size="sm" @click="handleOpenLogs">
               打开 <span class="icon-[mdi--open-in-new] text-[13px]"></span>
@@ -199,10 +212,13 @@ async function handleCheckForUpdates() {
         >
           <span class="min-w-0">
             <span class="block text-[14px]">指南</span>
-            <span class="block text-[12.5px] text-ink-3">CursorHub 怎么工作</span>
+            <span class="block text-[12.5px] text-ink-2">VibeOne 怎么工作</span>
           </span>
           <span class="ml-auto text-[14px] text-ink-3">→</span>
         </button>
+        <p class="border-t border-hairline px-6 py-4 text-[12.5px] leading-[1.6] text-ink-2">
+          VibeOne 是独立产品，与 Cursor（Anysphere）、Anthropic、OpenAI 均无关联，也未获得它们的认可；相关名称与商标归各自所有者。
+        </p>
       </section>
     </div>
   </div>

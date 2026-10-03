@@ -7,40 +7,40 @@ import (
 )
 
 func TestInstallRegistrationNamesAreStable(t *testing.T) {
-	if MacLaunchAgentLabel != "com.cursorhub.usage-agent" {
+	if MacLaunchAgentLabel != "com.vibeone.usage-agent" {
 		t.Fatalf("mac label = %q", MacLaunchAgentLabel)
 	}
-	if MacLaunchAgentFilename != "com.cursorhub.usage-agent.plist" {
+	if MacLaunchAgentFilename != "com.vibeone.usage-agent.plist" {
 		t.Fatalf("mac filename = %q", MacLaunchAgentFilename)
 	}
-	if WindowsTaskName != `\CursorHub\UsageAgent` {
+	if WindowsTaskName != `\VibeOne\UsageAgent` {
 		t.Fatalf("windows task = %q", WindowsTaskName)
 	}
 }
 
 func TestInstallSpecUsesOnlyCurrentExecutableAndUsageFlag(t *testing.T) {
-	spec, err := NewInstallSpec("/Applications/Cursor & Hub.app/Contents/MacOS/cursorhub")
+	spec, err := NewInstallSpec("/Applications/Cursor & Hub.app/Contents/MacOS/vibeone")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(spec.Arguments) != 1 || spec.Arguments[0] != "--usage-agent" {
 		t.Fatalf("arguments = %#v", spec.Arguments)
 	}
-	if _, err := NewInstallSpec("relative/cursorhub"); err == nil {
+	if _, err := NewInstallSpec("relative/vibeone"); err == nil {
 		t.Fatal("relative executable accepted")
 	}
 }
 
 func TestDarwinPlistEscapesExecutableAndRunsAtLoad(t *testing.T) {
-	spec, _ := NewInstallSpec("/Applications/Cursor & Hub.app/Contents/MacOS/cursorhub")
+	spec, _ := NewInstallSpec("/Applications/Cursor & Hub.app/Contents/MacOS/vibeone")
 	payload, err := MarshalDarwinLaunchAgent(spec)
 	if err != nil {
 		t.Fatal(err)
 	}
 	text := string(payload)
 	for _, want := range []string{
-		"<string>com.cursorhub.usage-agent</string>",
-		"<string>/Applications/Cursor &amp; Hub.app/Contents/MacOS/cursorhub</string>",
+		"<string>com.vibeone.usage-agent</string>",
+		"<string>/Applications/Cursor &amp; Hub.app/Contents/MacOS/vibeone</string>",
 		"<string>--usage-agent</string>",
 		"<key>RunAtLoad</key><true/>",
 		"<key>KeepAlive</key><dict><key>SuccessfulExit</key><false/></dict>",
@@ -52,7 +52,7 @@ func TestDarwinPlistEscapesExecutableAndRunsAtLoad(t *testing.T) {
 }
 
 func TestWindowsTaskXMLUsesCurrentUserLeastPrivilegeAndNoTimeLimit(t *testing.T) {
-	spec, _ := NewInstallSpec(`C:\Program Files\Cursor & Hub\cursorhub.exe`)
+	spec, _ := NewInstallSpec(`C:\Program Files\Cursor & Hub\vibeone.exe`)
 	payload, err := MarshalWindowsTask(spec, `S-1-5-21-1234`)
 	if err != nil {
 		t.Fatal(err)
@@ -66,7 +66,7 @@ func TestWindowsTaskXMLUsesCurrentUserLeastPrivilegeAndNoTimeLimit(t *testing.T)
 		"<UserId>S-1-5-21-1234</UserId>", "<LogonType>InteractiveToken</LogonType>",
 		"<RunLevel>LeastPrivilege</RunLevel>", "<MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>",
 		"<ExecutionTimeLimit>PT0S</ExecutionTimeLimit>", "<RestartOnFailure>", "<Hidden>true</Hidden>",
-		`<Command>C:\Program Files\Cursor &amp; Hub\cursorhub.exe</Command>`,
+		`<Command>C:\Program Files\Cursor &amp; Hub\vibeone.exe</Command>`,
 		"<Arguments>--usage-agent</Arguments>",
 	} {
 		if !strings.Contains(text, want) {

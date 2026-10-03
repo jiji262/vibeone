@@ -21,6 +21,11 @@ const (
 	walFrameOverhead           = 8
 	defaultCompactAfterOps     = 2048
 	walStateSuffix             = ".state"
+	quarantineDirName          = "quarantine"
+	// QuarantineDiskLimit 是隔离区自己的上限:它不计入 spool 磁盘预算,
+	// 否则隔离字节会挤掉采集准入额度且永远不可回收。
+	QuarantineDiskLimit = 128 << 20
+	quarantineMaxGroups = 16
 )
 
 const (
@@ -86,6 +91,7 @@ type segmentWAL struct {
 	root, relativeRoot, schema, spoolKind string
 	lockPath, statePath                   string
 	limit, maxSegmentSize, diskBudget     int64
+	quarantineLimit, quarantineGroupLimit int64
 	secure                                bool
 	mu                                    sync.Mutex
 	replayMu                              sync.RWMutex
@@ -106,12 +112,13 @@ type segmentWAL struct {
 	mutationOps, compactAfterOps          int
 	compactCh, stopCh                     chan struct{}
 	compactWG                             sync.WaitGroup
-	closed                                bool
+	closed, quarantinePendingRotation     bool
 	decodeCount, compactions              atomic.Uint64
 	syncSubdirHook                        func(string) error
 	compactionWriteHook                   func() error
 	stateWriteHook                        func() error
 	truncateHook                          func(string, int64) error
+	moveHook                              func(string, string) error
 }
 
 func openSegmentWAL(root, schema string, limit int64) (*segmentWAL, error) {
@@ -122,7 +129,8 @@ func openSegmentWAL(root, schema string, limit int64) (*segmentWAL, error) {
 		return nil, err
 	}
 	wal := &segmentWAL{root: root, schema: schema, limit: limit,
-		maxSegmentSize: oversizedSegmentLimit(limit), lockPath: filepath.Join(root, ".spool.lock")}
+		maxSegmentSize: oversizedSegmentLimit(limit), lockPath: filepath.Join(root, ".spool.lock"),
+		quarantineLimit: QuarantineDiskLimit, quarantineGroupLimit: quarantineMaxGroups}
 	if err := wal.prepareProcessLock(); err != nil {
 		return nil, err
 	}

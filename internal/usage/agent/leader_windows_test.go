@@ -8,8 +8,8 @@ import (
 )
 
 func TestLeaderMutexSpansAllSessions(t *testing.T) {
-	name := leaderMutexName("S-1-5-21-1234", `C:\Users\me\.cursorhub\data\usage\usage-agent.lock`)
-	if !strings.HasPrefix(name, `Global\CursorHub-UsageAgent-`) {
+	name := leaderMutexName("S-1-5-21-1234", `C:\Users\me\.vibeone\data\usage\usage-agent.lock`)
+	if !strings.HasPrefix(name, `Global\VibeOne-UsageAgent-`) {
 		t.Fatalf("mutex name = %q", name)
 	}
 }

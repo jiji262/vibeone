@@ -111,8 +111,8 @@ func TestDetectDegradesOnCorruptManifest(t *testing.T) {
 }
 
 func TestScanTOMLStringAvoidsPrefixCollision(t *testing.T) {
-	text := "model_provider = \"custom\"\nmodel = \"cursorhub-main\"\n"
-	if got := scanTOMLString(text, "model"); got != "cursorhub-main" {
+	text := "model_provider = \"custom\"\nmodel = \"vibeone-main\"\n"
+	if got := scanTOMLString(text, "model"); got != "vibeone-main" {
 		t.Fatalf("model = %q", got)
 	}
 	if got := scanTOMLString(text, "model_provider"); got != "custom" {
@@ -136,7 +136,7 @@ func TestImportExisting(t *testing.T) {
 		t.Fatalf("claude 收录不对: %+v", draft)
 	}
 	// 本应用残留(localhost + 占位 key)不算第三方配置
-	writeFileT(t, path, `{"env":{"ANTHROPIC_BASE_URL":"http://127.0.0.1:18081/claude","ANTHROPIC_AUTH_TOKEN":"cursorhub-relay"}}`)
+	writeFileT(t, path, `{"env":{"ANTHROPIC_BASE_URL":"http://127.0.0.1:18081/claude","ANTHROPIC_AUTH_TOKEN":"vibeone-relay"}}`)
 	draft, _ = ImportExisting(serverconfig.ClientClaudeCode)
 	if draft.Found {
 		t.Fatal("localhost 残留不应收录")

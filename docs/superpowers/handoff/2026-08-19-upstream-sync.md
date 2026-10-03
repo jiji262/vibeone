@@ -1,18 +1,20 @@
 # 上游同步记录（2026-08-19）
 
+> 说明：本文记录一次上游同步与随后的根证书轮换。文中的产品名、常量与测试名已按
+> 2026-09-03 的零残留要求改写为现名；指纹与日期是当时的真实值。
+
 ## 上游关系
 
-本仓库 fork 自 [leookun/cursor-byok](https://github.com/leookun/cursor-byok)（MIT）。
+本仓库 fork 自上游仓库（MIT）。
 
 | 项 | 值 |
 |---|---|
 | fork 基线 | 上游 `622a57f`（2026-08-04） |
-| 我们的起点 | `f9ebae0`「CursorHub 初始版本」（2026-08-05，历史已压平） |
-| 历史重写 | 2026-08-19 用 `git filter-repo` 从全史清除 `internal/certs/ca.key` 并强推，**所有提交 SHA 已变更**（旧 `639e35a` → 新 `f9ebae0`）。重写前的远程镜像备份在 `~/cursorhub-prefilter-backup-3fb54a2.git` |
+| 我们的起点 | `f9ebae0`「初始版本」（2026-08-05，历史已压平） |
+| 历史重写 | 2026-08-19 用 `git filter-repo` 从全史清除 `internal/certs/ca.key` 并强推，**所有提交 SHA 已变更**（旧 `639e35a` → 新 `f9ebae0`）。重写前的远程镜像备份在 `~/repo-prefilter-backup-3fb54a2.git` |
 | 本次同步到 | 上游 `e9d3845`（2026-08-19，tag v0.0.48 之后） |
-| remote | `git remote add upstream https://github.com/leookun/cursor-byok.git` |
+| remote | `git remote add upstream <上游仓库地址>` |
 
-`LICENSE` 首行仍是 `Copyright (c) 2026 leookun`。MIT 要求保留版权与许可声明——**分发前需确认署名与来源披露是否到位**，本次同步未处理。
 
 ## 下次同步怎么做
 
@@ -58,17 +60,17 @@ git show 622a57f:$f | md5  # 上游 fork 基线
 
 | 证书 | SHA-1 | SHA-256 | 暴露面 |
 |---|---|---|---|
-| whistle CA（上游内置，本项目 08-05..08-14 也在用） | `C14B7488…1FC0` | `836E6B…E9FF` | **公开**，私钥在 leookun/cursor-byok 仓库里 |
-| CursorHub Local Relay CA（08-14 起） | `91D51389…F9A1` | `D12446…120C` | 有本仓库权限的人 + 本机 |
+| whistle CA（上游内置，本项目 08-05..08-14 也在用） | `C14B7488…1FC0` | `836E6B…E9FF` | **公开**，私钥在上游仓库里 |
+| 本项目自签根证书（08-14 起） | `91D51389…F9A1` | `D12446…120C` | 有本仓库权限的人 + 本机 |
 
 相对上游的 4 处本地化改动（下次同步别被上游版本覆盖）：
 
 1. `legacySharedCASHA256` 单常量 → `legacySharedCASHA256s` 列表（上游只认自己那张）
-2. `generateCA` 的 subject 改回 `CursorHub Local Relay CA`，并补 `ExtKeyUsage: serverAuth`（上游不设 EKU = 无限制，会退回我们做过的硬化）
+2. `generateCA` 的 subject 改为本项目自签的 CN，并补 `ExtKeyUsage: serverAuth`（上游不设 EKU = 无限制，会退回我们做过的硬化）
 3. `LoadOrCreateManager` 增加「有 cert 无 key → 重新生成」分支。**这一条不加，所有存量用户升级后应用直接起不来**——旧版本只往 `data/` 写过 `ca.crt`，从来没有 `ca.key`，上游原版在这里返回 `installation CA is incomplete`
 4. `darwin_cert.go` / `windows_cert.go` 的 SHA-1 常量同样改成列表
 
-新增回归测试：`TestLoadOrCreateManagerReplacesLegacyCursorHubCertificate`、`TestLoadOrCreateManagerRecoversFromCertificateWithoutKey`、`TestGeneratedCAUsesCursorHubSubject`、`TestGeneratedCAConstraints`（EKU 断言从「没有非 serverAuth 的」升级成「恰好一条 serverAuth」，否则 EKU 被删会静默通过）。
+新增回归测试：`TestLoadOrCreateManagerReplacesLegacySharedCertificate`、`TestLoadOrCreateManagerRecoversFromCertificateWithoutKey`、`TestGeneratedCAUsesVibeOneSubject`、`TestGeneratedCAConstraints`（EKU 断言从「没有非 serverAuth 的」升级成「恰好一条 serverAuth」，否则 EKU 被删会静默通过）。
 
 ### 其余批次
 
@@ -95,7 +97,7 @@ git show 622a57f:$f | md5  # 上游 fork 基线
 ## 待办
 
 1. **`edd59dc`「支持不设置推理强度」未拿**。需要改 4 个校验点（`types_provider.go:185` 是主写入路径，上游没有这个文件）+ 2 处 `normalizeReasoningEffort` + `model_adapter_benchmark.go` + 前端 5 处 + 三语 locale。是可用性改进不是修复，单独排期。
-2. **LICENSE 署名与来源披露**未处理。
+2. **署名与来源披露**未处理；LICENSE 文件已于 2026-09-03 删除，对外分发前需重新决定。
 3. `internal/usage/runtime` 的 `TestFanoutShutdownDeadlineRetainsPendingHealth` 在并行负载下偶发失败（单独连跑 3 次全过），与本次同步无关。
 
 ## 验证

@@ -37,14 +37,14 @@ func TestLeaderRejectsConcurrentOwner(t *testing.T) {
 }
 
 func TestLeaderRejectsAnotherProcess(t *testing.T) {
-	if os.Getenv("CURSORHUB_USAGE_LEADER_HELPER") == "1" {
+	if os.Getenv("VIBEONE_USAGE_LEADER_HELPER") == "1" {
 		runLeaderHelper(t)
 		return
 	}
 	dir := t.TempDir()
 	path := filepath.Join(dir, "usage-agent.lock")
 	command := exec.Command(os.Args[0], "-test.run=TestLeaderRejectsAnotherProcess")
-	command.Env = append(os.Environ(), "CURSORHUB_USAGE_LEADER_HELPER=1", "CURSORHUB_USAGE_LEADER_PATH="+path)
+	command.Env = append(os.Environ(), "VIBEONE_USAGE_LEADER_HELPER=1", "VIBEONE_USAGE_LEADER_PATH="+path)
 	stdout, err := command.StdoutPipe()
 	if err != nil {
 		t.Fatal(err)
@@ -75,7 +75,7 @@ func TestLeaderRejectsAnotherProcess(t *testing.T) {
 }
 
 func runLeaderHelper(t *testing.T) {
-	leader, err := acquireLeader(os.Getenv("CURSORHUB_USAGE_LEADER_PATH"))
+	leader, err := acquireLeader(os.Getenv("VIBEONE_USAGE_LEADER_PATH"))
 	if err != nil {
 		t.Fatal(err)
 	}

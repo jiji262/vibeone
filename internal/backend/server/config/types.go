@@ -26,7 +26,7 @@ const (
 	ClientClaudeCode = "claude-code"
 	ClientCodex      = "codex"
 	// RelayPlaceholderKey 写进被接管客户端配置的占位密钥,兼作「检测并修复」的识别标记。
-	RelayPlaceholderKey = "cursorhub-relay"
+	RelayPlaceholderKey = "vibeone-relay"
 	// CredentialSourceLocalCodex 标记本机 Codex 账号渠道:凭据由 internal/codexauth
 	// 运行时注入,配置里 apiKey 恒空。空串 = 普通 Provider(静态 apiKey)。
 	CredentialSourceLocalCodex = "local-codex"

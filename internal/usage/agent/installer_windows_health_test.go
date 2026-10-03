@@ -16,8 +16,8 @@ import (
 )
 
 func TestWindowsFastPathRequiresActualTaskMatch(t *testing.T) {
-	desired, _ := NewInstallSpec(`C:\Program Files\CursorHub\CursorHub.exe`)
-	old, _ := NewInstallSpec(`C:\Program Files\OldCursorHub\CursorHub.exe`)
+	desired, _ := NewInstallSpec(`C:\Program Files\VibeOne\VibeOne.exe`)
+	old, _ := NewInstallSpec(`C:\Program Files\OldVibeOne\VibeOne.exe`)
 	local, _ := MarshalWindowsTask(desired, windowsTestSID)
 	loadedOld, _ := MarshalWindowsTask(old, windowsTestSID)
 	weakDACL := bytes.Replace(local, []byte(windowsTaskSDDL(windowsTestSID)), []byte("D:"), 1)
@@ -47,7 +47,7 @@ func TestWindowsFastPathRequiresActualTaskMatch(t *testing.T) {
 
 func TestWindowsRecoversTaskCreatedBeforeReceipt(t *testing.T) {
 	windowsTestHome(t)
-	spec, _ := NewInstallSpec(`C:\Program Files\CursorHub\CursorHub.exe`)
+	spec, _ := NewInstallSpec(`C:\Program Files\VibeOne\VibeOne.exe`)
 	desired, _ := MarshalWindowsTask(spec, windowsTestSID)
 	recorder := &windowsCommandRecorder{output: desired}
 	if err := newWindowsTestInstaller(recorder).Install(context.Background(), spec); err != nil {
@@ -65,8 +65,8 @@ func TestWindowsRecoversTaskCreatedBeforeReceipt(t *testing.T) {
 
 func TestWindowsRepairsLoadedOldTaskWithoutReceipt(t *testing.T) {
 	windowsTestHome(t)
-	desired, _ := NewInstallSpec(`C:\Program Files\CursorHub\CursorHub.exe`)
-	old, _ := NewInstallSpec(`C:\Program Files\OldCursorHub\CursorHub.exe`)
+	desired, _ := NewInstallSpec(`C:\Program Files\VibeOne\VibeOne.exe`)
+	old, _ := NewInstallSpec(`C:\Program Files\OldVibeOne\VibeOne.exe`)
 	desiredPayload, _ := MarshalWindowsTask(desired, windowsTestSID)
 	oldPayload, _ := MarshalWindowsTask(old, windowsTestSID)
 	recorder := &windowsCommandRecorder{output: oldPayload}
@@ -85,8 +85,8 @@ func TestWindowsRepairsLoadedOldTaskWithoutReceipt(t *testing.T) {
 
 func TestWindowsRepairRestoresLoadedDefinitionOnFailure(t *testing.T) {
 	windowsTestHome(t)
-	desired, _ := NewInstallSpec(`C:\Program Files\CursorHub\CursorHub.exe`)
-	old, _ := NewInstallSpec(`C:\Program Files\OldCursorHub\CursorHub.exe`)
+	desired, _ := NewInstallSpec(`C:\Program Files\VibeOne\VibeOne.exe`)
+	old, _ := NewInstallSpec(`C:\Program Files\OldVibeOne\VibeOne.exe`)
 	oldPayload, _ := MarshalWindowsTask(old, windowsTestSID)
 	recorder := new(windowsCommandRecorder)
 	createCalls := 0
@@ -119,8 +119,8 @@ func TestWindowsRepairRestoresLoadedDefinitionOnFailure(t *testing.T) {
 
 func TestWindowsRepairRollsBackOnStopError(t *testing.T) {
 	windowsTestHome(t)
-	desired, _ := NewInstallSpec(`C:\Program Files\CursorHub\CursorHub.exe`)
-	old, _ := NewInstallSpec(`C:\Program Files\OldCursorHub\CursorHub.exe`)
+	desired, _ := NewInstallSpec(`C:\Program Files\VibeOne\VibeOne.exe`)
+	old, _ := NewInstallSpec(`C:\Program Files\OldVibeOne\VibeOne.exe`)
 	oldPayload, _ := MarshalWindowsTask(old, windowsTestSID)
 	recorder, endCalls := new(windowsCommandRecorder), 0
 	run := func(_ context.Context, args []string) error {
@@ -149,7 +149,7 @@ func TestWindowsRepairRollsBackOnStopError(t *testing.T) {
 }
 
 func TestWindowsTaskMatcherAcceptsUTF16Output(t *testing.T) {
-	spec, _ := NewInstallSpec(`C:\Program Files\CursorHub\CursorHub.exe`)
+	spec, _ := NewInstallSpec(`C:\Program Files\VibeOne\VibeOne.exe`)
 	desired, _ := MarshalWindowsTask(spec, windowsTestSID)
 	if !windowsTaskMatches(utf16LE(desired), spec, windowsTestSID) {
 		t.Fatal("UTF-16 Task Scheduler XML did not match")

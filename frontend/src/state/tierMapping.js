@@ -94,7 +94,7 @@ export function summaryText(rows, clientID) {
       : "还没选渠道，或者渠道里没有已启用的模型";
   }
   if (clientID === CLIENT_CODEX) {
-    return `全部请求发往 ${list[0].providerName} 的 ${list[0].modelId}`;
+    return `全部请求发往 ${list[0].providerName}的 ${list[0].modelId}`;
   }
   if (worst.provenance === "fallback") {
     return `${worst.providerName}没有名字带 ${worst.tier} 的模型，${worst.label} 档退到了 ${worst.modelId}`;

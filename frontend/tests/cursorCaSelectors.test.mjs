@@ -46,9 +46,9 @@ test("state 缺失时兜底为 unsupported，不重新派生", () => {
   assert.equal(model.state, "unsupported");
 });
 
-// legacy 共享 CA 的 CN 与本机 CA 相同（见 internal/client/cursor_trust.go 的
-// dedupeFingerprints 注释），升级机器上同一张证书会同时落进 orphans 与
-// legacyShared。residueFingerprints 去重，legacy 优先、保持顺序。
+// residueFingerprints 去重，legacy 优先、保持顺序。去重本身是防御性的：
+// 当前两张历史共享 CA 的 CN 与本机 CA 不同，按 CN 枚举的 orphans 抓不到它们，
+// 两条来源不会重叠。这条用例钉的是「万一重叠也只算一张」的行为。
 test("residueFingerprints 合并 legacyShared 与 orphans 并去重，legacy 优先", () => {
   const got = residueFingerprints({ legacyShared: ["L1", "DUP"], orphans: ["DUP", "O1"] });
   assert.deepEqual(got, ["L1", "DUP", "O1"]);
@@ -59,7 +59,7 @@ test("residueFingerprints 对空状态返回空数组", () => {
   assert.deepEqual(residueFingerprints({}), []);
 });
 
-// 「还留着 N 张旧证书」必须用去重后的数量，否则重叠的那张证书会被数成两张。
+// 「还留着 N 张旧证书」用去重后的数量：重叠今天不会发生，但真发生时不能数成两张。
 test("needs_attention 的残留计数按去重后的数量，不是 orphans.length + legacyShared.length", () => {
   const model = cursorCaCardModel({
     state: "needs_attention",

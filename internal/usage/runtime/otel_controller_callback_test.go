@@ -24,7 +24,7 @@ func TestOTelControllerStartupCallbacksCanReenterController(t *testing.T) {
 	}()
 	var controller *OTelController
 	controller = newDegradedOTelControllerWithCallbacks(t, factory, degradedControllerCallbacks{
-		failure: func(string) {
+		failure: func(string, error) {
 			failureResult <- controller.SetEnabled(context.Background(), true)
 			<-releaseFailure
 		},
@@ -56,7 +56,7 @@ func TestOTelControllerBlockingStartupCallbackDoesNotBlockStart(t *testing.T) {
 		return OTelRuntimeChildren{}, errors.New("startup failed")
 	}}
 	controller := newDegradedOTelControllerWithCallbacks(t, factory, degradedControllerCallbacks{
-		failure: func(string) {
+		failure: func(string, error) {
 			close(entered)
 			<-release
 		},

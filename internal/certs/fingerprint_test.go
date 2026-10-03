@@ -6,11 +6,15 @@ import (
 	"testing"
 )
 
+// legacySharedRelayCAFixture 是本项目 2026-08-14 起内置、私钥已泄露的那张根证书。
+// 文件名与产品改名无关，字节永远不许重新生成——它就是那张历史证书本身。
+const legacySharedRelayCAFixture = "legacy_shared_relay_ca.crt"
+
 // 两张 testdata 证书的 SHA-256 是已知定值，用它们锁死指纹算法与大小写格式。
 func TestFingerprintSHA256MatchesKnownValues(t *testing.T) {
 	cases := map[string]string{
-		"legacy_shared_ca.crt":    "836E6BB84F6C3E63316DBB4EC257223AF09F7490E7AAE09030B8515ED61EE9FF",
-		"legacy_cursorhub_ca.crt": "D12446E8A6D5D4431F43C47E9186B172F3677D89C918BF1D2963A76046FE120C",
+		"legacy_shared_ca.crt":     "836E6BB84F6C3E63316DBB4EC257223AF09F7490E7AAE09030B8515ED61EE9FF",
+		legacySharedRelayCAFixture: "D12446E8A6D5D4431F43C47E9186B172F3677D89C918BF1D2963A76046FE120C",
 	}
 	for name, want := range cases {
 		pemBytes, err := os.ReadFile(filepath.Join("testdata", name))

@@ -8,12 +8,12 @@ import (
 )
 
 // Manual probe: 在真机库副本上彩排 facts-only 清理(011 迁移 + 条件 VACUUM)。
-// 用法: CURSORHUB_PROBE_PRUNE_DB=/tmp/dbsnap/fresh.db go test -run TestProbePruneRealCopy -v -timeout 30m
+// 用法: VIBEONE_PROBE_PRUNE_DB=/tmp/dbsnap/fresh.db go test -run TestProbePruneRealCopy -v -timeout 30m
 // 探针会真实修改目标文件——只能指向副本。
 func TestProbePruneRealCopy(t *testing.T) {
-	path := os.Getenv("CURSORHUB_PROBE_PRUNE_DB")
+	path := os.Getenv("VIBEONE_PROBE_PRUNE_DB")
 	if path == "" {
-		t.Skip("set CURSORHUB_PROBE_PRUNE_DB=<copy path> to rehearse the prune")
+		t.Skip("set VIBEONE_PROBE_PRUNE_DB=<copy path> to rehearse the prune")
 	}
 	before, err := os.Stat(path)
 	if err != nil {

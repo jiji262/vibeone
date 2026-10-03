@@ -19,8 +19,8 @@ func TestSearchIndexesTextEvidenceAndBinaryMetadataOnly(t *testing.T) {
 		t.Fatal(err)
 	}
 	documents := []SearchDocument{
-		{EntityType: "request", EntityID: "request-1", Field: SearchFieldPrompt, Text: "needle prompt", SourceID: usage.SourceCodex, Model: "gpt-5", Project: "cursorhub", DeviceID: "laptop", TerminalID: "zsh", CaptureLevel: usage.CaptureLevelRequestReported},
-		{EntityType: "artifact", EntityID: binaryID, Field: SearchFieldBinaryMetadata, Text: "secret binary payload", Metadata: "image/png screenshot.png", Project: "cursorhub"},
+		{EntityType: "request", EntityID: "request-1", Field: SearchFieldPrompt, Text: "needle prompt", SourceID: usage.SourceCodex, Model: "gpt-5", Project: "vibeone", DeviceID: "laptop", TerminalID: "zsh", CaptureLevel: usage.CaptureLevelRequestReported},
+		{EntityType: "artifact", EntityID: binaryID, Field: SearchFieldBinaryMetadata, Text: "secret binary payload", Metadata: "image/png screenshot.png", Project: "vibeone"},
 	}
 	if err := db.IndexSearchDocuments(context.Background(), documents); err != nil {
 		t.Fatal(err)
@@ -46,7 +46,7 @@ func TestSearchIndexesTextEvidenceAndBinaryMetadataOnly(t *testing.T) {
 func TestSearchRejectsFTSSyntaxInjection(t *testing.T) {
 	db := openTestStore(t)
 	seedQueryFacts(t, db)
-	if err := db.IndexSearchDocuments(context.Background(), []SearchDocument{{EntityType: "request", EntityID: "request-1", Field: SearchFieldRawJSON, Text: `{"message":"safe"}`, Project: "cursorhub"}}); err != nil {
+	if err := db.IndexSearchDocuments(context.Background(), []SearchDocument{{EntityType: "request", EntityID: "request-1", Field: SearchFieldRawJSON, Text: `{"message":"safe"}`, Project: "vibeone"}}); err != nil {
 		t.Fatal(err)
 	}
 	for _, query := range []string{`" OR *`, `safe NOT`, `safe' UNION SELECT`} {
@@ -68,7 +68,7 @@ func TestRebuildSearchIndexRestoresFactAndExtractedFields(t *testing.T) {
 	for _, field := range fields {
 		documents = append(documents, SearchDocument{EntityType: "request", EntityID: "request-1",
 			Field: field, Text: "marker-" + field, SourceID: usage.SourceCodex,
-			Project: "cursorhub", OccurredAt: queryTestFilter().FromUTC.Add(time.Hour)})
+			Project: "vibeone", OccurredAt: queryTestFilter().FromUTC.Add(time.Hour)})
 	}
 	if err := db.RebuildSearchIndex(context.Background(), documents); err != nil {
 		t.Fatal(err)

@@ -31,8 +31,11 @@ const (
 // legacySharedCASHA1s 与 certs.legacySharedCASHA256s 一一对应，按 SHA-1 列出所有
 // 曾随二进制分发、私钥已进 git 的根证书，升级后要从系统信任存储里逐个清掉。
 //
-//	C14B…1FC0  whistle CA（上游内置，本项目 2026-08-05..08-14 也在用）
-//	91D5…F9A1  CursorHub Local Relay CA（2026-08-14 起）
+// 这些指纹是历史事实，与项目命名无关：删掉任何一条都会让泄露私钥的历史根证书
+// 不再被识别与清理，故只增不减。
+//
+//	C14B…1FC0  上游内置的共享 whistle CA（本项目 2026-08-05..08-14 也在用）
+//	91D5…F9A1  本项目早期自签的根证书（2026-08-14 起）
 //
 // 新生成的本机 CA 每台机器指纹都不同，绝不会撞进这张表。
 var legacySharedCASHA1s = []string{

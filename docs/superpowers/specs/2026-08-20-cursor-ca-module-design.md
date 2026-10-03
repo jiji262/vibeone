@@ -177,7 +177,7 @@ func DeriveCursorCAState(s CursorCAStatus) CursorCAState
 1. 先 `ClearCursorSettings()` 并置 `cursorSettingsApplied=false`（顺序见 5.1）
 2. 删除当前 CA + `Orphans` + `LegacyShared`
 3. macOS 必须两步：`remove-trusted-cert -d` + `delete-certificate -Z <fp> -t`，只做后者会留 admin 域孤儿信任条目
-4. **不删** `~/.cursorhub/data/ca.crt` 与 `ca.key` —— 那是应用自己的资产，删了下次启动重新生成，反而产生新孤儿
+4. **不删** `~/.vibeone/data/ca.crt` 与 `ca.key` —— 那是应用自己的资产，删了下次启动重新生成，反而产生新孤儿
 
 ### 3.1 砍掉的字段与理由
 
@@ -197,7 +197,7 @@ func DeriveCursorCAState(s CursorCAStatus) CursorCAState
 | 测试对象 | `security verify-cert -c <crt> -p ssl` |
 |---|---|
 | A 当前已安装的 CA | `rc=0` certificate verification successful |
-| B **未安装**的 legacy CursorHub CA | `rc=0` certificate verification successful ← **假阳性** |
+| B **未安装**的历史共享根证书（已作废的那张，指纹 `D12446…120C`） | `rc=0` certificate verification successful ← **假阳性** |
 | C 现场新造的自签根（必定未装） | `rc=1` `CSSMERR_TP_NOT_TRUSTED` |
 
 已用全钥匙串搜索确认 B 的指纹 `91D513898BAB…` 不在 login / System / SystemRoots 任何一个库，`dump-trust-settings` 三域也都是 0 条。
@@ -207,12 +207,15 @@ func DeriveCursorCAState(s CursorCAStatus) CursorCAState
 ### 4.2 正确原语：按 CN 枚举
 
 ```bash
-security find-certificate -a -Z -c "CursorHub Local Relay CA"
+security find-certificate -a -Z -c "VibeOne Local Relay CA"
 # → SHA-1 hash: 556F94D1F23087CF7AA3EBD58348E53495DA3D04
 #   keychain: "/Users/…/login.keychain-db"
 ```
 
 本机实测 15ms，一条命令同时给出 `Trusted`（当前指纹是否在返回集里）与 `Orphans`（返回集里指纹 ≠ 当前值的）。
+
+> 探测只按 `certs.CASubjectCommonName` 这一个 CN 查询，exit 44 视为空集。早期泄露私钥的
+> 共享根证书不走 CN，只按 `legacySharedCASHA1s` 指纹识别并强制轮换。
 
 Windows 侧对应 `certutil -store Root` 全量枚举 + 解析 —— 现有的 `certutil -verifystore <thumbprint>`（`windows_cert.go:70`）只能回答「这个指纹在不在」，给不出 CN 维度，**必须新增**。
 
@@ -223,7 +226,7 @@ Windows 侧对应 `certutil -store Root` 全量枚举 + 解析 —— 现有的 
 1. **CA 主题提成导出常量**。现在是 `local_ca.go:128-131` 的字面量，探测端要按 CN 查询，必须共享同一个值：
    ```go
    // internal/certs
-   const CASubjectCommonName = "CursorHub Local Relay CA"
+   const CASubjectCommonName = "VibeOne Local Relay CA"
    ```
 2. **新增跨平台 SHA-256 指纹函数**：`func FingerprintSHA256(certPEM []byte) (string, error)`（大写无分隔 hex，over `cert.Raw`）。让 `isLegacySharedCA`、`logMITMCAInfo`、UI 三方共用。
    注意 `internal/cursor/settings.go:54` 的 `sha256.Sum256(certPEM)` 哈希的是 **PEM 文本**，与 `cert.Raw` 的哈希数值不同，不可混用。
@@ -330,22 +333,22 @@ func (s *ProxyService) RemoveCursorCA() (CursorCAStatus, error)
 首次安装前的说明（`showModal`，`showCancel: true`，确认即安装）。每句都可追溯到代码：
 
 > **为什么需要这张证书**
-> Cursor 用私有加密协议与官方服务器通信。要让它改用你自己的模型渠道，CursorHub 必须在本机充当中间人 —— 这需要一张由本机签发、且被系统信任的证书。
+> Cursor 用私有加密协议与官方服务器通信。要让它改用你自己的模型渠道，VibeOne 必须在本机充当中间人 —— 这需要一张由本机签发、且被系统信任的证书。
 >
 > **只解密 Cursor 的哪些流量**
-> 仅 `*.cursor.sh`（任意子域）。Cursor 的其余请求（含 cursor.com、扩展市场、更新）以 CONNECT 隧道原样转发，不解密、不落盘 —— CursorHub 只能看到目标主机名和字节数，看不到内容。
+> 仅 `*.cursor.sh`（任意子域）。Cursor 的其余请求（含 cursor.com、扩展市场、更新）以 CONNECT 隧道原样转发，不解密、不落盘 —— VibeOne 只能看到目标主机名和字节数，看不到内容。
 >
 > **接管范围**
 > 不修改操作系统的全局代理设置，只写 Cursor 自己的 `settings.json`。注意：Cursor 的全部 HTTP 流量都会经由 `127.0.0.1:18080`，只是非 `*.cursor.sh` 的部分不解密。
 >
 > **这张证书是什么**
-> 每台设备首次使用时独立生成，私钥只存在 `~/.cursorhub/data/ca.key`（文件权限 600），不随安装包分发、不上传。
+> 每台设备首次使用时独立生成，私钥只存在 `~/.vibeone/data/ca.key`（文件权限 600），不随安装包分发、不上传。
 >
 > **能力边界**
 > 扩展密钥用法只有服务器认证（serverAuth），且 `pathlen:0` 不能再签发下级 CA；macOS 上信任策略只勾选 SSL。
 >
 > **怎么撤销**
-> 随时点「移除证书」，或在钥匙串访问里搜索 `CursorHub Local Relay CA` 手动删除。移除后 Cursor 自动回到直连官方。
+> 随时点「移除证书」，或在钥匙串访问里搜索 `VibeOne Local Relay CA` 手动删除。移除后 Cursor 自动回到直连官方。
 
 ### 8.1 逐句依据
 
@@ -361,9 +364,9 @@ func (s *ProxyService) RemoveCursorCA() (CursorCAStatus, error)
 **不要写的两句**（初版有，已删）：
 
 - ~~「`*.cursor.sh` **等** Cursor 官方域名」~~ —— 白名单只有这一条，没有第二个域名
-- ~~「其余域名一律**直连**不解密」~~ —— 流量仍穿过 CursorHub 进程，「直连」是虚假承诺
+- ~~「其余域名一律**直连**不解密」~~ —— 流量仍穿过 VibeOne 进程，「直连」是虚假承诺
 
-不要在说明里宣称目录私有：`~/.cursorhub` 与 `~/.cursorhub/data` 实测都是 0755，保护来自文件 mode。
+不要在说明里宣称目录私有：`~/.vibeone` 与 `~/.vibeone/data` 实测都是 0755，保护来自文件 mode。
 
 ### 8.2 平台差异必须写进 UI
 
@@ -386,7 +389,7 @@ func (s *ProxyService) RemoveCursorCA() (CursorCAStatus, error)
 |---|---|---|
 | `internal/certs` | `FingerprintSHA256` 纯函数 | 单测，用 testdata 两张证书 |
 | `internal/cursor` | 命令编排顺序、输出解析（CN 枚举结果 → 指纹集合）、Windows 「查不到 vs 查失败」区分 | seam 注入 fake |
-| `internal/cursor` | **真机往返**：install → 校验 Trusted → remove → 校验 | env-gated（`CURSORHUB_PROBE_CERT=1`），**自带 uninstall 收尾** |
+| `internal/cursor` | **真机往返**：install → 校验 Trusted → remove → 校验 | env-gated（`VIBEONE_PROBE_CERT=1`），**自带 uninstall 收尾** |
 | `internal/client` | 门禁三支判定 | `func shouldApplyProxySettings(s CursorCAStatus) bool` 纯函数，表驱动 |
 | `internal/client` | 5 态派生 | `DeriveCursorCAState` 纯函数，表驱动覆盖 Supported × Trusted × ProbeFailed × Orphans |
 | 前端 | 状态选择器 | `uiClients.js` 纯函数单测，扩 `frontend/tests/uiClients.test.mjs` |

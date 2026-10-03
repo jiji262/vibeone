@@ -2,7 +2,6 @@ package realtime
 
 import (
 	"encoding/json"
-	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -37,7 +36,13 @@ type walStateOp struct {
 }
 
 func (wal *segmentWAL) rebuildIndexLocked() error {
+	// 这里不复位 quarantinePendingRotation:整文件外来 schema 隔离发生在 recover(),
+	// 早于 initialize() 调用的本方法,入口复位会把它吃掉,强制轮转在主路径上就成了死码。
+	// 标志由 rotateAfterQuarantineLocked 在轮转真正完成后消费,重复 rebuild 不会重演轮转。
 	if err := wal.cleanupCompactionTempsLocked(); err != nil {
+		return err
+	}
+	if err := wal.quarantineForeignSchemaLocked(); err != nil {
 		return err
 	}
 	if err := wal.cleanupSupersededStateLocked(); err != nil {
@@ -64,6 +69,9 @@ func (wal *segmentWAL) rebuildIndexLocked() error {
 	}
 	wal.diskUsed, err = wal.computeDiskUsage()
 	if err != nil {
+		return err
+	}
+	if err := wal.rotateAfterQuarantineLocked(); err != nil {
 		return err
 	}
 	return wal.recomputeStaleBytesLocked()
@@ -155,12 +163,9 @@ func (wal *segmentWAL) loadStateRecordsLocked(path string) ([]byte, []json.RawMe
 		return nil, nil, err
 	}
 	records, offset, decodeErr := decodeFrames(data, wal.schema+walStateSchema)
-	if decodeErr != nil && !errors.Is(decodeErr, ErrSchemaMismatch) {
+	if decodeErr != nil {
 		corrupt := corruptStateData{path: path, data: data, records: records, offset: offset, cause: decodeErr}
 		return wal.recoverCorruptStateLocked(corrupt)
-	}
-	if decodeErr != nil {
-		return nil, nil, decodeErr
 	}
 	unsealed, err := wal.rejectUnsealedCanonicalLocked(path, data, records)
 	if err != nil || unsealed {

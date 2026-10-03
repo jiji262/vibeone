@@ -7,9 +7,9 @@ import (
 
 // TierAliasPrefix 是写入客户端配置的稳定模型别名前缀。
 // 别名永不随 Provider 切换变化,切换只改「别名→渠道模型」映射,这是免重启热切的关键。
-const TierAliasPrefix = "cursorhub-"
+const TierAliasPrefix = "vibeone-"
 
-// TierAlias 返回档位对应的稳定别名,如 cursorhub-sonnet。
+// TierAlias 返回档位对应的稳定别名,如 vibeone-sonnet。
 func TierAlias(tier string) string {
 	return TierAliasPrefix + tier
 }
@@ -28,9 +28,11 @@ func DefaultTier(clientID string) string {
 }
 
 // TierFromAlias 从请求体的 model 字段解析档位。
+// 剥掉别名前缀(全程小写比较,大小写不敏感),不命中才回落默认档。
 func TierFromAlias(clientID string, modelValue string) string {
 	trimmed := strings.ToLower(strings.TrimSpace(modelValue))
-	if candidate, ok := strings.CutPrefix(trimmed, TierAliasPrefix); ok {
+	candidate, ok := strings.CutPrefix(trimmed, strings.ToLower(TierAliasPrefix))
+	if ok {
 		for _, tier := range ClientTiers(clientID) {
 			if candidate == tier {
 				return tier

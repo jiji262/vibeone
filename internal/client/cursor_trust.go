@@ -14,11 +14,11 @@ import (
 
 // dedupeFingerprints 合并 legacy 与 orphan 指纹并去重，保持顺序（legacy 优先）。
 //
-// certs.CASubjectCommonName 与 legacy 共享 CA（91D5…F9A1）的 CN 是同一个字符串，
-// 所以一张从旧版本升级上来的证书会同时落进 LegacyShared（按 SHA1 匹配旧共享 CA
-// 表）与 Orphans（按 CN 匹配 ListOurCACerts）。不去重就会在变更集里出现两次，
-// 第二次 delete-certificate/-delstore 对着已经删掉的指纹执行，报「item not
-// found」失败，把一次纯清理成功的操作冒泡成「移除失败」。
+// 同一张证书可能同时落进 LegacyShared（按 SHA1 匹配旧共享 CA 表）与 Orphans
+// （按 CN 匹配 ListOurCACerts）：只要某张待轮换的旧共享 CA 恰好与
+// certs.CASubjectCommonName 同名，两条判定就会同时命中。不去重就会在变更集里
+// 出现两次，第二次 delete-certificate/-delstore 对着已经删掉的指纹执行，报
+// 「item not found」失败，把一次纯清理成功的操作冒泡成「移除失败」。
 func dedupeFingerprints(legacy, orphans []string) []string {
 	seen := make(map[string]struct{}, len(legacy)+len(orphans))
 	out := make([]string, 0, len(legacy)+len(orphans))
@@ -202,6 +202,11 @@ func (s *ProxyService) applyProxySettingsAfterInstall() {
 	}
 	if err := trustOps.ApplyProxySettings(s); err != nil {
 		logger.Errorf("证书已安装，但注入 Cursor 代理设置失败: %v", err)
+		return
+	}
+	// 与 syncCursorProxySettings 同一道门：设置写成功了才动登录缓存。
+	if err := trustOps.InjectCursorAccount(s); err != nil {
+		logger.Errorf("证书已安装，但注入 Cursor 本地账号失败: %v", err)
 	}
 }
 
@@ -224,6 +229,11 @@ func (s *ProxyService) RemoveCursorCATrust(ctx context.Context) (CursorCAStatus,
 	if err := trustOps.ClearCursorSettings(s); err != nil {
 		logger.Errorf("移除证书前清理 Cursor 代理设置失败: %v", err)
 	}
+	// 「移除证书」承诺的是回到直连官方：登录缓存里若还留着我们注入的假 token，
+	// 官方服务端必然拒绝，用户被迫重新登录一次。还原失败只记日志，不阻断移除。
+	if err := trustOps.RestoreCursorAccount(s); err != nil {
+		logger.Errorf("移除证书时还原 Cursor 登录缓存失败: %v", err)
+	}
 
 	status := s.collectCursorCAStatus(ctx)
 	targets := dedupeFingerprints(status.LegacyShared, status.Orphans)
@@ -239,7 +249,7 @@ func (s *ProxyService) RemoveCursorCATrust(ctx context.Context) (CursorCAStatus,
 	// 自己决定（与 EnsureCursorCATrust 同一条道理）——Windows 上合并成一次提权，
 	// darwin 上 ApplyTrustChanges 仍逐个执行（security 命令一次只接受一个证书文件）。
 	err := trustOps.ApplyTrustChanges(ctx, cursor.TrustChangeSet{RemoveFingerprints: targets})
-	// 不删 ~/.cursorhub/data/ 下的 ca.crt / ca.key：那是应用自己的资产，
+	// 不删 ~/.vibeone/data/ 下的 ca.crt / ca.key：那是应用自己的资产，
 	// 删了下次启动会重新生成，反而产生新的孤儿。
 	return s.collectCursorCAStatus(ctx), err
 }

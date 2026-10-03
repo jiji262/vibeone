@@ -32,19 +32,22 @@ type captureAckGateCloser interface {
 }
 
 type RuntimeHealth struct {
-	mu                  sync.Mutex
-	producerID          string
-	sequenceStart       int64
-	sequenceEnd         int64
-	persistedSequence   int64
-	captureBacklog      int64
-	fanoutBacklog       int64
-	receiverReady       bool
-	fanoutDuplicateRisk bool
-	overlayCursor       string
-	rawCursor           string
-	lastSuccessAt       time.Time
-	lastError           string
+	mu                       sync.Mutex
+	producerID               string
+	sequenceStart            int64
+	sequenceEnd              int64
+	persistedSequence        int64
+	captureBacklog           int64
+	fanoutBacklog            int64
+	receiverReady            bool
+	fanoutDuplicateRisk      bool
+	overlayCursor            string
+	rawCursor                string
+	lastSuccessAt            time.Time
+	lastError                string
+	captureQuarantinedGroups int64
+	captureQuarantinedBytes  int64
+	captureUnavailableSince  int64
 }
 
 func NewRuntimeHealth() *RuntimeHealth          { return &RuntimeHealth{} }
@@ -66,6 +69,8 @@ func (health *RuntimeHealth) Project(base usage.AgentHealth) usage.AgentHealth {
 	base.PersistedSequence = health.persistedSequence
 	base.CaptureBacklog, base.FanoutBacklog = health.captureBacklog, health.fanoutBacklog
 	base.ReceiverReady, base.FanoutDuplicateRisk = health.receiverReady, health.fanoutDuplicateRisk
+	base.CaptureQuarantinedGroups, base.CaptureQuarantinedBytes = health.captureQuarantinedGroups, health.captureQuarantinedBytes
+	base.CaptureSpoolUnavailableSince = health.captureUnavailableSince
 	base.OverlayCursor, base.RawCursor = health.overlayCursor, health.rawCursor
 	base.LastSuccessAt, base.LastError = health.lastSuccessAt, health.lastError
 	if base.LastError != "" {
@@ -101,6 +106,11 @@ type RealtimeHookConfig struct {
 	Outbox         CaptureAckGate
 	Health         *RuntimeHealth
 	RetryInterval  time.Duration
+	// OpenRetryInitial/OpenRetryMax 控制 capture spool 打不开后的退避重试。
+	// 与 RetryInterval 分开:那个旋钮服务 drain 循环,不能一值两用。
+	OpenRetryInitial time.Duration
+	OpenRetryMax     time.Duration
+	QuarantineStats  func() (realtime.QuarantineStats, error)
 }
 type RealtimeHook struct {
 	config  RealtimeHookConfig
@@ -124,26 +134,41 @@ func NewRealtimeHook(config RealtimeHookConfig) (*RealtimeHook, error) {
 	if config.RetryInterval <= 0 {
 		config.RetryInterval = defaultRuntimeRetryInterval
 	}
+	if config.OpenRetryInitial <= 0 {
+		config.OpenRetryInitial = defaultCaptureOpenRetryInitial
+	}
+	if config.OpenRetryMax < config.OpenRetryInitial {
+		config.OpenRetryMax = defaultCaptureOpenRetryMax
+	}
+	if config.QuarantineStats == nil {
+		config.QuarantineStats = realtime.CaptureQuarantineStats
+	}
 	adapter := realtime.NewAdapterWithConfig(realtime.AdapterConfig{
 		Ingest: config.Ingest, Evidence: config.Evidence, DiagnosticGaps: config.DiagnosticGaps,
 	})
 	return &RealtimeHook{config: config, adapter: adapter}, nil
 }
+
+// Start 尝试打开 capture spool 一次:打得开就正常起 drain 循环;打不开就记健康状态
+// 后立即返回 nil,把退避重试交给 serve 在后台完成——捕获不可用不该让整个用量运行时
+// 起不来(dashboard 与明细查询与它无关)。第一次尝试放在这里(而不是 serve 里)是因为
+// 起在新 goroutine 里的第一次尝试相对调用方是异步的,调用方紧随其后读健康状态会与它
+// 竞态;同步做一次,健康状态在 Start 返回时就已经是最新的。
 func (hook *RealtimeHook) Start(ctx context.Context) error {
 	if ctx == nil {
 		return errors.New("realtime hook context is required")
 	}
-	spool, err := hook.config.OpenSpool()
+	spool, err := hook.openSpool()
 	if err != nil {
-		hook.config.Health.setFailure("capture_spool_open_failed")
-		return safeHookError("open capture spool", err)
+		return hook.worker.start(ctx, hook.serve)
 	}
-	if err := hook.worker.start(ctx, func(runCtx context.Context) error { return hook.run(runCtx, spool) }); err != nil {
+	if startErr := hook.worker.start(ctx, func(runCtx context.Context) error { return hook.run(runCtx, spool) }); startErr != nil {
 		_ = spool.Close()
-		return err
+		return startErr
 	}
 	return nil
 }
+
 func (hook *RealtimeHook) run(ctx context.Context, spool CaptureReplaySpool) (result error) {
 	defer func() {
 		hook.recordDrainHealth(spool, nil)
@@ -212,6 +237,7 @@ func (hook *RealtimeHook) recordDrainHealth(spool CaptureReplaySpool, drainErr e
 		return
 	}
 	hook.config.Health.clearFailure("capture_replay_failed")
+	hook.publishQuarantineStats()
 }
 func (hook *RealtimeHook) Shutdown(ctx context.Context) error {
 	workerErr := hook.worker.shutdown(ctx)

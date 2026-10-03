@@ -191,9 +191,13 @@ func NewProxyServer(addr, baseURL, _ string, _ string, certManager *certs.Manage
 		baseEndpoint: u,
 		upstreamClient: &http.Client{
 			Transport: &http.Transport{
-				DialContext:           (&net.Dialer{Timeout: 10 * time.Second, KeepAlive: 30 * time.Second}).DialContext,
-				ForceAttemptHTTP2:     true,
-				MaxIdleConns:          200,
+				DialContext:       (&net.Dialer{Timeout: 10 * time.Second, KeepAlive: 30 * time.Second}).DialContext,
+				ForceAttemptHTTP2: true,
+				MaxIdleConns:      512,
+				// 这个 client 只打一个 host（本机 backend）。MaxIdleConnsPerHost 的默认值
+				// 是 2：多会话并发时几乎每个请求都要新建一条 TCP 连接再丢弃，真机实测
+				// 到 18090 有 1130 条 ESTABLISHED + 1941 条 TIME_WAIT、1849 个 fd。
+				MaxIdleConnsPerHost:   256,
 				IdleConnTimeout:       90 * time.Second,
 				TLSHandshakeTimeout:   10 * time.Second,
 				ExpectContinueTimeout: 1 * time.Second,

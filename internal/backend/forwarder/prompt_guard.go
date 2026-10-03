@@ -9,6 +9,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	"cursor/gen/agentv1"
+	modeladapter "cursor/internal/backend/agent/model"
 )
 
 const (
@@ -83,8 +84,14 @@ func guardRequestContextForStorage(requestContext *agentv1.RequestContext) {
 }
 
 func guardCompiledConversationForProvider(compiled CompiledConversation) CompiledConversation {
-	for index := range compiled.Messages {
-		message := &compiled.Messages[index]
+	compiled.Messages = guardCompiledMessagesForProvider(compiled.Messages)
+	compiled.StableMessages = guardCompiledMessagesForProvider(compiled.StableMessages)
+	return compiled
+}
+
+func guardCompiledMessagesForProvider(messages []modeladapter.Message) []modeladapter.Message {
+	for index := range messages {
+		message := &messages[index]
 		if strings.TrimSpace(message.Role) == "system" {
 			continue
 		}
@@ -98,7 +105,7 @@ func guardCompiledConversationForProvider(compiled CompiledConversation) Compile
 			message.ContentParts[partIndex].Text = truncatePromptGuardText("compiled.content_part", message.ContentParts[partIndex].Text, promptGuardCompiledMessageChars)
 		}
 	}
-	return compiled
+	return messages
 }
 
 func guardSelectedContext(selectedContext *agentv1.SelectedContext) *agentv1.SelectedContext {

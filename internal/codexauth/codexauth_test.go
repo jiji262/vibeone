@@ -7,9 +7,11 @@ import (
 	"path/filepath"
 	"testing"
 	"time"
+
+	serverconfig "cursor/internal/backend/server/config"
 )
 
-// setTempHome 把 HOME 指向临时目录,绝不触碰真实 ~/.codex、~/.cursorhub。
+// setTempHome 把 HOME 指向临时目录,绝不触碰真实 ~/.codex、~/.vibeone。
 func setTempHome(t *testing.T) string {
 	t.Helper()
 	home := t.TempDir()
@@ -47,8 +49,10 @@ func testLivePath(home string) string {
 	return filepath.Join(home, ".codex", "auth.json")
 }
 
-func testSnapshotPath(home string) string {
-	return filepath.Join(home, ".cursorhub", "clients", "original", "codex-auth.json")
+// testSnapshotPath 直接复用被测包的 snapshotPath():数据根目录名由 internal/appdata
+// 决定,测试不再自己拼字面量,免得改名时两处不同步。
+func testSnapshotPath() string {
+	return snapshotPath()
 }
 
 func TestLoadNotLoggedInWhenNoFiles(t *testing.T) {
@@ -104,9 +108,9 @@ func TestLoadExpired(t *testing.T) {
 func TestLoadFallsBackToSnapshotWhenLivePlaceholder(t *testing.T) {
 	home := setTempHome(t)
 	// live 是接管占位(无 tokens 段),真实凭据被接管引擎整份保留在快照里
-	writeAuthT(t, testLivePath(home), map[string]any{"OPENAI_API_KEY": "cursorhub-relay"})
+	writeAuthT(t, testLivePath(home), map[string]any{"OPENAI_API_KEY": serverconfig.RelayPlaceholderKey})
 	token := fakeJWT(t, map[string]any{"exp": time.Now().Add(time.Hour).Unix(), "chatgpt_plan_type": "pro"})
-	writeAuthT(t, testSnapshotPath(home), map[string]any{
+	writeAuthT(t, testSnapshotPath(), map[string]any{
 		"tokens": map[string]any{"access_token": token, "account_id": "acc-2"},
 	})
 	state := Load()

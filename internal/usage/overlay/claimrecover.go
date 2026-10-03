@@ -11,8 +11,7 @@ func (m *Manager) recoverSnapshotClaim(path string, target, alternate fileSnapsh
 	if err != nil {
 		return fileSnapshot{}, err
 	}
-	claimPath := filepath.Join(filepath.Dir(path), casClaimName(filepath.Base(path)))
-	claim, err := snapshotPathContext(context.Background(), claimPath, m.readLimit(path))
+	claimPath, claim, err := m.findSnapshotClaim(path)
 	if err != nil || !claim.Exists {
 		return live, err
 	}
@@ -32,6 +31,17 @@ func (m *Manager) recoverSnapshotClaim(path string, target, alternate fileSnapsh
 		return live, err
 	}
 	return m.snapshot(path)
+}
+
+// findSnapshotClaim 定位崩溃留下的孤儿 claim——它可能是用户原配置的唯一副本。
+func (m *Manager) findSnapshotClaim(path string) (string, fileSnapshot, error) {
+	directory, base := filepath.Dir(path), filepath.Base(path)
+	claimPath := filepath.Join(directory, casClaimName(base))
+	claim, err := snapshotPathContext(context.Background(), claimPath, m.readLimit(path))
+	if err != nil || !claim.Exists {
+		return "", fileSnapshot{}, err
+	}
+	return claimPath, claim, nil
 }
 
 func knownJournalSnapshot(snapshot, first, second fileSnapshot) bool {

@@ -27,7 +27,7 @@ func atomicWriteUsage(relative string, data []byte) error {
 
 func atomicWriteUsageVerified(relative string, data []byte, verify func() error) error {
 	directory := filepath.Dir(relative)
-	temporary, temporaryRelative, err := appdata.SecureCreateTemp(directory, ".cursorhub-overlay")
+	temporary, temporaryRelative, err := appdata.SecureCreateTemp(directory, ".vibeone-overlay")
 	if err != nil {
 		return fmt.Errorf("create secure overlay temporary file: %w", err)
 	}
@@ -50,9 +50,15 @@ func replaceOptionalVerified(request snapshotReplaceRequest) error {
 	return replaceSnapshotAtomic(request)
 }
 
+const casClaimPrefix = ".vibeone-overlay-claim-"
+
 func casClaimName(name string) string {
+	return casClaimPrefix + casClaimDigest(name)
+}
+
+func casClaimDigest(name string) string {
 	digest := sha256.Sum256([]byte(name))
-	return ".cursorhub-overlay-claim-" + hex.EncodeToString(digest[:8])
+	return hex.EncodeToString(digest[:8])
 }
 
 func writeAndSync(file *os.File, data []byte) error {

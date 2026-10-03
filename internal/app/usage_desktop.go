@@ -55,6 +55,7 @@ type DesktopUsage struct {
 // NewDesktopUsage creates the IPC, cleanup, and Relay capture graph without
 // connecting to the usage agent or starting any worker.
 func NewDesktopUsage(config DesktopUsageConfig) (*DesktopUsage, error) {
+	registerDesktopUsageQuarantineLogging()
 	return newDesktopUsage(config, defaultDesktopUsageDependencies())
 }
 
@@ -78,7 +79,9 @@ func newDesktopUsage(config DesktopUsageConfig, deps desktopUsageDependencies) (
 		reconcileAgent: func(ctx context.Context) error { return retireBackgroundAgent(ctx, cleanup) },
 		proxyOption:    bridge.AttachUsageOverlay(composer), newUsageService: deps.newUsageService,
 	}
-	components, err := prepareDesktopRelay(config, deps)
+	health := usageRuntime.NewRuntimeHealth()
+	desktop.runtimeHealth = health
+	components, err := prepareDesktopRelay(config, deps, health)
 	if err != nil {
 		return desktop, err
 	}
@@ -88,7 +91,6 @@ func newDesktopUsage(config DesktopUsageConfig, deps desktopUsageDependencies) (
 	}
 	desktop.relayHook = components.Hook
 	desktop.relayHealth = components.Health
-	desktop.runtimeHealth = components.RuntimeHealth
 	desktop.proxyOption = combineProxyOptions(desktop.proxyOption, bridge.AttachUsageObserver(observer))
 	return desktop, nil
 }
@@ -103,12 +105,12 @@ func combineProxyOptions(options ...bridge.ProxyServiceOption) bridge.ProxyServi
 	}
 }
 
-func prepareDesktopRelay(config DesktopUsageConfig, deps desktopUsageDependencies) (usageRuntime.RelayRealtimeComponents, error) {
+func prepareDesktopRelay(config DesktopUsageConfig, deps desktopUsageDependencies,
+	health *usageRuntime.RuntimeHealth) (usageRuntime.RelayRealtimeComponents, error) {
 	openSequencer := config.OpenSequencer
 	if openSequencer == nil {
 		openSequencer = openDesktopRelaySequencer
 	}
-	health := usageRuntime.NewRuntimeHealth()
 	gapSink, err := usageRuntime.NewCaptureGapSinkWithHealth(openDesktopRelaySpool, health)
 	if err != nil {
 		return usageRuntime.RelayRealtimeComponents{}, fmt.Errorf("prepare desktop Relay gap sink: %w", err)
@@ -264,7 +266,7 @@ func (desktop *DesktopUsage) Shutdown(ctx context.Context) error {
 		desktop.eventsCancel = nil
 	}
 	if desktop.usageRuntime != nil {
-		err = errors.Join(err, desktop.usageRuntime.Shutdown())
+		err = errors.Join(err, desktop.usageRuntime.Shutdown(ctx))
 	}
 	return err
 }

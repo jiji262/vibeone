@@ -213,19 +213,11 @@ func TestReadBoundedRawBodyPreservesIOErrorAndChunkBound(t *testing.T) {
 
 func newRawBodyTestRoot(t *testing.T) string {
 	t.Helper()
-	home, err := os.UserHomeDir()
+	// rawbody 读取会拒绝路径中的软链,macOS 临时目录经 /var -> /private/var 软链,须先解析。
+	root, err := filepath.EvalSymlinks(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}
-	base := filepath.Join(home, ".cursorhub-rawbody-tests")
-	if err := os.MkdirAll(base, 0o700); err != nil {
-		t.Fatal(err)
-	}
-	root, err := os.MkdirTemp(base, "case-")
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { os.RemoveAll(root) })
 	return root
 }
 

@@ -27,7 +27,7 @@ func TestSingleListenerServesHTTPAndGRPCThreeSignals(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { connection.Close() })
-	ctx := metadata.AppendToOutgoingContext(context.Background(), "x-cursorhub-usage-token", testToken)
+	ctx := metadata.AppendToOutgoingContext(context.Background(), strings.ToLower(DefaultTokenHeader), testToken)
 	for index, fixture := range signalFixtures() {
 		t.Run(fixture.name, func(t *testing.T) {
 			request := fixture.new()

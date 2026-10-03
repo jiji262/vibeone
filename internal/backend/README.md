@@ -2,7 +2,6 @@
 
 `internal/backend` 当前支持本地助手模式与直连上游模式。
 
-关于 backend agent「最小事实集合」的第一阶段研究文档，见 [`../../docs/backend-agent-minimum-facts-phase1.md`](../../docs/backend-agent-minimum-facts-phase1.md)。
 
 核心边界：
 
@@ -18,7 +17,7 @@
 
 当前实现不再支持：
 
-- Pro / `CursorHub`
+- 上游的 Pro / 云端账号体系
 - HTTP/protocol trace debug UI
 - DB-backed store、会话索引和 searchable conversation memory
 
@@ -96,17 +95,15 @@ internal/backend/
 
 助手目录固定为：
 
-- `~/.cursorhub/config.yaml`
-- `~/.cursorhub/data/ca.crt`
-- `~/.cursorhub/data/ads/`
-- `~/.cursorhub/history/`
-- `~/.cursorhub/logs/`
+- `~/.vibeone/config.yaml`
+- `~/.vibeone/data/ca.crt`
+- `~/.vibeone/history/`
+- `~/.vibeone/logs/`
 
 约定：
 
 - `config.yaml` 是用户配置
 - `data/ca.crt` 是注入给宿主的 CA 证书
-- `data/ads/` 是广告包与资源缓存目录
 - `history/` 是会话事实与全局 usage JSON 目录，不属于日志
 - `logs/` 只保留必要文本运行日志
 

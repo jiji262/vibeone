@@ -23,7 +23,7 @@ func TestOTelControllerDegradedFactoryFailureRetriesAndRecoversHealth(t *testing
 		return OTelRuntimeChildren{Registration: &controllerHook{}, Receiver: &controllerHook{}}, nil
 	}}
 	controller := newDegradedOTelControllerWithCallbacks(t, factory, degradedControllerCallbacks{
-		failure: func(code string) {
+		failure: func(code string, _ error) {
 			failureCode = code
 			failureCalls++
 			health.RecordOTelStartupFailure(code)
@@ -133,7 +133,7 @@ func TestOTelControllerDegradedStartDoesNotHideResidualCleanupFailure(t *testing
 	}}
 	failures := 0
 	controller := newDegradedOTelControllerWithCallbacks(t, factory,
-		degradedControllerCallbacks{failure: func(string) { failures++ }})
+		degradedControllerCallbacks{failure: func(string, error) { failures++ }})
 	if err := controller.Start(context.Background()); err == nil {
 		t.Fatal("Start() hid residual cleanup failure")
 	}
@@ -162,7 +162,7 @@ func TestOTelControllerDegradedStartDoesNotSwallowCallerCancellation(t *testing.
 	}}
 	failures := 0
 	controller := newDegradedOTelControllerWithCallbacks(t, factory,
-		degradedControllerCallbacks{failure: func(string) { failures++ }})
+		degradedControllerCallbacks{failure: func(string, error) { failures++ }})
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
 	go func() { done <- controller.Start(ctx) }()
@@ -183,7 +183,7 @@ func TestOTelControllerDegradedRetryStillReportsOperationFailure(t *testing.T) {
 	failures, recoveries := 0, 0
 	failureRecorded := make(chan struct{}, 1)
 	controller := newDegradedOTelControllerWithCallbacks(t, factory, degradedControllerCallbacks{
-		failure:  func(string) { failures++; failureRecorded <- struct{}{} },
+		failure:  func(string, error) { failures++; failureRecorded <- struct{}{} },
 		recovery: func() { recoveries++ },
 	})
 	if err := controller.Start(context.Background()); err != nil {
@@ -207,7 +207,7 @@ func TestOTelControllerDegradedRetryStillReportsOperationFailure(t *testing.T) {
 func newDegradedOTelController(t *testing.T, factory OTelRuntimeFactory, health *RuntimeHealth) *OTelController {
 	t.Helper()
 	return newDegradedOTelControllerWithCallbacks(t, factory, degradedControllerCallbacks{
-		failure: health.RecordOTelStartupFailure, recovery: health.ClearOTelStartupFailure,
+		failure: func(code string, _ error) { health.RecordOTelStartupFailure(code) }, recovery: health.ClearOTelStartupFailure,
 	})
 }
 

@@ -29,7 +29,7 @@ func prepareFixtureInput(sourceRoot, manifestPath string) (fixtureInput, error) 
 	if err := validateFixtureManifest(item); err != nil {
 		return fixtureInput{}, err
 	}
-	root, err := os.MkdirTemp("", "cursorhub-usagefixture-*")
+	root, err := os.MkdirTemp("", "vibeone-usagefixture-*")
 	if err != nil {
 		return fixtureInput{}, err
 	}

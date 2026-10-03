@@ -16,12 +16,9 @@ import (
 	"cursor/internal/usage"
 )
 
-const (
-	EvidenceMediaType  = "application/vnd.cursorhub.usage-evidence.v1"
-	evidencePrefixSize = len(evidenceMagic) + 4 + 8
-)
+const evidencePrefixSize = len(evidenceMagic) + 4 + 8
 
-var evidenceMagic = [6]byte{'C', 'H', 'U', 'E', 0, 1}
+var evidenceMagic = [6]byte{'V', 'B', 'U', 'E', 0, 1}
 
 // Evidence is byte-exact body data plus a deterministic header representation.
 type Evidence struct {

@@ -2,19 +2,17 @@ package app
 
 import (
 	"context"
-	"os"
 	"testing"
 	"time"
 
 	"cursor/internal/appdata"
+	"cursor/internal/testhome"
 	usageruntime "cursor/internal/usage/runtime"
 	"cursor/internal/usage/store"
 )
 
 func TestProbeStoreOpenPhases(t *testing.T) {
-	if os.Getenv("CURSORHUB_PROBE_REAL_RUNTIME") == "" {
-		t.Skip("set CURSORHUB_PROBE_REAL_RUNTIME=1 to run against the real HOME")
-	}
+	testhome.RealHome(t, "VIBEONE_PROBE_REAL_RUNTIME", "set VIBEONE_PROBE_REAL_RUNTIME=1 to run against the real HOME")
 	ctx := context.Background()
 	phase := time.Now()
 	database, err := store.Open(ctx, appdata.UsageDatabasePath())

@@ -45,7 +45,7 @@ func TestOTelHookAppliesOverlayOnlyAfterReceiverReady(t *testing.T) {
 }
 
 func TestOTelHookDoesNotApplyOverlayWhenPreflightBindOrServeFails(t *testing.T) {
-	sentinel := errors.New("X-CursorHub-Usage-Token: secret")
+	sentinel := errors.New("X-VibeOne-Usage-Token: secret")
 	tests := []struct {
 		name      string
 		preflight func() error

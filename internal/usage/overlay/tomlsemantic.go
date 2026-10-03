@@ -128,11 +128,13 @@ func latestTOMLArrayEntry(node *tomlNode) *tomlNode {
 	return node.entries[len(node.entries)-1]
 }
 
+// makeTOMLHeaderPrefix 校验表头路径上的中间段。TOML 1.0:点号键所建的表可以用 [table] 定义子表
+// (`a.b = 1` 之后的 `[a.c]` 合法,真机 codex 也接受),但不能被表头重新定义——那由 openHeaderTarget 拒绝。
 func makeTOMLHeaderPrefix(node *tomlNode, part string) error {
 	switch node.kind {
 	case tomlUnset:
 		node.kind = tomlImplicitTable
-	case tomlImplicitTable, tomlExplicitTable, tomlArrayTable:
+	case tomlImplicitTable, tomlExplicitTable, tomlArrayTable, tomlDottedTable:
 	default:
 		return fmt.Errorf("table prefix conflicts at %q", part)
 	}

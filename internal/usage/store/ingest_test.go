@@ -209,7 +209,7 @@ func completeFactBatch() usage.IngestBatch {
 	tokens := usage.TokenUsage{InputNonCached: usage.Int64(10), OutputReasoning: usage.Int64(2)}
 	return usage.IngestBatch{
 		Status:       usage.CollectStatusComplete,
-		Sessions:     []usage.Session{{ID: "session-1", SourceID: usage.SourceCodex, NativeID: "native-1", Project: "cursorhub", Device: device, Terminal: terminal, CaptureLevel: usage.CaptureLevelSessionOnly, StartedAt: at, EndedAt: at.Add(time.Minute), TokenUsage: tokens}},
+		Sessions:     []usage.Session{{ID: "session-1", SourceID: usage.SourceCodex, NativeID: "native-1", Project: "vibeone", Device: device, Terminal: terminal, CaptureLevel: usage.CaptureLevelSessionOnly, StartedAt: at, EndedAt: at.Add(time.Minute), TokenUsage: tokens}},
 		Requests:     []usage.LogicalRequest{{ID: "request-1", SessionID: "session-1", SourceID: usage.SourceCodex, NativeID: "request-native-1", Model: "gpt", Device: device, Terminal: terminal, CaptureLevel: usage.CaptureLevelRequestInferred, StartedAt: at, EndedAt: at.Add(time.Second), TokenUsage: tokens}},
 		Attempts:     []usage.NetworkAttempt{{ID: "attempt-1", RequestID: "request-1", SourceID: usage.SourceCodex, Model: "gpt", Device: device, Terminal: terminal, AttemptNumber: 1, CaptureLevel: usage.CaptureLevelRequestReported, StartedAt: at, EndedAt: at.Add(time.Second), TokenUsage: tokens}},
 		Events:       []usage.Event{{ID: "event-1", SessionID: "session-1", RequestID: "request-1", AttemptID: "attempt-1", Sequence: 1, Type: "complete", At: at, CaptureLevel: usage.CaptureLevelTransportFull, ArtifactID: testArtifactID}},

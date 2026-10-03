@@ -27,8 +27,8 @@ func TestDeriveSourceTokensIsStableDistinctAndVersioned(t *testing.T) {
 	if first[overlay.Claude] == first[overlay.Codex] || len(first[overlay.Claude]) != 43 || len(first[overlay.Codex]) != 43 {
 		t.Fatalf("source tokens are not distinct 32-byte rawurl values: %#v", first)
 	}
-	if first[overlay.Claude] != "6i0PrUjBs82X_wPyH8tsJ4bbxIsT51U6XEGNqSK5WGQ" ||
-		first[overlay.Codex] != "24myrYs9z7R0UMl8ldX3PJ4VsI187vGqmvScK3T_llM" {
+	if first[overlay.Claude] != "GwQPHFyovAQN_goXjfY_3eHS2lnVS6IZtnHoCe4XVHc" ||
+		first[overlay.Codex] != "3CdRmJ5anpO5lh-ZbMCRbsXd-SU5Tu9aD_kIJ7lfyo4" {
 		t.Fatalf("versioned source token vector changed: %#v", first)
 	}
 }

@@ -8,7 +8,7 @@
 
 **Tech Stack:** Go 1.25(模块名 `cursor`)、net/http、bufio(SSE 分帧)、encoding/json。无新增第三方依赖。
 
-**Roadmap 位置:** 本计划是 V1 计划序列的第 3 份(spec:`docs/superpowers/specs/2026-08-08-multi-client-relay-design.md`,研究报告:`.superpowers/research/plan234/{r2-claude-integrations,r3-conversion-matrix,r4-cursorhub-openai}.md`)。Plan 1(配置层 + relay ingress,已合入)是硬前置;Plan 2(接管引擎 + codexauth,创建 `internal/clients` 与 `internal/codexauth` 包)先于本计划执行——本计划 Task 6-8 在 `internal/clients` 包内新增文件。前端/托盘/i18n 全部归 Plan 5,本计划**不做任何前端与托盘改动**。Plan 4 编号归本机账号渠道后端,在本计划之后执行。
+**Roadmap 位置:** 本计划是 V1 计划序列的第 3 份(spec:`docs/superpowers/specs/2026-08-08-multi-client-relay-design.md`,研究报告:`.superpowers/research/plan234/{r2-claude-integrations,r3-conversion-matrix,r4-vibeone-openai}.md`)。Plan 1(配置层 + relay ingress,已合入)是硬前置;Plan 2(接管引擎 + codexauth,创建 `internal/clients` 与 `internal/codexauth` 包)先于本计划执行——本计划 Task 6-8 在 `internal/clients` 包内新增文件。前端/托盘/i18n 全部归 Plan 5,本计划**不做任何前端与托盘改动**。Plan 4 编号归本机账号渠道后端,在本计划之后执行。
 
 ## Global Constraints
 
@@ -17,7 +17,7 @@
 - **真流式铁律**:SSE 转译必须边读边转边发,每转出一帧立即 `Flush`;禁止先聚合上游整个流再一次性输出(这是 EasyAIConfig 的头号缺陷,r3 §6.2)。
 - **ID 透传铁律**:chat 侧 `tool_calls[].id` 必须原样透传为 responses 的 `call_id`,禁止重新生成(否则多轮工具调用回填断链,r3 §5.3);上游缺 id 时才合成兜底值。
 - 写用户主目录文件(`~/.claude/config.json`、`~/.claude.json`、Claude 桌面 App 配置)必须:增量读改写(绝不整体覆盖未知字段)→ 内存快照 → 磁盘备份 → 原子写 → 失败按快照整体回滚;live 文件是非法 JSON 时拒绝写入绝不覆盖(桌面 App 配置按外部配置管理工具惯例宽松兜底,Claude Code 自身配置严格拒写,r2 §5.4)。**所有测试必须用 `t.TempDir()` 构造的路径,严禁触碰真实 `~/.claude` / `~/Library`。**
-- **硬前置**:Plan 2 已合入是本计划 Task 6-8 的硬前置(`internal/clients` 包与 `internal/codexauth` 均由 Plan 2 创建)。`jsonfile.go` 只补 Plan 2 没有的能力(`readJSONObjectLenient`/`readJSONObjectStrict`/`writeJSONObjectAtomic`/`withRollback`/`fileExists`/`jsonObjectEquals`),其中 `writeJSONObjectAtomic` 必须基于 Plan 2 的 `atomicWrite`+`encodeJSONFile` 组合实现,备份与 Plan 2 的 `backupFile` 落同一目录(`backupsDirPath()`,即 `~/.cursorhub/clients/backups/`;`withRollback` 因需「多文件成组快照 + 备份失败即中止」的伪事务语义自带成组备份步骤,生产调用一律传 `backupsDirPath()`,绝不另设第二套备份目录);禁止重复实现原子写。
+- **硬前置**:Plan 2 已合入是本计划 Task 6-8 的硬前置(`internal/clients` 包与 `internal/codexauth` 均由 Plan 2 创建)。`jsonfile.go` 只补 Plan 2 没有的能力(`readJSONObjectLenient`/`readJSONObjectStrict`/`writeJSONObjectAtomic`/`withRollback`/`fileExists`/`jsonObjectEquals`),其中 `writeJSONObjectAtomic` 必须基于 Plan 2 的 `atomicWrite`+`encodeJSONFile` 组合实现,备份与 Plan 2 的 `backupFile` 落同一目录(`backupsDirPath()`,即 `~/.vibeone/clients/backups/`;`withRollback` 因需「多文件成组快照 + 备份失败即中止」的伪事务语义自带成组备份步骤,生产调用一律传 `backupsDirPath()`,绝不另设第二套备份目录);禁止重复实现原子写。
 - 注释用简体中文,解释"为什么";错误信息中文;函数 ≤50 行、文件 ≤300 行、嵌套 ≤3。
 - Commit 规范:`<type>(scope): <中文摘要>`,**不加** Co-Authored-By / Generated-with 尾注;身份 `jiji262 <168751+jiji262@users.noreply.github.com>`(repo-local 已配置)。
 - 每个任务收尾跑验证基线:`go build ./... && go test ./...`、`gofmt -l internal/`(应无输出)、`git diff --check`,全绿才 commit。
@@ -75,7 +75,7 @@ func TestForwardCutsIdleUpstream(t *testing.T) {
 	host := bindClaudeFixture(t, upstream.URL)
 	host.idleTimeoutOverride = 200 * time.Millisecond
 	request := httptest.NewRequest(http.MethodPost, "/claude/v1/messages",
-		strings.NewReader(`{"model":"cursorhub-sonnet","stream":true,"messages":[]}`))
+		strings.NewReader(`{"model":"vibeone-sonnet","stream":true,"messages":[]}`))
 	recorder := httptest.NewRecorder()
 	done := make(chan struct{})
 	go func() {
@@ -258,7 +258,7 @@ import (
 
 func TestConvertResponsesRequestBasics(t *testing.T) {
 	input := map[string]any{
-		"model":             "cursorhub-main",
+		"model":             "vibeone-main",
 		"instructions":      "be nice",
 		"input":             "hi",
 		"max_output_tokens": float64(100),
@@ -1555,7 +1555,7 @@ func TestCodexConvertNonStreaming(t *testing.T) {
 
 	host := bindCodexFixture(t, upstream.URL, "/v1/chat/completions")
 	request := httptest.NewRequest(http.MethodPost, "/codex/v1/responses", strings.NewReader(
-		`{"model":"cursorhub-main","instructions":"be nice","input":[{"role":"user","content":"hi"}],`+
+		`{"model":"vibeone-main","instructions":"be nice","input":[{"role":"user","content":"hi"}],`+
 			`"tools":[{"type":"function","name":"run","parameters":{"type":"object"}}],"max_output_tokens":100}`))
 	recorder := httptest.NewRecorder()
 	host.mux.ServeHTTP(recorder, request)
@@ -1619,7 +1619,7 @@ func TestCodexConvertStreaming(t *testing.T) {
 
 	host := bindCodexFixture(t, upstream.URL, "/v1/chat/completions")
 	request := httptest.NewRequest(http.MethodPost, "/codex/v1/responses",
-		strings.NewReader(`{"model":"cursorhub-main","input":"hi","stream":true}`))
+		strings.NewReader(`{"model":"vibeone-main","input":"hi","stream":true}`))
 	recorder := httptest.NewRecorder()
 	host.mux.ServeHTTP(recorder, request)
 
@@ -1653,7 +1653,7 @@ func TestCodexConvertUpstreamError(t *testing.T) {
 
 	host := bindCodexFixture(t, upstream.URL, "/v1/chat/completions")
 	request := httptest.NewRequest(http.MethodPost, "/codex/v1/responses",
-		strings.NewReader(`{"model":"cursorhub-main","input":"hi"}`))
+		strings.NewReader(`{"model":"vibeone-main","input":"hi"}`))
 	recorder := httptest.NewRecorder()
 	host.mux.ServeHTTP(recorder, request)
 
@@ -1678,7 +1678,7 @@ func TestCodexReverseDirectionStays503(t *testing.T) {
 	// 渠道 responses 形态 + 客户端 chat 形态:V1 明确不做反向转换。
 	host := bindCodexFixture(t, "https://example.invalid", "/v1/responses")
 	request := httptest.NewRequest(http.MethodPost, "/codex/v1/chat/completions",
-		strings.NewReader(`{"model":"cursorhub-main","messages":[]}`))
+		strings.NewReader(`{"model":"vibeone-main","messages":[]}`))
 	recorder := httptest.NewRecorder()
 	host.mux.ServeHTTP(recorder, request)
 	if recorder.Code != http.StatusServiceUnavailable {
@@ -1700,7 +1700,7 @@ func TestCodexShapeMismatchReturns503(t *testing.T) {
 	// 本用例仅守住反向(chat 请求→responses 渠道)的显式降级。
 	host := bindCodexFixture(t, "https://example.invalid", "/v1/responses")
 	request := httptest.NewRequest(http.MethodPost, "/codex/v1/chat/completions",
-		strings.NewReader(`{"model":"cursorhub-main"}`))
+		strings.NewReader(`{"model":"vibeone-main"}`))
 	recorder := httptest.NewRecorder()
 	host.mux.ServeHTTP(recorder, request)
 	if recorder.Code != http.StatusServiceUnavailable {
@@ -1991,7 +1991,7 @@ git commit -m "feat(relay): Codex 形态不匹配改走 responses↔chat 协议�
   - `func ApplyOnboardingSkip(claudeJSONPath string, backupDir string, enabled bool) error`
   - `func ClaudeVSCodeConfigPath() (string, error)` / `func ClaudeOnboardingPath() (string, error)`
 - 行为决策(相对外部配置管理工具的两处收紧,r2 §2/§3 基础上适配声明式同步):
-  1. `primaryApiKey` 关闭时的删除需要**双重证据**:现值恰为 `"any"` **且** 我方接管记录存在。`"any"` 不是 CursorHub 专属标记——r2 §2 证实外部配置管理工具写入的就是同一个值,只看现值会把外部工具用户的标记误删(声明式同步在每个生命周期时点都会跑 `managed=false` 分支)。因此引入 `statePath` 状态文件(`~/.cursorhub/clients/integration_state.json`,我方私有,键 `vscodeMarkerManaged`):写入 `"any"` 时置 true,删除成功后清除;记录不存在时 `managed=false` 恒 no-op,零写盘。状态文件损坏按 lenient 读兜底为「无记录」,失效方向是"不删"——安全侧。【裁定 2026-08-08:本条双重证据设计与 `TestApplyVSCodePrimaryAPIKeyKeepsForeignMarker` 已在批评修订轮闭环,verify-only,照现文实施,勿再改设计】;
+  1. `primaryApiKey` 关闭时的删除需要**双重证据**:现值恰为 `"any"` **且** 我方接管记录存在。`"any"` 不是 VibeOne 专属标记——r2 §2 证实外部配置管理工具写入的就是同一个值,只看现值会把外部工具用户的标记误删(声明式同步在每个生命周期时点都会跑 `managed=false` 分支)。因此引入 `statePath` 状态文件(`~/.vibeone/clients/integration_state.json`,我方私有,键 `vscodeMarkerManaged`):写入 `"any"` 时置 true,删除成功后清除;记录不存在时 `managed=false` 恒 no-op,零写盘。状态文件损坏按 lenient 读兜底为「无记录」,失效方向是"不删"——安全侧。【裁定 2026-08-08:本条双重证据设计与 `TestApplyVSCodePrimaryAPIKeyKeepsForeignMarker` 已在批评修订轮闭环,verify-only,照现文实施,勿再改设计】;
   2. 跳过引导关闭时**不删除** `hasCompletedOnboarding`——该键也会被 Claude Code 自身写入,声明式同步无法区分「用户关开关」与「用户真实完成过引导」,删除会误伤。
 
 - [ ] **Step 1: 写失败测试**
@@ -2097,7 +2097,7 @@ func TestApplyVSCodePrimaryAPIKeyKeepsForeignMarker(t *testing.T) {
 	statePath := filepath.Join(dir, "integration_state.json")
 	configPath := filepath.Join(dir, "config.json")
 	// 外部配置管理工具写入的同值标记:现值是 "any" 但我方接管记录不存在,
-	// managed=false 绝不删除(r2 §2:"any" 不是 CursorHub 专属值)。
+	// managed=false 绝不删除(r2 §2:"any" 不是 VibeOne 专属值)。
 	if err := os.WriteFile(configPath, []byte(`{"primaryApiKey":"any"}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -2247,7 +2247,7 @@ func snapshotFiles(paths []string) []fileSnapshot {
 
 // backupSnapshots 把已存在的文件备份到 backupDir(时间戳+序号+原名),
 // 备份失败即中止——没有备份就不允许动用户文件。生产调用一律传接管引擎的
-// backupsDirPath()(Plan 2 Task 1,~/.cursorhub/clients/backups/),与 Plan 2
+// backupsDirPath()(Plan 2 Task 1,~/.vibeone/clients/backups/),与 Plan 2
 // 的 backupFile 共用同一个备份目录,绝不另设第二套;此处不复用尽力而为的
 // backupFile 本体,因为伪事务需要「多文件成组 + 失败中止」语义。
 func backupSnapshots(snapshots []fileSnapshot, backupDir string) error {
@@ -2346,7 +2346,7 @@ func ClaudeOnboardingPath() (string, error) {
 }
 
 // integrationStateKeyVSCodeMarker 是我方私有状态文件里「VS Code 标记曾由
-// CursorHub 写入」的记录键。它是删除标记的必要证据:"any" 不是 CursorHub
+// VibeOne 写入」的记录键。它是删除标记的必要证据:"any" 不是 VibeOne
 // 专属值(外部配置管理工具写的也是它,r2 §2),没有这条记录就没有删除的权利——
 // 与桌面 App 用 profile 文件存在性做接管证据同一原则。
 const integrationStateKeyVSCodeMarker = "vscodeMarkerManaged"
@@ -2446,7 +2446,7 @@ git commit -m "feat(clients): JSON 事务基础与 VS Code 扩展/跳过引导�
   - `func DetectClaudeDesktopPaths() (ClaudeDesktopPaths, bool)`(仅 macOS/Windows;未安装→ok=false)
   - `func ApplyClaudeDesktopGateway(paths ClaudeDesktopPaths, backupDir string, gatewayBaseURL string, gatewayAPIKey string) error`
   - `func RestoreClaudeDesktopOfficial(paths ClaudeDesktopPaths, backupDir string) error`
-- 关键语义(r2 §1):四文件伪事务;`deploymentMode` 双根配置同写;`_meta.json` 只动自己那条 entry、`appliedId` 仅在指向我们时才改;profile 的 `inferenceModels` 写四档**稳定别名**(name=labelOverride=`cursorhub-<tier>`,不写 `supports1m`)——与外部配置管理工具透传官方模型名不同,因为 CursorHub 是仅中继模式,别名让切 Provider 零桌面侧写盘;profile UUID 用 CursorHub 专属固定值,与其他工具共存互不覆盖。
+- 关键语义(r2 §1):四文件伪事务;`deploymentMode` 双根配置同写;`_meta.json` 只动自己那条 entry、`appliedId` 仅在指向我们时才改;profile 的 `inferenceModels` 写四档**稳定别名**(name=labelOverride=`vibeone-<tier>`,不写 `supports1m`)——与外部配置管理工具透传官方模型名不同,因为 VibeOne 是仅中继模式,别名让切 Provider 零桌面侧写盘;profile UUID 用 VibeOne 专属固定值,与其他工具共存互不覆盖。
 - **幂等短路(必须)**:`ApplyClaudeDesktopGateway` 入口先读现状比对——双根配置 `deploymentMode` 均已是 `3p`、profile 内容与 `buildClaudeDesktopProfile(baseURL, key)` 语义一致、meta 的 entries 含我们的 entry 且 `appliedId` 指向我们时,直接 `return nil`,不写盘不备份。原因:`syncClaudeIntegrations` 挂在 `SaveUserConfig` 末尾,前端任何一次配置保存(改主题、改 Provider、拨任何开关)都会触发;没有短路则桌面开关开启期间每次保存都重写 4 个文件 + 各落一份时间戳备份,备份目录无限增长,且 `claude_desktop_config.json`/`_meta.json` mtime 反复抖动(桌面 App 若 watch 文件还可能产生副作用)。`RestoreClaudeDesktopOfficial` 不需要同款短路——Task 8 的 sync 层已用「profile 文件存在」做前置守卫,恢复一次后天然 no-op。【裁定 2026-08-08:本短路设计与 `TestApplyClaudeDesktopGatewayIdempotent`(连续 Apply 零写盘零备份、mtime 不变)已在批评修订轮闭环,verify-only,照现文实施,勿再改设计】
 
 - [ ] **Step 1: 写失败测试**
@@ -2490,7 +2490,7 @@ func TestApplyClaudeDesktopGateway(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if err := ApplyClaudeDesktopGateway(paths, backupDir, "http://127.0.0.1:18081/claude", "cursorhub-relay"); err != nil {
+	if err := ApplyClaudeDesktopGateway(paths, backupDir, "http://127.0.0.1:18081/claude", "vibeone-relay"); err != nil {
 		t.Fatalf("apply: %v", err)
 	}
 	normal := readTestJSON(t, paths.NormalConfig)
@@ -2503,7 +2503,7 @@ func TestApplyClaudeDesktopGateway(t *testing.T) {
 	}
 	profile := readTestJSON(t, paths.profilePath())
 	if profile["inferenceGatewayBaseUrl"] != "http://127.0.0.1:18081/claude" ||
-		profile["inferenceGatewayApiKey"] != "cursorhub-relay" ||
+		profile["inferenceGatewayApiKey"] != "vibeone-relay" ||
 		profile["inferenceGatewayAuthScheme"] != "bearer" ||
 		profile["inferenceProvider"] != "gateway" {
 		t.Fatalf("profile 网关字段错误: %#v", profile)
@@ -2513,7 +2513,7 @@ func TestApplyClaudeDesktopGateway(t *testing.T) {
 		t.Fatalf("应写四档别名: %#v", models)
 	}
 	first := models[0].(map[string]any)
-	if first["name"] != "cursorhub-haiku" || first["labelOverride"] != "cursorhub-haiku" {
+	if first["name"] != "vibeone-haiku" || first["labelOverride"] != "vibeone-haiku" {
 		t.Fatalf("模型应为稳定别名: %#v", first)
 	}
 	if _, exists := first["supports1m"]; exists {
@@ -2531,7 +2531,7 @@ func TestApplyClaudeDesktopGateway(t *testing.T) {
 
 func TestApplyClaudeDesktopGatewayIdempotent(t *testing.T) {
 	paths, backupDir := desktopFixture(t)
-	baseURL, key := "http://127.0.0.1:18081/claude", "cursorhub-relay"
+	baseURL, key := "http://127.0.0.1:18081/claude", "vibeone-relay"
 	if err := ApplyClaudeDesktopGateway(paths, backupDir, baseURL, key); err != nil {
 		t.Fatalf("first apply: %v", err)
 	}
@@ -2582,7 +2582,7 @@ func TestApplyClaudeDesktopGatewayIdempotent(t *testing.T) {
 
 func TestRestoreClaudeDesktopOfficial(t *testing.T) {
 	paths, backupDir := desktopFixture(t)
-	if err := ApplyClaudeDesktopGateway(paths, backupDir, "http://127.0.0.1:18081/claude", "cursorhub-relay"); err != nil {
+	if err := ApplyClaudeDesktopGateway(paths, backupDir, "http://127.0.0.1:18081/claude", "vibeone-relay"); err != nil {
 		t.Fatal(err)
 	}
 	// 预置 enterpriseConfig 残留(旧版本行为/手改),恢复时应精确清理。
@@ -2619,7 +2619,7 @@ func TestRestoreClaudeDesktopOfficial(t *testing.T) {
 
 func TestRestoreKeepsForeignAppliedID(t *testing.T) {
 	paths, backupDir := desktopFixture(t)
-	if err := ApplyClaudeDesktopGateway(paths, backupDir, "http://127.0.0.1:18081/claude", "cursorhub-relay"); err != nil {
+	if err := ApplyClaudeDesktopGateway(paths, backupDir, "http://127.0.0.1:18081/claude", "vibeone-relay"); err != nil {
 		t.Fatal(err)
 	}
 	// 用户手动切到其它 profile:appliedId 已不指向我们,恢复时绝不覆盖。
@@ -2647,7 +2647,7 @@ func TestApplyRollsBackOnFailure(t *testing.T) {
 	if err := os.WriteFile(paths.ProfileDir, []byte("x"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := ApplyClaudeDesktopGateway(paths, backupDir, "http://127.0.0.1:18081/claude", "cursorhub-relay"); err == nil {
+	if err := ApplyClaudeDesktopGateway(paths, backupDir, "http://127.0.0.1:18081/claude", "vibeone-relay"); err == nil {
 		t.Fatal("profile 写入失败时 apply 应报错")
 	}
 	normal := readTestJSON(t, paths.NormalConfig)
@@ -2676,11 +2676,11 @@ import (
 )
 
 const (
-	// claudeDesktopProfileID 是 CursorHub 专属固定 profile UUID:
+	// claudeDesktopProfileID 是 VibeOne 专属固定 profile UUID:
 	// 刻意与其他工具的 ID 不同,多工具共存时各自维护
 	// 自己的 profile 互不覆盖(r2 §1.1)。
 	claudeDesktopProfileID   = "00000000-0000-4000-8000-004375480001"
-	claudeDesktopProfileName = "CursorHub"
+	claudeDesktopProfileName = "VibeOne"
 	claudeDesktopMetaFile    = "_meta.json"
 	claudeDesktopConfigFile  = "claude_desktop_config.json"
 )
@@ -2896,7 +2896,7 @@ import (
 
 // buildClaudeDesktopProfile 构造 3p 网关 profile:base_url 指向本地中继的
 // /claude 前缀,key 用占位符(中继会剥离并注入渠道真实 key)。
-// inferenceModels 写四档稳定别名而非真实模型名——CursorHub 是仅中继模式,
+// inferenceModels 写四档稳定别名而非真实模型名——VibeOne 是仅中继模式,
 // 别名让切 Provider 只动中继内存映射,桌面 App 侧零写盘(spec §4.1)。
 func buildClaudeDesktopProfile(gatewayBaseURL string, gatewayAPIKey string) map[string]any {
 	models := make([]any, 0, 4)
@@ -3139,7 +3139,7 @@ type ClaudeIntegrationTargets struct {
 
 // DefaultClaudeIntegrationTargets 解析真实用户目录下的落盘位置。
 // BackupDir 直接取同包接管引擎的 backupsDirPath()(Plan 2 Task 1),
-// 与接管快照/备份统一落在 ~/.cursorhub/clients/ 子树,不另设第二套备份目录;
+// 与接管快照/备份统一落在 ~/.vibeone/clients/ 子树,不另设第二套备份目录;
 // 装配层因此无需自拼备份路径。
 func DefaultClaudeIntegrationTargets(statePath string) (ClaudeIntegrationTargets, error) {
 	vscodePath, err := ClaudeVSCodeConfigPath()
@@ -3232,9 +3232,9 @@ func (s *ProxyService) syncClaudeIntegrations() {
 		return
 	}
 	// integration_state.json 是我方私有接管记录(VS Code 标记删除的证据),
-	// 与接管快照/备份同落 ~/.cursorhub/clients/ 子树,与用户的 ~/.claude
+	// 与接管快照/备份同落 ~/.vibeone/clients/ 子树,与用户的 ~/.claude
 	// 完全隔离;备份目录由 DefaultClaudeIntegrationTargets 用同包
-	// backupsDirPath() 填充(~/.cursorhub/clients/backups/),装配层不自拼。
+	// backupsDirPath() 填充(~/.vibeone/clients/backups/),装配层不自拼。
 	statePath := filepath.Join(appdata.RootDir(), "clients", "integration_state.json")
 	targets, err := clients.DefaultClaudeIntegrationTargets(statePath)
 	if err != nil {
@@ -3298,5 +3298,5 @@ git commit -m "feat(clients): 联动开关同步引擎接入服务生命周期"
 - **占位符扫描**:全部代码块为完整实现,无 TBD/TODO/「类似 Task N」;Task 6 开头「若 Plan 2 已提供等价 helper 则复用」附带了完整默认实现,属 Plan 1 已有先例的替换建议而非占位。
 - **类型一致性**:`convertResponsesRequestToChat`/`convertChatResponseToResponses`/`chatToResponsesTranscoder`/`NewProviderStreamIdleWatchdog` 的签名在定义任务与消费任务(Task 5)间一致;`responsesUsageFromChatUsage` 在 Task 3 定义、Task 4 复用;`withRollback`/`fileExists`/`readTestJSON` 在 Task 6 定义、Task 7/8 复用(同包);`streamCopy` 签名变更只影响 `forward` 一个调用点(已在 Task 1 同步改)。
 - **依赖顺序**:Task 1 独立;Task 2/3 独立纯函数;Task 4 依赖 Task 3 的 usage/id helper;Task 5 依赖 1-4;Task 6→7→8 递进;无循环依赖,每任务收尾可编译、测试全绿。
-- **批评修订轮(2 条 major,均已落进任务正文)**:①VS Code `primaryApiKey:"any"` 非 CursorHub 专属(外部配置管理工具同值,r2 §2),`managed=false` 只看现值会误删他方标记——Task 6 引入 `statePath` 接管记录(`~/.cursorhub/clients/integration_state.json`,键 `vscodeMarkerManaged`)作为删除的必要证据,与桌面 App 的 profile 存在性证据同一原则;`ApplyVSCodePrimaryAPIKey` 增至 4 参,Task 8 的 `ClaudeIntegrationTargets`/`DefaultClaudeIntegrationTargets`/装配层同步更新,新增 `TestApplyVSCodePrimaryAPIKeyKeepsForeignMarker` 并扩展 `TestSyncNeverTouchesUnmanagedDesktop`(预置 `"any"` + 全关配置断言不删)。②`ApplyClaudeDesktopGateway` 原实现每次调用无条件重写 4 文件 + 备份,经 SaveUserConfig 钩子会随每次配置保存触发,备份目录无限增长——Task 7 增加 `claudeDesktopGatewayInSync` 入口短路(双根配置 3p + profile 语义一致 + meta entry/appliedId 指向我们时零写盘零备份,`jsonObjectEquals` 落在 Task 6 jsonfile.go),新增 `TestApplyClaudeDesktopGatewayIdempotent`(连续两次 Apply 断言备份数、文件内容与 mtime 均不变);`RestoreClaudeDesktopOfficial` 不需同款短路,sync 层已用 profile 存在性守卫。
+- **批评修订轮(2 条 major,均已落进任务正文)**:①VS Code `primaryApiKey:"any"` 非 VibeOne 专属(外部配置管理工具同值,r2 §2),`managed=false` 只看现值会误删他方标记——Task 6 引入 `statePath` 接管记录(`~/.vibeone/clients/integration_state.json`,键 `vscodeMarkerManaged`)作为删除的必要证据,与桌面 App 的 profile 存在性证据同一原则;`ApplyVSCodePrimaryAPIKey` 增至 4 参,Task 8 的 `ClaudeIntegrationTargets`/`DefaultClaudeIntegrationTargets`/装配层同步更新,新增 `TestApplyVSCodePrimaryAPIKeyKeepsForeignMarker` 并扩展 `TestSyncNeverTouchesUnmanagedDesktop`(预置 `"any"` + 全关配置断言不删)。②`ApplyClaudeDesktopGateway` 原实现每次调用无条件重写 4 文件 + 备份,经 SaveUserConfig 钩子会随每次配置保存触发,备份目录无限增长——Task 7 增加 `claudeDesktopGatewayInSync` 入口短路(双根配置 3p + profile 语义一致 + meta entry/appliedId 指向我们时零写盘零备份,`jsonObjectEquals` 落在 Task 6 jsonfile.go),新增 `TestApplyClaudeDesktopGatewayIdempotent`(连续两次 Apply 断言备份数、文件内容与 mtime 均不变);`RestoreClaudeDesktopOfficial` 不需同款短路,sync 层已用 profile 存在性守卫。
 - **与 spec / 现有代码的冲突**:①r3 报告称 responses/chat 的对象形态 `tool_choice`「直通即可」与 OpenAI 官方 chat 协议不符(chat 要求嵌套 `function.name`),本计划按官方协议做嵌套转换并加测试;②Plan 1 文档「Roadmap 位置」称转换归 Plan 2,与本轮任务划分(转换归 Plan 3)不一致,以本计划划分为准;③Plan 2 已合入是 Task 6-8 的硬前置(`internal/clients` 与 `internal/codexauth` 均由 Plan 2 创建),Task 6-8 的文件在既有包内新建,`jsonfile.go` 只补 Plan 2 没有的能力并复用其 `atomicWrite`/`encodeJSONFile`/`backupsDirPath()`,禁止重复实现原子写与第二套备份目录(见 Global Constraints);④外部配置管理工具的「关闭开关即删 hasCompletedOnboarding/primaryApiKey」语义在声明式同步下会误删用户自有状态,本计划收紧为「只删自己写的标记、引导标记只写不删」,属有意偏离并已写明理由。

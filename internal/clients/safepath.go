@@ -22,7 +22,7 @@ func atomicWrite(path string, data []byte) error {
 
 func atomicWriteUsage(relative string, data []byte) error {
 	directory := filepath.Dir(relative)
-	temporary, temporaryRelative, err := appdata.SecureCreateTemp(directory, ".cursorhub-client")
+	temporary, temporaryRelative, err := appdata.SecureCreateTemp(directory, ".vibeone-client")
 	if err != nil {
 		return fmt.Errorf("创建安全临时文件失败: %w", err)
 	}

@@ -71,6 +71,7 @@ func projectCursorTranscriptJSONL(conversation *ConversationFile) ([]byte, error
 	return projectCursorTranscriptJSONLWithLatestStatus(conversation, false)
 }
 
+// 输出一旦变化就要 bump transcriptBackfillIndexVersion，否则历史会话凭旧指纹跳过、拿不到新输出。
 func projectCursorTranscriptJSONLWithLatestStatus(conversation *ConversationFile, includeLatestStatus bool) ([]byte, error) {
 	if conversation == nil {
 		return nil, nil
@@ -371,11 +372,7 @@ func cursorTranscriptPath(transcriptsFolder string, conversationID string) (stri
 	return filepath.Join(folder, id, id+".jsonl"), nil
 }
 
-func preserveCursorAppendedTurnEnded(path string, projected []byte) []byte {
-	existing, err := os.ReadFile(path)
-	if err != nil {
-		return projected
-	}
+func preserveCursorAppendedTurnEnded(existing []byte, projected []byte) []byte {
 	lastLine := lastNonEmptyJSONLLine(existing)
 	if len(lastLine) == 0 {
 		return projected

@@ -61,7 +61,7 @@ func TestRunRejectsCatalogOverTwoMiBBeforePublisher(t *testing.T) {
 	}
 }
 
-func TestWorkflowRequiresExistingReleaseAndUploadsBothAssets(t *testing.T) {
+func TestWorkflowRequiresExistingReleaseAndUploadsTheSignedAssetPair(t *testing.T) {
 	workflow := readRepositoryFile(t, ".github/workflows/release-usage-catalog.yml")
 	assertWorkflowRejectsMutableActions(t, workflow)
 	assertWorkflowUsesLatestExistingRelease(t, workflow)
@@ -101,14 +101,17 @@ func assertWorkflowUsesLatestExistingRelease(t *testing.T, workflow string) {
 
 func assertWorkflowUploadsExactAssets(t *testing.T, workflow string) {
 	t.Helper()
-	if !strings.Contains(workflow, pricing.CatalogAssetName) || !strings.Contains(workflow, pricing.SignatureAssetName) {
-		t.Fatalf("workflow does not upload exact asset pair:\n%s", workflow)
+	for _, assetName := range []string{pricing.CatalogAssetName, pricing.SignatureAssetName} {
+		if !strings.Contains(workflow, "usage-price-catalog-assets/"+assetName+"\n") &&
+			!strings.Contains(workflow, "usage-price-catalog-assets/"+assetName+" ") {
+			t.Fatalf("workflow does not upload %q:\n%s", assetName, workflow)
+		}
 	}
 }
 
 func assertWorkflowSeparatesCredentials(t *testing.T, workflow string) {
 	t.Helper()
-	if strings.Count(workflow, "CURSORHUB_USAGE_PRICE_SIGNING_KEY_PEM_BASE64:") != 1 || strings.Count(workflow, "GH_TOKEN:") != 2 {
+	if strings.Count(workflow, "VIBEONE_USAGE_PRICE_SIGNING_KEY_PEM_BASE64:") != 1 || strings.Count(workflow, "GH_TOKEN:") != 2 {
 		t.Fatal("signing and GitHub credentials must remain in separate steps")
 	}
 	if !strings.Contains(workflow, "environment: usage-price-catalog-signing") ||
@@ -121,7 +124,7 @@ func TestWorkflowUsesImmutableTrustedTagAndKeepsSigningKeyOutOfRepositoryCode(t 
 	workflow := readRepositoryFile(t, ".github/workflows/release-usage-catalog.yml")
 	assertWorkflowActionsArePinned(t, workflow)
 	for _, required := range []string{
-		`github.repository == 'jiji262/cursorhub'`,
+		`github.repository == 'jiji262/vibeone'`,
 		`github.ref == 'refs/heads/main'`,
 		`github.ref_protected`,
 		`^v[0-9]+\.[0-9]+\.[0-9]+$`,
@@ -129,7 +132,7 @@ func TestWorkflowUsesImmutableTrustedTagAndKeepsSigningKeyOutOfRepositoryCode(t 
 		`git merge-base --is-ancestor "$TAG" "origin/main"`,
 		`git checkout --detach "refs/tags/$TAG"`,
 		`fetch-depth: 0`,
-		`CURSORHUB_USAGE_PRICE_SIGNING_KEY_PEM_BASE64`,
+		`VIBEONE_USAGE_PRICE_SIGNING_KEY_PEM_BASE64`,
 		`openssl pkeyutl -sign -rawin`,
 		`openssl pkeyutl -verify -rawin -pubin -keyform DER`,
 	} {
@@ -140,8 +143,9 @@ func TestWorkflowUsesImmutableTrustedTagAndKeepsSigningKeyOutOfRepositoryCode(t 
 	if strings.Contains(workflow, "go run ./scripts/release-usage-catalog") {
 		t.Fatal("workflow must not pass signing-key secrets to repository Go code")
 	}
-	if strings.Contains(workflow, "CURSORHUB_USAGE_PRICE_SIGNING_KEY_BASE64") {
-		t.Fatal("workflow must not use the raw private-key secret consumed by repository code")
+	const rawSecret = "VIBEONE_USAGE_PRICE_SIGNING_KEY_BASE64"
+	if strings.Contains(workflow, rawSecret) {
+		t.Fatalf("workflow must not use the raw private-key secret %q consumed by repository code", rawSecret)
 	}
 }
 
@@ -163,7 +167,7 @@ func TestReleaseRunbookDocumentsManualOnlyDigestVerification(t *testing.T) {
 	runbook := readRepositoryFile(t, "docs/release/usage-price-catalog.md")
 	for _, required := range []string{
 		"手动", "sha256:", "required reviewers", pricing.CatalogAssetName, pricing.SignatureAssetName,
-		"CURSORHUB_USAGE_PRICE_SIGNING_KEY_PEM_BASE64", "PKCS#8 PEM", "vX.Y.Z",
+		"USAGE_PRICE_SIGNING_KEY_PEM_BASE64", "PKCS#8 PEM", "vX.Y.Z",
 	} {
 		if !strings.Contains(runbook, required) {
 			t.Fatalf("runbook missing %q", required)

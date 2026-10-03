@@ -1,4 +1,4 @@
-# CursorHub 本地用量 Dashboard 产品与技术方案
+# VibeOne 本地用量 Dashboard 产品与技术方案
 
 日期：2026-08-09
 状态：产品决策已确认，实施中
@@ -6,7 +6,7 @@
 
 ## 0. 结论
 
-CursorHub 可以达到 Vibe Usage 的 Session 覆盖，并在请求级追踪、离线查询、原始证据、费用解释和采集健康度上超过它。
+VibeOne 可以达到 Vibe Usage 的 Session 覆盖，并在请求级追踪、离线查询、原始证据、费用解释和采集健康度上超过它。
 
 截图中的 `8,392 sessions` 不是服务端容量或产品上限，而是当时本机日志中可解析的 Session 数。对当前机器只读复跑 vibe-usage 0.10.7 parser，得到：
 
@@ -16,7 +16,7 @@ CursorHub 可以达到 Vibe Usage 的 Session 覆盖，并在请求级追踪、�
 | Codex | 2,752 | 2,789 |
 | 合计 | 8,392 | 8,498 |
 
-当前动态快照比截图净增 106 条；新增、移动、删除和 parser 状态的具体影响需在冻结快照后分类。CursorHub 的验收不能硬编码 `8,392`，而要对比同一快照的 canonical Session ID 集合。
+当前动态快照比截图净增 106 条；新增、移动、删除和 parser 状态的具体影响需在冻结快照后分类。VibeOne 的验收不能硬编码 `8,392`，而要对比同一快照的 canonical Session ID 集合。
 
 截图中来源行的 bucket 合计为 6,071，而服务端显示已同步 5,382；公开客户端能报告 dropped/protected 状态，但服务端数据库、最终转换与查询逻辑未开源。因此本方案追平公开的 30 分钟聚合语义，以可重建的本地事实为准，不对差额作单一归因。
 
@@ -24,7 +24,7 @@ CursorHub 可以达到 Vibe Usage 的 Session 覆盖，并在请求级追踪、�
 
 **定位：本地优先的 AI 编程用量与请求审计中心。**
 
-1. 从 Claude Code、Codex 和 CursorHub Relay 恢复并持续采集本机历史。
+1. 从 Claude Code、Codex 和 VibeOne Relay 恢复并持续采集本机历史。
 2. 统一展示 Token、费用、Session、逻辑请求、尝试、活跃时间和错误指标。
 3. 任何聚合均可下钻到 Session、请求、尝试、流事件和原始载荷。
 4. 数据、搜索、价格快照和导出均在本机工作，不依赖 VibeCafé 或其他云端服务。
@@ -39,7 +39,7 @@ CursorHub 可以达到 Vibe Usage 的 Session 覆盖，并在请求级追踪、�
 
 ## 2. 相比 Vibe Usage 的能力边界
 
-| 能力 | Vibe Usage 公开实现 | CursorHub V1 |
+| 能力 | Vibe Usage 公开实现 | VibeOne V1 |
 |---|---|---|
 | 历史 Session | Claude/Codex 多目录扫描与去重 | 语义等价移植，并加入 checkpoint、诊断和父子关系 |
 | 聚合 | 30 分钟 bucket + Session | Request → Session → Bucket 三层，可重建 |
@@ -64,7 +64,7 @@ CursorHub 可以达到 Vibe Usage 的 Session 覆盖，并在请求级追踪、�
 
 ### 3.1 总览布局
 
-最大程度参考 Vibe Usage 的信息密度、筛选习惯与视觉语言（圆角卡片、胶囊筛选、彩色关键数值），使用 CursorHub 自己的 paper/ink 变量与 `font-num`，不复制 VibeCafé 的品牌元素（logo、品牌色值、文案）。2026-08-12 用户决定推翻原「方角、不复制视觉」的约束，见 `docs/superpowers/plans/2026-08-12-usage-dashboard-vibe-alignment.md`。
+最大程度参考 Vibe Usage 的信息密度、筛选习惯与视觉语言（圆角卡片、胶囊筛选、彩色关键数值），使用 VibeOne 自己的 paper/ink 变量与 `font-num`，不复制 VibeCafé 的品牌元素（logo、品牌色值、文案）。2026-08-12 用户决定推翻原「方角、不复制视觉」的约束，见 `docs/superpowers/plans/2026-08-12-usage-dashboard-vibe-alignment.md`。
 
 1. 页头：`导出 / 用量设置 / 同步数据`；同步只表示本地扫描与索引，不触网。
 2. 固定筛选：今天、24H、7D、30D、90D、自定义；工具、模型、项目、终端、捕获等级。
@@ -120,7 +120,7 @@ Dashboard 指标或图表
 | 删除语义 | 删除事实/FTS、重算聚合、递减 CAS 引用并 GC；源日志不变，tombstone 只留 identity hash |
 | 设备范围 | 当前设备；无云同步、device code 或浏览器审批 |
 
-自动配置 OTel 前保存可恢复快照；已有 exporter 时按原 HTTP/gRPC transport fan-out 原事件，隔离失败并防循环。关闭 OTel 时恢复原配置；CursorHub 额外生成的 raw body 只留本机。
+自动配置 OTel 前保存可恢复快照；已有 exporter 时按原 HTTP/gRPC transport fan-out 原事件，隔离失败并防循环。关闭 OTel 时恢复原配置；VibeOne 额外生成的 raw body 只留本机。
 
 ## 5. 捕获完整度
 
@@ -131,7 +131,7 @@ Dashboard 指标或图表
 | `session_only` | 历史会话、消息、工具、可用 token 与时序 | 日志未记录的网络数据 |
 | `request_inferred` | 从 transcript/usage 事件重建的请求 | 完整 wire headers 与逐帧流 |
 | `request_reported` | 官方 OTel event/span/usage，及可关联的 Claude raw body 文件 | 完整 headers/auth；Codex 不提供完整 raw body |
-| `transport_full` | 经 CursorHub Relay 的 headers、auth、body、SSE/WS、响应与尝试 | 接管前的历史网络数据 |
+| `transport_full` | 经 VibeOne Relay 的 headers、auth、body、SSE/WS、响应与尝试 | 接管前的历史网络数据 |
 
 OTLP 中的 `otel_event` 与 `OTEL_LOG_RAW_API_BODIES` 生成的 `claude_raw_api_body` 是两种 observation，按 request-id、session 和时间窗口关联；raw body 文件并不经过 OTLP receiver，extended thinking 仍由工具侧处理。Codex OTel 主要提供请求和 SSE/WebSocket 语义事件。只有经过 Relay 的未来请求具备 transport_full。
 
@@ -171,8 +171,8 @@ OTLP 中的 `otel_event` 与 `OTEL_LOG_RAW_API_BODIES` 生成的 `claude_raw_api
 
 ```mermaid
 flowchart LR
-  H["Claude / Codex 历史"] --> A["cursorhub-usage-agent"]
-  R["CursorHub Relay"] --> A
+  H["Claude / Codex 历史"] --> A["vibeone-usage-agent"]
+  R["VibeOne Relay"] --> A
   O["本地 OTLP Receiver"] --> A
   A --> N["归一化与去重"]
   N --> S["SQLite WAL + FTS5"]
@@ -217,7 +217,7 @@ Canonical token 必须互斥：OpenAI 将 total input 拆为 non-cached/cache-re
 4. **存储与数据**：目录、数据库/Blob/FTS 容量、导出、定向删除、重建索引。
 5. **诊断**：parser 版本、partial/unparsed 文件、数据缺口、完整度、重新扫描。
 
-## 10. CursorHub 集成落点
+## 10. VibeOne 集成落点
 
 以多客户端 relay worktree 合入后的代码为实现基线：
 
@@ -256,7 +256,7 @@ Provider/Model 仍以现有 `Config.Providers` 为权威；Usage 只读其身份
 
 ### Parity gate
 
-1. 对冻结快照，CursorHub 与 vibe-usage 的 Claude/Codex logical Session ID 集合一致；当前动态基线为 `5,709 + 2,789 = 8,498`。
+1. 对冻结快照，VibeOne 与 vibe-usage 的 Claude/Codex logical Session ID 集合一致；当前动态基线为 `5,709 + 2,789 = 8,498`。
 2. 重扫无变更时：0 新 Session、0 重复 token、0 未变化文件全量重解析；允许 metadata、bounded header/tail 与周期抽样审计。
 3. live → archive、同 ID 多 roots、Claude duplicate UUID 最终各只计一次。
 4. fork/subagent 仍作为独立 Session 可查，父历史 token 只计一次，并可查看 parent edge。
@@ -290,4 +290,4 @@ Provider/Model 仍以现有 `Config.Providers` 为权威；Usage 只读其身份
 - Claude Code OTel/raw body：[官方 monitoring 文档](https://code.claude.com/docs/en/monitoring-usage)
 - Codex OTel 与 custom provider：[官方配置文档](https://developers.openai.com/codex/config-advanced/)
 
-服务端数据库、模型价格表、费用公式、Dashboard 查询与最终 bucket 治理未开源；CursorHub 需要按上述透明契约自行实现。
+服务端数据库、模型价格表、费用公式、Dashboard 查询与最终 bucket 治理未开源；VibeOne 需要按上述透明契约自行实现。

@@ -247,6 +247,38 @@ func (health *RuntimeHealth) clearFailure(code string) {
 		}
 	})
 }
+
+// RecordRelayCaptureStartFailure 记录 relay 捕获启动失败,供桌面侧投影到 UI。
+func (health *RuntimeHealth) RecordRelayCaptureStartFailure() {
+	if health != nil {
+		health.setFailure(RelayCaptureStartFailureCode)
+	}
+}
+
+// RecordCaptureQuarantine 记录隔离区现状(组数与字节数)。
+func (health *RuntimeHealth) RecordCaptureQuarantine(groups, bytes int64) {
+	if health != nil {
+		health.setCaptureQuarantine(groups, bytes)
+	}
+}
+
+func (health *RuntimeHealth) setCaptureQuarantine(groups, bytes int64) {
+	health.update(func(state *RuntimeHealth) {
+		state.captureQuarantinedGroups, state.captureQuarantinedBytes = groups, bytes
+	})
+}
+func (health *RuntimeHealth) setCaptureSpoolUnavailable(at time.Time) {
+	health.update(func(state *RuntimeHealth) {
+		if at.IsZero() {
+			state.captureUnavailableSince = 0
+			return
+		}
+		state.captureUnavailableSince = at.UnixMilli()
+	})
+}
+func (health *RuntimeHealth) clearCaptureSpoolUnavailable() {
+	health.update(func(state *RuntimeHealth) { state.captureUnavailableSince = 0 })
+}
 func (health *RuntimeHealth) update(change func(*RuntimeHealth)) {
 	health.mu.Lock()
 	change(health)

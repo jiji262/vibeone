@@ -23,17 +23,17 @@ func compatibleProviders(providers []serverconfig.ProviderConfig, clientID strin
 	return matched
 }
 
-// trayNoProviderLabel 返回「无兼容 Provider」占位项的四语言文案。
+// trayNoProviderLabel 返回「没有协议匹配的渠道」占位项的四语言文案。
 // 客户端名与 Provider 显示名是专有名词/用户自由文本,不做翻译。
 func trayNoProviderLabel(locale string) string {
 	if locale == "en-US" {
-		return "No compatible provider"
+		return "No provider with a matching protocol"
 	} else if locale == "ja-JP" {
-		return "互換プロバイダーなし"
+		return "プロトコルが一致するプロバイダーがありません"
 	} else if locale == "ru-RU" {
-		return "Нет совместимых провайдеров"
+		return "Нет провайдера с подходящим протоколом"
 	}
-	return "暂无兼容 Provider"
+	return "没有协议匹配的渠道"
 }
 
 // rebuildTrayClientSubmenus 按最新配置重建每客户端的 Provider 勾选子菜单。

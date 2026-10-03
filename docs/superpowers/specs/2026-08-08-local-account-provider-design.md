@@ -1,4 +1,4 @@
-# CursorHub 本机账号渠道设计(Codex 官方订阅接入)
+# VibeOne 本机账号渠道设计(Codex 官方订阅接入)
 
 日期:2026-08-08
 状态:已实现；2026-08-27 修订 Claude 侧产品边界
@@ -13,7 +13,7 @@
 用户诉求原始表述:
 
 1. 模型接入页面自动识别并显示本机已登录的 Claude 和 Codex 账号;
-2. 这些账号(**包括官方订阅**)能在 CursorHub 内正常获取模型列表、正常配置使用。
+2. 这些账号(**包括官方订阅**)能在 VibeOne 内正常获取模型列表、正常配置使用。
 
 用户同时明确:**若 2 不成立,则 1 无必要**。因此本设计以「2 是否成立」为前置判定,结论见 §1。
 
@@ -59,7 +59,7 @@
 | `code_mode_only` 模型 | `gpt-5.6-luna` / `sol` / `terra` 三个旗舰均 **200** 且正常调用自定义工具 —— 该标记**不限制第三方工具定义** |
 | 无效 Bearer 对照 | 401,证明上述 200 是真实鉴权而非旁路 |
 
-CursorHub 场景的要害在于「Cursor 发来的是任意 system prompt 与任意工具定义,而非 Codex CLI 的固定格式」。上述第 3、4 项专门验证了这一点:**服务端不校验、不覆盖 system prompt,不限制工具 schema**。
+VibeOne 场景的要害在于「Cursor 发来的是任意 system prompt 与任意工具定义,而非 Codex CLI 的固定格式」。上述第 3、4 项专门验证了这一点:**服务端不校验、不覆盖 system prompt,不限制工具 schema**。
 
 ### 1.2 Claude:不可行
 
@@ -99,10 +99,10 @@ Provider(统一池)
 
 | | z-switch 官方账号卡片 | 本设计的本机账号 Provider |
 |---|---|---|
-| 语义 | 退出接管,恢复配置让客户端直连官方 | 新增一条上游渠道,由 CursorHub 持凭据发请求 |
-| 层级 | 客户端配置层 | Provider 池层(CursorHub 的上游) |
+| 语义 | 退出接管,恢复配置让客户端直连官方 | 新增一条上游渠道,由 VibeOne 持凭据发请求 |
+| 层级 | 客户端配置层 | Provider 池层(VibeOne 的上游) |
 | 凭据 | 不读取,只做文件快照/还原 | 运行时读取 OAuth token 并注入请求头 |
-| 受益方 | 仅该客户端自己 | 所有接入 CursorHub 的客户端 |
+| 受益方 | 仅该客户端自己 | 所有接入 VibeOne 的客户端 |
 
 ### 2.3 对上游文档 §2 的修订
 
@@ -148,7 +148,7 @@ access_token 的 scope 为 `openid / profile / email / offline_access / api.conn
 | 订阅等级 | JWT claim `chatgpt_plan_type`,本机为 `pro` |
 | client_id | `app_EMoamEEZ73f0CkXaXp7hrann` |
 | 必需请求头 | **仅 `Authorization: Bearer` 与 `Content-Type`**。`originator` / `chatgpt-account-id` / `OpenAI-Beta` 实测均非必需 |
-| User-Agent | **无影响**。`claude-cli/2.1.19`(CursorHub 现有伪装 UA)、`codex_cli_rs/0.146.0`、`cursorhub/1.0` 三者均 200 |
+| User-Agent | **无影响**。`claude-cli/2.1.19`(VibeOne 现有伪装 UA)、`codex_cli_rs/0.146.0`、`vibeone/1.0` 三者均 200 |
 
 **关键风险 —— 服务端可提前作废令牌**:实测遇到一次 `HTTP 401 token_invalidated`,当时 JWT 尚有 3.3 天有效期、`auth.json` 文件未被改动(mtime 与 `last_refresh` 均为 7 天前)。即**本地完全无法预判令牌是否仍然有效**,只能等请求失败才知道。
 
@@ -218,7 +218,7 @@ Config 中只存: credentialSource: "local-codex"    ← 无凭据字段
 
 选 `router.go:53` 而非更下游的原因:`modeladapter.Stream` 在 `openai.go:413-416` 会因 `req.APIKey` 为空**直接报错返回**,早于任何 Codex 专用逻辑。注入必须发生在该校验之前。
 
-**凭据来源的取舍**:接管开启后(上游文档 §4.1),`~/.codex/auth.json` 的 live 内容已被写成占位 key `cursorhub-relay`,真实 token 在 `~/.cursorhub/clients/original/` 的**冻结快照**里。两个来源都不可靠:live 是占位符,快照是死数据(不随 Codex CLI 自身刷新更新)。因此 `internal/codexauth` 必须持有自己的副本,并在 Plan 2 的接管流程中约定:**快照必须完整保留 tokens 段,且 `codexauth` 是唯一读取方**。
+**凭据来源的取舍**:接管开启后(上游文档 §4.1),`~/.codex/auth.json` 的 live 内容已被写成占位 key `vibeone-relay`,真实 token 在 `~/.vibeone/clients/original/` 的**冻结快照**里。两个来源都不可靠:live 是占位符,快照是死数据(不随 Codex CLI 自身刷新更新)。因此 `internal/codexauth` 必须持有自己的副本,并在 Plan 2 的接管流程中约定:**快照必须完整保留 tokens 段,且 `codexauth` 是唯一读取方**。
 
 ### 4.3 参数白名单裁剪
 
@@ -351,7 +351,7 @@ providers:
 1. **凭据不可得**:Claude Code 的订阅令牌由 harness 运行时注入,**不落盘**。本机 Keychain 328 条 `Claude Code-credentials*` 条目中只有 MCP token。第三方程序没有可读取的对象。
 2. **服务端已拦截**:有效订阅令牌调 `/v1/messages` 返回 400,错误信息明确指出该凭据仅授权用于 Claude Code。拦截为多层(令牌 scope + 客户端指纹 + UA + 行为分析),伪造 system prompt / UA / beta header 均无法绕过。
 3. **条款明文禁止**:见 §1.2。
-4. **产品边界**:由于订阅账号无法成为可用 Provider，CursorHub 不读取或展示本机 Claude 账号元数据；用户需要主动配置 Console API Key 或受支持云渠道。
+4. **产品边界**:由于订阅账号无法成为可用 Provider，VibeOne 不读取或展示本机 Claude 账号元数据；用户需要主动配置 Console API Key 或受支持云渠道。
 5. **既有先例**:2026-03 Anthropic 向 OpenCode 发出法律要求迫其移除 OAuth 插件;2026-04-04 起订阅额度不再覆盖第三方 harness。
 
 若未来 Anthropic 开放官方审批通道(其文档中的 "Unless previously approved" 暗示存在此通道),可重新评估。

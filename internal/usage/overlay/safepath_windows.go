@@ -113,7 +113,7 @@ func createTempAt(parent windows.Handle) (*os.File, string, error) {
 		if _, err := rand.Read(bytes); err != nil {
 			return nil, "", err
 		}
-		name := ".cursorhub-overlay-" + hex.EncodeToString(bytes)
+		name := ".vibeone-overlay-" + hex.EncodeToString(bytes)
 		handle, err := ntOpenOverlayFile(parent, name, windows.FILE_CREATE,
 			windows.FILE_GENERIC_READ|windows.FILE_GENERIC_WRITE|windows.DELETE|windows.WRITE_DAC)
 		if isNTExists(err) {

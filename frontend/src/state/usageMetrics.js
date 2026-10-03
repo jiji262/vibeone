@@ -1,3 +1,4 @@
+import { mergeCacheMetrics } from "@/state/cacheMetrics";
 import { formatCompactInteger, formatInteger } from "@/utils/numberFormat";
 
 // 用量口径与估算的唯一实现：中继页与用量页共用，避免两处各算一套。
@@ -91,7 +92,9 @@ export function sumDays(days) {
     cacheWriteTokens: 0,
     promptTokensTotal: 0,
     requestTokensTotal: 0,
+    cache: mergeCacheMetrics([]),
   };
+  const cacheParts = [];
   for (const day of days || []) {
     total.providerCalls += toNumber(day.providerCalls);
     total.turnsTotal += toNumber(day.turnsTotal);
@@ -101,7 +104,9 @@ export function sumDays(days) {
     total.cacheWriteTokens += toNumber(day.cacheWriteTokens);
     total.promptTokensTotal += toNumber(day.promptTokensTotal);
     total.requestTokensTotal += toNumber(day.requestTokensTotal ?? day.totalTokens);
+    cacheParts.push(day.cache);
   }
+  total.cache = mergeCacheMetrics(cacheParts);
   return total;
 }
 
@@ -163,6 +168,7 @@ export function sumModels(days) {
         totalTokens: 0,
         promptTokensTotal: 0,
         requestTokensTotal: 0,
+        cache: mergeCacheMetrics([]),
       };
       current.provider = current.provider || model.provider;
       current.providerCalls += toNumber(model.providerCalls);
@@ -173,6 +179,7 @@ export function sumModels(days) {
       current.totalTokens += toNumber(model.totalTokens);
       current.promptTokensTotal += toNumber(model.promptTokensTotal);
       current.requestTokensTotal += toNumber(model.requestTokensTotal);
+      current.cache = mergeCacheMetrics([current.cache, model.cache]);
       merged.set(key, current);
     }
   }

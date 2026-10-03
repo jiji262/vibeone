@@ -12,12 +12,13 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"cursor/internal/usage"
 	"cursor/internal/usage/realtime"
 	"cursor/internal/usage/store"
 )
 
 func extractIndexFields(mediaType string, content []byte) (map[string][]string, error) {
-	if base, ok := normalizedMediaType(mediaType); ok && base == realtime.EvidenceMediaType {
+	if base, ok := normalizedMediaType(mediaType); ok && base == usage.EvidenceMediaType {
 		return extractEvidenceFields(content)
 	}
 	return extractBodyFields(mediaType, content)
@@ -62,7 +63,8 @@ func normalizedMediaType(value string) (string, bool) {
 
 func isIndexableMediaType(value string) bool {
 	base, ok := normalizedMediaType(value)
-	return ok && slices.Contains([]string{"application/json", "application/x-ndjson", "application/jsonl", realtime.EvidenceMediaType}, base)
+	return ok && slices.Contains([]string{"application/json", "application/x-ndjson", "application/jsonl",
+		usage.EvidenceMediaType}, base)
 }
 
 func extractJSONLinesFields(content []byte) (map[string][]string, error) {

@@ -8,8 +8,8 @@ import (
 
 const (
 	usageInstallArgument   = "--usage-agent-install"
-	usageReplacementMarker = "CURSORHUB_USAGE_REPLACE"
-	usageStartMarker       = "CURSORHUB_USAGE_START"
+	usageReplacementMarker = "VIBEONE_USAGE_REPLACE"
+	usageStartMarker       = "VIBEONE_USAGE_START"
 )
 
 // UsageUpdateLifecycle coordinates the existing Phase 1 agent registration.

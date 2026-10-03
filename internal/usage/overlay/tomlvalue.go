@@ -61,7 +61,8 @@ func (p *tomlValueParser) parseString() error {
 			}
 			continue
 		}
-		if p.data[p.index] < 0x20 && p.data[p.index] != '\n' && p.data[p.index] != '\t' {
+		// 多行字符串里的换行可以是 CRLF;单独的 CR 已由 checkTOMLRawBytes 拒绝。
+		if p.data[p.index] < 0x20 && p.data[p.index] != '\n' && p.data[p.index] != '\t' && (!multiline || p.data[p.index] != '\r') {
 			return fmt.Errorf("control byte in TOML string")
 		}
 		p.index++
@@ -71,8 +72,7 @@ func (p *tomlValueParser) parseString() error {
 
 func (p *tomlValueParser) consumeBasicEscape(multiline bool) error {
 	p.index++
-	if multiline && p.index < len(p.data) && p.data[p.index] == '\n' {
-		p.index++
+	if multiline && lineEndingBackslash(p.data, p.index) {
 		for p.index < len(p.data) && strings.ContainsRune(" \t\r\n", rune(p.data[p.index])) {
 			p.index++
 		}
@@ -271,4 +271,13 @@ func (p *tomlValueParser) consume(value byte) bool {
 	}
 	p.index++
 	return true
+}
+
+// lineEndingBackslash:多行基本字符串里,反斜杠后只跟空白再换行(LF 或 CRLF)时,
+// 它吞掉到下一个非空白字符为止的全部空白与换行(TOML 1.0 的 line ending backslash)。
+func lineEndingBackslash(data []byte, index int) bool {
+	for index < len(data) && (data[index] == ' ' || data[index] == '\t') {
+		index++
+	}
+	return index < len(data) && (data[index] == '\n' || (data[index] == '\r' && index+1 < len(data) && data[index+1] == '\n'))
 }

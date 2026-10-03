@@ -16,6 +16,8 @@ import {
 // 文件里是否出现过 isLocalAccount 字样。
 // Provider 编辑从整页 ModelEditor.vue 改成了右侧抽屉 ProviderDrawer.vue,断言随之搬家。
 const modelEditorPath = fileURLToPath(new URL("../src/components/providers/ProviderDrawer.vue", import.meta.url));
+const providerModelRowPath = fileURLToPath(new URL("../src/components/providers/ProviderModelRow.vue", import.meta.url));
+const appStatePath = fileURLToPath(new URL("../src/state/appState.js", import.meta.url));
 const localAccountCardPath = fileURLToPath(new URL("../src/components/providers/LocalAccountCard.vue", import.meta.url));
 const modelsPagePath = fileURLToPath(new URL("../src/views/Models.vue", import.meta.url));
 const i18nCatalogPath = fileURLToPath(new URL("../src/i18n/generated/catalog.json", import.meta.url));
@@ -55,6 +57,36 @@ test("Provider 类型 SegmentedControl 必须随 isLocalAccount 禁用", () => {
     /:disabled="isLocalAccount"/,
     "本机 Codex 账号只读态下,「Provider 类型」控件必须禁用,否则用户可切到后端拒绝的 type",
   );
+});
+
+test("Prompt Cache 与 Anthropic 图片策略在 Provider UI 中可覆盖", () => {
+  const drawerSource = readFileSync(modelEditorPath, "utf8");
+  const rowSource = readFileSync(providerModelRowPath, "utf8");
+  assert.match(drawerSource, /v-model="draft\.anthropicImagePlacement"/);
+  assert.match(drawerSource, /ANTHROPIC_IMAGE_PLACEMENT_RELOCATE/);
+  assert.match(rowSource, /v-model="model\.promptCacheMode"/);
+  assert.match(rowSource, /PROMPT_CACHE_MODE_HYBRID/);
+});
+
+test("Provider 类型切换清除不适用的缓存与额外参数草稿", () => {
+  const source = readFileSync(modelEditorPath, "utf8");
+  assert.match(source, /promptCacheMode: type === "openai"[^\n]+: ""/);
+  assert.match(source, /reasoningEffort: type === "openai"[^\n]+: ""/);
+  assert.match(source, /openAIExtraParamsEnabled: type === "openai"[^\n]+: false/);
+  assert.match(source, /openAIExtraParamsJSON: type === "openai"[^\n]+: ""/);
+  assert.match(source, /anthropicExtraParamsEnabled: type === "anthropic"[^\n]+: false/);
+  assert.match(source, /anthropicExtraParamsJSON: type === "anthropic"[^\n]+: ""/);
+  assert.match(source, /maxCompletionTokens: type === "openai"[^\n]+: 0/);
+  assert.match(source, /anthropicMaxTokens: type === "anthropic"[^\n]+: 0/);
+  assert.match(source, /thinkingBudgetTokens: type === "anthropic"[^\n]+: 0/);
+  assert.match(source, /draft\.anthropicImagePlacement = type === "anthropic"[\s\S]+?: ""/);
+});
+
+test("Provider 权威配置完整投影缓存覆盖字段", () => {
+  const source = readFileSync(appStatePath, "utf8");
+  assert.match(source, /promptCacheMode: normalizedType === "openai"/);
+  assert.match(source, /anthropicImagePlacement: provider\.anthropicImagePlacement/);
+  assert.match(source, /normalizeModelAdapter\(\{\s+\.\.\.model,/);
 });
 
 test("本机账号卡片不检测或展示 Claude 订阅账号", () => {

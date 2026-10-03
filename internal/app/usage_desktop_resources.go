@@ -65,8 +65,22 @@ func (desktop *DesktopUsage) healthClient() desktopUsageHealthClient {
 	return desktopUsageHealthClient{UsageAgentClient: desktop.client, health: desktop.runtimeHealth}
 }
 
+// projectDesktopRuntimeHealth 把桌面侧(relay 捕获)的 RuntimeHealth 叠加到 agent 侧
+// 已经算好的 base 上。base.CaptureQuarantinedGroups/Bytes/CaptureSpoolUnavailableSince
+// 由 agent 侧的 publishQuarantineStats 写入,桌面侧的 RuntimeHealth 在生产里没有任何
+// 写入方(RecordCaptureQuarantine 只有测试调用)——三个数值字段各自只在桌面侧非零时才
+// 覆盖 base,否则原样保留 agent 侧的真值,避免用桌面侧恒为 0 的默认值把真值抹掉。
 func projectDesktopRuntimeHealth(base usage.AgentHealth, health *usageRuntime.RuntimeHealth) usage.AgentHealth {
 	local := health.Project(usage.AgentHealth{})
+	if local.CaptureQuarantinedGroups != 0 {
+		base.CaptureQuarantinedGroups = local.CaptureQuarantinedGroups
+	}
+	if local.CaptureQuarantinedBytes != 0 {
+		base.CaptureQuarantinedBytes = local.CaptureQuarantinedBytes
+	}
+	if local.CaptureSpoolUnavailableSince != 0 {
+		base.CaptureSpoolUnavailableSince = local.CaptureSpoolUnavailableSince
+	}
 	if local.LastError == "" {
 		return base
 	}
