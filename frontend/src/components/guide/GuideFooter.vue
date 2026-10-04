@@ -1,5 +1,5 @@
 <script setup>
-// 指南页脚:独立产品声明(G9)、第三方声明与完全卸载步骤。
+// 指南页脚:独立产品声明(G9)与完全卸载步骤。
 // 证书的名字与存储位置按代码核实:CN 见 internal/certs/fingerprint.go 的 CASubjectCommonName;
 // macOS 装进登录钥匙串并写 admin 域信任(internal/cursor/darwin_cert.go InstallCACert,移除时先 remove-trusted-cert -d);
 // Windows 装在 Cert:\LocalMachine\Root(windows_cert.go),所以手动删除用 certlm.msc,不是 certmgr.msc。
@@ -50,10 +50,6 @@ const stepRows = computed(() => uninstallSteps.value.map(stepParts));
     <div>
       <h3 class="mb-[5px] text-[13.5px] font-semibold text-ink">独立产品</h3>
       <p class="mb-4">VibeOne 是独立产品，与 Cursor（Anysphere）、Anthropic、OpenAI 均无关联，也未获得它们的认可；相关名称与商标归各自所有者。</p>
-      <h3 class="mb-[5px] text-[13.5px] font-semibold text-ink">第三方声明</h3>
-      <!-- 两句各自成句:首行注释(frontend/src/data/providerPresets.js:1)写明预设目录源自 EasyAIConfig -->
-      <p>部分代码源自 cursor-byok（MIT，© leookun）。</p>
-      <p class="mb-4">渠道预设数据源自 EasyAIConfig provider-catalog。</p>
     </div>
     <div>
       <h3 class="mb-[5px] text-[13.5px] font-semibold text-ink">完全卸载</h3>

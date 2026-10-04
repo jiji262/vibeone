@@ -4351,18 +4351,6 @@
         }
       ]
     },
-    "5f7f10a366db4787": {
-      "source": "部分代码源自 cursor-byok（MIT，© leookun）。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/guide/GuideFooter.vue",
-          "line": 55,
-          "column": 10
-        }
-      ]
-    },
     "5ff17f4d743e3b70": {
       "source": "证书已装好，但 Cursor 只在启动时读取配置，现在开着的这个读不到。\n\n请按 ⌘Q 完全退出 Cursor（只关窗口不算），再重新打开——你接入的模型才会出现在模型列表里。",
       "kind": "text",
@@ -7241,7 +7229,7 @@
       "refs": [
         {
           "file": "src/components/guide/GuideFooter.vue",
-          "line": 59,
+          "line": 55,
           "column": 65
         }
       ]
@@ -9589,18 +9577,6 @@
         }
       ]
     },
-    "d4fc2af20f884d3f": {
-      "source": "渠道预设数据源自 EasyAIConfig provider-catalog。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/guide/GuideFooter.vue",
-          "line": 56,
-          "column": 23
-        }
-      ]
-    },
     "d53d32f1a1211371": {
       "source": "自定义请求头 JSON",
       "kind": "text",
@@ -10347,18 +10323,6 @@
           "file": "src/components/guide/NetworkList.vue",
           "line": 31,
           "column": 11
-        }
-      ]
-    },
-    "e7decbf10a20f215": {
-      "source": "第三方声明",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/guide/GuideFooter.vue",
-          "line": 53,
-          "column": 65
         }
       ]
     },

@@ -48,7 +48,7 @@ API Key 和用量数据只保存在本机（`~/.vibeone`）；无广告、无返
 
 ## 声明
 
-VibeOne 是独立产品，与 Cursor（Anysphere）、Anthropic、OpenAI 均无关联，也未获得它们的认可；相关名称与商标归各自所有者。部分代码源自 [cursor-byok](https://github.com/leookun/cursor-byok)（MIT，© leookun）。
+VibeOne 是独立产品，与 Cursor（Anysphere）、Anthropic、OpenAI 均无关联，也未获得它们的认可；相关名称与商标归各自所有者。
 
 ## macOS 首次运行
 
