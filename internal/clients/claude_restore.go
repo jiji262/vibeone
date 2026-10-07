@@ -25,6 +25,7 @@ type claudeBaseline struct {
 // restoreClaude 字段级恢复 settings.json:只把仍是我方值的键换回快照原值,
 // 接管期间用户新增的设置、被第三方改过的受管键一律保留(后者作为冲突返回)。
 // 任一侧无法按对象解析(或 live 已不存在)时回退整份写回,与旧行为完全一致。
+// 「我方值」另认条目记下的本会话写入地址(非回环中继)。
 func restoreClaude(file managedFile, entry manifestClientState) ([]string, error) {
 	path, err := file.path()
 	if err != nil {
@@ -34,12 +35,13 @@ func restoreClaude(file managedFile, entry manifestClientState) ([]string, error
 	if err != nil {
 		return nil, err
 	}
+	owner := claudeOwnership{writtenBaseURLs: entry.ClaudeBaseURLs}
 	live, liveOK := readClaudeLiveObject(path)
-	if !baselineOK || !liveOK || claudeUntouched(live, baseline.object) {
+	if !baselineOK || !liveOK || owner.untouched(live, baseline.object) {
 		// 快路径与回退共用整份写回:未改动时逐字节等于快照,existed=false 时删除。
 		return nil, restoreFile(file, entry)
 	}
-	merged, conflicts := mergeClaudeRestore(live, baseline.object)
+	merged, conflicts := owner.merge(live, baseline.object)
 	return conflicts, writeClaudeRestored(path, merged, baseline.existed)
 }
 
@@ -81,11 +83,11 @@ func parseClaudeObject(data []byte, allowEmpty bool) (map[string]any, bool) {
 	return object, true
 }
 
-// claudeUntouched 是快路径判据:受管键全是我方值,且去掉受管键后两侧语义相等。
-func claudeUntouched(live map[string]any, snapshot map[string]any) bool {
+// untouched 是快路径判据:受管键全是我方值,且去掉受管键后两侧语义相等。
+func (owner claudeOwnership) untouched(live map[string]any, snapshot map[string]any) bool {
 	liveEnv, _ := live[claudeEnvKey].(map[string]any)
 	for _, key := range claudeManagedEnvKeys {
-		if !claudeManagedKeyIsOurs(liveEnv, key) {
+		if !owner.ownsManagedKey(liveEnv, key) {
 			return false
 		}
 	}
@@ -118,10 +120,11 @@ func withoutClaudeManaged(object map[string]any) map[string]any {
 	return copied
 }
 
-// mergeClaudeRestore 以 live 为底:仍是我方值的键换回快照原值(快照没有就删),
+// merge 以 live 为底:仍是我方值的键换回快照原值(快照没有就删),
 // 其余键原样保留。除 8 个受管键外,顶层与 env 里任何我方值(/model 持久化的别名、
-// 回环 /claude 地址)同样按此处理。
-func mergeClaudeRestore(live map[string]any, snapshot map[string]any) (map[string]any, []string) {
+// 回环 /claude 地址)同样按此处理。结果经 map 重新编码:键序与缩进按 encodeJSONFile
+// 规整(与 applyClaude 相同),超过 2^53 的整数会丢精度——只在慢路径发生。
+func (owner claudeOwnership) merge(live map[string]any, snapshot map[string]any) (map[string]any, []string) {
 	liveEnv, _ := live[claudeEnvKey].(map[string]any)
 	if liveEnv == nil {
 		liveEnv = map[string]any{}
@@ -129,14 +132,14 @@ func mergeClaudeRestore(live map[string]any, snapshot map[string]any) (map[strin
 	snapEnv, _ := snapshot[claudeEnvKey].(map[string]any)
 	var conflicts []string
 	for _, key := range claudeManagedEnvKeys {
-		if claudeManagedKeyIsOurs(liveEnv, key) {
+		if owner.ownsManagedKey(liveEnv, key) {
 			restoreKeyFromSnapshot(liveEnv, snapEnv, key)
 		} else if !sameEntry(liveEnv, snapEnv, key) {
 			conflicts = append(conflicts, claudeEnvKey+"."+key)
 		}
 	}
-	scrubClaudeOurValues(liveEnv, snapEnv, isClaudeManagedEnvKey)
-	scrubClaudeOurValues(live, snapshot, func(key string) bool { return key == claudeEnvKey })
+	owner.scrub(liveEnv, snapEnv, isClaudeManagedEnvKey)
+	owner.scrub(live, snapshot, func(key string) bool { return key == claudeEnvKey })
 	if len(liveEnv) != 0 {
 		live[claudeEnvKey] = liveEnv
 	} else if _, had := snapshot[claudeEnvKey]; had {
@@ -147,9 +150,10 @@ func mergeClaudeRestore(live map[string]any, snapshot map[string]any) (map[strin
 	return live, conflicts
 }
 
-func scrubClaudeOurValues(target map[string]any, snapshot map[string]any, skip func(string) bool) {
+// scrub 把 target 里(skip 之外)的我方值换回快照原值,快照没有就删。
+func (owner claudeOwnership) scrub(target map[string]any, snapshot map[string]any, skip func(string) bool) {
 	for key, value := range target {
-		if skip(key) || !claudeValueIsOurs(value) {
+		if skip(key) || !owner.owns(value) {
 			continue
 		}
 		restoreKeyFromSnapshot(target, snapshot, key)

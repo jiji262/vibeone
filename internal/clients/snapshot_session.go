@@ -6,10 +6,15 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"time"
 
 	serverconfig "cursor/internal/backend/server/config"
 )
+
+// claudeBaseURLHistoryLimit 是条目最多记下的写入地址数。live 每次 Apply 都被重写成最新地址,
+// 只有最近一两次可能还留在 live 里(记下后写入失败);上限只防端口 0 一类场景下无限增长。
+const claudeBaseURLHistoryLimit = 4
 
 // snapshotArchivePrefix 是被挪走的旧快照在备份目录里的文件名前缀。
 // 它刻意不匹配任何备份清理规则,只受归档自己的上限约束。
@@ -52,7 +57,8 @@ func ForgetSnapshot(clientID string) error {
 // RestoreWithoutSnapshot 处理「没有快照条目、live 却可能仍有接管残留」:Claude 只在有接管证据
 // (占位 key、vibeone- 别名)时剥掉我方值,没有证据即 no-op、不写备份——没有基线,剥错了原值
 // 无从找回,用户自己的回环 /claude 地址不能被当成残留;Codex 维持「尚未保存原始快照」的错误。
-func RestoreWithoutSnapshot(clientID string) error {
+// relayBaseURL 是当前中继根地址:非回环中继写入的 BASE_URL 没有条目可查,只能按它精确比对。
+func RestoreWithoutSnapshot(clientID string, relayBaseURL string) error {
 	if clientID != serverconfig.ClientClaudeCode {
 		return Restore(clientID)
 	}
@@ -68,7 +74,8 @@ func RestoreWithoutSnapshot(clientID string) error {
 		return nil
 	}
 	backupFile(path, "claude-settings")
-	merged, _ := mergeClaudeRestore(live, map[string]any{})
+	owner := claudeOwnership{writtenBaseURLs: []string{claudeBaseURLForRelay(relayBaseURL)}}
+	merged, _ := owner.merge(live, map[string]any{})
 	return writeClaudeRestored(path, merged, true)
 }
 
@@ -116,4 +123,29 @@ func archiveSnapshot(snapshotName string, data []byte) error {
 	}
 	pruneClientBackups(backupsDirPath(), archiveBackupGroup(snapshotName))
 	return nil
+}
+
+// rememberClaudeBaseURL 把本次要写入的非回环地址追加进记录;空串、回环地址与已记过的不记。
+func rememberClaudeBaseURL(recorded []string, written string) ([]string, bool) {
+	if written == "" || isOurClaudeBaseURL(written) || slices.Contains(recorded, written) {
+		return recorded, false
+	}
+	updated := append(slices.Clone(recorded), written)
+	if len(updated) > claudeBaseURLHistoryLimit {
+		updated = updated[len(updated)-claudeBaseURLHistoryLimit:]
+	}
+	return updated, true
+}
+
+// recordClaudeBaseURL 在保留已有条目时补记本次要写入的地址(会话内中继地址可能变:未启动时按配置
+// 推算、启动后按实际监听地址);没有新地址不写 manifest。调用方持有 manifestMu。
+func recordClaudeBaseURL(manifest snapshotManifest, clientID string, written string) error {
+	entry := manifest.Clients[clientID]
+	updated, changed := rememberClaudeBaseURL(entry.ClaudeBaseURLs, written)
+	if !changed {
+		return nil
+	}
+	entry.ClaudeBaseURLs = updated
+	manifest.Clients[clientID] = entry
+	return saveManifest(manifest)
 }

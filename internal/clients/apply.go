@@ -17,7 +17,11 @@ func Apply(clientID string, binding serverconfig.ClientBindingConfig, relayBaseU
 	if strings.TrimSpace(relayBaseURL) == "" {
 		return fmt.Errorf("中继地址为空,无法接管客户端")
 	}
-	if err := CaptureOriginal(clientID); err != nil {
+	claudeBaseURL := ""
+	if clientID == serverconfig.ClientClaudeCode {
+		claudeBaseURL = claudeBaseURLForRelay(relayBaseURL)
+	}
+	if err := captureOriginal(clientID, claudeBaseURL); err != nil {
 		return fmt.Errorf("捕获 %s 原始快照失败: %w", clientID, err)
 	}
 	if clientID == serverconfig.ClientClaudeCode {

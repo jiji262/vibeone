@@ -68,7 +68,7 @@ func TestRestoreWithoutSnapshotLeavesUserLoopbackAlone(t *testing.T) {
 	path, _ := claudeSettingsPath()
 	original := `{"env":{"ANTHROPIC_BASE_URL":"http://127.0.0.1:3000/claude","ANTHROPIC_AUTH_TOKEN":"cr_user"}}`
 	writeFileT(t, path, original)
-	if err := RestoreWithoutSnapshot(serverconfig.ClientClaudeCode); err != nil {
+	if err := RestoreWithoutSnapshot(serverconfig.ClientClaudeCode, restoreTestRelay); err != nil {
 		t.Fatalf("无证据时应为 no-op: %v", err)
 	}
 	if got := mustReadT(t, path); got != original {

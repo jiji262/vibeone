@@ -7,7 +7,8 @@ import (
 )
 
 // 「接管证据」与 ourvalues.go 的「我方值」是两套判据,用途相反:
-//   - 我方值(宽):回环 /claude、/codex/v1 地址与任何 vibeone- 字符串都算。只用于保守方向——
+//   - 我方值(宽):回环 /claude、/codex/v1 地址、本会话记下的 Claude 写入地址与任何 vibeone- 字符串
+//     都算。只用于保守方向——
 //     判陈旧条目(LiveFreeOfTakeover,宁可保留旧快照)与有快照时的字段级恢复(原值能从快照换回)。
 //   - 接管证据(窄、无歧义):占位 key、受管模型键或顶层 model 的 vibeone- 别名、Codex 模板的
 //     name = "VibeOne"。只有它能触发破坏性的剥值(捕获清洗、无快照恢复):用户自己的本机服务

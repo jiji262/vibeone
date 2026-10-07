@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"sync"
 	"time"
 
@@ -28,6 +29,10 @@ type manifestClientState struct {
 	// CapturedAt 是捕获时刻的毫秒时间戳。
 	CapturedAt int64                        `json:"capturedAt"`
 	Files      map[string]manifestFileState `json:"files"`
+	// ClaudeBaseURLs 是本会话接管写进 ANTHROPIC_BASE_URL 的非回环地址(中继监听在 0.0.0.0、
+	// 局域网 IP 等时),恢复与陈旧判定据此认出它是我方值。可选字段,旧版本忽略;回环地址由
+	// 通用判据认出、不记,默认配置下条目格式与旧版一致。
+	ClaudeBaseURLs []string `json:"claudeBaseURLs,omitempty"`
 }
 
 type snapshotManifest struct {
@@ -71,6 +76,12 @@ func saveManifest(manifest snapshotManifest) error {
 // 先按字段清洗再入快照,避免把 localhost 占位配置存成恢复基线
 // (对齐外部配置管理工具启动顺序陷阱的解法)。
 func CaptureOriginal(clientID string) error {
+	return captureOriginal(clientID, "")
+}
+
+// captureOriginal 同 CaptureOriginal。claudeBaseURL 是随后要写入的 ANTHROPIC_BASE_URL(Codex 为空):
+// 它与条目已记下的地址一起算作我方值,非回环时记进条目。
+func captureOriginal(clientID string, claudeBaseURL string) error {
 	files := clientFiles(clientID)
 	if files == nil {
 		return fmt.Errorf("未知客户端 %s", clientID)
@@ -81,11 +92,16 @@ func CaptureOriginal(clientID string) error {
 	if err != nil {
 		return err
 	}
-	if _, exists := manifest.Clients[clientID]; exists && !LiveFreeOfTakeover(clientID) {
-		return nil
+	if entry, exists := manifest.Clients[clientID]; exists {
+		owner := claudeOwnership{writtenBaseURLs: append(slices.Clone(entry.ClaudeBaseURLs), claudeBaseURL)}
+		if !liveFreeOfTakeover(clientID, owner) {
+			return recordClaudeBaseURL(manifest, clientID, claudeBaseURL)
+		}
 	}
 	residue := liveIsManaged(clientID)
-	entry := manifestClientState{CapturedAt: time.Now().UnixMilli(), Files: map[string]manifestFileState{}}
+	recorded, _ := rememberClaudeBaseURL(nil, claudeBaseURL)
+	entry := manifestClientState{CapturedAt: time.Now().UnixMilli(), Files: map[string]manifestFileState{},
+		ClaudeBaseURLs: recorded}
 	for _, file := range files {
 		path, pathErr := file.path()
 		if pathErr != nil {

@@ -25,7 +25,7 @@ func (s *ProxyService) restoreClientLocked(clientID string) error {
 		return nil
 	}
 	return s.composeClientMutation(clientID, func() error {
-		return clientsengine.RestoreWithoutSnapshot(clientID)
+		return clientsengine.RestoreWithoutSnapshot(clientID, s.relayClientBaseURL())
 	})
 }
 

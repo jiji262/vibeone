@@ -36,28 +36,47 @@ func isOurClaudeBaseURL(value string) bool {
 	return isLocalhost(trimmed) && strings.HasSuffix(strings.ToLower(trimmed), claudeRelayPathSuffix)
 }
 
-// claudeValueIsOurs 是 settings.json 里单个值是否由本应用写入的判据(只认字符串)。
-func claudeValueIsOurs(value any) bool {
-	text, ok := value.(string)
-	return ok && (isOurAliasValue(text) || isOurClaudeBaseURL(text))
+// claudeOwnership 是一次判定所用的「我方值」范围:通用判据(vibeone- 前缀、回环 /claude)之外,
+// 再认本会话确实写进过 ANTHROPIC_BASE_URL 的地址——中继监听在 0.0.0.0、局域网 IP 等非回环
+// 地址时,通用判据认不出它。零值即只用通用判据。
+type claudeOwnership struct {
+	writtenBaseURLs []string
 }
 
-// claudeManagedKeyIsOurs 判定 live env 里某个受管键是否仍是本应用写入的状态。
+// owns 是 settings.json 里单个值是否由本应用写入的判据(只认字符串)。
+func (owner claudeOwnership) owns(value any) bool {
+	text, ok := value.(string)
+	if !ok {
+		return false
+	}
+	if isOurAliasValue(text) || isOurClaudeBaseURL(text) {
+		return true
+	}
+	trimmed := strings.TrimRight(strings.TrimSpace(text), "/")
+	for _, written := range owner.writtenBaseURLs {
+		if written != "" && trimmed == strings.TrimRight(written, "/") {
+			return true
+		}
+	}
+	return false
+}
+
+// ownsManagedKey 判定 live env 里某个受管键是否仍是本应用写入的状态。
 // ANTHROPIC_API_KEY 接管时被删除,缺席即我方状态;其余受管键缺席说明被别人删了。
-func claudeManagedKeyIsOurs(env map[string]any, key string) bool {
+func (owner claudeOwnership) ownsManagedKey(env map[string]any, key string) bool {
 	value, present := env[key]
 	if !present {
 		return key == claudeAPIKeyEnv
 	}
-	return claudeValueIsOurs(value)
+	return owner.owns(value)
 }
 
-// claudeObjectHasOurValues 扫描顶层与 env 的字符串值,任一是我方值即为真。
-func claudeObjectHasOurValues(object map[string]any) bool {
+// ownsAnyIn 扫描顶层与 env 的字符串值,任一是我方值即为真。
+func (owner claudeOwnership) ownsAnyIn(object map[string]any) bool {
 	env, _ := object[claudeEnvKey].(map[string]any)
 	for _, values := range []map[string]any{object, env} {
 		for _, value := range values {
-			if claudeValueIsOurs(value) {
+			if owner.owns(value) {
 				return true
 			}
 		}
@@ -81,6 +100,11 @@ func codexConfigHasOurValues(configText string) bool {
 // 都能严格解析(不存在也算)且不含我方任何值。无法确认(读失败、解析失败)一律为假,
 // 调用方据此保守处理(保留旧快照、不走 no-op)。
 func LiveFreeOfTakeover(clientID string) bool {
+	return liveFreeOfTakeover(clientID, claudeOwnership{})
+}
+
+// liveFreeOfTakeover 同 LiveFreeOfTakeover;Claude 侧的「我方值」另认 owner 记下的写入地址。
+func liveFreeOfTakeover(clientID string, owner claudeOwnership) bool {
 	switch clientID {
 	case serverconfig.ClientClaudeCode:
 		data, ok := readOptionalBytes(claudeSettingsPath)
@@ -88,7 +112,7 @@ func LiveFreeOfTakeover(clientID string) bool {
 			return false
 		}
 		object, parsed := parseClaudeObject(data, true)
-		return parsed && !claudeObjectHasOurValues(object)
+		return parsed && !owner.ownsAnyIn(object)
 	case serverconfig.ClientCodex:
 		return codexLiveFreeOfTakeover()
 	default:

@@ -245,14 +245,14 @@ func TestRestoreWithoutSnapshotStripsClaudeResidue(t *testing.T) {
 	editClaudeLive(t, path, func(settings map[string]any, _ map[string]any) {
 		settings["hooks"] = map[string]any{}
 	})
-	if err := RestoreWithoutSnapshot(serverconfig.ClientClaudeCode); err != nil {
+	if err := RestoreWithoutSnapshot(serverconfig.ClientClaudeCode, restoreTestRelay); err != nil {
 		t.Fatalf("无快照时 Claude 应只剥我方值: %v", err)
 	}
 	text := mustReadT(t, path)
 	if strings.Contains(text, "vibeone-") || strings.Contains(text, "18081") || !strings.Contains(text, "hooks") || !strings.Contains(text, "FOO") {
 		t.Fatalf("剥离结果不对: %s", text)
 	}
-	if err := RestoreWithoutSnapshot(serverconfig.ClientCodex); err == nil || !strings.Contains(err.Error(), "尚未保存原始快照") {
+	if err := RestoreWithoutSnapshot(serverconfig.ClientCodex, restoreTestRelay); err == nil || !strings.Contains(err.Error(), "尚未保存原始快照") {
 		t.Fatalf("Codex 无快照应维持原错误: %v", err)
 	}
 }

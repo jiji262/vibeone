@@ -46,10 +46,10 @@ func sanitizeCapturedClaude(data []byte, residue bool) []byte {
 				delete(env, key)
 			}
 		}
-		scrubClaudeOurValues(env, nil, func(string) bool { return false })
+		claudeOwnership{}.scrub(env, nil, func(string) bool { return false })
 		object[claudeEnvKey] = env
 	}
-	scrubClaudeOurValues(object, nil, func(key string) bool { return key == claudeEnvKey })
+	claudeOwnership{}.scrub(object, nil, func(key string) bool { return key == claudeEnvKey })
 	encoded, err := encodeJSONFile(object)
 	if err != nil {
 		return data
