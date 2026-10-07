@@ -127,6 +127,15 @@ test("模型行按差异带标记，列表经差异筛选，筛选控件挂在�
   assert.match(filter, /<div v-if="diff"/, "没有差异时筛选控件不出现");
 });
 
+test("手工添加模型后筛选回到「全部」，刚加的模型不会被筛掉", () => {
+  const models = [fakeModel("a", "a"), fakeModel("b", "b"), fakeModel("manual", "manual")];
+  const diff = { added: new Set(["b"]), missing: new Set() };
+  assert.deepEqual(ids(filterByDiscovery(models, diff, DISCOVERY_NEW)), ["b"], "拉取后手工加的模型不在差异里，非「全部」筛选会把它筛掉");
+  const add = functionBlock(readFileSync(drawerPath, "utf8"), "function addManualModel(");
+  assert.match(add, /manualModelID\.value = "";\s*searchQuery\.value = "";\s*discoveryFilter\.value = DISCOVERY_ALL;\s*$/,
+    "与清空搜索词同理：加完要能在列表里看到；没有差异时筛选本来就是「全部」，正常路径不变");
+});
+
 test("模型行原有结构不变：勾选与调参按钮照旧", () => {
   const row = readFileSync(rowPath, "utf8");
   assert.match(row, /:aria-label="model\.enabled \? '取消启用' : '启用'"/);

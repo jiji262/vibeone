@@ -212,6 +212,7 @@ function addManualModel() {
   }
   manualModelID.value = "";
   searchQuery.value = "";
+  discoveryFilter.value = DISCOVERY_ALL;
 }
 
 function toggleModel(model) {
