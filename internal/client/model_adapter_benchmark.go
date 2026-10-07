@@ -56,6 +56,8 @@ type ModelAdapterTestResult struct {
 	Error            string  `json:"error"`
 	RawResponse      string  `json:"rawResponse"`
 	TestedAt         string  `json:"testedAt"`
+	// HTTPStatus 是失败时上游回的 HTTP 状态码,没回响应时为 0 且不序列化。
+	HTTPStatus int `json:"httpStatus,omitempty"`
 }
 
 // ModelAdapterTestResultsPayload 用于向前端广播当前测速结果快照。
@@ -441,6 +443,7 @@ func buildErroredModelAdapterTestResult(adapterID string, requestHash string, er
 		Error:       summary,
 		RawResponse: message,
 		TestedAt:    time.Now().UTC().Format(time.RFC3339Nano),
+		HTTPStatus:  modelAdapterTestHTTPStatus(err),
 	}
 }
 

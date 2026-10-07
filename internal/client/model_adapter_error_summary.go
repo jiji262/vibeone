@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/url"
+	"strconv"
 	"strings"
 
 	"cursor/internal/reqdiag"
@@ -15,6 +16,24 @@ const unreachableUpstreamLabel = "连不上上游"
 // providerErrorLabelRuneLimit 是字符串 error 被当作「类型」时的长度上限:
 // 类型通常是短标识,有的网关在这里放整句,截断后不挤掉后面的正文。
 const providerErrorLabelRuneLimit = 64
+
+// 合法 HTTP 状态码的范围,status= 后的值超出即当没取到。
+const (
+	minHTTPStatusCode = 100
+	maxHTTPStatusCode = 599
+)
+
+// modelAdapterTestHTTPStatus 从错误文本的 status= 取上游 HTTP 状态码(与摘要里的「HTTP 4xx」同源),取不到返回 0。
+func modelAdapterTestHTTPStatus(err error) int {
+	if err == nil {
+		return 0
+	}
+	status, convErr := strconv.Atoi(extractLabeledToken(err.Error(), "status="))
+	if convErr != nil || status < minHTTPStatusCode || status > maxHTTPStatusCode {
+		return 0
+	}
+	return status
+}
 
 // connectCauseLabels 与 relay 自造错误(relay/self_error.go 的 connectCauseHints)措辞一致,
 // 由 TestConnectCauseLabelsMatchRelayHints 静态比对守护。
