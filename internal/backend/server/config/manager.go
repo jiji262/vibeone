@@ -2,6 +2,7 @@ package config
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log"
 	"strings"
@@ -23,6 +24,9 @@ type Manager struct {
 	snapshot    fileSnapshot
 	lastReload  time.Time
 	reloadError string
+	// health 与 failedSnapshot 受 reloadMu 保护;failedSnapshot 是最近一次无法加载的文件快照。
+	health         ConfigHealth
+	failedSnapshot fileSnapshot
 }
 
 func NewManager(ctx context.Context, store *Store) (*Manager, error) {
@@ -30,12 +34,19 @@ func NewManager(ctx context.Context, store *Store) (*Manager, error) {
 		return nil, fmt.Errorf("config store is required")
 	}
 	cfg, err := store.Load(ctx)
-	if err != nil {
-		return nil, err
-	}
 	manager := &Manager{
 		store:    store,
 		snapshot: store.snapshot(),
+	}
+	if err != nil {
+		var corrupt *CorruptConfigError
+		if !errors.As(err, &corrupt) {
+			return nil, err
+		}
+		// 启动期无法加载:以默认配置运行并标记降级态,原文件留给用户修正后热重载。
+		log.Printf("config unloadable at startup, running with defaults path=%s error=%v", store.Path(), err)
+		manager.reloadError = err.Error()
+		manager.markDegradedLocked(manager.snapshot, corrupt)
 	}
 	manager.setCurrent(cfg)
 	return manager, nil
@@ -71,6 +82,7 @@ func (manager *Manager) Save(ctx context.Context, cfg Config) (Config, error) {
 	if manager == nil || manager.store == nil {
 		return Config{}, fmt.Errorf("config manager is not initialized")
 	}
+	manager.archiveBeforeOverwrite()
 	normalized, err := manager.store.Save(ctx, cfg)
 	if err != nil {
 		return Config{}, err
@@ -80,6 +92,7 @@ func (manager *Manager) Save(ctx context.Context, cfg Config) (Config, error) {
 	manager.snapshot = manager.store.snapshot()
 	manager.lastReload = time.Now()
 	manager.reloadError = ""
+	manager.clearDegradedLocked()
 	manager.reloadMu.Unlock()
 	manager.notify(normalized)
 	return normalized, nil
@@ -102,6 +115,11 @@ func (manager *Manager) SaveLastAgentModelHash(ctx context.Context, value string
 		return nil
 	}
 	current.LastAgentModelHash = normalizedValue
+	if manager.Health().Degraded {
+		// 降级态下磁盘上是用户正在修的文件:后台写入只改内存,不覆盖它。
+		manager.setCurrent(current)
+		return nil
+	}
 	_, err := manager.Save(ctx, current)
 	return err
 }
@@ -211,22 +229,19 @@ func (manager *Manager) reloadIfChanged(ctx context.Context) {
 	}
 	manager.lastReload = now
 	nextSnapshot := manager.store.snapshot()
-	if nextSnapshot == manager.snapshot {
+	if nextSnapshot == manager.snapshot || manager.isKnownFailureLocked(nextSnapshot) {
 		manager.reloadMu.Unlock()
 		return
 	}
 	cfg, err := manager.store.Load(ctx)
 	if err != nil {
-		errText := err.Error()
-		if errText != manager.reloadError {
-			log.Printf("config hot reload skipped path=%s error=%v", manager.store.Path(), err)
-			manager.reloadError = errText
-		}
+		manager.recordReloadFailureLocked(nextSnapshot, err)
 		manager.reloadMu.Unlock()
 		return
 	}
 	manager.snapshot = nextSnapshot
 	manager.reloadError = ""
+	manager.clearDegradedLocked()
 	manager.setCurrent(cfg)
 	manager.reloadMu.Unlock()
 	manager.notify(cfg)
