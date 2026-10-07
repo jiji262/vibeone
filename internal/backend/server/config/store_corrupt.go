@@ -6,8 +6,6 @@ import (
 	"os"
 	"path/filepath"
 	"time"
-
-	"gopkg.in/yaml.v3"
 )
 
 // preserveUnloadableLocked 处理无法加载的配置:另存一份内容去重的副本,但不改原文件、不写默认值。
@@ -47,11 +45,8 @@ func (store *Store) ArchiveIfUnloadable() (string, error) {
 	if err != nil {
 		return "", nil
 	}
-	var current Config
-	if yaml.Unmarshal(data, &current) == nil {
-		if _, normalizeErr := NormalizeConfig(current); normalizeErr == nil {
-			return "", nil
-		}
+	if _, _, decodeErr := decodeConfig(data); decodeErr == nil {
+		return "", nil
 	}
 	return store.writeCorruptCopyLocked(data)
 }

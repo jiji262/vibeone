@@ -42,4 +42,6 @@ type ProxyState struct {
 	ConfigError string `json:"configError,omitempty"`
 	// ConfigBackupPath 是无法加载时另存的副本路径。
 	ConfigBackupPath string `json:"configBackupPath,omitempty"`
+	// ConfigArchivedPath 是显式保存覆盖无法加载的原文前留下的副本路径,保留到进程重启。
+	ConfigArchivedPath string `json:"configArchivedPath,omitempty"`
 }

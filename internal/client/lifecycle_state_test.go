@@ -1,6 +1,7 @@
 package client
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"testing"
@@ -34,7 +35,30 @@ func TestGetStateReportsUnloadableConfig(t *testing.T) {
 	}
 }
 
-// TestGetStateOmitsConfigHealthWhenLoadable 钉住:配置正常时三个字段保持零值(omitempty 不下发)。
+// TestGetStateReportsArchivedConfigAfterSave 钉住:显式保存覆盖了无法加载的原文后,ProxyState 不再报降级,
+// 但下发副本路径,前端据此告诉用户原文去了哪。
+func TestGetStateReportsArchivedConfigAfterSave(t *testing.T) {
+	dir := t.TempDir()
+	configPath := filepath.Join(dir, "config.yaml")
+	if err := os.WriteFile(configPath, []byte("providers: [oops\n"), 0o600); err != nil {
+		t.Fatalf("write: %v", err)
+	}
+	store := serverconfig.NewStore(configPath, dir)
+	host, err := backend.NewHost(store, nil)
+	if err != nil {
+		t.Fatalf("new backend host: %v", err)
+	}
+	backup := host.ConfigHealth().BackupPath
+	if _, err := host.SaveConfig(context.Background(), serverconfig.DefaultConfig()); err != nil {
+		t.Fatalf("save: %v", err)
+	}
+	state := (&ProxyService{store: store, backendHost: host}).GetState()
+	if state.ConfigDegraded || backup == "" || state.ConfigArchivedPath != backup {
+		t.Fatalf("保存后应清除降级态并下发副本路径 %q: %+v", backup, state)
+	}
+}
+
+// TestGetStateOmitsConfigHealthWhenLoadable 钉住:配置正常时健康字段保持零值(omitempty 不下发)。
 func TestGetStateOmitsConfigHealthWhenLoadable(t *testing.T) {
 	_, _, store := newTestClientStore(t)
 	host, err := backend.NewHost(store, nil)
@@ -42,7 +66,7 @@ func TestGetStateOmitsConfigHealthWhenLoadable(t *testing.T) {
 		t.Fatalf("new backend host: %v", err)
 	}
 	state := (&ProxyService{store: store, backendHost: host}).GetState()
-	if state.ConfigDegraded || state.ConfigError != "" || state.ConfigBackupPath != "" {
+	if state.ConfigDegraded || state.ConfigError != "" || state.ConfigBackupPath != "" || state.ConfigArchivedPath != "" {
 		t.Fatalf("配置正常时不应带降级字段: %+v", state)
 	}
 }

@@ -162,3 +162,70 @@ func TestStartupWithUnloadableConfigRunsDegraded(t *testing.T) {
 		t.Fatalf("原文被改动: %q", string(saved))
 	}
 }
+
+// TestStartupDegradedTracksNewBrokenContentThenRecovers 钉住:启动期降级后,用户改成另一份坏内容时
+// 副本路径跟着换成新副本;再修好文件,热重载清除降级态并加载 Provider。
+func TestStartupDegradedTracksNewBrokenContentThenRecovers(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.yaml")
+	writeConfigFile(t, path, "providers: [oops\n")
+	manager, err := NewManager(context.Background(), NewStore(path, ""))
+	if err != nil {
+		t.Fatalf("new manager: %v", err)
+	}
+	first := manager.Health().BackupPath
+	second := "providers: [still-broken\n"
+	writeConfigFile(t, path, second)
+	forceReload(manager)
+	_ = manager.Current()
+	health := manager.Health()
+	if !health.Degraded || health.BackupPath == first || !hasCorruptCopyOf(t, path, second) {
+		t.Fatalf("换成另一份坏内容后应指向新副本(旧 %q): %+v", first, health)
+	}
+	if saved, _ := os.ReadFile(health.BackupPath); string(saved) != second {
+		t.Fatalf("新副本内容不符: %q", string(saved))
+	}
+	writeConfigFile(t, path, healthTestProviderYAML)
+	forceReload(manager)
+	if got := manager.Current(); len(got.Providers) != 1 {
+		t.Fatalf("修好后应加载 Provider,实际 %d", len(got.Providers))
+	}
+	if manager.Health().Degraded {
+		t.Fatalf("修好后应清除降级态")
+	}
+}
+
+// reloadRaceWait 是写入回调里等待并发热重载的上限:持锁实现下重载必然等不到,超时后继续写入。
+const reloadRaceWait = 200 * time.Millisecond
+
+// TestDegradedMemoryWriteExcludesHotReload 钉住:降级态下只改内存的写入与热重载互斥。
+// 写入进行中让另一个 goroutine 热重载已修好的文件:判断与写入若不在同一把锁下,
+// 修好的配置会被写入方手里的旧快照覆盖,Provider 再次消失。
+func TestDegradedMemoryWriteExcludesHotReload(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.yaml")
+	writeConfigFile(t, path, "providers: [oops\n")
+	manager, err := NewManager(context.Background(), NewStore(path, ""))
+	if err != nil {
+		t.Fatalf("new manager: %v", err)
+	}
+	writeConfigFile(t, path, healthTestProviderYAML)
+	reloaded := make(chan struct{})
+	applied := manager.updateCurrentIfDegraded(func(cfg *Config) {
+		go func() {
+			defer close(reloaded)
+			forceReload(manager)
+			_ = manager.Current()
+		}()
+		select {
+		case <-reloaded:
+		case <-time.After(reloadRaceWait):
+		}
+		cfg.LastAgentModelHash = "hash-1"
+	})
+	<-reloaded
+	if !applied {
+		t.Fatalf("降级态下应只改内存")
+	}
+	if got := manager.currentConfig(); len(got.Providers) != 1 {
+		t.Fatalf("热重载加载的配置被旧快照覆盖: providers=%d", len(got.Providers))
+	}
+}

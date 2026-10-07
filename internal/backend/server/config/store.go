@@ -92,6 +92,20 @@ func (store *Store) snapshot() fileSnapshot {
 	}
 }
 
+// decodeConfig 是「config.yaml 能否加载」的唯一判据:Load 与 ArchiveIfUnloadable 共用。
+// 返回解析出的原始配置与归一化结果;原始配置供 Load 判断是否需要写回。
+func decodeConfig(data []byte) (Config, Config, error) {
+	var raw Config
+	if err := yaml.Unmarshal(data, &raw); err != nil {
+		return Config{}, Config{}, fmt.Errorf("解析用户配置失败: %w", err)
+	}
+	normalized, err := NormalizeConfig(raw)
+	if err != nil {
+		return Config{}, Config{}, err
+	}
+	return raw, normalized, nil
+}
+
 func (store *Store) Load(_ context.Context) (Config, error) {
 	if store == nil || strings.TrimSpace(store.path) == "" {
 		return DefaultConfig(), nil
@@ -114,11 +128,7 @@ func (store *Store) Load(_ context.Context) (Config, error) {
 
 	store.repairPermissionsLocked()
 
-	var current Config
-	if err := yaml.Unmarshal(data, &current); err != nil {
-		return store.preserveUnloadableLocked(data, fmt.Errorf("解析用户配置失败: %w", err))
-	}
-	normalized, err := NormalizeConfig(current)
+	current, normalized, err := decodeConfig(data)
 	if err != nil {
 		return store.preserveUnloadableLocked(data, err)
 	}

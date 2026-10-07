@@ -56,6 +56,7 @@ func (s *ProxyService) GetState() ProxyState {
 		ConfigDegraded:      configHealth.Degraded,
 		ConfigError:         configHealth.Error,
 		ConfigBackupPath:    configHealth.BackupPath,
+		ConfigArchivedPath:  configHealth.ArchivedPath,
 	}
 }
 
