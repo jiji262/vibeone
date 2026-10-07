@@ -52,6 +52,12 @@ test("保存前拦下地址里的 {} 占位符，且排在原有校验之后", (
   const saveAt = block.indexOf("saveProviderAt(");
   assert.ok(validateAt >= 0 && placeholderAt > validateAt, "原有校验文案优先，占位符检查在其后");
   assert.ok(saveAt > placeholderAt, "占位符检查必须在写盘之前");
+  // 只查调用出现过不够：条件被短路、漏了 return 都会让占位符照样写盘。
+  assert.match(
+    block,
+    /const placeholder = findURLPlaceholder\(draft\.baseURL\);\s*if \(placeholder\) \{\s*saveError\.value = `[^`]*\$\{placeholder\}[^`]*`;\s*return;\s*\}/,
+    "命中占位符时必须写错误并 return",
+  );
   assert.doesNotMatch(readFileSync(drawerPath, "utf8"), /validateProviders[\s\S]{0,40}findURLPlaceholder/,
     "占位符拦截只放在抽屉，不进共享的 validateProviders");
 });
