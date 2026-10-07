@@ -90,8 +90,10 @@ func (m *codexMerger) planRoot() error {
 }
 
 // planSections 移走用户的 [model_providers.custom](含子表)与中和清单里的表,返回已有的我方表。
+// 已有我方表时,custom 下的子表是挂在我方 provider 上的,随我方表撤掉,不当成用户原字节记下。
 func (m *codexMerger) planSections() (*codexSection, error) {
 	var ours *codexSection
+	_, oursExists := m.doc.ourProviderTable()
 	for index := range m.doc.sections {
 		section := m.doc.sections[index]
 		custom, neutralized := codexSectionKind(section.header.Parts)
@@ -105,7 +107,9 @@ func (m *codexMerger) planSections() (*codexSection, error) {
 			ours = &m.doc.sections[index]
 			continue
 		}
-		m.setAside.addSection(section.header.Parts, m.doc.data[section.header.Start:section.bodyEnd])
+		if !custom || !oursExists {
+			m.setAside.addSection(section.header.Parts, m.doc.data[section.header.Start:section.bodyEnd])
+		}
 		m.edits = append(m.edits, sectionRemoval(m.doc.data, section))
 	}
 	return ours, nil

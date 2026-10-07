@@ -67,9 +67,7 @@ func (u *codexUnmerger) restoreNeutralizedRoot() {
 }
 
 func (u *codexUnmerger) restoreSections() {
-	if section, ok := u.doc.ourProviderTable(); ok {
-		u.edits = append(u.edits, sectionRemoval(u.doc.data, section))
-	}
+	u.removeOurProviderSections()
 	customTaken := u.userCustomPresent()
 	for _, aside := range u.owned.Sections {
 		custom, _ := codexSectionKind(aside.Path)
@@ -106,12 +104,26 @@ func (u *codexUnmerger) groupPresent(head string) bool {
 	return false
 }
 
-// userCustomPresent 判定 live 里是否有不是我方的 [model_providers.custom] 或其子表。
-func (u *codexUnmerger) userCustomPresent() bool {
+// removeOurProviderSections 撤掉我方 [model_providers.custom],连同挂在它下面的子表。
+func (u *codexUnmerger) removeOurProviderSections() {
+	if _, ok := u.doc.ourProviderTable(); !ok {
+		return
+	}
 	for _, section := range u.doc.sections {
-		custom, _ := codexSectionKind(section.header.Parts)
-		ours := len(section.header.Parts) == 2 && isOurProviderSection(section)
-		if custom && !ours {
+		if custom, _ := codexSectionKind(section.header.Parts); custom {
+			u.edits = append(u.edits, sectionRemoval(u.doc.data, section))
+		}
+	}
+}
+
+// userCustomPresent 判定 live 里是否有用户的 [model_providers.custom] 或其子表:
+// 我方表还在时,custom 下的一切都随我方表撤掉,不算用户的。
+func (u *codexUnmerger) userCustomPresent() bool {
+	if _, ours := u.doc.ourProviderTable(); ours {
+		return false
+	}
+	for _, section := range u.doc.sections {
+		if custom, _ := codexSectionKind(section.header.Parts); custom {
 			return true
 		}
 	}

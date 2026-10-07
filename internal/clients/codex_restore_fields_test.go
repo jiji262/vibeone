@@ -190,3 +190,39 @@ func TestCodexRestoreKeepsFileCreatedDuringTakeover(t *testing.T) {
 	}
 	assertNoCodexOurValues(t, got)
 }
+
+// TestCodexSubtablesOfOurTableGoWithIt:接管期间往我方 [model_providers.custom] 下加的子表随我方表一起撤掉,
+// 不能把它当成用户的 custom 表,从而把用户原本的 custom 表判成冲突丢掉、留下孤立子表。
+func TestCodexSubtablesOfOurTableGoWithIt(t *testing.T) {
+	original := "model_provider = \"custom\"\n\n[model_providers.custom]\nname = \"Mine\"\nbase_url = \"https://mine.example/v1\"\n"
+	addHeaders := func(live string) string {
+		return live + "\n[model_providers.custom.http_headers]\nX-Debug = \"1\"\n"
+	}
+	t.Run("restore", func(t *testing.T) {
+		setTempHome(t)
+		writeCodexLiveT(t, `{}`, original)
+		applyCodexForTest(t)
+		editCodexLiveT(t, addHeaders)
+		got := restoreCodexT(t)
+		if !strings.Contains(got, "name = \"Mine\"") || strings.Contains(got, "X-Debug") {
+			t.Fatalf("应放回用户原本的 custom 表并撤掉我方表的子表:\n%s", got)
+		}
+		assertNoCodexOurValues(t, got)
+	})
+	t.Run("reapply", func(t *testing.T) {
+		setTempHome(t)
+		writeCodexLiveT(t, `{}`, original)
+		applyCodexForTest(t)
+		editCodexLiveT(t, addHeaders)
+		applyCodexForTest(t)
+		if live := readCodexConfigT(t); strings.Contains(live, "X-Debug") {
+			t.Fatalf("再次接管应撤掉我方表的子表: %s", live)
+		}
+		if sections := codexEntryT(t).CodexOwned.Sections; len(sections) != 1 {
+			t.Fatalf("我方表的子表不是用户的原字节,不得记下: %+v", sections)
+		}
+		if got := restoreCodexT(t); got != original {
+			t.Fatalf("应逐字节还原: %q", got)
+		}
+	})
+}

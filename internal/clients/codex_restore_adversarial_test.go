@@ -33,7 +33,10 @@ var codexAdversarialEdits = map[string]func(string) string{
 		end := strings.Index(live, "requires_openai_auth = false\n") + len("requires_openai_auth = false\n")
 		return live[:start] + live[end:]
 	},
-	"add_table":      func(live string) string { return live + "\n[mcp_servers.new]\ncommand = \"n\"\n" },
+	"add_table": func(live string) string { return live + "\n[mcp_servers.new]\ncommand = \"n\"\n" },
+	"add_our_subtable": func(live string) string {
+		return live + "\n[model_providers.custom.http_headers]\nX = \"2\"\n"
+	},
 	"readd_features": func(live string) string { return live + "\n[features]\nmemories = true\n" },
 	"retarget_ours": func(live string) string {
 		return strings.Replace(live, "http://127.0.0.1:18081/codex/v1", "https://elsewhere.example/v1", 1)
