@@ -38,11 +38,13 @@ type responsesSSEEvent struct {
 // forwardCodexConverted:客户端 responses 形态、渠道 chat 形态时的转换转发入口。
 // payload 是已解析的客户端原始请求体(model 仍是别名)。
 func (host *Host) forwardCodexConverted(options codexConversionRequest) {
-	converted, err := convertResponsesRequestToChat(options.payload)
+	converted, dropped, err := convertResponsesRequestToChatDetailed(options.payload)
 	if err != nil {
 		writeOpenAIError(options.writer, http.StatusBadRequest, "responses→chat 转换失败: "+err.Error())
 		return
 	}
+	// 必须在 forwardConverted 写响应头之前设置,否则警告头发不出去。
+	noteDroppedTools(options.writer.Header(), dropped)
 	converted["model"] = options.target.ModelID
 	applyOpenAIExtraParams(converted, options.target.OpenAIEndpoint, options.target)
 	encoded, err := json.Marshal(converted)
