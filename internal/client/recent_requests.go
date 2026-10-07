@@ -32,8 +32,14 @@ func (s *ProxyService) startRequestDiagnostics() {
 	s.startRequestDiagnosticsWith(reqdiag.Default(), func(line string) { logger.Errorf("%s", line) })
 }
 
+// startRequestDiagnosticsWith 在调用方(持 lifecycleMu)里取出配置管理器,秘密来源只闭包这个指针,
+// 后台 goroutine 不再读 ProxyService 的字段。
 func (s *ProxyService) startRequestDiagnosticsWith(recorder *reqdiag.Recorder, appLog func(string)) {
-	recorder.SetSecretSource(s.diagnosticSecrets)
+	var manager *serverconfig.Manager
+	if s.backendHost != nil {
+		manager = s.backendHost.ConfigManager()
+	}
+	recorder.SetSecretSource(func() []string { return diagnosticSecrets(manager) })
 	err := recorder.StartSink(reqdiag.SinkOptions{
 		Path: filepath.Join(s.logsRoot, requestsLogFileName), AppLog: appLog,
 	})
@@ -43,11 +49,11 @@ func (s *ProxyService) startRequestDiagnosticsWith(recorder *reqdiag.Recorder, a
 }
 
 // diagnosticSecrets 在 sink 后台 goroutine 与界面读取时调用,不进入请求路径。
-func (s *ProxyService) diagnosticSecrets() []string {
-	if s == nil || s.backendHost == nil || s.backendHost.ConfigManager() == nil {
+func diagnosticSecrets(manager *serverconfig.Manager) []string {
+	if manager == nil {
 		return []string{codexauth.Token()}
 	}
-	return requestDiagnosticSecrets(s.backendHost.ConfigManager().Current(), codexauth.Token())
+	return requestDiagnosticSecrets(manager.Current(), codexauth.Token())
 }
 
 // requestDiagnosticSecrets 收集配置里的全部 apiKey、自定义头取值与本机 Codex 令牌;
