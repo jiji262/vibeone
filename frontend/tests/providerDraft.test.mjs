@@ -149,7 +149,8 @@ function makeClients() {
       primaryProviderId: "p1",
       tierOverrides: {
         sonnet: { providerId: "p1", modelId: "m1" },
-        opus: { providerId: "p2", modelId: "m2" },
+        // 两个渠道常有同名模型：指向其他渠道的同名 model ID 不能算成本渠道的引用。
+        opus: { providerId: "p2", modelId: "m1" },
         haiku: { providerId: "p1", modelId: "off" },
         fable: { providerId: "p1", modelId: "hidden" },
       },
@@ -164,6 +165,8 @@ test("停用前识别出被启用中的档位覆写引用、且仍启用的当�
   assert.deepEqual(refs, [{ clientID: "claude-code", tier: "sonnet", modelID: "m1" }],
     "停用中的 codex 绑定、指向其他渠道的档位、已停用的模型、当前列表外的模型都不算");
   assert.equal(tierReferenceLabel(refs[0]), "Claude Code · sonnet → m1");
+  assert.deepEqual(tierReferencedModels(makeClients(), "p2", models), [{ clientID: "claude-code", tier: "opus", modelID: "m1" }],
+    "同一份列表换成 p2 的视角，只认指向 p2 的档位");
   assert.deepEqual(tierReferencedModels(makeClients(), "", models), [], "新渠道还没有 ID，不可能被引用");
   assert.deepEqual(tierReferencedModels(undefined, "p1", models), []);
 });
