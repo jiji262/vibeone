@@ -92,6 +92,32 @@ func TestSaveOverLoadableFileLeavesNoArchive(t *testing.T) {
 	}
 }
 
+// archiveFailNameLength 让「原名 + .tmp」仍在单个文件名 255 字节上限内,
+// 「原名 + .corrupt-<纳秒>」超出上限:只有副本写入失败,正常写盘不受影响。
+const archiveFailNameLength = 240
+
+// TestSaveRefusesWhenArchiveFails 钉住:原文无法加载且副本写不出来时,显式保存报错、不覆盖原文;
+// 同一路径上原文能加载时照常保存(正常路径不变)。
+func TestSaveRefusesWhenArchiveFails(t *testing.T) {
+	path := filepath.Join(t.TempDir(), strings.Repeat("c", archiveFailNameLength))
+	broken := "providers: [oops\n"
+	manager := newManagerAt(t, path, broken)
+	if _, err := manager.Save(context.Background(), manager.currentConfig()); err == nil {
+		t.Fatalf("副本写入失败时显式保存应报错")
+	}
+	if saved, _ := os.ReadFile(path); string(saved) != broken {
+		t.Fatalf("副本写入失败时原文被覆盖: %q", string(saved))
+	}
+	if !manager.Health().Degraded {
+		t.Fatalf("保存被拒后应仍处于降级态")
+	}
+	writeConfigFile(t, path, healthTestProviderYAML)
+	forceReload(manager)
+	if _, err := manager.Save(context.Background(), manager.Current()); err != nil {
+		t.Fatalf("原文能加载时应照常保存: %v", err)
+	}
+}
+
 // raceProbeInterval 是等待并发写入生效时的轮询间隔。
 const raceProbeInterval = time.Millisecond
 

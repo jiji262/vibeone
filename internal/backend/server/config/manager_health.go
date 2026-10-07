@@ -2,6 +2,7 @@ package config
 
 import (
 	"errors"
+	"fmt"
 	"log"
 )
 
@@ -41,12 +42,14 @@ func (manager *Manager) updateCurrentIfDegraded(mutate func(*Config)) bool {
 
 // archiveBeforeOverwrite 在显式保存前调用:磁盘上的原文无法加载时先留副本,返回副本路径(无需留档时为空)。
 // 不只看降级态:节流窗口内刚被写坏、热重载还没发现的文件同样要留。保存是低频操作,好文件只多一次读与解析。
-func (manager *Manager) archiveBeforeOverwrite() string {
+// 副本写不出来时返回错误,调用方据此放弃保存:否则原文会在没有任何备份的情况下被覆盖。
+func (manager *Manager) archiveBeforeOverwrite() (string, error) {
 	archived, err := manager.store.ArchiveIfUnloadable()
 	if err != nil {
 		log.Printf("config archive before save failed path=%s error=%v", manager.store.Path(), err)
+		return "", fmt.Errorf("配置文件无法加载且没能另存副本,已取消保存以免覆盖原文件: %w", err)
 	}
-	return archived
+	return archived, nil
 }
 
 // isKnownFailureLocked 判断文件是否仍是上次无法加载的那一份,避免每个周期重复读盘。

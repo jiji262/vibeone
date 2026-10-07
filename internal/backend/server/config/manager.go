@@ -82,7 +82,10 @@ func (manager *Manager) Save(ctx context.Context, cfg Config) (Config, error) {
 	if manager == nil || manager.store == nil {
 		return Config{}, fmt.Errorf("config manager is not initialized")
 	}
-	archived := manager.archiveBeforeOverwrite()
+	archived, err := manager.archiveBeforeOverwrite()
+	if err != nil {
+		return Config{}, err
+	}
 	normalized, err := manager.store.Save(ctx, cfg)
 	if err != nil {
 		return Config{}, err
