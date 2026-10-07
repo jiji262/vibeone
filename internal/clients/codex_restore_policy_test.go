@@ -80,10 +80,11 @@ func TestCodexSnapshotPolicyKeepsMCPAddedDuringTakeover(t *testing.T) {
 }
 
 // TestCodexSnapshotPolicyRevertsReaddedNeutralizedKey:接管期间重新加回的单值中和键,默认保留用户的并记为保留项,
-// 「恢复接管前的值」换回原行。
+// 「恢复接管前的值」换回原行。两种策略都必须是字段级:接管期间新增的 MCP 照样保留,
+// 不能靠「结果校验不过 → 整份回退」碰巧写出原文。
 func TestCodexSnapshotPolicyRevertsReaddedNeutralizedKey(t *testing.T) {
 	const original = "web_search = \"live\"\napproval_policy = \"never\"\n"
-	readd := func(live string) string { return "web_search = \"disabled\"\n" + live }
+	readd := func(live string) string { return "web_search = \"disabled\"\n" + live + codexNewMCPSection }
 	setTempHome(t)
 	writeCodexLiveT(t, `{}`, original)
 	applyCodexForTest(t)
@@ -92,6 +93,7 @@ func TestCodexSnapshotPolicyRevertsReaddedNeutralizedKey(t *testing.T) {
 	if got := readCodexConfigT(t); !strings.Contains(got, "\"disabled\"") || !slices.Equal(summary.KeptExternalKeys, []string{"web_search"}) {
 		t.Fatalf("默认应保留用户加回的值: %+v\n%s", summary, got)
 	}
+	assertCodexFieldRestoreKeptMCP(t, summary)
 	setTempHome(t)
 	writeCodexLiveT(t, `{}`, original)
 	applyCodexForTest(t)
@@ -102,15 +104,16 @@ func TestCodexSnapshotPolicyRevertsReaddedNeutralizedKey(t *testing.T) {
 		t.Fatalf("应换回原值: %+v\n%s", summary, got)
 	}
 	assertNoCodexOurValues(t, got)
+	assertCodexFieldRestoreKeptMCP(t, summary)
 }
 
 // TestCodexSnapshotPolicyRevertsUserCustomTable:接管期间我方表被换成别的 [model_providers.custom],
-// 默认保留它;「恢复接管前的值」撤掉它,放回原来那张。
+// 默认保留它;「恢复接管前的值」撤掉它,放回原来那张。同时新增的 MCP 两种策略下都保留(字段级,不整份回退)。
 func TestCodexSnapshotPolicyRevertsUserCustomTable(t *testing.T) {
 	const original = "model_provider = \"custom\"\n\n[model_providers.custom]\nname = \"Mine\"\nbase_url = \"https://mine.example/v1\"\n"
 	replace := func(live string) string {
 		start := strings.Index(live, "[model_providers.custom]")
-		return live[:start] + "[model_providers.custom]\nname = \"Other\"\nbase_url = \"https://other.example/v1\"\n"
+		return live[:start] + "[model_providers.custom]\nname = \"Other\"\nbase_url = \"https://other.example/v1\"\n" + codexNewMCPSection
 	}
 	for policy, want := range map[RestorePolicy]string{RestoreKeepExternal: "Other", RestoreSnapshotValues: "Mine"} {
 		setTempHome(t)
@@ -126,6 +129,22 @@ func TestCodexSnapshotPolicyRevertsUserCustomTable(t *testing.T) {
 		if keptCustom := slices.Contains(summary.KeptExternalKeys, "model_providers.custom"); keptCustom != (policy == RestoreKeepExternal) {
 			t.Fatalf("policy=%s 保留项不对: %+v", policy, summary)
 		}
+		assertCodexFieldRestoreKeptMCP(t, summary)
+	}
+}
+
+// codexNewMCPSection 是接管期间与受管项无关的一处修改(新增 MCP),字段级恢复必须原样保留。
+const codexNewMCPSection = "\n[mcp_servers.new]\ncommand = \"n\"\n"
+
+// assertCodexFieldRestoreKeptMCP:恢复走字段级,接管期间新增的 MCP 留在结果里并记为保留的修改。
+func assertCodexFieldRestoreKeptMCP(t *testing.T, summary RestoreSummary) {
+	t.Helper()
+	got := readCodexConfigT(t)
+	if summary.Mode != RestoreModeField || !strings.Contains(got, "[mcp_servers.new]\ncommand = \"n\"\n") {
+		t.Fatalf("应按字段恢复并保留接管期间新增的 MCP: %+v\n%s", summary, got)
+	}
+	if !slices.Contains(summary.PreservedEdits, "mcp_servers.new") {
+		t.Fatalf("保留的修改应列出新 MCP: %+v", summary)
 	}
 }
 
