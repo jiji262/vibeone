@@ -8,12 +8,11 @@ import (
 
 	modeladapter "cursor/internal/backend/agent/model"
 	serverconfig "cursor/internal/backend/server/config"
+	"cursor/internal/reqdiag"
 )
 
 // maxRelayBodyBytes 与 MITM 侧保持同级别的 64MB 请求体上限。
 const maxRelayBodyBytes = 64 << 20
-
-type errorWriterFunc func(http.ResponseWriter, int, string)
 
 type forwardRequest struct {
 	writer      http.ResponseWriter
@@ -21,7 +20,7 @@ type forwardRequest struct {
 	upstreamURL string
 	body        []byte
 	provider    serverconfig.ProviderConfig
-	writeError  errorWriterFunc
+	errorShape  errorShape
 	applyAuth   func(*http.Request)
 }
 
@@ -97,7 +96,8 @@ func (host *Host) forward(options forwardRequest) {
 	defer watchdog.Stop()
 	upstreamReq, err := http.NewRequestWithContext(idleCtx, options.request.Method, options.upstreamURL, bytes.NewReader(options.body))
 	if err != nil {
-		options.writeError(options.writer, http.StatusInternalServerError, "构造上游请求失败: "+err.Error())
+		writeSelfError(options.writer, options.errorShape, selfError{class: reqdiag.ClassInternal,
+			status: http.StatusInternalServerError, detail: "构造上游请求失败: " + err.Error()})
 		return
 	}
 	copyForwardHeaders(upstreamReq.Header, options.request.Header)
@@ -107,10 +107,7 @@ func (host *Host) forward(options forwardRequest) {
 	host.observeAuthenticatedRequest(upstreamReq, options.body, identity)
 	response, err := host.upstream.Do(upstreamReq)
 	if err != nil {
-		if idleErr := watchdog.Err(); idleErr != nil {
-			err = idleErr
-		}
-		options.writeError(options.writer, http.StatusBadGateway, "请求上游失败: "+err.Error())
+		writeSelfError(options.writer, options.errorShape, upstreamRequestFailure(err, watchdog, options.request))
 		return
 	}
 	response.Body = captureUpstreamBody(response, host.usageObserver.Load(), identity)
@@ -125,7 +122,7 @@ func (host *Host) forward(options forwardRequest) {
 		case http.StatusTooManyRequests, http.StatusBadRequest:
 			// 429/400 复用与直连路径相同的 annotate 逻辑(C2 对等性要求),
 			// 同样必须早于 WriteHeader 判定。
-			interceptLocalCodexAnnotatedError(options.writer, response, options.writeError)
+			interceptLocalCodexAnnotatedError(options.writer, response, options.errorShape)
 			return
 		}
 	}

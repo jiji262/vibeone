@@ -13,6 +13,7 @@ import (
 	modeladapter "cursor/internal/backend/agent/model"
 	serverconfig "cursor/internal/backend/server/config"
 	"cursor/internal/codexauth"
+	"cursor/internal/reqdiag"
 )
 
 // maxLocalCodexErrorBodyBytes 是 401 拦截时错误体读取上限,私有端点错误体极小。
@@ -56,11 +57,12 @@ func localCodexRelayURL(requestPath string, rawQuery string, shape string) strin
 // 拒绝(私有端点仅 responses 形态,且不进入协议转换分支)。
 func (host *Host) forwardLocalCodex(options localCodexForwardRequest) {
 	if options.shape == "/v1/chat/completions" {
-		writeOpenAIError(options.writer, http.StatusServiceUnavailable, "本机 Codex 账号渠道仅支持 responses 形态请求")
+		writeSelfError(options.writer, openAIErrorShape, selfError{class: reqdiag.ClassRequestRejected,
+			status: http.StatusServiceUnavailable, detail: "本机 Codex 账号渠道仅支持 responses 形态请求"})
 		return
 	}
 	if strings.TrimSpace(codexauth.Token()) == "" {
-		writeOpenAIError(options.writer, http.StatusServiceUnavailable, "本机 Codex 登录态不可用，请先运行 codex login")
+		writeSelfError(options.writer, openAIErrorShape, localCodexLoginMissing())
 		return
 	}
 	outBody := options.rawBody
@@ -70,21 +72,23 @@ func (host *Host) forwardLocalCodex(options localCodexForwardRequest) {
 		modeladapter.SanitizeCodexResponsesBody(options.payload)
 		encoded, encodeErr := json.Marshal(options.payload)
 		if encodeErr != nil {
-			writeOpenAIError(options.writer, http.StatusInternalServerError, "重写请求体失败: "+encodeErr.Error())
+			writeSelfError(options.writer, openAIErrorShape, selfError{class: reqdiag.ClassInternal,
+				status: http.StatusInternalServerError, detail: "重写请求体失败: " + encodeErr.Error()})
 			return
 		}
 		outBody = encoded
 	}
 	release, slotErr := modeladapter.AcquireLocalCodexSlot(options.request.Context())
 	if slotErr != nil {
-		writeOpenAIError(options.writer, http.StatusServiceUnavailable, slotErr.Error())
+		writeSelfError(options.writer, openAIErrorShape, selfError{status: http.StatusServiceUnavailable, detail: slotErr.Error(),
+			class: reqdiag.ClassifyTransport(slotErr, false, options.request.Context().Err())})
 		return
 	}
 	defer release()
 	host.forward(forwardRequest{
 		writer: options.writer, request: options.request,
 		upstreamURL: localCodexRelayURL(options.request.URL.Path, options.request.URL.RawQuery, options.shape),
-		body:        outBody, provider: options.provider, writeError: writeOpenAIError,
+		body:        outBody, provider: options.provider, errorShape: openAIErrorShape,
 		applyAuth: func(req *http.Request) { req.Header.Set("Authorization", "Bearer "+codexauth.Token()) },
 	})
 }
@@ -107,8 +111,15 @@ func interceptLocalCodexUnauthorized(w http.ResponseWriter, response *http.Respo
 // interceptLocalCodexAnnotatedError 在 WriteHeader 之前拦截 429/400:把上游原始
 // 响应体交给 modeladapter 统一的 annotate 逻辑(与直连路径共用),把裸错误改写
 // 为中文提示后按客户端期望的错误结构写回,原状态码不变(C2 对等性要求)。
-func interceptLocalCodexAnnotatedError(w http.ResponseWriter, response *http.Response, writeError errorWriterFunc) {
+// 来源是上游,不加 VibeOne 标记。
+func interceptLocalCodexAnnotatedError(w http.ResponseWriter, response *http.Response, shape errorShape) {
 	body, _ := io.ReadAll(io.LimitReader(response.Body, maxLocalCodexErrorBodyBytes))
 	annotated := modeladapter.BuildLocalCodexUpstreamError(response.StatusCode, body)
-	writeError(w, response.StatusCode, annotated.Error())
+	writeAnnotatedUpstreamError(w, shape, errorReply{status: response.StatusCode, message: annotated.Error()})
+}
+
+// localCodexLoginMissing 是本机 Codex 登录态缺失时的自造错误(relay 与 WebSocket 共用)。
+func localCodexLoginMissing() selfError {
+	return selfError{class: reqdiag.ClassAuthInvalid, status: http.StatusServiceUnavailable,
+		detail: "本机 Codex 登录态不可用，请先运行 codex login"}
 }
