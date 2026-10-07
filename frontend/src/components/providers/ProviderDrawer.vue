@@ -18,6 +18,7 @@ import {
   ANTHROPIC_IMAGE_PLACEMENT_RELOCATE,
   ANTHROPIC_THINKING_EFFORT_DEFAULT,
   appState,
+  buildProviderCloneDraft,
   createEmptyProvider,
   createEmptyProviderModel,
   CUSTOM_HEADERS_DEFAULT_JSON,
@@ -32,13 +33,7 @@ import {
   uniqueProviderDisplayName,
   validateProviders,
 } from "@/state/appState";
-import {
-  computeDiscoveryDiff,
-  DISCOVERY_ALL,
-  discoveryMark,
-  filterByDiscovery,
-  mergeDiscoveredModels,
-} from "@/state/providerDraft";
+import { computeDiscoveryDiff, DISCOVERY_ALL, discoveryMark, filterByDiscovery, mergeDiscoveredModels } from "@/state/providerDraft";
 import { computed, reactive, ref, watch } from "vue";
 
 // Provider 编辑抽屉：两步（① 连接 ② 模型），保存即刻生效，列表始终可见。
@@ -46,6 +41,8 @@ const props = defineProps({
   visible: { type: Boolean, default: false },
   index: { type: Number, default: -1 },
   defaultType: { type: String, default: "openai" },
+  // 复制模式：源渠道下标。草稿是它的深拷贝（不带 ID 与 Key），保存时按新增追加，不沿用 index。
+  cloneFrom: { type: Number, default: -1 },
 });
 
 const emit = defineEmits(["close", "saved"]);
@@ -74,8 +71,16 @@ const discoveryDiff = ref(null);
 const discoveryFilter = ref(DISCOVERY_ALL);
 
 const isNew = computed(() => props.index < 0);
+const isClone = computed(() => props.cloneFrom >= 0);
 const isLocalAccount = computed(() => draft.credentialSource === "local-codex");
-const title = computed(() => (isNew.value ? "新增渠道" : draft.displayName || "管理渠道"));
+const title = computed(() => {
+  if (isClone.value) return "复制渠道";
+  return isNew.value ? "新增渠道" : draft.displayName || "管理渠道";
+});
+const drawerKicker = computed(() => {
+  if (isClone.value) return "复制 PROVIDER";
+  return isNew.value ? "新增 PROVIDER" : "编辑 PROVIDER";
+});
 const selectedModels = computed(() => draft.models.filter((model) => model.enabled));
 const searchedModels = computed(() => {
   const query = searchQuery.value.trim().toLowerCase();
@@ -92,7 +97,7 @@ const baseURLPlaceholder = computed(() =>
   draft.type === "anthropic" ? "https://api.anthropic.com" : "https://api.openai.com/v1");
 
 watch(
-  () => [props.visible, props.index],
+  () => [props.visible, props.index, props.cloneFrom],
   ([visible]) => {
     if (!visible) return;
     resetDraft();
@@ -105,9 +110,17 @@ watch(isLocalAccount, async (isLocal) => {
   localAccount.value = await getLocalAccountStatus().catch(() => null);
 });
 
-function resetDraft() {
+// 编辑取已保存的渠道；复制取源渠道的深拷贝；都不是就是空白新渠道。
+function initialDraft() {
   const source = props.index >= 0 ? appState.providers[props.index] : null;
-  Object.assign(draft, source ? normalizeProvider(source) : { ...createEmptyProvider(), type: props.defaultType });
+  if (source) return normalizeProvider(source);
+  const cloneSource = isClone.value ? appState.providers[props.cloneFrom] : null;
+  const clone = cloneSource ? buildProviderCloneDraft(cloneSource, appState.providers) : null;
+  return clone || { ...createEmptyProvider(), type: props.defaultType };
+}
+
+function resetDraft() {
+  Object.assign(draft, initialDraft());
   if (!draft.type) draft.type = "openai";
   if (!draft.customHeadersJSON) draft.customHeadersJSON = CUSTOM_HEADERS_DEFAULT_JSON;
   selectedPresetId.value = findPresetByBaseURL(draft.baseURL, draft.type)?.id || "";
@@ -229,7 +242,13 @@ async function handleSave() {
     saveError.value = `Base URL 里的 ${placeholder} 是占位符，请换成厂商分配的值再保存。`;
     return;
   }
-  const result = await saveProviderAt(props.index, draft);
+  // 复制模式提前做跨渠道校验（与写盘时同一套规则），并且永远按新增追加，不会覆盖源渠道。
+  const conflict = isClone.value ? validateProviders([...appState.providers, draft]) : "";
+  if (conflict) {
+    saveError.value = `复制出的渠道与已有渠道冲突：${conflict}`;
+    return;
+  }
+  const result = await saveProviderAt(isClone.value ? -1 : props.index, draft);
   if (!result.ok) {
     saveError.value = result.error;
     return;
@@ -243,7 +262,7 @@ async function handleSave() {
 <template>
   <Drawer
     :visible="visible"
-    :kicker="isNew ? '新增 PROVIDER' : '编辑 PROVIDER'"
+    :kicker="drawerKicker"
     :title="title"
     @close="emit('close')"
   >
@@ -305,6 +324,9 @@ async function handleSave() {
           <label class="flex flex-col gap-2">
             <span class="text-[14px] font-medium">API Key</span>
             <Input v-model="draft.apiKey" type="password" allow-visibility-toggle autocomplete="off" :placeholder="apiKeyPlaceholder" />
+            <span v-if="isClone" class="text-[12.5px] leading-[1.55] text-ink-3">
+              复制不会带上原渠道的 API Key，请填写新的 Key；模型显示名已加后缀，避免与原渠道重名。
+            </span>
           </label>
         </template>
 

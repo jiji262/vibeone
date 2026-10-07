@@ -1805,6 +1805,31 @@ export async function duplicateProviderAt(index) {
   );
 }
 
+// buildProviderCloneDraft 生成「复制渠道」的抽屉草稿：只是内存里的深拷贝，不落盘。
+// 清空渠道 ID、每个模型的 ID 与 Key（让用户填新 Key）；名称沿用 duplicateProviderAt 的 -N 规则，
+// 避免填回同一个 Key 时撞上 (url, modelID, apiKey, displayName, endpoint) 的 identity 键。
+// 本机 Codex 账号只能有一个（Go 侧拒绝第二个），返回 null。
+export function buildProviderCloneDraft(source, providers) {
+  const base = normalizeProvider(source);
+  if (base.credentialSource === "local-codex") {
+    return null;
+  }
+  const existing = normalizeProviders(providers);
+  const takenModelNames = existing.flatMap((provider) => provider.models.map((model) => model.displayName).filter(Boolean));
+  const models = base.models.map((model) => {
+    const displayName = buildNextName(takenModelNames, model.displayName || model.modelID || "模型", "模型");
+    takenModelNames.push(displayName);
+    return { ...model, id: "", displayName };
+  });
+  return {
+    ...base,
+    id: "",
+    apiKey: "",
+    displayName: buildNextName(existing.map((provider) => provider.displayName), base.displayName || "Provider", "Provider"),
+    models,
+  };
+}
+
 export async function saveModelAdapterAt(index, adapter) {
   const currentConfig = await loadPersistedUserConfig();
   const nextAdapters = normalizeModelAdapters(currentConfig.modelAdapters);

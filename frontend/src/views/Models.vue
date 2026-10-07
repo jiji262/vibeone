@@ -44,6 +44,8 @@ const activeAdapterTests = ref({});
 const expandedErrorKeys = ref({});
 const drawerVisible = ref(false);
 const drawerIndex = ref(-1);
+// 复制渠道时的源下标，只在这一次打开期间生效；抽屉保存时按新增追加。
+const drawerCloneFrom = ref(-1);
 // 从接管页跳来时由 query.type 指定新增抽屉的协议，只在这一次打开期间生效。
 const drawerTypeOverride = ref("");
 const drawerDefaultType = computed(() =>
@@ -258,6 +260,14 @@ function toggleProvider(provider) {
 
 function openDrawer(index) {
   drawerIndex.value = index;
+  drawerCloneFrom.value = -1;
+  drawerVisible.value = true;
+}
+
+// 复制只打开抽屉，不落盘；本机 Codex 账号只能有一个，模板里不给入口。
+function openCloneDrawer(provider) {
+  drawerIndex.value = -1;
+  drawerCloneFrom.value = appState.providers.indexOf(provider);
   drawerVisible.value = true;
 }
 
@@ -455,6 +465,12 @@ onMounted(async () => {
               size="sm"
               @click="openDrawer(appState.providers.indexOf(provider))"
             >编辑</Button>
+            <Button
+              v-if="expandedProviderKey === providerKey(provider) && provider.credentialSource !== 'local-codex'"
+              variant="secondary"
+              size="sm"
+              @click="openCloneDrawer(provider)"
+            >复制</Button>
             <button
               v-if="expandedProviderKey === providerKey(provider)"
               type="button"
@@ -635,6 +651,7 @@ onMounted(async () => {
     <ProviderDrawer
       :visible="drawerVisible"
       :index="drawerIndex"
+      :clone-from="drawerCloneFrom"
       :default-type="drawerDefaultType"
       @close="closeDrawer"
       @saved="() => refreshModelAdapterTestResults().catch(() => {})"
