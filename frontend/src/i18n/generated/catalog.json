@@ -151,7 +151,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 306,
+          "line": 313,
           "column": 49
         }
       ]
@@ -415,6 +415,18 @@
           "file": "src/views/Relay.vue",
           "line": 97,
           "column": 12
+        }
+      ]
+    },
+    "07e5909b58619172": {
+      "source": "已启用 {0} 个模型，Cursor 的模型列表会跟着变长。",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/components/providers/ProviderModelBatch.vue",
+          "line": 27,
+          "column": 37
         }
       ]
     },
@@ -973,7 +985,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 285,
+          "line": 292,
           "column": 18
         }
       ]
@@ -1096,7 +1108,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 384,
+          "line": 397,
           "column": 13
         }
       ]
@@ -1142,7 +1154,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 57,
+          "line": 58,
           "column": 12
         }
       ]
@@ -1654,7 +1666,7 @@
         },
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 53,
+          "line": 54,
           "column": 12
         },
         {
@@ -1722,7 +1734,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 343,
+          "line": 350,
           "column": 16
         }
       ]
@@ -2163,7 +2175,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 289,
+          "line": 296,
           "column": 1
         }
       ]
@@ -2308,8 +2320,13 @@
         },
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 398,
+          "line": 411,
           "column": 80
+        },
+        {
+          "file": "src/components/providers/ProviderModelBatch.vue",
+          "line": 80,
+          "column": 66
         },
         {
           "file": "src/components/ui/InputModal.vue",
@@ -2369,7 +2386,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 376,
+          "line": 389,
           "column": 16
         }
       ]
@@ -2557,7 +2574,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 397,
+          "line": 410,
           "column": 46
         }
       ]
@@ -2653,7 +2670,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 400,
+          "line": 413,
           "column": 12
         }
       ]
@@ -3260,7 +3277,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 222,
+          "line": 229,
           "column": 23
         }
       ]
@@ -3580,7 +3597,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 239,
+          "line": 246,
           "column": 14
         }
       ]
@@ -3645,7 +3662,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 376,
+          "line": 389,
           "column": 16
         }
       ]
@@ -3807,7 +3824,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 257,
+          "line": 264,
           "column": 16
         }
       ]
@@ -3901,6 +3918,18 @@
         }
       ]
     },
+    "51908e524a99d1d4": {
+      "source": "启用当前列表",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/providers/ProviderModelBatch.vue",
+          "line": 69,
+          "column": 64
+        }
+      ]
+    },
     "51a26c5c1be58710": {
       "source": "已经开着的 Claude Code 会话还在用旧配置，新开一个终端会话后生效。以后可以在托盘菜单里直接换渠道。",
       "kind": "text",
@@ -3980,7 +4009,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 305,
+          "line": 312,
           "column": 93
         },
         {
@@ -4288,7 +4317,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 58,
+          "line": 59,
           "column": 12
         }
       ]
@@ -4416,7 +4445,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 239,
+          "line": 246,
           "column": 14
         }
       ]
@@ -4702,7 +4731,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 305,
+          "line": 312,
           "column": 49
         }
       ]
@@ -4750,7 +4779,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 77,
+          "line": 78,
           "column": 45
         },
         {
@@ -5149,7 +5178,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 245,
+          "line": 252,
           "column": 12
         }
       ]
@@ -5695,7 +5724,7 @@
         },
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 387,
+          "line": 400,
           "column": 73
         }
       ]
@@ -5767,6 +5796,18 @@
           "file": "src/components/usage/local/RecordsTable.vue",
           "line": 102,
           "column": 77
+        }
+      ]
+    },
+    "7c26c18390b3ec79": {
+      "source": "停用当前列表",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/providers/ProviderModelBatch.vue",
+          "line": 70,
+          "column": 65
         }
       ]
     },
@@ -6636,7 +6677,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 310,
+          "line": 317,
           "column": 49
         }
       ]
@@ -6689,7 +6730,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 313,
+          "line": 320,
           "column": 1
         }
       ]
@@ -6701,7 +6742,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 400,
+          "line": 413,
           "column": 12
         }
       ]
@@ -6946,7 +6987,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 271,
+          "line": 278,
           "column": 11
         }
       ]
@@ -7461,6 +7502,18 @@
         }
       ]
     },
+    "a2897f42e89154f0": {
+      "source": "这些模型正被工具的档位使用，停用后无法保存，需要先到对应工具页换掉档位：",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/providers/ProviderModelBatch.vue",
+          "line": 74,
+          "column": 13
+        }
+      ]
+    },
     "a289f5736961b966": {
       "source": "首字 {0} · {1} t/s",
       "kind": "template",
@@ -7588,7 +7641,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 255,
+          "line": 262,
           "column": 51
         }
       ]
@@ -7810,7 +7863,7 @@
         },
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 277,
+          "line": 284,
           "column": 49
         }
       ]
@@ -7822,7 +7875,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 285,
+          "line": 292,
           "column": 18
         }
       ]
@@ -8073,7 +8126,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 245,
+          "line": 252,
           "column": 12
         }
       ]
@@ -8085,7 +8138,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 278,
+          "line": 285,
           "column": 46
         }
       ]
@@ -8372,7 +8425,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 343,
+          "line": 350,
           "column": 16
         }
       ]
@@ -8449,7 +8502,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 283,
+          "line": 290,
           "column": 1
         }
       ]
@@ -9075,7 +9128,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 340,
+          "line": 347,
           "column": 51
         },
         {
@@ -9929,7 +9982,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 359,
+          "line": 366,
           "column": 27
         }
       ]
@@ -10242,8 +10295,20 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 247,
+          "line": 254,
           "column": 102
+        }
+      ]
+    },
+    "dfe806f3cadeb04c": {
+      "source": "保留这些，停用其余",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/providers/ProviderModelBatch.vue",
+          "line": 79,
+          "column": 68
         }
       ]
     },
@@ -10307,7 +10372,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 343,
+          "line": 350,
           "column": 16
         }
       ]
@@ -10699,7 +10764,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 179,
+          "line": 180,
           "column": 30
         }
       ]
@@ -10737,6 +10802,18 @@
           "file": "src/state/usageLocalModel.js",
           "line": 73,
           "column": 19
+        }
+      ]
+    },
+    "edf39c596d2aaa33": {
+      "source": "只作用于下面列出的 {0} 个模型",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/components/providers/ProviderModelBatch.vue",
+          "line": 26,
+          "column": 34
         }
       ]
     },
@@ -10920,7 +10997,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 59,
+          "line": 60,
           "column": 12
         }
       ]
@@ -10944,12 +11021,12 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 321,
+          "line": 328,
           "column": 13
         },
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 325,
+          "line": 332,
           "column": 1
         }
       ]
@@ -11289,7 +11366,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 77,
+          "line": 78,
           "column": 75
         }
       ]
@@ -11428,7 +11505,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 257,
+          "line": 264,
           "column": 16
         }
       ]

@@ -9,13 +9,19 @@ import {
   DISCOVERY_NEW,
   discoveryMark,
   filterByDiscovery,
+  MANY_ENABLED_MODELS,
   mergeDiscoveredModels,
+  modelsExcept,
+  setModelsEnabled,
+  tierReferencedModels,
+  tierReferenceLabel,
 } from "../src/state/providerDraft.js";
 
 // 渠道抽屉的模型草稿（C22）：合并、差异标记、批量启停都是纯函数，抽屉只负责接线。
 const drawerPath = fileURLToPath(new URL("../src/components/providers/ProviderDrawer.vue", import.meta.url));
 const rowPath = fileURLToPath(new URL("../src/components/providers/ProviderModelRow.vue", import.meta.url));
 const filterPath = fileURLToPath(new URL("../src/components/providers/ProviderModelFilter.vue", import.meta.url));
+const batchPath = fileURLToPath(new URL("../src/components/providers/ProviderModelBatch.vue", import.meta.url));
 
 // 与 createEmptyProviderModel 同形的最小工厂：新模型默认启用，由合并逻辑改成不启用。
 function fakeModel(modelID, displayName) {
@@ -125,4 +131,65 @@ test("模型行原有结构不变：勾选与调参按钮照旧", () => {
   const row = readFileSync(rowPath, "utf8");
   assert.match(row, /:aria-label="model\.enabled \? '取消启用' : '启用'"/);
   assert.match(row, /<div v-if="expanded && model\.enabled"/);
+});
+
+test("批量启停只改传入的当前列表，列表外的模型不动", () => {
+  const models = [fakeModel("a", "a"), fakeModel("b", "b"), { ...fakeModel("gone", "gone"), enabled: false }];
+  const diff = { added: new Set(), missing: new Set(["gone"]) };
+  setModelsEnabled(filterByDiscovery(models, diff, DISCOVERY_MISSING), true);
+  assert.deepEqual(models.map((model) => model.enabled), [true, true, true]);
+  setModelsEnabled(models.filter((model) => model.modelID !== "a"), false);
+  assert.deepEqual(models.map((model) => model.enabled), [true, false, false]);
+});
+
+function makeClients() {
+  return {
+    "claude-code": {
+      enabled: true,
+      primaryProviderId: "p1",
+      tierOverrides: {
+        sonnet: { providerId: "p1", modelId: "m1" },
+        opus: { providerId: "p2", modelId: "m2" },
+        haiku: { providerId: "p1", modelId: "off" },
+        fable: { providerId: "p1", modelId: "hidden" },
+      },
+    },
+    codex: { enabled: false, tierOverrides: { main: { providerId: "p1", modelId: "m3" } } },
+  };
+}
+
+test("停用前识别出被启用中的档位覆写引用、且仍启用的当前列表模型", () => {
+  const models = [fakeModel("m1", "m1"), fakeModel("m3", "m3"), { ...fakeModel("off", "off"), enabled: false }];
+  const refs = tierReferencedModels(makeClients(), "p1", models);
+  assert.deepEqual(refs, [{ clientID: "claude-code", tier: "sonnet", modelID: "m1" }],
+    "停用中的 codex 绑定、指向其他渠道的档位、已停用的模型、当前列表外的模型都不算");
+  assert.equal(tierReferenceLabel(refs[0]), "Claude Code · sonnet → m1");
+  assert.deepEqual(tierReferencedModels(makeClients(), "", models), [], "新渠道还没有 ID，不可能被引用");
+  assert.deepEqual(tierReferencedModels(undefined, "p1", models), []);
+});
+
+test("保留被引用的模型时只停用其余模型", () => {
+  const models = [fakeModel("m1", "m1"), fakeModel("m4", "m4")];
+  const rest = modelsExcept(models, [{ clientID: "claude-code", tier: "sonnet", modelID: "m1" }]);
+  assert.deepEqual(ids(rest), ["m4"]);
+});
+
+test("批量组件只拿抽屉的当前列表；停用先查档位引用，有引用就停下来等用户选", () => {
+  const drawer = readFileSync(drawerPath, "utf8");
+  assert.match(drawer, /<ProviderModelBatch\s+:models="visibleModels"/);
+  assert.match(drawer, /@disabled="collapseDisabledExpand"/, "批量停用后收起已停用模型的调参面板");
+  const batch = readFileSync(batchPath, "utf8");
+  const disableAll = functionBlock(batch, "function disableAll(");
+  const refsAt = disableAll.indexOf("tierReferencedModels(appState.clients, props.providerId, props.models)");
+  const stopAt = disableAll.indexOf("return;");
+  const applyAt = disableAll.indexOf("disableModels(props.models)");
+  assert.ok(refsAt >= 0 && stopAt > refsAt && applyAt > stopAt, "有引用时必须先 return，不能直接停用");
+  assert.match(functionBlock(batch, "function disableRest("), /disableModels\(modelsExcept\(props\.models, kept\)\)/);
+});
+
+test("批量启用后启用数超过 30 才提示 Cursor 模型列表会变长", () => {
+  assert.equal(MANY_ENABLED_MODELS, 30);
+  const batch = readFileSync(batchPath, "utf8");
+  assert.match(batch, /enabledByBatch\.value && props\.enabledCount > MANY_ENABLED_MODELS/);
+  assert.match(functionBlock(batch, "function enableAll("), /setModelsEnabled\(props\.models, true\);\s*enabledByBatch\.value = true;/);
 });

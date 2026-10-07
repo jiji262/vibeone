@@ -1,5 +1,11 @@
 // 渠道抽屉里模型草稿的纯函数层：合并拉取结果、差异标记、批量启停。
 // 与 clientBindings.js 同规则：零依赖（只引同目录纯模块），可被 node --test 直接单测。
+import { CLIENT_CLAUDE_CODE, CLIENT_CODEX, CLIENT_IDS, normalizeClients } from "./clientBindings.js";
+
+// 批量启用后启用数超过这个值时提示：Cursor 的模型下拉会跟着变长。
+export const MANY_ENABLED_MODELS = 30;
+
+const CLIENT_LABELS = { [CLIENT_CLAUDE_CODE]: "Claude Code", [CLIENT_CODEX]: "Codex" };
 
 // mergeDiscoveredModels 把拉取到的模型并进草稿：已有的保留配置，新发现的默认不启用。
 // 手工添加与上游暂时缺失的模型都保留，避免刷新一次就丢配置。
@@ -49,4 +55,36 @@ export function discoveryMark(diff, modelID) {
 export function filterByDiscovery(models, diff, filter) {
   if (!diff || filter === DISCOVERY_ALL) return models;
   return models.filter((model) => discoveryMark(diff, model.modelID) === filter);
+}
+
+// setModelsEnabled 就地改传入列表里的模型（草稿里的响应式对象），列表外的模型不动。
+export function setModelsEnabled(models, enabled) {
+  for (const model of models) model.enabled = enabled;
+}
+
+// tierReferencedModels 找出被启用中的档位覆写指向、且当前仍启用的模型。
+// 这些模型停用后保存会被拒（Go validateTierTarget 与前端 validateClients 同一条规则），停用前先列出来。
+export function tierReferencedModels(clients, providerId, models) {
+  if (!providerId) return [];
+  const enabledIDs = new Set(models.filter((model) => model.enabled).map((model) => model.modelID));
+  const refs = [];
+  const bindings = normalizeClients(clients);
+  for (const clientID of CLIENT_IDS) {
+    if (!bindings[clientID].enabled) continue;
+    for (const [tier, target] of Object.entries(bindings[clientID].tierOverrides)) {
+      if (target.providerId === providerId && enabledIDs.has(target.modelId)) {
+        refs.push({ clientID, tier, modelID: target.modelId });
+      }
+    }
+  }
+  return refs;
+}
+
+export function tierReferenceLabel(ref) {
+  return `${CLIENT_LABELS[ref.clientID] || ref.clientID} · ${ref.tier} → ${ref.modelID}`;
+}
+
+export function modelsExcept(models, refs) {
+  const kept = new Set(refs.map((ref) => ref.modelID));
+  return models.filter((model) => !kept.has(model.modelID));
 }

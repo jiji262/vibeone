@@ -7,6 +7,7 @@ import SegmentedControl from "@/components/ui/SegmentedControl.vue";
 import Select from "@/components/ui/Select.vue";
 import Switch from "@/components/ui/Switch.vue";
 import ProviderModelRow from "@/components/providers/ProviderModelRow.vue";
+import ProviderModelBatch from "@/components/providers/ProviderModelBatch.vue";
 import ProviderModelFilter from "@/components/providers/ProviderModelFilter.vue";
 import ProviderPresetPicker from "@/components/providers/ProviderPresetPicker.vue";
 import { findPresetByBaseURL, findURLPlaceholder, presetKeyPlaceholder, PROVIDER_PRESETS } from "@/data/providerPresets";
@@ -205,6 +206,12 @@ function toggleModel(model) {
   if (!model.enabled && expandedModelID.value === model.modelID) expandedModelID.value = "";
 }
 
+// 批量停用后，展开中的调参面板若属于已停用模型就收起，与逐个停用一致。
+function collapseDisabledExpand() {
+  const expanded = draft.models.find((model) => model.modelID === expandedModelID.value);
+  if (expanded && !expanded.enabled) expandedModelID.value = "";
+}
+
 function toggleExpand(model) {
   expandedModelID.value = expandedModelID.value === model.modelID ? "" : model.modelID;
 }
@@ -360,6 +367,12 @@ async function handleSave() {
           />
         </div>
         <ProviderModelFilter v-model="discoveryFilter" :diff="discoveryDiff" />
+        <ProviderModelBatch
+          :models="visibleModels"
+          :provider-id="draft.id"
+          :enabled-count="selectedModels.length"
+          @disabled="collapseDisabledExpand"
+        />
 
         <div class="flex flex-col gap-1">
           <ProviderModelRow
