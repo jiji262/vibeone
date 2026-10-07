@@ -82,7 +82,7 @@ func (manager *Manager) Save(ctx context.Context, cfg Config) (Config, error) {
 	if manager == nil || manager.store == nil {
 		return Config{}, fmt.Errorf("config manager is not initialized")
 	}
-	manager.archiveBeforeOverwrite()
+	archived := manager.archiveBeforeOverwrite()
 	normalized, err := manager.store.Save(ctx, cfg)
 	if err != nil {
 		return Config{}, err
@@ -93,6 +93,10 @@ func (manager *Manager) Save(ctx context.Context, cfg Config) (Config, error) {
 	manager.lastReload = time.Now()
 	manager.reloadError = ""
 	manager.clearDegradedLocked()
+	if archived != "" {
+		// 本次保存覆盖了无法加载的原文:记下副本路径,界面据此告诉用户原文去了哪。
+		manager.health.ArchivedPath = archived
+	}
 	manager.reloadMu.Unlock()
 	manager.notify(normalized)
 	return normalized, nil

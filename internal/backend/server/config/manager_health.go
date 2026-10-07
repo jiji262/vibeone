@@ -11,6 +11,8 @@ type ConfigHealth struct {
 	Degraded   bool   `json:"degraded"`
 	Error      string `json:"error,omitempty"`
 	BackupPath string `json:"backupPath,omitempty"`
+	// ArchivedPath 是显式保存覆盖无法加载的原文前留下的副本路径,保留到进程重启。
+	ArchivedPath string `json:"archivedPath,omitempty"`
 }
 
 // Health 返回 config.yaml 当前的加载状态副本。
@@ -37,14 +39,14 @@ func (manager *Manager) updateCurrentIfDegraded(mutate func(*Config)) bool {
 	return true
 }
 
-// archiveBeforeOverwrite 在降级态下的显式保存前,确保磁盘上无法加载的原文已有副本。
-func (manager *Manager) archiveBeforeOverwrite() {
-	if !manager.Health().Degraded {
-		return
-	}
-	if _, err := manager.store.ArchiveIfUnloadable(); err != nil {
+// archiveBeforeOverwrite 在显式保存前调用:磁盘上的原文无法加载时先留副本,返回副本路径(无需留档时为空)。
+// 不只看降级态:节流窗口内刚被写坏、热重载还没发现的文件同样要留。保存是低频操作,好文件只多一次读与解析。
+func (manager *Manager) archiveBeforeOverwrite() string {
+	archived, err := manager.store.ArchiveIfUnloadable()
+	if err != nil {
 		log.Printf("config archive before save failed path=%s error=%v", manager.store.Path(), err)
 	}
+	return archived
 }
 
 // isKnownFailureLocked 判断文件是否仍是上次无法加载的那一份,避免每个周期重复读盘。
@@ -72,10 +74,16 @@ func (manager *Manager) markDegradedLocked(failed fileSnapshot, corrupt *Corrupt
 		reason = corrupt.Err.Error()
 	}
 	manager.failedSnapshot = failed
-	manager.health = ConfigHealth{Degraded: true, Error: reason, BackupPath: corrupt.BackupPath}
+	manager.health = ConfigHealth{
+		Degraded:     true,
+		Error:        reason,
+		BackupPath:   corrupt.BackupPath,
+		ArchivedPath: manager.health.ArchivedPath,
+	}
 }
 
+// clearDegradedLocked 清除降级态;ArchivedPath 保留到进程重启。
 func (manager *Manager) clearDegradedLocked() {
-	manager.health = ConfigHealth{}
+	manager.health = ConfigHealth{ArchivedPath: manager.health.ArchivedPath}
 	manager.failedSnapshot = fileSnapshot{}
 }
