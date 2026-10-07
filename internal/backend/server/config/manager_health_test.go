@@ -94,6 +94,57 @@ func TestHotReloadFailureSkipsLastAgentModelHashWrite(t *testing.T) {
 	}
 }
 
+// TestExplicitSaveWhileDegradedArchivesThenClears 钉住:降级态下显式保存照常写盘,
+// 写盘前给磁盘上无法加载的原文留副本(含热重载节流窗口内还没被发现的新坏内容),写盘后清除降级态。
+func TestExplicitSaveWhileDegradedArchivesThenClears(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.yaml")
+	writeConfigFile(t, path, healthTestProviderYAML)
+	manager, err := NewManager(context.Background(), NewStore(path, ""))
+	if err != nil {
+		t.Fatalf("new manager: %v", err)
+	}
+	writeConfigFile(t, path, "providers: [oops\n")
+	forceReload(manager)
+	_ = manager.Current()
+	if !manager.Health().Degraded {
+		t.Fatalf("写坏后应进入降级态")
+	}
+	// 节流窗口内用户又改成另一份坏内容,热重载还没发现它;显式保存不能让它没有副本就被覆盖。
+	unseen := "providers: [still-broken\n"
+	writeConfigFile(t, path, unseen)
+	manager.reloadMu.Lock()
+	manager.lastReload = time.Now()
+	manager.reloadMu.Unlock()
+	if _, err := manager.Save(context.Background(), manager.currentConfig()); err != nil {
+		t.Fatalf("降级态下显式保存应照常写盘: %v", err)
+	}
+	if !hasCorruptCopyOf(t, path, unseen) {
+		t.Fatalf("节流窗口内的坏内容没有副本就被覆盖了")
+	}
+	if health := manager.Health(); health.Degraded {
+		t.Fatalf("显式保存成功后应清除降级态: %+v", health)
+	}
+	reloaded, err := NewStore(path, "").Load(context.Background())
+	if err != nil || len(reloaded.Providers) != 1 {
+		t.Fatalf("保存后的文件应能重新加载且保留 Provider: err=%v providers=%d", err, len(reloaded.Providers))
+	}
+}
+
+// hasCorruptCopyOf 判断 .corrupt-* 副本里是否有一份与 want 逐字节相同。
+func hasCorruptCopyOf(t *testing.T, path, want string) bool {
+	t.Helper()
+	copies, err := filepath.Glob(path + ".corrupt-*")
+	if err != nil {
+		t.Fatalf("glob: %v", err)
+	}
+	for _, candidate := range copies {
+		if saved, readErr := os.ReadFile(candidate); readErr == nil && string(saved) == want {
+			return true
+		}
+	}
+	return false
+}
+
 // TestStartupWithUnloadableConfigRunsDegraded 钉住:启动期无法加载时 NewManager 不失败,
 // 以默认配置运行并标记降级态,原文件不变。
 func TestStartupWithUnloadableConfigRunsDegraded(t *testing.T) {
