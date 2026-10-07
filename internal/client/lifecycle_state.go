@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	serverconfig "cursor/internal/backend/server/config"
 	"cursor/internal/mitm"
 	"cursor/internal/netproxy"
 
@@ -21,9 +22,11 @@ func (s *ProxyService) GetState() ProxyState {
 	s.mu.RUnlock()
 	backendListenAddr := ""
 	backendRunning := false
+	var configHealth serverconfig.ConfigHealth
 	if s.backendHost != nil {
 		backendListenAddr = s.backendHost.ListenAddr()
 		backendRunning = s.backendHost.IsRunning()
+		configHealth = s.backendHost.ConfigHealth()
 	}
 	relayListenAddr := ""
 	relayRunning := false
@@ -50,6 +53,9 @@ func (s *ProxyService) GetState() ProxyState {
 		NetProxyPACIgnored:  netProxy.PACIgnored,
 		NetProxyDescription: netProxy.Description,
 		LastError:           lastError,
+		ConfigDegraded:      configHealth.Degraded,
+		ConfigError:         configHealth.Error,
+		ConfigBackupPath:    configHealth.BackupPath,
 	}
 }
 

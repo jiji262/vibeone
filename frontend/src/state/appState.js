@@ -32,6 +32,7 @@ import {
   normalizeClients,
   validateClients,
 } from "@/state/clientBindings";
+import { configHealthFromState } from "@/state/configHealth";
 
 const APP_STATE_STORAGE_KEY = "cursor-client:runtime-state:v2";
 const GENERIC_SERVICE_ERROR = "服务错误";
@@ -1149,6 +1150,7 @@ function applyProxyState(raw) {
   appState.proxyRunning = asBoolean(state.proxyRunning ?? state.running);
   appState.serviceRunning = appState.proxyRunning;
   appState.serviceLastError = asString(state.lastError);
+  appState.configHealth = configHealthFromState(state);
   appState.backendListenAddr = asString(state.backendListenAddr);
   appState.proxyListenAddr = asString(state.proxyListenAddr || state.listenAddr);
   appState.serviceListenAddr = appState.proxyListenAddr;
@@ -1364,6 +1366,8 @@ export const appState = reactive({
   // 且首个 syncServiceState 心跳即可回填,冷启动短暂空白可接受。
   relayListenAddr: "",
   relayRunning: false,
+  // config.yaml 加载状态同样不进 localStorage:只认本进程后端下发的实时值。
+  configHealth: configHealthFromState(null),
   // 证书状态同样刻意不进 localStorage:跨进程轮换 CA 后,缓存的旧指纹会显示成当前值。
   cursorCAStatus: createEmptyCursorCAStatus(),
   // cursorCAState 纯转发 cursorCAStatus.state(后端算好的值),不在前端重新派生。

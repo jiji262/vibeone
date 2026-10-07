@@ -36,4 +36,10 @@ type ProxyState struct {
 	NetProxyDescription string `json:"netProxyDescription"`
 	// LastError 表示当前声明中的 LastError。
 	LastError string `json:"lastError"`
+	// ConfigDegraded 表示 config.yaml 当前无法加载,内存中沿用上次有效配置(启动期为默认配置)。
+	ConfigDegraded bool `json:"configDegraded,omitempty"`
+	// ConfigError 是 config.yaml 的加载失败原因。
+	ConfigError string `json:"configError,omitempty"`
+	// ConfigBackupPath 是无法加载时另存的副本路径。
+	ConfigBackupPath string `json:"configBackupPath,omitempty"`
 }

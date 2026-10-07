@@ -1,6 +1,7 @@
 <script setup>
 import { Events, Window } from "@wailsio/runtime";
 import BrandMark from "@/components/BrandMark.vue";
+import ConfigHealthBanner from "@/components/ConfigHealthBanner.vue";
 import { CLIENT_META } from "@/components/clients/clientMeta";
 import {
   appState,
@@ -262,6 +263,7 @@ onUnmounted(() => {
           <span class="icon-[ic--round-close]"></span>
         </button>
       </div>
+      <ConfigHealthBanner />
       <router-view />
     </main>
   </div>
