@@ -32,6 +32,12 @@ type ModelAdapterTestResult = client.ModelAdapterTestResult
 // ModelAdapterTestResultsPayload 定义测速结果事件载荷。
 type ModelAdapterTestResultsPayload = client.ModelAdapterTestResultsPayload
 
+// ModelCapabilityQuery 是待解析 token 生效值的一条模型。
+type ModelCapabilityQuery = client.ModelCapabilityQuery
+
+// ModelCapabilityView 是 Cursor 路径上的 token 生效值与来源。
+type ModelCapabilityView = client.ModelCapabilityView
+
 // CursorAccountStatus 是可安全展示给桌面前端的独立 Cursor 账号状态。
 type CursorAccountStatus = client.CursorAccountStatus
 
@@ -147,6 +153,11 @@ func (s *ProxyService) GetModelAdapterTestResults() []ModelAdapterTestResult {
 // DiscoverProviderModels 拉取 Provider 当前可用的模型列表。
 func (s *ProxyService) DiscoverProviderModels(req ProviderModelDiscoveryRequest) (ProviderModelDiscoveryResult, error) {
 	return s.core.DiscoverProviderModels(req)
+}
+
+// ResolveModelCapabilities 返回留空的上下文窗口 / 最大输出在 Cursor 路径上的生效值与来源（纯计算）。
+func (s *ProxyService) ResolveModelCapabilities(queries []ModelCapabilityQuery) []ModelCapabilityView {
+	return s.core.ResolveModelCapabilities(queries)
 }
 
 // GetClientUIStatus 返回客户端接入界面所需的安装探测与中继活跃度。
