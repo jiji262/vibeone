@@ -25,11 +25,7 @@ var codexManagedRootKeys = []string{codexModelProviderKey, codexModelKey, codexR
 // ourProviderTable 返回 [model_providers.custom],且它是我方模板写的(name = "VibeOne")。
 func (doc codexDoc) ourProviderTable() (codexSection, bool) {
 	section, ok := doc.table(codexProvidersKey, codexProviderID)
-	if !ok {
-		return codexSection{}, false
-	}
-	name, _ := section.stringField("name")
-	return section, name == codexProviderName
+	return section, ok && isOurProviderSection(section)
 }
 
 // ownsRootKey 判定根部受管键的当前取值是否我方写入:

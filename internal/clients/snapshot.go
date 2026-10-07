@@ -33,6 +33,9 @@ type manifestClientState struct {
 	// 局域网 IP 等时),恢复与陈旧判定据此认出它是我方值。可选字段,旧版本忽略;回环地址由
 	// 通用判据认出、不记,默认配置下条目格式与旧版一致。
 	ClaudeBaseURLs []string `json:"claudeBaseURLs,omitempty"`
+	// CodexOwned 是本会话为接管从 config.toml 移走或改写掉的用户原字节(见 codexOwnedState)。
+	// 可选字段,旧版本忽略并整份恢复;本版本建的 Codex 条目带它,接管按定向合并写入。
+	CodexOwned *codexOwnedState `json:"codexOwned,omitempty"`
 }
 
 type snapshotManifest struct {
@@ -102,6 +105,9 @@ func captureOriginal(clientID string, claudeBaseURL string) error {
 	recorded, _ := rememberClaudeBaseURL(nil, claudeBaseURL)
 	entry := manifestClientState{CapturedAt: time.Now().UnixMilli(), Files: map[string]manifestFileState{},
 		ClaudeBaseURLs: recorded}
+	if clientID == serverconfig.ClientCodex {
+		entry.CodexOwned = &codexOwnedState{}
+	}
 	for _, file := range files {
 		path, pathErr := file.path()
 		if pathErr != nil {

@@ -138,10 +138,15 @@ type byteEdit struct {
 	text       []byte
 }
 
-// applyByteEdits 按起点顺序应用互不重叠的编辑;同一起点按加入顺序。
+// applyByteEdits 按起点顺序应用互不重叠的编辑;同一起点时插入排在替换之前。
 func applyByteEdits(data []byte, edits []byteEdit) []byte {
 	sorted := slices.Clone(edits)
-	sort.SliceStable(sorted, func(i, j int) bool { return sorted[i].start < sorted[j].start })
+	sort.SliceStable(sorted, func(i, j int) bool {
+		if sorted[i].start != sorted[j].start {
+			return sorted[i].start < sorted[j].start
+		}
+		return sorted[i].end < sorted[j].end
+	})
 	result := make([]byte, 0, len(data))
 	cursor := 0
 	for _, edit := range sorted {
