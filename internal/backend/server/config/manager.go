@@ -122,6 +122,8 @@ func (manager *Manager) SaveLastAgentModelHash(ctx context.Context, value string
 	if manager.updateCurrentIfDegraded(func(cfg *Config) { cfg.LastAgentModelHash = normalizedValue }) {
 		return nil
 	}
+	// 重新取内存配置:若取快照之后恰有热重载清除了降级态,用旧快照写盘会覆盖用户刚修好的文件。
+	current = manager.currentConfig()
 	current.LastAgentModelHash = normalizedValue
 	_, err := manager.Save(ctx, current)
 	return err
