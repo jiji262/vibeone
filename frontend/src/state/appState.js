@@ -1806,7 +1806,7 @@ export async function duplicateProviderAt(index) {
 }
 
 // buildProviderCloneDraft 生成「复制渠道」的抽屉草稿：只是内存里的深拷贝，不落盘。
-// 清空渠道 ID、每个模型的 ID 与 Key（让用户填新 Key）；名称沿用 duplicateProviderAt 的 -N 规则，
+// 清空渠道 ID、每个模型的 ID 与 Key（让用户填新 Key）；名称在完整原名后加「 (N)」，
 // 避免填回同一个 Key 时撞上 (url, modelID, apiKey, displayName, endpoint) 的 identity 键。
 // 本机 Codex 账号只能有一个（Go 侧拒绝第二个），返回 null。
 export function buildProviderCloneDraft(source, providers) {
@@ -1815,19 +1815,32 @@ export function buildProviderCloneDraft(source, providers) {
     return null;
   }
   const existing = normalizeProviders(providers);
-  const takenModelNames = existing.flatMap((provider) => provider.models.map((model) => model.displayName).filter(Boolean));
+  const takenModelNames = new Set(existing.flatMap((provider) => provider.models.map((model) => model.displayName)));
   const models = base.models.map((model) => {
-    const displayName = buildNextName(takenModelNames, model.displayName || model.modelID || "模型", "模型");
-    takenModelNames.push(displayName);
+    const displayName = buildCloneName(takenModelNames, model.displayName || model.modelID || "模型");
+    takenModelNames.add(displayName);
     return { ...model, id: "", displayName };
   });
   return {
     ...base,
     id: "",
     apiKey: "",
-    displayName: buildNextName(existing.map((provider) => provider.displayName), base.displayName || "Provider", "Provider"),
+    displayName: buildCloneName(new Set(existing.map((provider) => provider.displayName)), base.displayName || "Provider"),
     models,
   };
+}
+
+// 复制名的序号从 2 起：原名算第 1 个。
+const CLONE_NAME_FIRST_NUMBER = 2;
+
+// buildCloneName 在完整原名后追加「 (N)」并跳过已占用的名字。不复用 buildNextName：
+// 它会把末尾的 -数字 当成旧序号剥掉，而显示名默认就是 model ID（gpt-5、claude-sonnet-4-5），剥掉就成了别的模型名。
+function buildCloneName(taken, sourceName) {
+  let next = CLONE_NAME_FIRST_NUMBER;
+  while (taken.has(`${sourceName} (${next})`)) {
+    next += 1;
+  }
+  return `${sourceName} (${next})`;
 }
 
 export async function saveModelAdapterAt(index, adapter) {

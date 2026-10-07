@@ -6,7 +6,7 @@ import "./wailsSetup.mjs";
 import "./viteAliases.mjs";
 
 // 别名钩子必须先于 appState.js 的解析注册，所以用动态 import。
-const { buildProviderCloneDraft, validateProviders } = await import("../src/state/appState.js");
+const { buildProviderCloneDraft, uniqueProviderDisplayName, validateProviders } = await import("../src/state/appState.js");
 
 // 复制渠道（C22）：复制只生成抽屉草稿，不落盘、不带 Key；保存时按新增追加，不碰源渠道。
 const drawerPath = fileURLToPath(new URL("../src/components/providers/ProviderDrawer.vue", import.meta.url));
@@ -69,13 +69,37 @@ test("复制草稿清空渠道 ID、每个模型的 ID 与 Key，其余配置原
   assert.equal(clone.models[0].reasoningEffort, "high");
 });
 
-test("复制草稿的渠道名与模型名按 -N 规则加后缀，跳过所有渠道里已占用的名字", () => {
+test("复制草稿的渠道名与模型名在完整原名后加「 (N)」，跳过所有渠道里已占用的名字", () => {
   const source = makeProvider();
-  const other = makeProvider({ id: "p-other", displayName: "Relay-1", models: [{ modelID: "x", displayName: "GPT A-1" }] });
+  const other = makeProvider({ id: "p-other", displayName: "Relay (2)", models: [{ modelID: "x", displayName: "GPT A (2)" }] });
   const clone = buildProviderCloneDraft(source, [source, other]);
-  assert.equal(clone.displayName, "Relay-2");
-  assert.deepEqual(clone.models.map((model) => model.displayName), ["GPT A-2", "GPT B-1"]);
+  assert.equal(clone.displayName, "Relay (3)");
+  assert.deepEqual(clone.models.map((model) => model.displayName), ["GPT A (3)", "GPT B (2)"]);
   assert.deepEqual(clone.models.map((model) => model.modelID), ["gpt-a", "gpt-b"], "model ID 不变");
+});
+
+test("以数字结尾的名字复制后仍以完整原名开头，不会被改成另一个模型的名字", () => {
+  const source = makeProvider({
+    displayName: "OpenAI-2",
+    models: [
+      { id: "m-1", modelID: "gpt-5", enabled: true },
+      { id: "m-2", modelID: "claude-sonnet-4-5", enabled: true },
+      { id: "m-3", modelID: "kimi-k2-0905", displayName: "kimi-k2-0905", enabled: false },
+    ],
+  });
+  const clone = buildProviderCloneDraft(source, [source]);
+  assert.equal(clone.displayName, "OpenAI-2 (2)");
+  assert.deepEqual(
+    clone.models.map((model) => model.displayName),
+    ["gpt-5 (2)", "claude-sonnet-4-5 (2)", "kimi-k2-0905 (2)"],
+    "显示名就是 Cursor 模型列表里的名字，只能追加后缀，不能剥掉原名末尾的版本号",
+  );
+  assert.equal(validateProviders([source, { ...clone, apiKey: source.apiKey }]), "", "填回同一个 Key 也不撞 identity 键");
+});
+
+test("预设撞名仍走原来的 -N 规则，复制的命名不影响它", () => {
+  assert.equal(uniqueProviderDisplayName("Relay", ["Relay"]), "Relay-1");
+  assert.equal(uniqueProviderDisplayName("OpenAI-2", ["OpenAI-2"]), "OpenAI-1", "buildNextName 剥序号的旧行为不变");
 });
 
 test("即便填回同一个 Key，复制出的渠道也不会撞上源渠道的 identity 键", () => {
