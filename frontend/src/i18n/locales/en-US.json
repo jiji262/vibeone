@@ -613,7 +613,7 @@
   "adbc88b1c65e471e": "Requests for which the provider reported no cache data are not counted in the hit rate.",
   "adc4e2a205ab4cc8": "Quit Cursor completely and reopen it",
   "ae5a738238463a92": "Hide API Key",
-  "ae87ead51dccbca9": "{0} and {1} in total",
+  "ae87ead51dccbca9": "{0} and more ({1} in total)",
   "aed55419ce62f08e": "Switching...",
   "af135e7305490c5b": "No provider chosen yet, or the provider has no enabled models",
   "af33de3507b4c239": "Not connected",
