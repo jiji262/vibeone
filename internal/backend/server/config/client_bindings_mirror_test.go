@@ -4,6 +4,7 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"maps"
 	"os"
 	"regexp"
 	"slices"
@@ -83,6 +84,67 @@ func TestFrontendClientBindingsMirrorGo(t *testing.T) {
 		}
 		if got := jsStringList(defaults[clientID]); len(got) != 1 || got[0] != DefaultTier(clientID) {
 			t.Errorf("%s default tier: 前端 %v, Go %q", clientID, got, DefaultTier(clientID))
+		}
+	}
+}
+
+// knownGoClientConsts 登记 Go 侧客户端常量名到取值。Go 没有集中的客户端列表,
+// 新增客户端时要同时在这里登记,否则 goClientIDs 会直接失败。
+var knownGoClientConsts = map[string]string{"ClientClaudeCode": ClientClaudeCode, "ClientCodex": ClientCodex}
+
+// goClientIDs 从 ClientProviderType 的 case 子句枚举 Go 侧客户端集合(已排序)。
+func goClientIDs(t *testing.T) []string {
+	t.Helper()
+	fn := goFuncDecl(t, "types_client_binding.go", "ClientProviderType")
+	var ids []string
+	ast.Inspect(fn.Body, func(node ast.Node) bool {
+		clause, ok := node.(*ast.CaseClause)
+		if !ok {
+			return true
+		}
+		for _, expr := range clause.List {
+			ident, isIdent := expr.(*ast.Ident)
+			value, known := "", false
+			if isIdent {
+				value, known = knownGoClientConsts[ident.Name]
+			}
+			if !known {
+				t.Fatalf("ClientProviderType 的 case %T 不是已登记的客户端常量:新增客户端要同时登记 knownGoClientConsts", expr)
+			}
+			ids = append(ids, value)
+		}
+		return true
+	})
+	slices.Sort(ids)
+	return ids
+}
+
+// jsClientIDs 取前端 CLIENT_IDS 数组的取值(已排序),元素可以是 CLIENT_* 常量或字符串字面量。
+func jsClientIDs(t *testing.T, source string) []string {
+	t.Helper()
+	match := regexp.MustCompile(`export const CLIENT_IDS = \[([^\]]*)\];`).FindStringSubmatch(source)
+	if match == nil {
+		t.Fatalf("前端未找到 CLIENT_IDS")
+	}
+	ids := jsStringList(match[1])
+	for _, name := range regexp.MustCompile(`CLIENT_[A-Z_]+`).FindAllString(match[1], -1) {
+		ids = append(ids, jsStringConst(t, source, name))
+	}
+	slices.Sort(ids)
+	return ids
+}
+
+// TestFrontendClientKeySetsMirrorGo 钉住:前端 CLIENT_IDS 与 CLIENT_TIERS / CLIENT_PROVIDER_TYPE /
+// CLIENT_DEFAULT_TIER 三张映射的 key 集合都等于 Go 侧客户端集合,任一侧多一个或少一个客户端都会变红。
+func TestFrontendClientKeySetsMirrorGo(t *testing.T) {
+	source := readFrontendClientBindings(t)
+	want := goClientIDs(t)
+	if got := jsClientIDs(t, source); !slices.Equal(got, want) {
+		t.Errorf("CLIENT_IDS = %v, Go 客户端集合 = %v", got, want)
+	}
+	for _, name := range []string{"CLIENT_TIERS", "CLIENT_PROVIDER_TYPE", "CLIENT_DEFAULT_TIER"} {
+		if got := slices.Sorted(maps.Keys(jsClientMap(t, source, name))); !slices.Equal(got, want) {
+			t.Errorf("%s 的 key = %v, Go 客户端集合 = %v", name, got, want)
 		}
 	}
 }
