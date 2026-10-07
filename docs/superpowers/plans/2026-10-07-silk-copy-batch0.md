@@ -473,10 +473,10 @@ type ConfigHealth struct {
 
     ```go
     func (host *Host) ConfigHealth() serverconfig.ConfigHealth {
-    	if host == nil || host.configs == nil {
-    		return serverconfig.ConfigHealth{}
-    	}
-    	return host.configs.Health()
+        if host == nil || host.configs == nil {
+            return serverconfig.ConfigHealth{}
+        }
+        return host.configs.Health()
     }
     ```
 
@@ -643,8 +643,8 @@ func TestConvertResponsesRequestStillRejectsMalformedTools(t *testing.T) {
 
     ```go
     func convertResponsesRequestToChat(payload map[string]any) (map[string]any, error) {
-    	output, _, err := convertResponsesRequestToChatDetailed(payload)
-    	return output, err
+        output, _, err := convertResponsesRequestToChatDetailed(payload)
+        return output, err
     }
     ```
 
