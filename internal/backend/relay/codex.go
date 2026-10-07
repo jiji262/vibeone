@@ -96,7 +96,7 @@ func (host *Host) forwardCodexRequest(w http.ResponseWriter, r *http.Request, ra
 	host.forward(forwardRequest{
 		writer: w, request: r, upstreamURL: codexUpstreamURL(codexUpstreamRoute{
 			baseURL: provider.BaseURL, endpoint: target.OpenAIEndpoint, rest: rest, rawQuery: r.URL.RawQuery, shape: shape}),
-		body: outBody, provider: provider, errorShape: openAIErrorShape,
+		body: outBody, provider: provider, errorShape: openAIErrorShape, streamFailure: openAIFailureShape(shape),
 		applyAuth: func(req *http.Request) { req.Header.Set("Authorization", "Bearer "+provider.APIKey) },
 	})
 }

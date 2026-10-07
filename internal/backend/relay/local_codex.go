@@ -89,7 +89,8 @@ func (host *Host) forwardLocalCodex(options localCodexForwardRequest) {
 		writer: options.writer, request: options.request,
 		upstreamURL: localCodexRelayURL(options.request.URL.Path, options.request.URL.RawQuery, options.shape),
 		body:        outBody, provider: options.provider, errorShape: openAIErrorShape,
-		applyAuth: func(req *http.Request) { req.Header.Set("Authorization", "Bearer "+codexauth.Token()) },
+		streamFailure: openAIFailureShape(options.shape),
+		applyAuth:     func(req *http.Request) { req.Header.Set("Authorization", "Bearer "+codexauth.Token()) },
 	})
 }
 

@@ -22,6 +22,8 @@ type forwardRequest struct {
 	provider    serverconfig.ProviderConfig
 	errorShape  errorShape
 	applyAuth   func(*http.Request)
+	// streamFailure 是中途失败时可补的终止错误帧形态;零值(非补全路径)只能中断连接。
+	streamFailure streamFailureShape
 }
 
 // hopByHopHeaders 逐跳头不转发;strippedAuthHeaders 剥离客户端占位鉴权。
@@ -129,8 +131,9 @@ func (host *Host) forward(options forwardRequest) {
 	}
 	copyResponseHeaders(options.writer.Header(), response.Header)
 	options.writer.WriteHeader(response.StatusCode)
-	outcome := streamCopy(options.writer, response.Body, watchdog)
-	finishDirectStream(options, directStreamEnd{status: response.StatusCode, outcome: outcome})
+	writer, tail := host.trackFrameTail(options)
+	outcome := streamCopy(writer, response.Body, watchdog)
+	finishDirectStream(options, directStreamEnd{status: response.StatusCode, outcome: outcome, tail: tail})
 }
 
 // streamOutcome 是直通流的终态:readErr 不含正常结束的 io.EOF;

@@ -70,7 +70,7 @@ func (host *Host) forwardClaudeRequest(w http.ResponseWriter, r *http.Request, r
 	}
 	host.forward(forwardRequest{
 		writer: w, request: r, upstreamURL: claudeUpstreamURL(provider.BaseURL, rest, r.URL.RawQuery),
-		body: outBody, provider: provider, errorShape: anthropicErrorShape,
+		body: outBody, provider: provider, errorShape: anthropicErrorShape, streamFailure: claudeFailureShape(rest),
 		applyAuth: func(req *http.Request) {
 			modeladapter.ApplyAnthropicCompatibleAuthHeaders(req, provider.APIKey)
 			if strings.TrimSpace(req.Header.Get("anthropic-version")) == "" {

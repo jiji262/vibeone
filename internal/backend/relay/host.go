@@ -45,6 +45,10 @@ type Host struct {
 
 	// idleTimeoutOverride 仅供测试注入亚秒级空闲超时,生产恒为 0。
 	idleTimeoutOverride time.Duration
+
+	// streamFailureFramesOverride 仅供测试打开补终止错误帧,生产恒为 false
+	// (开关以 streamFailureFramesEnabled 为准)。
+	streamFailureFramesOverride bool
 }
 
 func NewHost(configs *serverconfig.Manager) (*Host, error) {
