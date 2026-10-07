@@ -1149,6 +1149,11 @@ transparent_fix
 - [unfounded] 无：只影响展示文本，传输分类排在 DeadlineExceeded 和 context canceled 判定之后；new-2 只新增文档和一条测试。
   - 修正：保持现有判定顺序。依赖 reqdiag 先落地。
 
+**已知取舍（实现审查记录）**：
+
+- reqdiag.ConnectCauseOf 把任何 *net.OpError（含 read 阶段）都归为 connect_failed。已连上、请求发完、等响应头时被上游 RST（部分网关 WAF 就这样拦），测速摘要标「连不上上游」，会把用户引去查 DNS 或代理；同一场景下上游正常关闭得到 EOF，仍是「测试失败」。relay 的 upstreamRequestFailure 用同一判据、结论一致，本项按「判据共用 reqdiag」不另写。后续在 reqdiag 区分 dial / proxyconnect 与 read / write 阶段（Phase A 或 Track R 合并时），测速与 relay 一起受益。
+- error 对象缺 type、有字符串 code 时，摘要在正文前多出 code 一段（`{"error":{"code":"c","message":"m"}}` 从「HTTP 400 · m」变成「HTTP 400 · c · m」；文本里另有 type= 标记时 code 会顶掉它）。这是设计允许的加法，由 error-object-code-without-type 钉住，不属于「旧形状逐字不变」。
+
 
 ### C19 渠道模板增强：cn 厂商 Anthropic 协议预设、「获取 API Key」官方链接、Key 占位符、预设与用户 Provider 命名不冲突
 

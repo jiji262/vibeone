@@ -29,6 +29,8 @@ var connectCauseLabels = map[reqdiag.ConnectCause]string{
 // *url.Error、且无 status=)。上游回过响应头后读响应体中途的失败不经 *url.Error 包装,
 // 不是「连不上」,不在此列。判据与 relay 共用 reqdiag,只认错误类型;识别不了返回空串,
 // 由调用方落回原有摘要。测速的总 deadline 总是先于空闲看门狗到期,且看门狗错误没有类型,这里不判 idle。
+// 已知取舍:reqdiag 不分 dial 与 read 阶段,已连上、等响应头时被 RST 的 read 错误也标「连不上上游」
+// (与 relay 一致;上游正常关闭得到的 EOF 不是 *net.OpError,仍是「测试失败」)。要细分只能改 reqdiag。
 func summarizeModelAdapterTransportFailure(err error, message string) string {
 	var requestErr *url.Error
 	if !errors.As(err, &requestErr) || extractLabeledToken(message, "status=") != "" {
