@@ -2,11 +2,19 @@ package updater
 
 import "strings"
 
-func (m *Manager) emitState(state State, info *UpdateInfo, errMsg, message string, prompt bool, promptKind string) {
+// publish 是更新事件的唯一出口；events 只供测试截获载荷，生产走 app.Event。
+func (m *Manager) publish(event string, payload any) {
+	if m.events != nil {
+		m.events(event, payload)
+		return
+	}
 	if m.app == nil {
 		return
 	}
+	m.app.Event.Emit(event, payload)
+}
 
+func (m *Manager) emitState(state State, info *UpdateInfo, errMsg, message string, prompt bool, promptKind string) {
 	payload := StatePayload{
 		State:      string(state),
 		Error:      strings.TrimSpace(errMsg),
@@ -19,14 +27,10 @@ func (m *Manager) emitState(state State, info *UpdateInfo, errMsg, message strin
 		payload.ReleaseDate = info.ReleaseDate
 		payload.ReleaseNotes = info.ReleaseNotes
 	}
-	m.app.Event.Emit(EventState, payload)
+	m.publish(EventState, payload)
 }
 
 func (m *Manager) emitProgress(info *UpdateInfo, downloaded, total int64) {
-	if m.app == nil {
-		return
-	}
-
 	if total < 0 {
 		total = 0
 	}
@@ -47,11 +51,11 @@ func (m *Manager) emitProgress(info *UpdateInfo, downloaded, total int64) {
 	if info != nil {
 		payload.Version = info.Version
 	}
-	m.app.Event.Emit(EventProgress, payload)
+	m.publish(EventProgress, payload)
 }
 
 func (m *Manager) emitReady(info *UpdateInfo, prompt bool) {
-	if m.app == nil || info == nil {
+	if info == nil {
 		return
 	}
 
@@ -63,14 +67,10 @@ func (m *Manager) emitReady(info *UpdateInfo, prompt bool) {
 		Prompt:       prompt,
 		PromptKind:   "ready",
 	}
-	m.app.Event.Emit(EventReady, payload)
+	m.publish(EventReady, payload)
 }
 
 func (m *Manager) emitError(info *UpdateInfo, errMsg string, prompt bool) {
-	if m.app == nil {
-		return
-	}
-
 	payload := ErrorPayload{
 		State:      string(StateError),
 		Error:      strings.TrimSpace(errMsg),
@@ -80,5 +80,5 @@ func (m *Manager) emitError(info *UpdateInfo, errMsg string, prompt bool) {
 	if info != nil {
 		payload.Version = info.Version
 	}
-	m.app.Event.Emit(EventError, payload)
+	m.publish(EventError, payload)
 }
