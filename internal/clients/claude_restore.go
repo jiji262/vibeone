@@ -22,27 +22,92 @@ type claudeBaseline struct {
 	existed bool
 }
 
-// restoreClaude 字段级恢复 settings.json:只把仍是我方值的键换回快照原值,
-// 接管期间用户新增的设置、被第三方改过的受管键一律保留(后者作为冲突返回)。
+// restoreClaude 按默认策略恢复 settings.json,返回保留下来的冲突键(见 restoreClaudeWithPolicy)。
+func restoreClaude(file managedFile, entry manifestClientState) ([]string, error) {
+	summary, err := restoreClaudeWithPolicy(file, entry, RestoreKeepExternal)
+	return summary.KeptExternalKeys, err
+}
+
+// restoreClaudeWithPolicy 字段级恢复 settings.json:只把仍是我方值的键换回快照原值,
+// 接管期间用户新增的设置一律保留;被第三方改过的受管键按策略保留(作为冲突返回)或换回快照值。
 // 任一侧无法按对象解析(或 live 已不存在)时回退整份写回,与旧行为完全一致。
 // 「我方值」另认条目记下的本会话写入地址(非回环中继)。
-func restoreClaude(file managedFile, entry manifestClientState) ([]string, error) {
+func restoreClaudeWithPolicy(file managedFile, entry manifestClientState, policy RestorePolicy) (RestoreSummary, error) {
+	plan, err := planClaudeRestore(file, entry, policy)
+	if err != nil {
+		return RestoreSummary{}, err
+	}
+	if plan.whole {
+		// 快路径与回退共用整份写回:未改动时逐字节等于快照,existed=false 时删除。
+		return plan.summary, restoreFile(file, entry)
+	}
 	path, err := file.path()
 	if err != nil {
-		return nil, err
+		return RestoreSummary{}, err
+	}
+	return plan.summary, writeClaudeRestored(path, plan.merged, plan.existed)
+}
+
+// claudeRestorePlan 是一次恢复的结果(尚未落盘):whole 表示整份写回快照,否则写 merged。
+type claudeRestorePlan struct {
+	whole   bool
+	merged  map[string]any
+	existed bool
+	summary RestoreSummary
+}
+
+// planClaudeRestore 算出恢复结果与摘要,只读不写;预演(RestoreConflicts)与恢复共用。
+func planClaudeRestore(file managedFile, entry manifestClientState, policy RestorePolicy) (claudeRestorePlan, error) {
+	path, err := file.path()
+	if err != nil {
+		return claudeRestorePlan{}, err
 	}
 	baseline, baselineOK, err := loadClaudeBaseline(file, entry)
 	if err != nil {
-		return nil, err
+		return claudeRestorePlan{}, err
 	}
 	owner := claudeOwnership{writtenBaseURLs: entry.ClaudeBaseURLs}
 	live, liveOK := readClaudeLiveObject(path)
-	if !baselineOK || !liveOK || owner.untouched(live, baseline.object) {
-		// 快路径与回退共用整份写回:未改动时逐字节等于快照,existed=false 时删除。
-		return nil, restoreFile(file, entry)
+	if !baselineOK || !liveOK {
+		return claudeRestorePlan{whole: true, summary: RestoreSummary{Mode: RestoreModeWholeFile}}, nil
 	}
-	merged, conflicts := owner.merge(live, baseline.object)
-	return conflicts, writeClaudeRestored(path, merged, baseline.existed)
+	before := claudeItems(live)
+	if owner.untouched(live, baseline.object) {
+		restored := changedItems(before, claudeItems(baseline.object))
+		return claudeRestorePlan{whole: true, summary: RestoreSummary{Mode: RestoreModeField, RestoredKeys: restored}}, nil
+	}
+	merged, conflicts := owner.mergeWithPolicy(live, baseline.object, policy == RestoreSnapshotValues)
+	after := claudeItems(merged)
+	summary := RestoreSummary{
+		Mode:             RestoreModeField,
+		RestoredKeys:     changedItems(before, after),
+		KeptExternalKeys: conflicts,
+		PreservedEdits:   withoutItems(changedItems(claudeItems(baseline.object), after), conflicts),
+	}
+	return claudeRestorePlan{merged: merged, existed: baseline.existed, summary: summary}, nil
+}
+
+// claudeItems 把 settings.json 对象拆成「顶层键 / env.<键> → JSON 编码」,供摘要比对。
+func claudeItems(object map[string]any) map[string]string {
+	items := map[string]string{}
+	for key, value := range object {
+		if env, isEnv := value.(map[string]any); isEnv && key == claudeEnvKey {
+			for envKey, envValue := range env {
+				items[claudeEnvKey+"."+envKey] = jsonText(envValue)
+			}
+			continue
+		}
+		items[key] = jsonText(value)
+	}
+	return items
+}
+
+func jsonText(value any) string {
+	encoded, err := json.Marshal(value)
+	if err != nil {
+		return fmt.Sprint(value)
+	}
+	return string(encoded)
 }
 
 func loadClaudeBaseline(file managedFile, entry manifestClientState) (claudeBaseline, bool, error) {
@@ -125,6 +190,12 @@ func withoutClaudeManaged(object map[string]any) map[string]any {
 // 回环 /claude 地址)同样按此处理。结果经 map 重新编码:键序与缩进按 encodeJSONFile
 // 规整(与 applyClaude 相同),超过 2^53 的整数会丢精度——只在慢路径发生。
 func (owner claudeOwnership) merge(live map[string]any, snapshot map[string]any) (map[string]any, []string) {
+	return owner.mergeWithPolicy(live, snapshot, false)
+}
+
+// mergeWithPolicy 同 merge;revert 时被第三方改过的受管键也换回快照值(快照没有就删),不再记为冲突。
+// 只动这 8 个受管键,其余键的处理与 merge 完全相同。
+func (owner claudeOwnership) mergeWithPolicy(live map[string]any, snapshot map[string]any, revert bool) (map[string]any, []string) {
 	liveEnv, _ := live[claudeEnvKey].(map[string]any)
 	if liveEnv == nil {
 		liveEnv = map[string]any{}
@@ -132,10 +203,12 @@ func (owner claudeOwnership) merge(live map[string]any, snapshot map[string]any)
 	snapEnv, _ := snapshot[claudeEnvKey].(map[string]any)
 	var conflicts []string
 	for _, key := range claudeManagedEnvKeys {
-		if owner.ownsManagedKey(liveEnv, key) {
-			restoreKeyFromSnapshot(liveEnv, snapEnv, key)
-		} else if !sameEntry(liveEnv, snapEnv, key) {
+		changedByOthers := !owner.ownsManagedKey(liveEnv, key) && !sameEntry(liveEnv, snapEnv, key)
+		switch {
+		case changedByOthers && !revert:
 			conflicts = append(conflicts, claudeEnvKey+"."+key)
+		case changedByOthers || owner.ownsManagedKey(liveEnv, key):
+			restoreKeyFromSnapshot(liveEnv, snapEnv, key)
 		}
 	}
 	owner.scrub(liveEnv, snapEnv, isClaudeManagedEnvKey)

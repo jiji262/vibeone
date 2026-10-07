@@ -15,38 +15,78 @@ import (
 // restoreCodexConfig 恢复 config.toml。条目没有 codexOwned(旧版本、或本会话回退了整份模板)时整份写回快照。
 // 有 codexOwned 时:live 恰是「快照按 live 里的我方值合并」的结果即走快路径,整份写回快照(逐字节还原);
 // 否则字段级——撤掉仍是我方值的部分,放回移走与改写掉的原字节,接管期间用户的其它修改保留,
-// 用户改过的受管项保留并作为冲突返回。live 读不了或无法严格解析、结果校验不过、结果仍残留我方值
-// (且快照原文没有)时,一律整份写回快照。
-func restoreCodexConfig(file managedFile, entry manifestClientState) ([]string, error) {
-	if entry.CodexOwned == nil {
-		return nil, restoreFile(file, entry)
+// 用户改过的受管项按策略保留(作为冲突返回)或换回原字节。live 读不了或无法严格解析、结果校验不过、
+// 结果仍残留我方值(且快照原文没有)时,一律整份写回快照。
+func restoreCodexConfig(file managedFile, entry manifestClientState, policy RestorePolicy) (RestoreSummary, error) {
+	plan, err := planCodexConfigRestore(file, entry, policy)
+	if err != nil {
+		return RestoreSummary{}, err
+	}
+	if plan.fallback {
+		logger.Infof("Codex config.toml 无法按字段恢复,已整份写回本次接管前的快照")
+	}
+	if plan.whole {
+		return plan.summary, restoreFile(file, entry)
 	}
 	path, err := file.path()
 	if err != nil {
-		return nil, err
+		return RestoreSummary{}, err
+	}
+	if !plan.existed && len(bytes.TrimSpace(plan.result)) == 0 {
+		if err := removeFileNoFollow(path); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return RestoreSummary{}, fmt.Errorf("删除 %s 失败: %w", path, err)
+		}
+		return plan.summary, nil
+	}
+	return plan.summary, atomicWrite(path, plan.result)
+}
+
+// codexConfigPlan 是一次 config.toml 恢复的结果(尚未落盘):whole 表示整份写回快照,否则写 result。
+// fallback 标出字段级结果不可用而退回整份写回。
+type codexConfigPlan struct {
+	whole    bool
+	fallback bool
+	result   []byte
+	existed  bool
+	summary  RestoreSummary
+}
+
+// planCodexConfigRestore 算出恢复结果与摘要,只读不写;预演(RestoreConflicts)与恢复共用。
+func planCodexConfigRestore(file managedFile, entry manifestClientState, policy RestorePolicy) (codexConfigPlan, error) {
+	whole := codexConfigPlan{whole: true, summary: RestoreSummary{Mode: RestoreModeWholeFile}}
+	if entry.CodexOwned == nil {
+		return whole, nil
+	}
+	path, err := file.path()
+	if err != nil {
+		return codexConfigPlan{}, err
 	}
 	original, err := codexSnapshotBytes(file, entry)
 	if err != nil {
-		return nil, err
+		return codexConfigPlan{}, err
 	}
 	live, readErr := readFileNoFollow(path)
 	doc, parseErr := parseCodexDoc(live)
-	if readErr != nil || parseErr != nil || codexLiveIsMergeOf(doc, original, *entry.CodexOwned) {
-		return nil, restoreFile(file, entry)
+	if readErr != nil || parseErr != nil {
+		return whole, nil
 	}
-	result, conflicts := unmergeCodexConfig(doc, *entry.CodexOwned)
+	if codexLiveIsMergeOf(doc, original, *entry.CodexOwned) {
+		summary := RestoreSummary{Mode: RestoreModeField, RestoredKeys: changedItems(codexItems(live), codexItems(original))}
+		return codexConfigPlan{whole: true, summary: summary}, nil
+	}
+	result, conflicts := unmergeCodexConfig(doc, *entry.CodexOwned, policy == RestoreSnapshotValues)
 	if err := overlay.ValidateCodexTOML(result); err != nil || codexOurValueCount(result) > codexOurValueCount(original) {
-		logger.Infof("Codex config.toml 无法按字段恢复,已整份写回本次接管前的快照")
-		return nil, restoreFile(file, entry)
+		whole.fallback = true
+		return whole, nil
 	}
-	existed := entry.Files[file.snapshotName].Existed
-	if !existed && len(bytes.TrimSpace(result)) == 0 {
-		if err := removeFileNoFollow(path); err != nil && !errors.Is(err, os.ErrNotExist) {
-			return nil, fmt.Errorf("删除 %s 失败: %w", path, err)
-		}
-		return conflicts, nil
+	after := codexItems(result)
+	summary := RestoreSummary{
+		Mode:             RestoreModeField,
+		RestoredKeys:     changedItems(codexItems(live), after),
+		KeptExternalKeys: conflicts,
+		PreservedEdits:   withoutItems(changedItems(codexItems(original), after), conflicts),
 	}
-	return conflicts, atomicWrite(path, result)
+	return codexConfigPlan{result: result, existed: entry.Files[file.snapshotName].Existed, summary: summary}, nil
 }
 
 func codexSnapshotBytes(file managedFile, entry manifestClientState) ([]byte, error) {

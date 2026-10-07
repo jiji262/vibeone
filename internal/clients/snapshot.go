@@ -158,33 +158,49 @@ func SnapshotInfo(clientID string) (bool, int64, error) {
 	return true, entry.CapturedAt, nil
 }
 
-// Restore 把客户端恢复到原始快照。Claude 按字段恢复(只还原我方写入的键);Codex 的 auth.json
-// 整份替换,config.toml 在合并模式的会话里按字段恢复(见 restoreCodexConfig)。
-// 写前无条件备份当前 live(不受任何开关控制,对齐外部配置管理工具的恢复前备份语义)。
+// Restore 把客户端恢复到原始快照,按默认策略(保留外部修改)。见 RestoreWithPolicy。
 func Restore(clientID string) error {
+	_, err := RestoreWithPolicy(clientID, RestoreKeepExternal)
+	return err
+}
+
+// RestoreWithPolicy 把客户端恢复到原始快照并返回摘要。Claude 按字段恢复(只还原我方写入的键);
+// Codex 的 auth.json 整份替换,config.toml 在合并模式的会话里按字段恢复(见 restoreCodexConfig)。
+// policy 只决定接管期间被外部改过的受管项是保留还是换回快照值。
+// 写前无条件备份当前 live(不受任何开关控制,对齐外部配置管理工具的恢复前备份语义)。
+func RestoreWithPolicy(clientID string, policy RestorePolicy) (RestoreSummary, error) {
 	files := clientFiles(clientID)
 	if files == nil {
-		return fmt.Errorf("未知客户端 %s", clientID)
+		return RestoreSummary{}, fmt.Errorf("未知客户端 %s", clientID)
 	}
 	manifest, err := loadManifest()
 	if err != nil {
-		return err
+		return RestoreSummary{}, err
 	}
 	entry, exists := manifest.Clients[clientID]
 	if !exists {
-		return fmt.Errorf("客户端 %s 尚未保存原始快照", clientID)
+		return RestoreSummary{}, fmt.Errorf("客户端 %s 尚未保存原始快照", clientID)
 	}
+	var backups []string
 	for _, file := range files {
 		if path, pathErr := file.path(); pathErr == nil {
-			backupFile(path, file.tag)
+			if backup := backupFile(path, file.tag); backup != "" {
+				backups = append(backups, backup)
+			}
 		}
 	}
+	var summary RestoreSummary
 	if clientID == serverconfig.ClientCodex {
-		return restoreCodex(files, entry)
+		summary, err = restoreCodex(files, entry, policy)
+	} else {
+		summary, err = restoreClaudeWithPolicy(files[0], entry, policy)
+		logClaudeRestoreConflicts(summary.KeptExternalKeys)
 	}
-	conflicts, err := restoreClaude(files[0], entry)
-	logClaudeRestoreConflicts(conflicts)
-	return err
+	if err != nil {
+		return RestoreSummary{}, err
+	}
+	summary.BackupFiles = backups
+	return summary, nil
 }
 
 func restoreFile(file managedFile, entry manifestClientState) error {
@@ -208,26 +224,26 @@ func restoreFile(file managedFile, entry manifestClientState) error {
 
 // restoreCodex 先 auth 后 config;config 失败时把 auth 回滚到「本次调用开始时」
 // 的字节(不是原始快照)——保证两个文件要么都变、要么都不变。
-func restoreCodex(files []managedFile, entry manifestClientState) error {
+func restoreCodex(files []managedFile, entry manifestClientState, policy RestorePolicy) (RestoreSummary, error) {
 	authPath, err := files[0].path()
 	if err != nil {
-		return err
+		return RestoreSummary{}, err
 	}
 	oldAuth, readErr := readFileNoFollow(authPath)
 	authExisted := readErr == nil
 	if err := restoreFile(files[0], entry); err != nil {
-		return err
+		return RestoreSummary{}, err
 	}
-	conflicts, err := restoreCodexConfig(files[1], entry)
+	summary, err := restoreCodexConfig(files[1], entry, policy)
 	if err != nil {
 		if rollbackErr := rollbackFile(authPath, oldAuth, authExisted); rollbackErr != nil {
-			return fmt.Errorf("恢复 config.toml 失败,auth.json 回滚亦失败,请从 %s 或 %s 手工恢复: %w; 回滚错误: %v",
+			return RestoreSummary{}, fmt.Errorf("恢复 config.toml 失败,auth.json 回滚亦失败,请从 %s 或 %s 手工恢复: %w; 回滚错误: %v",
 				originalDirPath(), backupsDirPath(), err, rollbackErr)
 		}
-		return fmt.Errorf("恢复 config.toml 失败,auth.json 已回滚: %w", err)
+		return RestoreSummary{}, fmt.Errorf("恢复 config.toml 失败,auth.json 已回滚: %w", err)
 	}
-	logCodexRestoreConflicts(conflicts)
-	return nil
+	logCodexRestoreConflicts(summary.KeptExternalKeys)
+	return summary, nil
 }
 
 // rollbackFile 把文件回滚到给定原始字节(不经 JSON 重序列化,逐字节精确);

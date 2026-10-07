@@ -1,29 +1,36 @@
 package clients
 
 import (
+	"bytes"
 	"slices"
 	"strings"
+
+	"cursor/internal/usage/overlay"
 )
 
 // codexUnmerger 在 live 上做字段级恢复的编辑计划:撤掉我方值,放回移走与改写掉的原字节。
+// revert 时冲突项(用户或第三方改过的受管项)也换回原字节,不再记为冲突。
 type codexUnmerger struct {
 	doc       codexDoc
 	owned     codexOwnedState
 	owner     codexOwnership
+	revert    bool
 	edits     []byteEdit
 	conflicts []string
 	rootText  []byte
 	tailText  []byte
 }
 
-// unmergeCodexConfig 返回字段级恢复结果与冲突项。规则(冲突即 live 在同一位置有不是我方的值):
-//   - 根部受管键:仍是我方值的原位换回原行(原来没有就删掉);用户改过的保留,原行作废记冲突;
+// unmergeCodexConfig 返回字段级恢复结果与冲突项。规则(冲突即 live 在同一位置有不是我方、也不同于原文的值):
+//   - 根部受管键:仍是我方值的原位换回原行(原来没有就删掉);用户改过的保留并记冲突,值与原行相同则不算;
 //     被删掉的补回原行。
 //   - 移走的根键与表:live 同一组(同首段键;[model_providers.custom] 及子表算一组)里没有用户的内容时
 //     放回(根键补在根部末尾,表追加到文末),有则保留用户的、原字节作废记冲突。
 //   - 我方 [model_providers.custom] 整张撤掉。
-func unmergeCodexConfig(doc codexDoc, owned codexOwnedState) ([]byte, []string) {
-	unmerger := &codexUnmerger{doc: doc, owned: owned, owner: owned.ownership()}
+//
+// revert 时冲突项一律按「我方值」处理:受管键换回原行(原来没有就删),用户那一组撤掉、放回原字节。
+func unmergeCodexConfig(doc codexDoc, owned codexOwnedState, revert bool) ([]byte, []string) {
+	unmerger := &codexUnmerger{doc: doc, owned: owned, owner: owned.ownership(), revert: revert}
 	unmerger.restoreManagedRoot()
 	unmerger.restoreNeutralizedRoot()
 	unmerger.restoreSections()
@@ -36,20 +43,32 @@ func (u *codexUnmerger) restoreManagedRoot() {
 		field, present := u.doc.rootField(key)
 		original, recorded := u.owned.Root[key]
 		switch {
-		case present && u.ownsManaged(key):
+		case !present:
+			if recorded {
+				u.rootText = append(u.rootText, withTrailingNewline(original)...)
+			}
+		case u.ownsManaged(key) || (u.revert && !sameRootValue(field, original, recorded)):
 			text := []byte(nil)
 			if recorded {
 				text = withTrailingNewline(original)
 			}
 			u.edits = append(u.edits, byteEdit{start: field.Start, end: field.End, text: text})
-		case present:
-			if recorded {
-				u.conflicts = append(u.conflicts, key)
-			}
-		case recorded:
-			u.rootText = append(u.rootText, withTrailingNewline(original)...)
+		case !sameRootValue(field, original, recorded):
+			u.conflicts = append(u.conflicts, key)
 		}
 	}
+}
+
+// sameRootValue 判定 live 的根赋值与记下的原行取值相同(用户接管期间写回了原值,不算冲突)。
+func sameRootValue(field overlay.TOMLAssignment, original string, recorded bool) bool {
+	if !recorded {
+		return false
+	}
+	doc, err := parseCodexDoc([]byte(original))
+	if err != nil || len(doc.root) != 1 {
+		return false
+	}
+	return slices.Equal(doc.root[0].Parts, field.Parts) && bytes.Equal(doc.root[0].Value, field.Value)
 }
 
 func (u *codexUnmerger) restoreNeutralizedRoot() {
@@ -64,17 +83,36 @@ func (u *codexUnmerger) restoreNeutralizedRoot() {
 			u.rootText = append(u.rootText, missingTOMLLines(original, present)...)
 			continue
 		}
-		if u.groupPresent(key) {
+		if u.groupPresent(key) && !u.revert {
 			u.conflicts = append(u.conflicts, key)
 			continue
 		}
+		u.removeGroup(key)
 		u.rootText = append(u.rootText, withTrailingNewline(original)...)
+	}
+}
+
+// removeGroup 撤掉 live 里首段键为 head 的根赋值与表(revert 时给原字节让位);没有则无事可做。
+func (u *codexUnmerger) removeGroup(head string) {
+	for _, field := range u.doc.root {
+		if field.Parts[0] == head {
+			u.edits = append(u.edits, byteEdit{start: field.Start, end: field.End})
+		}
+	}
+	for _, section := range u.doc.sections {
+		if section.header.Parts[0] == head {
+			u.edits = append(u.edits, sectionRemoval(u.doc.data, section))
+		}
 	}
 }
 
 func (u *codexUnmerger) restoreSections() {
 	u.removeOurProviderSections()
 	customTaken := u.userCustomPresent()
+	if customTaken && u.revert && u.customSetAside() {
+		u.removeCustomSections()
+		customTaken = false
+	}
 	for _, aside := range u.owned.Sections {
 		custom, _ := codexSectionKind(aside.Path)
 		if custom && customTaken {
@@ -129,14 +167,26 @@ func (u *codexUnmerger) groupPresent(head string) bool {
 
 // removeOurProviderSections 撤掉我方 [model_providers.custom],连同挂在它下面的子表。
 func (u *codexUnmerger) removeOurProviderSections() {
-	if _, ok := u.doc.ourProviderTable(); !ok {
-		return
+	if _, ok := u.doc.ourProviderTable(); ok {
+		u.removeCustomSections()
 	}
+}
+
+// removeCustomSections 撤掉 live 里 [model_providers.custom] 与其子表。
+func (u *codexUnmerger) removeCustomSections() {
 	for _, section := range u.doc.sections {
 		if custom, _ := codexSectionKind(section.header.Parts); custom {
 			u.edits = append(u.edits, sectionRemoval(u.doc.data, section))
 		}
 	}
+}
+
+// customSetAside 判定条目里记着接管前用户自己的 [model_providers.custom](或其子表)。
+func (u *codexUnmerger) customSetAside() bool {
+	return slices.ContainsFunc(u.owned.Sections, func(aside codexSetAside) bool {
+		custom, _ := codexSectionKind(aside.Path)
+		return custom
+	})
 }
 
 // userCustomPresent 判定 live 里是否有用户的 [model_providers.custom] 或其子表:
@@ -160,8 +210,7 @@ func (u *codexUnmerger) placeInsertions() {
 		if len(u.doc.root) > 0 {
 			last := u.doc.root[len(u.doc.root)-1]
 			at = last.End
-			rewritten := slices.Contains(codexManagedRootKeys, last.Parts[0]) && u.ownsManaged(last.Parts[0])
-			if !rewritten && data[at-1] != '\n' {
+			if !u.rewrites(last) && data[at-1] != '\n' {
 				text = append([]byte{'\n'}, text...)
 			}
 		}
@@ -174,6 +223,13 @@ func (u *codexUnmerger) placeInsertions() {
 		}
 		u.edits = append(u.edits, byteEdit{start: len(data), end: len(data), text: text})
 	}
+}
+
+// rewrites 判定某条根赋值被整行改写或删掉:改写结果自带行尾换行,删掉时前一行本就以换行结尾。
+func (u *codexUnmerger) rewrites(field overlay.TOMLAssignment) bool {
+	return slices.ContainsFunc(u.edits, func(edit byteEdit) bool {
+		return edit.start == field.Start && edit.end == field.End
+	})
 }
 
 func withTrailingNewline(raw string) []byte {
