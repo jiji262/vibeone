@@ -41,28 +41,41 @@ func (state *codexOwnedState) addSection(path []string, raw []byte) {
 }
 
 // absorb 把这次移走的原字节并进条目:同一根键、同一张表以最新的为准——接管期间用户改过的,
-// 停用时还原成用户最后的设置。返回条目是否有变化。
+// 停用时还原成用户最后的设置;[features]、[tools] 两组按键合并(见 codex_union.go)。返回条目是否有变化。
 func (state *codexOwnedState) absorb(found codexOwnedState) bool {
 	changed := false
 	for key, raw := range found.Root {
-		if current, ok := state.Root[key]; !ok || current != raw {
+		current, ok := state.Root[key]
+		if ok && slices.Contains(codexNeutralizedTables, key) {
+			raw = unionTOMLRaw(raw, current)
+		}
+		if !ok || current != raw {
 			state.addRootReplacing(key, raw)
 			changed = true
 		}
 	}
 	for _, section := range found.Sections {
-		index := slices.IndexFunc(state.Sections, func(existing codexSetAside) bool {
-			return slices.Equal(existing.Path, section.Path)
-		})
-		if index < 0 {
-			state.Sections = append(state.Sections, section)
-			changed = true
-		} else if state.Sections[index].Raw != section.Raw {
-			state.Sections[index] = section
-			changed = true
-		}
+		changed = state.absorbSection(section) || changed
 	}
 	return changed
+}
+
+func (state *codexOwnedState) absorbSection(section codexSetAside) bool {
+	index := slices.IndexFunc(state.Sections, func(existing codexSetAside) bool {
+		return slices.Equal(existing.Path, section.Path)
+	})
+	if index < 0 {
+		state.Sections = append(state.Sections, section)
+		return true
+	}
+	if _, neutralized := codexSectionKind(section.Path); neutralized {
+		section.Raw = unionTOMLRaw(section.Raw, state.Sections[index].Raw)
+	}
+	if state.Sections[index].Raw == section.Raw {
+		return false
+	}
+	state.Sections[index] = section
+	return true
 }
 
 func (state *codexOwnedState) addRootReplacing(key string, raw string) {

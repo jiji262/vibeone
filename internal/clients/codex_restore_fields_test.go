@@ -124,20 +124,59 @@ func TestCodexRestoreKeepsUserChangedManagedKey(t *testing.T) {
 	}
 }
 
-// TestCodexRestoreKeepsUserReaddedNeutralizedKey:接管期间用户重新加了被移走的键,保留用户的,原值不再插回。
+// TestCodexRestoreKeepsUserReaddedNeutralizedKey:接管期间用户重新加了被移走的单值键,保留用户的,原值不再插回;
+// 重新建了同名的 [features] 表(例如 Codex 的 /experimental 开关写入)时按键合并:用户的键优先,
+// 原表里用户没碰过的键放回——原本的设置不能因为接管期间开了一个新功能就整张丢掉。
 func TestCodexRestoreKeepsUserReaddedNeutralizedKey(t *testing.T) {
 	setTempHome(t)
-	writeCodexLiveT(t, `{}`, "web_search = \"live\"\n\n[features]\ncode_mode = true\n")
+	writeCodexLiveT(t, `{}`, "web_search = \"live\"\n\n[features]\ncode_mode = true\nmemories = true\n")
 	applyCodexForTest(t)
 	editCodexLiveT(t, func(live string) string {
-		return "web_search = \"disabled\"\n" + live + "\n[features]\nmemories = true\n"
+		return "web_search = \"disabled\"\n" + live + "\n[features]\nhooks = true\ncode_mode = false\n"
 	})
 	got := restoreCodexT(t)
-	if !strings.Contains(got, "web_search = \"disabled\"") || strings.Contains(got, "\"live\"") ||
-		!strings.Contains(got, "memories = true") || strings.Contains(got, "code_mode") {
-		t.Fatalf("应保留用户接管期间的设置: %s", got)
+	if !strings.Contains(got, "web_search = \"disabled\"") || strings.Contains(got, "\"live\"") {
+		t.Fatalf("单值键应保留用户接管期间的设置: %s", got)
+	}
+	if strings.Count(got, "[features]") != 1 || !strings.Contains(got, "hooks = true") ||
+		!strings.Contains(got, "code_mode = false") || strings.Contains(got, "code_mode = true") ||
+		!strings.Contains(got, "memories = true") {
+		t.Fatalf("[features] 应按键合并,用户的键优先: %s", got)
 	}
 	assertNoCodexOurValues(t, got)
+}
+
+// TestCodexReapplyUnionsNeutralizedTable:接管期间重建的 [features] 在再次接管时被移走,条目里与原表按键合并,
+// 停用后两边的键都在、用户的优先。根级点号写法同理。
+func TestCodexReapplyUnionsNeutralizedTable(t *testing.T) {
+	cases := map[string][2]string{
+		"table":  {"[features]\ncode_mode = true\nmemories = true\n", "\n[features]\nhooks = true\ncode_mode = false\n"},
+		"dotted": {"features.code_mode = true\nfeatures.memories = true\n", "features.hooks = true\nfeatures.code_mode = false\n"},
+	}
+	for name, input := range cases {
+		t.Run(name, func(t *testing.T) {
+			setTempHome(t)
+			writeCodexLiveT(t, `{}`, input[0])
+			applyCodexForTest(t)
+			editCodexLiveT(t, func(live string) string {
+				if name == "dotted" {
+					return input[1] + live
+				}
+				return live + input[1]
+			})
+			applyCodexForTest(t)
+			got := restoreCodexT(t)
+			for _, want := range []string{"hooks = true", "code_mode = false", "memories = true"} {
+				if !strings.Contains(got, want) {
+					t.Fatalf("缺 %q:\n%s", want, got)
+				}
+			}
+			if strings.Contains(got, "code_mode = true") {
+				t.Fatalf("同名键应以用户接管期间的值为准:\n%s", got)
+			}
+			assertNoCodexOurValues(t, got)
+		})
+	}
 }
 
 // TestCodexRestoreRejectsLeftoverRelayURL:字段级结果仍残留回环 /codex/v1 地址或别名(原文没有)时,

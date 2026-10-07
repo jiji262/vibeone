@@ -58,6 +58,12 @@ func (u *codexUnmerger) restoreNeutralizedRoot() {
 		if !recorded {
 			continue
 		}
+		if slices.Contains(codexNeutralizedTables, key) {
+			// 根级点号写法的 features.* / tools.*:按键合并,live 里已有的键优先。
+			present := rootPathsWithHead(u.doc.root, key)
+			u.rootText = append(u.rootText, missingTOMLLines(original, present)...)
+			continue
+		}
 		if u.groupPresent(key) {
 			u.conflicts = append(u.conflicts, key)
 			continue
@@ -71,12 +77,29 @@ func (u *codexUnmerger) restoreSections() {
 	customTaken := u.userCustomPresent()
 	for _, aside := range u.owned.Sections {
 		custom, _ := codexSectionKind(aside.Path)
-		if (custom && customTaken) || (!custom && u.groupPresent(aside.Path[0])) {
+		if custom && customTaken {
 			u.conflicts = append(u.conflicts, strings.Join(aside.Path, "."))
+			continue
+		}
+		if section, ok := u.doc.table(aside.Path...); ok && !custom {
+			u.unionIntoSection(section, aside)
 			continue
 		}
 		u.tailText = append(append(u.tailText, '\n'), withTrailingNewline(aside.Raw)...)
 	}
+}
+
+// unionIntoSection 用户接管期间重建了同名的 [features]/[tools] 表:把原表里用户没写的键补进这张表。
+// 其余写法上的冲突(例如原文是点号键、live 里是表)交给结果校验,校验不过即整份回退。
+func (u *codexUnmerger) unionIntoSection(section codexSection, aside codexSetAside) {
+	lines := missingTOMLLines(aside.Raw, fieldPaths(section.fields))
+	if len(lines) == 0 {
+		return
+	}
+	if section.bodyEnd > 0 && u.doc.data[section.bodyEnd-1] != '\n' {
+		lines = append([]byte{'\n'}, lines...)
+	}
+	u.edits = append(u.edits, byteEdit{start: section.bodyEnd, end: section.bodyEnd, text: lines})
 }
 
 // ownsManaged 是恢复时的受管键判据。disable_response_storage = true 不再要求我方表还在:
