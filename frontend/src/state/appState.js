@@ -196,6 +196,7 @@ function hashStringFNV32a(value) {
   return hash.toString(16).padStart(8, "0");
 }
 
+// 段序与 Go buildModelAdapterTestRequestHash 一一对应，由 requestHashGolden 测试钉住
 export function buildModelAdapterTestRequestHash(source) {
   const adapter = normalizeModelAdapter(source);
   return hashStringFNV32a([
@@ -206,7 +207,6 @@ export function buildModelAdapterTestRequestHash(source) {
     asString(adapter.displayName),
     adapter.type === "openai" ? asString(adapter.reasoningEffort || "medium") : "",
     adapter.type === "openai" ? normalizeOpenAIEndpoint(adapter.openAIEndpoint) : "",
-    adapter.type === "openai" ? asString(adapter.promptCacheMode || PROMPT_CACHE_MODE_AUTO) : "",
     adapter.type === "openai" ? (adapter.openAIExtraParamsEnabled ? "1" : "0") : "0",
     adapter.type === "openai" && adapter.openAIExtraParamsEnabled ? asString(adapter.openAIExtraParamsJSON) : "",
     adapter.customHeadersEnabled ? "1" : "0",
@@ -217,7 +217,6 @@ export function buildModelAdapterTestRequestHash(source) {
     String(asPositiveInteger(adapter.maxCompletionTokens)),
     String(asPositiveInteger(adapter.anthropicMaxTokens)),
     adapter.type === "anthropic" ? asString(adapter.anthropicThinkingEffort || ANTHROPIC_THINKING_EFFORT_DEFAULT) : "",
-    adapter.type === "anthropic" ? asString(adapter.anthropicImagePlacement || ANTHROPIC_IMAGE_PLACEMENT_AUTO) : "",
   ].join("\n"));
 }
 
