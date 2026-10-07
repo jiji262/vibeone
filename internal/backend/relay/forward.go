@@ -130,7 +130,7 @@ func (host *Host) forward(options forwardRequest) {
 	copyResponseHeaders(options.writer.Header(), response.Header)
 	options.writer.WriteHeader(response.StatusCode)
 	outcome := streamCopy(options.writer, response.Body, watchdog)
-	diagFromWriter(options.writer).noteStream(outcome, options.request.Context().Err())
+	finishDirectStream(options, directStreamEnd{status: response.StatusCode, outcome: outcome})
 }
 
 // streamOutcome 是直通流的终态:readErr 不含正常结束的 io.EOF;

@@ -201,6 +201,17 @@ func (diag *requestDiag) noteStream(outcome streamOutcome, reqCtxErr error) {
 	diag.origin = reqdiag.DefaultOrigin(diag.class)
 }
 
+// noteStreamDisposition 在流中途失败的错误文本后追加处置方式(如中断了客户端连接)。
+func (diag *requestDiag) noteStreamDisposition(disposition string) {
+	if diag == nil {
+		return
+	}
+	if diag.errorText != "" {
+		diag.errorText += "；"
+	}
+	diag.errorText += disposition
+}
+
 // authHeaderSecrets 取出鉴权头的完整取值与去掉 scheme 后的令牌部分。
 func authHeaderSecrets(header http.Header) []string {
 	var secrets []string

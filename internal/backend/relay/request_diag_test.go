@@ -157,7 +157,7 @@ func TestRelaySummaryIdleTimeout(t *testing.T) {
 	host := bindClaudeFixture(t, upstream.URL)
 	host.idleTimeoutOverride = 200 * time.Millisecond
 	capture := withCapture(host)
-	serveRelayAsync(t, host, claudeMessagesRequest())
+	relayOverHTTP(t, host, "/claude/v1/messages", `{"model":"vibeone-sonnet","messages":[]}`)
 	got := capture.only(t)
 	if got.Class != reqdiag.ClassIdleTimeout || got.Origin != reqdiag.OriginVibeOne || got.Status != http.StatusOK || !got.Stream {
 		t.Fatalf("开流后空闲超时应记 idle_timeout: %#v", got)
