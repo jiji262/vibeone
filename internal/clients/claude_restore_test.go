@@ -227,6 +227,20 @@ func TestRestoreClaudeRestoresSnapshotValueOfAliasKey(t *testing.T) {
 	}
 }
 
+// TestRestoreClaudeKeepsUserDeletionDuringTakeover:接管期间用户删掉自己的键(FOO),
+// 恢复不再把它写回(旧语义整份回滚会把它带回来)。
+func TestRestoreClaudeKeepsUserDeletionDuringTakeover(t *testing.T) {
+	setTempHome(t)
+	path, _ := claudeSettingsPath()
+	writeFileT(t, path, `{"env":{"FOO":"bar","KEEP":"1"}}`)
+	applyClaudeForTest(t)
+	editClaudeLive(t, path, func(_ map[string]any, env map[string]any) { delete(env, "FOO") })
+	restoreClaudeForTest(t)
+	if text := mustReadT(t, path); strings.Contains(text, "FOO") || strings.Contains(text, "vibeone-") || !strings.Contains(text, "KEEP") {
+		t.Fatalf("应保留用户的删除且剥掉我方值: %q", text)
+	}
+}
+
 func mustReadT(t *testing.T, path string) string {
 	t.Helper()
 	data, err := os.ReadFile(path)

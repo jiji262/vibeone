@@ -1,0 +1,176 @@
+package client
+
+import (
+	"errors"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	serverconfig "cursor/internal/backend/server/config"
+	clientsengine "cursor/internal/clients"
+	"cursor/internal/usage/overlay"
+)
+
+// failingFinishOverlay 执行回调后报错,模拟 overlay 收尾失败(真实实现此时会回滚 live)。
+type failingFinishOverlay struct{}
+
+func (failingFinishOverlay) ComposeExternal(_ overlay.Source, operation, _ func() error) error {
+	if err := operation(); err != nil {
+		return err
+	}
+	return errors.New("overlay finish failed")
+}
+
+// composeProbeOverlay 记录回调是否正在执行,供 Forget 时机断言。
+type composeProbeOverlay struct{ inCompose bool }
+
+func (probe *composeProbeOverlay) ComposeExternal(_ overlay.Source, operation, _ func() error) error {
+	probe.inCompose = true
+	defer func() { probe.inCompose = false }()
+	return operation()
+}
+
+func newSessionTestService(t *testing.T, composer UsageOverlayComposer) (*ProxyService, string, *serverconfig.Store) {
+	t.Helper()
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("CLAUDE_CONFIG_DIR", "")
+	settings := filepath.Join(home, ".claude", "settings.json")
+	writeLiveFile(t, settings, `{"env":{"FOO":"bar"}}`)
+	configPath, dir, store := newTestClientStore(t)
+	saveEnabledClientConfig(t, store, serverconfig.ClientClaudeCode, nil)
+	service := &ProxyService{configPath: configPath, logsRoot: dir, store: store,
+		clientTakeoverLocks: newClientTakeoverLocks()}
+	AttachUsageOverlay(composer)(service)
+	return service, settings, store
+}
+
+func snapshotCapturedT(t *testing.T, clientID string) bool {
+	t.Helper()
+	captured, _, err := clientsengine.SnapshotInfo(clientID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return captured
+}
+
+func TestSnapshotForgottenAfterSuccessfulRestore(t *testing.T) {
+	service, _, store := newSessionTestService(t, passthroughClientOverlay{})
+	if _, err := service.ApplyClientTakeover(serverconfig.ClientClaudeCode); err != nil {
+		t.Fatal(err)
+	}
+	if !snapshotCapturedT(t, serverconfig.ClientClaudeCode) {
+		t.Fatal("接管后应有本次会话快照")
+	}
+	if _, err := service.RestoreClientTakeover(serverconfig.ClientClaudeCode); err != nil {
+		t.Fatal(err)
+	}
+	if snapshotCapturedT(t, serverconfig.ClientClaudeCode) {
+		t.Fatal("停用接管成功后快照应丢弃")
+	}
+	// 停服路径(restoreCapturedClients)同样在恢复成功后丢弃
+	cfg := saveEnabledClientConfig(t, store, serverconfig.ClientClaudeCode, nil)
+	if err := service.applyEnabledClients(cfg); err != nil {
+		t.Fatal(err)
+	}
+	if err := service.restoreCapturedClients(cfg); err != nil {
+		t.Fatal(err)
+	}
+	if snapshotCapturedT(t, serverconfig.ClientClaudeCode) {
+		t.Fatal("停服恢复成功后快照应丢弃")
+	}
+}
+
+func TestSnapshotKeptWhenOverlayFinishFails(t *testing.T) {
+	service, _, store := newSessionTestService(t, passthroughClientOverlay{})
+	if _, err := service.ApplyClientTakeover(serverconfig.ClientClaudeCode); err != nil {
+		t.Fatal(err)
+	}
+	AttachUsageOverlay(failingFinishOverlay{})(service)
+	if _, err := service.RestoreClientTakeover(serverconfig.ClientClaudeCode); err == nil {
+		t.Fatal("overlay 收尾失败应报错")
+	}
+	if !snapshotCapturedT(t, serverconfig.ClientClaudeCode) {
+		t.Fatal("收尾失败时 live 会被回滚,快照必须保留")
+	}
+	cfg := saveEnabledClientConfig(t, store, serverconfig.ClientClaudeCode, nil)
+	if err := service.restoreCapturedClients(cfg); err == nil {
+		t.Fatal("停服路径收尾失败也应报错")
+	}
+	if !snapshotCapturedT(t, serverconfig.ClientClaudeCode) {
+		t.Fatal("停服路径收尾失败时快照必须保留")
+	}
+}
+
+// TestForgetRunsUnderClientLockAfterCompose 钉住 Forget 的时机:compose 整体成功之后、
+// 释放客户端锁之前。放进回调会在收尾失败时丢快照;放到锁外会被并发 Apply 抢在前面。
+func TestForgetRunsUnderClientLockAfterCompose(t *testing.T) {
+	probe := &composeProbeOverlay{}
+	service, _, _ := newSessionTestService(t, probe)
+	if _, err := service.ApplyClientTakeover(serverconfig.ClientClaudeCode); err != nil {
+		t.Fatal(err)
+	}
+	calls := 0
+	original := forgetClientSnapshot
+	t.Cleanup(func() { forgetClientSnapshot = original })
+	forgetClientSnapshot = func(clientID string) error {
+		calls++
+		if probe.inCompose {
+			t.Error("Forget 不能在 ComposeExternal 回调里执行")
+		}
+		service.clientTakeoverLocks.mu.Lock()
+		lock := service.clientTakeoverLocks.locks[clientID]
+		service.clientTakeoverLocks.mu.Unlock()
+		if lock.TryLock() {
+			lock.Unlock()
+			t.Error("Forget 必须在持有客户端接管锁时执行")
+		}
+		return original(clientID)
+	}
+	if _, err := service.RestoreClientTakeover(serverconfig.ClientClaudeCode); err != nil {
+		t.Fatal(err)
+	}
+	if calls != 1 {
+		t.Fatalf("Forget 调用次数 = %d, want 1", calls)
+	}
+}
+
+func TestRestoreClientTakeoverNoEntryUnmanagedIsNoop(t *testing.T) {
+	recorder := &recordingClientOverlay{}
+	service, settings, _ := newSessionTestService(t, recorder)
+	before, _ := os.ReadFile(settings)
+	if _, err := service.RestoreClientTakeover(serverconfig.ClientClaudeCode); err != nil {
+		t.Fatalf("停服后再点停用接管不应报「尚未保存原始快照」: %v", err)
+	}
+	if len(recorder.sources) != 0 {
+		t.Fatalf("无事可做时不应进入 overlay 事务: %v", recorder.sources)
+	}
+	assertFileEqual(t, settings, before)
+}
+
+func TestRestoreClientTakeoverNoEntryStillDisablesBinding(t *testing.T) {
+	service, _, store := newSessionTestService(t, passthroughClientOverlay{})
+	if _, err := service.RestoreClientTakeover(serverconfig.ClientClaudeCode); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := store.Load(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Clients[serverconfig.ClientClaudeCode].Enabled {
+		t.Fatal("no-op 路径也必须把 Enabled=false 落盘,否则下次启动会重新接管")
+	}
+}
+
+func TestRestoreClientTakeoverNoEntryStripsClaudeResidue(t *testing.T) {
+	service, settings, _ := newSessionTestService(t, passthroughClientOverlay{})
+	writeLiveFile(t, settings, `{"env":{"FOO":"bar","ANTHROPIC_AUTH_TOKEN":"vibeone-relay","ANTHROPIC_MODEL":"vibeone-sonnet"},"hooks":{}}`)
+	if _, err := service.RestoreClientTakeover(serverconfig.ClientClaudeCode); err != nil {
+		t.Fatal(err)
+	}
+	data, _ := os.ReadFile(settings)
+	if strings.Contains(string(data), "vibeone-") || !strings.Contains(string(data), "FOO") || !strings.Contains(string(data), "hooks") {
+		t.Fatalf("无快照时应只剥我方值: %s", data)
+	}
+}

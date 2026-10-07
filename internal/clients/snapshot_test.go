@@ -26,8 +26,12 @@ func TestCaptureOriginalIsIdempotent(t *testing.T) {
 	if string(first) != `{"env":{"FOO":"bar"},"statusLine":{"type":"command"}}` {
 		t.Fatalf("快照不是逐字节拷贝: %q", first)
 	}
-	// 改 live 后重复捕获,快照必须保持首次内容
-	writeFileT(t, path, `{"env":{"FOO":"changed"}}`)
+	// 接管期间(live 仍含我方值)用户改了自己的键,重复捕获必须保持本次接管前的内容;
+	// live 已不含我方值时才算陈旧条目并重拍,见 TestStaleEntryRecapturedWhenLiveUnmanaged。
+	if err := applyClaude(restoreTestRelay); err != nil {
+		t.Fatalf("apply: %v", err)
+	}
+	editClaudeLive(t, path, func(_ map[string]any, env map[string]any) { env["FOO"] = "changed" })
 	if err := CaptureOriginal(serverconfig.ClientClaudeCode); err != nil {
 		t.Fatalf("recapture: %v", err)
 	}
@@ -116,17 +120,7 @@ func TestRestoreRoundTrip(t *testing.T) {
 	if err != nil || len(entries) == 0 {
 		t.Fatal("恢复前未备份当前 live")
 	}
-	// 字段级语义:接管期间用户删掉自己的键(FOO),恢复不再把它写回
-	if err := applyClaude(restoreTestRelay); err != nil {
-		t.Fatalf("apply: %v", err)
-	}
-	editClaudeLive(t, path, func(_ map[string]any, env map[string]any) { delete(env, "FOO") })
-	if err := Restore(serverconfig.ClientClaudeCode); err != nil {
-		t.Fatalf("restore: %v", err)
-	}
-	if text := mustReadT(t, path); strings.Contains(text, "FOO") || strings.Contains(text, "vibeone-relay") {
-		t.Fatalf("应保留用户的删除且剥掉占位键: %q", text)
-	}
+	// 字段级语义(接管期间用户删掉自己的键不再被写回)见 TestRestoreClaudeKeepsUserDeletionDuringTakeover
 }
 
 func TestRestoreDeletesFilesThatDidNotExist(t *testing.T) {

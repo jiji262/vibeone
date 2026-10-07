@@ -96,28 +96,40 @@ func codexLiveMatches(binding serverconfig.ClientBindingConfig, relayBaseURL str
 // 管理工具的文本扫描手法——本应用生成的 config.toml 模板固定,不含多行字符串等边界结构。
 func scanTOMLString(configText string, key string) string {
 	for _, line := range strings.Split(configText, "\n") {
-		trimmed := strings.TrimSpace(line)
-		rest, ok := strings.CutPrefix(trimmed, key)
-		if !ok {
-			continue
-		}
-		// 前缀之后必须是空白或等号,防止 key=model 误匹配 model_provider
-		if rest == "" || (rest[0] != ' ' && rest[0] != '\t' && rest[0] != '=') {
-			continue
-		}
-		rest = strings.TrimSpace(rest)
-		rest, ok = strings.CutPrefix(rest, "=")
-		if !ok {
-			continue
-		}
-		rest = strings.TrimSpace(rest)
-		var value string
-		if err := json.Unmarshal([]byte(rest), &value); err == nil {
+		if value, ok := tomlLineString(line, key); ok {
 			return value
 		}
-		return strings.Trim(rest, `"`)
 	}
 	return ""
+}
+
+// scanTOMLStrings 与 scanTOMLString 同一套逐行规则,但收集全部命中(所有表里的同名键)。
+func scanTOMLStrings(configText string, key string) []string {
+	var values []string
+	for _, line := range strings.Split(configText, "\n") {
+		if value, ok := tomlLineString(line, key); ok {
+			values = append(values, value)
+		}
+	}
+	return values
+}
+
+func tomlLineString(line string, key string) (string, bool) {
+	rest, ok := strings.CutPrefix(strings.TrimSpace(line), key)
+	// 前缀之后必须是空白或等号,防止 key=model 误匹配 model_provider
+	if !ok || rest == "" || (rest[0] != ' ' && rest[0] != '\t' && rest[0] != '=') {
+		return "", false
+	}
+	rest, ok = strings.CutPrefix(strings.TrimSpace(rest), "=")
+	if !ok {
+		return "", false
+	}
+	rest = strings.TrimSpace(rest)
+	var value string
+	if err := json.Unmarshal([]byte(rest), &value); err == nil {
+		return value, true
+	}
+	return strings.Trim(rest, `"`), true
 }
 
 // codexHasLoginMaterial 判定 auth 对象是否含真实 OAuth 登录材料
