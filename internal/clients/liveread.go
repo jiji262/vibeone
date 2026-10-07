@@ -61,7 +61,8 @@ func codexLiveAuthLoose() map[string]any {
 }
 
 // liveIsManaged 判断客户端 live 配置当前是否由本应用接管:占位 key 命中即算。
-// 占位 key 是刻意设计的可靠标记——真实密钥永不落进客户端文件。
+// 占位 key 是刻意设计的可靠标记——真实密钥永不落进客户端文件。Codex 另认配置侧标记:
+// config.toml 经我方 [model_providers.custom] 指向回环中继(接管期间重新登录会换掉占位 key)。
 func liveIsManaged(clientID string) bool {
 	switch clientID {
 	case serverconfig.ClientClaudeCode:
@@ -71,7 +72,11 @@ func liveIsManaged(clientID string) bool {
 		return token == serverconfig.RelayPlaceholderKey || apiKey == serverconfig.RelayPlaceholderKey
 	case serverconfig.ClientCodex:
 		key, _ := codexLiveAuthLoose()["OPENAI_API_KEY"].(string)
-		return key == serverconfig.RelayPlaceholderKey
+		if key == serverconfig.RelayPlaceholderKey {
+			return true
+		}
+		data, ok := readOptionalBytes(codexConfigPath)
+		return ok && codexConfigRoutesToRelay(data)
 	default:
 		return false
 	}

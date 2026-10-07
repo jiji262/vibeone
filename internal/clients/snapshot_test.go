@@ -79,7 +79,9 @@ func TestCaptureSanitizesResidue(t *testing.T) {
 	authPath, _ := codexAuthPath()
 	configPath, _ := codexConfigPath()
 	writeFileT(t, authPath, `{"OPENAI_API_KEY":"vibeone-relay","tokens":{"id_token":"x"}}`)
-	writeFileT(t, configPath, "model_provider = \"custom\"\nbase_url = \"http://127.0.0.1:18081/codex/v1\"\n")
+	// 残留 config 用真实写出的模板:清洗只剥我方写入的根键与 [model_providers.custom],
+	// 模板全是我方值,剥完为空;合并写入后的残留见 TestCodexResidueStripsOnlyOwnedKeys。
+	writeFileT(t, configPath, codexConfigForRelay("http://127.0.0.1:18081", "high"))
 	if err := CaptureOriginal(serverconfig.ClientCodex); err != nil {
 		t.Fatalf("capture codex: %v", err)
 	}

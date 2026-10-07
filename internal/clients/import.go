@@ -53,7 +53,26 @@ func liveThirdPartyTarget(clientID string) (string, string) {
 	if err != nil {
 		return "", ""
 	}
-	baseURL := scanTOMLString(string(data), "base_url")
+	baseURL := codexActiveBaseURL(data)
 	apiKey, _ := codexLiveAuthLoose()["OPENAI_API_KEY"].(string)
 	return strings.TrimSpace(baseURL), strings.TrimSpace(apiKey)
+}
+
+// codexActiveBaseURL 取 model_provider 指向的 [model_providers.<id>] 里的 base_url;
+// 那张表不存在即没有可收录的地址。没写 model_provider 或无法严格解析时沿用逐行取第一个 base_url。
+func codexActiveBaseURL(data []byte) string {
+	doc, err := parseCodexDoc(data)
+	if err != nil {
+		return scanTOMLString(string(data), "base_url")
+	}
+	provider, ok := doc.rootString(codexModelProviderKey)
+	if !ok {
+		return scanTOMLString(string(data), "base_url")
+	}
+	section, ok := doc.table(codexProvidersKey, provider)
+	if !ok {
+		return ""
+	}
+	baseURL, _ := section.stringField("base_url")
+	return baseURL
 }

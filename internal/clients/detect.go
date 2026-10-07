@@ -84,12 +84,31 @@ func codexLiveMatches(binding serverconfig.ClientBindingConfig, relayBaseURL str
 	if err != nil {
 		return false
 	}
-	text := string(data)
-	expectedBase := strings.TrimRight(relayBaseURL, "/") + "/codex/v1"
-	return scanTOMLString(text, "base_url") == expectedBase &&
-		scanTOMLString(text, "wire_api") == "responses" &&
-		scanTOMLString(text, "model") == serverconfig.TierAlias(serverconfig.DefaultTier(serverconfig.ClientCodex)) &&
-		scanTOMLString(text, "model_reasoning_effort") == codexReasoningEffort(binding.ReasoningEffort)
+	return codexConfigMatches(data, binding, relayBaseURL)
+}
+
+// codexConfigMatches 按表定位比对受管字段:根部 model_provider/model/推理强度,
+// 以及 model_provider 指向的 [model_providers.custom] 里的 base_url 与 wire_api。
+// 合并写入后文件里还有用户自己的表,逐行取第一个同名键会拿到别的表里的值。无法严格解析即不一致。
+func codexConfigMatches(data []byte, binding serverconfig.ClientBindingConfig, relayBaseURL string) bool {
+	doc, err := parseCodexDoc(data)
+	if err != nil {
+		return false
+	}
+	section, ok := doc.table(codexProvidersKey, codexProviderID)
+	if !ok {
+		return false
+	}
+	provider, _ := doc.rootString(codexModelProviderKey)
+	model, _ := doc.rootString(codexModelKey)
+	effort, _ := doc.rootString(codexReasoningEffortKey)
+	baseURL, _ := section.stringField("base_url")
+	wireAPI, _ := section.stringField("wire_api")
+	return provider == codexProviderID &&
+		baseURL == strings.TrimRight(relayBaseURL, "/")+codexRelayPathSuffix &&
+		wireAPI == "responses" &&
+		model == serverconfig.TierAlias(serverconfig.DefaultTier(serverconfig.ClientCodex)) &&
+		effort == codexReasoningEffort(binding.ReasoningEffort)
 }
 
 // scanTOMLString 逐行扫描 TOML 字符串赋值。不引入 TOML 解析器,对齐外部配置
