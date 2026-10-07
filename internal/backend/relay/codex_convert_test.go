@@ -98,8 +98,10 @@ func TestCodexConvertDropsWebSearchToolAndWarns(t *testing.T) {
 	}
 }
 
-func TestCodexConvertStreaming(t *testing.T) {
-	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+// newChatStreamUpstream 是一个 chat 形态的流式上游:校验收到 stream:true,依次回文本、工具调用与 [DONE]。
+func newChatStreamUpstream(t *testing.T) *httptest.Server {
+	t.Helper()
+	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var payload map[string]any
 		raw, _ := io.ReadAll(r.Body)
 		_ = json.Unmarshal(raw, &payload)
@@ -119,6 +121,10 @@ func TestCodexConvertStreaming(t *testing.T) {
 			flusher.Flush()
 		}
 	}))
+}
+
+func TestCodexConvertStreaming(t *testing.T) {
+	upstream := newChatStreamUpstream(t)
 	defer upstream.Close()
 
 	host := bindCodexFixture(t, upstream.URL, "/v1/chat/completions")

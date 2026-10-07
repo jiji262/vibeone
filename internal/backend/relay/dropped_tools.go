@@ -69,11 +69,16 @@ func droppedToolType(toolType string) string {
 	return toolType
 }
 
-// pruneDroppedToolFields 收拾剔除工具后的残留字段。tools 被剔空时连同 tool_choice 与
-// parallel_tool_calls 一起删除:部分 chat 厂商对「有 tool_choice 无 tools」或空 tools 数组回 400。
-// 对象形态的 tool_choice 指向非 function 类型时,chat 侧没有等价物,同样删除。
+// pruneDroppedToolFields 收拾剔除工具后的残留字段;本次没有剔除任何工具时什么都不动,
+// 输出与引入剔除之前逐字节一致。tools 被剔空时连同 tool_choice 与 parallel_tool_calls 一起删除:
+// 部分 chat 厂商对「有 tool_choice 无 tools」或空 tools 数组回 400。
+// 非 function 形态的对象 tool_choice(如 allowed_tools)是 responses 形态,与 chat 形态不一致,
+// 且可能指向被剔除的工具,所以剔除过工具时同样删除。
 func pruneDroppedToolFields(output map[string]any, dropped []string) {
-	if tools, _ := output["tools"].([]any); len(dropped) > 0 && len(tools) == 0 {
+	if len(dropped) == 0 {
+		return
+	}
+	if tools, _ := output["tools"].([]any); len(tools) == 0 {
 		for _, key := range []string{"tools", "tool_choice", "parallel_tool_calls"} {
 			delete(output, key)
 		}
