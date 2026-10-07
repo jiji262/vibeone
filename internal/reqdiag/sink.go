@@ -162,15 +162,16 @@ func (worker *sinkWorker) reportDrops() {
 	}
 }
 
-// formatFailureLine 拼一行 app.log 失败摘要;error 已脱敏。
+// formatFailureLine 拼一行 app.log 失败摘要;error 已脱敏。外来字段一律 %q 转义,
+// 即使上游漏掉清理也只能占一行(同 app 包隔离日志的写法)。
 func formatFailureLine(item Summary, suppressed int) string {
-	line := fmt.Sprintf("请求失败 client=%s class=%s origin=%s status=%d route=%s provider=%s channel=%s model=%s total_ms=%d",
+	line := fmt.Sprintf("请求失败 client=%s class=%s origin=%s status=%d route=%q provider=%q channel=%q model=%q total_ms=%d",
 		item.Client, item.Class, item.Origin, item.Status, item.Route, item.ProviderID, item.ChannelID, item.Model, item.TotalMs)
 	if suppressed > 0 {
 		line += fmt.Sprintf(" suppressed=%d", suppressed)
 	}
 	if item.Error != "" {
-		line += " error=" + item.Error
+		line += fmt.Sprintf(" error=%q", item.Error)
 	}
 	return line
 }

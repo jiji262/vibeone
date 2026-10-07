@@ -4,7 +4,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
-	"unicode/utf8"
+	"unicode"
 )
 
 const (
@@ -13,6 +13,8 @@ const (
 	minSecretLength = 8
 	// maxErrorRunes 是错误摘要的最大字数,先脱敏后截断。
 	maxErrorRunes = 200
+	// maxFieldRunes 是 Route、RequestID、Model 等外来字段的最大字数。
+	maxFieldRunes = 256
 	redactedMark  = "[REDACTED]"
 	ellipsis      = "…"
 )
@@ -22,7 +24,6 @@ var (
 	skKeyPattern    = regexp.MustCompile(`\bsk-[A-Za-z0-9_\-]{8,}`)
 	jwtPattern      = regexp.MustCompile(`\beyJ[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]+\.[A-Za-z0-9_\-]*`)
 	urlQueryPattern = regexp.MustCompile(`(https?://[^\s"'?#]+)\?[^\s"'#]*`)
-	lineBreaks      = strings.NewReplacer("\r", " ", "\n", " ")
 )
 
 // Redactor 去掉错误摘要中的密钥、令牌与 URL query。
@@ -46,7 +47,7 @@ func NewRedactor(secrets ...string) *Redactor {
 	return &Redactor{secrets: kept}
 }
 
-// Redact 依次替换已知秘密、令牌形态与 URL query,再压成单行并截断到 maxErrorRunes 字。
+// Redact 依次替换已知秘密、令牌形态与 URL query,再清掉控制字符压成单行并截断到 maxErrorRunes 字。
 func (redactor *Redactor) Redact(text string) string {
 	if text == "" {
 		return ""
@@ -58,13 +59,36 @@ func (redactor *Redactor) Redact(text string) string {
 	text = skKeyPattern.ReplaceAllString(text, redactedMark)
 	text = jwtPattern.ReplaceAllString(text, redactedMark)
 	text = urlQueryPattern.ReplaceAllString(text, "$1")
-	return truncateRunes(lineBreaks.Replace(text), maxErrorRunes)
+	return truncateRunes(cleanControl(text), maxErrorRunes)
 }
 
-func truncateRunes(text string, limit int) string {
-	if utf8.RuneCountInString(text) <= limit {
+// limitField 先限长再清控制字符:Route、RequestID、Model 等来自客户端或上游,
+// 不限长会让单个请求撑大环形缓冲与 requests.log,不清控制字符会在日志里伪造行。
+func limitField(text string) string {
+	return cleanControl(truncateRunes(text, maxFieldRunes))
+}
+
+// cleanControl 把控制字符(换行、ESC、DEL、C1 等)换成空格,压成单行;没有时原样返回。
+func cleanControl(text string) string {
+	if strings.IndexFunc(text, unicode.IsControl) < 0 {
 		return text
 	}
-	runes := []rune(text)
-	return string(runes[:limit]) + ellipsis
+	return strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) {
+			return ' '
+		}
+		return r
+	}, text)
+}
+
+// truncateRunes 截到 limit 字并补省略号;只扫描前 limit 字,超长输入不做整串解码。
+func truncateRunes(text string, limit int) string {
+	count := 0
+	for offset := range text {
+		if count == limit {
+			return text[:offset] + ellipsis
+		}
+		count++
+	}
+	return text
 }

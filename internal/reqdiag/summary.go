@@ -13,7 +13,8 @@ const (
 	ClientCursor     = "cursor"
 )
 
-// Summary 是一次请求的诊断摘要。不含请求/响应正文与 URL query,Error 已脱敏并截断。
+// Summary 是一次请求的诊断摘要。不含请求/响应正文与 URL query,Error 已脱敏并截断;
+// 经 Recorder 记录后,外来字符串字段都已限长并清掉控制字符(见 boundedFields)。
 type Summary struct {
 	At           time.Time `json:"at"`
 	Client       string    `json:"client"`
@@ -32,6 +33,18 @@ type Summary struct {
 	BytesOut     int64     `json:"bytesOut,omitempty"`
 	Stream       bool      `json:"stream,omitempty"`
 	Error        string    `json:"error,omitempty"`
+}
+
+// boundedFields 对客户端或上游提供的字段限长并清控制字符;正常字段原样保留。
+func (summary Summary) boundedFields() Summary {
+	summary.Route = limitField(summary.Route)
+	summary.RequestID = limitField(summary.RequestID)
+	summary.Tier = limitField(summary.Tier)
+	summary.ProviderID = limitField(summary.ProviderID)
+	summary.ChannelID = limitField(summary.ChannelID)
+	summary.UpstreamHost = limitField(summary.UpstreamHost)
+	summary.Model = limitField(summary.Model)
+	return summary
 }
 
 // Failed 判定是否算作失败:成功与客户端主动取消都不算。

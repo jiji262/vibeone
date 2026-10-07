@@ -51,6 +51,7 @@ func (recorder *Recorder) Record(summary Summary, secrets ...string) {
 	if recorder == nil {
 		return
 	}
+	summary = summary.boundedFields()
 	if summary.Error != "" {
 		summary.Error = NewRedactor(secrets...).Redact(summary.Error)
 	}
