@@ -17,7 +17,7 @@
     @cancel="resolveModal(false)"
   />
   <Modal
-    v-if="isMainWindow"
+    v-if="showUpdatePrompt"
     :visible="appState.updatePromptVisible"
     :title="updateViewState.promptTitle"
     :content="updateViewState.promptContent"
@@ -49,10 +49,12 @@ import { modalState, resolveModal } from "@/composables/useModal";
 import InputModal from "@/components/ui/InputModal.vue";
 import { inputModalState, resolveInputModal } from "@/composables/useInputModal";
 import { appState, confirmUpdatePrompt, dismissUpdatePrompt, updateViewState } from "@/state/appState";
+import { canHostUpdatePrompt } from "@/state/updatePrompt";
+import { isSecondaryWindow } from "@/utils/bootRoute";
 import { computed } from "vue";
 import { useRoute } from "vue-router";
 
 const route = useRoute();
-const isMainWindow = computed(() => route.path === "/relay");
+const showUpdatePrompt = computed(() => canHostUpdatePrompt(route, isSecondaryWindow));
 const isActivationRoute = computed(() => route.path === "/activate");
 </script>
