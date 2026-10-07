@@ -28,6 +28,7 @@ type relayUsageRequest struct {
 
 func (host *Host) beginUsage(writer http.ResponseWriter, request *http.Request, body []byte) relayUsageRequest {
 	identity := identityFromRequest(request, body)
+	diagFromWriter(writer).noteRequestID(identity.requestID)
 	request = request.WithContext(context.WithValue(request.Context(), relayIdentityContextKey{}, identity))
 	observer := host.usageObserver.Load()
 	if observer != nil {

@@ -17,6 +17,7 @@ import (
 	serverconfig "cursor/internal/backend/server/config"
 	"cursor/internal/logger"
 	"cursor/internal/netproxy"
+	"cursor/internal/reqdiag"
 )
 
 const healthPath = "/healthz"
@@ -26,6 +27,8 @@ type Host struct {
 	upstream      *http.Client
 	mux           http.Handler
 	usageObserver atomic.Pointer[UsageObserver]
+	// diag 收每请求诊断摘要;生产为 reqdiag.Default(),测试注入同步捕获。
+	diag summaryRecorder
 
 	runMu      sync.RWMutex
 	httpServer *http.Server
@@ -55,6 +58,7 @@ func NewHost(configs *serverconfig.Manager) (*Host, error) {
 		upstream:        netproxy.NewHTTPClient(0),
 		listenAddr:      configs.Current().RelayListenAddr,
 		lastRequestUnix: map[string]int64{},
+		diag:            reqdiag.Default(),
 	}
 	if transport, ok := host.upstream.Transport.(*http.Transport); ok {
 		transport.DisableCompression = true

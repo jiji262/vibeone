@@ -69,7 +69,7 @@ func TestRecorderSinkFullDropsWithoutBlocking(t *testing.T) {
 	recorder.startSinkWith(SinkOptions{}, wedged)
 	t.Cleanup(func() {
 		close(wedged.release)
-		recorder.stopSink()
+		recorder.StopSink()
 	})
 	recorder.Record(failure(ClientCursor, ClassUpstreamError))
 	select {

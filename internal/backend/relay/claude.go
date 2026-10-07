@@ -12,6 +12,9 @@ import (
 
 func (host *Host) handleClaude(w http.ResponseWriter, r *http.Request) {
 	host.markClientRequest(serverconfig.ClientClaudeCode)
+	diag := host.beginDiag(w, r, serverconfig.ClientClaudeCode)
+	defer diag.finish()
+	w = diag
 	if isWebSocketUpgrade(r) {
 		capture := host.beginUsage(w, r, nil)
 		defer capture.Finish()
@@ -49,6 +52,7 @@ func (host *Host) forwardClaudeRequest(w http.ResponseWriter, r *http.Request, r
 			status: http.StatusServiceUnavailable, detail: err.Error()})
 		return
 	}
+	diagFromWriter(w).noteRoute(tier, provider, target.ModelID)
 	rest := strings.TrimPrefix(r.URL.Path, "/claude")
 	outBody := rawBody
 	if hasJSONBody && modelValue != "" {

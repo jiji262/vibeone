@@ -83,7 +83,7 @@ func TestStartSinkWritesRedactedJSONLines(t *testing.T) {
 	if err := recorder.StartSink(SinkOptions{Path: path}); err != nil {
 		t.Fatalf("start sink: %v", err)
 	}
-	t.Cleanup(recorder.stopSink)
+	t.Cleanup(recorder.StopSink)
 	recorder.Record(Summary{Client: ClientCodex, Class: ClassOK, Status: 200, Route: "/codex/v1/responses"})
 	recorder.Record(Summary{Client: ClientCodex, Class: ClassAuthInvalid, Status: 401,
 		Error: "bad key config-secret-value per-request-secret"}, "per-request-secret")

@@ -33,13 +33,14 @@ func isWebSocketUpgrade(request *http.Request) bool {
 }
 
 func (host *Host) handleClaudeWebSocket(writer http.ResponseWriter, request *http.Request) {
-	provider, _, err := serverconfig.ResolveClientTierTarget(host.configs.Current(), serverconfig.ClientClaudeCode,
-		serverconfig.TierFromAlias(serverconfig.ClientClaudeCode, ""))
+	tier := serverconfig.TierFromAlias(serverconfig.ClientClaudeCode, "")
+	provider, target, err := serverconfig.ResolveClientTierTarget(host.configs.Current(), serverconfig.ClientClaudeCode, tier)
 	if err != nil {
 		writeSelfError(writer, anthropicErrorShape, selfError{class: reqdiag.ClassRouteMissing,
 			status: http.StatusServiceUnavailable, detail: err.Error()})
 		return
 	}
+	diagFromWriter(writer).noteRoute(tier, provider, target.ModelID)
 	rest := strings.TrimPrefix(request.URL.Path, "/claude")
 	options := webSocketForwardOptions{
 		upstreamURL: claudeUpstreamURL(provider.BaseURL, rest, request.URL.RawQuery), provider: provider,
@@ -52,13 +53,14 @@ func (host *Host) handleClaudeWebSocket(writer http.ResponseWriter, request *htt
 }
 
 func (host *Host) handleCodexWebSocket(writer http.ResponseWriter, request *http.Request) {
-	provider, target, err := serverconfig.ResolveClientTierTarget(host.configs.Current(), serverconfig.ClientCodex,
-		serverconfig.TierFromAlias(serverconfig.ClientCodex, ""))
+	tier := serverconfig.TierFromAlias(serverconfig.ClientCodex, "")
+	provider, target, err := serverconfig.ResolveClientTierTarget(host.configs.Current(), serverconfig.ClientCodex, tier)
 	if err != nil {
 		writeSelfError(writer, openAIErrorShape, selfError{class: reqdiag.ClassRouteMissing,
 			status: http.StatusServiceUnavailable, detail: err.Error()})
 		return
 	}
+	diagFromWriter(writer).noteRoute(tier, provider, target.ModelID)
 	rest, shape := strings.TrimPrefix(request.URL.Path, "/codex"), incomingOpenAIShape(strings.TrimPrefix(request.URL.Path, "/codex"))
 	if shape != "" && target.OpenAIEndpoint != shape {
 		writeSelfError(writer, openAIErrorShape, selfError{class: reqdiag.ClassRequestRejected,
@@ -92,6 +94,7 @@ func (host *Host) forwardWebSocket(writer http.ResponseWriter, request *http.Req
 	copyWebSocketHeaders(upstream.Header, request.Header)
 	options.applyAuth(upstream)
 	applyCustomHeaders(upstream, options.provider)
+	diagFromWriter(writer).noteUpstream(options.upstreamURL, upstream.Header, options.provider)
 	upstream.Header.Set("Connection", "Upgrade")
 	upstream.Header.Set("Upgrade", "websocket")
 	identity := identityFromContext(request.Context())

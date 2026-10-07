@@ -70,6 +70,7 @@ var connectCauseHints = map[reqdiag.ConnectCause]string{
 
 // writeSelfError 写回 VibeOne 自造错误:来源头 + 分类头 + 带前缀的 message。
 func writeSelfError(w http.ResponseWriter, shape errorShape, failure selfError) {
+	diagFromWriter(w).noteSelfError(failure)
 	w.Header().Set(errorOriginHeader, string(reqdiag.OriginVibeOne))
 	w.Header().Set(errorClassHeader, string(failure.class))
 	writeShapedError(w, shape, errorReply{status: failure.status, message: selfErrorMessage(failure)})
@@ -77,6 +78,7 @@ func writeSelfError(w http.ResponseWriter, shape errorShape, failure selfError) 
 
 // writeAnnotatedUpstreamError 写回经中文注释的上游错误,不加任何 VibeOne 标记。
 func writeAnnotatedUpstreamError(w http.ResponseWriter, shape errorShape, reply errorReply) {
+	diagFromWriter(w).noteUpstreamError(reply.message)
 	writeShapedError(w, shape, reply)
 }
 

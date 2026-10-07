@@ -80,6 +80,7 @@ func (host *Host) forwardConverted(options convertedForwardRequest) {
 	upstreamReq.Header.Set("Content-Type", "application/json")
 	upstreamReq.Header.Set("Authorization", "Bearer "+options.provider.APIKey)
 	applyCustomHeaders(upstreamReq, options.provider)
+	diagFromWriter(options.writer).noteUpstream(options.upstreamURL, upstreamReq.Header, options.provider)
 	upstreamReq.Header.Set("Accept-Encoding", "gzip")
 	identity := identityFromContext(options.request.Context())
 	host.observeAuthenticatedRequest(upstreamReq, options.body, identity)
@@ -118,7 +119,8 @@ func (host *Host) handleConvertedResponse(options convertedForwardRequest, respo
 		options.writer.Header().Set("Content-Type", "text/event-stream")
 		options.writer.Header().Set("Cache-Control", "no-cache")
 		options.writer.WriteHeader(http.StatusOK)
-		transcodeChatStreamToResponses(options.writer, response.Body, watchdog)
+		outcome := transcodeChatStreamToResponses(options.writer, response.Body, watchdog)
+		diagFromWriter(options.writer).noteStream(outcome, options.request.Context().Err())
 		return
 	}
 	writeConvertedChatResponse(options, response, watchdog)
@@ -126,7 +128,8 @@ func (host *Host) handleConvertedResponse(options convertedForwardRequest, respo
 
 // transcodeChatStreamToResponses 逐行读上游 chat SSE,实时转译并写给客户端。
 // [DONE] 哨兵不透传;上游中途断流补发 response.failed(r3 §3.4 / §4.3)。
-func transcodeChatStreamToResponses(w http.ResponseWriter, body io.Reader, watchdog *modeladapter.ProviderStreamIdleWatchdog) {
+// 返回值只供诊断记录终态,不影响写给客户端的任何字节。
+func transcodeChatStreamToResponses(w http.ResponseWriter, body io.Reader, watchdog *modeladapter.ProviderStreamIdleWatchdog) streamOutcome {
 	flusher, _ := w.(http.Flusher)
 	transcoder := newChatToResponsesTranscoder(func(eventType string, payload map[string]any) error {
 		return writeResponsesSSE(w, flusher, responsesSSEEvent{typeName: eventType, payload: payload})
@@ -152,21 +155,24 @@ func transcodeChatStreamToResponses(w http.ResponseWriter, body io.Reader, watch
 			continue
 		}
 		if err := transcoder.feed([]byte(data)); err != nil {
-			return
+			return streamOutcome{writeErr: err}
 		}
 	}
 	if scanErr := scanner.Err(); scanErr != nil {
-		if idleErr := watchdog.Err(); idleErr != nil {
+		idleErr := watchdog.Err()
+		if idleErr != nil {
 			scanErr = idleErr
 		}
 		transcoder.finish(scanErr)
-		return
+		return streamOutcome{readErr: scanErr, idle: idleErr != nil}
 	}
 	if !sawDone && transcoder.finishReason == "" {
-		transcoder.finish(fmt.Errorf("上游流未正常收口即断开"))
-		return
+		unfinished := fmt.Errorf("上游流未正常收口即断开")
+		transcoder.finish(unfinished)
+		return streamOutcome{readErr: unfinished}
 	}
 	transcoder.finish(nil)
+	return streamOutcome{}
 }
 
 // writeResponsesSSE 写一帧 responses SSE(event+data 双行)并立即 Flush。
@@ -218,6 +224,7 @@ func writeNormalizedOpenAIError(w http.ResponseWriter, response *http.Response) 
 			if text, ok := errObj["message"].(string); ok && text != "" {
 				message = text
 			}
+			diagFromWriter(w).noteUpstreamError(message)
 			writeJSONStatus(w, response.StatusCode, map[string]any{"error": map[string]any{
 				"message": message,
 				"type":    errorTypeOrDefault(errObj["type"], response.StatusCode),
@@ -227,6 +234,7 @@ func writeNormalizedOpenAIError(w http.ResponseWriter, response *http.Response) 
 			return
 		}
 	}
+	diagFromWriter(w).noteUpstreamError(message)
 	writeJSONStatus(w, response.StatusCode, map[string]any{"error": map[string]any{
 		"message": message, "type": openAIErrorTypeForStatus(response.StatusCode),
 		"param": nil, "code": nil,

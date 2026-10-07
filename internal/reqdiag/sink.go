@@ -65,8 +65,11 @@ func (recorder *Recorder) startSinkWith(options SinkOptions, out lineWriter) {
 	go worker.run()
 }
 
-// stopSink 只供测试收尾:停止后台 goroutine 并等待其退出。
-func (recorder *Recorder) stopSink() {
+// StopSink 停止后台 sink 并等待其退出、关闭 requests.log;供测试收尾,生产不调用(进程退出即止)。
+func (recorder *Recorder) StopSink() {
+	if recorder == nil {
+		return
+	}
 	worker := recorder.sink.Swap(nil)
 	if worker == nil {
 		return

@@ -103,6 +103,7 @@ func (host *Host) forward(options forwardRequest) {
 	copyForwardHeaders(upstreamReq.Header, options.request.Header)
 	options.applyAuth(upstreamReq)
 	applyCustomHeaders(upstreamReq, options.provider)
+	diagFromWriter(options.writer).noteUpstream(options.upstreamURL, upstreamReq.Header, options.provider)
 	identity := identityFromContext(options.request.Context())
 	host.observeAuthenticatedRequest(upstreamReq, options.body, identity)
 	response, err := host.upstream.Do(upstreamReq)
@@ -128,26 +129,38 @@ func (host *Host) forward(options forwardRequest) {
 	}
 	copyResponseHeaders(options.writer.Header(), response.Header)
 	options.writer.WriteHeader(response.StatusCode)
-	streamCopy(options.writer, response.Body, watchdog)
+	outcome := streamCopy(options.writer, response.Body, watchdog)
+	diagFromWriter(options.writer).noteStream(outcome, options.request.Context().Err())
+}
+
+// streamOutcome 是直通流的终态:readErr 不含正常结束的 io.EOF;
+// idle 表示终止时空闲看门狗已触发。是否补错误事件或中断连接由调用方决定。
+type streamOutcome struct {
+	readErr  error
+	writeErr error
+	idle     bool
 }
 
 // streamCopy 纯字节直通;每转发一块即视为有效内容,重置空闲计时。
-func streamCopy(w http.ResponseWriter, body io.Reader, watchdog *modeladapter.ProviderStreamIdleWatchdog) {
+func streamCopy(w http.ResponseWriter, body io.Reader, watchdog *modeladapter.ProviderStreamIdleWatchdog) streamOutcome {
 	flusher, _ := w.(http.Flusher)
 	buffer := make([]byte, 32*1024)
 	for {
 		n, readErr := body.Read(buffer)
 		if n > 0 {
 			if _, writeErr := w.Write(buffer[:n]); writeErr != nil {
-				return
+				return streamOutcome{writeErr: writeErr, idle: watchdog.Err() != nil}
 			}
 			watchdog.MarkEffectiveContent()
 			if flusher != nil {
 				flusher.Flush()
 			}
 		}
+		if readErr == io.EOF {
+			return streamOutcome{}
+		}
 		if readErr != nil {
-			return
+			return streamOutcome{readErr: readErr, idle: watchdog.Err() != nil}
 		}
 	}
 }
