@@ -17,10 +17,12 @@ import {
   ListClientStates,
   LoadUserConfig,
   OpenLicenseRenewalPage,
+  PreviewClientRestore,
   RefreshLicense,
   ReleaseLicenseDevice,
   RemoveCursorCA,
   RestoreClientTakeover,
+  RestoreClientTakeoverWithPolicy,
   SaveUserConfig,
   StartCursorAccountLogin,
   StartProxy,
@@ -119,6 +121,15 @@ export function applyClientTakeover(clientID) {
 
 export function restoreClientTakeover(clientID) {
   return withApiLogging("RestoreClientTakeover", { clientID }, () => RestoreClientTakeover(clientID));
+}
+
+export function restoreClientTakeoverWithPolicy(clientID, policy) {
+  return withApiLogging("RestoreClientTakeoverWithPolicy", { clientID, policy }, () => RestoreClientTakeoverWithPolicy(clientID, policy));
+}
+
+// previewClientRestore:停用接管前预演会保留下来的外部修改(只有键名,不含取值)。
+export function previewClientRestore(clientID) {
+  return withApiLogging("PreviewClientRestore", { clientID }, () => PreviewClientRestore(clientID));
 }
 
 export function detectClientDrift(clientID) {

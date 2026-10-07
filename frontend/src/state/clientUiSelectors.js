@@ -31,6 +31,12 @@ export function clientStatusText(binding, installed, takeoverState) {
   return "接管中";
 }
 
+// driftFieldsText:漂移横幅里「被改动的项」。引擎用 config.toml 标出文件缺失或无法解析(无从逐项比对)。
+export function driftFieldsText(takeoverState) {
+  const fields = Array.isArray(takeoverState?.driftFields) ? takeoverState.driftFields : [];
+  return fields.map((field) => (field === "config.toml" ? "config.toml（缺失或无法解析）" : field)).join(", ");
+}
+
 // formatActivityText:与原 ClientConfig.vue 的 activityText 同规则,原样迁移。
 export function formatActivityText(lastRelayRequestUnix, nowUnix) {
   const last = Number(lastRelayRequestUnix || 0);

@@ -12,9 +12,11 @@ defineProps({
   showCancel: { type: Boolean, default: true },
   danger: { type: Boolean, default: false },
   confirmDisabled: { type: Boolean, default: false },
+  // 非空时在取消与确定之间多一个按钮(三选一),点它发 extra。
+  extraText: { type: String, default: "" },
 });
 
-const emit = defineEmits(["update:visible", "confirm", "cancel"]);
+const emit = defineEmits(["update:visible", "confirm", "cancel", "extra"]);
 
 function handleConfirm() {
   emit("confirm");
@@ -23,6 +25,11 @@ function handleConfirm() {
 
 function handleCancel() {
   emit("cancel");
+  emit("update:visible", false);
+}
+
+function handleExtra() {
+  emit("extra");
   emit("update:visible", false);
 }
 </script>
@@ -53,6 +60,7 @@ function handleCancel() {
             </p>
             <div class="mt-6 flex justify-end gap-[10px]">
               <Button v-if="showCancel" variant="ghost" size="lg" @click="handleCancel">{{ cancelText }}</Button>
+              <Button v-if="extraText" variant="secondary" size="lg" @click="handleExtra">{{ extraText }}</Button>
               <Button :variant="danger ? 'danger' : 'primary'" size="lg" :disabled="confirmDisabled" @click="handleConfirm">
                 {{ confirmText }}
               </Button>

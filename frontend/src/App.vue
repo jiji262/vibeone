@@ -13,8 +13,10 @@
     :show-cancel="modalState.showCancel"
     :danger="modalState.danger"
     :confirm-disabled="modalState.confirmDisabled"
+    :extra-text="modalState.extraText"
     @confirm="resolveModal(true)"
     @cancel="resolveModal(false)"
+    @extra="resolveModal('extra')"
   />
   <Modal
     v-if="isMainWindow"
