@@ -1,0 +1,8 @@
+{
+  "cases": [
+    {"name": "openai-defaults", "adapter": {"type": "openai", "baseURL": "https://api.example.com/v1", "apiKey": "sk-test-1", "modelID": "gpt-5.6-sol", "displayName": "GPT Sol", "openAIEndpoint": "/v1/responses"}, "hash": "3f489551"},
+    {"name": "openai-ignores-cache-mode", "adapter": {"type": "openai", "baseURL": "https://api.example.com/v1", "apiKey": "sk-test-1", "modelID": "gpt-5.6-sol", "displayName": "GPT Sol", "openAIEndpoint": "/v1/responses", "promptCacheMode": "off"}, "hash": "3f489551"},
+    {"name": "anthropic-extras", "adapter": {"type": "anthropic", "baseURL": "https://api.anthropic.com", "apiKey": "sk-ant-test", "modelID": "claude-opus-5", "displayName": "Opus", "anthropicExtraParamsEnabled": true, "anthropicExtraParamsJSON": "{\"top_k\":5}", "customHeadersEnabled": true, "customHeadersJSON": "{\"X-Test\":\"1\"}", "anthropicMaxTokens": 32000, "anthropicThinkingEffort": "high", "anthropicImagePlacement": "preserve"}, "hash": "7a698ffa"},
+    {"name": "local-codex", "adapter": {"type": "openai", "baseURL": "https://chatgpt.com/backend-api/codex", "credentialSource": "local-codex", "modelID": "gpt-5.6-luna", "displayName": "gpt-5.6-luna", "reasoningEffort": "medium", "openAIEndpoint": "/v1/responses"}, "hash": "e66cb537"}
+  ]
+}
