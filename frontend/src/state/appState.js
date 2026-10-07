@@ -2065,6 +2065,9 @@ export function toUserError(error) {
 
 export async function bootstrapAppState() {
   await ensureLicenseChecked();
+  // 先同步服务状态再加载配置:配置健康状态的初值等于「健康」,若先加载配置,
+  // 两次调用之间被修好的 config.yaml 会被看成一直健康,降级恢复检测就会落空。
+  await syncServiceState().catch(() => {});
   try {
     await reloadUserConfig();
   } catch (_error) {
@@ -2076,7 +2079,6 @@ export async function bootstrapAppState() {
   } catch (_error) {
     appState.appVersion = "";
   }
-  await syncServiceState().catch(() => {});
   // 不 await:证书状态探测要 fork security/certutil 子进程,不该拖慢启动序列
   // 后续步骤或界面首次渲染。失败就保持默认值,派生态会退回 unsupported——
   // 比挂住启动更安全,下一次 proxy:state 事件或用户手动进 Cursor 页会补上。

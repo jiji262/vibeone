@@ -6,7 +6,7 @@ import "./viteAliases.mjs";
 
 // 别名钩子必须先于 appState.js 的解析注册,所以用动态 import。
 const { objectNames, setTransport } = await import("@wailsio/runtime");
-const { appState, startService, syncServiceState } = await import("../src/state/appState.js");
+const { appState, bootstrapAppState, startService, syncServiceState } = await import("../src/state/appState.js");
 
 // 绑定按方法 ID 调用;从生成的绑定源码里反查方法名,断言才读得懂。
 const bindingSource = readFileSync(new URL("../bindings/cursor/internal/bridge/proxyservice.js", import.meta.url), "utf8");
@@ -123,4 +123,28 @@ test("从未降级时启动服务的调用序列与载荷不变(正常路径)", 
   assert.deepEqual(calls, ["GetState", "LoadUserConfig", "SaveUserConfig", "LoadUserConfig", "StartProxy"]);
   assert.deepEqual(saved[0].providers.map((provider) => provider.displayName), ["Edited"]);
   assert.equal(saved[0].routing.mode, "local");
+});
+
+test("启动期间配置刚被修好:先拿到降级态再加载配置,恢复后启动服务不写回默认配置", async () => {
+  // 健康状态的初值等于「健康」;若启动时先加载配置、后同步状态,
+  // 在两次调用之间修好的文件会被看成「一直健康」,恢复检测落空。
+  appState.configHealth = { degraded: false, error: "", backupPath: "", archivedPath: "" };
+  appState.providers = [];
+  appState.routingMode = "local";
+  let fixed = false;
+  const { saved } = recordBindingCalls({
+    GetState: () => ({ configDegraded: !fixed }),
+    LoadUserConfig: () => {
+      if (fixed) {
+        return repairedConfig;
+      }
+      fixed = true; // 这次加载拿到的还是默认配置,紧接着用户把文件修好了
+      return { providers: [], routing: { mode: "local" } };
+    },
+  });
+  await bootstrapAppState();
+  await syncServiceState(); // 下一次心跳:降级已解除
+  const result = await startService();
+  assert.deepEqual(result, { ok: true, error: "" });
+  assert.deepEqual(saved.at(-1).providers.map((provider) => provider.displayName), ["Repaired"]);
 });
