@@ -30,6 +30,7 @@ import {
   uniqueProviderDisplayName,
   validateProviders,
 } from "@/state/appState";
+import { mergeDiscoveredModels } from "@/state/providerDraft";
 import { computed, reactive, ref, watch } from "vue";
 
 // Provider 编辑抽屉：两步（① 连接 ② 模型），保存即刻生效，列表始终可见。
@@ -143,25 +144,6 @@ function handleProviderTypeChange(type) {
   discoveredEndpoint.value = "";
 }
 
-function mergeDiscoveredModels(options) {
-  const existing = new Map(draft.models.map((model) => [model.modelID, model]));
-  const next = options.map((option) => {
-    const current = existing.get(option.id);
-    if (current) {
-      existing.delete(option.id);
-      return {
-        ...current,
-        displayName: current.displayName || option.displayName || option.id,
-        tooltipData: current.tooltipData || option.displayName || option.id,
-      };
-    }
-    return { ...createEmptyProviderModel(option.id, option.displayName || option.id), enabled: false };
-  });
-  // 手工添加与上游暂时缺失的模型都保留，避免刷新一次就丢配置。
-  for (const model of existing.values()) next.push(model);
-  draft.models = next;
-}
-
 async function handleDiscoverModels() {
   discoveryError.value = "";
   saveError.value = "";
@@ -169,7 +151,7 @@ async function handleDiscoverModels() {
   try {
     const result = await discoverProviderModels(draft);
     const options = Array.isArray(result?.models) ? result.models : [];
-    mergeDiscoveredModels(options);
+    draft.models = mergeDiscoveredModels(draft.models, options, createEmptyProviderModel);
     discoveredEndpoint.value = String(result?.endpoint || "");
     if (options.length === 0) {
       discoveryError.value = "接口返回成功，但没有发现可用模型；可以手工添加模型标识。";
