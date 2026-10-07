@@ -59,7 +59,8 @@ type httpStatusCarrier interface{ HTTPStatus() int }
 type idleTimeoutMarker interface{ IdleTimeout() bool }
 
 // ClassifyError 归类一次模型调用的终态错误,返回分类与上游状态码(没有时为 0)。
-// 只用 errors.As/Is 判定类型,不做文本匹配;streamStarted 表示上游已开始回流。
+// 只用 errors.As/Is 判定类型,不做文本匹配;streamStarted 表示上游已开始回流,
+// 此后的读重置/读超时是流中断而不是连接失败(与 relay 的 ClassifyStreamRead 一致)。
 func ClassifyError(err error, streamStarted bool) (Class, int) {
 	if err == nil {
 		return ClassOK, 0
@@ -74,10 +75,10 @@ func ClassifyError(err error, streamStarted bool) (Class, int) {
 		return ClassIdleTimeout, 0
 	case errors.Is(err, context.Canceled):
 		return ClassClientCancelled, 0
-	case ConnectCauseOf(err) != ConnectCauseNone:
-		return ClassConnectFailed, 0
 	case streamStarted:
 		return ClassStreamInterrupted, 0
+	case ConnectCauseOf(err) != ConnectCauseNone:
+		return ClassConnectFailed, 0
 	default:
 		return ClassUnknown, 0
 	}

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"os"
 	"syscall"
 	"testing"
 )
@@ -21,6 +22,8 @@ func (fakeIdleError) IdleTimeout() bool { return true }
 
 func TestClassifyErrorUsesTypesNotText(t *testing.T) {
 	refused := &net.OpError{Op: "dial", Net: "tcp", Err: syscall.ECONNREFUSED}
+	resetMidStream := &net.OpError{Op: "read", Net: "tcp", Err: syscall.ECONNRESET}
+	timeoutMidStream := &net.OpError{Op: "read", Net: "tcp", Err: os.ErrDeadlineExceeded}
 	cases := []struct {
 		name          string
 		err           error
@@ -35,6 +38,11 @@ func TestClassifyErrorUsesTypesNotText(t *testing.T) {
 		{"客户端取消", fmt.Errorf("do: %w", context.Canceled), false, ClassClientCancelled, 0},
 		{"拒连", fmt.Errorf("post: %w", refused), false, ClassConnectFailed, 0},
 		{"开流后其他错误", errors.New("unexpected EOF"), true, ClassStreamInterrupted, 0},
+		// 开流后读连接被重置/读超时是流中断,与 relay 的 ClassifyStreamRead 口径一致,不是连不上上游。
+		{"开流后读连接被重置", fmt.Errorf("read stream: %w", resetMidStream), true, ClassStreamInterrupted, 0},
+		{"开流后读超时", fmt.Errorf("read stream: %w", timeoutMidStream), true, ClassStreamInterrupted, 0},
+		{"开流前读连接被重置", fmt.Errorf("read header: %w", resetMidStream), false, ClassConnectFailed, 0},
+		{"开流后客户端取消", fmt.Errorf("read: %w", context.Canceled), true, ClassClientCancelled, 0},
 		// 只认类型:文本里写着 status=503 也不能被当成上游 503。
 		{"文本像状态码但没有类型", errors.New("openai adapter status=503 body=busy"), false, ClassUnknown, 0},
 	}
