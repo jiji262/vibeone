@@ -77,6 +77,14 @@ test("停用接管的完成提示在没有快照时不说已恢复", () => {
   assert.ok(/:\s*"已停用接管"/.test(text), "没有快照时的完成提示应为「已停用接管」");
 });
 
+// 详情页摘要条的停用开关与 TakeoverControls 同一口径:停服后快照已丢弃,停用只是落盘开关。
+test("详情页停用接管的完成提示在没有快照时不说已还原", () => {
+  const text = source("src/components/clients/ClientDetailPanel.vue");
+  const body = text.slice(text.indexOf("async function handleDisable()"), text.indexOf("async function handleStartService()"));
+  assert.ok(body.includes("snapshotCaptured"), "完成提示没有按是否有快照区分");
+  assert.ok(/:\s*"已停用接管"/.test(body), "没有快照时的完成提示应为「已停用接管」");
+});
+
 test("证书卡不再说设置与登录都会自动还原，也不说回到官方直连", () => {
   const text = source("src/components/cursor/CursorCertificateCard.vue");
   assert.equal(text.includes("两者都在停止服务或移除证书时自动还原"), false, "证书卡又承诺了自动还原");

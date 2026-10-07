@@ -182,9 +182,10 @@ async function handleDisable() {
   if (!confirmed) return;
   saving.value = true;
   verification.reset();
+  const hadSnapshot = Boolean(takeoverState.value?.snapshotCaptured); // 停服后快照已丢弃,停用只落盘开关
   try {
     await restoreClientTakeover(props.clientId);
-    message.success("已停用接管，原配置已还原");
+    message.success(hadSnapshot ? "已停用接管，原配置已还原" : "已停用接管");
   } catch (error) {
     await showModal({ title: "还原失败", content: toUserError(error), showCancel: false });
   } finally {
