@@ -58,6 +58,7 @@ test("接管的恢复语义如实写成「本次接管前」，Claude 只还原�
     "src/components/clients/TakeoverControls.vue",
     "src/components/clients/ClientDetailPanel.vue",
     "src/views/TakeoverClient.vue",
+    "../README.md",
   ];
   for (const path of files) {
     assert.equal(source(path).includes("第一次接管前"), false, `${path} 还在说恢复成第一次接管前`);
@@ -67,6 +68,8 @@ test("接管的恢复语义如实写成「本次接管前」，Claude 只还原�
   assert.ok(step.includes("其它修改会保留"), "StepApply 没说 Claude 接管期间的其它修改会保留");
   assert.ok(source("src/state/onboarding.js").includes("本次接管前"), "指南的改动清单没说恢复成本次接管前");
   assert.equal(step.includes("原样还原"), false, "又出现了「原样还原」");
+  const readme = source("../README.md");
+  assert.ok(readme.includes("本次接管前") && readme.includes("其它修改会保留"), "README 的接管恢复语义没跟上字段级与本次接管前");
 });
 
 // 停服后快照已丢弃(snapshotCaptured=false),这时再点停用接管什么也没恢复,不能报「已恢复」。
