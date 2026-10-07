@@ -1,9 +1,13 @@
 package config
 
 import (
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"os"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -83,7 +87,64 @@ func TestFrontendClientBindingsMirrorGo(t *testing.T) {
 	}
 }
 
-// TestFrontendCodexReasoningEffortsMirrorGo 钉住前端 CLIENT_REASONING_EFFORTS 与 Go 接受的推理强度集合一致。
+// goFuncDecl 解析本包源码文件 fileName,取出顶层函数 funcName 的声明。
+func goFuncDecl(t *testing.T, fileName, funcName string) *ast.FuncDecl {
+	t.Helper()
+	file, err := parser.ParseFile(token.NewFileSet(), fileName, nil, 0)
+	if err != nil {
+		t.Fatalf("parse %s: %v", fileName, err)
+	}
+	for _, decl := range file.Decls {
+		if fn, ok := decl.(*ast.FuncDecl); ok && fn.Name.Name == funcName {
+			return fn
+		}
+	}
+	t.Fatalf("%s 中未找到函数 %s", fileName, funcName)
+	return nil
+}
+
+func stringLiteral(expr ast.Expr) (string, bool) {
+	lit, ok := expr.(*ast.BasicLit)
+	if !ok || lit.Kind != token.STRING {
+		return "", false
+	}
+	value, err := strconv.Unquote(lit.Value)
+	return value, err == nil
+}
+
+// goCaseStringLiterals 取函数 funcName 里全部 case 子句的字符串字面量。
+// case 里出现非字面量(如具名常量)时直接失败:推导不出完整集合,宁可红也不漏比。
+func goCaseStringLiterals(t *testing.T, fileName, funcName string) []string {
+	t.Helper()
+	fn := goFuncDecl(t, fileName, funcName)
+	var literals []string
+	ast.Inspect(fn.Body, func(node ast.Node) bool {
+		clause, ok := node.(*ast.CaseClause)
+		if !ok {
+			return true
+		}
+		for _, expr := range clause.List {
+			value, ok := stringLiteral(expr)
+			if !ok {
+				t.Fatalf("%s 的 case 含非字符串字面量 %T,无法从源码推导 Go 集合", funcName, expr)
+			}
+			literals = append(literals, value)
+		}
+		return true
+	})
+	if len(literals) == 0 {
+		t.Fatalf("%s 中 %s 没有 case 字符串字面量", fileName, funcName)
+	}
+	return literals
+}
+
+// knownReasoningEffortWords 是已知的推理强度词汇(含 Codex CLI 认的 none/minimal),只当探测候选用,
+// 不代表 Go 接受的集合:接受与否一律以编译后的 normalizeReasoningEffort 实际返回为准。
+var knownReasoningEffortWords = []string{"none", "minimal", "low", "medium", "high", "xhigh", "max"}
+
+// TestFrontendCodexReasoningEffortsMirrorGo 钉住前端 CLIENT_REASONING_EFFORTS 与 Go 接受的推理强度集合双向一致。
+// 候选 = normalizeReasoningEffort 源码里的 case 字面量(抓任意新词) ∪ 已知词汇(直接探测编译后的行为) ∪ 前端集合;
+// 对每个候选断言「Go 原样返回」与「前端列出」同真同假,Go 新增或删掉一个值而前端没跟上时两个方向都会变红。
 // 只比较集合,不比较默认值:Codex 写盘默认与前端默认语义不同,见 internal/clients/codex.go。
 func TestFrontendCodexReasoningEffortsMirrorGo(t *testing.T) {
 	source := readFrontendClientBindings(t)
@@ -91,14 +152,15 @@ func TestFrontendCodexReasoningEffortsMirrorGo(t *testing.T) {
 	if match == nil {
 		t.Fatalf("前端未找到 CLIENT_REASONING_EFFORTS")
 	}
-	for _, effort := range jsStringList(match[1]) {
-		if normalizeReasoningEffort(effort) != effort {
-			t.Errorf("前端允许 %q,Go 不接受", effort)
-		}
-	}
-	for _, effort := range []string{"low", "medium", "high", "xhigh", "max"} {
-		if !slices.Contains(jsStringList(match[1]), effort) {
-			t.Errorf("Go 接受 %q,前端未列出", effort)
+	frontend := jsStringList(match[1])
+	candidates := goCaseStringLiterals(t, "types.go", "normalizeReasoningEffort")
+	candidates = append(candidates, knownReasoningEffortWords...)
+	candidates = append(candidates, frontend...)
+	slices.Sort(candidates)
+	for _, effort := range slices.Compact(candidates) {
+		goAccepts := normalizeReasoningEffort(effort) == effort
+		if frontendAccepts := slices.Contains(frontend, effort); goAccepts != frontendAccepts {
+			t.Errorf("推理强度 %q: Go 接受=%v, 前端列出=%v", effort, goAccepts, frontendAccepts)
 		}
 	}
 }
