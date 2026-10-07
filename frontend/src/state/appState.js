@@ -32,7 +32,7 @@ import {
   normalizeClients,
   validateClients,
 } from "@/state/clientBindings";
-import { configHealthFromState } from "@/state/configHealth";
+import { configHealthFromState, configRecovered, createRecoveryReload } from "@/state/configHealth";
 
 const APP_STATE_STORAGE_KEY = "cursor-client:runtime-state:v2";
 const GENERIC_SERVICE_ERROR = "服务错误";
@@ -1148,13 +1148,20 @@ export async function syncCursorCAStatus() {
   }
 }
 
+// 降级解除后(后端热重载了修好的文件,但不通知前端)界面上仍是降级期间的配置,先完整重载才能写盘。
+const configRecoveryReload = createRecoveryReload(() => reloadUserConfig());
+
 function applyProxyState(raw) {
   const state = raw && typeof raw === "object" ? raw : {};
   appState.backendRunning = asBoolean(state.backendRunning);
   appState.proxyRunning = asBoolean(state.proxyRunning ?? state.running);
   appState.serviceRunning = appState.proxyRunning;
   appState.serviceLastError = asString(state.lastError);
+  const previousHealth = appState.configHealth;
   appState.configHealth = configHealthFromState(state);
+  if (configRecovered(previousHealth, appState.configHealth)) {
+    configRecoveryReload.mark();
+  }
   appState.backendListenAddr = asString(state.backendListenAddr);
   appState.proxyListenAddr = asString(state.proxyListenAddr || state.listenAddr);
   appState.serviceListenAddr = appState.proxyListenAddr;
@@ -1957,6 +1964,10 @@ export async function startService() {
     // config.yaml 无法加载时内存里是后端沿用的配置(启动期为默认配置),与后端一致、无需写盘;
     // 写盘会把用户正在修的原文件覆盖掉。
     if (!appState.configHealth.degraded) {
+      // 降级刚解除:先换成磁盘上修好的配置,否则会把降级期间的默认配置写回去。
+      if (configRecoveryReload.pending) {
+        await configRecoveryReload.settle();
+      }
       const saved = await persistUserConfig();
       if (!saved.ok) {
         return saved;

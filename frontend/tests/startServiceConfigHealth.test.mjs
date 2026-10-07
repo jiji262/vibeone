@@ -16,15 +16,15 @@ const methodNames = new Map(
   ),
 );
 
-// 记录经 Wails 运行时发出的绑定调用;一律返回空对象,足以让启动流程走完。
-function recordBindingCalls() {
+// 记录经 Wails 运行时发出的绑定调用;一律返回 response(默认空对象),足以让启动流程走完。
+function recordBindingCalls(response = {}) {
   const calls = [];
   setTransport({
     call: async (objectID, _method, _windowName, args) => {
       if (objectID === objectNames.Call) {
         calls.push(methodNames.get(args?.methodID) ?? String(args?.methodID));
       }
-      return {};
+      return { ...response };
     },
   });
   return calls;
@@ -40,7 +40,8 @@ test("夹具前提:绑定方法名能从生成代码反查", () => {
 });
 
 test("config.yaml 无法加载时启动服务不写盘,避免把原文件覆盖成内存里的默认配置", async () => {
-  const calls = recordBindingCalls();
+  // 文件仍无法加载,后端下发的状态照旧是降级态。
+  const calls = recordBindingCalls({ configDegraded: true, configError: "解析失败" });
   setConfigHealth(true);
   const result = await startService();
   assert.deepEqual(result, { ok: true, error: "" });
