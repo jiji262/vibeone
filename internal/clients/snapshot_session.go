@@ -10,6 +10,7 @@ import (
 	"time"
 
 	serverconfig "cursor/internal/backend/server/config"
+	"cursor/internal/logger"
 )
 
 // claudeBaseURLHistoryLimit 是条目最多记下的写入地址数。live 每次 Apply 都被重写成最新地址,
@@ -116,11 +117,15 @@ func readExistingSnapshot(snapshotName string) ([]byte, bool, error) {
 	return data, true, nil
 }
 
+// archiveSnapshot 把旧快照写进归档,并在 app.log 记下归档文件的位置(不记内容)——
+// 它可能是用户原始配置仅存的一份,排障时要能找到。
 func archiveSnapshot(snapshotName string, data []byte) error {
 	name := fmt.Sprintf("%s%s-%d", snapshotArchivePrefix, snapshotName, time.Now().UnixNano())
-	if err := atomicWrite(filepath.Join(backupsDirPath(), name), data); err != nil {
+	archivePath := filepath.Join(backupsDirPath(), name)
+	if err := atomicWrite(archivePath, data); err != nil {
 		return fmt.Errorf("归档旧快照 %s 失败,拒绝覆盖: %w", snapshotName, err)
 	}
+	logger.Infof("接管快照被替换,旧快照已归档 path=%s", archivePath)
 	pruneClientBackups(backupsDirPath(), archiveBackupGroup(snapshotName))
 	return nil
 }
