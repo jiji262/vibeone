@@ -215,6 +215,11 @@
 - **反直觉**:不要在 `warnHandler` 里直接抛错。Vue 的 `warn` 没有 try/finally,抛出后 `isWarning` 停在 true、依赖追踪停在暂停状态,同一进程里之后的警告全被吞掉(实测第一个警告之后的用例照样全绿)。`vueMount.mjs` 先收集警告、在 `unmount` 时统一抛出,所以每个挂载测试结尾都要调用 `unmount`。
 - **Teleport**:`Select`、`Drawer` 等组件用了 `<Teleport to="body">`,自定义渲染器不提供 `querySelector` 时挂载即抛 `Cannot read properties of null (reading 'toString')`(Vue 格式化「目标无效」警告时对 null 调 toString)。`vueMount.mjs` 让它返回一个游离节点,Teleport 的内容不进 `root`,`textOf(root)` 看不到下拉层。
 
+### 行内组件保存后再 emit,父组件收不到
+
+- **事实**(2026-10-08,C18 设计时核对):模型页的测速行按 requestHash 生成 key、按 hash 找测速结果。改了进 hash 的字段(端点、显示名等)并保存后,旧行连同里面的组件立刻被卸载、换成新行。Vue 3.5 的 `emit` 第一句就是 `if (instance.isUnmounted) return`,在 `await saveProviderAt(...)` 之后再 emit 会被静默丢掉,后续动作(如重测)永远不发生,也没有任何警告。
+- **规则**:保存后还要继续做事的行内组件,把后续动作作为函数 prop 传进来,在 await 之前就拿到引用(范式:`ModelEndpointFallback.vue` 的 `retest`);不要依赖保存之后的 emit。
+
 ## 前端测试
 
 ### 测试文件漏 import `wailsSetup.mjs`，且没有 test runner
