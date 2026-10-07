@@ -4,6 +4,7 @@ import Button from "@/components/ui/Button.vue";
 import SegmentedControl from "@/components/ui/SegmentedControl.vue";
 import modelsArt from "@/assets/illustrations/models.png";
 import LocalAccountCard from "@/components/providers/LocalAccountCard.vue";
+import ModelEndpointFallback from "@/components/providers/ModelEndpointFallback.vue";
 import ProviderDrawer from "@/components/providers/ProviderDrawer.vue";
 import { showModal } from "@/composables/useModal";
 import { useModelCapabilities } from "@/composables/useModelCapabilities";
@@ -634,6 +635,7 @@ onMounted(async () => {
                     </button>
                   </div>
                 </div>
+                <ModelEndpointFallback :provider="provider" :row="row" :busy="row.running || batchTesting" :retest="(adapter) => handleRetestOne({ adapter })" />
                 <div :id="errorDetailID(row)" :hidden="!isErrorExpanded(row)">
                   <pre
                     v-if="isErrorExpanded(row)"

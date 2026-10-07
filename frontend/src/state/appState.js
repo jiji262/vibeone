@@ -251,7 +251,7 @@ export function formatModelAdapterTestSummary(source) {
   return `${roundedTPS} t/s | 首字 ${formatDuration(result.firstTextTokenMS)}`;
 }
 
-function normalizeModelAdapterTestResult(source) {
+export function normalizeModelAdapterTestResult(source) {
   const raw = source && typeof source === "object" ? source : {};
   const status = normalizeModelAdapterTestStatus(raw.status);
   const normalized = {
@@ -267,6 +267,8 @@ function normalizeModelAdapterTestResult(source) {
     error: asString(raw.error),
     rawResponse: asString(raw.rawResponse),
     testedAt: asString(raw.testedAt),
+    // 失败时上游回的 HTTP 状态码（Go 侧 omitempty），没有时为 0。
+    httpStatus: Math.max(0, Math.round(asNumber(raw.httpStatus))),
   };
   if (!normalized.summaryText) {
     normalized.summaryText = formatModelAdapterTestSummary(normalized);
