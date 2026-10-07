@@ -47,7 +47,7 @@ func (g *stallGuard) wrap(err error) error {
 	if err == nil || !g.fired.Load() {
 		return err
 	}
-	return fmt.Errorf("download stalled for %s: %w", g.timeout, err)
+	return classify(errDownloadStalled, fmt.Errorf("download stalled for %s: %w", g.timeout, err))
 }
 
 func (m *Manager) downloadStallTimeout() time.Duration {

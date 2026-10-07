@@ -19,6 +19,7 @@ type StatePayload struct {
 	Message      string  `json:"message,omitempty"`
 	Prompt       bool    `json:"prompt,omitempty"`
 	PromptKind   string  `json:"promptKind,omitempty"`
+	ErrorCode    string  `json:"errorCode,omitempty"` // 失败原因闭集，见 error_codes.go；旧前端忽略即可
 }
 
 type ProgressPayload struct {
@@ -44,4 +45,5 @@ type ErrorPayload struct {
 	Error      string `json:"error,omitempty"`
 	Prompt     bool   `json:"prompt,omitempty"`
 	PromptKind string `json:"promptKind,omitempty"`
+	ErrorCode  string `json:"errorCode,omitempty"`
 }

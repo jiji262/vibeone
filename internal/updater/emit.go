@@ -70,12 +70,13 @@ func (m *Manager) emitReady(info *UpdateInfo, prompt bool) {
 	m.publish(EventReady, payload)
 }
 
-func (m *Manager) emitError(info *UpdateInfo, errMsg string, prompt bool) {
+func (m *Manager) emitError(info *UpdateInfo, err error, prompt bool) {
 	payload := ErrorPayload{
 		State:      string(StateError),
-		Error:      strings.TrimSpace(errMsg),
+		Error:      strings.TrimSpace(err.Error()),
 		Prompt:     prompt,
 		PromptKind: "error",
+		ErrorCode:  errorCode(err),
 	}
 	if info != nil {
 		payload.Version = info.Version
