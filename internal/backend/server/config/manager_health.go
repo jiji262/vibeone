@@ -1,6 +1,7 @@
 package config
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"log"
@@ -17,13 +18,23 @@ type ConfigHealth struct {
 }
 
 // Health 返回 config.yaml 当前的加载状态副本。
+// 降级态下先探测一次文件(有节流,通常只是一次 stat):用户修好文件后,横幅不必等别的读配置调用才消失。
 func (manager *Manager) Health() ConfigHealth {
 	if manager == nil {
 		return ConfigHealth{}
 	}
+	if manager.degraded() {
+		manager.reloadIfChanged(context.Background())
+	}
 	manager.reloadMu.Lock()
 	defer manager.reloadMu.Unlock()
 	return manager.health
+}
+
+func (manager *Manager) degraded() bool {
+	manager.reloadMu.Lock()
+	defer manager.reloadMu.Unlock()
+	return manager.health.Degraded
 }
 
 // updateCurrentIfDegraded 在降级态下只改内存配置,返回是否已处理。判断、读取与写入都在 reloadMu 下完成:

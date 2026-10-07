@@ -229,3 +229,40 @@ func TestDegradedMemoryWriteExcludesHotReload(t *testing.T) {
 		t.Fatalf("热重载加载的配置被旧快照覆盖: providers=%d", len(got.Providers))
 	}
 }
+
+// TestHealthRecoversWithoutOtherReads 钉住:降级态下修好文件后,只调用 Health(不调用 Current)
+// 也能清除降级态,横幅不依赖心跳里别的读配置调用。
+func TestHealthRecoversWithoutOtherReads(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.yaml")
+	writeConfigFile(t, path, "providers: [oops\n")
+	manager, err := NewManager(context.Background(), NewStore(path, ""))
+	if err != nil {
+		t.Fatalf("new manager: %v", err)
+	}
+	writeConfigFile(t, path, healthTestProviderYAML)
+	forceReload(manager)
+	if health := manager.Health(); health.Degraded {
+		t.Fatalf("修好文件后 Health 应清除降级态: %+v", health)
+	}
+	if got := manager.currentConfig(); len(got.Providers) != 1 {
+		t.Fatalf("Health 触发的热重载应加载修好的配置,实际 Provider %d", len(got.Providers))
+	}
+}
+
+// TestHealthWhileHealthyDoesNotReload 钉住正常路径:非降级态下 Health 只读状态,不触发热重载。
+func TestHealthWhileHealthyDoesNotReload(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.yaml")
+	writeConfigFile(t, path, healthTestProviderYAML)
+	manager, err := NewManager(context.Background(), NewStore(path, ""))
+	if err != nil {
+		t.Fatalf("new manager: %v", err)
+	}
+	forceReload(manager)
+	_ = manager.Health()
+	manager.reloadMu.Lock()
+	reloaded := !manager.lastReload.IsZero()
+	manager.reloadMu.Unlock()
+	if reloaded {
+		t.Fatalf("非降级态下 Health 不应触发热重载")
+	}
+}
