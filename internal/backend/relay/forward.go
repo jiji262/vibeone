@@ -134,11 +134,13 @@ func (host *Host) forward(options forwardRequest) {
 }
 
 // streamOutcome 是直通流的终态:readErr 不含正常结束的 io.EOF;
+// upstreamErr 是上游在流内报的错(只有转换路径能识别),writeErr 只表示写回客户端失败;
 // idle 表示终止时空闲看门狗已触发。是否补错误事件或中断连接由调用方决定。
 type streamOutcome struct {
-	readErr  error
-	writeErr error
-	idle     bool
+	readErr     error
+	writeErr    error
+	upstreamErr error
+	idle        bool
 }
 
 // streamCopy 纯字节直通;每转发一块即视为有效内容,重置空闲计时。

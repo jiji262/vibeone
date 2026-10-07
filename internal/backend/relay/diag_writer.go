@@ -182,11 +182,14 @@ func (diag *requestDiag) noteRequestID(requestID string) {
 
 // noteStream 记录已开流之后的终态。正常结束不改变按状态码的归类;
 // 上游本就回了错误状态时,错误体读一半断开仍按状态码归类。
+// 上游流内报错记 upstream_error,只有真正写回客户端失败才记 client_cancelled。
 func (diag *requestDiag) noteStream(outcome streamOutcome, reqCtxErr error) {
 	if diag == nil || diag.status >= http.StatusBadRequest {
 		return
 	}
 	switch {
+	case outcome.upstreamErr != nil:
+		diag.class, diag.errorText = reqdiag.ClassUpstreamError, outcome.upstreamErr.Error()
 	case outcome.writeErr != nil:
 		diag.class, diag.errorText = reqdiag.ClassClientCancelled, "写回客户端失败: "+outcome.writeErr.Error()
 	case outcome.readErr != nil:

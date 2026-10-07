@@ -155,7 +155,7 @@ func transcodeChatStreamToResponses(w http.ResponseWriter, body io.Reader, watch
 			continue
 		}
 		if err := transcoder.feed([]byte(data)); err != nil {
-			return streamOutcome{writeErr: err}
+			return feedFailureOutcome(err)
 		}
 	}
 	if scanErr := scanner.Err(); scanErr != nil {
