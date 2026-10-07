@@ -206,8 +206,10 @@ func writeConvertedChatResponse(options convertedForwardRequest, response *http.
 
 // writeNormalizedOpenAIError 把上游错误体规范化为标准 OpenAI 结构后原状态码返回。
 // chat 与 responses 的错误体本就同构,规范化的意义是补齐缺失的 type/param/code
-// 并显式测试这条"看似不用写"的路径(r3 §4.1)。
+// 并显式测试这条"看似不用写"的路径(r3 §4.1)。上游原话不加 VibeOne 标记,
+// 限流与请求 ID 相关头原样带回。
 func writeNormalizedOpenAIError(w http.ResponseWriter, response *http.Response) {
+	copyUpstreamErrorHeaders(w.Header(), response.Header)
 	data, _ := io.ReadAll(io.LimitReader(response.Body, maxRelayBodyBytes))
 	message := strings.TrimSpace(string(data))
 	var payload map[string]any
