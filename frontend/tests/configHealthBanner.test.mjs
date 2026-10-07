@@ -19,3 +19,10 @@ test("非降级分支提示原文已被覆盖并给出副本路径", () => {
   assert.match(block, /原内容副本：/);
   assert.match(block, /\{\{ appState\.configHealth\.archivedPath \}\}/);
 });
+
+test("降级分支告知在界面上保存会覆盖原文件,且覆盖前先另存副本", () => {
+  const start = bannerSource.indexOf('<template v-if="appState.configHealth.degraded">');
+  assert.ok(start >= 0, "未找到降级分支,横幅结构可能已变化");
+  const block = bannerSource.slice(start, bannerSource.indexOf("</template>", start));
+  assert.match(block, /在界面上保存会覆盖原文件（覆盖前会先另存副本）。/);
+});

@@ -27,6 +27,7 @@ async function handleOpenConfigDir() {
       <div class="font-semibold">config.yaml 无法加载，正沿用上次可用的配置运行</div>
       <div class="mt-1">
         <span>原文件没有改动，修正后会自动生效；启动时就无法加载的，暂按默认配置运行。</span>
+        <span class="ml-1">在界面上保存会覆盖原文件（覆盖前会先另存副本）。</span>
         <span v-if="appState.configHealth.backupPath" class="ml-1">
           <span>副本：</span>
           <span class="ml-1 break-all font-num text-[12.5px]">{{ appState.configHealth.backupPath }}</span>
