@@ -288,7 +288,7 @@
       "refs": [
         {
           "file": "src/components/clients/TakeoverControls.vue",
-          "line": 97,
+          "line": 98,
           "column": 79
         }
       ]
@@ -500,6 +500,18 @@
         }
       ]
     },
+    "0a8e4d52da1e8552": {
+      "source": "接管会改写 {0}，把 {1} 的请求指向本机中继。停止服务、停用接管或退出 VibeOne 时，这些文件会整份恢复成本次接管前的版本，接管期间你对它们做的修改会被覆盖（覆盖前的版本另存在 {2}）。VibeOne 被强制退出时不会自动恢复，请重新打开 VibeOne，或手动停用接管。",
+      "kind": "template",
+      "placeholders": 3,
+      "refs": [
+        {
+          "file": "src/components/clients/steps/StepApply.vue",
+          "line": 39,
+          "column": 7
+        }
+      ]
+    },
     "0b0e7478e41fe677": {
       "source": "{0} 的悬停提示不能为空",
       "kind": "template",
@@ -593,6 +605,18 @@
           "file": "src/composables/useCursorAccount.js",
           "line": 57,
           "column": 32
+        }
+      ]
+    },
+    "0c4dc2adb273b43b": {
+      "source": "已恢复至本次接管前配置(快照于 {0})",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/components/clients/TakeoverControls.vue",
+          "line": 82,
+          "column": 7
         }
       ]
     },
@@ -761,6 +785,18 @@
           "file": "src/views/Activation.vue",
           "line": 50,
           "column": 91
+        }
+      ]
+    },
+    "10e54a7c0f29d044": {
+      "source": "接管会改写 {0}，把 {1} 的请求指向本机中继。停止服务、停用接管或退出 VibeOne 时，只有接管写入的几项（请求地址、密钥与模型别名）恢复成本次接管前的值，你在接管期间对这个文件的其它修改会保留；这几项在接管期间被别的工具改过的话，保留改过的值（恢复前的版本另存在 {2}）。VibeOne 被强制退出时不会自动恢复，请重新打开 VibeOne，或手动停用接管。",
+      "kind": "template",
+      "placeholders": 3,
+      "refs": [
+        {
+          "file": "src/components/clients/steps/StepApply.vue",
+          "line": 40,
+          "column": 7
         }
       ]
     },
@@ -949,7 +985,7 @@
       "refs": [
         {
           "file": "src/components/clients/TakeoverControls.vue",
-          "line": 86,
+          "line": 87,
           "column": 16
         }
       ]
@@ -963,6 +999,18 @@
           "file": "src/components/providers/ProviderDrawer.vue",
           "line": 287,
           "column": 18
+        }
+      ]
+    },
+    "15b1b28d119844e1": {
+      "source": "停止服务、停用接管或退出 VibeOne 时，config.toml 与 auth.json 会整份恢复成本次接管前的版本，接管期间你对它们做的修改会被覆盖。VibeOne 被强制退出时不会自动恢复，请重新打开 VibeOne，或手动停用接管。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/onboarding.js",
+          "line": 203,
+          "column": 13
         }
       ]
     },
@@ -1358,18 +1406,6 @@
           "file": "src/components/usage/ModelBreakdown.vue",
           "line": 61,
           "column": 14
-        }
-      ]
-    },
-    "1d6f2a8bec9d33e4": {
-      "source": "接管会改写 {0}，把 {1} 的请求指向本机中继。停止服务、停用接管或退出 VibeOne 时，这些文件会整份恢复成第一次接管前的版本，这之后你对它们做的修改都会被覆盖（覆盖前的版本另存在 {2}）。VibeOne 被强制退出时不会自动恢复，请重新打开 VibeOne，或手动停用接管。",
-      "kind": "template",
-      "placeholders": 3,
-      "refs": [
-        {
-          "file": "src/components/clients/steps/StepApply.vue",
-          "line": 39,
-          "column": 7
         }
       ]
     },
@@ -1833,12 +1869,12 @@
       "refs": [
         {
           "file": "src/components/clients/TakeoverControls.vue",
-          "line": 97,
+          "line": 98,
           "column": 59
         },
         {
           "file": "src/components/clients/TakeoverControls.vue",
-          "line": 126,
+          "line": 127,
           "column": 58
         },
         {
@@ -2463,6 +2499,23 @@
         }
       ]
     },
+    "30a9d8f468975684": {
+      "source": "将撤下 {0} 的接管配置，恢复成本次接管前的设置，你配置的渠道不再对它生效。",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/components/clients/ClientDetailPanel.vue",
+          "line": 179,
+          "column": 14
+        },
+        {
+          "file": "src/components/clients/TakeoverControls.vue",
+          "line": 75,
+          "column": 14
+        }
+      ]
+    },
     "30acc438dc4a6343": {
       "source": "历史累计 {0}",
       "kind": "template",
@@ -2571,18 +2624,6 @@
           "file": "src/components/guide/NetworkList.vue",
           "line": 30,
           "column": 11
-        }
-      ]
-    },
-    "358c067fc567b148": {
-      "source": "接管会改写这个文件，把 Claude Code 的请求指向本机中继。停止服务、停用接管或退出 VibeOne 时，它会整份恢复成第一次接管前的版本，这之后你对它做的修改都会被覆盖。VibeOne 被强制退出时不会自动恢复，请重新打开 VibeOne，或手动停用接管。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/state/onboarding.js",
-          "line": 174,
-          "column": 13
         }
       ]
     },
@@ -2947,7 +2988,7 @@
       "refs": [
         {
           "file": "src/components/clients/TakeoverControls.vue",
-          "line": 133,
+          "line": 134,
           "column": 75
         }
       ]
@@ -3082,18 +3123,6 @@
         }
       ]
     },
-    "3d70a1235b73bd2a": {
-      "source": "检测到 Codex 的 ChatGPT 登录：它会随 auth.json 一起备份；停止服务、停用接管或退出时，恢复成第一次接管前的版本。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/clients/steps/StepApply.vue",
-          "line": 99,
-          "column": 1
-        }
-      ]
-    },
     "3e126ae6f5451c0c": {
       "source": "最近 7 天 {0}",
       "kind": "template",
@@ -3127,6 +3156,18 @@
           "file": "src/state/onboarding.js",
           "line": 159,
           "column": 14
+        }
+      ]
+    },
+    "3e72588b5507a64b": {
+      "source": "已停用接管",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/TakeoverControls.vue",
+          "line": 83,
+          "column": 7
         }
       ]
     },
@@ -3183,7 +3224,7 @@
         },
         {
           "file": "src/components/clients/TakeoverControls.vue",
-          "line": 134,
+          "line": 135,
           "column": 75
         }
       ]
@@ -4257,6 +4298,30 @@
         }
       ]
     },
+    "5b1edf7e2be86a2c": {
+      "source": "停止服务、停用接管或退出时，配置会恢复成本次接管前的设置：Claude Code 只还原接管写入的几项，Codex 整份恢复。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/TakeoverClient.vue",
+          "line": 107,
+          "column": 1
+        }
+      ]
+    },
+    "5b68115d974bc42d": {
+      "source": "本次接管前快照",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/TakeoverControls.vue",
+          "line": 140,
+          "column": 74
+        }
+      ]
+    },
     "5bf18c935acc94e4": {
       "source": "服务启动后生效：{0} / {1}",
       "kind": "template",
@@ -4642,18 +4707,6 @@
         }
       ]
     },
-    "64ab16e206121aad": {
-      "source": "停止服务、停用接管或退出时，配置会整份恢复成第一次接管前的版本。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/TakeoverClient.vue",
-          "line": 107,
-          "column": 1
-        }
-      ]
-    },
     "64ec76162f5763db": {
       "source": "模型列表地址",
       "kind": "text",
@@ -4781,6 +4834,18 @@
           "file": "src/views/Models.vue",
           "line": 168,
           "column": 35
+        }
+      ]
+    },
+    "68019f0bb9e51e70": {
+      "source": "检测到接管残留,已撤下接管配置",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/TakeoverControls.vue",
+          "line": 107,
+          "column": 23
         }
       ]
     },
@@ -5322,7 +5387,7 @@
       "refs": [
         {
           "file": "src/components/clients/TakeoverControls.vue",
-          "line": 140,
+          "line": 141,
           "column": 100
         }
       ]
@@ -6211,18 +6276,6 @@
         }
       ]
     },
-    "86b2feeacee49879": {
-      "source": "检测到接管残留,已恢复原始快照",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/clients/TakeoverControls.vue",
-          "line": 106,
-          "column": 23
-        }
-      ]
-    },
     "86df7ec743047234": {
       "source": "服务运行中",
       "kind": "text",
@@ -6992,18 +7045,6 @@
         }
       ]
     },
-    "98bfa9d4d1400796": {
-      "source": "停止服务、停用接管或退出 VibeOne 时，config.toml 与 auth.json 会整份恢复成第一次接管前的版本，这之后你对它们做的修改都会被覆盖。VibeOne 被强制退出时不会自动恢复，请重新打开 VibeOne，或手动停用接管。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/state/onboarding.js",
-          "line": 203,
-          "column": 13
-        }
-      ]
-    },
     "9931e918dca089a8": {
       "source": "默认发往 {0}",
       "kind": "template",
@@ -7013,23 +7054,6 @@
           "file": "src/components/clients/ClientDetailPanel.vue",
           "line": 65,
           "column": 33
-        }
-      ]
-    },
-    "99a1783170b98e9e": {
-      "source": "将把 {0} 的配置文件恢复成第一次接管前的版本，你配置的渠道不再对它生效。",
-      "kind": "template",
-      "placeholders": 1,
-      "refs": [
-        {
-          "file": "src/components/clients/ClientDetailPanel.vue",
-          "line": 179,
-          "column": 14
-        },
-        {
-          "file": "src/components/clients/TakeoverControls.vue",
-          "line": 75,
-          "column": 14
         }
       ]
     },
@@ -7148,7 +7172,7 @@
       "refs": [
         {
           "file": "src/components/clients/TakeoverControls.vue",
-          "line": 127,
+          "line": 128,
           "column": 65
         }
       ]
@@ -7328,7 +7352,7 @@
       "refs": [
         {
           "file": "src/components/clients/TakeoverControls.vue",
-          "line": 130,
+          "line": 131,
           "column": 56
         },
         {
@@ -8136,7 +8160,7 @@
       "refs": [
         {
           "file": "src/components/clients/TakeoverControls.vue",
-          "line": 109,
+          "line": 110,
           "column": 21
         }
       ]
@@ -8644,18 +8668,6 @@
         }
       ]
     },
-    "c2475c7d1eee8409": {
-      "source": "已恢复至接管前配置(快照于 {0})",
-      "kind": "template",
-      "placeholders": 1,
-      "refs": [
-        {
-          "file": "src/components/clients/TakeoverControls.vue",
-          "line": 81,
-          "column": 7
-        }
-      ]
-    },
     "c26e3306c1373574": {
       "source": "输出 TOKEN",
       "kind": "text",
@@ -8877,18 +8889,6 @@
           "file": "src/components/ConfigHealthBanner.vue",
           "line": 30,
           "column": 28
-        }
-      ]
-    },
-    "c5e809deca033142": {
-      "source": "已恢复至接管前配置",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/clients/TakeoverControls.vue",
-          "line": 82,
-          "column": 7
         }
       ]
     },
@@ -9859,7 +9859,7 @@
       "refs": [
         {
           "file": "src/components/clients/TakeoverControls.vue",
-          "line": 100,
+          "line": 101,
           "column": 23
         }
       ]
@@ -10039,18 +10039,6 @@
           "file": "src/views/Activation.vue",
           "line": 256,
           "column": 14
-        }
-      ]
-    },
-    "dd57357b38b586d0": {
-      "source": "原始快照",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/clients/TakeoverControls.vue",
-          "line": 139,
-          "column": 74
         }
       ]
     },
@@ -10362,6 +10350,18 @@
           "file": "src/components/clients/ClientDetailPanel.vue",
           "line": 146,
           "column": 16
+        }
+      ]
+    },
+    "e67946d387c79b65": {
+      "source": "接管会改写这个文件，把 Claude Code 的请求指向本机中继。停止服务、停用接管或退出 VibeOne 时，只有接管写入的几项（请求地址、密钥与模型别名）恢复成本次接管前的值，你在接管期间对这个文件的其它修改会保留。VibeOne 被强制退出时不会自动恢复，请重新打开 VibeOne，或手动停用接管。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/onboarding.js",
+          "line": 174,
+          "column": 13
         }
       ]
     },
@@ -11070,18 +11070,6 @@
         }
       ]
     },
-    "f93eee03ac91dc2e": {
-      "source": "接管会改写 {0}，把 {1} 的请求指向本机中继。停止服务、停用接管或退出 VibeOne 时，这个文件会整份恢复成第一次接管前的版本，这之后你对它做的修改都会被覆盖（覆盖前的版本另存在 {2}）。VibeOne 被强制退出时不会自动恢复，请重新打开 VibeOne，或手动停用接管。",
-      "kind": "template",
-      "placeholders": 3,
-      "refs": [
-        {
-          "file": "src/components/clients/steps/StepApply.vue",
-          "line": 40,
-          "column": 7
-        }
-      ]
-    },
     "f949b060ed9dd01d": {
       "source": "已报告请求",
       "kind": "text",
@@ -11142,7 +11130,7 @@
       "refs": [
         {
           "file": "src/components/clients/TakeoverControls.vue",
-          "line": 131,
+          "line": 132,
           "column": 63
         }
       ]
@@ -11327,6 +11315,18 @@
         }
       ]
     },
+    "fd44e7cb8c0b8e91": {
+      "source": "检测到 Codex 的 ChatGPT 登录：它会随 auth.json 一起备份；停止服务、停用接管或退出时，恢复成本次接管前的版本。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/steps/StepApply.vue",
+          "line": 99,
+          "column": 1
+        }
+      ]
+    },
     "fd828bff71af5512": {
       "source": "修复失败",
       "kind": "text",
@@ -11334,7 +11334,7 @@
       "refs": [
         {
           "file": "src/components/clients/TakeoverControls.vue",
-          "line": 110,
+          "line": 111,
           "column": 10
         }
       ]

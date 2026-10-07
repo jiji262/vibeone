@@ -171,7 +171,7 @@ function claudeCodeChanges() {
   return [
     {
       title: "~/.claude/settings.json",
-      body: "接管会改写这个文件，把 Claude Code 的请求指向本机中继。停止服务、停用接管或退出 VibeOne 时，它会整份恢复成第一次接管前的版本，这之后你对它做的修改都会被覆盖。VibeOne 被强制退出时不会自动恢复，请重新打开 VibeOne，或手动停用接管。",
+      body: "接管会改写这个文件，把 Claude Code 的请求指向本机中继。停止服务、停用接管或退出 VibeOne 时，只有接管写入的几项（请求地址、密钥与模型别名）恢复成本次接管前的值，你在接管期间对这个文件的其它修改会保留。VibeOne 被强制退出时不会自动恢复，请重新打开 VibeOne，或手动停用接管。",
     },
     {
       // overlay/claude.go:metrics / logs / traces 三路 OTLP + OTEL_LOG_TOOL_DETAILS;OTEL_LOG_USER_PROMPTS /
@@ -200,7 +200,7 @@ function codexChanges() {
     },
     {
       title: "",
-      body: "停止服务、停用接管或退出 VibeOne 时，config.toml 与 auth.json 会整份恢复成第一次接管前的版本，这之后你对它们做的修改都会被覆盖。VibeOne 被强制退出时不会自动恢复，请重新打开 VibeOne，或手动停用接管。",
+      body: "停止服务、停用接管或退出 VibeOne 时，config.toml 与 auth.json 会整份恢复成本次接管前的版本，接管期间你对它们做的修改会被覆盖。VibeOne 被强制退出时不会自动恢复，请重新打开 VibeOne，或手动停用接管。",
     },
   ];
 }

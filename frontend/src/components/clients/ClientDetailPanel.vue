@@ -176,7 +176,7 @@ async function handleDisable() {
   if (saving.value) return;
   const confirmed = await showModal({
     title: "停用接管",
-    content: `将把 ${meta.value.name} 的配置文件恢复成第一次接管前的版本，你配置的渠道不再对它生效。`,
+    content: `将撤下 ${meta.value.name} 的接管配置，恢复成本次接管前的设置，你配置的渠道不再对它生效。`,
     confirmText: "停用并还原",
   });
   if (!confirmed) return;

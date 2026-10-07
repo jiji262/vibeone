@@ -70,16 +70,17 @@ function handleReapply() {
 // 完成后 reloadUserConfig 把引擎写回的 enabled=false 同步进 appState.clients。
 async function handleDisable() {
   const confirmed = await showModal({
-    // 与 ClientDetailPanel 的停用确认同一句:恢复的是第一次接管前的快照,不一定是「官方直连」。
+    // 与 ClientDetailPanel 的停用确认同一句:恢复的是本次接管前的设置,不一定是「官方直连」。
     title: "停用接管",
-    content: `将把 ${CLIENT_META[props.clientId]?.name || ""} 的配置文件恢复成第一次接管前的版本，你配置的渠道不再对它生效。`,
+    content: `将撤下 ${CLIENT_META[props.clientId]?.name || ""} 的接管配置，恢复成本次接管前的设置，你配置的渠道不再对它生效。`,
     confirmText: "停用并恢复",
     cancelText: "取消",
   });
   if (!confirmed) return;
+  // 停服后快照已丢弃(引擎恢复成功即 Forget),这时停用只落盘开关,没有东西可恢复。
   const doneText = snapshotAtText.value
-    ? `已恢复至接管前配置(快照于 ${snapshotAtText.value})`
-    : "已恢复至接管前配置";
+    ? `已恢复至本次接管前配置(快照于 ${snapshotAtText.value})`
+    : "已停用接管";
   void run(async () => {
     await restoreClientTakeover(props.clientId);
     await reloadUserConfig().catch(() => {});
@@ -103,7 +104,7 @@ async function handleRepair() {
     if (!binding.value?.enabled && state?.managed) {
       await restoreClientTakeover(props.clientId);
       await reloadUserConfig().catch(() => {});
-      message.success("检测到接管残留,已恢复原始快照");
+      message.success("检测到接管残留,已撤下接管配置");
       return;
     }
     message.success("未检测到需要修复的问题");
@@ -136,7 +137,7 @@ onUnmounted(() => {
     </div>
     <!-- 未接管且没有快照时没有可修的东西，不占一条 -->
     <div v-if="binding?.enabled || snapshotAtText" class="flex items-center gap-3 rounded-lg bg-well px-4 py-2.5">
-      <span v-if="snapshotAtText" class="min-w-0 text-[13px] text-ink-2">原始快照 <span class="font-num">{{ snapshotAtText }}</span></span>
+      <span v-if="snapshotAtText" class="min-w-0 text-[13px] text-ink-2">本次接管前快照 <span class="font-num">{{ snapshotAtText }}</span></span>
       <Button class="ml-auto" variant="secondary" size="sm" :disabled="busy" @click="handleRepair">检测并修复</Button>
     </div>
   </div>

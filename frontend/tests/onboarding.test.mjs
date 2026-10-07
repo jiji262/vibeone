@@ -62,11 +62,13 @@ test("CLI 接入以接管开关 + 服务运行为准", () => {
   assert.equal(toolConnected("codex", snap), false);
 });
 
-test("改动清单如实披露整份恢复与 Codex 失效项", () => {
+test("改动清单如实披露恢复语义与 Codex 失效项", () => {
   const cc = toolChanges("claude-code", { isWindows: false }).map((c) => c.body).join("");
-  assert.ok(cc.includes("第一次接管前"));
+  assert.ok(cc.includes("本次接管前") && cc.includes("其它修改会保留"));
+  assert.ok(!cc.includes("第一次接管前"));
   const cx = toolChanges("codex", { isWindows: false }).map((c) => c.body).join("");
   assert.ok(cx.includes("MCP") && cx.includes("ChatGPT 登录"));
+  assert.ok(cx.includes("整份恢复成本次接管前") && !cx.includes("第一次接管前"));
   const cu = toolChanges("cursor", { isWindows: false }).map((c) => c.title + c.body).join("");
   assert.ok(cu.includes("NODE_EXTRA_CA_CERTS"));
   assert.ok(!toolChanges("cursor", { isWindows: true }).map((c) => c.title).join("").includes("NODE_EXTRA_CA_CERTS"));

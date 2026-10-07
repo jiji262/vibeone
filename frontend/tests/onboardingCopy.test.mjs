@@ -49,10 +49,32 @@ test("指南不再承诺没有服务端、不过第三方、一键还原", () =>
   assert.ok(text.includes('id="network"'), "联网清单锚点丢了");
 });
 
-test("接管的恢复语义如实写成「第一次接管前的版本」", () => {
-  assert.ok(source("src/components/clients/steps/StepApply.vue").includes("第一次接管前"), "StepApply 没说整份恢复成首次接管前");
-  assert.ok(source("src/state/onboarding.js").includes("第一次接管前"), "指南的改动清单没说整份恢复成首次接管前");
-  assert.equal(source("src/components/clients/steps/StepApply.vue").includes("原样还原"), false, "又出现了「原样还原」");
+// 快照按会话刷新(internal/client/clients_snapshot_session.go 恢复成功即丢弃,下次接管重拍),
+// Claude 按字段恢复(internal/clients/claude_restore.go),Codex 仍整份恢复。
+test("接管的恢复语义如实写成「本次接管前」，Claude 只还原接管写入的几项", () => {
+  const files = [
+    "src/components/clients/steps/StepApply.vue",
+    "src/state/onboarding.js",
+    "src/components/clients/TakeoverControls.vue",
+    "src/components/clients/ClientDetailPanel.vue",
+    "src/views/TakeoverClient.vue",
+  ];
+  for (const path of files) {
+    assert.equal(source(path).includes("第一次接管前"), false, `${path} 还在说恢复成第一次接管前`);
+  }
+  const step = source("src/components/clients/steps/StepApply.vue");
+  assert.ok(step.includes("本次接管前"), "StepApply 没说恢复成本次接管前");
+  assert.ok(step.includes("其它修改会保留"), "StepApply 没说 Claude 接管期间的其它修改会保留");
+  assert.ok(source("src/state/onboarding.js").includes("本次接管前"), "指南的改动清单没说恢复成本次接管前");
+  assert.equal(step.includes("原样还原"), false, "又出现了「原样还原」");
+});
+
+// 停服后快照已丢弃(snapshotCaptured=false),这时再点停用接管什么也没恢复,不能报「已恢复」。
+test("停用接管的完成提示在没有快照时不说已恢复", () => {
+  const text = source("src/components/clients/TakeoverControls.vue");
+  assert.ok(text.includes("本次接管前快照"), "快照行没改成本次接管前快照");
+  assert.equal(text.includes("原始快照"), false, "还在说原始快照");
+  assert.ok(/:\s*"已停用接管"/.test(text), "没有快照时的完成提示应为「已停用接管」");
 });
 
 test("证书卡不再说设置与登录都会自动还原，也不说回到官方直连", () => {
