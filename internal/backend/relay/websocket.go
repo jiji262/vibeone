@@ -188,6 +188,7 @@ func copyWebSocketHeaders(destination, source http.Header) {
 			destination.Del(key)
 		}
 	}
+	destination.Del(cookieHeader)
 	destination.Del("Host")
 	destination.Del("Content-Length")
 }

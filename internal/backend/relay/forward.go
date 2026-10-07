@@ -34,6 +34,10 @@ var hopByHopHeaders = []string{
 
 var strippedAuthHeaders = []string{"Authorization", "X-Api-Key", "Api-Key"}
 
+// cookieHeader 不转发:CLI 客户端不带 Cookie,带了的只可能来自浏览器上下文,
+// 不能经中继随真实凭据一起送到上游(直通与 WebSocket 同一规则)。
+const cookieHeader = "Cookie"
+
 func readLimitedBody(r *http.Request) ([]byte, bool, error) {
 	if r.Body == nil {
 		return nil, false, nil
@@ -60,6 +64,7 @@ func copyForwardHeaders(dst http.Header, src http.Header) {
 	for _, key := range strippedAuthHeaders {
 		dst.Del(key)
 	}
+	dst.Del(cookieHeader)
 	dst.Del("Host")
 	dst.Del("Content-Length")
 }
