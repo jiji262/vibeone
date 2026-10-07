@@ -8901,6 +8901,18 @@
         }
       ]
     },
+    "c2a55b8afb87ec78": {
+      "source": "只显示本次运行的最近 50 条，更早的记录见日志目录下的 requests.log",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/diagnostics/RecentFailures.vue",
+          "line": 50,
+          "column": 46
+        }
+      ]
+    },
     "c2bbe1a141e2ef6b": {
       "source": "{0} 中存在空的模型标识",
       "kind": "template",
@@ -9514,18 +9526,6 @@
           "file": "src/state/appState.js",
           "line": 345,
           "column": 12
-        }
-      ]
-    },
-    "cd8ac93d83e23f00": {
-      "source": "只保留本次运行的最近 50 条，完整记录见日志目录下的 requests.log",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/diagnostics/RecentFailures.vue",
-          "line": 50,
-          "column": 46
         }
       ]
     },

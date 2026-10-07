@@ -47,7 +47,7 @@ onUnmounted(() => {
   <section class="rounded-2xl bg-card px-6 py-4 shadow-card">
     <div class="flex flex-wrap items-baseline justify-between gap-2">
       <h2 class="text-[14px] font-semibold">最近失败</h2>
-      <span class="text-[12.5px] text-ink-3">只保留本次运行的最近 50 条，完整记录见日志目录下的 requests.log</span>
+      <span class="text-[12.5px] text-ink-3">只显示本次运行的最近 50 条，更早的记录见日志目录下的 requests.log</span>
     </div>
     <p v-if="rows.length === 0" class="mt-2 text-[13.5px] text-ink-2">本次运行还没有失败的请求。</p>
     <div v-else class="mt-2 max-h-[320px] overflow-y-auto">
