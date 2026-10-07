@@ -59,6 +59,9 @@ function detach(node) {
   node.parent = null;
 }
 
+// Teleport（Select 的下拉层、Drawer 等）的目标：一个游离节点，内容不进 root，textOf(root) 看不到它。
+const teleportTarget = createNode("body");
+
 const { createApp } = createRenderer({
   createElement: (tag) => createNode(tag),
   createText: (text) => createNode("#text", text),
@@ -78,6 +81,7 @@ const { createApp } = createRenderer({
   parentNode: (node) => node.parent,
   nextSibling: (node) => node.parent?.children[node.parent.children.indexOf(node) + 1] ?? null,
   patchProp: (node, key, _previous, next) => { node.props[key] = next; },
+  querySelector: () => teleportTarget,
 });
 
 // 警告先收集、在 unmount 时统一抛出：warnHandler 里直接抛错会让 Vue 的 warn 跳过收尾，

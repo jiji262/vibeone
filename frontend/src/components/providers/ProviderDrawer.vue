@@ -10,6 +10,7 @@ import ProviderModelRow from "@/components/providers/ProviderModelRow.vue";
 import ProviderModelBatch from "@/components/providers/ProviderModelBatch.vue";
 import ProviderModelFilter from "@/components/providers/ProviderModelFilter.vue";
 import ProviderPresetPicker from "@/components/providers/ProviderPresetPicker.vue";
+import { useModelCapabilities } from "@/composables/useModelCapabilities";
 import { findPresetByBaseURL, findURLPlaceholder, presetKeyPlaceholder, PROVIDER_PRESETS } from "@/data/providerPresets";
 import { getLocalAccountStatus } from "@/services/clientApi";
 import {
@@ -95,6 +96,9 @@ const apiKeyPlaceholder = computed(() => presetKeyPlaceholder(selectedPreset.val
 const connectionVerified = computed(() => Boolean(draft.baseURL && (draft.apiKey || isLocalAccount.value)));
 const baseURLPlaceholder = computed(() =>
   draft.type === "anthropic" ? "https://api.anthropic.com" : "https://api.openai.com/v1");
+// 调参面板里留空 token 字段的自动值（Cursor 路径），只在抽屉打开时解析。
+const { limitsFor } = useModelCapabilities(() =>
+  (props.visible ? draft.models.map((model) => ({ type: draft.type, modelID: model.modelID })) : []));
 
 watch(
   () => [props.visible, props.index, props.cloneFrom],
@@ -405,6 +409,7 @@ async function handleSave() {
             :provider-type="draft.type"
             :expanded="expandedModelID === model.modelID"
             :mark="discoveryMark(discoveryDiff, model.modelID)"
+            :auto-limits="limitsFor(draft.type, model.modelID)"
             @toggle="toggleModel(model)"
             @expand="toggleExpand(model)"
           />

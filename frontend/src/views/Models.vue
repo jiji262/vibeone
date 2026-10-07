@@ -6,6 +6,7 @@ import modelsArt from "@/assets/illustrations/models.png";
 import LocalAccountCard from "@/components/providers/LocalAccountCard.vue";
 import ProviderDrawer from "@/components/providers/ProviderDrawer.vue";
 import { showModal } from "@/composables/useModal";
+import { useModelCapabilities } from "@/composables/useModelCapabilities";
 import {
   appState,
   buildModelAdapterTestRequestHash,
@@ -20,6 +21,7 @@ import {
   buildModelAdapterTestViewKey,
   buildProviderModelTestViews,
 } from "@/state/modelTestViews";
+import { contextLabel } from "@/state/modelCapabilities";
 import { drawerTypeFromQuery } from "@/state/providerRoute";
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
@@ -175,12 +177,14 @@ function providerStatus(provider) {
   return { tone: "neutral", text: "尚未测试" };
 }
 
+// 参数行里留空的上下文显示 Cursor 路径的自动值；拿不到时仍是「默认」。
+const { limitsFor } = useModelCapabilities(() => appState.providers.flatMap((provider) =>
+  enabledModels(provider).map((model) => ({ type: provider.type, modelID: model.modelID }))));
+
 function modelParamsText(adapter) {
   const effort = adapter.type === "anthropic" ? adapter.anthropicThinkingEffort : adapter.reasoningEffort;
   const effortLabels = { low: "低", medium: "中", high: "高", xhigh: "极高", max: "最高" };
-  const context = adapter.contextWindowTokens > 0
-    ? `${Math.round(adapter.contextWindowTokens / 1000)}K`
-    : "默认";
+  const context = contextLabel(adapter.contextWindowTokens, limitsFor(adapter.type, adapter.modelID));
   return `思考强度 ${effortLabels[effort] || "中"} · 上下文 ${context}`;
 }
 
