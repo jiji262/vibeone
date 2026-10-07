@@ -151,7 +151,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 308,
+          "line": 302,
           "column": 49
         }
       ]
@@ -961,7 +961,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 287,
+          "line": 281,
           "column": 18
         }
       ]
@@ -1084,7 +1084,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 384,
+          "line": 378,
           "column": 13
         }
       ]
@@ -1130,7 +1130,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 47,
+          "line": 49,
           "column": 12
         }
       ]
@@ -1403,9 +1403,9 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 82,
-          "column": 41
+          "file": "src/components/providers/ProviderPresetPicker.vue",
+          "line": 25,
+          "column": 48
         }
       ]
     },
@@ -1607,9 +1607,9 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 263,
-          "column": 13
+          "file": "src/components/providers/ProviderPresetPicker.vue",
+          "line": 51,
+          "column": 9
         }
       ]
     },
@@ -1642,7 +1642,7 @@
         },
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 43,
+          "line": 45,
           "column": 12
         },
         {
@@ -1710,7 +1710,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 345,
+          "line": 339,
           "column": 16
         }
       ]
@@ -2151,7 +2151,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 291,
+          "line": 285,
           "column": 1
         }
       ]
@@ -2296,7 +2296,7 @@
         },
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 398,
+          "line": 392,
           "column": 80
         },
         {
@@ -2357,7 +2357,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 376,
+          "line": 370,
           "column": 16
         }
       ]
@@ -2545,7 +2545,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 397,
+          "line": 391,
           "column": 46
         }
       ]
@@ -2641,7 +2641,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 400,
+          "line": 394,
           "column": 12
         }
       ]
@@ -3229,6 +3229,18 @@
         }
       ]
     },
+    "3fd7324ef3851e44": {
+      "source": "Base URL 里的 {0} 是占位符，请换成厂商分配的值再保存。",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/components/providers/ProviderDrawer.vue",
+          "line": 218,
+          "column": 23
+        }
+      ]
+    },
     "400e3ae9f374c680": {
       "source": "删除 {0}？",
       "kind": "template",
@@ -3609,7 +3621,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 376,
+          "line": 370,
           "column": 16
         }
       ]
@@ -3944,13 +3956,13 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 258,
-          "column": 92
+          "line": 301,
+          "column": 93
         },
         {
-          "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 307,
-          "column": 93
+          "file": "src/components/providers/ProviderPresetPicker.vue",
+          "line": 44,
+          "column": 86
         }
       ]
     },
@@ -4252,7 +4264,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 48,
+          "line": 50,
           "column": 12
         }
       ]
@@ -4661,7 +4673,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 307,
+          "line": 301,
           "column": 49
         }
       ]
@@ -5654,7 +5666,7 @@
         },
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 387,
+          "line": 381,
           "column": 73
         }
       ]
@@ -5860,8 +5872,8 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 51,
+          "file": "src/components/providers/ProviderPresetPicker.vue",
+          "line": 16,
           "column": 61
         }
       ]
@@ -6094,8 +6106,8 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 51,
+          "file": "src/components/providers/ProviderPresetPicker.vue",
+          "line": 16,
           "column": 38
         }
       ]
@@ -6595,7 +6607,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 312,
+          "line": 306,
           "column": 49
         }
       ]
@@ -6648,7 +6660,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 315,
+          "line": 309,
           "column": 1
         }
       ]
@@ -6660,7 +6672,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 400,
+          "line": 394,
           "column": 12
         }
       ]
@@ -6893,7 +6905,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 2198,
+          "line": 2205,
           "column": 32
         }
       ]
@@ -6905,7 +6917,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 273,
+          "line": 267,
           "column": 11
         }
       ]
@@ -6970,12 +6982,12 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1960,
+          "line": 1967,
           "column": 32
         },
         {
           "file": "src/state/appState.js",
-          "line": 1989,
+          "line": 1996,
           "column": 32
         }
       ]
@@ -7439,7 +7451,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1903,
+          "line": 1910,
           "column": 14
         }
       ]
@@ -7769,7 +7781,7 @@
         },
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 279,
+          "line": 273,
           "column": 49
         }
       ]
@@ -7781,7 +7793,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 287,
+          "line": 281,
           "column": 18
         }
       ]
@@ -8044,7 +8056,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 280,
+          "line": 274,
           "column": 46
         }
       ]
@@ -8331,7 +8343,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 345,
+          "line": 339,
           "column": 16
         }
       ]
@@ -8408,7 +8420,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 285,
+          "line": 279,
           "column": 1
         }
       ]
@@ -8537,9 +8549,9 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 262,
-          "column": 13
+          "file": "src/components/providers/ProviderPresetPicker.vue",
+          "line": 50,
+          "column": 9
         }
       ]
     },
@@ -9034,7 +9046,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 342,
+          "line": 336,
           "column": 51
         },
         {
@@ -9069,17 +9081,17 @@
         },
         {
           "file": "src/state/appState.js",
-          "line": 1891,
+          "line": 1898,
           "column": 19
         },
         {
           "file": "src/state/appState.js",
-          "line": 1892,
+          "line": 1899,
           "column": 5
         },
         {
           "file": "src/state/appState.js",
-          "line": 1911,
+          "line": 1918,
           "column": 93
         },
         {
@@ -9180,6 +9192,18 @@
           "file": "src/components/clients/ClientDetailPanel.vue",
           "line": 60,
           "column": 21
+        }
+      ]
+    },
+    "cb42b1d52864ff95": {
+      "source": "去获取 API Key",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/providers/ProviderPresetPicker.vue",
+          "line": 56,
+          "column": 1
         }
       ]
     },
@@ -9326,8 +9350,8 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 51,
+          "file": "src/components/providers/ProviderPresetPicker.vue",
+          "line": 16,
           "column": 48
         }
       ]
@@ -9847,7 +9871,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 361,
+          "line": 355,
           "column": 27
         }
       ]
@@ -10225,7 +10249,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 345,
+          "line": 339,
           "column": 16
         }
       ]
@@ -10593,7 +10617,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 181,
+          "line": 175,
           "column": 30
         }
       ]
@@ -10802,7 +10826,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 49,
+          "line": 51,
           "column": 12
         }
       ]
@@ -10826,12 +10850,12 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 323,
+          "line": 317,
           "column": 13
         },
         {
           "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 327,
+          "line": 321,
           "column": 1
         }
       ]
@@ -11040,9 +11064,9 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/components/providers/ProviderDrawer.vue",
-          "line": 258,
-          "column": 49
+          "file": "src/components/providers/ProviderPresetPicker.vue",
+          "line": 44,
+          "column": 43
         }
       ]
     },

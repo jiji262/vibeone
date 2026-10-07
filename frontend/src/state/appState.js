@@ -1885,6 +1885,13 @@ function buildNextName(existingNames, sourceName, fallbackName) {
   return `${nameBase}-${next}`;
 }
 
+// uniqueProviderDisplayName 预设名没被占用就原样用，撞名时沿用复制渠道的 -N 后缀规则。
+export function uniqueProviderDisplayName(name, existingNames) {
+  const sourceNames = existingNames instanceof Set ? Array.from(existingNames) : asArray(existingNames);
+  const taken = new Set(sourceNames.map((item) => asString(item)).filter(Boolean));
+  return taken.has(name) ? buildNextName(taken, name, "Provider") : name;
+}
+
 function buildNextDisplayName(existingAdapters, sourceName) {
   return buildNextName(
     normalizeModelAdapters(existingAdapters).map((adapter) => adapter.displayName),

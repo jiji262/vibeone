@@ -7,7 +7,8 @@ import SegmentedControl from "@/components/ui/SegmentedControl.vue";
 import Select from "@/components/ui/Select.vue";
 import Switch from "@/components/ui/Switch.vue";
 import ProviderModelRow from "@/components/providers/ProviderModelRow.vue";
-import { findPresetByBaseURL, presetHasPlaceholder, PROVIDER_PRESETS } from "@/data/providerPresets";
+import ProviderPresetPicker from "@/components/providers/ProviderPresetPicker.vue";
+import { findPresetByBaseURL, findURLPlaceholder, presetKeyPlaceholder, PROVIDER_PRESETS } from "@/data/providerPresets";
 import { getLocalAccountStatus } from "@/services/clientApi";
 import {
   ANTHROPIC_IMAGE_PLACEMENT_AUTO,
@@ -26,6 +27,7 @@ import {
   PROMPT_CACHE_MODE_AUTO,
   saveProviderAt,
   toUserError,
+  uniqueProviderDisplayName,
   validateProviders,
 } from "@/state/appState";
 import { computed, reactive, ref, watch } from "vue";
@@ -48,8 +50,6 @@ const anthropicImagePlacementOptions = [
   { label: "保留历史图片原位置", value: ANTHROPIC_IMAGE_PLACEMENT_PRESERVE },
   { label: "搬到最后一条用户消息", value: ANTHROPIC_IMAGE_PLACEMENT_RELOCATE },
 ];
-const presetRegionLabels = { global: "国际", cn: "国内", relay: "中转" };
-
 const draft = reactive(createEmptyProvider());
 const selectedPresetId = ref("");
 const searchQuery = ref("");
@@ -71,16 +71,8 @@ const visibleModels = computed(() => {
   return draft.models.filter((model) =>
     model.modelID.toLowerCase().includes(query) || model.displayName.toLowerCase().includes(query));
 });
-const presetOptions = computed(() =>
-  PROVIDER_PRESETS.map((preset) => ({
-    label: `${preset.name} · ${presetRegionLabels[preset.region]}`,
-    value: preset.id,
-  })),
-);
-const presetPlaceholderHint = computed(() => {
-  const preset = PROVIDER_PRESETS.find((item) => item.id === selectedPresetId.value);
-  return presetHasPlaceholder(preset) ? "该预设地址含 {} 占位符，请替换为厂商分配的值再保存。" : "";
-});
+const selectedPreset = computed(() => PROVIDER_PRESETS.find((item) => item.id === selectedPresetId.value) ?? null);
+const apiKeyPlaceholder = computed(() => presetKeyPlaceholder(selectedPreset.value));
 const connectionVerified = computed(() => Boolean(draft.baseURL && (draft.apiKey || isLocalAccount.value)));
 const baseURLPlaceholder = computed(() =>
   draft.type === "anthropic" ? "https://api.anthropic.com" : "https://api.openai.com/v1");
@@ -104,7 +96,7 @@ function resetDraft() {
   Object.assign(draft, source ? normalizeProvider(source) : { ...createEmptyProvider(), type: props.defaultType });
   if (!draft.type) draft.type = "openai";
   if (!draft.customHeadersJSON) draft.customHeadersJSON = CUSTOM_HEADERS_DEFAULT_JSON;
-  selectedPresetId.value = findPresetByBaseURL(draft.baseURL)?.id || "";
+  selectedPresetId.value = findPresetByBaseURL(draft.baseURL, draft.type)?.id || "";
   searchQuery.value = "";
   manualModelID.value = "";
   expandedModelID.value = "";
@@ -119,7 +111,9 @@ function applyPreset(presetId) {
   if (!preset) return;
   if (draft.type !== preset.type) handleProviderTypeChange(preset.type);
   draft.baseURL = preset.baseURL;
-  if (!draft.displayName) draft.displayName = preset.name;
+  if (!draft.displayName) {
+    draft.displayName = uniqueProviderDisplayName(preset.name, appState.providers.map((provider) => provider.displayName));
+  }
 }
 
 function handleProviderTypeChange(type) {
@@ -218,6 +212,12 @@ async function handleSave() {
     saveError.value = validationError;
     return;
   }
+  // 后端只拒绝 host 里的花括号，path 里的占位符会被原样打到上游，只能在这里拦。
+  const placeholder = findURLPlaceholder(draft.baseURL);
+  if (placeholder) {
+    saveError.value = `Base URL 里的 ${placeholder} 是占位符，请换成厂商分配的值再保存。`;
+    return;
+  }
   const result = await saveProviderAt(props.index, draft);
   if (!result.ok) {
     saveError.value = result.error;
@@ -254,17 +254,11 @@ async function handleSave() {
           </span>
         </div>
 
-        <label v-if="isNew" class="flex flex-col gap-2">
-          <span class="text-[14px] font-medium">从预设开始 <span class="font-normal text-ink-3">可选</span></span>
-          <Select
-            :model-value="selectedPresetId"
-            :options="presetOptions"
-            placeholder="选择常用厂商 / 中转站…"
-            aria-label="渠道预设"
-            @update:model-value="applyPreset"
-          />
-          <span v-if="presetPlaceholderHint" class="text-[13px] text-warn-ink">{{ presetPlaceholderHint }}</span>
-        </label>
+        <ProviderPresetPicker
+          v-if="isNew"
+          :model-value="selectedPresetId"
+          @update:model-value="applyPreset"
+        />
 
         <SegmentedControl
           :model-value="draft.type"
@@ -299,7 +293,7 @@ async function handleSave() {
           </label>
           <label class="flex flex-col gap-2">
             <span class="text-[14px] font-medium">API Key</span>
-            <Input v-model="draft.apiKey" type="password" allow-visibility-toggle autocomplete="off" placeholder="sk-..." />
+            <Input v-model="draft.apiKey" type="password" allow-visibility-toggle autocomplete="off" :placeholder="apiKeyPlaceholder" />
           </label>
         </template>
 
