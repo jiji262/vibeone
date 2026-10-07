@@ -116,6 +116,8 @@ type ProxyService struct {
 	clientTakeoverLocks *clientTakeoverLocks
 	// clientOverlayState 缓存唯一 usage composer，与 agent 进程共享文件锁。
 	clientOverlayState clientOverlayState
+	// launchResidue 缓存启动时(自启之前)拍下的上次退出遗留。
+	launchResidue launchResidueState
 }
 
 type ProxyServiceOption func(*ProxyService)
