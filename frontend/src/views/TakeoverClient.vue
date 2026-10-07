@@ -1,6 +1,7 @@
 <script setup>
 import Badge from "@/components/ui/Badge.vue";
 import ClientDetailPanel from "@/components/clients/ClientDetailPanel.vue";
+import RecentFailures from "@/components/diagnostics/RecentFailures.vue";
 import { CLIENT_META } from "@/components/clients/clientMeta";
 import { getClientUIStatus } from "@/services/clientApi";
 import { appState, reloadUserConfig, syncServiceState } from "@/state/appState";
@@ -102,6 +103,8 @@ onUnmounted(() => {
         :auto-open-wizard="autoOpenWizard"
         @wizard-opened="handleWizardOpened"
       />
+
+      <RecentFailures :key="`failures-${clientId}`" class="mt-4" :client-id="clientId" />
 
       <div class="mt-4 rounded-2xl bg-well px-6 py-4 text-[13.5px] leading-[1.7] text-ink-2">
         停止服务、停用接管或退出时，配置会整份恢复成第一次接管前的版本。

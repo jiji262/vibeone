@@ -11,6 +11,7 @@ import {
   GetLicenseStatus,
   GetLocalAccountStatus,
   GetModelAdapterTestResults,
+  GetRecentRequestSummaries,
   GetState,
   ImportClientProviderDraft,
   InstallCursorCA,
@@ -106,6 +107,11 @@ export function getProxyState() {
 
 export function getClientUIStatus() {
   return withApiLogging("GetClientUIStatus", undefined, () => GetClientUIStatus());
+}
+
+export function getRecentRequestSummaries(clientID) {
+  // 摘要已在 Go 侧脱敏(不含正文、URL query 与密钥),可走常规日志。
+  return withApiLogging("GetRecentRequestSummaries", { clientID }, () => GetRecentRequestSummaries(clientID));
 }
 
 export function getLocalAccountStatus() {

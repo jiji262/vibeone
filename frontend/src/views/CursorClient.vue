@@ -6,6 +6,7 @@ import CursorAccountCard from "@/components/cursor/CursorAccountCard.vue";
 import CursorCertificateCard from "@/components/cursor/CursorCertificateCard.vue";
 import CursorStatCards from "@/components/cursor/CursorStatCards.vue";
 import RelayModeCard from "@/components/cursor/RelayModeCard.vue";
+import RecentFailures from "@/components/diagnostics/RecentFailures.vue";
 import UsagePanel from "@/components/usage/UsagePanel.vue";
 import { appState, syncCursorCAStatus, syncHomeMetrics, syncServiceState } from "@/state/appState";
 import { cursorStatusText, cursorStatusTone } from "@/state/uiClients";
@@ -84,6 +85,7 @@ onMounted(async () => {
         <CursorCertificateCard v-if="!certFirst" ref="certCardRef" />
         <RelayModeCard ref="relayCardRef" />
         <CursorStatCards />
+        <RecentFailures client-id="cursor" />
       </template>
 
       <UsagePanel v-else />
