@@ -198,6 +198,15 @@
 - **根因**:`createEmptyCursorCAStatus().state` 默认 `"unsupported"`,探测回来之前的「未知」与真实的「不支持」同值,依赖它的判定只能二选一地猜。
 - **规则**:异步探测得到的状态,默认值必须是独立的「未知」(本仓用空串),界面展示的兜底(`cursorCAState` 的 `|| "unsupported"`)放在派生层。凡是会因状态未知而出现/消失的 UI,先判未知再判取值。
 
+## 前端组件
+
+### 在 `<Select>` 上写 class,Vue 静默丢掉,布局悄悄变了
+
+- **现象**(2026-10-08 审查):渠道抽屉的预设下拉挪进横排后写了 `class="min-w-0 flex-1"`,实际缩成文字宽度(520px → 约 210px),宽度还随选项变化。静态断言只查文案,全绿。
+- **根因**:`Select.vue` 的模板是 `div` + `Teleport` 两个根节点,又没有转发 `$attrs`;多根组件不会自动继承 class/style,Vue 只在开发模式打一条 Extraneous non-props attributes 警告。`StepMapping.vue` 的 `class="mt-1 max-w-[220px]"` 一直是同样不生效的状态(改成生效会改变现有布局,只登记不修)。
+- **规则**:布局类写在包住 `<Select>` 的普通元素上。`frontend/tests/selectAttrs.test.mjs` 钉住两件事:Select 仍是多根且不转发 `$attrs`;src 下除登记过的 StepMapping 外不许在 `<Select>` 上写 class/style。将来要给 Select 转发 `$attrs`,先想清楚 StepMapping 的布局会跟着变。
+- **验证手法**:仓库没有组件挂载设施,但 `vue/compiler-sfc` + `vue/server-renderer` 能在 Node 里把组件 SSR 成 HTML;再配上构建出的 CSS 放进浏览器量宽度,布局回归就能拿数字对比,不靠肉眼。
+
 ## 前端测试
 
 ### 测试文件漏 import `wailsSetup.mjs`，且没有 test runner
