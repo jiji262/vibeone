@@ -2110,7 +2110,7 @@
       "refs": [
         {
           "file": "src/state/restoreChoice.js",
-          "line": 69,
+          "line": 82,
           "column": 35
         }
       ]
@@ -2333,7 +2333,7 @@
         },
         {
           "file": "src/state/restoreChoice.js",
-          "line": 23,
+          "line": 36,
           "column": 17
         }
       ]
@@ -4457,7 +4457,7 @@
       "refs": [
         {
           "file": "src/state/restoreChoice.js",
-          "line": 71,
+          "line": 84,
           "column": 40
         }
       ]
@@ -5724,6 +5724,18 @@
         }
       ]
     },
+    "7a42101782195c4c": {
+      "source": "{0}\n\n接管期间这些项被外部改过：{1}。\n「保留外部修改」沿用它们现在的值，与停止服务时的恢复相同；「恢复接管前的值」把它们换回接管前的设置。两种方式只在这几项上不同，settings.json 里接管期间的其它修改照样保留（文件无法按字段处理时才整份恢复）。",
+      "kind": "template",
+      "placeholders": 2,
+      "refs": [
+        {
+          "file": "src/state/restoreChoice.js",
+          "line": 27,
+          "column": 10
+        }
+      ]
+    },
     "7a5a0fe16f765195": {
       "source": "Codex 发出的所有请求",
       "kind": "text",
@@ -5890,7 +5902,7 @@
       "refs": [
         {
           "file": "src/state/restoreChoice.js",
-          "line": 65,
+          "line": 78,
           "column": 9
         }
       ]
@@ -6581,7 +6593,7 @@
       "refs": [
         {
           "file": "src/state/restoreChoice.js",
-          "line": 22,
+          "line": 35,
           "column": 16
         }
       ]
@@ -6684,18 +6696,6 @@
           "file": "src/views/Settings.vue",
           "line": 30,
           "column": 35
-        }
-      ]
-    },
-    "8f572116b1206886": {
-      "source": "{0}\n\n接管期间这些项被外部改过：{1}。\n「保留外部修改」沿用它们现在的值，与停止服务时的恢复相同；「恢复接管前的值」把它们换回接管前的设置。两种方式都只换这几项，接管期间的其它修改照样保留（文件无法按字段处理时才整份恢复）。",
-      "kind": "template",
-      "placeholders": 2,
-      "refs": [
-        {
-          "file": "src/state/restoreChoice.js",
-          "line": 20,
-          "column": 14
         }
       ]
     },
@@ -7290,7 +7290,7 @@
       "refs": [
         {
           "file": "src/state/restoreChoice.js",
-          "line": 66,
+          "line": 79,
           "column": 9
         }
       ]
@@ -8080,7 +8080,7 @@
       "refs": [
         {
           "file": "src/state/restoreChoice.js",
-          "line": 55,
+          "line": 68,
           "column": 46
         }
       ]
@@ -10937,6 +10937,18 @@
         }
       ]
     },
+    "f3d29cd45767af7b": {
+      "source": "{0}\n\n接管期间这些项被外部改过：{1}。\n「保留外部修改」沿用它们现在的值，与停止服务时的恢复相同；「恢复接管前的值」把它们换回接管前的设置。两种方式只在这几项上不同，config.toml 里接管期间的其它修改照样保留（文件无法按字段处理时才整份恢复）；auth.json 两种方式下都整份换回接管前的状态，接管期间重新登录或换过的 Key 不会保留。",
+      "kind": "template",
+      "placeholders": 2,
+      "refs": [
+        {
+          "file": "src/state/restoreChoice.js",
+          "line": 25,
+          "column": 12
+        }
+      ]
+    },
     "f3f3b4845fe80cc7": {
       "source": "你点「检查更新」时",
       "kind": "text",
@@ -11428,7 +11440,7 @@
       "refs": [
         {
           "file": "src/state/restoreChoice.js",
-          "line": 21,
+          "line": 34,
           "column": 18
         }
       ]
