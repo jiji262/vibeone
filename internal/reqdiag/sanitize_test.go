@@ -21,11 +21,13 @@ func TestRecordCapsAndCleansExternalFields(t *testing.T) {
 		Route:     "/claude/v1/messages/x\n2026-10-07 ERR forged-line\r\x1b[31m",
 		RequestID: huge, Model: "model\x00\x7f\u0085name", Tier: "tier\ttab",
 		ProviderID: "p\nid", ChannelID: "c\nid", UpstreamHost: "host\n:1",
+		UnknownPath: "GET /v1/x\n2026-10-07 ERR forged" + huge,
 	})
 	got := recorder.Recent(ClientClaudeCode)[0]
 	for name, value := range map[string]string{
 		"route": got.Route, "requestId": got.RequestID, "model": got.Model, "tier": got.Tier,
 		"providerId": got.ProviderID, "channelId": got.ChannelID, "upstreamHost": got.UpstreamHost,
+		"unknownPath": got.UnknownPath,
 	} {
 		if hasControl(value) {
 			t.Fatalf("%s 仍含控制字符: %q", name, value)
@@ -50,6 +52,7 @@ func TestRecordKeepsOrdinaryFieldsVerbatim(t *testing.T) {
 		RequestID: "req_0123-abcd", Tier: "main", ProviderID: "b1cf2fcdcc199e08", ChannelID: "ch-7",
 		UpstreamHost: "api.example.com:443", Model: "模型-gpt-5.3", Status: 429, Class: ClassRateLimited,
 		Origin: OriginUpstream, TTFBMs: 12, TotalMs: 34, BytesOut: 56, Stream: true, Error: "slow down",
+		UnknownPath: "GET /v1/responses/{id}",
 	}
 	recorder.Record(want)
 	if got := recorder.Recent(ClientCursor)[0]; got != want {

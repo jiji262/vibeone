@@ -24,6 +24,7 @@ type codexBodyRewrite struct {
 
 func (host *Host) handleCodex(w http.ResponseWriter, r *http.Request) {
 	host.markClientRequest(serverconfig.ClientCodex)
+	host.pathLog.observe(requestRelayPath(r))
 	diag := host.beginDiag(w, r, serverconfig.ClientCodex)
 	defer diag.finish()
 	w = diag

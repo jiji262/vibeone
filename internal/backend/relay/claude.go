@@ -12,6 +12,7 @@ import (
 
 func (host *Host) handleClaude(w http.ResponseWriter, r *http.Request) {
 	host.markClientRequest(serverconfig.ClientClaudeCode)
+	host.pathLog.observe(requestRelayPath(r))
 	diag := host.beginDiag(w, r, serverconfig.ClientClaudeCode)
 	defer diag.finish()
 	w = diag

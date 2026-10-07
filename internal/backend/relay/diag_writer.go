@@ -36,10 +36,12 @@ type requestDiag struct {
 	secrets   []string
 }
 
-// beginDiag 在 handler 入口最先调用,使读请求体失败这类早期错误也有摘要。
+// beginDiag 在 handler 入口最先调用,使读请求体失败这类早期错误也有摘要;
+// 清单外的客户端请求另带 unknownPath 标签(paths.go 的同一判据)。
 func (host *Host) beginDiag(writer http.ResponseWriter, request *http.Request, client string) *requestDiag {
 	diag := &requestDiag{ResponseWriter: writer, recorder: host.diag, started: time.Now(),
-		summary: reqdiag.Summary{Client: client, Route: request.URL.Path}}
+		summary: reqdiag.Summary{Client: client, Route: request.URL.Path,
+			UnknownPath: requestRelayPath(request).unknownLabel()}}
 	diag.secrets = authHeaderSecrets(request.Header)
 	return diag
 }

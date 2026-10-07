@@ -33,6 +33,8 @@ type Summary struct {
 	BytesOut     int64     `json:"bytesOut,omitempty"`
 	Stream       bool      `json:"stream,omitempty"`
 	Error        string    `json:"error,omitempty"`
+	// UnknownPath 是 relay 清单外请求的「METHOD 路径模板」(ID 类段折叠成 {id});清单内为空。
+	UnknownPath string `json:"unknownPath,omitempty"`
 }
 
 // boundedFields 对客户端或上游提供的字段限长并清控制字符;正常字段原样保留。
@@ -44,6 +46,7 @@ func (summary Summary) boundedFields() Summary {
 	summary.ChannelID = limitField(summary.ChannelID)
 	summary.UpstreamHost = limitField(summary.UpstreamHost)
 	summary.Model = limitField(summary.Model)
+	summary.UnknownPath = limitField(summary.UnknownPath)
 	return summary
 }
 

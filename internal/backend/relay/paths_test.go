@@ -4,6 +4,7 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"net/http"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -36,7 +37,7 @@ func TestRelayManagedPathClassifiesRoutes(t *testing.T) {
 		{"/codexx/v1/responses", "", "", "", pathOther},
 	}
 	for _, tc := range cases {
-		got := relayManagedPath(tc.path)
+		got := relayManagedPath(http.MethodPost, tc.path, false)
 		if got.client != tc.client || got.rest != tc.rest || got.shape != tc.shape || got.kind != tc.kind {
 			t.Errorf("relayManagedPath(%q) = client=%q rest=%q shape=%q kind=%q, want client=%q rest=%q shape=%q kind=%q",
 				tc.path, got.client, got.rest, got.shape, got.kind, tc.client, tc.rest, tc.shape, tc.kind)
@@ -62,7 +63,7 @@ func TestRelayPathKeepsLegacyForwardDecisions(t *testing.T) {
 		{"/", noFailureFrame, false},
 	}
 	for _, tc := range claudeCases {
-		got := relayManagedPath("/claude" + tc.rest)
+		got := relayManagedPath(http.MethodPost, "/claude"+tc.rest, false)
 		if got.failureShape() != tc.frame || got.anthropicTuning != tc.tuning {
 			t.Errorf("claude %q: frame=%v tuning=%t, want frame=%v tuning=%t",
 				tc.rest, got.failureShape(), got.anthropicTuning, tc.frame, tc.tuning)
@@ -83,7 +84,7 @@ func TestRelayPathKeepsLegacyForwardDecisions(t *testing.T) {
 		{"/v1/models", "", noFailureFrame},
 	}
 	for _, tc := range codexCases {
-		got := relayManagedPath("/codex" + tc.rest)
+		got := relayManagedPath(http.MethodPost, "/codex"+tc.rest, false)
 		if got.shape != tc.shape || got.failureShape() != tc.frame || got.anthropicTuning {
 			t.Errorf("codex %q: shape=%q frame=%v tuning=%t, want shape=%q frame=%v",
 				tc.rest, got.shape, got.failureShape(), got.anthropicTuning, tc.shape, tc.frame)

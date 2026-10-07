@@ -1,6 +1,7 @@
 // paths.go 是 relay 对请求路径的唯一判据:属于哪个客户端路由、去掉前缀后的子路径、
-// 端点类别与形态。guard、诊断摘要、转发与用量捕获都只经这里判路径,不各自比较前缀
-// 或截取子路径(TestRelayRoutePrefixesOnlyInPathsGo 守住)。
+// 端点类别与形态、method + 子路径是否在已知清单内。guard、诊断摘要、转发与用量捕获
+// 都只经这里判路径,不各自比较前缀或截取子路径(TestRelayRoutePrefixesOnlyInPathsGo 守住)。
+// 观察期只统计清单外的路径(path_observe.go),不拦截任何路径。
 package relay
 
 import (
@@ -28,18 +29,25 @@ const (
 	pathOther       relayPathKind = "other"
 )
 
-// 端点子路径(去掉尾斜杠后比较)。
+// 端点子路径;OpenAI 两种形态同时是 incomingOpenAIShape 的取值。
 const (
 	anthropicMessagesPath = "/v1/messages"
 	countTokensPath       = anthropicMessagesPath + "/count_tokens"
 	modelsPath            = "/v1/models"
+	openAIResponsesPath   = "/v1/responses"
+	openAIChatPath        = "/v1/chat/completions"
 )
 
 // relayPath 是一次请求在 relay 眼里的路径事实;非客户端路由的 client 与 rest 为空。
 type relayPath struct {
 	client string
-	rest   string
-	kind   relayPathKind
+	// method 是 methodCategory 归类后的 method(非标准 method 记为 other)。
+	method    string
+	websocket bool
+	rest      string
+	kind      relayPathKind
+	// known:method + 子路径(+是否 WebSocket)在 knownRelayPaths 里。
+	known bool
 	// shape 是 Codex 补全请求的 OpenAI 端点形态(incomingOpenAIShape),其余为空。
 	shape string
 	// anthropicTuning:Claude 子路径以 /v1/messages 结尾时应用渠道调参。比 kind 宽也比 kind 窄
@@ -47,12 +55,30 @@ type relayPath struct {
 	anthropicTuning bool
 }
 
-func requestRelayPath(request *http.Request) relayPath {
-	return relayManagedPath(request.URL.Path)
+// relayPathKey 是已知清单的键:客户端、method、子路径(精确匹配)与是否 WebSocket。
+type relayPathKey struct {
+	client, method, rest string
+	websocket            bool
 }
 
-func relayManagedPath(urlPath string) relayPath {
-	path := relayPath{client: relayRouteClient(urlPath), kind: pathOther}
+// knownRelayPaths 是受管客户端已知会访问的请求(Claude Code 的 ANTHROPIC_BASE_URL 指向 /claude,
+// Codex 的 base_url 指向 /codex/v1)。观察期只用来统计清单外的路径,不拦截;只读。
+var knownRelayPaths = map[relayPathKey]struct{}{
+	{serverconfig.ClientClaudeCode, http.MethodPost, anthropicMessagesPath, false}: {},
+	{serverconfig.ClientClaudeCode, http.MethodPost, countTokensPath, false}:       {},
+	{serverconfig.ClientClaudeCode, http.MethodGet, modelsPath, false}:             {},
+	{serverconfig.ClientCodex, http.MethodPost, openAIResponsesPath, false}:        {},
+	{serverconfig.ClientCodex, http.MethodPost, openAIChatPath, false}:             {},
+	{serverconfig.ClientCodex, http.MethodGet, modelsPath, false}:                  {},
+	{serverconfig.ClientCodex, http.MethodGet, openAIResponsesPath, true}:          {},
+}
+
+func requestRelayPath(request *http.Request) relayPath {
+	return relayManagedPath(request.Method, request.URL.Path, isWebSocketUpgrade(request))
+}
+
+func relayManagedPath(method, urlPath string, websocket bool) relayPath {
+	path := relayPath{client: relayRouteClient(urlPath), method: methodCategory(method), websocket: websocket, kind: pathOther}
 	switch path.client {
 	case serverconfig.ClientClaudeCode:
 		path.rest = strings.TrimPrefix(urlPath, claudeRouteRoot)
@@ -62,7 +88,10 @@ func relayManagedPath(urlPath string) relayPath {
 		path.rest = strings.TrimPrefix(urlPath, codexRouteRoot)
 		path.shape = incomingOpenAIShape(path.rest)
 		path.kind = codexPathKind(path.rest, path.shape)
+	default:
+		return path
 	}
+	_, path.known = knownRelayPaths[relayPathKey{path.client, path.method, path.rest, websocket}]
 	return path
 }
 
@@ -106,9 +135,9 @@ func incomingOpenAIShape(rest string) string {
 	trimmed := strings.TrimRight(rest, "/")
 	switch {
 	case strings.HasSuffix(trimmed, "/responses"):
-		return "/v1/responses"
+		return openAIResponsesPath
 	case strings.HasSuffix(trimmed, "/chat/completions"):
-		return "/v1/chat/completions"
+		return openAIChatPath
 	default:
 		return ""
 	}

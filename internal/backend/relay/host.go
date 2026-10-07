@@ -55,6 +55,8 @@ type Host struct {
 	// crossSiteBlockingOverride 仅供测试打开入口拦截,生产恒为 false
 	// (开关以 crossSiteBlockingEnabled 为准)。
 	crossSiteBlockingOverride bool
+	// pathLog 让清单外路径的每种组合进程内只记一行 app.log(见 path_observe.go)。
+	pathLog *pathObservations
 }
 
 func NewHost(configs *serverconfig.Manager) (*Host, error) {
@@ -70,6 +72,7 @@ func NewHost(configs *serverconfig.Manager) (*Host, error) {
 		lastRequestUnix: map[string]int64{},
 		diag:            reqdiag.Default(),
 		guardLog:        newGuardObservations(logger.Infof),
+		pathLog:         newPathObservations(logger.Infof),
 	}
 	if transport, ok := host.upstream.Transport.(*http.Transport); ok {
 		transport.DisableCompression = true
