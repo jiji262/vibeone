@@ -177,6 +177,7 @@ func NewProxyService(proxy *mitm.ProxyServer, certManager *certs.Manager, caCert
 		logger.Errorf("init backend host failed: %v", err)
 	} else {
 		service.backendHost = host
+		logUnloadableConfig(host.ConfigHealth())
 	}
 	return service
 }
@@ -193,6 +194,7 @@ func (s *ProxyService) ensureBackendHost() error {
 		return err
 	}
 	s.backendHost = host
+	logUnloadableConfig(host.ConfigHealth())
 	return nil
 }
 
