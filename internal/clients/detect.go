@@ -29,6 +29,9 @@ type State struct {
 	// CodexLoginMaterial 仅 codex:auth.json 含 OAuth 登录材料,
 	// 前端据此在接管前提示「登录态将被快照保存,停用接管时找回」(spec §2)。
 	CodexLoginMaterial bool `json:"codexLoginMaterial"`
+	// LastRestore 只出现在「停用接管」的返回值里:这次恢复的摘要。Detect 从不填,
+	// 没有快照可恢复(停服后再停用)时也为空。
+	LastRestore *RestoreSummary `json:"lastRestore,omitempty"`
 }
 
 // Detect 探测客户端安装/接管/漂移状态。全程只读,任何文件损坏都降级为状态位

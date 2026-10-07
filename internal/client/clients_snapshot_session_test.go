@@ -74,7 +74,7 @@ func TestSnapshotForgottenAfterSuccessfulRestore(t *testing.T) {
 	if err := service.applyEnabledClients(cfg); err != nil {
 		t.Fatal(err)
 	}
-	if err := service.restoreCapturedClients(cfg); err != nil {
+	if err := service.restoreCapturedClients(cfg, restoreCauseStop); err != nil {
 		t.Fatal(err)
 	}
 	if snapshotCapturedT(t, serverconfig.ClientClaudeCode) {
@@ -95,7 +95,7 @@ func TestSnapshotKeptWhenOverlayFinishFails(t *testing.T) {
 		t.Fatal("收尾失败时 live 会被回滚,快照必须保留")
 	}
 	cfg := saveEnabledClientConfig(t, store, serverconfig.ClientClaudeCode, nil)
-	if err := service.restoreCapturedClients(cfg); err == nil {
+	if err := service.restoreCapturedClients(cfg, restoreCauseStop); err == nil {
 		t.Fatal("停服路径收尾失败也应报错")
 	}
 	if !snapshotCapturedT(t, serverconfig.ClientClaudeCode) {
@@ -186,7 +186,7 @@ func TestStopThenDisableKeepsUserLoopbackBaseURL(t *testing.T) {
 	if err := service.applyEnabledClients(cfg); err != nil {
 		t.Fatal(err)
 	}
-	if err := service.restoreCapturedClients(cfg); err != nil {
+	if err := service.restoreCapturedClients(cfg, restoreCauseStop); err != nil {
 		t.Fatal(err)
 	}
 	assertFileEqual(t, settings, original)
@@ -243,7 +243,7 @@ func TestStopRestoreToleratesConcurrentDisable(t *testing.T) {
 		}
 		return captured, at, err
 	}
-	if err := service.restoreCapturedClients(cfg); err != nil {
+	if err := service.restoreCapturedClients(cfg, restoreCauseStop); err != nil {
 		t.Fatalf("快照已被并发恢复并丢弃时,停服路径应视为已恢复: %v", err)
 	}
 	assertFileEqual(t, settings, original)

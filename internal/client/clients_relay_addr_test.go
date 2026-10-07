@@ -27,7 +27,7 @@ func TestNonLoopbackRelayStopRestoresByteExact(t *testing.T) {
 	if data, _ := os.ReadFile(settings); !strings.Contains(string(data), "http://"+lanRelayListenAddr+"/claude") {
 		t.Fatalf("前置条件:接管应写入非回环中继地址: %s", data)
 	}
-	if err := service.restoreCapturedClients(cfg); err != nil {
+	if err := service.restoreCapturedClients(cfg, restoreCauseStop); err != nil {
 		t.Fatal(err)
 	}
 	assertFileEqual(t, settings, original)

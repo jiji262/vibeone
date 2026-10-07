@@ -65,7 +65,7 @@ func TestApplyRestoreAndLifecycleUseOneOverlayComposer(t *testing.T) {
 	if err := service.applyEnabledClients(saved); err != nil {
 		t.Fatal(err)
 	}
-	if err := service.restoreCapturedClients(saved); err != nil {
+	if err := service.restoreCapturedClients(saved, restoreCauseStop); err != nil {
 		t.Fatal(err)
 	}
 	if service.clientOverlayState.composer != recorder {
