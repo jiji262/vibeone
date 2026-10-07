@@ -33,6 +33,7 @@ import {
   validateClients,
 } from "@/state/clientBindings";
 import { configHealthFromState, configRecovered, createRecoveryReload } from "@/state/configHealth";
+import { buildCloneName } from "@/state/providerDraft";
 
 const APP_STATE_STORAGE_KEY = "cursor-client:runtime-state:v2";
 const GENERIC_SERVICE_ERROR = "服务错误";
@@ -1828,19 +1829,6 @@ export function buildProviderCloneDraft(source, providers) {
     displayName: buildCloneName(new Set(existing.map((provider) => provider.displayName)), base.displayName || "Provider"),
     models,
   };
-}
-
-// 复制名的序号从 2 起：原名算第 1 个。
-const CLONE_NAME_FIRST_NUMBER = 2;
-
-// buildCloneName 在完整原名后追加「 (N)」并跳过已占用的名字。不复用 buildNextName：
-// 它会把末尾的 -数字 当成旧序号剥掉，而显示名默认就是 model ID（gpt-5、claude-sonnet-4-5），剥掉就成了别的模型名。
-function buildCloneName(taken, sourceName) {
-  let next = CLONE_NAME_FIRST_NUMBER;
-  while (taken.has(`${sourceName} (${next})`)) {
-    next += 1;
-  }
-  return `${sourceName} (${next})`;
 }
 
 export async function saveModelAdapterAt(index, adapter) {

@@ -1,4 +1,4 @@
-// 渠道抽屉里模型草稿的纯函数层：合并拉取结果、差异标记、批量启停。
+// 渠道抽屉里模型草稿的纯函数层：合并拉取结果、差异标记、批量启停、复制命名。
 // 与 clientBindings.js 同规则：零依赖（只引同目录纯模块），可被 node --test 直接单测。
 import { CLIENT_CLAUDE_CODE, CLIENT_CODEX, CLIENT_IDS, normalizeClients } from "./clientBindings.js";
 
@@ -26,6 +26,20 @@ export function mergeDiscoveredModels(models, options, createModel) {
   });
   for (const model of existing.values()) next.push(model);
   return next;
+}
+
+// 复制名的序号从 2 起：原名算第 1 个。
+const CLONE_NAME_FIRST_NUMBER = 2;
+
+// buildCloneName 给「复制渠道」起名：在完整原名后追加「 (N)」并跳过已占用的名字（taken 是 Set）。
+// 不复用 appState 的 buildNextName：它会把末尾的 -数字 当成旧序号剥掉，
+// 而显示名默认就是 model ID（gpt-5、claude-sonnet-4-5），剥掉就成了别的模型名。
+export function buildCloneName(taken, sourceName) {
+  let next = CLONE_NAME_FIRST_NUMBER;
+  while (taken.has(`${sourceName} (${next})`)) {
+    next += 1;
+  }
+  return `${sourceName} (${next})`;
 }
 
 // 差异标记与筛选值共用一套取值：all 只用于筛选，new / missing 同时是模型行的标记。
