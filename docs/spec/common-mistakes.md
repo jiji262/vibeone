@@ -234,6 +234,11 @@
 - **后果**：`labelA === labelB`、`Set.has(label)`、`switch (label)` 这类按文案比较的逻辑，测试全绿；打包后遇到模板字符串永远为假，遇到普通字面量又碰巧为真，更难发现。
 - **规则**：分支判断只用来源码、枚举值这类不含汉字的值，文案在最后一步拼出来展示（范式：`state/modelCapabilities.js` 的 `autoLimitsHint` 比较 `contextSource`，不比较 `sourceLabel(...)` 的结果）。返回文案的函数用 `""` 表示「不显示」：i18n 对象在 `v-if` 里是真值。
 
+### 用 `vueMount.mjs` 挂载带 `Modal` 的组件，`v-show` / `Transition` 直接抛错
+
+- **事实**（2026-10-08，C20 费用确认框）：`Modal.vue` 用了 `v-show` 和 `<Transition>`，两者都来自 runtime-dom：`v-show` 写 `el.style.display`，`Transition` 要 `classList` 和 `requestAnimationFrame`。`vueMount.mjs` 的节点是普通对象，挂载即报 `Cannot read properties of undefined (reading 'display')`；补上 `style` 也会卡在 `Transition`。
+- **规则**：弹窗类组件把状态与结算放进 composable 单独测（范式：`useModelTestCostConfirm.js`），组件只剩模板；模板里的文案与结构用 `vue/server-renderer` 的 `renderToString` 断言，Teleport 的内容在 `context.teleports.body` 里（范式：`modelTestCostConfirm.test.mjs`、`modelTestPins.test.mjs`）。不要为了能挂载去给 `vueMount.mjs` 补 DOM 动画相关的桩。
+
 ## Artifact 分段读取
 
 ### 在 chunk EOF 时过早返回整个 artifact EOF
