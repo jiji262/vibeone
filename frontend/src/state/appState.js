@@ -1949,9 +1949,13 @@ export async function startService() {
   }
   appState.serviceBusy = true;
   try {
-    const saved = await persistUserConfig();
-    if (!saved.ok) {
-      return saved;
+    // config.yaml 无法加载时内存里是后端沿用的配置(启动期为默认配置),与后端一致、无需写盘;
+    // 写盘会把用户正在修的原文件覆盖掉。
+    if (!appState.configHealth.degraded) {
+      const saved = await persistUserConfig();
+      if (!saved.ok) {
+        return saved;
+      }
     }
     const state = await startProxyService();
     applyProxyState(state);
