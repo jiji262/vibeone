@@ -90,8 +90,8 @@ func TestDownloadFailuresCarryErrorCode(t *testing.T) {
 		}
 	}))
 	defer server.Close()
+	// 这两条不能停滞：用默认停顿窗口，高负载下也不会被误判成停滞。
 	manager, _ := newRecordingManager(t, server)
-	manager.stallTimeout = stallTestTimeout
 
 	mismatch := newDownloadInfo(t, server.URL+"/a.tar.gz", "other")
 	_, err := manager.downloadUpdate(context.Background(), mismatch)
@@ -100,7 +100,9 @@ func TestDownloadFailuresCarryErrorCode(t *testing.T) {
 	_, err = manager.downloadUpdate(context.Background(), newDownloadInfo(t, server.URL+"/broken", "payload"))
 	assertErrorCode(t, err, codeDownloadFailed, "download request failed: 500 Internal Server Error")
 
-	_, err = manager.downloadUpdate(context.Background(), newDownloadInfo(t, server.URL+"/stall", "payload"))
+	// 「必须停滞」单独用短窗口的 Manager，两个断言方向不共用一个旋钮。
+	stalling := &Manager{client: server.Client(), stallTimeout: stallTestTimeout}
+	_, err = stalling.downloadUpdate(context.Background(), newDownloadInfo(t, server.URL+"/stall", "payload"))
 	assertErrorCode(t, err, codeDownloadStalled, "")
 	if !strings.Contains(err.Error(), "download stalled") {
 		t.Fatalf("停滞的原始串 = %q", err)
