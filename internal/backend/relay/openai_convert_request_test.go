@@ -155,13 +155,81 @@ func TestConvertResponsesRequestToolsAndChoice(t *testing.T) {
 	}
 }
 
-func TestConvertResponsesRequestRejectsNonFunctionTool(t *testing.T) {
+// TestConvertResponsesRequestDropsNonFunctionToolWithWarning 钉住:非 function 工具剔除而不是整轮失败,
+// 并把被剔除的 type 交给调用方告知用户;tools 清空时一并删除 tool_choice 与 parallel_tool_calls,
+// 否则部分 chat 厂商会因「有 tool_choice 无 tools」或空 tools 数组回 400。
+func TestConvertResponsesRequestDropsNonFunctionToolWithWarning(t *testing.T) {
+	input := map[string]any{
+		"input":               "hi",
+		"tools":               []any{map[string]any{"type": "web_search"}},
+		"tool_choice":         "required",
+		"parallel_tool_calls": true,
+	}
+	output, dropped, err := convertResponsesRequestToChatDetailed(input)
+	if err != nil {
+		t.Fatalf("非 function 工具不应让转换失败: %v", err)
+	}
+	if len(dropped) != 1 || dropped[0] != "web_search" {
+		t.Fatalf("dropped = %v, want [web_search]", dropped)
+	}
+	for _, key := range []string{"tools", "tool_choice", "parallel_tool_calls"} {
+		if _, ok := output[key]; ok {
+			t.Fatalf("tools 被全部剔除后不应保留 %s: %#v", key, output[key])
+		}
+	}
+}
+
+// TestConvertResponsesRequestKeepsFunctionToolsWhenMixed 钉住:混合时只剔除非 function,function 照常转换。
+func TestConvertResponsesRequestKeepsFunctionToolsWhenMixed(t *testing.T) {
 	input := map[string]any{
 		"input": "hi",
-		"tools": []any{map[string]any{"type": "web_search"}},
+		"tools": []any{
+			map[string]any{"type": "web_search"},
+			map[string]any{"type": "function", "name": "read_file", "parameters": map[string]any{"type": "object"}},
+		},
+		"tool_choice": map[string]any{"type": "web_search"},
 	}
-	if _, err := convertResponsesRequestToChat(input); err == nil || !strings.Contains(err.Error(), "web_search") {
-		t.Fatalf("非 function 工具应显式报错而非静默丢弃,得到 %v", err)
+	output, dropped, err := convertResponsesRequestToChatDetailed(input)
+	if err != nil {
+		t.Fatalf("convert: %v", err)
+	}
+	tools, _ := output["tools"].([]any)
+	if len(tools) != 1 || len(dropped) != 1 {
+		t.Fatalf("tools=%#v dropped=%v", tools, dropped)
+	}
+	if _, ok := output["tool_choice"]; ok {
+		t.Fatalf("指向被剔除工具类型的 tool_choice 应删除: %#v", output["tool_choice"])
+	}
+}
+
+// TestConvertResponsesRequestDroppedTypesSortedUnique 钉住:剔除清单排序去重,缺 type 记为 unknown,
+// 同一组工具无论顺序都得到同一份清单(日志节流按它做键)。
+func TestConvertResponsesRequestDroppedTypesSortedUnique(t *testing.T) {
+	input := map[string]any{"input": "hi", "tools": []any{
+		map[string]any{"type": "web_search"},
+		map[string]any{"type": "file_search"},
+		map[string]any{"type": "web_search"},
+		map[string]any{},
+	}}
+	_, dropped, err := convertResponsesRequestToChatDetailed(input)
+	if err != nil {
+		t.Fatalf("convert: %v", err)
+	}
+	want := []string{"file_search", "unknown", "web_search"}
+	if strings.Join(dropped, ",") != strings.Join(want, ",") {
+		t.Fatalf("dropped = %v, want %v", dropped, want)
+	}
+}
+
+// TestConvertResponsesRequestStillRejectsMalformedTools 钉住:结构错误(非对象、function 缺 name)仍然报错。
+func TestConvertResponsesRequestStillRejectsMalformedTools(t *testing.T) {
+	for name, tools := range map[string][]any{
+		"non-object":         {"web_search"},
+		"function-sans-name": {map[string]any{"type": "function"}},
+	} {
+		if _, _, err := convertResponsesRequestToChatDetailed(map[string]any{"input": "hi", "tools": tools}); err == nil {
+			t.Fatalf("%s 应报错", name)
+		}
 	}
 }
 

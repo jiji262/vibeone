@@ -6,29 +6,39 @@ import (
 	"strings"
 )
 
-// convertResponsesRequestToChat 把 Responses API 请求体转成 Chat Completions 请求体。
-// 输入是客户端原始 JSON(map 形态),规则见 r3 报告 §1;未知同名标量字段直通。
+// convertResponsesRequestToChat 是不关心被剔除工具的调用方入口,语义同 Detailed 版。
 func convertResponsesRequestToChat(payload map[string]any) (map[string]any, error) {
+	output, _, err := convertResponsesRequestToChatDetailed(payload)
+	return output, err
+}
+
+// convertResponsesRequestToChatDetailed 把 Responses API 请求体转成 Chat Completions 请求体,
+// 并返回被剔除的非 function 工具 type(已排序去重)。
+// 输入是客户端原始 JSON(map 形态),规则见 r3 报告 §1;未知同名标量字段直通。
+func convertResponsesRequestToChatDetailed(payload map[string]any) (map[string]any, []string, error) {
 	output := make(map[string]any, len(payload))
 	for key, value := range payload {
 		output[key] = value
 	}
 	messages, err := chatMessagesFromResponsesInput(payload["instructions"], payload["input"])
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	output["messages"] = messages
 	delete(output, "instructions")
 	delete(output, "input")
+	var dropped []string
 	if tools, ok := payload["tools"].([]any); ok {
-		converted, err := chatToolsFromResponsesTools(tools)
+		var converted []any
+		converted, dropped, err = chatToolsFromResponsesTools(tools)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		output["tools"] = converted
 	}
 	convertResponsesScalarsToChat(payload, output)
-	return output, nil
+	pruneDroppedToolFields(output, dropped)
+	return output, uniqueSortedToolTypes(dropped), nil
 }
 
 // convertResponsesScalarsToChat 搬运标量字段:改名、嵌套调整与不可转字段的显式丢弃。
@@ -249,33 +259,6 @@ func chatContentFromResponsesContent(role string, content any) (any, error) {
 	default:
 		return nil, fmt.Errorf("content 字段必须是字符串或数组")
 	}
-}
-
-// chatToolsFromResponsesTools 把 responses 扁平工具定义转成 chat 嵌套形态;
-// 非 function 工具(web_search 等)无 chat 等价物,显式报错而非静默丢弃。
-func chatToolsFromResponsesTools(tools []any) ([]any, error) {
-	converted := make([]any, 0, len(tools))
-	for _, tool := range tools {
-		entry, ok := tool.(map[string]any)
-		if !ok {
-			return nil, fmt.Errorf("tools 数组元素必须是对象")
-		}
-		toolType, _ := entry["type"].(string)
-		if toolType != "function" {
-			return nil, fmt.Errorf("工具类型 %q 无法转换为 chat 形态", toolType)
-		}
-		function := map[string]any{}
-		for _, key := range []string{"name", "description", "parameters", "strict"} {
-			if value, ok := entry[key]; ok {
-				function[key] = value
-			}
-		}
-		if function["name"] == nil {
-			return nil, fmt.Errorf("function 工具缺少 name")
-		}
-		converted = append(converted, map[string]any{"type": "function", "function": function})
-	}
-	return converted, nil
 }
 
 // stringifyResponsesOutput:工具输出 string 直用,结构化输出 JSON 序列化兜底。
