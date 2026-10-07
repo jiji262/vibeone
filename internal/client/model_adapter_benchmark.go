@@ -542,6 +542,9 @@ func buildModelAdapterTestErrorSummary(err error) string {
 	case strings.Contains(strings.ToLower(message), "context canceled"):
 		return "测试已停止"
 	}
+	if label := summarizeModelAdapterTransportFailure(err, message); label != "" {
+		return "测试失败 · " + label
+	}
 	if detail := summarizeModelAdapterTestFailure(message); detail != "" {
 		return "测试失败 · " + detail
 	}
@@ -587,22 +590,17 @@ func extractLabeledToken(message string, label string) string {
 	return strings.TrimSpace(rest)
 }
 
-// extractProviderErrorFields 解析响应正文中的 Anthropic/OpenAI 错误对象。
+// extractProviderErrorFields 解析响应正文中的错误体,可识别的形状见 providerErrorBody。
 func extractProviderErrorFields(message string) (string, string) {
 	start := strings.Index(message, "{")
 	if start < 0 {
 		return "", ""
 	}
-	var payload struct {
-		Error struct {
-			Type    string `json:"type"`
-			Message string `json:"message"`
-		} `json:"error"`
-	}
-	if err := json.Unmarshal([]byte(message[start:]), &payload); err != nil {
+	var body providerErrorBody
+	if err := json.Unmarshal([]byte(message[start:]), &body); err != nil {
 		return "", ""
 	}
-	return strings.TrimSpace(payload.Error.Type), strings.TrimSpace(payload.Error.Message)
+	return body.fields()
 }
 
 func truncateRunes(value string, limit int) string {

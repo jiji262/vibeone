@@ -1,0 +1,84 @@
+package client
+
+import (
+	"encoding/json"
+	"strings"
+
+	"cursor/internal/reqdiag"
+)
+
+// unreachableUpstreamLabel 是没拿到上游响应的连接失败在摘要里的写法。
+const unreachableUpstreamLabel = "连不上上游"
+
+// connectCauseLabels 与 relay 自造错误(relay/self_error.go)的连接成因措辞保持一致。
+var connectCauseLabels = map[reqdiag.ConnectCause]string{
+	reqdiag.ConnectCauseDNS:     "域名解析失败",
+	reqdiag.ConnectCauseRefused: "对方拒绝连接",
+	reqdiag.ConnectCauseTLS:     "TLS 握手失败",
+	reqdiag.ConnectCauseTimeout: "连接超时",
+}
+
+// summarizeModelAdapterTransportFailure 只处理没拿到上游响应(无 status=)的连接失败,
+// 判据与 relay 共用 reqdiag,只认错误类型;识别不了返回空串,由调用方落回原有摘要。
+// 测速的总 deadline 总是先于空闲看门狗到期,且看门狗错误没有类型,这里不判 idle。
+func summarizeModelAdapterTransportFailure(err error, message string) string {
+	if extractLabeledToken(message, "status=") != "" {
+		return ""
+	}
+	if reqdiag.ClassifyTransport(err, false, nil) != reqdiag.ClassConnectFailed {
+		return ""
+	}
+	if hint := connectCauseLabels[reqdiag.ConnectCauseOf(err)]; hint != "" {
+		return unreachableUpstreamLabel + " · " + hint
+	}
+	return unreachableUpstreamLabel
+}
+
+// providerErrorBody 是摘要能识别的错误体字段。按结构体解码,键名大小写不敏感,
+// 与改造前一致;error 可能是对象也可能是字符串,先留原文再分别判断。
+type providerErrorBody struct {
+	Error            json.RawMessage `json:"error"`
+	Message          looseString     `json:"message"`
+	Detail           looseString     `json:"detail"`
+	Msg              looseString     `json:"msg"`
+	ErrorDescription looseString     `json:"error_description"`
+	ErrorMsg         looseString     `json:"error_msg"`
+}
+
+// providerErrorObject 是 {"error":{...}} 的对象形态;没有 type 时用 code 顶上。
+type providerErrorObject struct {
+	Type    looseString `json:"type"`
+	Code    looseString `json:"code"`
+	Message looseString `json:"message"`
+}
+
+// fields 返回 (错误类型, 错误正文)。正文优先取 error 对象里的 message,
+// 其次是顶层 message/detail/msg/error_description/error_msg;
+// error 是字符串时:没有顶层正文就当正文,有顶层正文就当类型(OAuth、网关常见写法)。
+func (body providerErrorBody) fields() (string, string) {
+	flat := firstNonEmptyTrimmed(string(body.Message), string(body.Detail), string(body.Msg),
+		string(body.ErrorDescription), string(body.ErrorMsg))
+	var label looseString
+	_ = json.Unmarshal(body.Error, &label)
+	if label != "" {
+		if flat == "" {
+			return "", string(label)
+		}
+		return string(label), flat
+	}
+	var object providerErrorObject
+	_ = json.Unmarshal(body.Error, &object)
+	return firstNonEmptyTrimmed(string(object.Type), string(object.Code)),
+		firstNonEmptyTrimmed(string(object.Message), flat)
+}
+
+// looseString 只接受 JSON 字符串,其他类型(数字、数组、对象、null)一律当空,不让整体解码失败。
+type looseString string
+
+func (value *looseString) UnmarshalJSON(data []byte) error {
+	var text string
+	if json.Unmarshal(data, &text) == nil {
+		*value = looseString(strings.TrimSpace(text))
+	}
+	return nil
+}

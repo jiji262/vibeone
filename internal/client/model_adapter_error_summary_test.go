@@ -1,0 +1,122 @@
+package client
+
+import (
+	"crypto/tls"
+	"crypto/x509"
+	"errors"
+	"fmt"
+	"net"
+	"os"
+	"syscall"
+	"testing"
+
+	serverconfig "cursor/internal/backend/server/config"
+)
+
+// 国内厂商与网关常见的错误体:error 为字符串、顶层 message/detail/msg 等。
+func TestErrorSummaryReadsFlatMessageShapes(t *testing.T) {
+	cases := []struct {
+		name string
+		body string
+		want string
+	}{
+		{"error-string", `{"error":"invalid api key"}`, "测试失败 · HTTP 401 · invalid api key"},
+		{"detail", `{"detail":"Model not supported"}`, "测试失败 · HTTP 401 · Model not supported"},
+		{"msg-with-numeric-code", `{"msg":"余额不足","code":1001}`, "测试失败 · HTTP 401 · 余额不足"},
+		{"error-description", `{"error_description":"Token expired"}`, "测试失败 · HTTP 401 · Token expired"},
+		{"error-msg", `{"error_code":110,"error_msg":"Access token invalid"}`, "测试失败 · HTTP 401 · Access token invalid"},
+		{"top-level-message", `{"message":"Too many requests"}`, "测试失败 · HTTP 401 · Too many requests"},
+		{"error-object-code-without-type", `{"error":{"code":"1211","message":"模型不存在"}}`, "测试失败 · HTTP 401 · 1211 · 模型不存在"},
+		{"error-string-with-description", `{"error":"invalid_grant","error_description":"Token expired"}`, "测试失败 · HTTP 401 · invalid_grant · Token expired"},
+		{"error-string-with-message", `{"statusCode":401,"message":"Invalid token","error":"Unauthorized"}`, "测试失败 · HTTP 401 · Unauthorized · Invalid token"},
+		{"error-object-without-message", `{"error":{"type":"auth_error"},"message":"bad key"}`, "测试失败 · HTTP 401 · auth_error · bad key"},
+		{"non-string-fields-ignored", `{"error":{"type":7,"message":["x"]},"detail":[{"msg":"field required"}]}`, "测试失败 · HTTP 401"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			err := errors.New("openai adapter status=401 body=" + tc.body)
+			if got := buildModelAdapterTestErrorSummary(err); got != tc.want {
+				t.Fatalf("summary = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+// 拿到响应之前的连接失败标成「连不上上游」并说明成因,与 relay 自造错误同一套判据。
+func TestErrorSummaryLabelsDNSAndRefusedAsUnreachable(t *testing.T) {
+	cases := []struct {
+		name string
+		err  error
+		want string
+	}{
+		{"dns", dialURLError(&net.DNSError{Err: "no such host", Name: "api.example.test", IsNotFound: true}), "测试失败 · 连不上上游 · 域名解析失败"},
+		{"refused", dialURLError(&os.SyscallError{Syscall: "connect", Err: syscall.ECONNREFUSED}), "测试失败 · 连不上上游 · 对方拒绝连接"},
+		{"tls", dialURLError(&tls.CertificateVerificationError{Err: x509.UnknownAuthorityError{}}), "测试失败 · 连不上上游 · TLS 握手失败"},
+		{"dial-timeout", dialURLError(os.ErrDeadlineExceeded), "测试失败 · 连不上上游 · 连接超时"},
+		{"other-dial", dialURLError(&os.SyscallError{Syscall: "connect", Err: syscall.ENETUNREACH}), "测试失败 · 连不上上游"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := buildModelAdapterTestErrorSummary(tc.err); got != tc.want {
+				t.Fatalf("summary = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+// 只认具体错误类型:文本里带 dial / no such host 的普通错误不能被误判成连不上。
+func TestErrorSummaryKeepsPlainErrorsGeneric(t *testing.T) {
+	for _, err := range []error{
+		errors.New("dial tcp: lookup api.example.test: no such host"),
+		errors.New("dial tcp 127.0.0.1:1: connect: connection refused"),
+		errors.New("tls: failed to verify certificate"),
+		fmt.Errorf("wrapped: %v", dialURLError(syscall.ECONNREFUSED)),
+	} {
+		if got := buildModelAdapterTestErrorSummary(err); got != "测试失败" {
+			t.Fatalf("summary for %q = %q, want 测试失败", err.Error(), got)
+		}
+	}
+}
+
+// 带 status= 的错误已经拿到上游响应,即便错误链里有连接类错误也按状态码摘要。
+func TestErrorSummaryPrefersStatusOverTransportType(t *testing.T) {
+	err := fmt.Errorf("openai adapter status=502 body=%w", &net.DNSError{Err: "no such host", Name: "x"})
+	if got := buildModelAdapterTestErrorSummary(err); got != "测试失败 · HTTP 502" {
+		t.Fatalf("summary = %q, want 测试失败 · HTTP 502", got)
+	}
+}
+
+// 端到端:真实适配器连一个已关闭的回环端口,错误链要保留类型并标成「连不上上游」。
+func TestModelAdapterTestLabelsRefusedLoopbackAsUnreachable(t *testing.T) {
+	baseURL := closedLoopbackURL(t)
+	for _, providerType := range []string{"openai", "anthropic"} {
+		t.Run(providerType, func(t *testing.T) {
+			adapter := serverconfig.ModelAdapterConfig{
+				ID: "adapter-" + providerType, Type: providerType, BaseURL: baseURL,
+				APIKey: "test-key", ModelID: "test-model", DisplayName: "test-model",
+			}
+			result, err := (&ProxyService{}).runModelAdapterTest(adapter, "hash")
+			if err == nil {
+				t.Fatal("expected connection error")
+			}
+			want := "测试失败 · 连不上上游 · 对方拒绝连接"
+			if result.SummaryText != want || result.Error != want {
+				t.Fatalf("summary/error = %q / %q, want %q (raw %q)", result.SummaryText, result.Error, want, result.RawResponse)
+			}
+		})
+	}
+}
+
+// closedLoopbackURL 返回一个刚释放的回环端口地址,连接会被立即拒绝。
+func closedLoopbackURL(t *testing.T) string {
+	t.Helper()
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("listen: %v", err)
+	}
+	address := listener.Addr().String()
+	if err := listener.Close(); err != nil {
+		t.Fatalf("close listener: %v", err)
+	}
+	return "http://" + address
+}
