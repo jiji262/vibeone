@@ -139,7 +139,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1565,
+          "line": 1569,
           "column": 14
         }
       ]
@@ -300,7 +300,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 741,
+          "line": 742,
           "column": 14
         }
       ]
@@ -353,7 +353,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 76,
+          "line": 77,
           "column": 12
         }
       ]
@@ -507,7 +507,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 708,
+          "line": 709,
           "column": 14
         }
       ]
@@ -819,7 +819,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 664,
+          "line": 665,
           "column": 16
         }
       ]
@@ -925,7 +925,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1876,
+          "line": 1888,
           "column": 46
         }
       ]
@@ -1072,7 +1072,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 350,
+          "line": 351,
           "column": 14
         }
       ]
@@ -1101,7 +1101,7 @@
         },
         {
           "file": "src/state/appState.js",
-          "line": 1542,
+          "line": 1546,
           "column": 47
         },
         {
@@ -1248,7 +1248,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 763,
+          "line": 764,
           "column": 12
         }
       ]
@@ -1686,7 +1686,7 @@
         },
         {
           "file": "src/state/appState.js",
-          "line": 376,
+          "line": 377,
           "column": 36
         }
       ]
@@ -1908,7 +1908,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1526,
+          "line": 1530,
           "column": 12
         },
         {
@@ -1949,7 +1949,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 750,
+          "line": 751,
           "column": 14
         }
       ]
@@ -2028,6 +2028,18 @@
           "file": "src/components/cursor/CursorStatCards.vue",
           "line": 86,
           "column": 69
+        }
+      ]
+    },
+    "2911150fde61e53a": {
+      "source": "安装包下载失败，请稍后重试。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/updateErrors.js",
+          "line": 11,
+          "column": 20
         }
       ]
     },
@@ -2321,7 +2333,7 @@
         },
         {
           "file": "src/state/appState.js",
-          "line": 1607,
+          "line": 1619,
           "column": 12
         }
       ]
@@ -2518,22 +2530,22 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 645,
+          "line": 646,
           "column": 16
         },
         {
           "file": "src/state/appState.js",
-          "line": 722,
+          "line": 723,
           "column": 16
         },
         {
           "file": "src/state/appState.js",
-          "line": 728,
+          "line": 729,
           "column": 16
         },
         {
           "file": "src/state/appState.js",
-          "line": 734,
+          "line": 735,
           "column": 16
         }
       ]
@@ -2643,6 +2655,18 @@
           "file": "src/components/providers/ProviderDrawer.vue",
           "line": 400,
           "column": 12
+        }
+      ]
+    },
+    "367bbb981059ec96": {
+      "source": "安装包写不进磁盘，请检查磁盘空间或临时目录权限。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/updateErrors.js",
+          "line": 12,
+          "column": 22
         }
       ]
     },
@@ -2766,7 +2790,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1599,
+          "line": 1611,
           "column": 14
         }
       ]
@@ -2952,6 +2976,18 @@
         }
       ]
     },
+    "3b9f3c5022ccfa4a": {
+      "source": "下载长时间没有进展，已中止，请检查网络后重试。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/updateErrors.js",
+          "line": 10,
+          "column": 21
+        }
+      ]
+    },
     "3ba0a291df80b3bc": {
       "source": "解绑",
       "kind": "text",
@@ -2988,7 +3024,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 75,
+          "line": 76,
           "column": 12
         }
       ]
@@ -3012,12 +3048,12 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 634,
+          "line": 635,
           "column": 14
         },
         {
           "file": "src/state/appState.js",
-          "line": 699,
+          "line": 700,
           "column": 14
         }
       ]
@@ -3137,7 +3173,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1563,
+          "line": 1567,
           "column": 5
         }
       ]
@@ -3325,6 +3361,18 @@
           "file": "src/views/UsageLocal.vue",
           "line": 180,
           "column": 66
+        }
+      ]
+    },
+    "4393e986029f7185": {
+      "source": "上次更新未能完成，当前仍是 v{0}。安装日志见 logs/update.log。",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/state/updateErrors.js",
+          "line": 20,
+          "column": 12
         }
       ]
     },
@@ -3520,7 +3568,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 711,
+          "line": 712,
           "column": 14
         }
       ]
@@ -3713,7 +3761,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 144,
+          "line": 145,
           "column": 12
         },
         {
@@ -4033,7 +4081,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1775,
+          "line": 1787,
           "column": 32
         }
       ]
@@ -4182,7 +4230,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 353,
+          "line": 354,
           "column": 12
         }
       ]
@@ -4577,7 +4625,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 694,
+          "line": 695,
           "column": 20
         }
       ]
@@ -4637,7 +4685,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 369,
+          "line": 370,
           "column": 14
         }
       ]
@@ -4726,7 +4774,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1524,
+          "line": 1528,
           "column": 14
         }
       ]
@@ -4738,12 +4786,12 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 640,
+          "line": 641,
           "column": 14
         },
         {
           "file": "src/state/appState.js",
-          "line": 705,
+          "line": 706,
           "column": 14
         }
       ]
@@ -4859,7 +4907,7 @@
         },
         {
           "file": "src/state/appState.js",
-          "line": 38,
+          "line": 39,
           "column": 31
         },
         {
@@ -5695,7 +5743,7 @@
         },
         {
           "file": "src/state/appState.js",
-          "line": 241,
+          "line": 242,
           "column": 12
         }
       ]
@@ -5820,7 +5868,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 656,
+          "line": 657,
           "column": 14
         }
       ]
@@ -5832,7 +5880,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1584,
+          "line": 1588,
           "column": 16
         },
         {
@@ -5914,6 +5962,18 @@
           "file": "src/components/cursor/CursorAccountCard.vue",
           "line": 28,
           "column": 12
+        }
+      ]
+    },
+    "805df1ddb6631724": {
+      "source": "找不到发布信息（仓库未公开或还没有发布）。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/updateErrors.js",
+          "line": 5,
+          "column": 23
         }
       ]
     },
@@ -6230,7 +6290,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1521,
+          "line": 1525,
           "column": 14
         }
       ]
@@ -6619,7 +6679,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 717,
+          "line": 718,
           "column": 14
         }
       ]
@@ -6674,6 +6734,18 @@
           "file": "src/views/Models.vue",
           "line": 362,
           "column": 14
+        }
+      ]
+    },
+    "91b136f0ab1e3d7e": {
+      "source": "没能启动安装程序，更新没有执行。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/updateErrors.js",
+          "line": 13,
+          "column": 25
         }
       ]
     },
@@ -6893,7 +6965,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 2198,
+          "line": 2210,
           "column": 32
         }
       ]
@@ -6970,12 +7042,12 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1960,
+          "line": 1972,
           "column": 32
         },
         {
           "file": "src/state/appState.js",
-          "line": 1989,
+          "line": 2001,
           "column": 32
         }
       ]
@@ -7184,7 +7256,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 649,
+          "line": 650,
           "column": 14
         }
       ]
@@ -7208,7 +7280,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1605,
+          "line": 1617,
           "column": 14
         }
       ]
@@ -7232,7 +7304,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 754,
+          "line": 755,
           "column": 14
         }
       ]
@@ -7258,6 +7330,18 @@
           "file": "src/views/Activation.vue",
           "line": 292,
           "column": 91
+        }
+      ]
+    },
+    "9ef6bf27f8e67a81": {
+      "source": "连不上更新服务器，请检查网络或代理后重试。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/updateErrors.js",
+          "line": 4,
+          "column": 25
         }
       ]
     },
@@ -7294,6 +7378,18 @@
           "file": "src/views/Settings.vue",
           "line": 162,
           "column": 50
+        }
+      ]
+    },
+    "9fe9ba0b09c33332": {
+      "source": "更新信息缺少安装包校验值，为安全起见已停止更新。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/updateErrors.js",
+          "line": 8,
+          "column": 21
         }
       ]
     },
@@ -7345,7 +7441,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 738,
+          "line": 739,
           "column": 14
         }
       ]
@@ -7386,12 +7482,12 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1551,
+          "line": 1555,
           "column": 12
         },
         {
           "file": "src/state/appState.js",
-          "line": 1594,
+          "line": 1606,
           "column": 87
         }
       ]
@@ -7439,7 +7535,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1903,
+          "line": 1915,
           "column": 14
         }
       ]
@@ -7856,7 +7952,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1580,
+          "line": 1584,
           "column": 16
         }
       ]
@@ -7880,6 +7976,18 @@
           "file": "src/views/Relay.vue",
           "line": 117,
           "column": 19
+        }
+      ]
+    },
+    "ac6c6dd3af131b98": {
+      "source": "更新信息格式不正确，暂时无法更新。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/updateErrors.js",
+          "line": 6,
+          "column": 21
         }
       ]
     },
@@ -8348,6 +8456,18 @@
         }
       ]
     },
+    "b920515759726478": {
+      "source": "下载的安装包校验不通过，可能已损坏或被替换，已丢弃。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/updateErrors.js",
+          "line": 9,
+          "column": 22
+        }
+      ]
+    },
     "b9af2de88d903be7": {
       "source": "代理地址",
       "kind": "text",
@@ -8463,6 +8583,18 @@
           "file": "src/components/onboarding/StartChecklist.vue",
           "line": 156,
           "column": 15
+        }
+      ]
+    },
+    "bdf02bdeba01cce9": {
+      "source": "详情：{0}",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/state/updateErrors.js",
+          "line": 36,
+          "column": 23
         }
       ]
     },
@@ -8675,7 +8807,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 661,
+          "line": 662,
           "column": 16
         }
       ]
@@ -8781,7 +8913,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1758,
+          "line": 1770,
           "column": 32
         }
       ]
@@ -9059,27 +9191,27 @@
         },
         {
           "file": "src/state/appState.js",
-          "line": 1782,
+          "line": 1794,
           "column": 94
         },
         {
           "file": "src/state/appState.js",
-          "line": 1782,
+          "line": 1794,
           "column": 100
         },
         {
           "file": "src/state/appState.js",
-          "line": 1891,
+          "line": 1903,
           "column": 19
         },
         {
           "file": "src/state/appState.js",
-          "line": 1892,
+          "line": 1904,
           "column": 5
         },
         {
           "file": "src/state/appState.js",
-          "line": 1911,
+          "line": 1923,
           "column": 93
         },
         {
@@ -9130,7 +9262,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1540,
+          "line": 1544,
           "column": 51
         }
       ]
@@ -9262,7 +9394,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 345,
+          "line": 346,
           "column": 12
         }
       ]
@@ -9519,12 +9651,12 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 631,
+          "line": 632,
           "column": 14
         },
         {
           "file": "src/state/appState.js",
-          "line": 696,
+          "line": 697,
           "column": 14
         }
       ]
@@ -9584,7 +9716,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1846,
+          "line": 1858,
           "column": 14
         }
       ]
@@ -9649,12 +9781,12 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 244,
+          "line": 245,
           "column": 38
         },
         {
           "file": "src/state/appState.js",
-          "line": 274,
+          "line": 275,
           "column": 50
         },
         {
@@ -9683,7 +9815,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 359,
+          "line": 360,
           "column": 49
         }
       ]
@@ -9770,7 +9902,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 380,
+          "line": 381,
           "column": 36
         }
       ]
@@ -9895,12 +10027,12 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 298,
+          "line": 299,
           "column": 18
         },
         {
           "file": "src/state/appState.js",
-          "line": 462,
+          "line": 463,
           "column": 49
         }
       ]
@@ -9936,7 +10068,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 714,
+          "line": 715,
           "column": 14
         }
       ]
@@ -9948,12 +10080,12 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 637,
+          "line": 638,
           "column": 14
         },
         {
           "file": "src/state/appState.js",
-          "line": 702,
+          "line": 703,
           "column": 14
         }
       ]
@@ -9989,7 +10121,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1562,
+          "line": 1566,
           "column": 5
         }
       ]
@@ -10365,6 +10497,18 @@
         }
       ]
     },
+    "e595027fe2247411": {
+      "source": "新版本没有提供适用于当前系统的安装包。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/updateErrors.js",
+          "line": 7,
+          "column": 22
+        }
+      ]
+    },
     "e6be8c0ac4bfce4d": {
       "source": "工具里的名字",
       "kind": "text",
@@ -10581,7 +10725,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 250,
+          "line": 251,
           "column": 10
         }
       ]
@@ -10617,7 +10761,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1582,
+          "line": 1586,
           "column": 16
         }
       ]
@@ -10843,7 +10987,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 366,
+          "line": 367,
           "column": 14
         }
       ]
@@ -10879,7 +11023,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1542,
+          "line": 1546,
           "column": 38
         }
       ]
@@ -10976,12 +11120,12 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 744,
+          "line": 745,
           "column": 14
         },
         {
           "file": "src/state/appState.js",
-          "line": 747,
+          "line": 748,
           "column": 14
         }
       ]
@@ -11203,7 +11347,7 @@
         },
         {
           "file": "src/state/appState.js",
-          "line": 1601,
+          "line": 1613,
           "column": 12
         }
       ]
@@ -11298,7 +11442,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1540,
+          "line": 1544,
           "column": 40
         }
       ]

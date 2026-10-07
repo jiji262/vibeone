@@ -33,6 +33,7 @@ import {
   validateClients,
 } from "@/state/clientBindings";
 import { configHealthFromState, configRecovered, createRecoveryReload } from "@/state/configHealth";
+import { describeUpdateError } from "@/state/updateErrors";
 
 const APP_STATE_STORAGE_KEY = "cursor-client:runtime-state:v2";
 const GENERIC_SERVICE_ERROR = "服务错误";
@@ -1250,6 +1251,8 @@ function applyUpdateSnapshot(raw) {
   } else if (nextState !== "error") {
     appState.updateError = "";
   }
+  // errorCode 只属于这一次失败：旧载荷没有它、非失败事件一律清掉，界面退回原始串。
+  appState.updateErrorCode = nextState === "error" ? asString(data.errorCode) : "";
 
   if (typeof data.message === "string") {
     appState.updateMessage = data.message.trim();
@@ -1406,6 +1409,7 @@ export const appState = reactive({
   updateProgressTotal: 0,
   updateProgressPercent: 0,
   updateError: "",
+  updateErrorCode: "",
   updateMessage: "",
   updatePromptVisible: false,
   updatePromptKind: "idle",
@@ -1589,7 +1593,15 @@ export const updateViewState = reactive({
       case "ready":
         return localizeReadyContent();
       case "error":
-        return appState.updateError || localizeUpdateMessage(appState.updateMessage) || GENERIC_SERVICE_ERROR;
+        return (
+          describeUpdateError({
+            code: appState.updateErrorCode,
+            error: appState.updateError,
+            appVersion: appState.appVersion,
+          }) ||
+          localizeUpdateMessage(appState.updateMessage) ||
+          GENERIC_SERVICE_ERROR
+        );
       default:
         return localizeUpdateMessage(appState.updateMessage) || localizeUpdateMessage(`当前已是最新版本（v${appState.appVersion || "..."}）。`);
     }
