@@ -163,6 +163,37 @@ func TestStartupWithUnloadableConfigRunsDegraded(t *testing.T) {
 	}
 }
 
+// TestStartupDegradedTracksNewBrokenContentThenRecovers 钉住:启动期降级后,用户改成另一份坏内容时
+// 副本路径跟着换成新副本;再修好文件,热重载清除降级态并加载 Provider。
+func TestStartupDegradedTracksNewBrokenContentThenRecovers(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.yaml")
+	writeConfigFile(t, path, "providers: [oops\n")
+	manager, err := NewManager(context.Background(), NewStore(path, ""))
+	if err != nil {
+		t.Fatalf("new manager: %v", err)
+	}
+	first := manager.Health().BackupPath
+	second := "providers: [still-broken\n"
+	writeConfigFile(t, path, second)
+	forceReload(manager)
+	_ = manager.Current()
+	health := manager.Health()
+	if !health.Degraded || health.BackupPath == first || !hasCorruptCopyOf(t, path, second) {
+		t.Fatalf("换成另一份坏内容后应指向新副本(旧 %q): %+v", first, health)
+	}
+	if saved, _ := os.ReadFile(health.BackupPath); string(saved) != second {
+		t.Fatalf("新副本内容不符: %q", string(saved))
+	}
+	writeConfigFile(t, path, healthTestProviderYAML)
+	forceReload(manager)
+	if got := manager.Current(); len(got.Providers) != 1 {
+		t.Fatalf("修好后应加载 Provider,实际 %d", len(got.Providers))
+	}
+	if manager.Health().Degraded {
+		t.Fatalf("修好后应清除降级态")
+	}
+}
+
 // reloadRaceWait 是写入回调里等待并发热重载的上限:持锁实现下重载必然等不到,超时后继续写入。
 const reloadRaceWait = 200 * time.Millisecond
 
