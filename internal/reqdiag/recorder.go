@@ -51,7 +51,9 @@ func (recorder *Recorder) Record(summary Summary, secrets ...string) {
 	if recorder == nil {
 		return
 	}
-	summary.Error = NewRedactor(secrets...).Redact(summary.Error)
+	if summary.Error != "" {
+		summary.Error = NewRedactor(secrets...).Redact(summary.Error)
+	}
 	if summary.Failed() {
 		recorder.remember(summary)
 	}
