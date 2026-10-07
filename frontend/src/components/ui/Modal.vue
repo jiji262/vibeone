@@ -2,6 +2,7 @@
 import Button from "@/components/ui/Button.vue";
 
 // Atrium 确认弹窗：520 宽、radius 16，遮罩与抽屉同一档。
+// 默认插槽放在正文与按钮之间，用于「不再提示」这类附加内容；不传时不渲染任何东西。
 defineProps({
   visible: { type: Boolean, default: false },
   title: { type: String, default: "提示" },
@@ -51,6 +52,7 @@ function handleCancel() {
             <p class="mt-[10px] max-h-[55vh] overflow-y-auto whitespace-pre-wrap break-words text-[15px] leading-[1.7] text-ink-2">
               {{ content }}
             </p>
+            <slot />
             <div class="mt-6 flex justify-end gap-[10px]">
               <Button v-if="showCancel" variant="ghost" size="lg" @click="handleCancel">{{ cancelText }}</Button>
               <Button :variant="danger ? 'danger' : 'primary'" size="lg" :disabled="confirmDisabled" @click="handleConfirm">

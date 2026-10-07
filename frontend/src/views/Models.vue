@@ -5,6 +5,7 @@ import SegmentedControl from "@/components/ui/SegmentedControl.vue";
 import modelsArt from "@/assets/illustrations/models.png";
 import LocalAccountCard from "@/components/providers/LocalAccountCard.vue";
 import ModelEndpointFallback from "@/components/providers/ModelEndpointFallback.vue";
+import ModelTestCostConfirm from "@/components/providers/ModelTestCostConfirm.vue";
 import ModelTestFreshness from "@/components/providers/ModelTestFreshness.vue";
 import ProviderDrawer from "@/components/providers/ProviderDrawer.vue";
 import { showModal } from "@/composables/useModal";
@@ -24,6 +25,7 @@ import {
   buildProviderModelTestViews,
 } from "@/state/modelTestViews";
 import { contextLabel } from "@/state/modelCapabilities";
+import { modelTestCostStorage, needsModelTestCostConfirm } from "@/state/modelTestCost";
 import { drawerTypeFromQuery } from "@/state/providerRoute";
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
@@ -46,6 +48,8 @@ const batchCompleted = ref(0);
 const batchTotal = ref(0);
 const activeAdapterTests = ref({});
 const expandedErrorKeys = ref({});
+// 批量测速前的费用确认框（C20）；未达阈值或已选「不再提示」时不弹、也不多出 await。
+const costConfirm = ref(null);
 const drawerVisible = ref(false);
 const drawerIndex = ref(-1);
 // 复制渠道时的源下标，只在这一次打开期间生效；抽屉保存时按新增追加。
@@ -330,6 +334,10 @@ async function runTestQueue(adapters, concurrency, track = true) {
 async function handleTestAll() {
   const adapters = filteredProviders.value.flatMap((provider) => flattenProvidersToModelAdapters([provider]));
   if (adapters.length === 0 || batchTesting.value || anyAdapterTesting.value) return;
+  if (needsModelTestCostConfirm(adapters.length, modelTestCostStorage())) {
+    if (!(await costConfirm.value.confirm(adapters.length))) return;
+    if (batchTesting.value || anyAdapterTesting.value) return;
+  }
   batchTesting.value = true;
   batchCompleted.value = 0;
   batchTotal.value = adapters.length;
@@ -354,6 +362,10 @@ function isProviderTesting(provider) {
 async function handleTestProvider(provider) {
   const adapters = flattenProvidersToModelAdapters([provider]);
   if (adapters.length === 0 || batchTesting.value || isProviderTesting(provider)) return;
+  if (needsModelTestCostConfirm(adapters.length, modelTestCostStorage())) {
+    if (!(await costConfirm.value.confirm(adapters.length))) return;
+    if (batchTesting.value || isProviderTesting(provider)) return;
+  }
   await runTestQueue(adapters, 6, false);
 }
 
@@ -665,5 +677,6 @@ onMounted(async () => {
       @close="closeDrawer"
       @saved="() => refreshModelAdapterTestResults().catch(() => {})"
     />
+    <ModelTestCostConfirm ref="costConfirm" />
   </div>
 </template>
