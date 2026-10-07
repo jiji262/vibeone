@@ -34,7 +34,7 @@ func TestErrorSummaryReadsFlatMessageShapes(t *testing.T) {
 		{"error-string-with-description", `{"error":"invalid_grant","error_description":"Token expired"}`, "测试失败 · HTTP 401 · invalid_grant · Token expired"},
 		{"error-string-with-message", `{"statusCode":401,"message":"Invalid token","error":"Unauthorized"}`, "测试失败 · HTTP 401 · Unauthorized · Invalid token"},
 		{"error-object-without-message", `{"error":{"type":"auth_error"},"message":"bad key"}`, "测试失败 · HTTP 401 · auth_error · bad key"},
-		{"non-string-fields-ignored", `{"error":{"type":7,"message":["x"]},"detail":[{"msg":"field required"}]}`, "测试失败 · HTTP 401"},
+		{"non-string-fields-ignored", `{"error":{"type":7,"code":["x"],"message":"m"},"detail":[{"msg":"field required"}]}`, "测试失败 · HTTP 401 · m"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

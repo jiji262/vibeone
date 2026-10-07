@@ -10,6 +10,8 @@ import (
 )
 
 // 钉子测试:改造前已能识别的错误形状,摘要必须与改造前逐字一致。
+// 有意的例外不在此表:error 对象缺 type、有字符串 code 时,code 当类型多出一段
+// (见 TestErrorSummaryReadsFlatMessageShapes 的 error-object-code-without-type)。
 func TestErrorSummaryKeepsRecognizedShapesUnchanged(t *testing.T) {
 	longMessage := strings.Repeat("长", 130)
 	cases := []struct {
@@ -32,6 +34,18 @@ func TestErrorSummaryKeepsRecognizedShapesUnchanged(t *testing.T) {
 			"openai-shape-with-code",
 			errors.New("openai adapter status=404 body={\"error\":{\"message\":\"The model `gpt-x` does not exist\",\"type\":\"invalid_request_error\",\"param\":null,\"code\":\"model_not_found\"}}"),
 			"测试失败 · HTTP 404 · invalid_request_error · The model `gpt-x` does not exist",
+		},
+		{
+			// 改造前 error 对象里只读 type/message,数字 code 被忽略;新加的 code 字段遇到数字不能让整体解码失败。
+			"error-object-numeric-code",
+			errors.New(`openai adapter status=401 body={"error":{"code":401,"message":"No auth credentials found"}}`),
+			"测试失败 · HTTP 401 · No auth credentials found",
+		},
+		{
+			// error 对象里的 message 优先于顶层正文。
+			"error-message-beats-top-level",
+			errors.New(`openai adapter status=400 body={"error":{"type":"invalid_request_error","message":"m"},"message":"top"}`),
+			"测试失败 · HTTP 400 · invalid_request_error · m",
 		},
 		{
 			// 改造前按结构体解码,键名大小写不敏感;新解码不能丢掉这一点。
