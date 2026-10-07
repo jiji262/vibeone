@@ -2,8 +2,11 @@ package modeladapter
 
 import (
 	"encoding/json"
+	"net/http"
 	"strings"
 	"time"
+
+	"cursor/internal/reqdiag"
 )
 
 // recordLLMRequestArtifact 记录一次模型调用的原始请求工件。
@@ -58,6 +61,7 @@ func buildLLMSummaryPayload(
 	}
 	promptTokensTotal := inputTokens + cacheReadTokens + cacheWriteTokens
 	requestTokensTotal := promptTokensTotal + outputTokens
+	failureClass, httpStatus := llmSummaryFailure(err, firstEventAt)
 	return map[string]any{
 		"provider":             strings.TrimSpace(provider),
 		"model":                strings.TrimSpace(model),
@@ -74,7 +78,18 @@ func buildLLMSummaryPayload(
 		"error":                summarizeModelArtifactError(err),
 		"ttft_ms":              computeTTFTMS(startedAt, firstEventAt),
 		"duration_ms":          computeDurationMS(startedAt, finished),
+		"failure_class":        string(failureClass),
+		"http_status":          httpStatus,
 	}
+}
+
+// llmSummaryFailure 按错误类型归类调用终态(只追加摘要键,既有键不变);成功时状态记 200。
+func llmSummaryFailure(err error, firstEventAt time.Time) (reqdiag.Class, int) {
+	class, status := reqdiag.ClassifyError(err, !firstEventAt.IsZero())
+	if class == reqdiag.ClassOK {
+		status = http.StatusOK
+	}
+	return class, status
 }
 
 // appendLLMResponseArtifact 追加模型调用的原始响应文本。

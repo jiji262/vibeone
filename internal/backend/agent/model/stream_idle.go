@@ -124,12 +124,26 @@ func normalizeProviderStreamIdleTimeoutDuration(timeout time.Duration) time.Dura
 	return timeout
 }
 
-func providerStreamIdleTimeoutError(timeout time.Duration) error {
-	seconds := int(timeout / time.Second)
-	if seconds > 0 && timeout == time.Duration(seconds)*time.Second {
-		return fmt.Errorf("provider stream idle timeout after %ds without effective content", seconds)
+// ProviderStreamIdleTimeoutError 是空闲看门狗的超时错误:文本与改造前一致,
+// IdleTimeout() 供 reqdiag 按类型归类。
+type ProviderStreamIdleTimeoutError struct {
+	timeout time.Duration
+}
+
+// Error 返回与改造前相同的超时文本。
+func (err *ProviderStreamIdleTimeoutError) Error() string {
+	seconds := int(err.timeout / time.Second)
+	if seconds > 0 && err.timeout == time.Duration(seconds)*time.Second {
+		return fmt.Sprintf("provider stream idle timeout after %ds without effective content", seconds)
 	}
-	return fmt.Errorf("provider stream idle timeout after %s without effective content", timeout)
+	return fmt.Sprintf("provider stream idle timeout after %s without effective content", err.timeout)
+}
+
+// IdleTimeout 标明这是空闲超时。
+func (err *ProviderStreamIdleTimeoutError) IdleTimeout() bool { return true }
+
+func providerStreamIdleTimeoutError(timeout time.Duration) error {
+	return &ProviderStreamIdleTimeoutError{timeout: timeout}
 }
 
 // ProviderStreamIdleWatchdog 是流空闲兜底的导出别名,供 relay 中继复用

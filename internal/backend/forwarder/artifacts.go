@@ -9,6 +9,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"cursor/internal/reqdiag"
 )
 
 // artifactRecorder 只缓存当前 provider call 的请求摘要，用于本轮内 usage/model 信息补齐。
@@ -17,6 +19,7 @@ type artifactRecorder struct {
 	store  *ConversationFileStore
 	broker *StreamBroker
 	debug  *debugRecorder
+	diag   *reqdiag.Recorder
 
 	mu       sync.Mutex
 	sessions map[string]artifactSession
@@ -54,6 +57,7 @@ func newArtifactRecorder(store *ConversationFileStore, broker *StreamBroker, deb
 		store:    store,
 		broker:   broker,
 		debug:    debug,
+		diag:     reqdiag.Default(),
 		sessions: make(map[string]artifactSession),
 	}
 }
@@ -110,6 +114,7 @@ func (recorder *artifactRecorder) RecordLLMSummary(requestID string, _ string, m
 		recorder.persistLatestRequestPrefix(session.conversationID, requestID, modelCallID, &session.requestPrefix)
 	}
 	recorder.debug.LogProviderArtifact(context.Background(), requestID, session.conversationID, modelCallID, "llm_summary", payload)
+	recorder.recordRequestDiag(requestID, session, payload)
 	return "", nil
 }
 
