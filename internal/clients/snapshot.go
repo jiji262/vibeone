@@ -195,8 +195,8 @@ func SnapshotInfo(clientID string) (bool, int64, error) {
 	return true, entry.CapturedAt, nil
 }
 
-// Restore 把客户端恢复到原始快照。恢复是高危整份替换,
-// 写前无条件备份当前 live(不受任何开关控制,对齐外部配置管理工具的恢复前备份语义)。
+// Restore 把客户端恢复到原始快照。Claude 按字段恢复(只还原我方写入的键),
+// Codex 仍整份替换。写前无条件备份当前 live(不受任何开关控制,对齐外部配置管理工具的恢复前备份语义)。
 func Restore(clientID string) error {
 	files := clientFiles(clientID)
 	if files == nil {
@@ -218,7 +218,9 @@ func Restore(clientID string) error {
 	if clientID == serverconfig.ClientCodex {
 		return restoreCodex(files, entry)
 	}
-	return restoreFile(files[0], entry)
+	conflicts, err := restoreClaude(files[0], entry)
+	logClaudeRestoreConflicts(conflicts)
+	return err
 }
 
 func restoreFile(file managedFile, entry manifestClientState) error {

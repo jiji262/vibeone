@@ -1,0 +1,204 @@
+package clients
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"reflect"
+	"strings"
+
+	"cursor/internal/logger"
+)
+
+// claudeEnvKey 是 settings.json 里承载环境变量的顶层键。
+const claudeEnvKey = "env"
+
+// claudeBaseline 是字段级恢复的基线:existed=false 时 object 为空对象。
+type claudeBaseline struct {
+	object  map[string]any
+	existed bool
+}
+
+// restoreClaude 字段级恢复 settings.json:只把仍是我方值的键换回快照原值,
+// 接管期间用户新增的设置、被第三方改过的受管键一律保留(后者作为冲突返回)。
+// 任一侧无法按对象解析(或 live 已不存在)时回退整份写回,与旧行为完全一致。
+func restoreClaude(file managedFile, entry manifestClientState) ([]string, error) {
+	path, err := file.path()
+	if err != nil {
+		return nil, err
+	}
+	baseline, baselineOK, err := loadClaudeBaseline(file, entry)
+	if err != nil {
+		return nil, err
+	}
+	live, liveOK := readClaudeLiveObject(path)
+	if !baselineOK || !liveOK || claudeUntouched(live, baseline.object) {
+		// 快路径与回退共用整份写回:未改动时逐字节等于快照,existed=false 时删除。
+		return nil, restoreFile(file, entry)
+	}
+	merged, conflicts := mergeClaudeRestore(live, baseline.object)
+	return conflicts, writeClaudeRestored(path, merged, baseline.existed)
+}
+
+func loadClaudeBaseline(file managedFile, entry manifestClientState) (claudeBaseline, bool, error) {
+	if !entry.Files[file.snapshotName].Existed {
+		return claudeBaseline{object: map[string]any{}}, true, nil
+	}
+	data, err := readFileNoFollow(filepath.Join(originalDirPath(), file.snapshotName))
+	if err != nil {
+		return claudeBaseline{}, false, fmt.Errorf("读取快照 %s 失败: %w", file.snapshotName, err)
+	}
+	object, ok := parseClaudeObject(data, true)
+	return claudeBaseline{object: object, existed: true}, ok, nil
+}
+
+func readClaudeLiveObject(path string) (map[string]any, bool) {
+	data, err := readFileNoFollow(path)
+	if err != nil {
+		return nil, false
+	}
+	return parseClaudeObject(data, false)
+}
+
+// parseClaudeObject 解析为顶层对象,env 存在时也必须是对象;allowEmpty 时空白内容视为空对象
+// (快照侧与 readClaudeSettings 的「空文件即首次写入」语义一致)。
+func parseClaudeObject(data []byte, allowEmpty bool) (map[string]any, bool) {
+	if allowEmpty && len(bytes.TrimSpace(data)) == 0 {
+		return map[string]any{}, true
+	}
+	var object map[string]any
+	if err := json.Unmarshal(data, &object); err != nil || object == nil {
+		return nil, false
+	}
+	if env, present := object[claudeEnvKey]; present {
+		if _, isObject := env.(map[string]any); !isObject {
+			return nil, false
+		}
+	}
+	return object, true
+}
+
+// claudeUntouched 是快路径判据:受管键全是我方值,且去掉受管键后两侧语义相等。
+func claudeUntouched(live map[string]any, snapshot map[string]any) bool {
+	liveEnv, _ := live[claudeEnvKey].(map[string]any)
+	for _, key := range claudeManagedEnvKeys {
+		if !claudeManagedKeyIsOurs(liveEnv, key) {
+			return false
+		}
+	}
+	return jsonObjectEquals(withoutClaudeManaged(live), withoutClaudeManaged(snapshot))
+}
+
+// withoutClaudeManaged 返回去掉 8 个受管键的浅拷贝;env 因此变空时连 env 一起去掉,
+// 让 applyClaude 新建的 env 与原本没有 env 的快照等价。
+func withoutClaudeManaged(object map[string]any) map[string]any {
+	copied := make(map[string]any, len(object))
+	for key, value := range object {
+		copied[key] = value
+	}
+	env, ok := object[claudeEnvKey].(map[string]any)
+	if !ok {
+		return copied
+	}
+	envCopy := make(map[string]any, len(env))
+	for key, value := range env {
+		envCopy[key] = value
+	}
+	for _, key := range claudeManagedEnvKeys {
+		delete(envCopy, key)
+	}
+	if len(envCopy) == 0 {
+		delete(copied, claudeEnvKey)
+	} else {
+		copied[claudeEnvKey] = envCopy
+	}
+	return copied
+}
+
+// mergeClaudeRestore 以 live 为底:仍是我方值的键换回快照原值(快照没有就删),
+// 其余键原样保留。除 8 个受管键外,顶层与 env 里任何我方值(/model 持久化的别名、
+// 回环 /claude 地址)同样按此处理。
+func mergeClaudeRestore(live map[string]any, snapshot map[string]any) (map[string]any, []string) {
+	liveEnv, _ := live[claudeEnvKey].(map[string]any)
+	if liveEnv == nil {
+		liveEnv = map[string]any{}
+	}
+	snapEnv, _ := snapshot[claudeEnvKey].(map[string]any)
+	var conflicts []string
+	for _, key := range claudeManagedEnvKeys {
+		if claudeManagedKeyIsOurs(liveEnv, key) {
+			restoreKeyFromSnapshot(liveEnv, snapEnv, key)
+		} else if !sameEntry(liveEnv, snapEnv, key) {
+			conflicts = append(conflicts, claudeEnvKey+"."+key)
+		}
+	}
+	scrubClaudeOurValues(liveEnv, snapEnv, isClaudeManagedEnvKey)
+	scrubClaudeOurValues(live, snapshot, func(key string) bool { return key == claudeEnvKey })
+	if len(liveEnv) != 0 {
+		live[claudeEnvKey] = liveEnv
+	} else if _, had := snapshot[claudeEnvKey]; had {
+		live[claudeEnvKey] = map[string]any{}
+	} else {
+		delete(live, claudeEnvKey)
+	}
+	return live, conflicts
+}
+
+func scrubClaudeOurValues(target map[string]any, snapshot map[string]any, skip func(string) bool) {
+	for key, value := range target {
+		if skip(key) || !claudeValueIsOurs(value) {
+			continue
+		}
+		restoreKeyFromSnapshot(target, snapshot, key)
+	}
+}
+
+func restoreKeyFromSnapshot(target map[string]any, snapshot map[string]any, key string) {
+	if value, ok := snapshot[key]; ok {
+		target[key] = value
+		return
+	}
+	delete(target, key)
+}
+
+func sameEntry(left map[string]any, right map[string]any, key string) bool {
+	leftValue, leftOK := left[key]
+	rightValue, rightOK := right[key]
+	return leftOK == rightOK && reflect.DeepEqual(leftValue, rightValue)
+}
+
+func isClaudeManagedEnvKey(key string) bool {
+	for _, managed := range claudeManagedEnvKeys {
+		if key == managed {
+			return true
+		}
+	}
+	return false
+}
+
+// writeClaudeRestored 落盘合并结果;捕获时不存在且合并后为空才删除文件,
+// 不吞掉用户在接管期间新建的内容。
+func writeClaudeRestored(path string, merged map[string]any, existed bool) error {
+	if !existed && len(merged) == 0 {
+		if err := removeFileNoFollow(path); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return fmt.Errorf("删除 %s 失败: %w", path, err)
+		}
+		return nil
+	}
+	encoded, err := encodeJSONFile(merged)
+	if err != nil {
+		return err
+	}
+	return atomicWrite(path, encoded)
+}
+
+// logClaudeRestoreConflicts 记下恢复时保留的冲突键(只记键名,不记值,值可能是密钥)。
+func logClaudeRestoreConflicts(conflicts []string) {
+	if len(conflicts) == 0 {
+		return
+	}
+	logger.Infof("恢复 Claude Code 配置时保留了接管期间被改动的受管键 keys=%s", strings.Join(conflicts, ","))
+}

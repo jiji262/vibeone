@@ -100,7 +100,10 @@ func TestRestoreRoundTrip(t *testing.T) {
 	if err := CaptureOriginal(serverconfig.ClientClaudeCode); err != nil {
 		t.Fatalf("capture: %v", err)
 	}
-	writeFileT(t, path, `{"env":{"ANTHROPIC_AUTH_TOKEN":"vibeone-relay"}}`)
+	// 接管态 live 由真实 applyClaude 写出;恢复后逐字节回到原文
+	if err := applyClaude(restoreTestRelay); err != nil {
+		t.Fatalf("apply: %v", err)
+	}
 	if err := Restore(serverconfig.ClientClaudeCode); err != nil {
 		t.Fatalf("restore: %v", err)
 	}
@@ -108,10 +111,21 @@ func TestRestoreRoundTrip(t *testing.T) {
 	if string(data) != original {
 		t.Fatalf("恢复内容不一致: %q", data)
 	}
-	// 恢复是高危整份替换,恢复前必须无条件备份当前 live
+	// 恢复前必须无条件备份当前 live
 	entries, err := os.ReadDir(backupsDirPath())
 	if err != nil || len(entries) == 0 {
 		t.Fatal("恢复前未备份当前 live")
+	}
+	// 字段级语义:接管期间用户删掉自己的键(FOO),恢复不再把它写回
+	if err := applyClaude(restoreTestRelay); err != nil {
+		t.Fatalf("apply: %v", err)
+	}
+	editClaudeLive(t, path, func(_ map[string]any, env map[string]any) { delete(env, "FOO") })
+	if err := Restore(serverconfig.ClientClaudeCode); err != nil {
+		t.Fatalf("restore: %v", err)
+	}
+	if text := mustReadT(t, path); strings.Contains(text, "FOO") || strings.Contains(text, "vibeone-relay") {
+		t.Fatalf("应保留用户的删除且剥掉占位键: %q", text)
 	}
 }
 
