@@ -139,7 +139,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1550,
+          "line": 1554,
           "column": 14
         }
       ]
@@ -300,7 +300,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 741,
+          "line": 742,
           "column": 14
         }
       ]
@@ -353,7 +353,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 75,
+          "line": 76,
           "column": 12
         }
       ]
@@ -507,7 +507,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 708,
+          "line": 709,
           "column": 14
         }
       ]
@@ -819,7 +819,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 664,
+          "line": 665,
           "column": 16
         }
       ]
@@ -925,7 +925,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1861,
+          "line": 1865,
           "column": 46
         }
       ]
@@ -1005,6 +1005,18 @@
         }
       ]
     },
+    "175b49b0947a2b26": {
+      "source": "打开设置目录",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/ConfigHealthBanner.vue",
+          "line": 41,
+          "column": 1
+        }
+      ]
+    },
     "175ee6d756135bc5": {
       "source": "VS Code 扩展",
       "kind": "text",
@@ -1060,7 +1072,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 350,
+          "line": 351,
           "column": 14
         }
       ]
@@ -1089,7 +1101,7 @@
         },
         {
           "file": "src/state/appState.js",
-          "line": 1527,
+          "line": 1531,
           "column": 47
         },
         {
@@ -1236,7 +1248,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 763,
+          "line": 764,
           "column": 12
         }
       ]
@@ -1674,7 +1686,7 @@
         },
         {
           "file": "src/state/appState.js",
-          "line": 376,
+          "line": 377,
           "column": 36
         }
       ]
@@ -1772,6 +1784,11 @@
           "file": "src/components/clients/ClientDetailPanel.vue",
           "line": 210,
           "column": 30
+        },
+        {
+          "file": "src/components/ConfigHealthBanner.vue",
+          "line": 11,
+          "column": 14
         },
         {
           "file": "src/views/Settings.vue",
@@ -1891,7 +1908,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1511,
+          "line": 1515,
           "column": 12
         },
         {
@@ -1932,7 +1949,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 750,
+          "line": 751,
           "column": 14
         }
       ]
@@ -2304,7 +2321,7 @@
         },
         {
           "file": "src/state/appState.js",
-          "line": 1592,
+          "line": 1596,
           "column": 12
         }
       ]
@@ -2501,22 +2518,22 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 645,
+          "line": 646,
           "column": 16
         },
         {
           "file": "src/state/appState.js",
-          "line": 722,
+          "line": 723,
           "column": 16
         },
         {
           "file": "src/state/appState.js",
-          "line": 728,
+          "line": 729,
           "column": 16
         },
         {
           "file": "src/state/appState.js",
-          "line": 734,
+          "line": 735,
           "column": 16
         }
       ]
@@ -2749,7 +2766,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1584,
+          "line": 1588,
           "column": 14
         }
       ]
@@ -2971,7 +2988,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 74,
+          "line": 75,
           "column": 12
         }
       ]
@@ -2995,12 +3012,12 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 634,
+          "line": 635,
           "column": 14
         },
         {
           "file": "src/state/appState.js",
-          "line": 699,
+          "line": 700,
           "column": 14
         }
       ]
@@ -3120,7 +3137,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1548,
+          "line": 1552,
           "column": 5
         }
       ]
@@ -3291,7 +3308,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 83,
+          "line": 84,
           "column": 16
         },
         {
@@ -3491,7 +3508,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 711,
+          "line": 712,
           "column": 14
         }
       ]
@@ -3684,7 +3701,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 143,
+          "line": 144,
           "column": 12
         },
         {
@@ -3985,6 +4002,18 @@
         }
       ]
     },
+    "54fdf38c809864b5": {
+      "source": "副本：",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/ConfigHealthBanner.vue",
+          "line": 29,
+          "column": 15
+        }
+      ]
+    },
     "557de967a09cba15": {
       "source": "Provider 配置不存在，无法复制",
       "kind": "text",
@@ -3992,7 +4021,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1760,
+          "line": 1764,
           "column": 32
         }
       ]
@@ -4141,7 +4170,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 353,
+          "line": 354,
           "column": 12
         }
       ]
@@ -4165,7 +4194,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 94,
+          "line": 95,
           "column": 12
         },
         {
@@ -4536,7 +4565,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 694,
+          "line": 695,
           "column": 20
         }
       ]
@@ -4596,7 +4625,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 369,
+          "line": 370,
           "column": 14
         }
       ]
@@ -4685,7 +4714,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1509,
+          "line": 1513,
           "column": 14
         }
       ]
@@ -4697,12 +4726,12 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 640,
+          "line": 641,
           "column": 14
         },
         {
           "file": "src/state/appState.js",
-          "line": 705,
+          "line": 706,
           "column": 14
         }
       ]
@@ -4802,13 +4831,23 @@
           "column": 71
         },
         {
+          "file": "src/components/ConfigHealthBanner.vue",
+          "line": 12,
+          "column": 45
+        },
+        {
+          "file": "src/components/ConfigHealthBanner.vue",
+          "line": 12,
+          "column": 63
+        },
+        {
           "file": "src/components/cursor/RelayModeCard.vue",
           "line": 26,
           "column": 70
         },
         {
           "file": "src/state/appState.js",
-          "line": 37,
+          "line": 38,
           "column": 31
         },
         {
@@ -4999,7 +5038,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 123,
+          "line": 124,
           "column": 12
         },
         {
@@ -5194,7 +5233,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 68,
+          "line": 69,
           "column": 16
         },
         {
@@ -5644,7 +5683,7 @@
         },
         {
           "file": "src/state/appState.js",
-          "line": 241,
+          "line": 242,
           "column": 12
         }
       ]
@@ -5769,7 +5808,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 656,
+          "line": 657,
           "column": 14
         }
       ]
@@ -5781,7 +5820,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1569,
+          "line": 1573,
           "column": 16
         },
         {
@@ -6179,7 +6218,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1506,
+          "line": 1510,
           "column": 14
         }
       ]
@@ -6568,7 +6607,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 717,
+          "line": 718,
           "column": 14
         }
       ]
@@ -6842,7 +6881,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 2173,
+          "line": 2177,
           "column": 32
         }
       ]
@@ -6919,12 +6958,12 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1945,
+          "line": 1949,
           "column": 32
         },
         {
           "file": "src/state/appState.js",
-          "line": 1966,
+          "line": 1970,
           "column": 32
         }
       ]
@@ -7133,7 +7172,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 649,
+          "line": 650,
           "column": 14
         }
       ]
@@ -7157,7 +7196,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1590,
+          "line": 1594,
           "column": 14
         }
       ]
@@ -7181,7 +7220,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 754,
+          "line": 755,
           "column": 14
         }
       ]
@@ -7294,7 +7333,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 738,
+          "line": 739,
           "column": 14
         }
       ]
@@ -7335,12 +7374,12 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1536,
+          "line": 1540,
           "column": 12
         },
         {
           "file": "src/state/appState.js",
-          "line": 1579,
+          "line": 1583,
           "column": 87
         }
       ]
@@ -7388,7 +7427,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1888,
+          "line": 1892,
           "column": 14
         }
       ]
@@ -7805,7 +7844,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1565,
+          "line": 1569,
           "column": 16
         }
       ]
@@ -8528,6 +8567,18 @@
         }
       ]
     },
+    "c1a23a7a33fe3a30": {
+      "source": "原文件没有改动，修正后会自动生效；启动时就无法加载的，暂按默认配置运行。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/ConfigHealthBanner.vue",
+          "line": 27,
+          "column": 13
+        }
+      ]
+    },
     "c1de1ade2fe4d164": {
       "source": "在 Cursor 页移除本机根证书。授权失效时：先在终端执行 {0} 撤掉信任设置（需要管理员授权），再打开「钥匙串访问」，在「登录」钥匙串里删除 VibeOne Local Relay CA。",
       "kind": "template",
@@ -8600,7 +8651,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 661,
+          "line": 662,
           "column": 16
         }
       ]
@@ -8706,7 +8757,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1743,
+          "line": 1747,
           "column": 32
         }
       ]
@@ -8967,32 +9018,32 @@
         },
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 76,
+          "line": 77,
           "column": 16
         },
         {
           "file": "src/state/appState.js",
-          "line": 1767,
+          "line": 1771,
           "column": 94
         },
         {
           "file": "src/state/appState.js",
-          "line": 1767,
+          "line": 1771,
           "column": 100
         },
         {
           "file": "src/state/appState.js",
-          "line": 1876,
+          "line": 1880,
           "column": 19
         },
         {
           "file": "src/state/appState.js",
-          "line": 1877,
+          "line": 1881,
           "column": 5
         },
         {
           "file": "src/state/appState.js",
-          "line": 1896,
+          "line": 1900,
           "column": 93
         },
         {
@@ -9024,6 +9075,18 @@
         }
       ]
     },
+    "c9e2fc1d61b38dce": {
+      "source": "config.yaml 无法加载，正沿用上次可用的配置运行",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/ConfigHealthBanner.vue",
+          "line": 25,
+          "column": 32
+        }
+      ]
+    },
     "ca00a39fcea70dc6": {
       "source": "启动中...",
       "kind": "text",
@@ -9031,7 +9094,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1525,
+          "line": 1529,
           "column": 51
         }
       ]
@@ -9163,7 +9226,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 345,
+          "line": 346,
           "column": 12
         }
       ]
@@ -9420,12 +9483,12 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 631,
+          "line": 632,
           "column": 14
         },
         {
           "file": "src/state/appState.js",
-          "line": 696,
+          "line": 697,
           "column": 14
         }
       ]
@@ -9485,7 +9548,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1831,
+          "line": 1835,
           "column": 14
         }
       ]
@@ -9550,12 +9613,12 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 244,
+          "line": 245,
           "column": 38
         },
         {
           "file": "src/state/appState.js",
-          "line": 274,
+          "line": 275,
           "column": 50
         },
         {
@@ -9584,7 +9647,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 359,
+          "line": 360,
           "column": 49
         }
       ]
@@ -9671,7 +9734,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 380,
+          "line": 381,
           "column": 36
         }
       ]
@@ -9796,12 +9859,12 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 298,
+          "line": 299,
           "column": 18
         },
         {
           "file": "src/state/appState.js",
-          "line": 462,
+          "line": 463,
           "column": 49
         }
       ]
@@ -9837,7 +9900,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 714,
+          "line": 715,
           "column": 14
         }
       ]
@@ -9849,12 +9912,12 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 637,
+          "line": 638,
           "column": 14
         },
         {
           "file": "src/state/appState.js",
-          "line": 702,
+          "line": 703,
           "column": 14
         }
       ]
@@ -9890,7 +9953,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1547,
+          "line": 1551,
           "column": 5
         }
       ]
@@ -10027,7 +10090,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 124,
+          "line": 125,
           "column": 12
         },
         {
@@ -10482,7 +10545,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 250,
+          "line": 251,
           "column": 10
         }
       ]
@@ -10518,7 +10581,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1567,
+          "line": 1571,
           "column": 16
         }
       ]
@@ -10744,7 +10807,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 366,
+          "line": 367,
           "column": 14
         }
       ]
@@ -10780,7 +10843,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1527,
+          "line": 1531,
           "column": 38
         }
       ]
@@ -10877,12 +10940,12 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 744,
+          "line": 745,
           "column": 14
         },
         {
           "file": "src/state/appState.js",
-          "line": 747,
+          "line": 748,
           "column": 14
         }
       ]
@@ -11104,7 +11167,7 @@
         },
         {
           "file": "src/state/appState.js",
-          "line": 1586,
+          "line": 1590,
           "column": 12
         }
       ]
@@ -11199,7 +11262,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1525,
+          "line": 1529,
           "column": 40
         }
       ]

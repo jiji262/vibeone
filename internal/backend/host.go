@@ -90,6 +90,14 @@ func (host *Host) ConfigManager() *serverconfig.Manager {
 	return host.configs
 }
 
+// ConfigHealth 返回 config.yaml 当前的加载状态;未初始化时视为健康。
+func (host *Host) ConfigHealth() serverconfig.ConfigHealth {
+	if host == nil || host.configs == nil {
+		return serverconfig.ConfigHealth{}
+	}
+	return host.configs.Health()
+}
+
 func (host *Host) LoadConfig(ctx context.Context) (serverconfig.Config, error) {
 	if host == nil || host.configs == nil {
 		return serverconfig.DefaultConfig(), nil

@@ -58,8 +58,8 @@ func TestLoadTightensExistingConfigPermissions(t *testing.T) {
 	assertOwnerOnly(t, backup)
 }
 
-// TestLoadQuarantinesCorruptConfig 钉住:配置损坏时先留档再写默认值,并把备份路径
-// 经 CorruptConfigError 交给调用方——否则下一次 Save 会毁掉用户唯一的一份配置。
+// TestLoadQuarantinesCorruptConfig 钉住:加载失败只另存副本,原文件逐字节不变、不写默认值,
+// 用户修正原文件后即可直接生效。
 func TestLoadQuarantinesCorruptConfig(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "config.yaml")
@@ -67,24 +67,57 @@ func TestLoadQuarantinesCorruptConfig(t *testing.T) {
 	if err := os.WriteFile(path, []byte(original), 0o600); err != nil {
 		t.Fatalf("write: %v", err)
 	}
-
 	cfg, err := NewStore(path, "").Load(context.Background())
 	var corrupt *CorruptConfigError
 	if !errors.As(err, &corrupt) {
 		t.Fatalf("期望 CorruptConfigError,实际 %v", err)
 	}
 	if cfg.BackendListenAddr != DefaultConfig().BackendListenAddr {
-		t.Fatalf("损坏后应返回默认配置,实际 %+v", cfg)
+		t.Fatalf("加载失败应返回默认配置,实际 %+v", cfg)
 	}
 	if !strings.HasPrefix(corrupt.BackupPath, path+".corrupt-") {
-		t.Fatalf("备份路径不符: %q", corrupt.BackupPath)
+		t.Fatalf("副本路径不符: %q", corrupt.BackupPath)
 	}
-	saved, readErr := os.ReadFile(corrupt.BackupPath)
-	if readErr != nil || string(saved) != original {
-		t.Fatalf("原始配置未被完整留档: %v / %q", readErr, string(saved))
-	}
-	if _, statErr := os.Stat(path); statErr != nil {
-		t.Fatalf("损坏后应已写回默认配置: %v", statErr)
+	for _, target := range []string{corrupt.BackupPath, path} {
+		saved, readErr := os.ReadFile(target)
+		if readErr != nil || string(saved) != original {
+			t.Fatalf("%s 应与原文逐字节相同: %v / %q", target, readErr, string(saved))
+		}
 	}
 	assertOwnerOnly(t, corrupt.BackupPath)
+}
+
+// TestRepeatedCorruptLoadKeepsSingleCopy 钉住:Store.Load 被高频调用,同一内容只能留一份副本。
+func TestRepeatedCorruptLoadKeepsSingleCopy(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "config.yaml")
+	if err := os.WriteFile(path, []byte("providers: [x\n"), 0o600); err != nil {
+		t.Fatalf("write: %v", err)
+	}
+	store := NewStore(path, "")
+	for range 3 {
+		_, _ = store.Load(context.Background())
+	}
+	copies, _ := filepath.Glob(path + ".corrupt-*")
+	if len(copies) != 1 {
+		t.Fatalf("同一内容应只有 1 份副本,实际 %d: %v", len(copies), copies)
+	}
+}
+
+// TestSemanticInvalidConfigIsPreservedToo 钉住:语义校验失败(未知 client)同样不改原文。
+func TestSemanticInvalidConfigIsPreservedToo(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "config.yaml")
+	original := "clients:\n  not-a-client:\n    enabled: true\n"
+	if err := os.WriteFile(path, []byte(original), 0o600); err != nil {
+		t.Fatalf("write: %v", err)
+	}
+	_, err := NewStore(path, "").Load(context.Background())
+	var corrupt *CorruptConfigError
+	if !errors.As(err, &corrupt) {
+		t.Fatalf("期望 CorruptConfigError,实际 %v", err)
+	}
+	if saved, _ := os.ReadFile(path); string(saved) != original {
+		t.Fatalf("原文被改动: %q", string(saved))
+	}
 }

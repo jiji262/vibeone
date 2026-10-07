@@ -8,7 +8,6 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
-	"time"
 
 	"gopkg.in/yaml.v3"
 )
@@ -21,8 +20,8 @@ const (
 	configDirMode = os.FileMode(0o700)
 )
 
-// CorruptConfigError 表示磁盘上的配置无法解析:原文件已改名保存,磁盘上已写回默认配置。
-// 调用方据此告诉用户旧配置去哪儿了——否则下一次 Save 会直接覆盖用户唯一的一份副本。
+// CorruptConfigError 表示磁盘上的配置无法加载(解析失败或语义校验失败):原文件保持不动,
+// 只另存了一份内容去重的副本。调用方据此沿用上次可用的配置,并告诉用户副本在哪儿。
 type CorruptConfigError struct {
 	BackupPath string
 	Err        error
@@ -33,9 +32,9 @@ func (corrupt *CorruptConfigError) Error() string {
 		return ""
 	}
 	if corrupt.BackupPath == "" {
-		return fmt.Sprintf("用户配置已损坏且备份失败,已重置为默认配置: %v", corrupt.Err)
+		return fmt.Sprintf("用户配置无法加载,原文件未改动,修正前沿用上次可用的配置: %v", corrupt.Err)
 	}
-	return fmt.Sprintf("用户配置已损坏,原文件已备份到 %s,已重置为默认配置: %v", corrupt.BackupPath, corrupt.Err)
+	return fmt.Sprintf("用户配置无法加载,原文件未改动(副本: %s),修正前沿用上次可用的配置: %v", corrupt.BackupPath, corrupt.Err)
 }
 
 func (corrupt *CorruptConfigError) Unwrap() error {
@@ -117,11 +116,11 @@ func (store *Store) Load(_ context.Context) (Config, error) {
 
 	var current Config
 	if err := yaml.Unmarshal(data, &current); err != nil {
-		return store.recoverCorruptLocked(fmt.Errorf("解析用户配置失败: %w", err))
+		return store.preserveUnloadableLocked(data, fmt.Errorf("解析用户配置失败: %w", err))
 	}
 	normalized, err := NormalizeConfig(current)
 	if err != nil {
-		return store.recoverCorruptLocked(err)
+		return store.preserveUnloadableLocked(data, err)
 	}
 	if shouldPersistNormalizedConfig(data, current, normalized) {
 		if err := store.saveLocked(normalized); err != nil {
@@ -188,20 +187,6 @@ func (store *Store) repairPermissionsLocked() {
 		}
 		_ = os.Chmod(sibling, configFileMode)
 	}
-}
-
-// recoverCorruptLocked 把无法解析的配置改名留档,再写回默认配置。
-// 不留档就直接写默认值,等于下一次 Save 静默毁掉用户唯一的一份配置。
-func (store *Store) recoverCorruptLocked(cause error) (Config, error) {
-	backupPath := fmt.Sprintf("%s.corrupt-%d", store.path, time.Now().Unix())
-	if err := os.Rename(store.path, backupPath); err != nil {
-		backupPath = ""
-	}
-	defaultConfig := DefaultConfig()
-	if err := store.saveLocked(defaultConfig); err != nil {
-		return DefaultConfig(), err
-	}
-	return defaultConfig, &CorruptConfigError{BackupPath: backupPath, Err: cause}
 }
 
 func shouldPersistNormalizedConfig(raw []byte, current Config, normalized Config) bool {
