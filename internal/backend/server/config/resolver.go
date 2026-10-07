@@ -10,8 +10,8 @@ import (
 
 const (
 	defaultChannelTimeoutMS           = int((2 * 60 * 60) * 1000)
-	defaultChannelContextWindowTokens = 200_000
-	defaultChannelMaxTokens           = 65_536
+	defaultChannelContextWindowTokens = legacyruntime.DefaultContextWindowTokens
+	defaultChannelMaxTokens           = legacyruntime.DefaultMaxOutputTokens
 	defaultChannelThinkingBudget      = 4_096
 	defaultChannelAnthropicEffort     = "xhigh"
 )

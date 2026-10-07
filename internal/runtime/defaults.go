@@ -8,3 +8,10 @@ const (
 	// LocalRelayToken 用于 local 模式下，backend 回源 cursor.sh 时覆盖 Authorization。
 	LocalRelayToken = InjectAuthToken
 )
+
+const (
+	// DefaultContextWindowTokens 是渠道留空且能力表未收录时，Cursor 路径使用的上下文窗口。
+	DefaultContextWindowTokens = 200_000
+	// DefaultMaxOutputTokens 是渠道留空且能力表未收录时，Cursor 路径使用的最大输出。
+	DefaultMaxOutputTokens = 65_536
+)
