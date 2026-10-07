@@ -107,10 +107,12 @@ func (observer *modelAdapterTestArtifactObserver) RawResponse() string {
 }
 
 func (s *ProxyService) GetModelAdapterTestResults() []ModelAdapterTestResult {
+	s.loadPersistedModelTestResults()
 	return s.snapshotModelAdapterTestResults()
 }
 
 func (s *ProxyService) TestModelAdapter(adapter serverconfig.ModelAdapterConfig) (ModelAdapterTestResult, error) {
+	s.loadPersistedModelTestResults()
 	requestHash := buildModelAdapterTestRequestHash(adapter)
 	adapterID := buildModelAdapterTestCacheKey(adapter, requestHash)
 
@@ -129,7 +131,7 @@ func (s *ProxyService) TestModelAdapter(adapter serverconfig.ModelAdapterConfig)
 			RawResponse: strings.TrimSpace(modelAdapterTestErrorMessage(err)),
 			TestedAt:    time.Now().UTC().Format(time.RFC3339Nano),
 		}
-		s.storeAndEmitModelAdapterTestResult(result)
+		s.finishModelAdapterTest(result, adapter.APIKey)
 		return result, err
 	}
 
@@ -143,7 +145,7 @@ func (s *ProxyService) TestModelAdapter(adapter serverconfig.ModelAdapterConfig)
 	s.storeAndEmitModelAdapterTestResult(running)
 
 	result, testErr := s.runModelAdapterTest(normalized, requestHash)
-	s.storeAndEmitModelAdapterTestResult(result)
+	s.finishModelAdapterTest(result, adapter.APIKey)
 	if testErr != nil {
 		return result, testErr
 	}
