@@ -2,10 +2,20 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { mergeDiscoveredModels } from "../src/state/providerDraft.js";
+import {
+  computeDiscoveryDiff,
+  DISCOVERY_ALL,
+  DISCOVERY_MISSING,
+  DISCOVERY_NEW,
+  discoveryMark,
+  filterByDiscovery,
+  mergeDiscoveredModels,
+} from "../src/state/providerDraft.js";
 
 // 渠道抽屉的模型草稿（C22）：合并、差异标记、批量启停都是纯函数，抽屉只负责接线。
 const drawerPath = fileURLToPath(new URL("../src/components/providers/ProviderDrawer.vue", import.meta.url));
+const rowPath = fileURLToPath(new URL("../src/components/providers/ProviderModelRow.vue", import.meta.url));
+const filterPath = fileURLToPath(new URL("../src/components/providers/ProviderModelFilter.vue", import.meta.url));
 
 // 与 createEmptyProviderModel 同形的最小工厂：新模型默认启用，由合并逻辑改成不启用。
 function fakeModel(modelID, displayName) {
@@ -50,4 +60,69 @@ test("抽屉改用共享的合并纯函数，不再保留自己的副本", () =>
     functionBlock(source, "async function handleDiscoverModels("),
     /draft\.models = mergeDiscoveredModels\(draft\.models, options, createEmptyProviderModel\);/,
   );
+});
+
+function ids(models) {
+  return models.map((model) => model.modelID);
+}
+
+test("拉取失败、返回空列表、首次拉取、列表没变化时都不打标", () => {
+  const models = [fakeModel("a", "a")];
+  assert.equal(computeDiscoveryDiff(models, []), null, "返回空列表不打标");
+  assert.equal(computeDiscoveryDiff([], [{ id: "a" }]), null, "草稿原本为空时全是新的，打标没有信息量");
+  assert.equal(computeDiscoveryDiff(models, [{ id: "a" }]), null, "与草稿一致时不打标");
+});
+
+test("差异按 model ID 计算：上游多出的是新发现，草稿里有而上游没返回的是本次未返回", () => {
+  const manual = { ...fakeModel("manual", "manual"), enabled: true };
+  const diff = computeDiscoveryDiff([fakeModel("a", "a"), manual], [{ id: "a" }, { id: "b" }, { id: "b" }]);
+  assert.deepEqual([...diff.added], ["b"]);
+  assert.deepEqual([...diff.missing], ["manual"]);
+  assert.equal(discoveryMark(diff, "b"), DISCOVERY_NEW);
+  assert.equal(discoveryMark(diff, "manual"), DISCOVERY_MISSING);
+  assert.equal(discoveryMark(diff, "a"), "");
+  assert.equal(discoveryMark(null, "b"), "", "没有差异时任何模型都不带标记");
+});
+
+test("筛选只在有差异时生效；全部或无差异时原样返回同一个数组", () => {
+  const models = [fakeModel("a", "a"), fakeModel("b", "b"), fakeModel("gone", "gone")];
+  const diff = { added: new Set(["b"]), missing: new Set(["gone"]) };
+  assert.equal(filterByDiscovery(models, null, DISCOVERY_NEW), models, "没有差异时忽略残留的筛选值");
+  assert.equal(filterByDiscovery(models, diff, DISCOVERY_ALL), models);
+  assert.deepEqual(ids(filterByDiscovery(models, diff, DISCOVERY_NEW)), ["b"]);
+  assert.deepEqual(ids(filterByDiscovery(models, diff, DISCOVERY_MISSING)), ["gone"]);
+});
+
+test("抽屉在合并前算差异，失败或换协议时清空，打开抽屉时复位", () => {
+  const source = readFileSync(drawerPath, "utf8");
+  const discover = functionBlock(source, "async function handleDiscoverModels(");
+  const resetAt = discover.indexOf("resetDiscoveryDiff();");
+  const awaitAt = discover.indexOf("await discoverProviderModels(draft)");
+  const diffAt = discover.indexOf("const diff = computeDiscoveryDiff(draft.models, options);");
+  const mergeAt = discover.indexOf("draft.models = mergeDiscoveredModels(");
+  const assignAt = discover.indexOf("discoveryDiff.value = diff;");
+  assert.ok(resetAt >= 0 && resetAt < awaitAt, "每次拉取先清掉上一次的标记，失败时就不会留着旧标记");
+  assert.ok(diffAt > awaitAt && diffAt < mergeAt, "差异必须以合并前的草稿为基准");
+  assert.ok(assignAt > mergeAt && assignAt < discover.indexOf("} catch"), "只有拉取成功才写入差异");
+  assert.match(functionBlock(source, "function resetDiscoveryDiff("), /discoveryDiff\.value = null;\s*discoveryFilter\.value = DISCOVERY_ALL;/);
+  assert.match(functionBlock(source, "function resetDraft("), /resetDiscoveryDiff\(\);/);
+  assert.match(functionBlock(source, "function handleProviderTypeChange("), /resetDiscoveryDiff\(\);/);
+});
+
+test("模型行按差异带标记，列表经差异筛选，筛选控件挂在搜索框下", () => {
+  const source = readFileSync(drawerPath, "utf8");
+  assert.match(source, /:mark="discoveryMark\(discoveryDiff, model\.modelID\)"/);
+  assert.match(source, /filterByDiscovery\(searchedModels\.value, discoveryDiff\.value, discoveryFilter\.value\)/);
+  assert.match(source, /<ProviderModelFilter v-model="discoveryFilter" :diff="discoveryDiff" \/>/);
+  const row = readFileSync(rowPath, "utf8");
+  assert.match(row, /mark: \{ type: String, default: "" \}/, "mark 是可选 prop，默认不显示任何标记");
+  assert.match(row, /<Badge v-if="mark"/);
+  const filter = readFileSync(filterPath, "utf8");
+  assert.match(filter, /<div v-if="diff"/, "没有差异时筛选控件不出现");
+});
+
+test("模型行原有结构不变：勾选与调参按钮照旧", () => {
+  const row = readFileSync(rowPath, "utf8");
+  assert.match(row, /:aria-label="model\.enabled \? '取消启用' : '启用'"/);
+  assert.match(row, /<div v-if="expanded && model\.enabled"/);
 });

@@ -7,6 +7,7 @@ import SegmentedControl from "@/components/ui/SegmentedControl.vue";
 import Select from "@/components/ui/Select.vue";
 import Switch from "@/components/ui/Switch.vue";
 import ProviderModelRow from "@/components/providers/ProviderModelRow.vue";
+import ProviderModelFilter from "@/components/providers/ProviderModelFilter.vue";
 import ProviderPresetPicker from "@/components/providers/ProviderPresetPicker.vue";
 import { findPresetByBaseURL, findURLPlaceholder, presetKeyPlaceholder, PROVIDER_PRESETS } from "@/data/providerPresets";
 import { getLocalAccountStatus } from "@/services/clientApi";
@@ -30,7 +31,13 @@ import {
   uniqueProviderDisplayName,
   validateProviders,
 } from "@/state/appState";
-import { mergeDiscoveredModels } from "@/state/providerDraft";
+import {
+  computeDiscoveryDiff,
+  DISCOVERY_ALL,
+  discoveryMark,
+  filterByDiscovery,
+  mergeDiscoveredModels,
+} from "@/state/providerDraft";
 import { computed, reactive, ref, watch } from "vue";
 
 // Provider 编辑抽屉：两步（① 连接 ② 模型），保存即刻生效，列表始终可见。
@@ -61,17 +68,22 @@ const discoveryError = ref("");
 const discoveredEndpoint = ref("");
 const saveError = ref("");
 const localAccount = ref(null);
+// 最近一次成功拉取与草稿的差异（{ added, missing } 或 null），只在抽屉内存里。
+const discoveryDiff = ref(null);
+const discoveryFilter = ref(DISCOVERY_ALL);
 
 const isNew = computed(() => props.index < 0);
 const isLocalAccount = computed(() => draft.credentialSource === "local-codex");
 const title = computed(() => (isNew.value ? "新增渠道" : draft.displayName || "管理渠道"));
 const selectedModels = computed(() => draft.models.filter((model) => model.enabled));
-const visibleModels = computed(() => {
+const searchedModels = computed(() => {
   const query = searchQuery.value.trim().toLowerCase();
   if (!query) return draft.models;
   return draft.models.filter((model) =>
     model.modelID.toLowerCase().includes(query) || model.displayName.toLowerCase().includes(query));
 });
+const visibleModels = computed(() =>
+  filterByDiscovery(searchedModels.value, discoveryDiff.value, discoveryFilter.value));
 const selectedPreset = computed(() => PROVIDER_PRESETS.find((item) => item.id === selectedPresetId.value) ?? null);
 const apiKeyPlaceholder = computed(() => presetKeyPlaceholder(selectedPreset.value, draft.type));
 const connectionVerified = computed(() => Boolean(draft.baseURL && (draft.apiKey || isLocalAccount.value)));
@@ -104,6 +116,12 @@ function resetDraft() {
   discoveryError.value = "";
   discoveredEndpoint.value = "";
   saveError.value = "";
+  resetDiscoveryDiff();
+}
+
+function resetDiscoveryDiff() {
+  discoveryDiff.value = null;
+  discoveryFilter.value = DISCOVERY_ALL;
 }
 
 function applyPreset(presetId) {
@@ -142,16 +160,20 @@ function handleProviderTypeChange(type) {
   }));
   discoveryError.value = "";
   discoveredEndpoint.value = "";
+  resetDiscoveryDiff();
 }
 
 async function handleDiscoverModels() {
   discoveryError.value = "";
   saveError.value = "";
+  resetDiscoveryDiff();
   discoveryLoading.value = true;
   try {
     const result = await discoverProviderModels(draft);
     const options = Array.isArray(result?.models) ? result.models : [];
+    const diff = computeDiscoveryDiff(draft.models, options);
     draft.models = mergeDiscoveredModels(draft.models, options, createEmptyProviderModel);
+    discoveryDiff.value = diff;
     discoveredEndpoint.value = String(result?.endpoint || "");
     if (options.length === 0) {
       discoveryError.value = "接口返回成功，但没有发现可用模型；可以手工添加模型标识。";
@@ -337,6 +359,7 @@ async function handleSave() {
             :placeholder="`搜索 ${draft.models.length} 个模型`"
           />
         </div>
+        <ProviderModelFilter v-model="discoveryFilter" :diff="discoveryDiff" />
 
         <div class="flex flex-col gap-1">
           <ProviderModelRow
@@ -345,6 +368,7 @@ async function handleSave() {
             :model="model"
             :provider-type="draft.type"
             :expanded="expandedModelID === model.modelID"
+            :mark="discoveryMark(discoveryDiff, model.modelID)"
             @toggle="toggleModel(model)"
             @expand="toggleExpand(model)"
           />

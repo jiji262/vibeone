@@ -1,4 +1,5 @@
 <script setup>
+import Badge from "@/components/ui/Badge.vue";
 import Select from "@/components/ui/Select.vue";
 import Switch from "@/components/ui/Switch.vue";
 import {
@@ -20,6 +21,8 @@ const props = defineProps({
   model: { type: Object, required: true },
   providerType: { type: String, default: "openai" },
   expanded: { type: Boolean, default: false },
+  // 拉取后的差异标记：new / missing，空串不显示（见 state/providerDraft.js）。
+  mark: { type: String, default: "" },
 });
 
 const emit = defineEmits(["toggle", "expand"]);
@@ -110,6 +113,9 @@ function setPositiveInteger(key, value) {
       <button type="button" class="min-w-0 flex-1 truncate text-left text-[14.5px]" :class="model.enabled ? 'font-semibold' : 'font-medium text-ink-nav'" @click="emit('toggle')">
         {{ model.displayName || model.modelID }}
       </button>
+      <Badge v-if="mark" :tone="mark === 'missing' ? 'warn' : 'neutral'" :dot="false" size="sm">
+        {{ mark === "missing" ? "本次未返回" : "新" }}
+      </Badge>
       <span class="shrink-0 truncate font-num text-[12.5px] text-ink-3" :title="model.modelID">{{ model.modelID }}</span>
       <button
         v-if="model.enabled"
