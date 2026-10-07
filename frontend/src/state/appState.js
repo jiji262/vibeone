@@ -1069,10 +1069,15 @@ async function persistConfigPayload(config, { modelAdaptersOnly = false } = {}) 
   }
 
   appState.configSaving = true;
+  const savingOverUnloadable = appState.configHealth.degraded;
   try {
     await saveUserConfig(payload);
     const persisted = await loadPersistedUserConfig();
     applyConfigToState(persisted, { modelAdaptersOnly });
+    // 降级态下这次保存覆盖了无法加载的原文件:立即刷新,横幅换成副本提示,不等 10 秒心跳。
+    if (savingOverUnloadable) {
+      await syncServiceState().catch(() => {});
+    }
     return {
       ok: true,
       error: "",

@@ -6,7 +6,7 @@ import "./viteAliases.mjs";
 
 // 别名钩子必须先于 appState.js 的解析注册,所以用动态 import。
 const { objectNames, setTransport } = await import("@wailsio/runtime");
-const { appState, startService } = await import("../src/state/appState.js");
+const { appState, persistUserConfig, startService } = await import("../src/state/appState.js");
 
 // 绑定按方法 ID 调用;从生成的绑定源码里反查方法名,断言才读得懂。
 const bindingSource = readFileSync(new URL("../bindings/cursor/internal/bridge/proxyservice.js", import.meta.url), "utf8");
@@ -54,4 +54,22 @@ test("配置正常时启动服务前照常保存界面上的配置", async () =>
   assert.deepEqual(result, { ok: true, error: "" });
   assert.ok(calls.includes("SaveUserConfig"), `应先保存配置,实际调用 ${calls.join(",")}`);
   assert.equal(calls.at(-1), "StartProxy");
+});
+
+test("config.yaml 无法加载时显式保存后立即刷新服务状态,横幅马上换成副本提示", async () => {
+  const calls = recordBindingCalls();
+  setConfigHealth(true);
+  const result = await persistUserConfig();
+  assert.equal(result.ok, true, result.error);
+  const saveIndex = calls.indexOf("SaveUserConfig");
+  assert.ok(saveIndex >= 0, `应写盘,实际调用 ${calls.join(",")}`);
+  assert.ok(calls.indexOf("GetState", saveIndex) > saveIndex, `保存后应刷新服务状态,实际调用 ${calls.join(",")}`);
+});
+
+test("配置正常时显式保存不额外刷新服务状态(正常路径不变)", async () => {
+  const calls = recordBindingCalls();
+  setConfigHealth(false);
+  const result = await persistUserConfig();
+  assert.equal(result.ok, true, result.error);
+  assert.ok(!calls.includes("GetState"), `不应额外调用 GetState,实际调用 ${calls.join(",")}`);
 });
