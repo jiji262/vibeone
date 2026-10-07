@@ -43,14 +43,16 @@ async function openKeyURL() {
   <label class="flex flex-col gap-2">
     <span class="text-[14px] font-medium">从预设开始 <span class="font-normal text-ink-3">可选</span></span>
     <div class="flex items-center gap-2">
-      <Select
-        class="min-w-0 flex-1"
-        :model-value="modelValue"
-        :options="presetOptions"
-        placeholder="选择常用厂商 / 中转站…"
-        aria-label="渠道预设"
-        @update:model-value="(value) => emit('update:modelValue', value)"
-      />
+      <!-- Select 是多根组件，写在它身上的 class 会被丢掉，拉伸只能靠这层包裹。 -->
+      <div class="min-w-0 flex-1">
+        <Select
+          :model-value="modelValue"
+          :options="presetOptions"
+          placeholder="选择常用厂商 / 中转站…"
+          aria-label="渠道预设"
+          @update:model-value="(value) => emit('update:modelValue', value)"
+        />
+      </div>
       <Button v-if="selectedPreset?.keyURL" class="shrink-0" variant="secondary" size="lg" @click="openKeyURL">
         <span class="icon-[mdi--open-in-new] text-[14px] text-ink-2"></span>
         去获取 API Key

@@ -1608,8 +1608,8 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderPresetPicker.vue",
-          "line": 51,
-          "column": 9
+          "line": 52,
+          "column": 11
         }
       ]
     },
@@ -8550,8 +8550,8 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderPresetPicker.vue",
-          "line": 50,
-          "column": 9
+          "line": 51,
+          "column": 11
         }
       ]
     },
@@ -9202,7 +9202,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderPresetPicker.vue",
-          "line": 56,
+          "line": 58,
           "column": 1
         }
       ]
