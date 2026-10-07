@@ -58,7 +58,8 @@ function handleExtra() {
             <p class="mt-[10px] max-h-[55vh] overflow-y-auto whitespace-pre-wrap break-words text-[15px] leading-[1.7] text-ink-2">
               {{ content }}
             </p>
-            <div class="mt-6 flex justify-end gap-[10px]">
+            <!-- 三个按钮在英日俄文案下放不下一行,允许折行;两按钮的确认框不变 -->
+            <div class="mt-6 flex justify-end gap-[10px]" :class="extraText ? 'flex-wrap' : ''">
               <Button v-if="showCancel" variant="ghost" size="lg" @click="handleCancel">{{ cancelText }}</Button>
               <Button v-if="extraText" variant="secondary" size="lg" @click="handleExtra">{{ extraText }}</Button>
               <Button :variant="danger ? 'danger' : 'primary'" size="lg" :disabled="confirmDisabled" @click="handleConfirm">
