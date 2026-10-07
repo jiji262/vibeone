@@ -219,3 +219,32 @@ func TestRestoreClientTakeoverNoEntryUserLoopbackIsNoop(t *testing.T) {
 	assertFileEqual(t, settings, claudeLive)
 	assertFileEqual(t, codexConfig, codexLive)
 }
+
+// TestStopRestoreToleratesConcurrentDisable:停服路径在锁外预检到快照后、拿到客户端锁之前,
+// 并发的「停用接管」已恢复并丢弃了快照。停服路径拿到锁后不能再报「尚未保存原始快照」。
+func TestStopRestoreToleratesConcurrentDisable(t *testing.T) {
+	service, settings, store := newSessionTestService(t, passthroughClientOverlay{})
+	original, _ := os.ReadFile(settings)
+	cfg := saveEnabledClientConfig(t, store, serverconfig.ClientClaudeCode, nil)
+	if err := service.applyEnabledClients(cfg); err != nil {
+		t.Fatal(err)
+	}
+	realInfo := clientSnapshotInfo
+	t.Cleanup(func() { clientSnapshotInfo = realInfo })
+	raced := false
+	clientSnapshotInfo = func(clientID string) (bool, int64, error) {
+		captured, at, err := realInfo(clientID)
+		if !raced {
+			// 预检返回之后、停服路径拿锁之前,并发的停用接管跑完(它自己拿锁、恢复、丢弃快照)。
+			raced = true
+			if _, raceErr := service.RestoreClientTakeover(clientID); raceErr != nil {
+				t.Fatalf("并发停用接管失败: %v", raceErr)
+			}
+		}
+		return captured, at, err
+	}
+	if err := service.restoreCapturedClients(cfg); err != nil {
+		t.Fatalf("快照已被并发恢复并丢弃时,停服路径应视为已恢复: %v", err)
+	}
+	assertFileEqual(t, settings, original)
+}

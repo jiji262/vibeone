@@ -151,7 +151,7 @@ func (s *ProxyService) restoreCapturedClients(cfg serverconfig.Config) error {
 		if !ok || !binding.Enabled {
 			continue
 		}
-		captured, _, err := clientsengine.SnapshotInfo(clientID)
+		captured, _, err := clientSnapshotInfo(clientID)
 		if err != nil {
 			finalErr = errors.Join(finalErr, err)
 			continue
@@ -160,7 +160,7 @@ func (s *ProxyService) restoreCapturedClients(cfg serverconfig.Config) error {
 			continue
 		}
 		unlock := s.clientTakeoverLocks.lock(clientID)
-		err = s.restoreSnapshotLocked(clientID)
+		err = s.restoreCapturedSnapshotLocked(clientID)
 		unlock()
 		if err != nil {
 			finalErr = errors.Join(finalErr, fmt.Errorf("恢复 %s 失败: %w", clientID, err))

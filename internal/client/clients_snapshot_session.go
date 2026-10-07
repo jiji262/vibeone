@@ -8,6 +8,9 @@ import (
 // forgetClientSnapshot 是测试缝,生产即 clientsengine.ForgetSnapshot。
 var forgetClientSnapshot = clientsengine.ForgetSnapshot
 
+// clientSnapshotInfo 是测试缝,生产即 clientsengine.SnapshotInfo(停服路径的快照预检用它)。
+var clientSnapshotInfo = clientsengine.SnapshotInfo
+
 // restoreClientLocked 供「停用接管」使用,调用方持有该客户端的接管锁。
 // 没有快照条目时(停服后快照已丢弃):live 没有无歧义的接管证据(占位 key、vibeone- 别名、
 // Codex 模板名)即 no-op——用户自己的回环 /claude 地址不算;有证据或读不了才交给引擎的
@@ -24,6 +27,17 @@ func (s *ProxyService) restoreClientLocked(clientID string) error {
 	return s.composeClientMutation(clientID, func() error {
 		return clientsengine.RestoreWithoutSnapshot(clientID)
 	})
+}
+
+// restoreCapturedSnapshotLocked 供停服/退出路径使用,调用方持有该客户端的接管锁。锁外的预检
+// 可能已过期:并发的「停用接管」可能已恢复并丢弃了快照,锁内再查一次,已无条目即视为已恢复。
+// manifest 读不了时照旧走快照恢复,由引擎给出带手工出路的错误。
+func (s *ProxyService) restoreCapturedSnapshotLocked(clientID string) error {
+	captured, _, err := clientSnapshotInfo(clientID)
+	if err != nil || captured {
+		return s.restoreSnapshotLocked(clientID)
+	}
+	return nil
 }
 
 // restoreSnapshotLocked 恢复本次会话快照,ComposeExternal 整体成功后在同一把客户端锁内丢弃快照,
