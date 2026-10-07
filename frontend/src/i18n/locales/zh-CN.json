@@ -786,6 +786,7 @@
   "e4b6c96ad3da6450": "联网清单",
   "e52db1e6b59b7d9a": "最近请求 {0} 秒前",
   "e52fe3050cbd69e8": "{0}\n可以点上方「检测并修复」重试。",
+  "e669d4feda268abe": "国内 DeepSeek、智谱、Kimi 等也提供 Anthropic 协议地址，新增时可以直接选预设。",
   "e6be8c0ac4bfce4d": "工具里的名字",
   "e6f39ade81387a59": "还没有 {0}的渠道。可以用 AiHubMix、New API 等中转站，或自建网关。",
   "e6fc5eb8c3b83c01": "未启动",

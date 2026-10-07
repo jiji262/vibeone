@@ -20,6 +20,7 @@ import {
   buildModelAdapterTestViewKey,
   buildProviderModelTestViews,
 } from "@/state/modelTestViews";
+import { drawerTypeFromQuery } from "@/state/providerRoute";
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
@@ -43,6 +44,10 @@ const activeAdapterTests = ref({});
 const expandedErrorKeys = ref({});
 const drawerVisible = ref(false);
 const drawerIndex = ref(-1);
+// 从接管页跳来时由 query.type 指定新增抽屉的协议，只在这一次打开期间生效。
+const drawerTypeOverride = ref("");
+const drawerDefaultType = computed(() =>
+  drawerTypeOverride.value || (activeType.value === "all" ? "openai" : activeType.value));
 
 const typeSegments = computed(() =>
   typeTabs.map((tab) => ({
@@ -258,6 +263,7 @@ function openDrawer(index) {
 
 function closeDrawer() {
   drawerVisible.value = false;
+  drawerTypeOverride.value = "";
   if (route.query.edit !== undefined) {
     router.replace({ path: "/models" });
   }
@@ -339,6 +345,7 @@ onMounted(async () => {
   await reloadUserConfig({ modelAdaptersOnly: true }).catch(() => {});
   const edit = route.query.edit;
   if (edit !== undefined) {
+    drawerTypeOverride.value = drawerTypeFromQuery(route.query.type);
     openDrawer(Number.parseInt(String(edit), 10) || -1);
   }
 });
@@ -628,7 +635,7 @@ onMounted(async () => {
     <ProviderDrawer
       :visible="drawerVisible"
       :index="drawerIndex"
-      :default-type="activeType === 'all' ? 'openai' : activeType"
+      :default-type="drawerDefaultType"
       @close="closeDrawer"
       @saved="() => refreshModelAdapterTestResults().catch(() => {})"
     />

@@ -786,6 +786,7 @@
   "e4b6c96ad3da6450": "Network activity",
   "e52db1e6b59b7d9a": "Last request {0} sec ago",
   "e52fe3050cbd69e8": "{0}\nYou can retry with “Detect and repair” above.",
+  "e669d4feda268abe": "Chinese providers such as DeepSeek, Zhipu, and Kimi also offer Anthropic-protocol endpoints; you can pick them from the presets when adding one.",
   "e6be8c0ac4bfce4d": "Name in the tool",
   "e6f39ade81387a59": "No {0} providers yet. You can use an API reseller such as AiHubMix or New API, or a self-hosted gateway.",
   "e6fc5eb8c3b83c01": "Stopped",
