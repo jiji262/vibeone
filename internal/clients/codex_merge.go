@@ -147,8 +147,17 @@ func (m *codexMerger) planInsertions(ours *codexSection) {
 	if len(text) == 0 {
 		return
 	}
-	if at > 0 && data[at-1] != '\n' {
+	if m.lastRootLineKept() && data[at-1] != '\n' {
 		text = append([]byte{'\n'}, text...)
 	}
 	m.edits = append(m.edits, byteEdit{start: at, end: at, text: text})
+}
+
+// lastRootLineKept 判定最后一条根赋值是否原样保留:它会被改写或删除时,插入点之前的换行由改写结果负责。
+func (m *codexMerger) lastRootLineKept() bool {
+	if len(m.doc.root) == 0 {
+		return false
+	}
+	head := m.doc.root[len(m.doc.root)-1].Parts[0]
+	return !slices.Contains(codexManagedRootKeys, head) && !slices.Contains(codexNeutralizedRootKeys, head)
 }

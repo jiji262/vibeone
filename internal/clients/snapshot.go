@@ -158,8 +158,9 @@ func SnapshotInfo(clientID string) (bool, int64, error) {
 	return true, entry.CapturedAt, nil
 }
 
-// Restore 把客户端恢复到原始快照。Claude 按字段恢复(只还原我方写入的键),
-// Codex 仍整份替换。写前无条件备份当前 live(不受任何开关控制,对齐外部配置管理工具的恢复前备份语义)。
+// Restore 把客户端恢复到原始快照。Claude 按字段恢复(只还原我方写入的键);Codex 的 auth.json
+// 整份替换,config.toml 在合并模式的会话里按字段恢复(见 restoreCodexConfig)。
+// 写前无条件备份当前 live(不受任何开关控制,对齐外部配置管理工具的恢复前备份语义)。
 func Restore(clientID string) error {
 	files := clientFiles(clientID)
 	if files == nil {
@@ -217,13 +218,15 @@ func restoreCodex(files []managedFile, entry manifestClientState) error {
 	if err := restoreFile(files[0], entry); err != nil {
 		return err
 	}
-	if err := restoreFile(files[1], entry); err != nil {
+	conflicts, err := restoreCodexConfig(files[1], entry)
+	if err != nil {
 		if rollbackErr := rollbackFile(authPath, oldAuth, authExisted); rollbackErr != nil {
 			return fmt.Errorf("恢复 config.toml 失败,auth.json 回滚亦失败,请从 %s 或 %s 手工恢复: %w; 回滚错误: %v",
 				originalDirPath(), backupsDirPath(), err, rollbackErr)
 		}
 		return fmt.Errorf("恢复 config.toml 失败,auth.json 已回滚: %w", err)
 	}
+	logCodexRestoreConflicts(conflicts)
 	return nil
 }
 

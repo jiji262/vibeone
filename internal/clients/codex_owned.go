@@ -31,7 +31,7 @@ func (doc codexDoc) ourProviderTable() (codexSection, bool) {
 // ownsRootKey 判定根部受管键的当前取值是否我方写入:
 //   - model:vibeone- 别名;
 //   - model_reasoning_effort:与 model 成对写入,model 是我方值时才算(Codex 的 /model 也是成对持久化);
-//   - model_provider:custom,且 [model_providers.custom] 是我方表;
+//   - model_provider:custom,且没有用户自己的 [model_providers.custom](没有这张表或它是我方表);
 //   - disable_response_storage:true,且 [model_providers.custom] 是我方表。
 func (doc codexDoc) ownsRootKey(key string) bool {
 	field, ok := doc.rootField(key)
@@ -39,6 +39,7 @@ func (doc codexDoc) ownsRootKey(key string) bool {
 		return false
 	}
 	_, ourTable := doc.ourProviderTable()
+	_, anyTable := doc.table(codexProvidersKey, codexProviderID)
 	switch key {
 	case codexModelKey:
 		value, isString := tomlStringValue(field.Value)
@@ -47,7 +48,7 @@ func (doc codexDoc) ownsRootKey(key string) bool {
 		return doc.ownsRootKey(codexModelKey)
 	case codexModelProviderKey:
 		value, _ := tomlStringValue(field.Value)
-		return ourTable && value == codexProviderID
+		return value == codexProviderID && (ourTable || !anyTable)
 	case codexDisableStorageKey:
 		return ourTable && string(field.Value) == "true"
 	default:
