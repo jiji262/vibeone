@@ -500,18 +500,6 @@
         }
       ]
     },
-    "0a8e4d52da1e8552": {
-      "source": "接管会改写 {0}，把 {1} 的请求指向本机中继。停止服务、停用接管或退出 VibeOne 时，这些文件会整份恢复成本次接管前的版本，接管期间你对它们做的修改会被覆盖（覆盖前的版本另存在 {2}）。VibeOne 被强制退出时不会自动恢复，请重新打开 VibeOne，或手动停用接管。",
-      "kind": "template",
-      "placeholders": 3,
-      "refs": [
-        {
-          "file": "src/components/clients/steps/StepApply.vue",
-          "line": 39,
-          "column": 7
-        }
-      ]
-    },
     "0b0e7478e41fe677": {
       "source": "{0} 的悬停提示不能为空",
       "kind": "template",
@@ -711,7 +699,7 @@
       "refs": [
         {
           "file": "src/components/clients/steps/StepApply.vue",
-          "line": 68,
+          "line": 69,
           "column": 53
         }
       ]
@@ -795,7 +783,7 @@
       "refs": [
         {
           "file": "src/components/clients/steps/StepApply.vue",
-          "line": 40,
+          "line": 41,
           "column": 7
         }
       ]
@@ -1002,18 +990,6 @@
         }
       ]
     },
-    "15b1b28d119844e1": {
-      "source": "停止服务、停用接管或退出 VibeOne 时，config.toml 与 auth.json 会整份恢复成本次接管前的版本，接管期间你对它们做的修改会被覆盖。VibeOne 被强制退出时不会自动恢复，请重新打开 VibeOne，或手动停用接管。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/state/onboarding.js",
-          "line": 203,
-          "column": 13
-        }
-      ]
-    },
     "1714d600c4b807ce": {
       "source": "分时活跃",
       "kind": "text",
@@ -1144,7 +1120,7 @@
       "refs": [
         {
           "file": "src/components/clients/steps/StepApply.vue",
-          "line": 60,
+          "line": 61,
           "column": 42
         },
         {
@@ -1344,7 +1320,7 @@
       "refs": [
         {
           "file": "src/components/clients/steps/StepApply.vue",
-          "line": 124,
+          "line": 125,
           "column": 1
         }
       ]
@@ -1903,7 +1879,7 @@
       "refs": [
         {
           "file": "src/components/clients/steps/StepApply.vue",
-          "line": 56,
+          "line": 57,
           "column": 12
         }
       ]
@@ -2136,23 +2112,6 @@
           "file": "src/components/clients/ClientDetailPanel.vue",
           "line": 82,
           "column": 18
-        }
-      ]
-    },
-    "2aa1e6e85b86e9ec": {
-      "source": "接管期间被换成一份最小配置，你的 MCP 服务器、profiles、审批与沙箱策略、项目信任设置暂时不生效。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/clients/clientMeta.js",
-          "line": 38,
-          "column": 45
-        },
-        {
-          "file": "src/state/onboarding.js",
-          "line": 189,
-          "column": 13
         }
       ]
     },
@@ -2706,7 +2665,7 @@
       "refs": [
         {
           "file": "src/components/clients/steps/StepApply.vue",
-          "line": 43,
+          "line": 44,
           "column": 35
         }
       ]
@@ -2812,6 +2771,18 @@
         }
       ]
     },
+    "37dcf13f4117fc46": {
+      "source": "停止服务、停用接管或退出 VibeOne 时，config.toml 只把接管改写和暂时移走的几项恢复成本次接管前的值，你在接管期间对它的其它修改会保留；这几项在接管期间被改过的话，保留改过的值；文件写法不支持定向合并时整份恢复。auth.json 整份恢复成本次接管前的版本。VibeOne 被强制退出时不会自动恢复，请重新打开 VibeOne，或手动停用接管。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/onboarding.js",
+          "line": 203,
+          "column": 13
+        }
+      ]
+    },
     "3854a68c13c28b3c": {
       "source": "先确认对应关系",
       "kind": "text",
@@ -2855,7 +2826,7 @@
       "refs": [
         {
           "file": "src/components/clients/clientMeta.js",
-          "line": 48,
+          "line": 49,
           "column": 12
         },
         {
@@ -3393,7 +3364,7 @@
       "refs": [
         {
           "file": "src/components/clients/steps/StepApply.vue",
-          "line": 103,
+          "line": 104,
           "column": 10
         },
         {
@@ -3434,7 +3405,7 @@
       "refs": [
         {
           "file": "src/components/clients/steps/StepApply.vue",
-          "line": 66,
+          "line": 67,
           "column": 57
         }
       ]
@@ -4175,7 +4146,7 @@
       "refs": [
         {
           "file": "src/components/clients/steps/StepApply.vue",
-          "line": 64,
+          "line": 65,
           "column": 12
         }
       ]
@@ -4303,18 +4274,6 @@
         }
       ]
     },
-    "5b1edf7e2be86a2c": {
-      "source": "停止服务、停用接管或退出时，配置会恢复成本次接管前的设置：Claude Code 只还原接管写入的几项，Codex 整份恢复。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/TakeoverClient.vue",
-          "line": 107,
-          "column": 1
-        }
-      ]
-    },
     "5b68115d974bc42d": {
       "source": "本次接管前快照",
       "kind": "text",
@@ -4414,6 +4373,18 @@
         }
       ]
     },
+    "5d44491bc2ae75bd": {
+      "source": "停止服务、停用接管或退出时，配置会恢复成本次接管前的设置：Claude Code 的 settings.json 与 Codex 的 config.toml 只还原接管写入的几项，Codex 的 auth.json 整份恢复。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/TakeoverClient.vue",
+          "line": 107,
+          "column": 1
+        }
+      ]
+    },
     "5de87784573ccb1c": {
       "source": "最近请求",
       "kind": "text",
@@ -4507,6 +4478,18 @@
           "file": "src/components/usage/UsageDailyTable.vue",
           "line": 60,
           "column": 52
+        }
+      ]
+    },
+    "6100d8534350fd9f": {
+      "source": "接管会改写 {0}，把 {1} 的请求指向本机中继。停止服务、停用接管或退出 VibeOne 时，config.toml 只把接管改写和暂时移走的几项恢复成本次接管前的值，你在接管期间对它的其它修改会保留；这几项在接管期间被改过的话，保留改过的值；文件写法不支持定向合并时整份恢复。auth.json 整份恢复成本次接管前的版本（恢复前的版本另存在 {2}）。VibeOne 被强制退出时不会自动恢复，请重新打开 VibeOne，或手动停用接管。",
+      "kind": "template",
+      "placeholders": 3,
+      "refs": [
+        {
+          "file": "src/components/clients/steps/StepApply.vue",
+          "line": 40,
+          "column": 7
         }
       ]
     },
@@ -5760,7 +5743,7 @@
       "refs": [
         {
           "file": "src/components/clients/steps/StepApply.vue",
-          "line": 119,
+          "line": 120,
           "column": 104
         },
         {
@@ -6230,7 +6213,7 @@
       "refs": [
         {
           "file": "src/components/clients/clientMeta.js",
-          "line": 49,
+          "line": 50,
           "column": 12
         },
         {
@@ -6389,7 +6372,7 @@
       "refs": [
         {
           "file": "src/components/clients/steps/StepApply.vue",
-          "line": 49,
+          "line": 50,
           "column": 12
         }
       ]
@@ -6526,6 +6509,23 @@
         }
       ]
     },
+    "8c9ca3f95c800055": {
+      "source": "接管只改写几项：model_provider、model 与推理强度指向本机中继，另写一张 [model_providers.custom]；你的 MCP 服务器、profiles、审批与沙箱策略、项目信任设置照常生效。你自己的 [model_providers.custom]、根级 profile，以及会改变请求或让接管失效的设置（web_search、service_tier、model_reasoning_summary、forced_login_method、[features]、[tools] 等）在接管期间暂时移走。用 --profile 指定的 profile 不受影响，可能绕开中继。文件写法不支持定向合并时（例如用内联表写 model_providers），仍整份换成一份最小配置。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/clientMeta.js",
+          "line": 39,
+          "column": 45
+        },
+        {
+          "file": "src/state/onboarding.js",
+          "line": 189,
+          "column": 13
+        }
+      ]
+    },
     "8ca01a9ba438675d": {
       "source": "未知设备",
       "kind": "text",
@@ -6581,7 +6581,7 @@
       "refs": [
         {
           "file": "src/components/clients/steps/StepApply.vue",
-          "line": 103,
+          "line": 104,
           "column": 10
         }
       ]
@@ -7600,7 +7600,7 @@
       "refs": [
         {
           "file": "src/components/clients/clientMeta.js",
-          "line": 46,
+          "line": 47,
           "column": 12
         },
         {
@@ -7822,7 +7822,7 @@
       "refs": [
         {
           "file": "src/components/clients/clientMeta.js",
-          "line": 45,
+          "line": 46,
           "column": 12
         },
         {
@@ -8097,7 +8097,7 @@
       "refs": [
         {
           "file": "src/components/clients/clientMeta.js",
-          "line": 47,
+          "line": 48,
           "column": 12
         },
         {
@@ -9601,7 +9601,7 @@
       "refs": [
         {
           "file": "src/components/clients/clientMeta.js",
-          "line": 39,
+          "line": 40,
           "column": 43
         },
         {
@@ -11099,7 +11099,7 @@
         },
         {
           "file": "src/components/clients/steps/StepApply.vue",
-          "line": 51,
+          "line": 52,
           "column": 93
         }
       ]
@@ -11279,7 +11279,7 @@
       "refs": [
         {
           "file": "src/components/clients/steps/StepApply.vue",
-          "line": 58,
+          "line": 59,
           "column": 64
         }
       ]
@@ -11327,7 +11327,7 @@
       "refs": [
         {
           "file": "src/components/clients/steps/StepApply.vue",
-          "line": 99,
+          "line": 100,
           "column": 1
         }
       ]

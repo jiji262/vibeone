@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import "./wailsSetup.mjs";
 import { readFileSync } from "node:fs";
+import { toolChanges } from "../src/state/onboarding.js";
 
 // 这几条文案在模板/常量里，拿不到运行时值，只能对源文钉住。
 // 钉的都是「说错了就直接害用户」的句子：给错的手工恢复路径、不存在的安全承诺、
@@ -70,6 +71,31 @@ test("接管的恢复语义如实写成「本次接管前」，Claude 只还原�
   assert.equal(step.includes("原样还原"), false, "又出现了「原样还原」");
   const readme = source("../README.md");
   assert.ok(readme.includes("本次接管前") && readme.includes("其它修改会保留"), "README 的接管恢复语义没跟上字段级与本次接管前");
+});
+
+// Codex 的 config.toml 改为定向合并写入、按字段恢复(internal/clients/codex_merge.go、codex_restore_fields.go),
+// auth.json 仍整份替换与恢复。文案点名的「暂时移走」项必须真在 Go 的中和清单里。
+test("Codex 接管文案按定向合并与字段级恢复如实写", () => {
+  const step = source("src/components/clients/steps/StepApply.vue");
+  assert.ok(step.includes("config.toml 只把接管改写和暂时移走的几项恢复成本次接管前的值"), "StepApply 没写 Codex 的字段级恢复");
+  assert.ok(step.includes("auth.json 整份恢复成本次接管前的版本"), "StepApply 没写 auth.json 仍整份恢复");
+  assert.equal(step.includes("这些文件会整份恢复"), false, "StepApply 还在说 Codex 两个文件整份恢复");
+  assert.equal(source("src/views/TakeoverClient.vue").includes("Codex 整份恢复"), false, "Codex 页底部还在说整份恢复");
+  assert.ok(source("../README.md").includes("只把接管改写和暂时移走的几项"), "README 的 Codex 恢复语义没跟上");
+  const caveat = toolChanges("codex", { isWindows: false }).find((item) => item.title === "~/.codex/config.toml").body;
+  assert.ok(source("src/components/clients/clientMeta.js").includes(`body: "${caveat}"`),
+    "Codex 页与指南的 config.toml 条目应逐字一致,共用同一翻译单元");
+  const merge = source("../internal/clients/codex_merge.go");
+  const goList = (name) => [...merge.slice(merge.indexOf(`var ${name} =`)).split("}")[0].matchAll(/"([a-z_]+)"/g)].map((m) => m[1]);
+  const rootKeys = goList("codexNeutralizedRootKeys");
+  for (const key of ["profile", "web_search", "service_tier", "model_reasoning_summary", "forced_login_method"]) {
+    assert.ok(caveat.includes(key), `文案没点名 ${key}`);
+    assert.ok(rootKeys.includes(key), `文案点名的 ${key} 不在 Go 的中和清单里`);
+  }
+  const tables = goList("codexNeutralizedTables");
+  for (const table of ["features", "tools"]) {
+    assert.ok(caveat.includes(`[${table}]`) && tables.includes(table), `[${table}] 文案与 Go 清单不一致`);
+  }
 });
 
 // 停服后快照已丢弃(snapshotCaptured=false),这时再点停用接管什么也没恢复,不能报「已恢复」。
