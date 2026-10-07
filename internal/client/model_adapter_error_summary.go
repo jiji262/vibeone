@@ -16,7 +16,8 @@ const unreachableUpstreamLabel = "连不上上游"
 // 类型通常是短标识,有的网关在这里放整句,截断后不挤掉后面的正文。
 const providerErrorLabelRuneLimit = 64
 
-// connectCauseLabels 与 relay 自造错误(relay/self_error.go)的连接成因措辞保持一致。
+// connectCauseLabels 与 relay 自造错误(relay/self_error.go 的 connectCauseHints)措辞一致,
+// 由 TestConnectCauseLabelsMatchRelayHints 静态比对守护。
 var connectCauseLabels = map[reqdiag.ConnectCause]string{
 	reqdiag.ConnectCauseDNS:     "域名解析失败",
 	reqdiag.ConnectCauseRefused: "对方拒绝连接",
