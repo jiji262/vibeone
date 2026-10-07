@@ -87,8 +87,9 @@ func (manager *Manager) Save(ctx context.Context, cfg Config) (Config, error) {
 	if err != nil {
 		return Config{}, err
 	}
-	manager.setCurrent(normalized)
+	// 切换内存配置与 snapshot/降级态在同一临界区:锁外切换会被降级态只改内存的写入方用旧快照覆盖。
 	manager.reloadMu.Lock()
+	manager.setCurrent(normalized)
 	manager.snapshot = manager.store.snapshot()
 	manager.lastReload = time.Now()
 	manager.reloadError = ""

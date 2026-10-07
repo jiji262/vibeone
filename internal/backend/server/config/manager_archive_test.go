@@ -91,3 +91,47 @@ func TestSaveOverLoadableFileLeavesNoArchive(t *testing.T) {
 		t.Fatalf("好文件不应留副本: %v", copies)
 	}
 }
+
+// raceProbeInterval 是等待并发写入生效时的轮询间隔。
+const raceProbeInterval = time.Millisecond
+
+// waitUntil 轮询 done 直到为真或超过 limit。
+func waitUntil(limit time.Duration, done func() bool) {
+	deadline := time.Now().Add(limit)
+	for !done() && time.Now().Before(deadline) {
+		time.Sleep(raceProbeInterval)
+	}
+}
+
+// TestSaveExcludesDegradedMemoryWrite 钉住:显式保存切换内存配置与降级态只改内存的写入互斥。
+// 写入方持锁读到旧配置后,让另一个 goroutine 显式保存修好的配置:保存若在锁外切换内存,
+// 写入方随后写回的旧快照会覆盖它,而 snapshot 已等于新文件,内存永远停在旧配置。
+func TestSaveExcludesDegradedMemoryWrite(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.yaml")
+	manager := newManagerAt(t, path, "providers: [oops\n")
+	repairedPath := filepath.Join(t.TempDir(), "repaired.yaml")
+	writeConfigFile(t, repairedPath, healthTestProviderYAML)
+	repaired, err := NewStore(repairedPath, "").Load(context.Background())
+	if err != nil || len(repaired.Providers) != 1 {
+		t.Fatalf("夹具应能加载出 1 个 Provider: err=%v", err)
+	}
+	saved := make(chan error, 1)
+	applied := manager.updateCurrentIfDegraded(func(cfg *Config) {
+		go func() {
+			_, saveErr := manager.Save(context.Background(), repaired)
+			saved <- saveErr
+		}()
+		// 锁外切换内存的实现在这里就能看到新配置;持锁实现下等不到,超时后继续写回。
+		waitUntil(reloadRaceWait, func() bool { return len(manager.currentConfig().Providers) == 1 })
+		cfg.LastAgentModelHash = "hash-1"
+	})
+	if saveErr := <-saved; saveErr != nil {
+		t.Fatalf("save: %v", saveErr)
+	}
+	if !applied {
+		t.Fatalf("夹具前提:写入时应处于降级态")
+	}
+	if got := manager.currentConfig(); len(got.Providers) != 1 {
+		t.Fatalf("显式保存的配置被降级态写入方的旧快照覆盖: providers=%d", len(got.Providers))
+	}
+}
