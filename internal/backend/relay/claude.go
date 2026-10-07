@@ -53,11 +53,11 @@ func (host *Host) forwardClaudeRequest(w http.ResponseWriter, r *http.Request, r
 		return
 	}
 	diagFromWriter(w).noteRoute(tier, provider, target.ModelID)
-	rest := strings.TrimPrefix(r.URL.Path, "/claude")
+	path := requestRelayPath(r)
 	outBody := rawBody
 	if hasJSONBody && modelValue != "" {
 		payload["model"] = target.ModelID
-		if strings.HasSuffix(rest, "/v1/messages") || rest == "/v1/messages" {
+		if path.anthropicTuning {
 			applyAnthropicTuning(payload, target)
 		}
 		encoded, encodeErr := json.Marshal(payload)
@@ -69,8 +69,8 @@ func (host *Host) forwardClaudeRequest(w http.ResponseWriter, r *http.Request, r
 		outBody = encoded
 	}
 	host.forward(forwardRequest{
-		writer: w, request: r, upstreamURL: claudeUpstreamURL(provider.BaseURL, rest, r.URL.RawQuery),
-		body: outBody, provider: provider, errorShape: anthropicErrorShape, streamFailure: claudeFailureShape(rest),
+		writer: w, request: r, upstreamURL: claudeUpstreamURL(provider.BaseURL, path.rest, r.URL.RawQuery),
+		body: outBody, provider: provider, errorShape: anthropicErrorShape, streamFailure: path.failureShape(),
 		applyAuth: func(req *http.Request) {
 			modeladapter.ApplyAnthropicCompatibleAuthHeaders(req, provider.APIKey)
 			if strings.TrimSpace(req.Header.Get("anthropic-version")) == "" {

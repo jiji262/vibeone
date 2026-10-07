@@ -35,14 +35,6 @@ const (
 	chatFailureFrame
 )
 
-// claudeFailureShape:只有 /v1/messages 是补全路径(count_tokens 等子路径不补帧)。
-func claudeFailureShape(rest string) streamFailureShape {
-	if strings.TrimSuffix(rest, "/") == "/v1/messages" {
-		return anthropicFailureFrame
-	}
-	return noFailureFrame
-}
-
 // openAIFailureShape 按 incomingOpenAIShape 的结果选帧形态;非补全路径返回零值。
 func openAIFailureShape(shape string) streamFailureShape {
 	switch shape {

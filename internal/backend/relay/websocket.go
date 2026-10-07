@@ -41,9 +41,8 @@ func (host *Host) handleClaudeWebSocket(writer http.ResponseWriter, request *htt
 		return
 	}
 	diagFromWriter(writer).noteRoute(tier, provider, target.ModelID)
-	rest := strings.TrimPrefix(request.URL.Path, "/claude")
 	options := webSocketForwardOptions{
-		upstreamURL: claudeUpstreamURL(provider.BaseURL, rest, request.URL.RawQuery), provider: provider,
+		upstreamURL: claudeUpstreamURL(provider.BaseURL, requestRelayPath(request).rest, request.URL.RawQuery), provider: provider,
 		errorShape: anthropicErrorShape,
 		applyAuth: func(upstream *http.Request) {
 			modeladapter.ApplyAnthropicCompatibleAuthHeaders(upstream, provider.APIKey)
@@ -61,7 +60,8 @@ func (host *Host) handleCodexWebSocket(writer http.ResponseWriter, request *http
 		return
 	}
 	diagFromWriter(writer).noteRoute(tier, provider, target.ModelID)
-	rest, shape := strings.TrimPrefix(request.URL.Path, "/codex"), incomingOpenAIShape(strings.TrimPrefix(request.URL.Path, "/codex"))
+	path := requestRelayPath(request)
+	rest, shape := path.rest, path.shape
 	if shape != "" && target.OpenAIEndpoint != shape {
 		writeSelfError(writer, openAIErrorShape, selfError{class: reqdiag.ClassRequestRejected,
 			status: http.StatusServiceUnavailable, detail: "WebSocket 路径不支持端点形态转换"})
@@ -73,7 +73,7 @@ func (host *Host) handleCodexWebSocket(writer http.ResponseWriter, request *http
 			writeSelfError(writer, openAIErrorShape, localCodexLoginMissing())
 			return
 		}
-		options.upstreamURL = localCodexRelayURL(request.URL.Path, request.URL.RawQuery, shape)
+		options.upstreamURL = localCodexRelayURL(rest, request.URL.RawQuery, shape)
 		options.applyAuth = func(upstream *http.Request) { upstream.Header.Set("Authorization", "Bearer "+codexauth.Token()) }
 	} else {
 		options.upstreamURL = codexUpstreamURL(codexUpstreamRoute{

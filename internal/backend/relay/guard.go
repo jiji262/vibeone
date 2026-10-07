@@ -12,7 +12,6 @@ package relay
 
 import (
 	"net/http"
-	"strings"
 
 	serverconfig "cursor/internal/backend/server/config"
 	"cursor/internal/reqdiag"
@@ -105,13 +104,11 @@ func (guard *relayGuard) reject(w http.ResponseWriter, r *http.Request, rule gua
 	writeSelfError(diag, shape, failure)
 }
 
-// guardClientShape 按路由前缀给出客户端与错误体形状;非客户端路由用 Anthropic 形状。
+// guardClientShape 按路由给出客户端与错误体形状;非客户端路由用 Anthropic 形状。
 func guardClientShape(path string) (string, errorShape) {
-	switch {
-	case strings.HasPrefix(path, codexRoutePrefix):
-		return serverconfig.ClientCodex, openAIErrorShape
-	case strings.HasPrefix(path, claudeRoutePrefix):
-		return serverconfig.ClientClaudeCode, anthropicErrorShape
+	client := relayRouteClient(path)
+	if client == serverconfig.ClientCodex {
+		return client, openAIErrorShape
 	}
-	return "", anthropicErrorShape
+	return client, anthropicErrorShape
 }

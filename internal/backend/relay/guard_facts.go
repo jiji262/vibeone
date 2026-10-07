@@ -5,12 +5,8 @@ import (
 	"net"
 	"net/http"
 	"strings"
-)
 
-// 路由前缀:registerRoutes 与 guard 共用。
-const (
-	claudeRoutePrefix = "/claude/"
-	codexRoutePrefix  = "/codex/"
+	serverconfig "cursor/internal/backend/server/config"
 )
 
 // guard 把请求头归到有限的类别里,观察日志只记类别,不记原值(Origin 只记 scheme)。
@@ -72,13 +68,15 @@ func methodCategory(method string) string {
 	return headerOther
 }
 
+// routeCategory 是观察日志里的路由类别;客户端路由按 relayRouteClient 判定。
 func routeCategory(path string) string {
-	switch {
-	case strings.HasPrefix(path, claudeRoutePrefix):
+	switch relayRouteClient(path) {
+	case serverconfig.ClientClaudeCode:
 		return "claude"
-	case strings.HasPrefix(path, codexRoutePrefix):
+	case serverconfig.ClientCodex:
 		return "codex"
-	case path == healthPath:
+	}
+	if path == healthPath {
 		return "healthz"
 	}
 	return headerOther

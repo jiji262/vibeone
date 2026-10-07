@@ -27,7 +27,7 @@ type localCodexForwardRequest struct {
 	payload     map[string]any
 	hasJSONBody bool
 	rawBody     []byte
-	shape       string
+	path        relayPath
 }
 
 // localCodexAPIRootOverride 仅供测试注入假上游;生产恒为空,使用固定私有端点。
@@ -41,11 +41,11 @@ func localCodexAPIRoot() string {
 }
 
 // localCodexRelayURL 计算上游地址:补全类请求恒用固定私有端点(绕过通用端点
-// 推导,其兜底规则会拼出 /v1 前缀,实测 404),其余路径原样追加到私有 API 根。
-func localCodexRelayURL(requestPath string, rawQuery string, shape string) string {
+// 推导,其兜底规则会拼出 /v1 前缀,实测 404),其余子路径原样追加到私有 API 根。
+func localCodexRelayURL(rest string, rawQuery string, shape string) string {
 	target := localCodexAPIRoot() + "/responses"
 	if shape == "" {
-		target = localCodexAPIRoot() + strings.TrimPrefix(requestPath, "/codex")
+		target = localCodexAPIRoot() + rest
 	}
 	if rawQuery != "" {
 		target += "?" + rawQuery
@@ -56,7 +56,7 @@ func localCodexRelayURL(requestPath string, rawQuery string, shape string) strin
 // forwardLocalCodex 处理本机 Codex 账号渠道的转发。chat/completions 形态明确
 // 拒绝(私有端点仅 responses 形态,且不进入协议转换分支)。
 func (host *Host) forwardLocalCodex(options localCodexForwardRequest) {
-	if options.shape == "/v1/chat/completions" {
+	if options.path.shape == "/v1/chat/completions" {
 		writeSelfError(options.writer, openAIErrorShape, selfError{class: reqdiag.ClassRequestRejected,
 			status: http.StatusServiceUnavailable, detail: "本机 Codex 账号渠道仅支持 responses 形态请求"})
 		return
@@ -66,9 +66,9 @@ func (host *Host) forwardLocalCodex(options localCodexForwardRequest) {
 		return
 	}
 	outBody := options.rawBody
-	if options.hasJSONBody && options.shape != "" {
+	if options.hasJSONBody && options.path.shape != "" {
 		options.payload["model"] = options.target.ModelID
-		applyOpenAIExtraParams(options.payload, options.shape, options.target)
+		applyOpenAIExtraParams(options.payload, options.path.shape, options.target)
 		modeladapter.SanitizeCodexResponsesBody(options.payload)
 		encoded, encodeErr := json.Marshal(options.payload)
 		if encodeErr != nil {
@@ -87,9 +87,9 @@ func (host *Host) forwardLocalCodex(options localCodexForwardRequest) {
 	defer release()
 	host.forward(forwardRequest{
 		writer: options.writer, request: options.request,
-		upstreamURL: localCodexRelayURL(options.request.URL.Path, options.request.URL.RawQuery, options.shape),
+		upstreamURL: localCodexRelayURL(options.path.rest, options.request.URL.RawQuery, options.path.shape),
 		body:        outBody, provider: options.provider, errorShape: openAIErrorShape,
-		streamFailure: openAIFailureShape(options.shape),
+		streamFailure: options.path.failureShape(),
 		applyAuth:     func(req *http.Request) { req.Header.Set("Authorization", "Bearer "+codexauth.Token()) },
 	})
 }
