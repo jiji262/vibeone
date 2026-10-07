@@ -17,6 +17,9 @@ type State struct {
 	Managed bool `json:"managed"`
 	// Drift 表示接管已启用但 live 与期望不一致(外部改动/残留损坏/配置变更未重放)。
 	Drift bool `json:"drift"`
+	// DriftFields 列出不一致的受管字段(Claude 为 env 键名;Codex 为 OPENAI_API_KEY 与 config.toml 里的
+	// 受管键,文件缺失或无法解析时为 config.toml)。Drift 即它非空;没有漂移时省略。
+	DriftFields []string `json:"driftFields,omitempty"`
 	// SnapshotCaptured / SnapshotCapturedAt 描述原始快照状态(毫秒时间戳)。
 	SnapshotCaptured   bool  `json:"snapshotCaptured"`
 	SnapshotCapturedAt int64 `json:"snapshotCapturedAt"`
@@ -52,63 +55,80 @@ func Detect(clientID string, binding serverconfig.ClientBindingConfig, relayBase
 		state.CodexLoginMaterial = codexHasLoginMaterial(codexLiveAuthLoose())
 	}
 	if binding.Enabled {
-		state.Drift = !liveMatchesExpected(clientID, binding, relayBaseURL)
+		state.DriftFields = liveDriftFields(clientID, binding, relayBaseURL)
+		state.Drift = len(state.DriftFields) > 0
 	}
 	return state, nil
 }
 
-// liveMatchesExpected 逐受管字段比对 live 与「按当前绑定应写入的值」。
+// codexConfigDriftField 标出 config.toml 缺失、读不了或无法严格解析:无从逐字段比对。
+const codexConfigDriftField = "config.toml"
+
+// liveDriftFields 逐受管字段比对 live 与「按当前绑定应写入的值」,返回不一致的字段(顺序固定)。
 // 刻意不做整文件 hash:用户自有配置(hooks、MCP server 等)的变化不算漂移。
-func liveMatchesExpected(clientID string, binding serverconfig.ClientBindingConfig, relayBaseURL string) bool {
+func liveDriftFields(clientID string, binding serverconfig.ClientBindingConfig, relayBaseURL string) []string {
 	if clientID == serverconfig.ClientClaudeCode {
 		env := claudeLiveEnvLoose()
-		for key, want := range claudeEnvForRelay(relayBaseURL) {
-			if got, _ := env[key].(string); got != want {
-				return false
+		expected := claudeEnvForRelay(relayBaseURL)
+		var fields []string
+		for _, key := range claudeManagedEnvKeys {
+			want, written := expected[key]
+			if got, _ := env[key].(string); written && got != want {
+				fields = append(fields, key)
 			}
 		}
-		return true
+		return fields
 	}
-	return codexLiveMatches(binding, relayBaseURL)
+	return codexDriftFields(binding, relayBaseURL)
 }
 
-func codexLiveMatches(binding serverconfig.ClientBindingConfig, relayBaseURL string) bool {
+func codexDriftFields(binding serverconfig.ClientBindingConfig, relayBaseURL string) []string {
+	var fields []string
 	if key, _ := codexLiveAuthLoose()["OPENAI_API_KEY"].(string); key != serverconfig.RelayPlaceholderKey {
-		return false
+		fields = append(fields, "OPENAI_API_KEY")
 	}
 	configPath, err := codexConfigPath()
 	if err != nil {
-		return false
+		return append(fields, codexConfigDriftField)
 	}
 	data, err := readFileNoFollow(configPath)
 	if err != nil {
-		return false
+		return append(fields, codexConfigDriftField)
 	}
-	return codexConfigMatches(data, binding, relayBaseURL)
+	return append(fields, codexConfigDriftFields(data, binding, relayBaseURL)...)
 }
 
-// codexConfigMatches 按表定位比对受管字段:根部 model_provider/model/推理强度,
-// 以及 model_provider 指向的 [model_providers.custom] 里的 base_url 与 wire_api。
-// 合并写入后文件里还有用户自己的表,逐行取第一个同名键会拿到别的表里的值。无法严格解析即不一致。
-func codexConfigMatches(data []byte, binding serverconfig.ClientBindingConfig, relayBaseURL string) bool {
+// codexConfigDriftFields 按表定位比对受管字段:根部 model_provider/model/推理强度,
+// 以及 [model_providers.custom] 里的 base_url 与 wire_api(没有这张表即两者都不一致)。
+// 合并写入后文件里还有用户自己的表,逐行取第一个同名键会拿到别的表里的值。
+func codexConfigDriftFields(data []byte, binding serverconfig.ClientBindingConfig, relayBaseURL string) []string {
 	doc, err := parseCodexDoc(data)
 	if err != nil {
-		return false
+		return []string{codexConfigDriftField}
 	}
-	section, ok := doc.table(codexProvidersKey, codexProviderID)
-	if !ok {
-		return false
-	}
+	section, _ := doc.table(codexProvidersKey, codexProviderID)
 	provider, _ := doc.rootString(codexModelProviderKey)
 	model, _ := doc.rootString(codexModelKey)
 	effort, _ := doc.rootString(codexReasoningEffortKey)
 	baseURL, _ := section.stringField("base_url")
 	wireAPI, _ := section.stringField("wire_api")
-	return provider == codexProviderID &&
-		baseURL == strings.TrimRight(relayBaseURL, "/")+codexRelayPathSuffix &&
-		wireAPI == "responses" &&
-		model == serverconfig.TierAlias(serverconfig.DefaultTier(serverconfig.ClientCodex)) &&
-		effort == codexReasoningEffort(binding.ReasoningEffort)
+	checks := []struct {
+		field     string
+		got, want string
+	}{
+		{codexModelProviderKey, provider, codexProviderID},
+		{codexModelKey, model, serverconfig.TierAlias(serverconfig.DefaultTier(serverconfig.ClientCodex))},
+		{codexReasoningEffortKey, effort, codexReasoningEffort(binding.ReasoningEffort)},
+		{"base_url", baseURL, strings.TrimRight(relayBaseURL, "/") + codexRelayPathSuffix},
+		{"wire_api", wireAPI, "responses"},
+	}
+	var fields []string
+	for _, check := range checks {
+		if check.got != check.want {
+			fields = append(fields, check.field)
+		}
+	}
+	return fields
 }
 
 // scanTOMLString 逐行扫描 TOML 字符串赋值。不引入 TOML 解析器,对齐外部配置
