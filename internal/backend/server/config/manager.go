@@ -114,12 +114,11 @@ func (manager *Manager) SaveLastAgentModelHash(ctx context.Context, value string
 	if strings.TrimSpace(current.LastAgentModelHash) == normalizedValue {
 		return nil
 	}
-	current.LastAgentModelHash = normalizedValue
-	if manager.Health().Degraded {
-		// 降级态下磁盘上是用户正在修的文件:后台写入只改内存,不覆盖它。
-		manager.setCurrent(current)
+	// 降级态下磁盘上是用户正在修的文件:后台写入只改内存,不覆盖它。
+	if manager.updateCurrentIfDegraded(func(cfg *Config) { cfg.LastAgentModelHash = normalizedValue }) {
 		return nil
 	}
+	current.LastAgentModelHash = normalizedValue
 	_, err := manager.Save(ctx, current)
 	return err
 }

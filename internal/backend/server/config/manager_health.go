@@ -23,6 +23,20 @@ func (manager *Manager) Health() ConfigHealth {
 	return manager.health
 }
 
+// updateCurrentIfDegraded 在降级态下只改内存配置,返回是否已处理。判断、读取与写入都在 reloadMu 下完成:
+// 否则两步之间成功的热重载会被调用方手里的旧快照覆盖。mutate 持锁执行,不得回调 Manager 的方法。
+func (manager *Manager) updateCurrentIfDegraded(mutate func(*Config)) bool {
+	manager.reloadMu.Lock()
+	defer manager.reloadMu.Unlock()
+	if !manager.health.Degraded {
+		return false
+	}
+	next := manager.currentConfig()
+	mutate(&next)
+	manager.setCurrent(next)
+	return true
+}
+
 // archiveBeforeOverwrite 在降级态下的显式保存前,确保磁盘上无法加载的原文已有副本。
 func (manager *Manager) archiveBeforeOverwrite() {
 	if !manager.Health().Degraded {

@@ -162,3 +162,39 @@ func TestStartupWithUnloadableConfigRunsDegraded(t *testing.T) {
 		t.Fatalf("原文被改动: %q", string(saved))
 	}
 }
+
+// reloadRaceWait 是写入回调里等待并发热重载的上限:持锁实现下重载必然等不到,超时后继续写入。
+const reloadRaceWait = 200 * time.Millisecond
+
+// TestDegradedMemoryWriteExcludesHotReload 钉住:降级态下只改内存的写入与热重载互斥。
+// 写入进行中让另一个 goroutine 热重载已修好的文件:判断与写入若不在同一把锁下,
+// 修好的配置会被写入方手里的旧快照覆盖,Provider 再次消失。
+func TestDegradedMemoryWriteExcludesHotReload(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.yaml")
+	writeConfigFile(t, path, "providers: [oops\n")
+	manager, err := NewManager(context.Background(), NewStore(path, ""))
+	if err != nil {
+		t.Fatalf("new manager: %v", err)
+	}
+	writeConfigFile(t, path, healthTestProviderYAML)
+	reloaded := make(chan struct{})
+	applied := manager.updateCurrentIfDegraded(func(cfg *Config) {
+		go func() {
+			defer close(reloaded)
+			forceReload(manager)
+			_ = manager.Current()
+		}()
+		select {
+		case <-reloaded:
+		case <-time.After(reloadRaceWait):
+		}
+		cfg.LastAgentModelHash = "hash-1"
+	})
+	<-reloaded
+	if !applied {
+		t.Fatalf("降级态下应只改内存")
+	}
+	if got := manager.currentConfig(); len(got.Providers) != 1 {
+		t.Fatalf("热重载加载的配置被旧快照覆盖: providers=%d", len(got.Providers))
+	}
+}
