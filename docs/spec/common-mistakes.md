@@ -207,6 +207,12 @@
 - **规则**:布局类写在包住 `<Select>` 的普通元素上。`frontend/tests/selectAttrs.test.mjs` 钉住两件事:Select 仍是多根且不转发 `$attrs`;src 下除登记过的 StepMapping 外不许在 `<Select>` 上写 class/style。将来要给 Select 转发 `$attrs`,先想清楚 StepMapping 的布局会跟着变。
 - **验证手法**:仓库没有组件挂载设施,但 `vue/compiler-sfc` + `vue/server-renderer` 能在 Node 里把组件 SSR 成 HTML;再配上构建出的 CSS 放进浏览器量宽度,布局回归就能拿数字对比,不靠肉眼。
 
+### 抽屉里用 `showModal` 做确认,弹窗被抽屉盖住
+
+- **事实**(2026-10-08,C22 设计时核对):全局确认弹窗 `Modal.vue` 的遮罩是 `z-999`,`Drawer.vue` 的面板是 `z-9999`、遮罩也是 `z-999` 且在 DOM 里更靠后。两者都 Teleport 到 body,抽屉打开时调 `showModal`,弹窗整个被抽屉遮罩压暗,右半边(确认按钮所在)被抽屉面板盖住,点到的是抽屉遮罩,抽屉直接关掉。
+- **规则**:抽屉里的二次确认写成抽屉内的行内确认块(范式:`ProviderModelBatch.vue` 停用前列出被档位引用的模型);确实要用全局弹窗,先关抽屉,或者把弹窗层级调到抽屉之上并检查所有现有调用方。
+- **验证手法**:要验证点击后的状态变化,不必装 jsdom。用 `@vue/runtime-core` 的 `createRenderer` 写一个节点是普通对象的最小渲染器(元素对象补 `addEventListener` 空实现,`v-model` 才不报错),再加一个把 `.vue` 经 `compileScript({ inlineTemplate: true })` 编成 ESM 的 `registerHooks` 加载钩子,就能在 Node 里挂载组件、直接调用按钮的 `onClick`、断言状态。把 `warnHandler` 设成抛错,任何 Vue 警告都会让脚本失败。
+
 ## 前端测试
 
 ### 测试文件漏 import `wailsSetup.mjs`，且没有 test runner
