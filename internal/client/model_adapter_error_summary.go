@@ -2,6 +2,8 @@ package client
 
 import (
 	"encoding/json"
+	"errors"
+	"net/url"
 	"strings"
 
 	"cursor/internal/reqdiag"
@@ -18,11 +20,13 @@ var connectCauseLabels = map[reqdiag.ConnectCause]string{
 	reqdiag.ConnectCauseTimeout: "连接超时",
 }
 
-// summarizeModelAdapterTransportFailure 只处理没拿到上游响应(无 status=)的连接失败,
-// 判据与 relay 共用 reqdiag,只认错误类型;识别不了返回空串,由调用方落回原有摘要。
-// 测速的总 deadline 总是先于空闲看门狗到期,且看门狗错误没有类型,这里不判 idle。
+// summarizeModelAdapterTransportFailure 只处理 http.Client.Do 返回的连接失败(错误链里有
+// *url.Error、且无 status=)。上游回过响应头后读响应体中途的失败不经 *url.Error 包装,
+// 不是「连不上」,不在此列。判据与 relay 共用 reqdiag,只认错误类型;识别不了返回空串,
+// 由调用方落回原有摘要。测速的总 deadline 总是先于空闲看门狗到期,且看门狗错误没有类型,这里不判 idle。
 func summarizeModelAdapterTransportFailure(err error, message string) string {
-	if extractLabeledToken(message, "status=") != "" {
+	var requestErr *url.Error
+	if !errors.As(err, &requestErr) || extractLabeledToken(message, "status=") != "" {
 		return ""
 	}
 	if reqdiag.ClassifyTransport(err, false, nil) != reqdiag.ClassConnectFailed {

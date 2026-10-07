@@ -5,7 +5,10 @@ import (
 	"crypto/x509"
 	"errors"
 	"fmt"
+	"io"
 	"net"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"syscall"
 	"testing"
@@ -80,7 +83,7 @@ func TestErrorSummaryKeepsPlainErrorsGeneric(t *testing.T) {
 
 // 带 status= 的错误已经拿到上游响应,即便错误链里有连接类错误也按状态码摘要。
 func TestErrorSummaryPrefersStatusOverTransportType(t *testing.T) {
-	err := fmt.Errorf("openai adapter status=502 body=%w", &net.DNSError{Err: "no such host", Name: "x"})
+	err := fmt.Errorf("openai adapter status=502 body=%w", dialURLError(&net.DNSError{Err: "no such host", Name: "x"}))
 	if got := buildModelAdapterTestErrorSummary(err); got != "测试失败 · HTTP 502" {
 		t.Fatalf("summary = %q, want 测试失败 · HTTP 502", got)
 	}
@@ -91,11 +94,7 @@ func TestModelAdapterTestLabelsRefusedLoopbackAsUnreachable(t *testing.T) {
 	baseURL := closedLoopbackURL(t)
 	for _, providerType := range []string{"openai", "anthropic"} {
 		t.Run(providerType, func(t *testing.T) {
-			adapter := serverconfig.ModelAdapterConfig{
-				ID: "adapter-" + providerType, Type: providerType, BaseURL: baseURL,
-				APIKey: "test-key", ModelID: "test-model", DisplayName: "test-model",
-			}
-			result, err := (&ProxyService{}).runModelAdapterTest(adapter, "hash")
+			result, err := (&ProxyService{}).runModelAdapterTest(loopbackTestAdapter(providerType, baseURL), "hash")
 			if err == nil {
 				t.Fatal("expected connection error")
 			}
@@ -119,4 +118,69 @@ func closedLoopbackURL(t *testing.T) string {
 		t.Fatalf("close listener: %v", err)
 	}
 	return "http://" + address
+}
+
+// 读响应体中途的失败(上游已回过响应头)不经 *url.Error 包装,不是「连不上上游」,保持原有摘要。
+func TestErrorSummaryKeepsBodyReadFailuresGeneric(t *testing.T) {
+	cases := []struct {
+		name string
+		err  error
+	}{
+		{"read-reset", &net.OpError{Op: "read", Net: "tcp", Err: &os.SyscallError{Syscall: "read", Err: syscall.ECONNRESET}}},
+		{"read-timeout", &net.OpError{Op: "read", Net: "tcp", Err: os.ErrDeadlineExceeded}},
+		{"tls-record", tls.RecordHeaderError{Msg: "tls: first record does not look like a TLS handshake"}},
+		{"tls-remote-alert", &net.OpError{Op: "remote error", Err: tls.AlertError(80)}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := buildModelAdapterTestErrorSummary(tc.err); got != "测试失败" {
+				t.Fatalf("summary = %q, want 测试失败", got)
+			}
+		})
+	}
+}
+
+// 端到端:上游回了 200 SSE 后连接被 RST,两条适配器路径都不能标成「连不上上游」。
+func TestModelAdapterTestKeepsMidStreamResetGeneric(t *testing.T) {
+	baseURL := resetAfterHeadersURL(t)
+	for _, providerType := range []string{"openai", "anthropic"} {
+		t.Run(providerType, func(t *testing.T) {
+			result, err := (&ProxyService{}).runModelAdapterTest(loopbackTestAdapter(providerType, baseURL), "hash")
+			if err == nil {
+				t.Fatal("expected stream error")
+			}
+			if result.SummaryText != "测试失败" || result.Error != "测试失败" {
+				t.Fatalf("summary/error = %q / %q, want 测试失败 (raw %q)", result.SummaryText, result.Error, result.RawResponse)
+			}
+		})
+	}
+}
+
+func loopbackTestAdapter(providerType string, baseURL string) serverconfig.ModelAdapterConfig {
+	return serverconfig.ModelAdapterConfig{
+		ID: "adapter-" + providerType, Type: providerType, BaseURL: baseURL,
+		APIKey: "test-key", ModelID: "test-model", DisplayName: "test-model",
+	}
+}
+
+// resetAfterHeadersURL 起一个上游:读完请求后回 200 SSE 响应头并 Flush,再以 RST 断开连接。
+func resetAfterHeadersURL(t *testing.T) string {
+	t.Helper()
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = io.Copy(io.Discard, r.Body)
+		w.Header().Set("Content-Type", "text/event-stream")
+		w.WriteHeader(http.StatusOK)
+		w.(http.Flusher).Flush()
+		conn, _, err := w.(http.Hijacker).Hijack()
+		if err != nil {
+			t.Errorf("hijack: %v", err)
+			return
+		}
+		if tcpConn, ok := conn.(*net.TCPConn); ok {
+			_ = tcpConn.SetLinger(0)
+		}
+		_ = conn.Close()
+	}))
+	t.Cleanup(server.Close)
+	return server.URL
 }
