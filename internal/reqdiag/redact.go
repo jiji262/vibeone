@@ -15,8 +15,11 @@ const (
 	maxErrorRunes = 200
 	// maxFieldRunes 是 Route、RequestID、Model 等外来字段的最大字数。
 	maxFieldRunes = 256
-	redactedMark  = "[REDACTED]"
-	ellipsis      = "…"
+	// maxStoredErrorRunes 是记录时保留的错误文本上限,远大于 maxErrorRunes:
+	// 输出时补上秘密来源再脱敏一遍,之后才截到 maxErrorRunes。
+	maxStoredErrorRunes = 2048
+	redactedMark        = "[REDACTED]"
+	ellipsis            = "…"
 )
 
 var (
@@ -49,6 +52,11 @@ func NewRedactor(secrets ...string) *Redactor {
 
 // Redact 依次替换已知秘密、令牌形态与 URL query,再清掉控制字符压成单行并截断到 maxErrorRunes 字。
 func (redactor *Redactor) Redact(text string) string {
+	return truncateRunes(redactor.scrub(text), maxErrorRunes)
+}
+
+// scrub 只脱敏、压成单行,不截断。
+func (redactor *Redactor) scrub(text string) string {
 	if text == "" {
 		return ""
 	}
@@ -59,7 +67,7 @@ func (redactor *Redactor) Redact(text string) string {
 	text = skKeyPattern.ReplaceAllString(text, redactedMark)
 	text = jwtPattern.ReplaceAllString(text, redactedMark)
 	text = urlQueryPattern.ReplaceAllString(text, "$1")
-	return truncateRunes(cleanControl(text), maxErrorRunes)
+	return cleanControl(text)
 }
 
 // limitField 先限长再清控制字符:Route、RequestID、Model 等来自客户端或上游,

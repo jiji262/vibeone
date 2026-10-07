@@ -1,6 +1,8 @@
 package reqdiag
 
 import (
+	"slices"
+	"strings"
 	"sync"
 	"sync/atomic"
 )
@@ -10,6 +12,8 @@ const (
 	ringCapacity = 50
 	// sinkQueueCapacity 是文件 sink 的队列容量,满了就丢弃并计数,绝不阻塞请求。
 	sinkQueueCapacity = 256
+	// maxRememberedSecrets 是秘密来源返回过的秘密最多记住的个数(超出丢最旧的;当前秘密始终参与脱敏)。
+	maxRememberedSecrets = 256
 )
 
 // Recorder 收集请求摘要:失败进每客户端环形缓冲(内存,重启即清空),
@@ -21,6 +25,9 @@ type Recorder struct {
 	sink    atomic.Pointer[sinkWorker]
 	dropped atomic.Uint64
 	source  atomic.Pointer[func() []string]
+	// remembered 是秘密来源返回过的秘密,只在输出路径(sink 与 Recent)读写,不进请求路径。
+	secretsMu  sync.Mutex
+	remembered []string
 }
 
 var defaultRecorder = NewRecorder()
@@ -34,7 +41,8 @@ func NewRecorder() *Recorder {
 }
 
 // SetSecretSource 注册输出时补充脱敏的秘密来源(如当前配置里的全部 API Key)。
-// 只在 sink 后台 goroutine 与 Recent 中调用,不进入请求路径。
+// 只在 sink 后台 goroutine 与 Recent 中调用,不进入请求路径;返回过的秘密会被记住,
+// 失败之后才轮换或删除的 Key 在输出时仍然遮住。
 func (recorder *Recorder) SetSecretSource(source func() []string) {
 	if recorder == nil {
 		return
@@ -47,13 +55,15 @@ func (recorder *Recorder) SetSecretSource(source func() []string) {
 }
 
 // Record 记录一条摘要;secrets 是本次请求实际发出的凭据,用于精确脱敏。
+// 错误文本此时只脱敏、留较长副本,输出时最后一次脱敏之后才截到 maxErrorRunes,
+// 只有秘密来源知道的 Key 跨过截断边界时也不会留下前缀。
 func (recorder *Recorder) Record(summary Summary, secrets ...string) {
 	if recorder == nil {
 		return
 	}
 	summary = summary.boundedFields()
 	if summary.Error != "" {
-		summary.Error = NewRedactor(secrets...).Redact(summary.Error)
+		summary.Error = truncateRunes(NewRedactor(secrets...).scrub(summary.Error), maxStoredErrorRunes)
 	}
 	if summary.Failed() {
 		recorder.remember(summary)
@@ -103,12 +113,38 @@ func (recorder *Recorder) remember(summary Summary) {
 	ring.push(summary)
 }
 
+// outputRedactor 用秘密来源的当前值加上曾经见过的旧值脱敏:失败之后才轮换或删除的 Key 仍然遮住。
 func (recorder *Recorder) outputRedactor() *Redactor {
-	source := recorder.source.Load()
-	if source == nil {
-		return NewRedactor()
+	var current []string
+	if source := recorder.source.Load(); source != nil {
+		current = (*source)()
 	}
-	return NewRedactor((*source)()...)
+	// rememberSecrets 返回新切片,往它后面追加不会改写秘密来源返回的底层数组。
+	return NewRedactor(append(recorder.rememberSecrets(current), current...)...)
+}
+
+// rememberSecrets 把当前秘密并入记忆(跳过空串与过短值,超出上限丢最旧的),返回记忆副本。
+func (recorder *Recorder) rememberSecrets(current []string) []string {
+	recorder.secretsMu.Lock()
+	defer recorder.secretsMu.Unlock()
+	for _, secret := range current {
+		secret = strings.TrimSpace(secret)
+		if len(secret) < minSecretLength || slices.Contains(recorder.remembered, secret) {
+			continue
+		}
+		recorder.remembered = append(recorder.remembered, secret)
+	}
+	if overflow := len(recorder.remembered) - maxRememberedSecrets; overflow > 0 {
+		recorder.remembered = append([]string(nil), recorder.remembered[overflow:]...)
+	}
+	return append([]string(nil), recorder.remembered...)
+}
+
+// rememberedSecrets 返回记住的秘密副本(供测试检查上限)。
+func (recorder *Recorder) rememberedSecrets() []string {
+	recorder.secretsMu.Lock()
+	defer recorder.secretsMu.Unlock()
+	return append([]string(nil), recorder.remembered...)
 }
 
 // summaryRing 是定长环形缓冲,写满后覆盖最旧的一条。
