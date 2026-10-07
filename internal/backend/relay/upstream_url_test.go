@@ -1,6 +1,10 @@
 package relay
 
-import "testing"
+import (
+	"net/http"
+	"net/http/httptest"
+	"testing"
+)
 
 // upstreamURLCase 是中继上游地址拼接的一行样本。
 type upstreamURLCase struct {
@@ -51,5 +55,39 @@ func TestCodexUpstreamURLKeepsUnversionedBases(t *testing.T) {
 				t.Fatalf("codexUpstreamURL(%q, %q) = %q, want %q", tc.base, tc.rest, got, tc.want)
 			}
 		})
+	}
+}
+
+// base 以版本段结尾时,非补全透传路径不再拼出 /v1/v1。
+func TestUpstreamURLDedupesVersionedBase(t *testing.T) {
+	if got := claudeUpstreamURL("https://aihubmix.com/v1", "/v1/models", "limit=5"); got != "https://aihubmix.com/v1/models?limit=5" {
+		t.Fatalf("claudeUpstreamURL = %q", got)
+	}
+	got := codexUpstreamURL(codexUpstreamRoute{baseURL: "https://open.bigmodel.cn/api/paas/v4", rest: "/v1/models"})
+	if got != "https://open.bigmodel.cn/api/paas/v4/models" {
+		t.Fatalf("codexUpstreamURL = %q", got)
+	}
+}
+
+// 端到端:BaseURL 带 /v1 的渠道,经中继请求 /v1/models 时上游收到的路径只有一个 /v1。
+func TestPassthroughWithVersionedBaseHitsSingleVersion(t *testing.T) {
+	var gotPath string
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotPath = r.URL.Path
+		_, _ = w.Write([]byte(`{"data":[]}`))
+	}))
+	defer upstream.Close()
+
+	hosts := map[string]*Host{
+		"/claude/v1/models": bindClaudeFixture(t, upstream.URL+"/v1"),
+		"/codex/v1/models":  bindCodexFixture(t, upstream.URL+"/v1", "/v1/responses"),
+	}
+	for path, host := range hosts {
+		gotPath = ""
+		recorder := httptest.NewRecorder()
+		host.mux.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, path, nil))
+		if recorder.Code != http.StatusOK || gotPath != "/v1/models" {
+			t.Fatalf("%s: status=%d 上游路径=%q body=%s", path, recorder.Code, gotPath, recorder.Body.String())
+		}
 	}
 }

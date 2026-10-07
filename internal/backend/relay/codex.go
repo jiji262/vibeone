@@ -125,8 +125,8 @@ func codexUpstreamURL(route codexUpstreamRoute) string {
 		// 补全类请求:使用 OpenAI 适配器的 endpoint 拼接逻辑
 		target = modeladapter.OpenAIEndpointURL(route.baseURL, route.endpoint)
 	} else {
-		// 非补全类路径:原样透传
-		target = strings.TrimRight(route.baseURL, "/") + route.rest
+		// 非补全类路径:透传,base 已带版本段时不重复拼 /v1(与 endpoint 拼接同一规则)
+		target = modeladapter.OpenAIPassthroughURL(route.baseURL, route.rest)
 	}
 	if route.rawQuery != "" {
 		target += "?" + route.rawQuery

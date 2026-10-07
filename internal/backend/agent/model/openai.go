@@ -322,10 +322,8 @@ func OpenAIEndpointURL(baseURL string, endpoint string) string {
 	}
 	// 规则2：baseURL 以 /vN 结尾时，剥离 endpoint 的版本前缀（/v1/、/v2/ 等）
 	// 这样 base=.../v4 + endpoint=/v1/chat/completions → .../v4/chat/completions
-	if _, ok := trailingVersionSegment(base); ok {
-		if rest, stripped := stripEndpointVersionPrefix(normalizedEndpoint); stripped {
-			return base + rest
-		}
+	if joined, ok := joinStrippingVersion(base, normalizedEndpoint); ok {
+		return joined
 	}
 	// 规则3：兜底原样拼接
 	return base + normalizedEndpoint
