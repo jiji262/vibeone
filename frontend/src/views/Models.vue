@@ -5,6 +5,7 @@ import SegmentedControl from "@/components/ui/SegmentedControl.vue";
 import modelsArt from "@/assets/illustrations/models.png";
 import LocalAccountCard from "@/components/providers/LocalAccountCard.vue";
 import ModelEndpointFallback from "@/components/providers/ModelEndpointFallback.vue";
+import ModelTestFreshness from "@/components/providers/ModelTestFreshness.vue";
 import ProviderDrawer from "@/components/providers/ProviderDrawer.vue";
 import { showModal } from "@/composables/useModal";
 import { useModelCapabilities } from "@/composables/useModelCapabilities";
@@ -580,6 +581,7 @@ onMounted(async () => {
                     :key="meta"
                     class="shrink-0 bg-danger-tint px-2 py-1 font-num text-[11.5px] font-medium text-danger-ink"
                   >{{ meta }}</span>
+                  <ModelTestFreshness :row="row" />
                 </template>
                 <template v-else>
                   <span class="shrink-0 text-[13px] text-ink-2">{{ modelParamsText(row.adapter) }}</span>
@@ -589,6 +591,7 @@ onMounted(async () => {
                   >
                     <span class="size-[7px] bg-accent"></span>{{ formatDuration(row.result?.firstTextTokenMS) }} 首字响应
                   </span>
+                  <ModelTestFreshness :row="row" />
                   <button
                     type="button"
                     class="grid size-[30px] shrink-0 place-items-center bg-chip text-ink-2 transition-colors hover:text-warn-ink disabled:opacity-40"
