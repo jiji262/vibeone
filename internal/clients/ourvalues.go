@@ -66,7 +66,7 @@ func claudeObjectHasOurValues(object map[string]any) bool {
 }
 
 // codexConfigHasOurValues 判定 config.toml 是否含本应用模板的任一标记:
-// 回环 /codex/v1 的 base_url、name = "VibeOne"、vibeone-* 模型(任意表)。
+// 回环 /codex/v1 的 base_url,或模板证据(name = "VibeOne"、vibeone-* 模型)。
 func codexConfigHasOurValues(configText string) bool {
 	for _, baseURL := range scanTOMLStrings(configText, "base_url") {
 		trimmed := strings.ToLower(strings.TrimRight(strings.TrimSpace(baseURL), "/"))
@@ -74,17 +74,7 @@ func codexConfigHasOurValues(configText string) bool {
 			return true
 		}
 	}
-	for _, name := range scanTOMLStrings(configText, "name") {
-		if name == codexProviderName {
-			return true
-		}
-	}
-	for _, model := range scanTOMLStrings(configText, "model") {
-		if isOurAliasValue(model) {
-			return true
-		}
-	}
-	return false
+	return codexConfigHasTemplateEvidence(configText)
 }
 
 // LiveFreeOfTakeover 是「live 已确认没有任何接管痕迹」的强判据:全部受管文件

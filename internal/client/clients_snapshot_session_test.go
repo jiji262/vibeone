@@ -174,3 +174,48 @@ func TestRestoreClientTakeoverNoEntryStripsClaudeResidue(t *testing.T) {
 		t.Fatalf("无快照时应只剥我方值: %s", data)
 	}
 }
+
+// TestStopThenDisableKeepsUserLoopbackBaseURL 钉住旧行为:用户原本就把 BASE_URL 指向自己的
+// 本机服务(回环 /claude,自建中转一类)。接管→停服(快照已丢弃)→再点停用接管,
+// settings.json 必须逐字节等于原文。
+func TestStopThenDisableKeepsUserLoopbackBaseURL(t *testing.T) {
+	service, settings, store := newSessionTestService(t, passthroughClientOverlay{})
+	original := []byte(`{"env":{"ANTHROPIC_BASE_URL":"http://127.0.0.1:3000/claude","ANTHROPIC_AUTH_TOKEN":"cr_user"}}`)
+	writeLiveFile(t, settings, string(original))
+	cfg := saveEnabledClientConfig(t, store, serverconfig.ClientClaudeCode, nil)
+	if err := service.applyEnabledClients(cfg); err != nil {
+		t.Fatal(err)
+	}
+	if err := service.restoreCapturedClients(cfg); err != nil {
+		t.Fatal(err)
+	}
+	assertFileEqual(t, settings, original)
+	if _, err := service.RestoreClientTakeover(serverconfig.ClientClaudeCode); err != nil {
+		t.Fatal(err)
+	}
+	assertFileEqual(t, settings, original)
+}
+
+// TestRestoreClientTakeoverNoEntryUserLoopbackIsNoop:没有快照条目、live 只有用户自己的回环
+// 地址(没有占位 key、没有 vibeone- 别名)时,停用接管是 no-op,不进 overlay 事务、文件不变。
+func TestRestoreClientTakeoverNoEntryUserLoopbackIsNoop(t *testing.T) {
+	recorder := &recordingClientOverlay{}
+	service, settings, store := newSessionTestService(t, recorder)
+	claudeLive := []byte(`{"env":{"ANTHROPIC_BASE_URL":"http://127.0.0.1:3000/claude","ANTHROPIC_AUTH_TOKEN":"cr_user"}}`)
+	writeLiveFile(t, settings, string(claudeLive))
+	home := filepath.Dir(filepath.Dir(settings))
+	codexConfig := filepath.Join(home, ".codex", "config.toml")
+	codexLive := []byte("[model_providers.local]\nname = \"local\"\nbase_url = \"http://127.0.0.1:8080/codex/v1\"\n")
+	writeLiveFile(t, codexConfig, string(codexLive))
+	saveEnabledClientConfig(t, store, serverconfig.ClientCodex, nil)
+	for _, clientID := range []string{serverconfig.ClientClaudeCode, serverconfig.ClientCodex} {
+		if _, err := service.RestoreClientTakeover(clientID); err != nil {
+			t.Fatalf("%s 无证据时停用接管应为 no-op: %v", clientID, err)
+		}
+	}
+	if len(recorder.sources) != 0 {
+		t.Fatalf("无事可做时不应进入 overlay 事务: %v", recorder.sources)
+	}
+	assertFileEqual(t, settings, claudeLive)
+	assertFileEqual(t, codexConfig, codexLive)
+}

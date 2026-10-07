@@ -49,8 +49,9 @@ func ForgetSnapshot(clientID string) error {
 	return finalErr
 }
 
-// RestoreWithoutSnapshot 处理「没有快照条目、live 却仍有接管痕迹」:Claude 只剥掉我方值
-// (没有基线,原值无从找回,也不删文件);Codex 维持「尚未保存原始快照」的错误。
+// RestoreWithoutSnapshot 处理「没有快照条目、live 却可能仍有接管残留」:Claude 只在有接管证据
+// (占位 key、vibeone- 别名)时剥掉我方值,没有证据即 no-op、不写备份——没有基线,剥错了原值
+// 无从找回,用户自己的回环 /claude 地址不能被当成残留;Codex 维持「尚未保存原始快照」的错误。
 func RestoreWithoutSnapshot(clientID string) error {
 	if clientID != serverconfig.ClientClaudeCode {
 		return Restore(clientID)
@@ -62,6 +63,9 @@ func RestoreWithoutSnapshot(clientID string) error {
 	live, ok := readClaudeLiveObject(path)
 	if !ok {
 		return fmt.Errorf("%s 不是合法 JSON 对象,且没有原始快照可恢复,已中止以防覆盖", path)
+	}
+	if !claudeHasTakeoverEvidence(live) {
+		return nil
 	}
 	backupFile(path, "claude-settings")
 	merged, _ := mergeClaudeRestore(live, map[string]any{})

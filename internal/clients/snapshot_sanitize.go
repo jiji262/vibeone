@@ -6,10 +6,12 @@ import (
 	serverconfig "cursor/internal/backend/server/config"
 )
 
-// sanitizeCapturedSnapshot 把含我方值的 live 清洗成可用的恢复基线。不含我方值时原样返回:
-// Claude 只在残留(占位命中)时剥掉 8 个受管 env 键,任何时候都剥掉顶层与 env 里的我方值;
-// Codex auth 残留时剥掉占位 key(OAuth 材料保留);Codex config 只要含模板标记就整体清空——
-// 空 config 即 Codex 官方默认,对齐外部配置管理工具「官方默认基线」的语义。
+// sanitizeCapturedSnapshot 把带接管证据的 live 清洗成可用的恢复基线。没有证据时原样返回
+// (正常接管路径与旧行为逐字节一致):用户自己的回环 /claude、/codex/v1 地址或自定义 vibeone-
+// 字符串不算证据,剥掉它们会在恢复时永久丢失。有证据时:Claude 残留(占位命中)剥掉 8 个受管
+// env 键,并剥掉顶层与 env 里的我方值;Codex auth 残留时剥掉占位 key(OAuth 材料保留);Codex
+// config 残留或含模板证据时整体清空——空 config 即 Codex 官方默认,对齐外部配置管理工具
+// 「官方默认基线」的语义。
 func sanitizeCapturedSnapshot(snapshotName string, data []byte, residue bool) []byte {
 	switch snapshotName {
 	case "claude-settings.json":
@@ -20,7 +22,7 @@ func sanitizeCapturedSnapshot(snapshotName string, data []byte, residue bool) []
 		}
 		return data
 	case "codex-config.toml":
-		if residue || codexConfigHasOurValues(string(data)) {
+		if residue || codexConfigHasTemplateEvidence(string(data)) {
 			return []byte{}
 		}
 		return data
@@ -35,7 +37,7 @@ func sanitizeCapturedClaude(data []byte, residue bool) []byte {
 		return data
 	}
 	object, ok := value.(map[string]any)
-	if !ok || (!residue && !claudeObjectHasOurValues(object)) {
+	if !ok || (!residue && !claudeHasTakeoverEvidence(object)) {
 		return data
 	}
 	if env, ok := object[claudeEnvKey].(map[string]any); ok {
