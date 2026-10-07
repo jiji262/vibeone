@@ -10,8 +10,8 @@ import (
 	"cursor/internal/logger"
 )
 
-// backupFile 写盘前把现有文件拷进备份目录。尽力而为:备份失败只记日志,
-// 绝不阻塞主写入流程(少一份历史记录不影响正确性)。
+// backupFile 写盘前把现有文件拷进备份目录,写完按 tag 只保留最近若干份。尽力而为:
+// 备份或清理失败只记日志,绝不阻塞主写入流程(少一份历史记录不影响正确性)。
 func backupFile(path string, tag string) {
 	data, err := readFileNoFollow(path)
 	if err != nil {
@@ -21,7 +21,9 @@ func backupFile(path string, tag string) {
 	dest := filepath.Join(dir, fmt.Sprintf("%s-%d.bak", tag, time.Now().UnixNano()))
 	if err := atomicWrite(dest, data); err != nil {
 		logger.Errorf("备份 %s 失败 err=%v", path, err)
+		return
 	}
+	pruneClientBackups(dir, tagBackupGroup(tag))
 }
 
 // encodeJSONFile 统一 JSON 落盘编码:两空格缩进、不转义 HTML(base_url 常含 &)、

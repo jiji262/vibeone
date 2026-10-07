@@ -110,5 +110,6 @@ func archiveSnapshot(snapshotName string, data []byte) error {
 	if err := atomicWrite(filepath.Join(backupsDirPath(), name), data); err != nil {
 		return fmt.Errorf("归档旧快照 %s 失败,拒绝覆盖: %w", snapshotName, err)
 	}
+	pruneClientBackups(backupsDirPath(), archiveBackupGroup(snapshotName))
 	return nil
 }
