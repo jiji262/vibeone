@@ -85,3 +85,9 @@ test("「去获取 API Key」只在预设带 keyURL 时出现，走系统浏览�
   assert.match(picker, /Browser\.OpenURL\(selectedPreset\.value\.keyURL\)/);
   assert.match(picker, /去获取 API Key/);
 });
+
+test("选中不提供模型列表的预设时提示手工添加，其他预设不提示", () => {
+  const picker = readFileSync(pickerPath, "utf8");
+  assert.match(picker, /const modelListHint = computed\(\(\) =>\s*selectedPreset\.value\?\.noModelList \? "[^"]*手工添加[^"]*" : ""\)/);
+  assert.match(picker, /<span v-if="modelListHint"[^>]*>\{\{ modelListHint \}\}<\/span>/);
+});

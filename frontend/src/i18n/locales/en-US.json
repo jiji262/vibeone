@@ -817,6 +817,7 @@
   "f006455e3baf2b0b": "Stopped",
   "f04db87117a3c96c": "Last call {0} days ago",
   "f16ac25235dcf285": "Verified; your license is restored",
+  "f1f116be6e4a289b": "This address has no model list endpoint, so “Fetch model list” will fail. Add model IDs manually below.",
   "f25ed673995e13ff": "{0} tiers matched {1}, {2} of them set by you",
   "f28461bb49c85647": "Done",
   "f2dfe09f5df61648": "All {0} tiers point at the same model, so tiering has no effect",

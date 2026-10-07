@@ -127,3 +127,13 @@ test("Key 占位：预设协议与当前协议一致才用专属占位，未选�
   assert.equal(presetKeyPlaceholder(null, "openai"), "sk-...");
   assert.equal(presetKeyPlaceholder(null, "anthropic"), "sk-...");
 });
+
+test("noModelList 只给官方文档确认不提供模型列表的 Anthropic 地址", () => {
+  const flagged = PROVIDER_PRESETS.filter((preset) => preset.noModelList !== undefined);
+  // 百炼文档写明不提供 /v1/models；Kimi 官方端点表的 Anthropic 协议下只有 /v1/messages。
+  assert.deepEqual(flagged.map((preset) => preset.id), ["moonshot-anthropic", "dashscope-anthropic"]);
+  for (const preset of flagged) {
+    assert.equal(preset.noModelList, true, preset.id);
+    assert.equal(preset.type, "anthropic", preset.id);
+  }
+});

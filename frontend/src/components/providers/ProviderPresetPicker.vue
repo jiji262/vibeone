@@ -23,6 +23,8 @@ const presetOptions = computed(() =>
 const selectedPreset = computed(() => PROVIDER_PRESETS.find((item) => item.id === props.modelValue) ?? null);
 const placeholderHint = computed(() =>
   presetHasPlaceholder(selectedPreset.value) ? "该预设地址含 {} 占位符，请替换为厂商分配的值再保存。" : "");
+const modelListHint = computed(() =>
+  selectedPreset.value?.noModelList ? "这个地址不提供模型列表，「拉取模型列表」会失败，请在下方手工添加 model ID。" : "");
 const openError = ref("");
 
 watch(() => props.modelValue, () => {
@@ -59,6 +61,7 @@ async function openKeyURL() {
       </Button>
     </div>
     <span v-if="placeholderHint" class="text-[13px] text-warn-ink">{{ placeholderHint }}</span>
+    <span v-if="modelListHint" class="text-[13px] text-ink-2">{{ modelListHint }}</span>
     <span v-if="openError" class="text-[13px] text-danger-ink">{{ openError }}</span>
   </label>
 </template>

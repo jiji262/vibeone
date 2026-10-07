@@ -1608,7 +1608,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderPresetPicker.vue",
-          "line": 52,
+          "line": 54,
           "column": 11
         }
       ]
@@ -3961,7 +3961,7 @@
         },
         {
           "file": "src/components/providers/ProviderPresetPicker.vue",
-          "line": 44,
+          "line": 46,
           "column": 86
         }
       ]
@@ -8550,7 +8550,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderPresetPicker.vue",
-          "line": 51,
+          "line": 53,
           "column": 11
         }
       ]
@@ -9202,7 +9202,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderPresetPicker.vue",
-          "line": 58,
+          "line": 60,
           "column": 1
         }
       ]
@@ -10766,6 +10766,18 @@
         }
       ]
     },
+    "f1f116be6e4a289b": {
+      "source": "这个地址不提供模型列表，「拉取模型列表」会失败，请在下方手工添加 model ID。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/providers/ProviderPresetPicker.vue",
+          "line": 27,
+          "column": 39
+        }
+      ]
+    },
     "f25ed673995e13ff": {
       "source": "{0} 个档位已对上{1}，其中 {2} 档是你单独指定的",
       "kind": "template",
@@ -11077,7 +11089,7 @@
       "refs": [
         {
           "file": "src/components/providers/ProviderPresetPicker.vue",
-          "line": 44,
+          "line": 46,
           "column": 43
         }
       ]

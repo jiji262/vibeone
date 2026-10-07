@@ -2,7 +2,8 @@
 // 国内厂商的 Anthropic 协议地址与 keyURL 逐家对照官方文档补充（2026-10-07），核实不了的不收。
 // baseURL 中的 {resource}/{host}/{workspace}/{account_id}/{WorkspaceId} 是厂商分配的占位符，
 // 选中此类预设后必须提示用户替换再保存。region: global（国际）/ cn（国内）/ relay（中转）。
-// 可选字段：keyURL 是厂商官方的 API Key 管理页（不带任何返利 / 邀请 / 追踪参数）；keyPlaceholder 是 Key 输入框占位。
+// 可选字段：keyURL 是厂商官方的 API Key 管理页（不带任何返利 / 邀请 / 追踪参数）；keyPlaceholder 是 Key 输入框占位；
+// noModelList 表示官方文档确认该地址不提供 /v1/models，只能手工添加模型。
 export const PROVIDER_PRESETS = [
   { id: "openai", name: "OpenAI", type: "openai", baseURL: "https://api.openai.com/v1", region: "global", keyURL: "https://platform.openai.com/api-keys" },
   { id: "anthropic", name: "Anthropic", type: "anthropic", baseURL: "https://api.anthropic.com", region: "global", keyURL: "https://platform.claude.com/settings/keys", keyPlaceholder: "sk-ant-..." },
@@ -34,9 +35,9 @@ export const PROVIDER_PRESETS = [
   { id: "infiniai", name: "InfiniAI", type: "openai", baseURL: "https://cloud.infini-ai.com/maas/v1", region: "cn" },
   { id: "deepseek-anthropic", name: "DeepSeek (Anthropic)", type: "anthropic", baseURL: "https://api.deepseek.com/anthropic", region: "cn", keyURL: "https://platform.deepseek.com/api_keys" },
   { id: "zhipu-anthropic", name: "Zhipu GLM (Anthropic)", type: "anthropic", baseURL: "https://open.bigmodel.cn/api/anthropic", region: "cn", keyURL: "https://bigmodel.cn/usercenter/proj-mgmt/apikeys" },
-  { id: "moonshot-anthropic", name: "Moonshot Kimi (Anthropic)", type: "anthropic", baseURL: "https://api.moonshot.cn/anthropic", region: "cn", keyURL: "https://platform.kimi.com/console/api-keys" },
+  { id: "moonshot-anthropic", name: "Moonshot Kimi (Anthropic)", type: "anthropic", baseURL: "https://api.moonshot.cn/anthropic", region: "cn", keyURL: "https://platform.kimi.com/console/api-keys", noModelList: true },
   { id: "minimax-anthropic", name: "MiniMax (Anthropic)", type: "anthropic", baseURL: "https://api.minimax.cn/anthropic", region: "cn", keyURL: "https://platform.minimax.cn/user-center/basic-information/interface-key" },
-  { id: "dashscope-anthropic", name: "Alibaba DashScope (Anthropic)", type: "anthropic", baseURL: "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/apps/anthropic", region: "cn", keyURL: "https://bailian.console.aliyun.com/cn-beijing/model/settings/api-key" },
+  { id: "dashscope-anthropic", name: "Alibaba DashScope (Anthropic)", type: "anthropic", baseURL: "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/apps/anthropic", region: "cn", keyURL: "https://bailian.console.aliyun.com/cn-beijing/model/settings/api-key", noModelList: true },
   { id: "aihubmix-openai", name: "AiHubMix (OpenAI)", type: "openai", baseURL: "https://aihubmix.com/v1", region: "relay" },
   { id: "aihubmix-anthropic", name: "AiHubMix (Anthropic)", type: "anthropic", baseURL: "https://aihubmix.com/v1", region: "relay" },
   { id: "newapi-openai", name: "New API (OpenAI)", type: "openai", baseURL: "https://{host}/v1", region: "relay" },
