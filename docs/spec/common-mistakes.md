@@ -211,7 +211,8 @@
 
 - **事实**(2026-10-08,C22 设计时核对):全局确认弹窗 `Modal.vue` 的遮罩是 `z-999`,`Drawer.vue` 的面板是 `z-9999`、遮罩也是 `z-999` 且在 DOM 里更靠后。两者都 Teleport 到 body,抽屉打开时调 `showModal`,弹窗整个被抽屉遮罩压暗,右半边(确认按钮所在)被抽屉面板盖住,点到的是抽屉遮罩,抽屉直接关掉。
 - **规则**:抽屉里的二次确认写成抽屉内的行内确认块(范式:`ProviderModelBatch.vue` 停用前列出被档位引用的模型);确实要用全局弹窗,先关抽屉,或者把弹窗层级调到抽屉之上并检查所有现有调用方。
-- **验证手法**:要验证点击后的状态变化,不必装 jsdom。用 `@vue/runtime-core` 的 `createRenderer` 写一个节点是普通对象的最小渲染器(元素对象补 `addEventListener` 空实现,`v-model` 才不报错),再加一个把 `.vue` 经 `compileScript({ inlineTemplate: true })` 编成 ESM 的 `registerHooks` 加载钩子,就能在 Node 里挂载组件、直接调用按钮的 `onClick`、断言状态。把 `warnHandler` 设成抛错,任何 Vue 警告都会让脚本失败。
+- **验证手法**:要验证点击后的状态变化,不必装 jsdom。用 `@vue/runtime-core` 的 `createRenderer` 写一个节点是普通对象的最小渲染器(元素对象补 `addEventListener` 空实现,`v-model` 才不报错),再加一个把 `.vue` 经 `compileScript({ inlineTemplate: true })` 编成 ESM 的 `registerHooks` 加载钩子,就能在 Node 里挂载组件、直接调用按钮的 `onClick`、断言状态。这套已收进 `frontend/tests/vueMount.mjs`(范式:`providerModelBatch.test.mjs`)。
+- **反直觉**:不要在 `warnHandler` 里直接抛错。Vue 的 `warn` 没有 try/finally,抛出后 `isWarning` 停在 true、依赖追踪停在暂停状态,同一进程里之后的警告全被吞掉(实测第一个警告之后的用例照样全绿)。`vueMount.mjs` 先收集警告、在 `unmount` 时统一抛出,所以每个挂载测试结尾都要调用 `unmount`。
 
 ## 前端测试
 
