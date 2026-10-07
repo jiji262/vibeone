@@ -65,7 +65,7 @@ test("保存前拦下地址里的 {} 占位符，且排在原有校验之后", (
 test("Key 输入框占位绑定预设字段，预设回显按类型反查", () => {
   const source = readFileSync(drawerPath, "utf8");
   assert.match(tagBlock(source, 'v-model="draft.apiKey"'), /:placeholder="apiKeyPlaceholder"/);
-  assert.match(source, /const apiKeyPlaceholder = computed\(\(\) => presetKeyPlaceholder\(selectedPreset\.value\)\)/);
+  assert.match(source, /const apiKeyPlaceholder = computed\(\(\) => presetKeyPlaceholder\(selectedPreset\.value, draft\.type\)\)/);
   assert.match(functionBlock(source, "function resetDraft("), /findPresetByBaseURL\(draft\.baseURL, draft\.type\)/);
 });
 

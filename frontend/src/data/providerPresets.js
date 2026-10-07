@@ -98,6 +98,8 @@ export function findURLPlaceholder(value) {
 export const DEFAULT_KEY_PLACEHOLDER = "sk-...";
 
 // presetKeyPlaceholder 给 Key 输入框的占位：预设有专属写法就用它，否则保持原来的 sk-...。
-export function presetKeyPlaceholder(preset) {
+// 传 type 时只在预设协议与之一致时用专属写法（选完预设又手动切协议，就退回 sk-...）。
+export function presetKeyPlaceholder(preset, type = "") {
+  if (type && preset?.type !== type) return DEFAULT_KEY_PLACEHOLDER;
   return preset?.keyPlaceholder || DEFAULT_KEY_PLACEHOLDER;
 }

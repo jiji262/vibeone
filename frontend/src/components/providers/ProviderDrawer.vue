@@ -72,7 +72,7 @@ const visibleModels = computed(() => {
     model.modelID.toLowerCase().includes(query) || model.displayName.toLowerCase().includes(query));
 });
 const selectedPreset = computed(() => PROVIDER_PRESETS.find((item) => item.id === selectedPresetId.value) ?? null);
-const apiKeyPlaceholder = computed(() => presetKeyPlaceholder(selectedPreset.value));
+const apiKeyPlaceholder = computed(() => presetKeyPlaceholder(selectedPreset.value, draft.type));
 const connectionVerified = computed(() => Boolean(draft.baseURL && (draft.apiKey || isLocalAccount.value)));
 const baseURLPlaceholder = computed(() =>
   draft.type === "anthropic" ? "https://api.anthropic.com" : "https://api.openai.com/v1");

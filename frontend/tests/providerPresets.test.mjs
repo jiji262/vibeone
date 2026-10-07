@@ -118,3 +118,12 @@ test("Key 占位：没有专属占位的预设与未选预设保持 sk-...", () 
   const anthropic = PROVIDER_PRESETS.find((preset) => preset.id === "anthropic");
   assert.equal(presetKeyPlaceholder(anthropic), "sk-ant-...");
 });
+
+test("Key 占位：预设协议与当前协议一致才用专属占位，未选预设两种协议都是 sk-...", () => {
+  const anthropic = PROVIDER_PRESETS.find((preset) => preset.id === "anthropic");
+  assert.equal(presetKeyPlaceholder(anthropic, "anthropic"), "sk-ant-...");
+  // 选了 Anthropic 预设后又手动切到 OpenAI 兼容，占位不该还是 sk-ant-...
+  assert.equal(presetKeyPlaceholder(anthropic, "openai"), "sk-...");
+  assert.equal(presetKeyPlaceholder(null, "openai"), "sk-...");
+  assert.equal(presetKeyPlaceholder(null, "anthropic"), "sk-...");
+});
