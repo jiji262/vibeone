@@ -12,6 +12,10 @@ import (
 // unreachableUpstreamLabel 是没拿到上游响应的连接失败在摘要里的写法。
 const unreachableUpstreamLabel = "连不上上游"
 
+// providerErrorLabelRuneLimit 是字符串 error 被当作「类型」时的长度上限:
+// 类型通常是短标识,有的网关在这里放整句,截断后不挤掉后面的正文。
+const providerErrorLabelRuneLimit = 64
+
 // connectCauseLabels 与 relay 自造错误(relay/self_error.go)的连接成因措辞保持一致。
 var connectCauseLabels = map[reqdiag.ConnectCause]string{
 	reqdiag.ConnectCauseDNS:     "域名解析失败",
@@ -68,7 +72,7 @@ func (body providerErrorBody) fields() (string, string) {
 		if flat == "" {
 			return "", string(label)
 		}
-		return string(label), flat
+		return truncateRunes(string(label), providerErrorLabelRuneLimit), flat
 	}
 	var object providerErrorObject
 	_ = json.Unmarshal(body.Error, &object)

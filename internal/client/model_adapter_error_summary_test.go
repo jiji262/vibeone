@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"strings"
 	"syscall"
 	"testing"
 
@@ -42,6 +43,16 @@ func TestErrorSummaryReadsFlatMessageShapes(t *testing.T) {
 				t.Fatalf("summary = %q, want %q", got, tc.want)
 			}
 		})
+	}
+}
+
+// error 是长句、同时有顶层正文时,当作类型的那一段也要截断,不能整句塞进摘要。
+func TestErrorSummaryTruncatesLongErrorStringLabel(t *testing.T) {
+	label := strings.Repeat("长", providerErrorLabelRuneLimit+10)
+	err := errors.New(`openai adapter status=403 body={"error":"` + label + `","message":"bad key"}`)
+	want := "测试失败 · HTTP 403 · " + strings.Repeat("长", providerErrorLabelRuneLimit) + "… · bad key"
+	if got := buildModelAdapterTestErrorSummary(err); got != want {
+		t.Fatalf("summary = %q, want %q", got, want)
 	}
 }
 
