@@ -78,15 +78,21 @@ func (manager *Manager) Load(ctx context.Context) (Config, error) {
 	return manager.currentConfig(), nil
 }
 
+// Save 是用户显式保存:删除渠道或改动其凭据前先留恢复点。后台写入不经过这里。
 func (manager *Manager) Save(ctx context.Context, cfg Config) (Config, error) {
 	if manager == nil || manager.store == nil {
 		return Config{}, fmt.Errorf("config manager is not initialized")
 	}
+	return manager.save(ctx, cfg, manager.store.SaveWithRestorePoint)
+}
+
+// save 是显式保存与后台写入共用的写盘流程;write 决定是否留恢复点。
+func (manager *Manager) save(ctx context.Context, cfg Config, write func(context.Context, Config) (Config, error)) (Config, error) {
 	archived, err := manager.archiveBeforeOverwrite()
 	if err != nil {
 		return Config{}, err
 	}
-	normalized, err := manager.store.Save(ctx, cfg)
+	normalized, err := write(ctx, cfg)
 	if err != nil {
 		return Config{}, err
 	}
@@ -129,7 +135,8 @@ func (manager *Manager) SaveLastAgentModelHash(ctx context.Context, value string
 	// 重新取内存配置:若取快照之后恰有热重载清除了降级态,用旧快照写盘会覆盖用户刚修好的文件。
 	current = manager.currentConfig()
 	current.LastAgentModelHash = normalizedValue
-	_, err := manager.Save(ctx, current)
+	// 后台写入不留恢复点:它不是用户的改动,留了只会把恢复点挤满。
+	_, err := manager.save(ctx, current, manager.store.Save)
 	return err
 }
 
