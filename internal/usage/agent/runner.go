@@ -19,6 +19,13 @@ type LifecycleHook interface {
 	Shutdown(context.Context) error
 }
 
+// ShutdownPreparer 是可选的 hook 能力:关停一开始(关 IPC server、停 scheduler 之前)
+// 被调用,用来叫停会占住全局写锁的后台工作,免得后面的关停步骤排在它后面。
+// 只能做不阻塞的事;真正的收尾仍在 Shutdown 里。
+type ShutdownPreparer interface {
+	PrepareShutdown()
+}
+
 type SchedulerLifecycle interface {
 	Start(context.Context) (ScanSubmission, error)
 	Shutdown(context.Context) error
@@ -168,6 +175,7 @@ func (runtime *runningAgent) startComponents(ctx context.Context, hooks []Lifecy
 }
 
 func cleanupStarted(runtime *runningAgent, timeout time.Duration, stopScheduler bool) error {
+	prepareShutdown(runtime.hooks)
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 	var failures []error
@@ -192,6 +200,7 @@ func (runtime *runningAgent) wait(ctx context.Context) error {
 }
 
 func (runtime *runningAgent) shutdown(timeout time.Duration) error {
+	prepareShutdown(runtime.hooks)
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 	var failures []error
@@ -213,6 +222,15 @@ func (runtime *runningAgent) shutdown(timeout time.Duration) error {
 		_ = runtime.listener.Close()
 	}
 	return errors.Join(failures...)
+}
+
+// prepareShutdown 在关 IPC server、停 scheduler 之前通知各 hook 叫停后台工作。
+func prepareShutdown(hooks []LifecycleHook) {
+	for _, hook := range hooks {
+		if preparer, ok := hook.(ShutdownPreparer); ok {
+			preparer.PrepareShutdown()
+		}
+	}
 }
 
 func shutdownHooks(ctx context.Context, hooks []LifecycleHook) error {

@@ -8,6 +8,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"cursor/internal/usage"
 )
 
 const (
@@ -195,5 +197,39 @@ func waitForGoroutineStacks(t *testing.T, what string, done func([]string) bool)
 			t.Fatalf("timed out after %s waiting for %s", hangGuardTimeout, what)
 		case <-time.After(goroutineStackPoll):
 		}
+	}
+}
+
+// 关停一开始就要叫停后台工作(首次建桶会占住全局写锁),不能等到最后关库;
+// 叫停之后库必须照常可写——后面的关停步骤还要写扫描结果。
+func TestCancelBackgroundWorkStopsParkedBuildAndKeepsStoreWritable(t *testing.T) {
+	db := openTestStore(t)
+	seedQueryFacts(t, db)
+	ctx := newManualDeadlineContext()
+	usageMutationMu.Lock()
+	locked := true
+	defer func() {
+		if locked {
+			usageMutationMu.Unlock()
+		}
+	}()
+	result := make(chan error, 1)
+	go func() { result <- db.ensureBucketCache(ctx, "UTC", "quiesce-parked-v1") }()
+	waitParkedOnMutationLock(t, "ensureBucketCache")
+	ctx.expire()
+	waitAfterFuncCallbacksDone(t)
+	db.CancelBackgroundWork()
+	select {
+	case err := <-result:
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("叫停后构建返回 %v,期望 context.Canceled", err)
+		}
+	case <-time.After(hangGuardTimeout):
+		t.Fatalf("叫停 %s 后构建仍停在全局写锁上", hangGuardTimeout)
+	}
+	usageMutationMu.Unlock()
+	locked = false
+	if err := db.CompareAndSwapSettings(context.Background(), 0, usage.DefaultSettings()); err != nil {
+		t.Fatalf("叫停后台工作后写库失败: %v", err)
 	}
 }

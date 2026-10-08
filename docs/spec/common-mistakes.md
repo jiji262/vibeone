@@ -537,6 +537,7 @@
 - **规则**:凡是**成本随数据量增长**的初始化(建缓存、建索引、首次投影),都不能挂在按请求计的超时下——要么给独立预算,要么挪到后台预热。判据:「这段代码的耗时会不会随用户数据长大?」是则不能共用查询预算。
 - **修法①写错了一半(2026-10-08 补)**:回调写成 `func() { if ctx.Err() == context.Canceled { cancel() } }`,紧接着又 `ctx = buildCtx`。Go 闭包捕获的是变量不是值,回调读到的是永远不会被取消的 buildCtx,主动取消从来没传进去过——构建停在写锁上时应用退出,它照样等到拿锁、把整库重建跑完。修法:先 `caller := ctx`,AfterFunc 注册在 caller 上、回调也只读 caller。
 - **只修闭包还不够**:冷缓存时 dashboard 的 15 秒查询 deadline 总比构建先到期,之后调用方 ctx 的 Err 恒为 DeadlineExceeded,应用退出再取消它的父 ctx 也传不进来。所以构建改从 `Store.lifetime` 派生(`Close` 开头取消,后台启动维护共用),应用退出经关库直接叫停构建;调用方 ctx 只额外透传主动取消。
+- **关库叫停也不够早(2026-10-08 补)**:agent 关停先关 IPC server、再停 scheduler,最后才倒序跑 hook,持有数据库的 owner hook 排在最后。构建在此之前一直占着全局写锁和 IMMEDIATE 事务,被取消的扫描写结果(`recordOutcomeResilient`,独立 5 秒预算)排在它后面,白耗关停预算还丢结果。修法:hook 可选实现 `agent.ShutdownPreparer`,关停一开始(server、scheduler 之前)就调用;owner 借它调 `Store.CancelBackgroundWork()`——只取消 lifetime、不关库,`Close` 仍兜底。规则:凡是会占住共享锁的后台工作,叫停点要放在「依赖这把锁的关停步骤」之前,不能挂在资源释放(关库)上。
 - **为何漏检**:取消测试在 `go call(ctx)` 后立刻 cancel,几乎总是落在入口的 `ctx.Err()` 检查,透传路径从没被走到;20ms 的 deadline 测试在空闲机器上构建先跑完,deadline 根本没机会透传。两个方向都只在「调用已停在锁上」时才测得出来。
 - **测试手法**:先轮询 goroutine 栈,确认调用停在 `(*mutationLock).LockContext` 上再取消;测「deadline 不透传」用实现 afterFuncer 钩子的测试 ctx,到期时同步派发回调,再等 `created by context.(*afterFuncCtx).cancel` 的 goroutine 全部跑完才放锁。透传过的话构建 ctx 已经结束,LockContext 只可能返回错误,结论与调度快慢无关(范式:`bucket_cache_cancel_test.go`)。
 - **规则**:闭包里读 ctx 之后又给 ctx 重新赋值,是同一个 bug 的模板;要在回调里用调用方 ctx,先存成不再改动的局部变量。

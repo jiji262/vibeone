@@ -16,7 +16,7 @@ import (
 
 func TestUsageAgentOwnedProcessReturnsCancellationAndCloseFailure(t *testing.T) {
 	closeFailure := errors.New("close usage database")
-	resource := newUsageAgentResourceHook(func() error { return closeFailure })
+	resource := newUsageAgentResourceHook(nil, func() error { return closeFailure })
 	process := &usageAgentOwnedProcess{resource: resource, process: usageAgentProcessFunc(func(ctx context.Context) error {
 		<-ctx.Done()
 		return ctx.Err()
