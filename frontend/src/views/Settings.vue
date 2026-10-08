@@ -1,5 +1,6 @@
 <script setup>
 import Badge from "@/components/ui/Badge.vue";
+import DiagnosticsSettingsRow from "@/components/diagnostics/DiagnosticsSettingsRow.vue";
 import FootprintSettingsRow from "@/components/footprint/FootprintSettingsRow.vue";
 import Button from "@/components/ui/Button.vue";
 import LocaleSelect from "@/components/LocaleSelect.vue";
@@ -190,6 +191,7 @@ async function handleCheckForUpdates() {
             </Button>
           </div>
           <FootprintSettingsRow />
+          <DiagnosticsSettingsRow />
         </section>
 
         <ConfigBackupSection />

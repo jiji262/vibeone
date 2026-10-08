@@ -51,3 +51,41 @@ func TestRedactorTruncatesAfterRedaction(t *testing.T) {
 		t.Fatalf("超长摘要应截断并以省略号结尾: %d %q", utf8.RuneCountInString(got), got[len(got)-6:])
 	}
 }
+
+// x-api-key / api-key 这类请求头写法:值不一定带 sk- 前缀(Anthropic 兼容渠道、自建网关),
+// 形态规则认不出值本身,只能靠「头名 + 分隔符」定位,把后面的值整段遮住。
+func TestRedactorRemovesAPIKeyHeaderValues(t *testing.T) {
+	cases := map[string]string{
+		"x-api-key: gateway-token-0123 rejected":      "x-api-key: [REDACTED] rejected",
+		`{"X-Api-Key":"gateway-token-0123","a":1}`:    `{"X-Api-Key":"[REDACTED]","a":1}`,
+		"Api-Key=gateway-token-0123; other=1":         "Api-Key=[REDACTED]; other=1",
+		"x-goog-api-key: AIzaGatewayToken0123":        "x-goog-api-key: [REDACTED]",
+		"the api-key header is missing, check config": "the api-key header is missing, check config",
+		// 日志里把 JSON 正文再当字符串打出来时,引号带反斜杠转义;转义层数不定,两侧都要跳过。
+		`body="{\"x-api-key\":\"gateway-token-0123\"}"`:  `body="{\"x-api-key\":\"[REDACTED]\"}"`,
+		`{\\\"x-api-key\\\":\\\"gateway-token-0123\\\"}`: `{\\\"x-api-key\\\":\\\"[REDACTED]\\\"}`,
+	}
+	redactor := NewRedactor()
+	for input, want := range cases {
+		if got := redactor.Redact(input); got != want {
+			t.Fatalf("Redact(%q) = %q, want %q", input, got, want)
+		}
+	}
+}
+
+// Scrub 与 Redact 同一套脱敏规则,只是不截断;截断交给 TruncateRunes,
+// 调用方要在两步之间补自己的规则(诊断信息隐藏 host)时,必须在截断之前做完。
+func TestScrubDoesNotTruncateAndTruncateRunesCutsAfter(t *testing.T) {
+	secret := "upstream-secret-value-0123456789"
+	long := strings.Repeat("a", maxErrorRunes*3) + " " + secret
+	got := NewRedactor(secret).Scrub(long)
+	if strings.Contains(got, "upstream-secret") || !strings.HasSuffix(got, " "+redactedMark) {
+		t.Fatalf("Scrub 应脱敏且不截断: %q", got[len(got)-40:])
+	}
+	if cut := TruncateRunes(strings.Repeat("错", 10), 4); cut != "错错错错…" {
+		t.Fatalf("超过上限应截断并补省略号: %q", cut)
+	}
+	if kept := TruncateRunes("错错", 4); kept != "错错" {
+		t.Fatalf("不超过上限应原样返回: %q", kept)
+	}
+}

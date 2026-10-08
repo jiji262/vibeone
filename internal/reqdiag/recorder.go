@@ -63,7 +63,7 @@ func (recorder *Recorder) Record(summary Summary, secrets ...string) {
 	}
 	summary = summary.boundedFields()
 	if summary.Error != "" {
-		summary.Error = truncateRunes(NewRedactor(secrets...).scrub(summary.Error), maxStoredErrorRunes)
+		summary.Error = TruncateRunes(NewRedactor(secrets...).Scrub(summary.Error), maxStoredErrorRunes)
 	}
 	if summary.Failed() {
 		recorder.remember(summary)
@@ -81,6 +81,17 @@ func (recorder *Recorder) Record(summary Summary, secrets ...string) {
 
 // Recent 按新到旧返回某客户端最近的失败摘要;没有时返回空切片。
 func (recorder *Recorder) Recent(client string) []Summary {
+	items := recorder.RecentUntruncated(client)
+	for index := range items {
+		items[index].Error = TruncateRunes(items[index].Error, maxErrorRunes)
+	}
+	return items
+}
+
+// RecentUntruncated 与 Recent 做同样的输出时脱敏,但错误文本不截到 maxErrorRunes(记录时已限在
+// maxStoredErrorRunes)。调用方要再补自己的规则(诊断信息的额外秘密来源与隐藏 host)时用它,
+// 补完再自己截断,否则只有调用方认得的片段跨过截断边界会留下前缀。
+func (recorder *Recorder) RecentUntruncated(client string) []Summary {
 	if recorder == nil {
 		return []Summary{}
 	}
@@ -89,7 +100,7 @@ func (recorder *Recorder) Recent(client string) []Summary {
 	recorder.mu.Unlock()
 	redactor := recorder.outputRedactor()
 	for index := range items {
-		items[index].Error = redactor.Redact(items[index].Error)
+		items[index].Error = redactor.Scrub(items[index].Error)
 	}
 	return items
 }
@@ -140,8 +151,12 @@ func (recorder *Recorder) rememberSecrets(current []string) []string {
 	return append([]string(nil), recorder.remembered...)
 }
 
-// rememberedSecrets 返回记住的秘密副本(供测试检查上限)。
-func (recorder *Recorder) rememberedSecrets() []string {
+// RememberedSecrets 返回秘密来源曾经返回过的秘密副本(含已轮换或删除的旧值)。
+// 诊断信息用它遮住 C14 sink 之外、日志里留下的旧 Key;只读,不并入当前秘密。
+func (recorder *Recorder) RememberedSecrets() []string {
+	if recorder == nil {
+		return nil
+	}
 	recorder.secretsMu.Lock()
 	defer recorder.secretsMu.Unlock()
 	return append([]string(nil), recorder.remembered...)

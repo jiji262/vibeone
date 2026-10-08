@@ -164,10 +164,11 @@
 - **不记正文**:摘要不含请求/响应正文;route 不含 query;upstreamHost 只有 host。
 - **记录时**:用本次请求实际出现的秘密精确替换,包括客户端鉴权头 Authorization、X-Api-Key、Api-Key 的整值与去掉 scheme 的令牌部分、Provider 的 apiKey、实际发往上游的鉴权头、Provider 自定义头取值。替换后最多保留 2048 字。Cursor 路径记录时没有逐请求秘密,靠形态替换与输出时的秘密来源。
 - **输出时**(写 requests.log、写 app.log、界面读取):再脱敏一遍,秘密来源是配置里全部 apiKey、自定义头取值与本机 Codex 令牌,外加曾经见过的旧秘密(最多 256 个,所以失败之后才轮换或删除的 Key 仍会被遮住)。最后才截到 200 字并补「…」。
-- **按形态替换**:`Bearer <令牌>` → `Bearer [REDACTED]`;`sk-` 后跟至少 8 个字符 → `[REDACTED]`;`eyJ` 开头的三段式 JWT → `[REDACTED]`;URL 的 query 整段去掉。
+- **按形态替换**:`Bearer <令牌>` → `Bearer [REDACTED]`;`sk-` 后跟至少 8 个字符 → `[REDACTED]`;`eyJ` 开头的三段式 JWT → `[REDACTED]`;以 `api-key` 结尾的头名(`x-api-key`、`Api-Key`、`x-goog-api-key` 等,不分大小写)后跟 `:` 或 `=` 的取值 → `[REDACTED]`(分隔符两侧任意层引号与 JSON 转义反斜杠一并跳过,取值止于空白、引号、`,`、`;` 或反斜杠);URL 的 query 整段去掉。
 - **短秘密不替换**:去掉首尾空白后短于 8 字节的秘密(含空串)不参与精确替换,否则会把正常文本打碎。
 - **控制字符**:一律换成空格,压成单行。外来字段(route、requestId、tier、providerId、channelId、upstreamHost、model、unknownPath)限 256 字并清控制字符。
 - **观察日志只记类别**:入口观察的 Origin 只记 scheme 类别;清单外路径只记 method 与路径模板(ID 类段折成 `{id}`,最多 8 段)。都不记 query、头取值与正文。
+- **诊断信息**(诊断抽屉生成,`internal/client/diagnostics_*.go`):秘密来源在「输出时」之外(含 Recorder 记住的已轮换旧值,经 `RememberedSecrets` 也用于 app.log 尾部)再加 OTel usage 令牌(主令牌与写进 Claude/Codex 配置的两份派生令牌)、授权凭据(激活码两种写法、长短 token 的载荷与签名)与 VibeOne 的 Cursor 账号令牌,都从各自存放处只读取出,不创建、不改写。全文(含 app.log 末 300 行)逐行按「脱敏 → 换 host → 截到 2000 字」的顺序处理;最近失败读 `RecentUntruncated`,不用已截到 200 字的 `Recent`——先截断,只有诊断信息认得的秘密或 host 跨过边界时会留下前缀。自由文本字段先脱敏、换 host 再加引号:`%q` 的转义会让精确替换对不上,零宽字符转义出的 `\u200b` 还会让 host 的边界判断失效。配置形态不输出 apiKey 与请求头取值(不是输出后再遮),地址只给 host。默认隐藏地址:结构化的 host 字段写 `hidden`;已知 host(每个渠道 baseURL、modelsURL 的主机名与最近失败的 upstreamHost)在全文(含 app.log)里不分大小写换成 `[host]`,前后紧挨字母、数字、`-`、`_` 的是另一个名字,不换;名单外的地址(出站代理、已删除渠道)不换,界面文案照此写。新增任何凭据存放处,同时在 `diagnosticRedactor` 补来源、在 `diagnostics_fixture_test.go` 补一条夹具。
 
 ### 8. 改动清单
 

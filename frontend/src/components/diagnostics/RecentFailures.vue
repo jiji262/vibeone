@@ -1,4 +1,5 @@
 <script setup>
+import DiagnosticsDrawer from "./DiagnosticsDrawer.vue";
 import { getRecentRequestSummaries } from "@/services/clientApi";
 import { appState } from "@/state/appState";
 import {
@@ -17,6 +18,8 @@ const props = defineProps({
 });
 
 const rows = ref([]);
+// diagnosticsOpen:诊断抽屉(接管页与 Cursor 页的入口都在这个区块里)。
+const diagnosticsOpen = ref(false);
 let refreshTimer = null;
 
 async function refresh() {
@@ -80,5 +83,11 @@ onUnmounted(() => {
         </tbody>
       </table>
     </div>
+    <button
+      type="button"
+      class="mt-3 text-[13px] text-ink-2 underline decoration-hairline-strong underline-offset-[3px] outline-none hover:text-ink focus-visible:shadow-ring"
+      @click="diagnosticsOpen = true"
+    >按状态码筛选、看详情，或生成诊断信息</button>
+    <DiagnosticsDrawer :visible="diagnosticsOpen" :client-id="clientId" @close="diagnosticsOpen = false" />
   </section>
 </template>

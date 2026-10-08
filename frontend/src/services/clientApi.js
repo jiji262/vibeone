@@ -54,21 +54,21 @@ import {
 
 const API_LOG_PREFIX = "[clientApi]";
 
-function logSuccess(name, payload, result) {
+export function logSuccess(name, payload, result) {
   console.log(`${API_LOG_PREFIX} ${name} response`, {
     payload,
     result,
   });
 }
 
-function logError(name, payload, error) {
+export function logError(name, payload, error) {
   console.error(`${API_LOG_PREFIX} ${name} error`, {
     payload,
     error,
   });
 }
 
-function withApiLogging(name, payload, runner) {
+export function withApiLogging(name, payload, runner) {
   return Promise.resolve()
     .then(() => runner())
     .then((result) => {

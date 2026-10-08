@@ -28,6 +28,11 @@ func LoadOrCreateLocalToken() (string, error) {
 	return createLocalToken()
 }
 
+// ReadLocalToken 只读已有的本机 OTLP 主令牌;不存在时返回 fs.ErrNotExist,绝不创建(诊断信息脱敏用)。
+func ReadLocalToken() (string, error) {
+	return readLocalToken()
+}
+
 func readLocalToken() (string, error) {
 	file, err := appdata.SecureOpenFile(localTokenRelativePath, os.O_RDONLY, appdata.UsageFileMode())
 	if err != nil {
