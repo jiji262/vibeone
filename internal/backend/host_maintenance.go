@@ -2,6 +2,7 @@ package backend
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"sync"
@@ -51,7 +52,8 @@ func (maintenance *historyMaintenance) start(historyRoot string) {
 	go func(run func(context.Context, string) error) {
 		defer close(done)
 		defer cancel()
-		if err := run(ctx, historyRoot); err != nil {
+		// 被 Stop 取消是正常收尾,不记成失败。
+		if err := run(ctx, historyRoot); err != nil && !errors.Is(err, context.Canceled) {
 			logger.Infof("forwarder history maintenance failed: %v", err)
 		}
 	}(maintenance.run)
