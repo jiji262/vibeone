@@ -128,6 +128,7 @@ type ProxyService struct {
 	clientOverlayState clientOverlayState
 	// launchResidue 缓存启动时(自启之前)拍下的上次退出遗留。
 	launchResidue launchResidueState
+	diagnostics   diagnosticsState // 诊断信息的用量 health 来源与最近一次预览
 }
 
 type ProxyServiceOption func(*ProxyService)
