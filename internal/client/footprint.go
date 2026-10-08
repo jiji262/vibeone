@@ -136,6 +136,10 @@ func claudeIntegrationFootprint() (bool, bool) {
 
 // cursorProxyListenAddr 是我方写进 Cursor settings.json 的代理端口来源:MITM 实例的监听地址,
 // 还没有实例时取默认值。
+// 已知限制:启动时 s.proxy 一律按默认端口构造,自启成功后才换成 config.yaml 的 proxyListenAddr。
+// 手工改过这个端口的用户,在自启之前(启动残留检测)与自启失败后(服务没运行时的全部还原),
+// 认不出指向自定义端口的 Cursor 代理残留:只会漏报、漏清,不会误删。不为此读 config.yaml——
+// 读取会在文件缺失、写坏或需要规整时写盘,托管清单与全部还原的主路径不碰它。
 func (s *ProxyService) cursorProxyListenAddr() string {
 	if s != nil && s.proxy != nil {
 		if addr := s.proxy.Snapshot().ListenAddr; addr != "" {
