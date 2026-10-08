@@ -62,6 +62,7 @@ var selfErrorSummaries = map[reqdiag.Class]string{
 }
 
 var connectCauseHints = map[reqdiag.ConnectCause]string{
+	reqdiag.ConnectCauseProxy:   "网络代理连接失败",
 	reqdiag.ConnectCauseDNS:     "域名解析失败",
 	reqdiag.ConnectCauseRefused: "对方拒绝连接",
 	reqdiag.ConnectCauseTLS:     "TLS 握手失败",

@@ -57,6 +57,8 @@ type Host struct {
 	crossSiteBlockingOverride bool
 	// pathLog 让清单外路径的每种组合进程内只记一行 app.log(见 path_observe.go)。
 	pathLog *pathObservations
+	// droppedToolsLog 让转换路径剔除的每组工具类型进程内只记一行 app.log(见 dropped_tools.go)。
+	droppedToolsLog *droppedToolObservations
 }
 
 func NewHost(configs *serverconfig.Manager) (*Host, error) {
@@ -73,6 +75,7 @@ func NewHost(configs *serverconfig.Manager) (*Host, error) {
 		diag:            reqdiag.Default(),
 		guardLog:        newGuardObservations(logger.Infof),
 		pathLog:         newPathObservations(logger.Infof),
+		droppedToolsLog: newDroppedToolObservations(logger.Infof),
 	}
 	if transport, ok := host.upstream.Transport.(*http.Transport); ok {
 		transport.DisableCompression = true

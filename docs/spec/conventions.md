@@ -42,7 +42,7 @@
 | `rate_limited` | 限流或额度不足 | `upstream` | 上游 429 | 是 |
 | `overloaded` | 上游过载 | `upstream` | 上游 503、529 | 是 |
 | `upstream_error` | 上游出错 | `upstream` | 上游其余 5xx;转换路径上游流内 error 帧 | 待定 |
-| `connect_failed` | 连不上上游 | `vibeone` | 拿到响应头前的连接层失败(自造 502),细分 dns、refused、tls、timeout、other | 待定 |
+| `connect_failed` | 连不上上游 | `vibeone` | 拿到响应头前的连接层失败(自造 502),细分 proxy、dns、refused、tls、timeout、other | 待定 |
 | `idle_timeout` | 上游长时间无响应 | `vibeone` | 空闲看门狗触发:拿到响应头前为自造 502,之后为流中途失败 | 待定 |
 | `stream_interrupted` | 响应中途断开 | `upstream` | 开流后读上游失败;转换路径非流式响应读一半失败(自造 502);Cursor 路径首事件之后的读失败 | 否(已有输出) |
 | `internal` | 内部错误 | `vibeone` | 构造上游请求或重写请求体失败、下游不支持 WebSocket(自造 500);上游 WebSocket 不支持双向流(自造 502) | 否 |
@@ -76,7 +76,7 @@
 - **拿到响应头之前**(`ClassifyTransport`):空闲看门狗已触发 → `idle_timeout`;客户端 ctx 已结束或错误是 `context.Canceled` → `client_cancelled`;连接层错误 → `connect_failed`;其余 → `unknown`。
 - **开流之后**(`ClassifyStreamRead`):看门狗 → `idle_timeout`;客户端 ctx 已结束 → `client_cancelled`;其余 → `stream_interrupted`。
 - **Cursor 路径**(`ClassifyError`):错误带上游状态码时按状态码归类;看门狗超时 → `idle_timeout`;`context.Canceled` → `client_cancelled`;已收到首个事件 → `stream_interrupted`;连接层错误 → `connect_failed`;其余 → `unknown`。
-- **连接成因**(`ConnectCauseOf`,按此顺序):`*net.DNSError` → dns;TLS/x509 错误 → tls;`ECONNREFUSED` → refused;`net.Error` 超时 → timeout;其余 `*net.OpError` → other。前四种在自造错误 message 里分别附「域名解析失败」「对方拒绝连接」「TLS 握手失败」「连接超时」,other 不附。
+- **连接成因**(`ConnectCauseOf`,按此顺序):Op 为 `proxyconnect` 的 `*net.OpError`(net/http 连网络代理失败的包装,里层仍是拒连、DNS、超时等原始错误,所以最先认)→ proxy;`*net.DNSError` → dns;TLS/x509 错误 → tls;`ECONNREFUSED` → refused;`net.Error` 超时 → timeout;其余 `*net.OpError` → other。前五种在自造错误 message 里分别附「网络代理连接失败」「域名解析失败」「对方拒绝连接」「TLS 握手失败」「连接超时」,other 不附。模型测速摘要用同一套措辞(`TestConnectCauseLabelsMatchRelayHints` 守护)。
 
 ### 4. 响应透传
 
@@ -96,8 +96,14 @@
 
 ### 5. 流中途失败
 
-- **直通流**:响应头已按上游状态发出后,上游读失败或空闲超时,默认 `panic(http.ErrAbortHandler)` 中断连接,不写 chunked 终止块。客户端看到断流,保留它按断流自动重试的语义。摘要错误文本追加「已中断与客户端的连接」。
-- **以下情况原样收尾,不算中途失败**:正常结束、上游本就回了 ≥400、写回客户端失败、客户端自己断开。
+- **直通流**:响应头已按上游状态发出后,上游读失败或空闲超时,且**能确认正文没收完**时,默认 `panic(http.ErrAbortHandler)` 中断连接,不写 chunked 终止块。客户端看到断流,保留它按断流自动重试的语义。摘要错误文本追加「已中断与客户端的连接」。
+- **以下情况原样收尾,不算中途失败**:正常结束、上游本就回了 ≥400、写回客户端失败、客户端自己断开,以及**已收口**的正文。
+- **完整性判定**(`stream_terminal.go`、`stream_json_body.go`,只看已写给客户端的字节):
+  - 补全路径的未压缩事件流:客户端协议的终止事件已经整帧(以空行收尾)写给客户端即已收口——Claude `message_stop` / `error`,Responses `response.completed` / `response.failed` / `response.incomplete`(认 `event:` 行,或 data 的 `type`),chat `data: [DONE]`;否则算没收完。
+  - 未压缩的 JSON 正文(`application/json` 或 `+json` 结尾,任何路径,含非流式补全与 count_tokens):顶层对象或数组已闭合(之后只有空白)即已收口;停在值中间算没收完。只数括号与字符串边界,不校验语法。
+  - 已收口之后上游才读失败或空闲超时(不写 chunked 终止块、RST 等),按正常结束处理:不中断连接,摘要按状态码记 `ok`、不带错误文本,与改动前一致。非事件流按 `Content-Length` 收完时读正文本就得到正常结束,不经这条判定。
+- **识别不了的,与改动前一样原样收尾**(不中断、不补帧):压缩实体(`Content-Encoding` 非空且不是 identity;真被截断时,客户端解压会发现缺了压缩尾部,`stream_body_verdict_test.go` 以 gzip 验证)、非补全路径的事件流、其他类型的正文、顶层是标量或闭合后还有内容的 JSON。摘要如实记上游读失败(`stream_interrupted` 或 `idle_timeout`),错误文本追加「无法判断响应是否完整，未中断连接」,所以这类请求即使客户端拿到了完整正文,也会出现在「最近失败」里。
+- **已知与改动前不一致**:chat 流只认 `data: [DONE]`。OpenAI 兼容上游只发 `finish_reason`、不发 `[DONE]` 就不干净断开时,按没收完中断连接(改动前正常结束)。
 - **补终止错误帧**:代码已实现,由 `streamFailureFramesEnabled` 关闭(默认 `false`,放开条件写在常量注释里)。开启后,只有「事件流、无压缩编码、已写字节停在 SSE 帧边界、补全路径」四条同时满足才补一帧,message 用自造错误格式,绝不补 `[DONE]`、`message_stop`、`response.completed` 这类成功终止符。
 - **转换路径流**:上游流内 error 帧 → 补发 `response.failed`,message 为上游原话,记 `upstream_error`。读失败、空闲超时或未收口就断开 → 补发 `response.failed`,`error.type` 为 `server_error`,message 是原始错误文本,不加「VibeOne：」前缀(沿用旧行为)。
 
@@ -155,7 +161,7 @@
 | `relay 入口观察` | relay 入口防护,`logger.Infof` | 每种请求头组合进程内一行,最多 64 种 |
 | `relay 监听在非回环地址` | relay 入口防护,`logger.Infof` | 启动时 |
 | `relay 清单外路径` | relay 路径统计,`logger.Infof` | 每种组合进程内一行,最多 64 种 |
-| `relay: chat 渠道不支持的工具已剔除` | relay 转换路径,`logger.Infof` | 每组工具类型进程内一行 |
+| `relay: chat 渠道不支持的工具已剔除` | relay 转换路径,`logger.Infof` | 每组工具类型进程内一行,最多 64 种;类型清单截到 256 字后用 `%q` 转义 |
 
 失败行的格式:`请求失败 client=… class=… origin=… status=… route="…" provider="…" channel="…" model="…" total_ms=…`,后面可选 `suppressed=N`、`error="…"`。外来字段一律用 `%q` 转义,伪造不了换行。
 
