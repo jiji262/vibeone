@@ -177,6 +177,15 @@
 - **既有遗留(未修)**:正常运行中用户手改 config.yaml,后端热重载成功,前端同样不知道;之后在界面上保存或启动服务,会用旧的界面状态覆盖手改内容。修法同规则②,但会改变正常路径,需单独立项。
 - **回归入口**:`internal/backend/server/config/manager_health_test.go`、`manager_archive_test.go`、`store_decode_test.go`;`frontend/tests/startServiceConfigRecovery.test.mjs`(用 `@wailsio/runtime` 的 `setTransport` 记录真实绑定调用,方法名从生成的 bindings 反查)。
 
+### 拿「降级态」当「磁盘能不能覆盖」的判据,后台写入覆盖了节流窗口内刚写坏的文件(2026-10-08 已修)
+
+- **现象**:用户手改 config.yaml 存了个错字,500ms 热重载节流窗口内 Cursor 切了 agent 模型,`SaveLastAgentModelHash` 用内存里的旧配置覆盖了用户的文件(只剩 `.corrupt-` 副本),横幅还说「无法加载的 config.yaml 已被本次保存覆盖」——用户根本没保存过。
+- **根因**:后台写入只问「是否降级」,而降级标记要等热重载探测到坏文件才置位,节流窗口内刚写坏的文件不在降级态。显式保存与后台写入又共用同一个写盘流程,「覆盖前留副本 + 记 `ArchivedPath`」这类只属于显式保存的副作用被一并带给了后台写入。
+- **修法**:后台写入专用的 `Store.Save` 在 `store.mu` 下先用 `decodeConfig` 查磁盘原文,无法加载就拒写、留副本并返回 `*CorruptConfigError`;`Manager.saveBackground` 收到后照热重载失败处理(进入降级态、只改内存),取内存配置、写盘、记失败全程持 `reloadMu`。`ArchivedPath` 只由显式 `Save` 设置。
+- **规则**:「能不能覆盖磁盘」要在写盘的同一把锁下现场查,不能借用异步探测留下的结论(降级标记、指纹、节流后的快照),它们只说明「上次看时」。写盘入口按调用者分开,覆盖与提示类副作用只属于用户的显式动作。
+- **既有遗留(未修)**:节流窗口内用户手改成**能加载**的内容,后台写入仍会用内存旧配置覆盖它(`TestSaveLastAgentModelHashNeverLeavesRestorePoint` 的夹具正是这一情形)。修法是后台写入前绕过节流重载一次,会改变正常路径,需单独立项。
+- **回归入口**:`manager_background_write_test.go`(`holdReloadThrottle` 把上次热重载时间推到未来,确定性复现节流窗口,不靠 sleep)。
+
 ## relay 直通流与诊断
 
 ### 把「读上游出错」当成「请求没完成」,已收口的响应被断流(2026-10-08 已修)
@@ -202,6 +211,14 @@
 - **根因**:`RestoreWithoutSnapshot` 对 Claude 只剥我方值,对 Codex 直接转交 `Restore` 报错——同一状态在两个客户端上两套结论;清单判「待还原」(`liveIsManaged`)与还原路径能处理的范围对不上,形成死循环。
 - **规则**:①界面会标成「待还原」的状态,还原路径必须有一个能让它消失的结局:成功,或拒绝且错误写明手工出路(删哪几行、备份在哪)。「每次都报同一句没有出路的错误」不算 fail-closed。②没有基线时只剥无歧义的我方值(占位 key、模板证据),并且比捕获清洗更保守:捕获清洗解析不了就清空(改的是快照副本),直接改 live 时解析不了必须一个字节都不写;没有占位 key 的 auth.json 逐字节不动(可能是接管期间重新登录的凭据)。范式:`internal/clients/codex_no_snapshot.go`。
 - **测试**:用真实 Apply 造现场再 `ForgetSnapshot`,断言还原后清单不再 pending、下次启动的 `CaptureLaunchResidue` 为 clean(`internal/client/restore_all_codex_residue_test.go`)。
+
+### 陈旧条目只在「全部还原」里认,停服、退出、停用接管照旧拿旧快照覆盖(已修,2026-10-08)
+
+- **现象**:main 上停用接管从不删快照条目。升级后开关仍开着、本次会话服务没起来(自启被授权闸门拦下、端口被占),用户重新 `codex login` 后退出 VibeOne 或点「停用接管」:auth.json 被几个月前的快照整份覆盖,新登录丢失;Claude 侧会把用户删掉的旧 `ANTHROPIC_API_KEY` 补回去。
+- **根因**:陈旧判定(`RetireStaleSnapshot`)只接在全部还原的调用方 `restoreClientForAll`,停服 / 退出(`restoreCapturedSnapshotLocked`)与停用接管(`restoreClientLocked`)没有;停用前的预演 `RestoreConflicts` 也不认,三选一里「恢复接管前的值」成了无效选项;前端完成提示按停用前的 `snapshotCaptured` 说「已还原」。
+- **修法**:归档判定挪进两个共用的 Locked 函数开头(`retireStaleSnapshotLocked`),归档后直接返回、不再交给无快照恢复——陈旧判据(能严格解析、不含任何我方值)比无快照恢复的触发条件严,交过去只会是 no-op,却要再读一遍 live;预演对陈旧条目返回空;完成提示按这次返回的 `lastRestore` 判(`state/restoreChoice.js` 的 `disableDoneText`)。
+- **规则**:①保护性判据加在所有入口共用的那一层,不加在某个调用方;加之前列出全部入口(这里是停服、退出、停用、全部还原)各写一条测试(`restore_all_stale_test.go` 的 `staleEntryActions`)。②前端「已完成某事」的提示按后端这次返回的结果判,不按调用前的状态猜。
+- **测试替身**:`failingFinishOverlay` 注释说「真实实现此时会回滚 live」,实际没回滚;生产代码开始读 live 判陈旧后,它造出了现实里不存在的「live 已恢复、条目还在」现场。模拟回滚语义的替身必须真的回滚,注释不算。
 
 ## 界面文案与状态口径
 
@@ -307,6 +324,7 @@
 - **根因**：`recoverMaintenanceOnOpen` 同步做 blob CAS 对账(扫 2.6GB+ 盘),`deleteStartupTimeout=30s` 每次启动都打满;进程内运行时下它挡住 Open,首个 RPC 30s 预算内等不到就绪,界面报 `usage agent is unavailable: context deadline exceeded`。真机探针实测:`store.Open` 31.8s,其余装配 <0.4s。
 - **预防**：启动维护是错误全吞的尽力而为语义,没有资格阻塞 Open——后台 goroutine 执行,Close 先 cancel 再等 done。断言「Open 触发的恢复已生效」的测试必须先调 `AwaitStartupMaintenance()`。新增任何 Open 期工作前先问:首个查询等得起吗?
 - **反方向同样要等(2026-10-08 补)**:后台化之后,测试在 Open 之后亲手造「后台维护会处理的状态」——删除维护标记、启动对账标记、CAS blob 与孤儿——也必须先 `AwaitStartupMaintenance()`。否则负载一高,后台维护晚于测试才跑,替测试把标记清掉、把孤儿回收掉;单跑全绿,并行压测(32 进程 × 20 轮)32 份日志全红。`openTestStore` 已默认等待;直接调 `Open` 的测试要自己补。生产路径上后台维护替用户收尾是正确行为,错的只是测试以为拿到的是静止的库。
+- **补漏要按全仓 grep,不按包(2026-10-08 再补)**:上一轮只扫了 store 包,`internal/usage/integration` 的 `TestDBFailpointRollsBackFactsCursorAndCAS` 漏掉,并行压测约 13% 失败。症状换了一种:它用 `appdata.UsageDatabasePath()`(生产路径,后台要写对账标记、跑对账),再用**没有 busy_timeout 的旁路连接**装触发器、跑 `Reconcile`,与后台写事务重叠就是即时 `database is locked (5)`。修法同上,每次 `Open` 后先等;不要给旁路连接加 busy_timeout 了事——那只让写锁排队,后台对账(会回收无引用 blob)仍与测试交错,CAS 断言不再确定。确认手法:overlay 在 `recordMaintenanceGap` 提交前 sleep 300ms 放大写锁窗口,旧测试 5/5 必红。
 - **诊断手段**：`internal/app/usage_probe*_test.go` 是 env-gated 真机探针(`VIBEONE_PROBE_REAL_RUNTIME=1`),分阶段计时启动;怀疑启动慢先跑它,不要猜。
 
 ### 把尽力而为的清理挪进对账前段,一个删不掉的文件拖垮整次启动维护
@@ -631,6 +649,13 @@
 - **规则**:包装跨平台依赖时,先在依赖源码里逐个平台查清取消、失败分别怎么返回,假实现要把每个平台的形态都模拟一遍,不能只写开发机那一种。替换点要放在平台差异之下,让统一逻辑也在测试路径上。按原文认依赖的错误时,要加一条对着依赖源码核对原文的守卫,否则升级依赖后会悄悄失效。
 
 ## 诊断信息
+
+### 截断与脱敏不在同一层,秘密跨过截断边界只剩前缀;形态规则只认自己写出的写法(2026-10-08 已修)
+
+- **现象**(C17A 安全评审):OTel 令牌、授权凭据、Cursor 令牌只有诊断信息的脱敏器认得,而外来字段在记录时已截到 256 字、app.log 失败行的 error 已由 sink 截到 200 字——秘密跨过边界时,诊断信息里留下它的前缀。另有一串等价写法整段漏出:`api_key=`、`apikey:`、`OPENAI_API_KEY=`、JSON 的 `apiKey`、URL userinfo、ws/wss 的 query、`Authorization: Basic`、`Bearer:token`、JSON 转义斜杠的 URL(`https:\/\/…?key=`),以及值里带反斜杠的 api-key 头(只遮到反斜杠为止,后半段漏出)。
+- **根因**:①「先脱敏后截断」只在同一层成立;截断发生在不认得全部秘密的层(请求路径、sink)时,下游脱敏器拿到的只有前缀,精确替换对不上。②形态规则按 VibeOne 自己会写出的形态设计,没按上游错误体、用户配置、第三方日志的「名字变体 × 分隔符 × 转义层 × 位置(头 / query / JSON / URL)」铺用例。
+- **修法**:`redactCutPrefixes` 认紧挨省略号的已知秘密前缀(不短于 4 字节,取所有秘密里最长的那段);形态规则补齐上述写法,api-key 取值里的反斜杠只在后跟终止字符(转义的收尾引号)时才停。
+- **规则**:①截断层不认得全部秘密时,下游脱敏器必须认「截断处的秘密前缀」;省略号是截断留下的唯一痕迹,截断之后不要再改写或去掉它。②新增形态规则时,每条都配反例(散文、模型 ID、路径、无凭据 URL)并做变异检验;以常见英文单词开头的形态(`Basic`)不能只看前缀,要校验内容(解码后是含冒号的 UTF-8)——实测 /usr/share/dict/words 的 23 万词里只有 18 个生僻词会被误判,只看前缀则会遮掉 `Basic plan` 后面的词。
 
 ### 全文兜底换 host,把诊断信息自己的标签和监听地址也换掉了
 

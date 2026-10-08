@@ -41,12 +41,21 @@ func (store *Store) ArchiveIfUnloadable() (string, error) {
 	}
 	store.mu.Lock()
 	defer store.mu.Unlock()
-	data, err := os.ReadFile(store.path)
-	if err != nil {
-		return "", nil
-	}
-	if _, _, decodeErr := decodeConfig(data); decodeErr == nil {
+	data, cause := store.unloadableContentLocked()
+	if cause == nil {
 		return "", nil
 	}
 	return store.writeCorruptCopyLocked(data)
+}
+
+// unloadableContentLocked 读磁盘原文:无法加载时返回原文与原因;文件读不到或能加载时原因为 nil(没有要保护的原文)。
+func (store *Store) unloadableContentLocked() ([]byte, error) {
+	data, err := os.ReadFile(store.path)
+	if err != nil {
+		return nil, nil
+	}
+	if _, _, decodeErr := decodeConfig(data); decodeErr != nil {
+		return data, decodeErr
+	}
+	return nil, nil
 }

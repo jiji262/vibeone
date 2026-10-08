@@ -57,6 +57,17 @@ var shapeDiagnosticCredentials = []struct {
 	// 日志把 JSON 正文当字符串打出来时引号带反斜杠转义,头名与取值之间多了 \"。
 	{diagnosticCredential{"x-api-key-json-escaped", "hdrval-ZULU-4455"}, `body="{\"x-api-key\":\"hdrval-ZULU-4455\"}"`},
 	{diagnosticCredential{"url-query", "QUERY-NOVEMBER-9900"}, `Get "https://api.example.test/v1/models?key=QUERY-NOVEMBER-9900&x=1": EOF`},
+	// 上游错误体、用户配置与第三方日志里的等价写法:名字变体、userinfo、ws 的 query、Basic、JSON 转义的 URL。
+	{diagnosticCredential{"api_key-env", "uscore-TANGO-1357"}, "env OPENAI_API_KEY=uscore-TANGO-1357 is set"},
+	{diagnosticCredential{"apiKey-json", "nosep-UNIFORM-2468"}, `{"apiKey":"nosep-UNIFORM-2468","model":"gpt-5"}`},
+	{diagnosticCredential{"api_key-query", "query-VICTOR-3579"}, "GET /v1/models?api_key=query-VICTOR-3579&model=gpt-5 HTTP/1.1"},
+	{diagnosticCredential{"api-key-backslash", "tail-WHISKEY-9135"}, `header x-api-key: head\tail-WHISKEY-9135 rejected`},
+	{diagnosticCredential{"url-userinfo", "userinfo-XRAY-4680"}, "proxy http://alice:userinfo-XRAY-4680@proxy.local:8080 refused"},
+	{diagnosticCredential{"wss-query", "wsquery-YANKEE-5791"}, `dial "wss://api.example.test/v1/responses?token=wsquery-YANKEE-5791": bad handshake`},
+	{diagnosticCredential{"json-escaped-url-query", "escurl-TANGO-8024"}, `{\"url\":\"https:\/\/api.example.test\/v1\/m?key=escurl-TANGO-8024\"}`},
+	// base64("alice:basic-UNIFORM-6802"):Basic 凭据。
+	{diagnosticCredential{"basic", "YWxpY2U6YmFzaWMtVU5JRk9STS02ODAy"}, "Authorization: Basic YWxpY2U6YmFzaWMtVU5JRk9STS02ODAy rejected"},
+	{diagnosticCredential{"bearer-colon", "colon-bearer-VICTOR-7913"}, "Authorization: Bearer:colon-bearer-VICTOR-7913 rejected"},
 }
 
 const (

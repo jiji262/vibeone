@@ -98,20 +98,22 @@ test("Codex 接管文案按定向合并与字段级恢复如实写", () => {
   }
 });
 
-// 停服后快照已丢弃(snapshotCaptured=false),这时再点停用接管什么也没恢复,不能报「已恢复」。
-test("停用接管的完成提示在没有快照时不说已恢复", () => {
+// 停服后快照已丢弃、或条目陈旧只归档,这时停用接管什么也没恢复,不能报「已恢复」。
+// 停用前有快照不等于这次恢复了:完成提示按返回的 lastRestore 判定(disableDoneText)。
+test("停用接管的完成提示在没有恢复时不说已恢复", () => {
   const text = source("src/components/clients/TakeoverControls.vue");
   assert.ok(text.includes("本次接管前快照"), "快照行没改成本次接管前快照");
   assert.equal(text.includes("原始快照"), false, "还在说原始快照");
-  assert.ok(/:\s*"已停用接管"/.test(text), "没有快照时的完成提示应为「已停用接管」");
+  assert.ok(/:\s*"已停用接管"/.test(text), "没有快照时间时的完成提示应为「已停用接管」");
+  assert.ok(text.includes("disableDoneText("), "完成提示没有按这次是否真的恢复了区分");
 });
 
-// 详情页摘要条的停用开关与 TakeoverControls 同一口径:停服后快照已丢弃,停用只是落盘开关。
-test("详情页停用接管的完成提示在没有快照时不说已还原", () => {
+// 详情页摘要条的停用开关与 TakeoverControls 同一口径。
+test("详情页停用接管的完成提示在没有恢复时不说已还原", () => {
   const text = source("src/components/clients/ClientDetailPanel.vue");
   const body = text.slice(text.indexOf("async function handleDisable()"), text.indexOf("async function handleStartService()"));
-  assert.ok(body.includes("snapshotCaptured"), "完成提示没有按是否有快照区分");
-  assert.ok(/:\s*"已停用接管"/.test(body), "没有快照时的完成提示应为「已停用接管」");
+  assert.ok(body.includes("disableDoneText("), "完成提示没有按这次是否真的恢复了区分");
+  assert.equal(body.includes("snapshotCaptured"), false, "停用前有快照不代表这次恢复了(陈旧条目只归档)");
 });
 
 test("证书卡不再说设置与登录都会自动还原，也不说回到官方直连", () => {

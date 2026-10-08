@@ -89,3 +89,86 @@ func TestRestoreAllLeavesClaudeSettingsUnderStaleEntry(t *testing.T) {
 	assertFileContent(t, claudePath, edited)
 	assertNoSnapshotEntry(t, serverconfig.ClientClaudeCode)
 }
+
+// 陈旧条目之后用户改过的 config.toml:换了模型、加了自己的设置(live 仍不含我方任何值)。
+const codexUserEditedConfig = "model = \"gpt-5.5\"\napproval_policy = \"never\"\n"
+
+// staleEntryActions 是除全部还原外会拿快照条目恢复的入口:停服、退出、停用接管(含选「恢复接管前的值」)。
+func staleEntryActions(clientID string) []struct {
+	name string
+	act  func(*ProxyService) error
+} {
+	return []struct {
+		name string
+		act  func(*ProxyService) error
+	}{
+		{"stop", func(service *ProxyService) error { _, err := service.StopProxy(); return err }},
+		{"quit", func(service *ProxyService) error { service.ShutdownForQuit(); return nil }},
+		{"disable", func(service *ProxyService) error {
+			_, err := service.RestoreClientTakeover(clientID)
+			return err
+		}},
+		{"disable-snapshot-policy", func(service *ProxyService) error {
+			_, err := service.RestoreClientTakeoverWithPolicy(clientID, "snapshot")
+			return err
+		}},
+	}
+}
+
+// 这些入口与全部还原同一结论:陈旧条目只归档,live 一个字节不动。
+// 现场:旧版启用过 Codex 接管、停用后条目没删,开关仍开着;升级后本次会话服务没起来(自启被授权闸门
+// 拦下、端口被占),期间用户重新 codex login、改过 config.toml。拿旧快照恢复会把新登录换成接管前的旧凭据。
+func TestStaleCodexEntryNeverOverwritesUserFiles(t *testing.T) {
+	for _, run := range staleEntryActions(serverconfig.ClientCodex) {
+		t.Run(run.name, func(t *testing.T) {
+			service, home := residueTestService(t)
+			authPath, configPath := staleCodexHome(t, service, home)
+			writeLiveFile(t, authPath, codexNewLogin)
+			writeLiveFile(t, configPath, codexUserEditedConfig)
+
+			if err := run.act(service); err != nil {
+				t.Fatalf("%s: %v", run.name, err)
+			}
+			assertFileContent(t, authPath, codexNewLogin)
+			assertFileContent(t, configPath, codexUserEditedConfig)
+			assertNoSnapshotEntry(t, serverconfig.ClientCodex)
+			archived, _ := filepath.Glob(filepath.Join(appdata.UsageClientBackupsRootPath(), "snapshot-archive-codex-auth.json-*"))
+			if len(archived) == 0 {
+				t.Fatal("陈旧条目的旧快照应挪进归档,不能直接删")
+			}
+		})
+	}
+}
+
+// Claude 侧同理:用户之后删掉了自己的 ANTHROPIC_API_KEY(改用登录),按陈旧条目恢复会把旧 key 补回去。
+func TestStaleClaudeEntryLeavesSettingsAlone(t *testing.T) {
+	for _, run := range staleEntryActions(serverconfig.ClientClaudeCode) {
+		t.Run(run.name, func(t *testing.T) {
+			service, home := residueTestService(t)
+			claudePath := filepath.Join(home, ".claude", "settings.json")
+			writeLiveFile(t, claudePath, `{"env":{"ANTHROPIC_API_KEY":"old-user-key","FOO":"bar"}}`)
+			leaveStaleEntry(t, service, serverconfig.ClientClaudeCode)
+			edited := `{"env":{"FOO":"baz"}}`
+			writeLiveFile(t, claudePath, edited)
+
+			if err := run.act(service); err != nil {
+				t.Fatalf("%s: %v", run.name, err)
+			}
+			assertFileContent(t, claudePath, edited)
+			assertNoSnapshotEntry(t, serverconfig.ClientClaudeCode)
+		})
+	}
+}
+
+// 陈旧条目不会被拿来恢复,停用前的预演就不能列出「会保留的外部修改」——否则三选一里的
+// 「恢复接管前的值」是一个什么也不做的选项。
+func TestPreviewClientRestoreEmptyForStaleCodexEntry(t *testing.T) {
+	service, home := residueTestService(t)
+	_, configPath := staleCodexHome(t, service, home)
+	writeLiveFile(t, configPath, codexUserEditedConfig)
+
+	kept, err := service.PreviewClientRestore(serverconfig.ClientCodex)
+	if err != nil || len(kept) != 0 {
+		t.Fatalf("陈旧条目的预演应为空, got %q err=%v", kept, err)
+	}
+}

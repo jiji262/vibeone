@@ -53,7 +53,8 @@ func ParseRestorePolicy(value string) (RestorePolicy, error) {
 }
 
 // RestoreConflicts 预演默认策略下的恢复,返回会保留下来的外部修改;只读,不写任何文件。
-// 没有快照条目时为空。前端据此决定「停用接管」是否给出三选一。
+// 没有快照条目、条目陈旧(停用时只归档不恢复,见 RetireStaleSnapshot)时为空。
+// 前端据此决定「停用接管」是否给出三选一。
 func RestoreConflicts(clientID string) ([]string, error) {
 	files := clientFiles(clientID)
 	if files == nil {
@@ -64,7 +65,7 @@ func RestoreConflicts(clientID string) ([]string, error) {
 		return nil, err
 	}
 	entry, exists := manifest.Clients[clientID]
-	if !exists {
+	if !exists || liveFreeOfTakeover(clientID, entryOwnership(entry)) {
 		return nil, nil
 	}
 	if clientID == serverconfig.ClientCodex {
