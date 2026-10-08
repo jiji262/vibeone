@@ -8,11 +8,16 @@ import (
 	goruntime "runtime"
 	"strings"
 	"testing"
+	"time"
 
 	"cursor/internal/appdata"
+	backend "cursor/internal/backend"
 	serverconfig "cursor/internal/backend/server/config"
 	clientsengine "cursor/internal/clients"
 )
+
+// degradedPollInterval 是等待降级态时的轮询间隔。
+const degradedPollInterval = 50 * time.Millisecond
 
 // 证书移除会弹系统授权框,只能由用户在清单里单独点;全部还原连证书探针都不能碰。
 // 同时验证 Cursor 代理设置按值清理、登录缓存与 Claude 联动被还原。
@@ -144,4 +149,48 @@ func TestRestoreAllClearsNodeExtraCACertsOnDarwinOnly(t *testing.T) {
 	if got := fmt.Sprint(takeNodeCACertCalls()); got != want {
 		t.Fatalf("NODE_EXTRA_CA_CERTS 调用不符: got %s want %s", got, want)
 	}
+}
+
+// 配置降级(config.yaml 写坏、热重载失败)时 LoadUserConfig 不报错,返回的是上次可用的配置。卸载前
+// 清理不能拿它保存——会盖掉用户正在修的文件;客户端文件照样还原,开关留到配置修好后再关。
+func TestUninstallCleanupKeepsUnloadableConfig(t *testing.T) {
+	service, home := residueTestService(t)
+	claudePath := takeOverClaude(t, service, home)
+	host, err := backend.NewHost(service.store, nil)
+	if err != nil {
+		t.Fatalf("new backend host: %v", err)
+	}
+	service.backendHost = host
+	broken := "clients: [broken\n"
+	if err := os.WriteFile(service.configPath, []byte(broken), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	waitConfigDegraded(t, service)
+	if cfg, err := service.LoadUserConfig(); err != nil || !cfg.Clients[serverconfig.ClientClaudeCode].Enabled {
+		t.Fatalf("前提:降级态下应返回上次可用、开关仍开着的配置, err=%v", err)
+	}
+
+	_, err = runRestoreAll(t, service, RestoreAllOptions{DisableBindings: true})
+	if err == nil || !strings.Contains(err.Error(), "接管开关没有关闭") {
+		t.Fatalf("降级态下应说明开关没有关闭, got %v", err)
+	}
+	assertFileContent(t, service.configPath, broken)
+	assertFileContent(t, claudePath, takenOverOriginal)
+}
+
+// waitConfigDegraded 反复读配置,直到热重载发现文件写坏、进入降级态。热重载有最小间隔
+// (NewHost 刚读过一次),这里按状态轮询,不按固定时长等待。
+func waitConfigDegraded(t *testing.T, service *ProxyService) {
+	t.Helper()
+	deadline := time.Now().Add(restoreAllTimeout)
+	for time.Now().Before(deadline) {
+		if _, err := service.LoadUserConfig(); err != nil {
+			t.Fatalf("降级态下 LoadUserConfig 不应报错: %v", err)
+		}
+		if service.backendHost.ConfigHealth().Degraded {
+			return
+		}
+		time.Sleep(degradedPollInterval)
+	}
+	t.Fatal("config.yaml 写坏后一直没有进入降级态")
 }

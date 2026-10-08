@@ -140,12 +140,16 @@ func (s *ProxyService) restoreClaudeIntegrationsOff() error {
 	return nil
 }
 
-// disableAllTakeoverSwitches 关掉全部接管开关与联动并保存。配置读不了时不保存——保存会覆盖
-// 无法加载的原文;此时只还原文件,开关留给用户修好配置后处理。
+// disableAllTakeoverSwitches 关掉全部接管开关与联动并保存。config.yaml 无法加载时不保存——保存会覆盖
+// 用户正在修的原文;此时只还原文件,开关留给用户修好配置后处理。降级态下 LoadUserConfig 不报错、
+// 返回上次可用的配置,所以还要单独看降级态。
 func (s *ProxyService) disableAllTakeoverSwitches() error {
 	cfg, err := s.LoadUserConfig()
 	if err != nil {
 		return fmt.Errorf("读取配置失败,接管开关没有关闭: %w", err)
+	}
+	if s.backendHost != nil && s.backendHost.ConfigHealth().Degraded {
+		return errors.New("config.yaml 无法加载,接管开关没有关闭(保存会覆盖这份文件);修好它后再点一次「卸载前清理」")
 	}
 	changed := false
 	for clientID, binding := range cfg.Clients {
