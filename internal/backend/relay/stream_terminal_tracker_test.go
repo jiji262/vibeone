@@ -66,7 +66,8 @@ func TestTerminalTrackerLineEndingsAndUnfinishedFrame(t *testing.T) {
 	})
 }
 
-// chat 流以 [DONE] 或「一个块里全部 choice 都带非空 finish_reason」收口;超长块读不出 finish_reason。
+// chat 流以 [DONE]、「一个块里全部 choice 都带非空 finish_reason」或顶层非 null 的 error 收口;
+// 超长块读不出 finish_reason。
 func TestTerminalTrackerChatFinishReason(t *testing.T) {
 	const chat = chatFailureFrame
 	runTrackerCases(t, []trackerCase{
@@ -75,7 +76,15 @@ func TestTerminalTrackerChatFinishReason(t *testing.T) {
 		{"finish_reason 块没写完", chat, []string{`data: {"choices":[{"index":0,"finish_reason":"stop"}]}`}, bodyIncomplete},
 		{"[DONE]", chat, []string{chatDeltaFrame, "data: [DONE]\n\n"}, bodyComplete},
 		{"顶层 finish_reason 不算", chat, []string{`data: {"finish_reason":"stop","choices":[]}` + "\n\n"}, bodyIncomplete},
-		{"finish_reason 不是字符串", chat, []string{`data: {"choices":[{"finish_reason":1}]}` + "\n\n"}, bodyIncomplete},
+		{"finish_reason 不是字符串也算", chat, []string{`data: {"choices":[{"finish_reason":1}]}` + "\n\n"}, bodyComplete},
+		{"顶层 error 块", chat, []string{chatDeltaFrame, `data: {"error":{"message":"x"}}` + "\n\n"}, bodyComplete},
+		{"error 块里的 choice 还没结束", chat,
+			[]string{`data: {"error":{"message":"x"},"choices":[{"index":0,"delta":{},"finish_reason":null}]}` + "\n\n"}, bodyComplete},
+		{"error 为 null 不算", chat, []string{`data: {"error":null,"choices":[]}` + "\n\n"}, bodyIncomplete},
+		{"嵌套的 error 不算", chat,
+			[]string{`data: {"choices":[{"delta":{"error":{"message":"x"}},"finish_reason":null}]}` + "\n\n"}, bodyIncomplete},
+		{"增量文本里的 error 不算", chat,
+			[]string{`data: {"choices":[{"delta":{"content":"\"error\":{}"},"finish_reason":null}]}` + "\n\n"}, bodyIncomplete},
 		{"超长块之后又有普通块", chat,
 			[]string{`data: {"choices":[{"delta":{"content":"` + overflowPad + `"},"finish_reason":"stop"}]}` + "\n\n", chatDeltaFrame}, bodyUnknown},
 	})

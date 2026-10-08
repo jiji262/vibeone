@@ -54,7 +54,8 @@ func (writer *terminalEventTracker) classify(line []byte, truncated bool) lineKi
 }
 
 // chatDataKind:chat 流以 [DONE] 收尾;不发 [DONE] 的上游以 finish_reason 收尾——一个块里
-// 全部 choice 都带非空 finish_reason 即算终止(之后还可能有 include_usage 的 usage 块)。
+// 全部 choice 都带非空 finish_reason 即算终止(之后还可能有 include_usage 的 usage 块);
+// 顶层带非 null 的 error 也算终止(vLLM、LiteLLM、OpenRouter 流中报错的写法,openai-python 读到即抛错)。
 // finish_reason 写在 delta 之后,超长块的前缀里读不出来。
 func chatDataKind(data []byte, truncated bool) lineKind {
 	switch {
@@ -62,23 +63,39 @@ func chatDataKind(data []byte, truncated bool) lineKind {
 		return lineTerminal
 	case truncated:
 		return lineUndetermined
-	case !bytes.Contains(data, []byte(`"finish_reason"`)):
+	case !bytes.Contains(data, []byte(`"finish_reason"`)) && !bytes.Contains(data, []byte(`"error"`)):
 		return lineOrdinary
 	}
-	var chunk struct {
-		Choices []struct {
-			FinishReason string `json:"finish_reason"`
-		} `json:"choices"`
-	}
-	if json.Unmarshal(data, &chunk) != nil || len(chunk.Choices) == 0 {
+	var chunk chatChunk
+	if json.Unmarshal(data, &chunk) != nil {
 		return lineOrdinary
 	}
-	for _, choice := range chunk.Choices {
-		if choice.FinishReason == "" {
-			return lineOrdinary
+	return terminalKind(jsonValueSet(chunk.Error) || allChoicesFinished(chunk.Choices))
+}
+
+// chatChunk 只取判定收口用的字段;取值保留原始 JSON,finish_reason 不是字符串(非标准上游)也认。
+type chatChunk struct {
+	Error   json.RawMessage `json:"error"`
+	Choices []chatChoice    `json:"choices"`
+}
+
+type chatChoice struct {
+	FinishReason json.RawMessage `json:"finish_reason"`
+}
+
+// allChoicesFinished:至少一个 choice,且每个都带非 null、非空串的 finish_reason。
+func allChoicesFinished(choices []chatChoice) bool {
+	for _, choice := range choices {
+		if !jsonValueSet(choice.FinishReason) || string(choice.FinishReason) == `""` {
+			return false
 		}
 	}
-	return lineTerminal
+	return len(choices) != 0
+}
+
+// jsonValueSet:字段出现且不是 null。
+func jsonValueSet(raw json.RawMessage) bool {
+	return len(raw) != 0 && string(raw) != "null"
 }
 
 func terminalKind(terminal bool) lineKind {

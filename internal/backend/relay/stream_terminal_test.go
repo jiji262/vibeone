@@ -57,6 +57,8 @@ func completedStreamCases() []terminalCase {
 				"data: {\"choices\":[],\"usage\":{\"prompt_tokens\":1,\"completion_tokens\":1}}\n\n", bindCodexChat},
 		{"codex chat 多个 choice 同一块结束", "/codex/v1/chat/completions", codexStreamBody,
 			"data: {\"choices\":[{\"index\":0,\"finish_reason\":\"stop\"},{\"index\":1,\"finish_reason\":\"length\"}]}\n\n", bindCodexChat},
+		{"codex chat 以 error 块结束(无 [DONE])", "/codex/v1/chat/completions", codexStreamBody,
+			chatDeltaFrame + "data: {\"error\":{\"message\":\"boom\"}}\n\n", bindCodexChat},
 		{"codex 超长 response.completed 靠 event 行识别", "/codex/v1/responses", codexStreamBody,
 			"event: response.completed\ndata: {\"type\":\"response.completed\",\"pad\":\"" +
 				overflowPad + "\"}\n\n", bindCodexResponses},
@@ -180,6 +182,8 @@ func TestDirectStreamTerminalLookalikesStillAbort(t *testing.T) {
 			"data: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"hi\"},\"finish_reason\":\"\"}]}\n\n", bindCodexChat},
 		{"chat 只有部分 choice 结束", "/codex/v1/chat/completions", codexStreamBody,
 			"data: {\"choices\":[{\"index\":0,\"finish_reason\":\"stop\"},{\"index\":1,\"finish_reason\":null}]}\n\n", bindCodexChat},
+		{"chat 的 error 为 null", "/codex/v1/chat/completions", codexStreamBody,
+			"data: {\"error\":null,\"choices\":[{\"index\":0,\"delta\":{\"content\":\"error\"},\"finish_reason\":null}]}\n\n", bindCodexChat},
 		{"chat 增量文本里的 finish_reason", "/codex/v1/chat/completions", codexStreamBody,
 			"data: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\\\"finish_reason\\\":\\\"stop\\\"\"},\"finish_reason\":null}]}\n\n", bindCodexChat},
 		{"只有 data 的超长非终止事件", "/codex/v1/responses", codexStreamBody,
