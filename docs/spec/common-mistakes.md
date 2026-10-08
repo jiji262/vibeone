@@ -186,6 +186,7 @@
 - **规则**:凡是关于「数据去哪、改了用户什么、怎么撤销」的句子,写之前找到对应代码行;依赖尚未修的后端行为时写「现在的如实版」,不提前写修好后的承诺。能从 Go 源码取到的事实(证书 CN、路径)用测试直接读 Go 常量比对(范式:`frontend/tests/onboardingCopy.test.mjs` 读 `internal/certs/fingerprint.go` 的 `CASubjectCommonName`),再做一次变异检验确认测试会红。
 - **隐藏一个字段 ≠ 隐藏这个取值**(2026-10-08,诊断信息「隐藏上游地址」):第一版只把摘要与配置形态的 `host=` 字段写成 hidden,文案也说「请求摘要里不写渠道的 host」;可连不上上游时的错误原文是 `Post "https://<host>/v1/messages": dial tcp: lookup <host>`,同一个 host 照样在 `error=` 里,app.log 的失败行又再写一遍。隐藏或脱敏某个取值前,先列出它还会嵌在哪些自由文本里(错误原文、lastError、日志),按取值替换而不是按字段名置空;测试夹具要把取值放进自由文本,只放在结构化字段里的夹具证明不了「隐藏」。
 - **联网清单是单一真源**:指南 `NetworkList.vue` 与 README「联网清单」必须同步改;新增任何出站请求(含本机 OTel 转发到用户原导出地址这类间接出站)都要在两处各加一行。
+- **列举式文案读起来就是完整清单**(2026-10-08,出站代理作用范围):设置页、指南、README 只列了五类请求,漏掉价格表检查、Cursor 转发与账号、OTel 转发——它们走 `http.DefaultClient` / 克隆 `http.DefaultTransport`,启动时被 `netproxy.InstallDefaultTransport` 接管,同样受手动 / 直连管辖。列举「作用于哪些请求」时逐行对照联网清单;`netProxy.test.mjs` 的 `PROXY_SCOPE_BY_ROW` 要求清单每一行都表态,三处共用同一句,不经 netproxy 的直通连接要单独写明。
 
 ### 同一个「已接入」概念,三处各算各的
 

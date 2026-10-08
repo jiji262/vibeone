@@ -11,7 +11,7 @@
 // 价格表检查(CheckUsagePriceCatalogUpdate)在设置页「用量」手动触发,访问 api.github.com 与 GitHub release 资源,
 // 所以 GitHub 行写「检查更新」与「检查价格表」两个入口。
 // host 单独一行等宽显示;没有中文名的目的地(域名本身就是名字)只填 host。
-// 手动代理只作用于经 internal/netproxy 的出站;Cursor 非白名单的 CONNECT 直通走 goproxy 的 ConnectDial,不经过它。
+// 出站代理设置(手动 / 直连)只作用于经 internal/netproxy 的出站;Cursor 非白名单的 CONNECT 直通走 goproxy 的 ConnectDial,三种模式都管不到它。
 const ROWS = [
   {
     key: "provider",
@@ -131,7 +131,7 @@ const CELL = "py-[13px] pr-[18px] align-top";
       </table>
     </div>
     <p class="mt-3 text-[13px] leading-[1.6] text-ink-2">
-      在设置页把出站代理选成「手动」时，VibeOne 自己发出的渠道请求、模型列表与测速、联网搜索与网页抓取、授权校验和检查更新都经由你填写的代理；Cursor 未被本机接管、直接放行的连接不经过手动代理。
+      设置页「网络」里的出站代理作用于 VibeOne 自己发出的请求：渠道请求（含本机 Codex 账号）、模型列表与测速、联网搜索与网页抓取、转发给 Cursor 官方的请求、Cursor 账号的请求、授权校验、检查更新与检查价格表，以及转发到你原来配置的 OTel 导出地址。选「手动」时经由你填写的代理，选「直连」时一律直连，环境变量与系统里的代理都不用。本机地址始终直连；Cursor 未被本机接管、直接放行的连接不受这项设置影响。
     </p>
   </section>
 </template>
