@@ -24,6 +24,10 @@ type codexBodyRewrite struct {
 
 func (host *Host) handleCodex(w http.ResponseWriter, r *http.Request) {
 	host.markClientRequest(serverconfig.ClientCodex)
+	host.pathLog.observe(requestRelayPath(r))
+	diag := host.beginDiag(w, r, serverconfig.ClientCodex)
+	defer diag.finish()
+	w = diag
 	if isWebSocketUpgrade(r) {
 		capture := host.beginUsage(w, r, nil)
 		defer capture.Finish()
@@ -61,11 +65,12 @@ func (host *Host) forwardCodexRequest(w http.ResponseWriter, r *http.Request, ra
 			status: http.StatusServiceUnavailable, detail: err.Error()})
 		return
 	}
-	rest := strings.TrimPrefix(r.URL.Path, "/codex")
-	shape := incomingOpenAIShape(rest)
+	diagFromWriter(w).noteRoute(tier, provider, target.ModelID)
+	path := requestRelayPath(r)
+	rest, shape := path.rest, path.shape
 	if provider.CredentialSource == serverconfig.CredentialSourceLocalCodex {
 		host.forwardLocalCodex(localCodexForwardRequest{writer: w, request: r, provider: provider, target: target,
-			payload: payload, hasJSONBody: hasJSONBody, rawBody: rawBody, shape: shape})
+			payload: payload, hasJSONBody: hasJSONBody, rawBody: rawBody, path: path})
 		return
 	}
 	if shape == "/v1/chat/completions" && target.OpenAIEndpoint == "/v1/responses" {
@@ -92,7 +97,7 @@ func (host *Host) forwardCodexRequest(w http.ResponseWriter, r *http.Request, ra
 	host.forward(forwardRequest{
 		writer: w, request: r, upstreamURL: codexUpstreamURL(codexUpstreamRoute{
 			baseURL: provider.BaseURL, endpoint: target.OpenAIEndpoint, rest: rest, rawQuery: r.URL.RawQuery, shape: shape}),
-		body: outBody, provider: provider, errorShape: openAIErrorShape,
+		body: outBody, provider: provider, errorShape: openAIErrorShape, streamFailure: path.failureShape(),
 		applyAuth: func(req *http.Request) { req.Header.Set("Authorization", "Bearer "+provider.APIKey) },
 	})
 }
@@ -132,17 +137,4 @@ func codexUpstreamURL(route codexUpstreamRoute) string {
 		target += "?" + route.rawQuery
 	}
 	return target
-}
-
-// incomingOpenAIShape 判断请求路径的端点形态;非补全类路径返回空串走透传。
-func incomingOpenAIShape(rest string) string {
-	trimmed := strings.TrimRight(rest, "/")
-	switch {
-	case strings.HasSuffix(trimmed, "/responses"):
-		return "/v1/responses"
-	case strings.HasSuffix(trimmed, "/chat/completions"):
-		return "/v1/chat/completions"
-	default:
-		return ""
-	}
 }

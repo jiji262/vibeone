@@ -322,6 +322,18 @@
         }
       ]
     },
+    "053461ce86d26572": {
+      "source": "成功",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/requestDiagnostics.js",
+          "line": 5,
+          "column": 7
+        }
+      ]
+    },
     "05384501586fc242": {
       "source": "只列出 {0}的渠道 —— 协议对不上的连不通，这里不会列出来。",
       "kind": "template",
@@ -379,6 +391,18 @@
           "file": "src/composables/useCursorAccount.js",
           "line": 24,
           "column": 42
+        }
+      ]
+    },
+    "06f7d73412128f50": {
+      "source": "状态码",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/diagnostics/RecentFailures.vue",
+          "line": 58,
+          "column": 49
         }
       ]
     },
@@ -716,6 +740,18 @@
         }
       ]
     },
+    "0dc3b9f17bcf4da1": {
+      "source": "连不上上游",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/requestDiagnostics.js",
+          "line": 18,
+          "column": 19
+        }
+      ]
+    },
     "0fda3ea28cb3f649": {
       "source": "用量来自 Claude Code、Codex 在这台电脑上的历史记录。点右上角「立即扫描」读取一次，或者调宽时间范围。",
       "kind": "text",
@@ -857,6 +893,18 @@
           "file": "src/components/cursor/CursorStatCards.vue",
           "line": 42,
           "column": 5
+        }
+      ]
+    },
+    "13a46616e16fe5e6": {
+      "source": "未知错误",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/requestDiagnostics.js",
+          "line": 22,
+          "column": 12
         }
       ]
     },
@@ -1370,6 +1418,18 @@
           "file": "src/components/clients/steps/StepApply.vue",
           "line": 39,
           "column": 7
+        }
+      ]
+    },
+    "1d9a4de8553cdfa3": {
+      "source": "最近失败",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/diagnostics/RecentFailures.vue",
+          "line": 49,
+          "column": 45
         }
       ]
     },
@@ -2333,7 +2393,7 @@
       "refs": [
         {
           "file": "src/views/TakeoverClient.vue",
-          "line": 84,
+          "line": 85,
           "column": 47
         }
       ]
@@ -3313,7 +3373,7 @@
         },
         {
           "file": "src/views/CursorClient.vue",
-          "line": 20,
+          "line": 21,
           "column": 12
         },
         {
@@ -3429,6 +3489,18 @@
         }
       ]
     },
+    "456b8c69ea0c72fb": {
+      "source": "协议转换失败",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/requestDiagnostics.js",
+          "line": 11,
+          "column": 19
+        }
+      ]
+    },
     "461507d49feab960": {
       "source": "用户消息数",
       "kind": "text",
@@ -3486,6 +3558,18 @@
           "file": "src/views/Activation.vue",
           "line": 71,
           "column": 9
+        }
+      ]
+    },
+    "477581b84e505d10": {
+      "source": "客户端",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/requestDiagnostics.js",
+          "line": 28,
+          "column": 11
         }
       ]
     },
@@ -3850,6 +3934,18 @@
           "file": "src/views/Models.vue",
           "line": 510,
           "column": 20
+        }
+      ]
+    },
+    "515559957fd3acbd": {
+      "source": "分类",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/diagnostics/RecentFailures.vue",
+          "line": 59,
+          "column": 49
         }
       ]
     },
@@ -4649,7 +4745,7 @@
       "refs": [
         {
           "file": "src/views/TakeoverClient.vue",
-          "line": 107,
+          "line": 110,
           "column": 1
         }
       ]
@@ -5125,6 +5221,18 @@
         }
       ]
     },
+    "6f5abbce3e037e68": {
+      "source": "请求体过大",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/requestDiagnostics.js",
+          "line": 10,
+          "column": 19
+        }
+      ]
+    },
     "6fcec2ca90fce11c": {
       "source": "还没选",
       "kind": "text",
@@ -5223,6 +5331,18 @@
           "file": "src/components/usage/UsageDailyTable.vue",
           "line": 21,
           "column": 13
+        }
+      ]
+    },
+    "713a7637ae51fcf6": {
+      "source": "本机中继不支持该请求",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/requestDiagnostics.js",
+          "line": 8,
+          "column": 21
         }
       ]
     },
@@ -5581,6 +5701,18 @@
           "file": "src/components/clients/TierMappingTable.vue",
           "line": 45,
           "column": 44
+        }
+      ]
+    },
+    "79f0c4452121fca7": {
+      "source": "上游长时间无响应",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/requestDiagnostics.js",
+          "line": 19,
+          "column": 17
         }
       ]
     },
@@ -6379,7 +6511,7 @@
       "refs": [
         {
           "file": "src/views/TakeoverClient.vue",
-          "line": 24,
+          "line": 25,
           "column": 5
         }
       ]
@@ -6389,6 +6521,11 @@
       "kind": "text",
       "placeholders": 0,
       "refs": [
+        {
+          "file": "src/components/diagnostics/RecentFailures.vue",
+          "line": 57,
+          "column": 49
+        },
         {
           "file": "src/components/usage/RecentEvents.vue",
           "line": 52,
@@ -6621,6 +6758,18 @@
           "file": "src/state/appState.js",
           "line": 717,
           "column": 14
+        }
+      ]
+    },
+    "90a43e542ac5a64f": {
+      "source": "未接管或渠道不可用",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/requestDiagnostics.js",
+          "line": 7,
+          "column": 18
         }
       ]
     },
@@ -7088,7 +7237,7 @@
       "refs": [
         {
           "file": "src/views/CursorClient.vue",
-          "line": 73,
+          "line": 74,
           "column": 75
         }
       ]
@@ -7297,6 +7446,18 @@
         }
       ]
     },
+    "9fb90ef25a622b63": {
+      "source": "请求无效",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/requestDiagnostics.js",
+          "line": 9,
+          "column": 20
+        }
+      ]
+    },
     "a026f37e613cf48b": {
       "source": "输出 Token",
       "kind": "text",
@@ -7501,6 +7662,18 @@
           "file": "src/views/Settings.vue",
           "line": 196,
           "column": 19
+        }
+      ]
+    },
+    "a488e93d69cc1296": {
+      "source": "来源",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/diagnostics/RecentFailures.vue",
+          "line": 60,
+          "column": 49
         }
       ]
     },
@@ -7774,6 +7947,18 @@
         }
       ]
     },
+    "a9ab292ea9feecdc": {
+      "source": "上游",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/requestDiagnostics.js",
+          "line": 26,
+          "column": 13
+        }
+      ]
+    },
     "aa18b6dcd893d426": {
       "source": "健康",
       "kind": "text",
@@ -8020,7 +8205,7 @@
       "refs": [
         {
           "file": "src/views/TakeoverClient.vue",
-          "line": 76,
+          "line": 77,
           "column": 1
         }
       ]
@@ -8141,6 +8326,18 @@
         }
       ]
     },
+    "b3cad2053a05b255": {
+      "source": "限流或额度不足",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/requestDiagnostics.js",
+          "line": 15,
+          "column": 17
+        }
+      ]
+    },
     "b407883fa10705a5": {
       "source": "暂无调用",
       "kind": "text",
@@ -8247,6 +8444,18 @@
         }
       ]
     },
+    "b54e2d22c60285f8": {
+      "source": "无权限或被策略拒绝",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/requestDiagnostics.js",
+          "line": 13,
+          "column": 25
+        }
+      ]
+    },
     "b5d901e92cdab0b5": {
       "source": "立即校验",
       "kind": "text",
@@ -8324,6 +8533,18 @@
         }
       ]
     },
+    "b8827f2ff5d9e49f": {
+      "source": "地址或模型不存在",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/requestDiagnostics.js",
+          "line": 14,
+          "column": 14
+        }
+      ]
+    },
     "b89e38f551fcd0c0": {
       "source": "拉取中...",
       "kind": "text",
@@ -8345,6 +8566,18 @@
           "file": "src/components/LocaleSelect.vue",
           "line": 11,
           "column": 41
+        }
+      ]
+    },
+    "b98ef893c17b1d77": {
+      "source": "响应中途断开",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/requestDiagnostics.js",
+          "line": 20,
+          "column": 23
         }
       ]
     },
@@ -8668,6 +8901,18 @@
         }
       ]
     },
+    "c2a55b8afb87ec78": {
+      "source": "只显示本次运行的最近 50 条，更早的记录见日志目录下的 requests.log",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/diagnostics/RecentFailures.vue",
+          "line": 50,
+          "column": 46
+        }
+      ]
+    },
     "c2bbe1a141e2ef6b": {
       "source": "{0} 中存在空的模型标识",
       "kind": "template",
@@ -8726,6 +8971,11 @@
       "kind": "text",
       "placeholders": 0,
       "refs": [
+        {
+          "file": "src/components/diagnostics/RecentFailures.vue",
+          "line": 61,
+          "column": 44
+        },
         {
           "file": "src/components/usage/RecentEvents.vue",
           "line": 52,
@@ -8819,6 +9069,18 @@
           "file": "src/components/usage/local/ScanBanner.vue",
           "line": 49,
           "column": 12
+        }
+      ]
+    },
+    "c471a3ee402b2a6b": {
+      "source": "内部错误",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/requestDiagnostics.js",
+          "line": 21,
+          "column": 13
         }
       ]
     },
@@ -9763,6 +10025,18 @@
         }
       ]
     },
+    "d6e4b5805cf564c1": {
+      "source": "客户端已取消",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/requestDiagnostics.js",
+          "line": 6,
+          "column": 21
+        }
+      ]
+    },
     "d7889896c5b7732a": {
       "source": "Anthropic 额外参数 JSON",
       "kind": "text",
@@ -9914,6 +10188,18 @@
           "file": "src/components/usage/UsageCacheCard.vue",
           "line": 130,
           "column": 36
+        }
+      ]
+    },
+    "db3dd5f496bf3994": {
+      "source": "上游出错",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/requestDiagnostics.js",
+          "line": 17,
+          "column": 19
         }
       ]
     },
@@ -10259,6 +10545,18 @@
         }
       ]
     },
+    "e2f6705d95612a0b": {
+      "source": "上游过载",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/requestDiagnostics.js",
+          "line": 16,
+          "column": 15
+        }
+      ]
+    },
     "e32467a66a7d679e": {
       "source": "未检测到本机 Codex 登录；在终端执行 codex login 后点「重新检测」。",
       "kind": "text",
@@ -10533,6 +10831,18 @@
         }
       ]
     },
+    "ea366117a9db4b93": {
+      "source": "本次运行还没有失败的请求。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/diagnostics/RecentFailures.vue",
+          "line": 52,
+          "column": 71
+        }
+      ]
+    },
     "ea878d5d090510da": {
       "source": "接管",
       "kind": "text",
@@ -10727,6 +11037,18 @@
           "file": "src/views/Settings.vue",
           "line": 71,
           "column": 23
+        }
+      ]
+    },
+    "f1ebf99067dd997c": {
+      "source": "鉴权失败",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/requestDiagnostics.js",
+          "line": 12,
+          "column": 17
         }
       ]
     },
@@ -10964,7 +11286,7 @@
       "refs": [
         {
           "file": "src/views/CursorClient.vue",
-          "line": 67,
+          "line": 68,
           "column": 52
         }
       ]
@@ -11416,7 +11738,7 @@
       "refs": [
         {
           "file": "src/views/CursorClient.vue",
-          "line": 19,
+          "line": 20,
           "column": 12
         }
       ]

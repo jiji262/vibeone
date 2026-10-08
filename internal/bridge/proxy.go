@@ -7,6 +7,7 @@ import (
 	"cursor/internal/certs"
 	"cursor/internal/client"
 	"cursor/internal/mitm"
+	"cursor/internal/reqdiag"
 	"runtime"
 )
 
@@ -61,6 +62,9 @@ type ClientProviderDraft = client.ClientProviderDraft
 
 // LocalAccountStatus 是本机 Codex/Claude 账号状态 DTO(不含任何令牌原文)。
 type LocalAccountStatus = client.LocalAccountStatus
+
+// RequestSummary 是一次请求的诊断摘要 DTO(不含正文与 URL query,错误摘要已脱敏)。
+type RequestSummary = reqdiag.Summary
 
 // ProxyService 定义了当前模块中的 ProxyService 类型。
 type ProxyService struct {
@@ -247,4 +251,9 @@ func (s *ProxyService) ImportClientProviderDraft(clientID string) (ClientProvide
 // GetLocalAccountStatus 探测本机 Codex/Claude 账号状态(只读元数据,不含令牌)。
 func (s *ProxyService) GetLocalAccountStatus() LocalAccountStatus {
 	return s.core.GetLocalAccountStatus()
+}
+
+// GetRecentRequestSummaries 返回某客户端最近的失败请求摘要(只读,新到旧)。
+func (s *ProxyService) GetRecentRequestSummaries(clientID string) []RequestSummary {
+	return s.core.GetRecentRequestSummaries(clientID)
 }

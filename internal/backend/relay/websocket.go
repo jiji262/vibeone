@@ -33,16 +33,16 @@ func isWebSocketUpgrade(request *http.Request) bool {
 }
 
 func (host *Host) handleClaudeWebSocket(writer http.ResponseWriter, request *http.Request) {
-	provider, _, err := serverconfig.ResolveClientTierTarget(host.configs.Current(), serverconfig.ClientClaudeCode,
-		serverconfig.TierFromAlias(serverconfig.ClientClaudeCode, ""))
+	tier := serverconfig.TierFromAlias(serverconfig.ClientClaudeCode, "")
+	provider, target, err := serverconfig.ResolveClientTierTarget(host.configs.Current(), serverconfig.ClientClaudeCode, tier)
 	if err != nil {
 		writeSelfError(writer, anthropicErrorShape, selfError{class: reqdiag.ClassRouteMissing,
 			status: http.StatusServiceUnavailable, detail: err.Error()})
 		return
 	}
-	rest := strings.TrimPrefix(request.URL.Path, "/claude")
+	diagFromWriter(writer).noteRoute(tier, provider, target.ModelID)
 	options := webSocketForwardOptions{
-		upstreamURL: claudeUpstreamURL(provider.BaseURL, rest, request.URL.RawQuery), provider: provider,
+		upstreamURL: claudeUpstreamURL(provider.BaseURL, requestRelayPath(request).rest, request.URL.RawQuery), provider: provider,
 		errorShape: anthropicErrorShape,
 		applyAuth: func(upstream *http.Request) {
 			modeladapter.ApplyAnthropicCompatibleAuthHeaders(upstream, provider.APIKey)
@@ -52,14 +52,16 @@ func (host *Host) handleClaudeWebSocket(writer http.ResponseWriter, request *htt
 }
 
 func (host *Host) handleCodexWebSocket(writer http.ResponseWriter, request *http.Request) {
-	provider, target, err := serverconfig.ResolveClientTierTarget(host.configs.Current(), serverconfig.ClientCodex,
-		serverconfig.TierFromAlias(serverconfig.ClientCodex, ""))
+	tier := serverconfig.TierFromAlias(serverconfig.ClientCodex, "")
+	provider, target, err := serverconfig.ResolveClientTierTarget(host.configs.Current(), serverconfig.ClientCodex, tier)
 	if err != nil {
 		writeSelfError(writer, openAIErrorShape, selfError{class: reqdiag.ClassRouteMissing,
 			status: http.StatusServiceUnavailable, detail: err.Error()})
 		return
 	}
-	rest, shape := strings.TrimPrefix(request.URL.Path, "/codex"), incomingOpenAIShape(strings.TrimPrefix(request.URL.Path, "/codex"))
+	diagFromWriter(writer).noteRoute(tier, provider, target.ModelID)
+	path := requestRelayPath(request)
+	rest, shape := path.rest, path.shape
 	if shape != "" && target.OpenAIEndpoint != shape {
 		writeSelfError(writer, openAIErrorShape, selfError{class: reqdiag.ClassRequestRejected,
 			status: http.StatusServiceUnavailable, detail: "WebSocket 路径不支持端点形态转换"})
@@ -71,7 +73,7 @@ func (host *Host) handleCodexWebSocket(writer http.ResponseWriter, request *http
 			writeSelfError(writer, openAIErrorShape, localCodexLoginMissing())
 			return
 		}
-		options.upstreamURL = localCodexRelayURL(request.URL.Path, request.URL.RawQuery, shape)
+		options.upstreamURL = localCodexRelayURL(rest, request.URL.RawQuery, shape)
 		options.applyAuth = func(upstream *http.Request) { upstream.Header.Set("Authorization", "Bearer "+codexauth.Token()) }
 	} else {
 		options.upstreamURL = codexUpstreamURL(codexUpstreamRoute{
@@ -92,6 +94,7 @@ func (host *Host) forwardWebSocket(writer http.ResponseWriter, request *http.Req
 	copyWebSocketHeaders(upstream.Header, request.Header)
 	options.applyAuth(upstream)
 	applyCustomHeaders(upstream, options.provider)
+	diagFromWriter(writer).noteUpstream(options.upstreamURL, upstream.Header, options.provider)
 	upstream.Header.Set("Connection", "Upgrade")
 	upstream.Header.Set("Upgrade", "websocket")
 	identity := identityFromContext(request.Context())
@@ -185,6 +188,7 @@ func copyWebSocketHeaders(destination, source http.Header) {
 			destination.Del(key)
 		}
 	}
+	destination.Del(cookieHeader)
 	destination.Del("Host")
 	destination.Del("Content-Length")
 }

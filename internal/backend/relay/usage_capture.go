@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"net"
 	"net/http"
-	"strings"
 
+	serverconfig "cursor/internal/backend/server/config"
 	"cursor/internal/usage/realtime"
 )
 
@@ -28,6 +28,7 @@ type relayUsageRequest struct {
 
 func (host *Host) beginUsage(writer http.ResponseWriter, request *http.Request, body []byte) relayUsageRequest {
 	identity := identityFromRequest(request, body)
+	diagFromWriter(writer).noteRequestID(identity.requestID)
 	request = request.WithContext(context.WithValue(request.Context(), relayIdentityContextKey{}, identity))
 	observer := host.usageObserver.Load()
 	if observer != nil {
@@ -52,7 +53,7 @@ func identityFromRequest(request *http.Request, body []byte) relayRequestIdentit
 		identity.requestID = realtime.NewEnvelopeID()
 	}
 	identity.attemptID = identity.requestID + ":attempt:1"
-	if strings.HasPrefix(request.URL.Path, "/claude/") {
+	if relayRouteClient(request.URL.Path) == serverconfig.ClientClaudeCode {
 		identity.provider = "anthropic"
 	} else {
 		identity.provider = "openai"

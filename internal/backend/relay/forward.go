@@ -22,6 +22,8 @@ type forwardRequest struct {
 	provider    serverconfig.ProviderConfig
 	errorShape  errorShape
 	applyAuth   func(*http.Request)
+	// streamFailure 是中途失败时可补的终止错误帧形态;零值(非补全路径)只能中断连接。
+	streamFailure streamFailureShape
 }
 
 // hopByHopHeaders 逐跳头不转发;strippedAuthHeaders 剥离客户端占位鉴权。
@@ -31,6 +33,10 @@ var hopByHopHeaders = []string{
 }
 
 var strippedAuthHeaders = []string{"Authorization", "X-Api-Key", "Api-Key"}
+
+// cookieHeader 不转发:CLI 客户端不带 Cookie,带了的只可能来自浏览器上下文,
+// 不能经中继随真实凭据一起送到上游(直通与 WebSocket 同一规则)。
+const cookieHeader = "Cookie"
 
 func readLimitedBody(r *http.Request) ([]byte, bool, error) {
 	if r.Body == nil {
@@ -58,6 +64,7 @@ func copyForwardHeaders(dst http.Header, src http.Header) {
 	for _, key := range strippedAuthHeaders {
 		dst.Del(key)
 	}
+	dst.Del(cookieHeader)
 	dst.Del("Host")
 	dst.Del("Content-Length")
 }
@@ -103,6 +110,7 @@ func (host *Host) forward(options forwardRequest) {
 	copyForwardHeaders(upstreamReq.Header, options.request.Header)
 	options.applyAuth(upstreamReq)
 	applyCustomHeaders(upstreamReq, options.provider)
+	diagFromWriter(options.writer).noteUpstream(options.upstreamURL, upstreamReq.Header, options.provider)
 	identity := identityFromContext(options.request.Context())
 	host.observeAuthenticatedRequest(upstreamReq, options.body, identity)
 	response, err := host.upstream.Do(upstreamReq)
@@ -128,26 +136,41 @@ func (host *Host) forward(options forwardRequest) {
 	}
 	copyResponseHeaders(options.writer.Header(), response.Header)
 	options.writer.WriteHeader(response.StatusCode)
-	streamCopy(options.writer, response.Body, watchdog)
+	writer, tail := host.trackFrameTail(options)
+	outcome := streamCopy(writer, response.Body, watchdog)
+	finishDirectStream(options, directStreamEnd{status: response.StatusCode, outcome: outcome, tail: tail})
+}
+
+// streamOutcome 是直通流的终态:readErr 不含正常结束的 io.EOF;
+// upstreamErr 是上游在流内报的错(只有转换路径能识别),writeErr 只表示写回客户端失败;
+// idle 表示终止时空闲看门狗已触发。是否补错误事件或中断连接由调用方决定。
+type streamOutcome struct {
+	readErr     error
+	writeErr    error
+	upstreamErr error
+	idle        bool
 }
 
 // streamCopy 纯字节直通;每转发一块即视为有效内容,重置空闲计时。
-func streamCopy(w http.ResponseWriter, body io.Reader, watchdog *modeladapter.ProviderStreamIdleWatchdog) {
+func streamCopy(w http.ResponseWriter, body io.Reader, watchdog *modeladapter.ProviderStreamIdleWatchdog) streamOutcome {
 	flusher, _ := w.(http.Flusher)
 	buffer := make([]byte, 32*1024)
 	for {
 		n, readErr := body.Read(buffer)
 		if n > 0 {
 			if _, writeErr := w.Write(buffer[:n]); writeErr != nil {
-				return
+				return streamOutcome{writeErr: writeErr, idle: watchdog.Err() != nil}
 			}
 			watchdog.MarkEffectiveContent()
 			if flusher != nil {
 				flusher.Flush()
 			}
 		}
+		if readErr == io.EOF {
+			return streamOutcome{}
+		}
 		if readErr != nil {
-			return
+			return streamOutcome{readErr: readErr, idle: watchdog.Err() != nil}
 		}
 	}
 }

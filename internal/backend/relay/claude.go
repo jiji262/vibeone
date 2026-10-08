@@ -12,6 +12,10 @@ import (
 
 func (host *Host) handleClaude(w http.ResponseWriter, r *http.Request) {
 	host.markClientRequest(serverconfig.ClientClaudeCode)
+	host.pathLog.observe(requestRelayPath(r))
+	diag := host.beginDiag(w, r, serverconfig.ClientClaudeCode)
+	defer diag.finish()
+	w = diag
 	if isWebSocketUpgrade(r) {
 		capture := host.beginUsage(w, r, nil)
 		defer capture.Finish()
@@ -49,11 +53,12 @@ func (host *Host) forwardClaudeRequest(w http.ResponseWriter, r *http.Request, r
 			status: http.StatusServiceUnavailable, detail: err.Error()})
 		return
 	}
-	rest := strings.TrimPrefix(r.URL.Path, "/claude")
+	diagFromWriter(w).noteRoute(tier, provider, target.ModelID)
+	path := requestRelayPath(r)
 	outBody := rawBody
 	if hasJSONBody && modelValue != "" {
 		payload["model"] = target.ModelID
-		if strings.HasSuffix(rest, "/v1/messages") || rest == "/v1/messages" {
+		if path.anthropicTuning {
 			applyAnthropicTuning(payload, target)
 		}
 		encoded, encodeErr := json.Marshal(payload)
@@ -65,8 +70,8 @@ func (host *Host) forwardClaudeRequest(w http.ResponseWriter, r *http.Request, r
 		outBody = encoded
 	}
 	host.forward(forwardRequest{
-		writer: w, request: r, upstreamURL: claudeUpstreamURL(provider.BaseURL, rest, r.URL.RawQuery),
-		body: outBody, provider: provider, errorShape: anthropicErrorShape,
+		writer: w, request: r, upstreamURL: claudeUpstreamURL(provider.BaseURL, path.rest, r.URL.RawQuery),
+		body: outBody, provider: provider, errorShape: anthropicErrorShape, streamFailure: path.failureShape(),
 		applyAuth: func(req *http.Request) {
 			modeladapter.ApplyAnthropicCompatibleAuthHeaders(req, provider.APIKey)
 			if strings.TrimSpace(req.Header.Get("anthropic-version")) == "" {

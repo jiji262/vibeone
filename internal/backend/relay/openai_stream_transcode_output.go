@@ -1,6 +1,7 @@
 package relay
 
 import (
+	"errors"
 	"fmt"
 	"sort"
 	"strings"
@@ -91,7 +92,21 @@ func (transcoder *chatToResponsesTranscoder) failWithUpstreamError(errObj map[st
 	_ = transcoder.write("response.failed", map[string]any{
 		"type": "response.failed", "response": transcoder.failedSnapshot(message),
 	})
-	return fmt.Errorf("上游流内错误: %s", message)
+	return &upstreamStreamError{message: message}
+}
+
+// upstreamStreamError 是上游在流内夹带的 error 帧;与写回客户端失败区分,诊断按上游失败记录。
+type upstreamStreamError struct{ message string }
+
+func (err *upstreamStreamError) Error() string { return "上游流内错误: " + err.message }
+
+// feedFailureOutcome 把 feed 的失败分成上游流内错误与写回客户端失败两种终态。
+func feedFailureOutcome(err error) streamOutcome {
+	var upstreamErr *upstreamStreamError
+	if errors.As(err, &upstreamErr) {
+		return streamOutcome{upstreamErr: err}
+	}
+	return streamOutcome{writeErr: err}
 }
 
 func (transcoder *chatToResponsesTranscoder) failedSnapshot(message string) map[string]any {
