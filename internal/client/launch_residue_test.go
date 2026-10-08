@@ -62,6 +62,28 @@ func cursorUserSettingsPath(t *testing.T, home string) string {
 	}
 }
 
+// forbidCertificateOps 让证书探针与增删一旦被调用就判失败。给服务配上真证书、平台报「支持」,
+// 否则 collectCursorCAStatus 在算指纹或判平台时就提前返回,探针根本走不到,守护形同虚设。
+func forbidCertificateOps(t *testing.T, service *ProxyService) {
+	t.Helper()
+	service.caCertPEM = loadTestCertPEM(t)
+	original := trustOps
+	t.Cleanup(func() { trustOps = original })
+	trustOps.PlatformSupportsCAInstall = func() bool { return true }
+	trustOps.ListOurCACerts = func(context.Context) ([]cursor.InstalledCACert, error) {
+		t.Error("不应触发证书探针")
+		return nil, nil
+	}
+	trustOps.InstalledLegacySharedCAs = func(context.Context) []string {
+		t.Error("不应触发证书探针")
+		return nil
+	}
+	trustOps.ApplyTrustChanges = func(context.Context, cursor.TrustChangeSet) error {
+		t.Error("不应移除或安装证书")
+		return nil
+	}
+}
+
 func clientResidue(footprint ManagedFootprint, clientID string) ClientTakeoverState {
 	for _, state := range footprint.Clients {
 		if state.ClientID == clientID {
@@ -147,12 +169,7 @@ func TestManagedFootprintReadsNoConfigAndNoCertProbe(t *testing.T) {
 	if err := os.WriteFile(service.configPath, []byte("clients: [broken"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	original := trustOps
-	t.Cleanup(func() { trustOps = original })
-	trustOps.ListOurCACerts = func(context.Context) ([]cursor.InstalledCACert, error) {
-		t.Error("托管清单不应触发证书探针")
-		return nil, nil
-	}
+	forbidCertificateOps(t, service)
 
 	footprint := service.GetManagedFootprint()
 	if footprint.CursorCAState != "" {
