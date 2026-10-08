@@ -68,7 +68,7 @@ async function saveReport() {
       <Switch bare compact label="隐藏上游地址" :enabled="hideHosts" :disabled="busy" @change="setHideHosts" />
       <span class="min-w-0 text-[13px]">
         <span class="block">隐藏上游地址</span>
-        <span class="block text-[12px] text-ink-2">配置形态与请求摘要里不写渠道的 host；日志原文里的地址不受影响</span>
+        <span class="block text-[12px] text-ink-2">已配置渠道和最近失败请求的 host 在全文（含日志）都换成 [host]；其他地址不受影响</span>
       </span>
     </div>
     <div class="mt-4 flex flex-wrap gap-2">

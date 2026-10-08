@@ -5125,18 +5125,6 @@
         }
       ]
     },
-    "55987322a3be40de": {
-      "source": "配置形态与请求摘要里不写渠道的 host；日志原文里的地址不受影响",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/diagnostics/DiagnosticsReport.vue",
-          "line": 71,
-          "column": 52
-        }
-      ]
-    },
     "55cd2444b19cb557": {
       "source": "最近 24 小时 {0}",
       "kind": "template",
@@ -13150,6 +13138,18 @@
           "file": "src/state/tierMapping.js",
           "line": 20,
           "column": 44
+        }
+      ]
+    },
+    "e38027b88844d894": {
+      "source": "已配置渠道和最近失败请求的 host 在全文（含日志）都换成 [host]；其他地址不受影响",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/diagnostics/DiagnosticsReport.vue",
+          "line": 71,
+          "column": 52
         }
       ]
     },
