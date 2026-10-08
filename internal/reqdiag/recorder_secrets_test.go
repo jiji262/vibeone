@@ -108,7 +108,7 @@ func TestRecorderRememberedSecretsAreBounded(t *testing.T) {
 		recorder.SetSecretSource(func() []string { return []string{secret, "", "short"} })
 		_ = recorder.outputRedactor()
 	}
-	if count := len(recorder.rememberedSecrets()); count > maxRememberedSecrets {
+	if count := len(recorder.RememberedSecrets()); count > maxRememberedSecrets {
 		t.Fatalf("记住的秘密超过上限: %d", count)
 	}
 	latest := fmt.Sprintf("secret-number-%04d", maxRememberedSecrets+19)

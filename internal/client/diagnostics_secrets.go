@@ -24,10 +24,11 @@ const (
 )
 
 // diagnosticRedactor 收齐本机全部凭据来源:配置里的 apiKey 与自定义头取值、本机 Codex 令牌、
-// OTel usage 令牌、授权凭据与 Cursor 账号令牌;形态规则(Bearer、sk-、JWT、api-key 头、URL query)
-// 由 reqdiag 统一提供。空串与过短值由 reqdiag.NewRedactor 跳过,不会把正文打碎。
-func (s *ProxyService) diagnosticRedactor(cfg serverconfig.Config) *reqdiag.Redactor {
+// recorder 记住的已轮换旧秘密、OTel usage 令牌、授权凭据与 Cursor 账号令牌;形态规则(Bearer、sk-、JWT、
+// api-key 头、URL query)由 reqdiag 统一提供。空串与过短值由 reqdiag.NewRedactor 跳过,不会把正文打碎。
+func (s *ProxyService) diagnosticRedactor(cfg serverconfig.Config, recorder *reqdiag.Recorder) *reqdiag.Redactor {
 	secrets := requestDiagnosticSecrets(cfg, codexauth.Token())
+	secrets = append(secrets, recorder.RememberedSecrets()...)
 	secrets = append(secrets, usageTokenSecrets()...)
 	secrets = append(secrets, s.license.Secrets()...)
 	secrets = append(secrets, s.cursorAccount.Secrets()...)

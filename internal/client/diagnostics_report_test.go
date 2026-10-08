@@ -179,6 +179,26 @@ func TestDiagnosticReportTailsAppLogThroughRedactor(t *testing.T) {
 	}
 }
 
+// 失败之后才轮换或删除的 Key:最近失败里由 reqdiag 记住的旧秘密遮住,app.log 尾部里 C14 sink 之外
+// 记下的同一个旧值也必须遮住,否则同一份诊断信息里一处遮了一处没遮。
+func TestDiagnosticReportRedactsRotatedSecretsInAppLog(t *testing.T) {
+	fixture := newDiagnosticFixture(t)
+	const rotated = "rotated-key-SIERRA-6060"
+	writeDiagnosticLogLines(t, fixture.logsRoot, []string{"provider call failed with " + rotated})
+	recorder := reqdiag.NewRecorder()
+	recorder.SetSecretSource(func() []string { return []string{rotated} })
+	_ = recorder.Recent(reqdiag.ClientCodex)
+	recorder.SetSecretSource(func() []string { return nil })
+
+	report, err := fixture.service.buildDiagnosticReport(DiagnosticReportOptions{}, recorder)
+	if err != nil {
+		t.Fatalf("buildDiagnosticReport: %v", err)
+	}
+	if log := reportSection(t, report.Text, "app.log"); strings.Contains(log, rotated) || !strings.Contains(log, "provider call failed with [REDACTED]") {
+		t.Fatalf("轮换前的旧 Key 必须在日志尾部遮住:\n%s", log)
+	}
+}
+
 // 用户在系统保存框里点了取消:不写任何文件,也不报错。
 func TestSaveDiagnosticReportCancelledWritesNothing(t *testing.T) {
 	fixture := newDiagnosticFixture(t)

@@ -151,8 +151,12 @@ func (recorder *Recorder) rememberSecrets(current []string) []string {
 	return append([]string(nil), recorder.remembered...)
 }
 
-// rememberedSecrets 返回记住的秘密副本(供测试检查上限)。
-func (recorder *Recorder) rememberedSecrets() []string {
+// RememberedSecrets 返回秘密来源曾经返回过的秘密副本(含已轮换或删除的旧值)。
+// 诊断信息用它遮住 C14 sink 之外、日志里留下的旧 Key;只读,不并入当前秘密。
+func (recorder *Recorder) RememberedSecrets() []string {
+	if recorder == nil {
+		return nil
+	}
 	recorder.secretsMu.Lock()
 	defer recorder.secretsMu.Unlock()
 	return append([]string(nil), recorder.remembered...)

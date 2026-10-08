@@ -64,10 +64,15 @@ func AttachDiagnosticsUsageHealth(read func() (usage.Health, error)) ProxyServic
 // BuildDiagnosticReport 在本机生成一份只含元数据的诊断信息,全文逐行过脱敏器。
 // 只读:不写任何文件、不发任何请求;结果留在内存里,供随后的另存使用。
 func (s *ProxyService) BuildDiagnosticReport(options DiagnosticReportOptions) (DiagnosticReport, error) {
+	return s.buildDiagnosticReport(options, reqdiag.Default())
+}
+
+// buildDiagnosticReport 从给定 Recorder 取最近失败与它记住的旧秘密;测试用独立 Recorder 避免进程级状态串扰。
+func (s *ProxyService) buildDiagnosticReport(options DiagnosticReportOptions, recorder *reqdiag.Recorder) (DiagnosticReport, error) {
 	now := time.Now()
 	cfg, cfgErr := s.diagnosticConfig()
-	failures := recentFailuresUntruncated(reqdiag.Default())
-	builder := &diagnosticBuilder{showHosts: options.ShowHosts, redactor: s.diagnosticRedactor(cfg),
+	failures := recentFailuresUntruncated(recorder)
+	builder := &diagnosticBuilder{showHosts: options.ShowHosts, redactor: s.diagnosticRedactor(cfg, recorder),
 		hosts: newDiagnosticHostMask(options.ShowHosts, cfg, failures)}
 	builder.writeHeader(now)
 	builder.writeApp()
