@@ -91,21 +91,12 @@ func (s *ProxyService) restoreAllClients() error {
 	return finalErr
 }
 
-// restoreClientForAll 先认陈旧条目(live 已不含我方值):只把旧快照挪进归档、丢掉条目,live 一个字节
-// 不动——拿它恢复会用接管前的旧文件盖掉用户之后的改动(例如重新登录写入的 auth.json)。其余情况
-// 有条目就按条目恢复并丢弃条目;没有条目时只在 live 有无歧义的接管证据时交给无快照恢复——与
-// 「停用接管」同一套判据。
+// restoreClientForAll 与「停用接管」同一套判据(restoreClientLocked):陈旧条目只归档、live 不动;
+// 其余情况有条目就按条目恢复并丢弃条目;没有条目时只在 live 有无歧义的接管证据时交给无快照恢复。
 func (s *ProxyService) restoreClientForAll(clientID string) error {
 	unlock := s.clientTakeoverLocks.lock(clientID)
 	defer unlock()
-	retired, err := clientsengine.RetireStaleSnapshot(clientID)
-	if retired {
-		if err == nil {
-			logger.Infof("陈旧的接管快照条目已归档并丢弃,live 未改动 client=%s", clientID)
-		}
-		return err
-	}
-	_, err = s.restoreClientLocked(clientID, clientsengine.RestoreKeepExternal, restoreCauseRestoreAll)
+	_, err := s.restoreClientLocked(clientID, clientsengine.RestoreKeepExternal, restoreCauseRestoreAll)
 	return err
 }
 
