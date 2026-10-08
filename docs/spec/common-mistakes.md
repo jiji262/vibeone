@@ -235,6 +235,11 @@
 - **后果**：`labelA === labelB`、`Set.has(label)`、`switch (label)` 这类按文案比较的逻辑，测试全绿；打包后遇到模板字符串永远为假，遇到普通字面量又碰巧为真，更难发现。
 - **规则**：分支判断只用来源码、枚举值这类不含汉字的值，文案在最后一步拼出来展示（范式：`state/modelCapabilities.js` 的 `autoLimitsHint` 比较 `contextSource`，不比较 `sourceLabel(...)` 的结果）。返回文案的函数用 `""` 表示「不显示」：i18n 对象在 `v-if` 里是真值。
 
+### 同一个中文短词在两处意思不同，共用一条译文
+
+- **事实**（2026-10-08，C17 评审）：catalog 的 key 是 `sha256(源串)`，同一个源串全仓只有一条译文。诊断抽屉的「复制」（拷到剪贴板）复用了模型页「复制渠道」按钮的「复制」，英文界面显示成 Duplicate。i18n 完整性测试只查 key 齐不齐，组件测试按中文源串找按钮，两边都抓不到。
+- **规则**：新增「复制 / 查看 / 打开 / 删除」这类短词按钮前，先在 `catalog.json` 里查这个源串的 `refs`；已有引用且意思不同，就换一个更具体的源串（本例改为「复制全文」），并用测试钉住该条目只属于自己的组件、译文是想要的意思（范式：`diagnosticsDrawer.test.mjs` 末尾的守护测试）。
+
 ### 用 `vueMount.mjs` 挂载带 `Modal` 的组件，`v-show` / `Transition` 直接抛错
 
 - **事实**（2026-10-08，C20 费用确认框）：`Modal.vue` 用了 `v-show` 和 `<Transition>`，两者都来自 runtime-dom：`v-show` 写 `el.style.display`，`Transition` 要 `classList` 和 `requestAnimationFrame`。`vueMount.mjs` 的节点是普通对象，挂载即报 `Cannot read properties of undefined (reading 'display')`；补上 `style` 也会卡在 `Transition`。
