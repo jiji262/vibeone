@@ -41,7 +41,7 @@ API Key 和用量数据只保存在本机（`~/.vibeone`）；无广告、无返
 1. 在 Cursor 页移除本机根证书。授权失效、进不了 Cursor 页时手动删除：
    - macOS：先执行 `security remove-trusted-cert -d ~/.vibeone/data/ca.crt` 撤掉信任设置（需要管理员授权），再打开「钥匙串访问」，在「登录」钥匙串里删除 `VibeOne Local Relay CA`。
    - Windows：运行 `certlm.msc`，在「受信任的根证书颁发机构 › 证书」里删除 `VibeOne Local Relay CA`。
-2. 在 Claude Code、Codex 页停用接管。
+2. 在设置页打开「VibeOne 改过的地方」，点「卸载前清理」：还原 Claude Code、Codex 与 Cursor 的改动，并关掉全部接管开关。授权失效、进不了设置页时，从激活页底部的链接打开同一个清单。
 3. 退出 VibeOne。
 4. 删除数据目录：macOS 为 `~/.vibeone`，Windows 为 `%USERPROFILE%\.vibeone`。
 5. 删除界面缓存目录，里面有一份配置副本（含 Key）：macOS 为 `~/Library/WebKit/com.vibeone.app`，Windows 为 `%APPDATA%\VibeOne.exe`。

@@ -2188,6 +2188,18 @@
         }
       ]
     },
+    "2950771659e2ca99": {
+      "source": "在设置页打开「VibeOne 改过的地方」，点「卸载前清理」：还原 Claude Code、Codex 与 Cursor 的改动，并关掉全部接管开关。授权失效、进不了设置页时，从激活页底部的链接打开同一个清单。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/guide/GuideFooter.vue",
+          "line": 26,
+          "column": 11
+        }
+      ]
+    },
     "2961168962be301a": {
       "source": "周三",
       "kind": "text",
@@ -3521,7 +3533,7 @@
       "refs": [
         {
           "file": "src/components/guide/GuideFooter.vue",
-          "line": 30,
+          "line": 32,
           "column": 9
         }
       ]
@@ -3972,18 +3984,6 @@
           "file": "src/views/Relay.vue",
           "line": 265,
           "column": 1
-        }
-      ]
-    },
-    "4d4ce2640ff74d19": {
-      "source": "在 Claude Code、Codex 页停用接管。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/guide/GuideFooter.vue",
-          "line": 24,
-          "column": 11
         }
       ]
     },
@@ -4911,7 +4911,7 @@
       "refs": [
         {
           "file": "src/components/guide/GuideFooter.vue",
-          "line": 51,
+          "line": 53,
           "column": 65
         }
       ]
@@ -7035,7 +7035,7 @@
       "refs": [
         {
           "file": "src/components/guide/GuideFooter.vue",
-          "line": 25,
+          "line": 27,
           "column": 11
         }
       ]
@@ -7809,7 +7809,7 @@
       "refs": [
         {
           "file": "src/components/guide/GuideFooter.vue",
-          "line": 55,
+          "line": 57,
           "column": 65
         }
       ]
@@ -8822,7 +8822,7 @@
       "refs": [
         {
           "file": "src/components/guide/GuideFooter.vue",
-          "line": 19,
+          "line": 21,
           "column": 15
         }
       ]
@@ -9279,7 +9279,7 @@
       "refs": [
         {
           "file": "src/components/guide/GuideFooter.vue",
-          "line": 21,
+          "line": 23,
           "column": 13
         }
       ]
@@ -9862,7 +9862,7 @@
       "refs": [
         {
           "file": "src/components/guide/GuideFooter.vue",
-          "line": 26,
+          "line": 28,
           "column": 65
         }
       ]
@@ -10083,7 +10083,7 @@
       "refs": [
         {
           "file": "src/components/guide/GuideFooter.vue",
-          "line": 26,
+          "line": 28,
           "column": 29
         }
       ]
@@ -10837,7 +10837,7 @@
       "refs": [
         {
           "file": "src/components/guide/GuideFooter.vue",
-          "line": 52,
+          "line": 54,
           "column": 23
         },
         {
@@ -11829,7 +11829,7 @@
       "refs": [
         {
           "file": "src/components/guide/GuideFooter.vue",
-          "line": 29,
+          "line": 31,
           "column": 9
         }
       ]

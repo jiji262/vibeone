@@ -208,3 +208,21 @@ test("激活页所有裸 button 都有可见焦点", () => {
     assert.ok(tag.includes("BIG_BUTTON") || tag.includes("focus-visible:shadow-ring"), `缺焦点样式: ${tag.slice(0, 80)}`);
   }
 });
+
+// 卸载第 2 步指向「卸载前清理」(internal/client/restore_all.go,DisableBindings):按快照条目还原、不看开关、
+// 不经授权闸门,授权失效时也能从激活页打开。README 与指南页脚是同一步,两处逐字一致。
+test("卸载第 2 步指向卸载前清理,README 与指南页脚逐字一致", () => {
+  const footer = source("src/components/guide/GuideFooter.vue");
+  const readme = readFileSync(new URL("../../README.md", import.meta.url), "utf8");
+  const step = footer.match(/\{ text: "([^"]*卸载前清理[^"]*)" \}/)?.[1];
+  assert.ok(step, "指南页脚的卸载步骤没有指向「卸载前清理」");
+  assert.ok(readme.includes(`2. ${step}\n`), "README 的卸载第 2 步与指南页脚不一致");
+  for (const [name, text] of [["GuideFooter", footer], ["README", readme]]) {
+    assert.equal(text.includes("页停用接管。"), false, `${name} 还在让用户逐个页面停用接管`);
+  }
+  // 步骤里点名的入口必须真实存在:抽屉标题与按钮、激活页的链接。
+  const drawer = source("src/components/footprint/FootprintDrawer.vue");
+  assert.ok(drawer.includes('title="VibeOne 改过的地方"') && drawer.includes("卸载前清理"), "抽屉里没有步骤点名的入口");
+  assert.ok(source("src/components/footprint/FootprintSettingsRow.vue").includes("VibeOne 改过的地方"), "设置页没有步骤点名的入口");
+  assert.ok(source("src/views/Activation.vue").includes("<FootprintActivationLink />"), "激活页没有挂还原入口");
+});
