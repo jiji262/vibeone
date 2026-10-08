@@ -604,3 +604,21 @@
 - **别被复现命令带偏**:同包的 `TestDenseClaudeDiscovery*` 用的是真 SQLite `store.NewDiscoveryIndexRepository`(自带写锁),跑它一万遍也复现不出来。定位并发问题时先确认**哪个测试注入的是哪个替身**,不要按包名猜。
 - **规则**:实现里任何「调用方会并发调我」的注释,都是对**所有**实现(含测试替身)的契约。新增或修改并发调用点时,把该接口在测试里的每个实现都过一遍;替身的同步方式与生产实现对齐(本包统一 `mu sync.Mutex`),并发计数器的读取也要加锁(范式见 `earlyUpsertProbe`)。
 - **验证手法**:`go test -race -count=100 -run '^TestPrepare|^TestInspection' ./internal/usage/collector/claude/`。整包 `-race -count>1` 跑不了——dense(40 万条)与 128MiB append 两个测试在 `-race` 下会撞满 `go test` 默认 10 分钟 panic 超时,得单独给 `-timeout`。
+
+### 系统对话框的假实现只照开发机的取消形态写,Windows 上取消被报成错误
+
+- **现象**:Windows 上在「另存为…」里点取消,诊断抽屉、配置导出、用量导出都弹红色的「打开保存对话框失败: cancelled by user」。
+- **根因**:Wails v3 各平台取消的返回形态不同。macOS、Linux 是 `("", nil)`;Windows 是 `("", cfd.ErrorCancelled)`,原文为 `cancelled by user`,由 `PromptForSingleSelection` 原样透传。调用方只把空路径当取消,带错误的一律包成「打开保存对话框失败」。
+- **为何漏检**:测试用的假保存框只按 macOS 的形态返回 `("", nil)`,Windows 的取消形态一次都没进过测试。
+- **修法**:`save_dialog.go` 分成两层。`showSaveDialog` 是测试替换点,原样返回 Wails 的结果;`promptSavePath` 在所有平台上把取消统一成 `("", nil)`。`cfd` 是 Wails 的 internal 包,只能按原文比对,所以由 `TestWindowsSaveDialogCancelTextMatchesWails` 对着 go.mod 钉住的 Wails 源码核对这段原文。
+- **规则**:包装跨平台依赖时,先在依赖源码里逐个平台查清取消、失败分别怎么返回,假实现要把每个平台的形态都模拟一遍,不能只写开发机那一种。替换点要放在平台差异之下,让统一逻辑也在测试路径上。按原文认依赖的错误时,要加一条对着依赖源码核对原文的守卫,否则升级依赖后会悄悄失效。
+
+## 诊断信息
+
+### 全文兜底换 host,把诊断信息自己的标签和监听地址也换掉了
+
+- **现象**:默认隐藏地址时,渠道 host 是 `127.0.0.1`(本机 Ollama)或 `proxy` 这类单段名(docker 里常见),诊断信息里会出现 `[host]: running=… listen=[host]:18080`、`outbound [host]:`,`[recent failures]` 里的 `codex: 0` 也会变成 `[host]: 0`。排查本机中继问题最需要的回环地址与监听地址都看不到了。
+- **根因**:收尾时整行做 host 替换,作用范围包括诊断信息自己写的标签和取值。名单也不排除本机地址。单段名会和标签撞名,回环地址会和监听地址撞名。
+- **为何漏检**:夹具里的渠道 host 全是 `api.secret-host.example` 这类多段的公网式名字,不会和标签、监听地址撞上。
+- **修法**:host 只在写入取值时替换,覆盖引号值、监听地址、app.log 行;收尾只脱敏、截断。本机地址(localhost、回环、未指定地址)不进名单,界面文案和页头同步写明。
+- **规则**:「全文兜底替换」只适合秘密这类不会和模板文本撞上的值。替换对象可能是普通单词或通用地址时,只能在写入外来取值时替换,不能对整行做。替换名单只收真正需要隐藏的值,在每台机器上都相同的值(回环地址)不进名单。

@@ -21,11 +21,13 @@ const (
 	diagnosticNote       = "note: review before sharing; it may contain project paths and model names. " +
 		"Redaction is best-effort and not guaranteed to be complete. VibeOne does not send this report anywhere."
 	diagnosticHostsHidden = diagnosticHiddenHost + " (hosts of configured providers and of recent failed requests are replaced with " +
-		diagnosticHostMark + " throughout, log lines included; other addresses are kept)"
+		diagnosticHostMark + " throughout, log lines included; " +
+		"local addresses such as 127.0.0.1 and localhost, and other addresses, are kept)"
 )
 
 // diagnosticBuilder 拼诊断信息全文。自由文本字段先脱敏、换 host 再加引号(引号转义会让精确替换对不上),
-// 收尾时全文再逐行过一遍脱敏器与 host 替换,结构化字段漏掉的任何片段都在那里兜住。
+// 收尾时全文再逐行过一遍脱敏器,结构化字段漏掉的秘密都在那里兜住。host 只在写入取值时换(引号值、监听地址、
+// app.log 行),收尾不再整行换:渠道 host 是 proxy、codex 这类单段名时,整行换会把诊断信息自己的标签一起换掉。
 type diagnosticBuilder struct {
 	text      strings.Builder
 	showHosts bool
@@ -52,11 +54,11 @@ func (b *diagnosticBuilder) quoted(value string) string {
 	return strconv.Quote(b.scrub(value))
 }
 
-// redactedText 把全文逐行脱敏、换 host,最后才按行截断:先截断会让跨过边界的秘密或 host 留下前缀。
+// redactedText 把全文逐行脱敏,最后才按行截断:先截断会让跨过边界的秘密留下前缀(host 在写入时已换过)。
 func (b *diagnosticBuilder) redactedText() string {
 	lines := strings.Split(strings.TrimRight(b.text.String(), "\n"), "\n")
 	for index, line := range lines {
-		lines[index] = reqdiag.TruncateRunes(b.scrub(line), diagnosticLineMaxRunes)
+		lines[index] = reqdiag.TruncateRunes(b.redactor.Scrub(line), diagnosticLineMaxRunes)
 	}
 	return strings.Join(lines, "\n") + "\n"
 }
@@ -80,11 +82,11 @@ func (b *diagnosticBuilder) writeApp() {
 
 func (b *diagnosticBuilder) writeService(state ProxyState, cfg serverconfig.Config) {
 	b.section("service")
-	b.line("proxy: running=%t listen=%s", state.ProxyRunning, orNone(state.ProxyListenAddr))
-	b.line("backend: running=%t listen=%s", state.BackendRunning, orNone(state.BackendListenAddr))
-	b.line("relay: running=%t listen=%s", state.RelayRunning, orNone(state.RelayListenAddr))
+	b.line("proxy: running=%t listen=%s", state.ProxyRunning, b.address(state.ProxyListenAddr))
+	b.line("backend: running=%t listen=%s", state.BackendRunning, b.address(state.BackendListenAddr))
+	b.line("relay: running=%t listen=%s", state.RelayRunning, b.address(state.RelayListenAddr))
 	b.line("configured: proxy=%s backend=%s relay=%s",
-		orNone(cfg.ProxyListenAddr), orNone(cfg.BackendListenAddr), orNone(cfg.RelayListenAddr))
+		b.address(cfg.ProxyListenAddr), b.address(cfg.BackendListenAddr), b.address(cfg.RelayListenAddr))
 	outbound := fmt.Sprintf("outbound proxy: source=%s active=%t", orNone(state.NetProxySource), state.NetProxyActive)
 	if b.showHosts && state.NetProxyDescription != "" {
 		outbound += " detail=" + b.quoted(state.NetProxyDescription)
@@ -176,9 +178,14 @@ func (b *diagnosticBuilder) writeAppLog(path string) {
 	default:
 		b.line("last %d lines:", len(lines))
 		for _, line := range lines {
-			b.line("%s", strings.TrimRight(line, "\r"))
+			b.line("%s", b.scrub(strings.TrimRight(line, "\r")))
 		}
 	}
+}
+
+// address 写监听地址:默认的本机地址原样保留;监听在与某个渠道相同的地址上时照样换成 [host]。
+func (b *diagnosticBuilder) address(value string) string {
+	return b.scrub(orNone(value))
 }
 
 func orNone(value string) string {

@@ -88,7 +88,7 @@ func newDiagnosticFixture(t *testing.T) diagnosticFixture {
 	}
 	dir := t.TempDir()
 	service := &ProxyService{logsRoot: dir}
-	service.backendHost = newDiagnosticBackendHost(t, dir)
+	service.backendHost = newDiagnosticBackendHost(t, dir, diagnosticFixtureConfig())
 	service.license = newDiagnosticLicense(t, dir)
 	service.cursorAccount = newDiagnosticCursorAccount(t, dir)
 	writeDiagnosticCodexAuth(t, home)
@@ -101,10 +101,10 @@ func newDiagnosticFixture(t *testing.T) diagnosticFixture {
 	return diagnosticFixture{service: service, logsRoot: dir, exact: exact, credentials: credentials}
 }
 
-func newDiagnosticBackendHost(t *testing.T, dir string) *backend.Host {
+func newDiagnosticBackendHost(t *testing.T, dir string, cfg serverconfig.Config) *backend.Host {
 	t.Helper()
 	store := serverconfig.NewStore(filepath.Join(dir, "config.yaml"), dir)
-	if _, err := store.Save(context.Background(), diagnosticFixtureConfig()); err != nil {
+	if _, err := store.Save(context.Background(), cfg); err != nil {
 		t.Fatalf("save fixture config: %v", err)
 	}
 	host, err := backend.NewHost(store, nil)

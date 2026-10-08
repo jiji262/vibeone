@@ -1,6 +1,7 @@
 package client
 
 import (
+	"net/netip"
 	"net/url"
 	"slices"
 	"strings"
@@ -12,21 +13,23 @@ import (
 // diagnosticHostMark 是隐藏地址时自由文本里 host 的占位符;结构化的 host= 字段仍写 hidden。
 const diagnosticHostMark = "[host]"
 
-// diagnosticHostMask 在隐藏地址时把已知的上游 host 在自由文本里换成 [host](错误原文、lastError、app.log):
+// diagnosticHostMask 在隐藏地址时把已知的上游 host 在取值里换成 [host](错误原文、lastError、app.log、监听地址):
 // 结构化字段写 hidden 还不够,同一个 host 嵌在连不上上游时的 URL 与 DNS 报错里。hosts 为空即不替换。
+// 只作用在取值上,不作用在诊断信息自己写的标签上:渠道 host 可能是 proxy、codex 这类与标签同名的单段名。
 type diagnosticHostMask struct {
 	hosts []string
 }
 
 // newDiagnosticHostMask 收集已知 host:每个渠道的地址与获取模型列表地址,加上最近失败摘要的上游 host。
 // 只认这份名单;名单外的地址(出站代理、已删除渠道留在日志里的地址)不受影响,界面文案照此如实写。
+// 本机地址不进名单:每台机器上都一样,遮住护不住隐私,却会遮掉监听地址与「本机模型服务连不上」这类事实。
 func newDiagnosticHostMask(showHosts bool, cfg serverconfig.Config, failures map[string][]reqdiag.Summary) diagnosticHostMask {
 	if showHosts {
 		return diagnosticHostMask{}
 	}
 	hosts := []string{}
 	add := func(raw string) {
-		if host := hostnameOf(raw); host != "" && !slices.Contains(hosts, host) {
+		if host := hostnameOf(raw); host != "" && !isLocalHostName(host) && !slices.Contains(hosts, host) {
 			hosts = append(hosts, host)
 		}
 	}
@@ -94,6 +97,15 @@ func hostnameOf(raw string) string {
 		return ""
 	}
 	return asciiLower(parsed.Hostname())
+}
+
+// isLocalHostName 判断小写主机名是不是本机地址:localhost、回环(127.0.0.0/8、::1)与未指定地址(0.0.0.0、::)。
+func isLocalHostName(host string) bool {
+	if host == "localhost" {
+		return true
+	}
+	addr, err := netip.ParseAddr(host)
+	return err == nil && (addr.IsLoopback() || addr.IsUnspecified())
 }
 
 func asciiLower(text string) string {

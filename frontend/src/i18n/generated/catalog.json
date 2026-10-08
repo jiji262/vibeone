@@ -8183,6 +8183,18 @@
         }
       ]
     },
+    "8d5c00e758466945": {
+      "source": "已配置渠道和最近失败请求的 host 在全文（含日志）都换成 [host]；127.0.0.1、localhost 等本机地址和其他地址不受影响",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/diagnostics/DiagnosticsReport.vue",
+          "line": 71,
+          "column": 52
+        }
+      ]
+    },
     "8da97ddda990e7c4": {
       "source": "开启",
       "kind": "text",
@@ -13145,18 +13157,6 @@
           "file": "src/state/tierMapping.js",
           "line": 20,
           "column": 44
-        }
-      ]
-    },
-    "e38027b88844d894": {
-      "source": "已配置渠道和最近失败请求的 host 在全文（含日志）都换成 [host]；其他地址不受影响",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/diagnostics/DiagnosticsReport.vue",
-          "line": 71,
-          "column": 52
         }
       ]
     },
