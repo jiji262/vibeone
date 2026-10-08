@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"errors"
 	"runtime"
 	"strings"
 	"sync"
@@ -30,8 +31,8 @@ func TestBucketCacheBuildForwardsCallerCancelWhileParkedOnLock(t *testing.T) {
 }
 
 // 反方向:查询 deadline 到期不是主动取消,不得透传。构建停在锁上时 deadline 到期,
-// 等 AfterFunc 回调全部跑完再放锁——透传过的话 LockContext 只可能返回取消,
-// 结果与调度快慢无关。
+// 等 AfterFunc 回调全部跑完再放锁——透传过的话构建 ctx 此时已经结束,LockContext
+// 只可能返回错误,结论与调度快慢无关。
 func TestBucketCacheBuildIgnoresCallerDeadlineWhileParkedOnLock(t *testing.T) {
 	db := openTestStore(t)
 	seedQueryFacts(t, db)
@@ -56,16 +57,46 @@ func TestBucketCacheBuildIgnoresCallerDeadlineWhileParkedOnLock(t *testing.T) {
 			t.Fatalf("查询 deadline 到期后构建被中断: %v", err)
 		}
 	case <-time.After(hangGuardTimeout):
-		t.Fatalf("bucket cache build did not complete within %s after the lock was released", hangGuardTimeout)
+		t.Fatalf("放锁 %s 后构建仍未完成", hangGuardTimeout)
 	}
 	if got := rowCount(t, db, "bucket_cache_timezones"); got != 1 {
-		t.Fatalf("bucket_cache_timezones rows = %d, want 1", got)
+		t.Fatalf("bucket_cache_timezones 行数 = %d,期望 1", got)
+	}
+}
+
+// 冷缓存时 dashboard 的 15 秒查询 deadline 总比 30~40 秒的构建先到期;到期之后
+// 调用方 ctx 的 Err 恒为 DeadlineExceeded,应用退出再取消它也传不进来。关库
+// (应用退出)必须自己就能叫停构建,而不是等它拿到锁把整库重建跑完。
+func TestBucketCacheBuildStopsWhenStoreClosesAfterCallerDeadline(t *testing.T) {
+	db := openTestStore(t)
+	seedQueryFacts(t, db)
+	ctx := newManualDeadlineContext()
+	usageMutationMu.Lock()
+	defer usageMutationMu.Unlock()
+	result := make(chan error, 1)
+	go func() { result <- db.ensureBucketCache(ctx, "UTC", "close-parked-v1") }()
+	waitParkedOnMutationLock(t, "ensureBucketCache")
+	ctx.expire()
+	waitAfterFuncCallbacksDone(t)
+	closed := make(chan error, 1)
+	go func() { closed <- db.Close() }()
+	select {
+	case err := <-result:
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("关库后构建返回 %v,期望 context.Canceled", err)
+		}
+	case <-time.After(hangGuardTimeout):
+		t.Fatalf("关库 %s 后构建仍停在全局写锁上", hangGuardTimeout)
+	}
+	if err := <-closed; err != nil {
+		t.Fatal(err)
 	}
 }
 
 // manualDeadlineContext 是测试自控的查询 deadline:expire 之前不过期,expire 时
 // 同步派发已登记的回调。它实现 context 的 afterFuncer 钩子,context.AfterFunc
 // 就不会另起 goroutine 去盯 Done,expire 返回时回调 goroutine 一定已经建好。
+// Deadline() 沿用 Background 的「没有 deadline」:store 不读 Deadline,只看 Err。
 type manualDeadlineContext struct {
 	context.Context
 	done      chan struct{}
