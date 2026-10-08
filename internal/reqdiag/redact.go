@@ -27,6 +27,8 @@ var (
 	skKeyPattern    = regexp.MustCompile(`\bsk-[A-Za-z0-9_\-]{8,}`)
 	jwtPattern      = regexp.MustCompile(`\beyJ[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]+\.[A-Za-z0-9_\-]*`)
 	urlQueryPattern = regexp.MustCompile(`(https?://[^\s"'?#]+)\?[^\s"'#]*`)
+	// apiKeyHeaderPattern 认 x-api-key、api-key、x-goog-api-key 这类头名后跟 : 或 = 的取值(含 JSON 引号写法)。
+	apiKeyHeaderPattern = regexp.MustCompile(`(?i)\b([a-z0-9-]*api-key["']?\s*[:=]\s*["']?)[^\s"',;]+`)
 )
 
 // Redactor 去掉错误摘要中的密钥、令牌与 URL query。
@@ -52,7 +54,12 @@ func NewRedactor(secrets ...string) *Redactor {
 
 // Redact 依次替换已知秘密、令牌形态与 URL query,再清掉控制字符压成单行并截断到 maxErrorRunes 字。
 func (redactor *Redactor) Redact(text string) string {
-	return truncateRunes(redactor.scrub(text), maxErrorRunes)
+	return redactor.RedactTo(text, maxErrorRunes)
+}
+
+// RedactTo 与 Redact 规则相同,截断上限由调用方给出(先脱敏后截断);limit 须为正数。
+func (redactor *Redactor) RedactTo(text string, limit int) string {
+	return truncateRunes(redactor.scrub(text), limit)
 }
 
 // scrub 只脱敏、压成单行,不截断。
@@ -66,6 +73,7 @@ func (redactor *Redactor) scrub(text string) string {
 	text = bearerPattern.ReplaceAllString(text, "Bearer "+redactedMark)
 	text = skKeyPattern.ReplaceAllString(text, redactedMark)
 	text = jwtPattern.ReplaceAllString(text, redactedMark)
+	text = apiKeyHeaderPattern.ReplaceAllString(text, "${1}"+redactedMark)
 	text = urlQueryPattern.ReplaceAllString(text, "$1")
 	return cleanControl(text)
 }

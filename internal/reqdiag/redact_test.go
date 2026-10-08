@@ -51,3 +51,34 @@ func TestRedactorTruncatesAfterRedaction(t *testing.T) {
 		t.Fatalf("超长摘要应截断并以省略号结尾: %d %q", utf8.RuneCountInString(got), got[len(got)-6:])
 	}
 }
+
+// x-api-key / api-key 这类请求头写法:值不一定带 sk- 前缀(Anthropic 兼容渠道、自建网关),
+// 形态规则认不出值本身,只能靠「头名 + 分隔符」定位,把后面的值整段遮住。
+func TestRedactorRemovesAPIKeyHeaderValues(t *testing.T) {
+	cases := map[string]string{
+		"x-api-key: gateway-token-0123 rejected":      "x-api-key: [REDACTED] rejected",
+		`{"X-Api-Key":"gateway-token-0123","a":1}`:    `{"X-Api-Key":"[REDACTED]","a":1}`,
+		"Api-Key=gateway-token-0123; other=1":         "Api-Key=[REDACTED]; other=1",
+		"x-goog-api-key: AIzaGatewayToken0123":        "x-goog-api-key: [REDACTED]",
+		"the api-key header is missing, check config": "the api-key header is missing, check config",
+	}
+	redactor := NewRedactor()
+	for input, want := range cases {
+		if got := redactor.Redact(input); got != want {
+			t.Fatalf("Redact(%q) = %q, want %q", input, got, want)
+		}
+	}
+}
+
+// RedactTo 与 Redact 同一套规则,只是截断上限由调用方给:诊断信息里的日志行比错误摘要长得多。
+func TestRedactToUsesCallerLimitAfterRedaction(t *testing.T) {
+	secret := "upstream-secret-value-0123456789"
+	long := strings.Repeat("a", maxErrorRunes*3) + " " + secret
+	got := NewRedactor(secret).RedactTo(long, maxErrorRunes*4)
+	if strings.Contains(got, "upstream-secret") || !strings.HasSuffix(got, " "+redactedMark) {
+		t.Fatalf("应先脱敏再按调用方上限截断: %q", got[len(got)-40:])
+	}
+	if cut := NewRedactor().RedactTo(strings.Repeat("错", 10), 4); cut != "错错错错…" {
+		t.Fatalf("超过上限应截断并补省略号: %q", cut)
+	}
+}

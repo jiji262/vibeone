@@ -164,7 +164,7 @@
 - **不记正文**:摘要不含请求/响应正文;route 不含 query;upstreamHost 只有 host。
 - **记录时**:用本次请求实际出现的秘密精确替换,包括客户端鉴权头 Authorization、X-Api-Key、Api-Key 的整值与去掉 scheme 的令牌部分、Provider 的 apiKey、实际发往上游的鉴权头、Provider 自定义头取值。替换后最多保留 2048 字。Cursor 路径记录时没有逐请求秘密,靠形态替换与输出时的秘密来源。
 - **输出时**(写 requests.log、写 app.log、界面读取):再脱敏一遍,秘密来源是配置里全部 apiKey、自定义头取值与本机 Codex 令牌,外加曾经见过的旧秘密(最多 256 个,所以失败之后才轮换或删除的 Key 仍会被遮住)。最后才截到 200 字并补「…」。
-- **按形态替换**:`Bearer <令牌>` → `Bearer [REDACTED]`;`sk-` 后跟至少 8 个字符 → `[REDACTED]`;`eyJ` 开头的三段式 JWT → `[REDACTED]`;URL 的 query 整段去掉。
+- **按形态替换**:`Bearer <令牌>` → `Bearer [REDACTED]`;`sk-` 后跟至少 8 个字符 → `[REDACTED]`;`eyJ` 开头的三段式 JWT → `[REDACTED]`;以 `api-key` 结尾的头名(`x-api-key`、`Api-Key`、`x-goog-api-key` 等,不分大小写)后跟 `:` 或 `=` 的取值 → `[REDACTED]`;URL 的 query 整段去掉。
 - **短秘密不替换**:去掉首尾空白后短于 8 字节的秘密(含空串)不参与精确替换,否则会把正常文本打碎。
 - **控制字符**:一律换成空格,压成单行。外来字段(route、requestId、tier、providerId、channelId、upstreamHost、model、unknownPath)限 256 字并清控制字符。
 - **观察日志只记类别**:入口观察的 Origin 只记 scheme 类别;清单外路径只记 method 与路径模板(ID 类段折成 `{id}`,最多 8 段)。都不记 query、头取值与正文。
