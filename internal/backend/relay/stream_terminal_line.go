@@ -11,9 +11,10 @@ import (
 const chatDoneSentinel = "[DONE]"
 
 // terminalEvents 是各客户端协议的终止事件名(SSE event 名与 data 的 type 同值)。
+// 两家的流式协议都定义了独立的 error 事件,上游发完它就结束本次响应。
 var terminalEvents = map[streamFailureShape][]string{
 	anthropicFailureFrame: {"message_stop", "error"},
-	responsesFailureFrame: {"response.completed", "response.failed", "response.incomplete"},
+	responsesFailureFrame: {"response.completed", "response.failed", "response.incomplete", "error"},
 }
 
 // lineKind 是一行对「是否已收口」的贡献,越往后越强;一帧取其中最强的一行。
