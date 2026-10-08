@@ -1996,4 +1996,3 @@ A：2–3 人日（在 C14 之后）；B：4–6 人日；C：6–10 人日（�
 
 - [needs_guard] Cursor BidiAppend 快速确认链路（B 阶段）；问题包可读性（A 阶段）：B 阶段把 debugRecorder.enabled() 改成 config.Log || capture.Active()，捕获期间会在 BidiAppend 和 RunSSE 热路径上同步写整份 bidi.raw 与 llm_request 的 JSONL，多子代理并发时会顶到 15 秒和 60 秒的预算。appdata 的 secure 原语只作用于 usage 根目录，~/.vibeone/diagnostics 用不上。A 阶段复用 C14 的脱敏器，同样有空串问题。
   - 修正：捕获写入改为异步、有界队列，队列满就丢弃；捕获目录放到 usage 根下，或改用 os 原语加 Lstat 校验；脱敏器跳过空串。
-
