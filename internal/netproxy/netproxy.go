@@ -26,6 +26,8 @@ var (
 	initialDefaultTransport = cloneDefaultTransport()
 	defaultResolver         = &proxyResolver{}
 	proxyTransports         sync.Map
+	// systemProxyLoader 读取操作系统代理设置;测试替换成固定值。
+	systemProxyLoader = loadSystemProxyConfig
 )
 
 // InstallDefaultTransport makes clients with a nil Transport use the same
@@ -162,7 +164,7 @@ func buildProxySnapshot(now time.Time) proxySnapshot {
 		return snapshotFromConfig(now, "env", cfg, nil, false, false, "")
 	}
 
-	systemConfig := loadSystemProxyConfig()
+	systemConfig := systemProxyLoader()
 	httpProxy := systemConfig.HTTPProxy
 	httpsProxy := systemConfig.HTTPSProxy
 	if systemConfig.SOCKSProxy != "" {
