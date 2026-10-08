@@ -168,7 +168,8 @@
 - **定位手法**:用 `-overlay` 给 GOROOT 的 `testing.go` 加清理计时与残留清单,给维护 goroutine 加起止时间,再按时间窗口对齐:8/8 次失败的残留都是 `.vibeone/history`,而且都是该测试自己的维护落在 `RemoveAll` 窗口内。维护前加 20ms 延迟可以确定性复现:旧代码每个测试的临时目录删完后都被重建(62 个),新代码 0 个。
 - **修法**:`NewService` 不再起后台工作;维护改为 `RunHistoryMaintenance(ctx, root)`,由 `backend.Host` 在 rebuild 时后台启动,并记下每一轮——被换掉的旧服务那一轮也记(`host_maintenance.go`)。Stop 在 `runMu` 内取消,锁外按调用方 ctx 有界等待,与 `host_backfill.go` 同一套路。
 - **规则一**:构造函数里不得用 `go` 起任何会写盘的后台工作,要交给有 Stop 的属主。属主可能多次重建组件时,每一轮都要记账,不能只记最新一轮。
-- **规则二**:测试建出带后台工作的对象,就要在 Cleanup 里 Stop 它(`newTestBackendHost` / `stopBackendHostAtCleanup`)。Cleanup 后进先出,注册要晚于临时 HOME 的 `t.TempDir()` / `t.Setenv`,这样 Stop 才排在删目录之前。
+- **规则二**:测试建出带后台工作的对象,就要在 Cleanup 里 Stop 它(`newTestBackendHost` / `stopBackendHostAtCleanup`)。Cleanup 后进先出,注册要晚于临时 HOME 的 `t.TempDir()` / `t.Setenv`,这样 Stop 才排在删目录之前。间接建出来的也算:`ensureRelayHost` 会顺带 `ensureBackendHost`,只 Stop relay host 不够。
+- **清扫手法**:按 grep `NewHost` 清扫会漏掉间接调用(首轮就漏了 `TestAttachUsageObserverReachesLazilyCreatedRelayHost`)。用 `-overlay` 让每一轮维护记下创建栈、被取消时打标、阻塞到被取消为止,再在 `testhome` 的 `m.Run` 之后打印从没被取消的轮次。这样能按包列全,不靠时间窗口。
 - **规则三**:「Stop 必须等后台工作」用阻塞 seam 加栈握手判定(`waitUntilStopBlocks`),不靠 sleep。变异检验时,去掉 Stop 里的等待或 rebuild 只记最新一轮,`TestStopWaitsForEveryInFlightHistoryMaintenance` 都必须变红。
 
 ## 配置加载与热重载
