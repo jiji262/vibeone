@@ -75,7 +75,7 @@ func reclaimBlobCacheSessionsLocked(ctx context.Context, own string) ([]string, 
 
 func listBlobCacheSessionFiles(ctx context.Context) (blobCacheSessionFiles, error) {
 	var files blobCacheSessionFiles
-	snapshotPrefix := blobCacheSessionSnapshotPrefix(blobCacheSessionPrefix)
+	snapshotPrefix := "cache-" + blobCacheSessionPrefix // 与 isSessionManagedBlobCache 同一判据
 	err := appdata.SecureWalk(usageTempRelativeRoot, func(path string, entry fs.DirEntry, walkErr error) error {
 		if err := ctx.Err(); err != nil {
 			return err
