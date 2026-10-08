@@ -259,16 +259,6 @@ func (service *UsageService) GetUsageHealth() (usage.Health, error) {
 	return health, err
 }
 
-func (service *UsageService) SetUsageAgentEnabled(enabled bool) (usage.AgentControlResult, error) {
-	_, err := bridgeCall(service, service.mutationTimeout, func(ctx context.Context) (struct{}, error) {
-		return struct{}{}, service.agentControl.SetEnabled(ctx, enabled)
-	})
-	if err != nil {
-		return usage.AgentControlResult{}, err
-	}
-	return usage.AgentControlResult{Enabled: enabled, ChangedAt: service.now().UTC()}, err
-}
-
 func (service *UsageService) SetUsageOTelEnabled(enabled bool) (usage.AgentControlResult, error) {
 	return bridgeCall(service, service.mutationTimeout, func(ctx context.Context) (usage.AgentControlResult, error) {
 		return service.client.SetOTelEnabled(ctx, enabled)
