@@ -307,6 +307,7 @@
 - **根因**：`recoverMaintenanceOnOpen` 同步做 blob CAS 对账(扫 2.6GB+ 盘),`deleteStartupTimeout=30s` 每次启动都打满;进程内运行时下它挡住 Open,首个 RPC 30s 预算内等不到就绪,界面报 `usage agent is unavailable: context deadline exceeded`。真机探针实测:`store.Open` 31.8s,其余装配 <0.4s。
 - **预防**：启动维护是错误全吞的尽力而为语义,没有资格阻塞 Open——后台 goroutine 执行,Close 先 cancel 再等 done。断言「Open 触发的恢复已生效」的测试必须先调 `AwaitStartupMaintenance()`。新增任何 Open 期工作前先问:首个查询等得起吗?
 - **反方向同样要等(2026-10-08 补)**:后台化之后,测试在 Open 之后亲手造「后台维护会处理的状态」——删除维护标记、启动对账标记、CAS blob 与孤儿——也必须先 `AwaitStartupMaintenance()`。否则负载一高,后台维护晚于测试才跑,替测试把标记清掉、把孤儿回收掉;单跑全绿,并行压测(32 进程 × 20 轮)32 份日志全红。`openTestStore` 已默认等待;直接调 `Open` 的测试要自己补。生产路径上后台维护替用户收尾是正确行为,错的只是测试以为拿到的是静止的库。
+- **补漏要按全仓 grep,不按包(2026-10-08 再补)**:上一轮只扫了 store 包,`internal/usage/integration` 的 `TestDBFailpointRollsBackFactsCursorAndCAS` 漏掉,并行压测约 13% 失败。症状换了一种:它用 `appdata.UsageDatabasePath()`(生产路径,后台要写对账标记、跑对账),再用**没有 busy_timeout 的旁路连接**装触发器、跑 `Reconcile`,与后台写事务重叠就是即时 `database is locked (5)`。修法同上,每次 `Open` 后先等;不要给旁路连接加 busy_timeout 了事——那只让写锁排队,后台对账(会回收无引用 blob)仍与测试交错,CAS 断言不再确定。确认手法:overlay 在 `recordMaintenanceGap` 提交前 sleep 300ms 放大写锁窗口,旧测试 5/5 必红。
 - **诊断手段**：`internal/app/usage_probe*_test.go` 是 env-gated 真机探针(`VIBEONE_PROBE_REAL_RUNTIME=1`),分阶段计时启动;怀疑启动慢先跑它,不要猜。
 
 ### 把尽力而为的清理挪进对账前段,一个删不掉的文件拖垮整次启动维护
