@@ -10,6 +10,7 @@
 // 引用的界面名以代码为准:本机 Codex 渠道叫「本机 Codex 账号」(LocalAccountCard);
 // 价格表检查(CheckUsagePriceCatalogUpdate)目前没有界面入口,GitHub 行只写「检查更新」。
 // host 单独一行等宽显示;没有中文名的目的地(域名本身就是名字)只填 host。
+// 手动代理只作用于经 internal/netproxy 的出站;Cursor 非白名单的 CONNECT 直通走 goproxy 的 ConnectDial,不经过它。
 const ROWS = [
   {
     key: "provider",
@@ -128,5 +129,8 @@ const CELL = "py-[13px] pr-[18px] align-top";
         </tbody>
       </table>
     </div>
+    <p class="mt-3 text-[13px] leading-[1.6] text-ink-2">
+      在设置页把出站代理选成「手动」时，VibeOne 自己发出的渠道请求、模型列表与测速、联网搜索与网页抓取、授权校验和检查更新都经由你填写的代理；Cursor 未被本机接管、直接放行的连接不经过手动代理。
+    </p>
   </section>
 </template>

@@ -2,6 +2,7 @@
 import Badge from "@/components/ui/Badge.vue";
 import Button from "@/components/ui/Button.vue";
 import LocaleSelect from "@/components/LocaleSelect.vue";
+import NetworkProxySection from "@/components/settings/NetworkProxySection.vue";
 import { useMessage } from "@/composables/useMessage";
 import { showModal } from "@/composables/useModal";
 import {
@@ -186,6 +187,8 @@ async function handleCheckForUpdates() {
             </Button>
           </div>
         </section>
+
+        <NetworkProxySection />
       </div>
 
       <!-- 关于 -->

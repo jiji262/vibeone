@@ -11,6 +11,7 @@ import {
   GetLicenseStatus,
   GetLocalAccountStatus,
   GetModelAdapterTestResults,
+  GetNetworkProxySettings,
   GetState,
   ImportClientProviderDraft,
   InstallCursorCA,
@@ -22,6 +23,7 @@ import {
   RemoveCursorCA,
   RestoreClientTakeover,
   SaveUserConfig,
+  SetNetworkProxySettings,
   StartCursorAccountLogin,
   StartProxy,
   StopProxy,
@@ -103,6 +105,15 @@ export function removeCursorCA() {
 
 export function getProxyState() {
   return withApiLogging("GetState", undefined, () => GetState());
+}
+
+export function getNetworkProxySettings() {
+  return withApiLogging("GetNetworkProxySettings", undefined, () => GetNetworkProxySettings());
+}
+
+// console 只记模式:被拒绝的输入可能带账号密码,不原样写进日志。
+export function setNetworkProxySettings(settings) {
+  return withApiLogging("SetNetworkProxySettings", { mode: settings?.mode }, () => SetNetworkProxySettings(settings));
 }
 
 export function getClientUIStatus() {

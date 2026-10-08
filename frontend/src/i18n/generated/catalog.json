@@ -7,7 +7,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorAccessCard.vue",
-          "line": 51,
+          "line": 55,
           "column": 66
         }
       ]
@@ -228,7 +228,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 81,
+          "line": 82,
           "column": 11
         }
       ]
@@ -401,7 +401,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 97,
+          "line": 98,
           "column": 12
         }
       ]
@@ -531,7 +531,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 82,
+          "line": 83,
           "column": 10
         }
       ]
@@ -711,7 +711,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 39,
+          "line": 40,
           "column": 11
         }
       ]
@@ -807,7 +807,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 40,
+          "line": 41,
           "column": 12
         }
       ]
@@ -1029,6 +1029,18 @@
         }
       ]
     },
+    "17622d69bf267d1f": {
+      "source": "系统设置了自动代理配置（PAC），VibeOne 不解析 PAC，目前按直连处理；需要走代理时请选「手动」。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/NetworkProxySection.vue",
+          "line": 99,
+          "column": 1
+        }
+      ]
+    },
     "179928334c1cc292": {
       "source": "模型对应关系",
       "kind": "text",
@@ -1048,7 +1060,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 53,
+          "line": 54,
           "column": 11
         }
       ]
@@ -1106,7 +1118,7 @@
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 146,
+          "line": 153,
           "column": 14
         }
       ]
@@ -1332,7 +1344,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 109,
+          "line": 110,
           "column": 58
         }
       ]
@@ -1513,7 +1525,7 @@
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 198,
+          "line": 205,
           "column": 60
         }
       ]
@@ -1525,7 +1537,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 59,
+          "line": 60,
           "column": 11
         }
       ]
@@ -1691,6 +1703,18 @@
         }
       ]
     },
+    "217cfe7db1e3d10a": {
+      "source": "跟随系统",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/NetworkProxySection.vue",
+          "line": 23,
+          "column": 12
+        }
+      ]
+    },
     "2235426511115906": {
       "source": "这个地址没返回可用模型，去模型页手动添加后再回来",
       "kind": "text",
@@ -1758,7 +1782,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorAccessCard.vue",
-          "line": 28,
+          "line": 29,
           "column": 43
         }
       ]
@@ -1792,12 +1816,12 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 85,
+          "line": 86,
           "column": 27
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 93,
+          "line": 94,
           "column": 27
         }
       ]
@@ -1978,7 +2002,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 124,
+          "line": 125,
           "column": 50
         }
       ]
@@ -2139,7 +2163,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 84,
+          "line": 85,
           "column": 37
         }
       ]
@@ -2233,7 +2257,7 @@
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 58,
+          "line": 59,
           "column": 86
         }
       ]
@@ -2386,7 +2410,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 132,
+          "line": 133,
           "column": 137
         }
       ]
@@ -2458,7 +2482,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 76,
+          "line": 77,
           "column": 12
         }
       ]
@@ -2506,7 +2530,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 82,
+          "line": 83,
           "column": 11
         }
       ]
@@ -2581,7 +2605,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 30,
+          "line": 31,
           "column": 11
         }
       ]
@@ -2677,7 +2701,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 28,
+          "line": 29,
           "column": 64
         }
       ]
@@ -2742,7 +2766,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 106,
+          "line": 107,
           "column": 68
         }
       ]
@@ -2754,7 +2778,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 61,
+          "line": 62,
           "column": 12
         }
       ]
@@ -2778,7 +2802,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 41,
+          "line": 42,
           "column": 10
         }
       ]
@@ -2826,7 +2850,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 130,
+          "line": 131,
           "column": 52
         }
       ]
@@ -3000,7 +3024,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 50,
+          "line": 51,
           "column": 18
         }
       ]
@@ -3036,7 +3060,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 201,
+          "line": 208,
           "column": 38
         }
       ]
@@ -3231,7 +3255,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 94,
+          "line": 95,
           "column": 62
         }
       ]
@@ -3243,7 +3267,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 48,
+          "line": 49,
           "column": 10
         }
       ]
@@ -3308,7 +3332,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 157,
+          "line": 158,
           "column": 76
         }
       ]
@@ -3395,7 +3419,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 107,
+          "line": 108,
           "column": 68
         }
       ]
@@ -3508,7 +3532,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 173,
+          "line": 174,
           "column": 109
         }
       ]
@@ -3556,7 +3580,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 128,
+          "line": 129,
           "column": 50
         }
       ]
@@ -3749,7 +3773,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 263,
+          "line": 270,
           "column": 1
         }
       ]
@@ -3855,7 +3879,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 98,
+          "line": 99,
           "column": 12
         }
       ]
@@ -3920,7 +3944,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 282,
+          "line": 289,
           "column": 1
         }
       ]
@@ -3980,7 +4004,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 193,
+          "line": 196,
           "column": 62
         }
       ]
@@ -4033,7 +4057,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 261,
+          "line": 268,
           "column": 17
         }
       ]
@@ -4283,7 +4307,7 @@
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 165,
+          "line": 172,
           "column": 91
         }
       ]
@@ -4312,7 +4336,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 24,
+          "line": 25,
           "column": 11
         }
       ]
@@ -4459,7 +4483,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 204,
+          "line": 207,
           "column": 48
         }
       ]
@@ -4555,8 +4579,20 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 56,
+          "line": 57,
           "column": 27
+        }
+      ]
+    },
+    "624cb350aacfc20a": {
+      "source": "网络设置已保存",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/NetworkProxySection.vue",
+          "line": 60,
+          "column": 21
         }
       ]
     },
@@ -4625,7 +4661,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 120,
+          "line": 121,
           "column": 50
         }
       ]
@@ -4946,22 +4982,22 @@
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 110,
+          "line": 111,
           "column": 72
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 110,
+          "line": 111,
           "column": 90
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 41,
+          "line": 42,
           "column": 30
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 41,
+          "line": 42,
           "column": 48
         }
       ]
@@ -5074,7 +5110,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 118,
+          "line": 119,
           "column": 64
         }
       ]
@@ -5144,7 +5180,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 214,
+          "line": 217,
           "column": 45
         }
       ]
@@ -5334,7 +5370,7 @@
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 129,
+          "line": 130,
           "column": 66
         }
       ]
@@ -5430,7 +5466,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 149,
+          "line": 150,
           "column": 76
         }
       ]
@@ -5471,6 +5507,18 @@
         }
       ]
     },
+    "763f8c761fa98e0d": {
+      "source": "127.0.0.1:7890 或 socks5://127.0.0.1:7891",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/NetworkProxySection.vue",
+          "line": 89,
+          "column": 11
+        }
+      ]
+    },
     "766cf122a85c273d": {
       "source": "激活、每次启动、定期校验",
       "kind": "text",
@@ -5478,7 +5526,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 60,
+          "line": 61,
           "column": 11
         }
       ]
@@ -5502,7 +5550,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorAccessCard.vue",
-          "line": 57,
+          "line": 61,
           "column": 10
         }
       ]
@@ -5538,7 +5586,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 18,
+          "line": 19,
           "column": 12
         }
       ]
@@ -5603,7 +5651,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 141,
+          "line": 142,
           "column": 50
         }
       ]
@@ -5692,12 +5740,12 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 48,
+          "line": 49,
           "column": 12
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 133,
+          "line": 134,
           "column": 77
         }
       ]
@@ -5873,6 +5921,18 @@
         }
       ]
     },
+    "7e46caae8c7ec1bf": {
+      "source": "在设置页把出站代理选成「手动」时，VibeOne 自己发出的渠道请求、模型列表与测速、联网搜索与网页抓取、授权校验和检查更新都经由你填写的代理；Cursor 未被本机接管、直接放行的连接不经过手动代理。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/guide/NetworkList.vue",
+          "line": 133,
+          "column": 1
+        }
+      ]
+    },
     "7e9e334aeb0bdc07": {
       "source": "服务操作失败",
       "kind": "text",
@@ -5880,7 +5940,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 110,
+          "line": 111,
           "column": 30
         }
       ]
@@ -5921,7 +5981,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 206,
+          "line": 209,
           "column": 119
         }
       ]
@@ -5984,7 +6044,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 19,
+          "line": 20,
           "column": 10
         }
       ]
@@ -6068,7 +6128,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 47,
+          "line": 48,
           "column": 12
         }
       ]
@@ -6155,7 +6215,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorAccessCard.vue",
-          "line": 17,
+          "line": 18,
           "column": 9
         }
       ]
@@ -6302,7 +6362,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 139,
+          "line": 140,
           "column": 64
         }
       ]
@@ -6338,7 +6398,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 37,
+          "line": 38,
           "column": 11
         }
       ]
@@ -6350,7 +6410,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 69,
+          "line": 70,
           "column": 10
         }
       ]
@@ -6367,7 +6427,7 @@
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 274,
+          "line": 281,
           "column": 21
         }
       ]
@@ -6391,7 +6451,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorAccessCard.vue",
-          "line": 40,
+          "line": 41,
           "column": 11
         }
       ]
@@ -6463,7 +6523,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 73,
+          "line": 74,
           "column": 11
         }
       ]
@@ -6511,7 +6571,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 16,
+          "line": 17,
           "column": 11
         }
       ]
@@ -6643,7 +6703,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 30,
+          "line": 31,
           "column": 35
         }
       ]
@@ -6758,6 +6818,11 @@
           "file": "src/components/providers/ProviderDrawer.vue",
           "line": 400,
           "column": 12
+        },
+        {
+          "file": "src/components/settings/NetworkProxySection.vue",
+          "line": 106,
+          "column": 12
         }
       ]
     },
@@ -6828,7 +6893,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 62,
+          "line": 63,
           "column": 71
         }
       ]
@@ -6869,7 +6934,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 25,
+          "line": 26,
           "column": 12
         }
       ]
@@ -6953,7 +7018,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 99,
+          "line": 100,
           "column": 37
         }
       ]
@@ -6977,7 +7042,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 68,
+          "line": 69,
           "column": 12
         }
       ]
@@ -6989,7 +7054,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 172,
+          "line": 173,
           "column": 47
         }
       ]
@@ -7015,6 +7080,18 @@
           "file": "src/components/providers/ProviderDrawer.vue",
           "line": 273,
           "column": 11
+        }
+      ]
+    },
+    "962f41ef825b7266": {
+      "source": "手动",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/NetworkProxySection.vue",
+          "line": 24,
+          "column": 12
         }
       ]
     },
@@ -7044,6 +7121,18 @@
           "file": "src/views/UsageLocal.vue",
           "line": 182,
           "column": 17
+        }
+      ]
+    },
+    "97b31b5d63f57e51": {
+      "source": "网络",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/NetworkProxySection.vue",
+          "line": 71,
+          "column": 58
         }
       ]
     },
@@ -7095,7 +7184,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorAccessCard.vue",
-          "line": 31,
+          "line": 32,
           "column": 1
         }
       ]
@@ -7160,7 +7249,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 49,
+          "line": 50,
           "column": 14
         }
       ]
@@ -7208,7 +7297,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 203,
+          "line": 210,
           "column": 131
         }
       ]
@@ -7412,7 +7501,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 162,
+          "line": 163,
           "column": 50
         }
       ]
@@ -7489,7 +7578,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 54,
+          "line": 55,
           "column": 12
         }
       ]
@@ -7564,6 +7653,18 @@
         }
       ]
     },
+    "a3030bf8f16dc63c": {
+      "source": "保存",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/NetworkProxySection.vue",
+          "line": 106,
+          "column": 12
+        }
+      ]
+    },
     "a325d25c69e7256d": {
       "source": "模型配置不存在，无法复制",
       "kind": "text",
@@ -7583,7 +7684,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 83,
+          "line": 84,
           "column": 12
         }
       ]
@@ -7631,7 +7732,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 196,
+          "line": 199,
           "column": 19
         }
       ]
@@ -7643,7 +7744,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 62,
+          "line": 63,
           "column": 10
         }
       ]
@@ -7884,7 +7985,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 46,
+          "line": 47,
           "column": 11
         }
       ]
@@ -7947,7 +8048,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 75,
+          "line": 76,
           "column": 11
         }
       ]
@@ -8005,12 +8106,12 @@
         },
         {
           "file": "src/components/cursor/CursorAccessCard.vue",
-          "line": 22,
+          "line": 23,
           "column": 19
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 117,
+          "line": 118,
           "column": 19
         }
       ]
@@ -8157,6 +8258,18 @@
         }
       ]
     },
+    "b06325c5660f0c29": {
+      "source": "直连",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/NetworkProxySection.vue",
+          "line": 25,
+          "column": 12
+        }
+      ]
+    },
     "b08f3e63a2470ef1": {
       "source": "配置接管 · 改写本机配置文件，命令行、桌面端与编辑器扩展同时生效",
       "kind": "text",
@@ -8246,12 +8359,12 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 77,
+          "line": 78,
           "column": 10
         },
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 84,
+          "line": 85,
           "column": 10
         }
       ]
@@ -8345,7 +8458,7 @@
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 249,
+          "line": 256,
           "column": 1
         }
       ]
@@ -8444,6 +8557,23 @@
         }
       ]
     },
+    "b7150da4f12e1f27": {
+      "source": "已使用手动代理",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/cursor/CursorAccessCard.vue",
+          "line": 50,
+          "column": 61
+        },
+        {
+          "file": "src/views/Relay.vue",
+          "line": 144,
+          "column": 61
+        }
+      ]
+    },
     "b7b1f77dd8e92050": {
       "source": "托盘换渠道",
       "kind": "text",
@@ -8523,8 +8653,13 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorAccessCard.vue",
-          "line": 36,
+          "line": 37,
           "column": 66
+        },
+        {
+          "file": "src/components/settings/NetworkProxySection.vue",
+          "line": 83,
+          "column": 53
         }
       ]
     },
@@ -8535,7 +8670,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 26,
+          "line": 27,
           "column": 63
         }
       ]
@@ -8547,12 +8682,12 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorAccessCard.vue",
-          "line": 46,
+          "line": 47,
           "column": 61
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 137,
+          "line": 138,
           "column": 61
         }
       ]
@@ -8766,7 +8901,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 86,
+          "line": 87,
           "column": 41
         }
       ]
@@ -8807,7 +8942,7 @@
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 146,
+          "line": 153,
           "column": 14
         }
       ]
@@ -8985,8 +9120,25 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 108,
+          "line": 109,
           "column": 68
+        }
+      ]
+    },
+    "c446e55e427c40a2": {
+      "source": "出站代理",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/NetworkProxySection.vue",
+          "line": 73,
+          "column": 44
+        },
+        {
+          "file": "src/components/settings/NetworkProxySection.vue",
+          "line": 79,
+          "column": 9
         }
       ]
     },
@@ -9132,12 +9284,12 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 176,
+          "line": 177,
           "column": 1
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 185,
+          "line": 186,
           "column": 1
         }
       ]
@@ -9161,7 +9313,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 169,
+          "line": 170,
           "column": 64
         }
       ]
@@ -9382,7 +9534,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 23,
+          "line": 24,
           "column": 11
         }
       ]
@@ -9430,7 +9582,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 215,
+          "line": 218,
           "column": 58
         }
       ]
@@ -9543,7 +9695,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 247,
+          "line": 254,
           "column": 17
         }
       ]
@@ -9716,7 +9868,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 196,
+          "line": 203,
           "column": 1
         }
       ]
@@ -9875,7 +10027,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 146,
+          "line": 153,
           "column": 14
         }
       ]
@@ -9892,7 +10044,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 74,
+          "line": 75,
           "column": 60
         }
       ]
@@ -10181,7 +10333,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 55,
+          "line": 56,
           "column": 10
         }
       ]
@@ -10241,7 +10393,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 17,
+          "line": 18,
           "column": 11
         }
       ]
@@ -10282,7 +10434,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 220,
+          "line": 223,
           "column": 1
         }
       ]
@@ -10311,7 +10463,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 111,
+          "line": 112,
           "column": 64
         }
       ]
@@ -10323,12 +10475,12 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 26,
+          "line": 27,
           "column": 10
         },
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 33,
+          "line": 34,
           "column": 10
         }
       ]
@@ -10516,7 +10668,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 93,
+          "line": 94,
           "column": 62
         }
       ]
@@ -10588,7 +10740,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 198,
+          "line": 205,
           "column": 60
         }
       ]
@@ -10612,7 +10764,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 31,
+          "line": 32,
           "column": 11
         }
       ]
@@ -10845,7 +10997,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 181,
+          "line": 182,
           "column": 47
         }
       ]
@@ -10859,6 +11011,18 @@
           "file": "src/state/usageLocalModel.js",
           "line": 27,
           "column": 25
+        }
+      ]
+    },
+    "ee284b85b9e93793": {
+      "source": "作用于 VibeOne 自己发出的请求：渠道请求、模型列表与测速、联网搜索与网页抓取、授权校验和检查更新。本机地址始终直连；Cursor 未被本机接管、直接放行的连接不经过手动代理。暂不支持带账号密码的代理地址。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/NetworkProxySection.vue",
+          "line": 96,
+          "column": 1
         }
       ]
     },
@@ -10917,7 +11081,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 71,
+          "line": 72,
           "column": 23
         }
       ]
@@ -11006,7 +11170,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 67,
+          "line": 68,
           "column": 11
         }
       ]
@@ -11047,7 +11211,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 218,
+          "line": 225,
           "column": 93
         }
       ]
@@ -11059,7 +11223,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 32,
+          "line": 33,
           "column": 12
         }
       ]
@@ -11083,7 +11247,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 274,
+          "line": 281,
           "column": 21
         }
       ]
@@ -11555,7 +11719,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 27,
+          "line": 28,
           "column": 74
         }
       ]
