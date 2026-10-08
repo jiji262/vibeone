@@ -4,6 +4,7 @@ import Button from "@/components/ui/Button.vue";
 import LocaleSelect from "@/components/LocaleSelect.vue";
 import ConfigBackupSection from "@/components/settings/ConfigBackupSection.vue";
 import NetworkProxySection from "@/components/settings/NetworkProxySection.vue";
+import UsageSettingsSection from "@/components/settings/UsageSettingsSection.vue";
 import { useMessage } from "@/composables/useMessage";
 import { showModal } from "@/composables/useModal";
 import {
@@ -192,6 +193,8 @@ async function handleCheckForUpdates() {
         <ConfigBackupSection />
 
         <NetworkProxySection />
+
+        <UsageSettingsSection />
       </div>
 
       <!-- 关于 -->

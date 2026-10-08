@@ -108,18 +108,6 @@
         }
       ]
     },
-    "01c386bc23ec25fe": {
-      "source": "VibeOne 还会在 ~/.claude/settings.json 写入一组 OTel 导出设置，让 Claude Code 把用量指标和工具调用细节发到本机 127.0.0.1:18082。生效期间会暂时移除你在这个文件里自己设置的 OTEL_LOG_USER_PROMPTS 等记录内容的开关，撤下这段设置时恢复你原来的值；在别处（例如环境变量或项目设置）自己打开的不受影响，提示词原文会照你的设置被记录并转发。你没有自己配置过 OTel 导出地址时，这些数据不出本机；配置过的话，VibeOne 会把它们转发到你原来的地址。目前默认写入，界面上还没有开关。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/state/onboarding.js",
-          "line": 180,
-          "column": 13
-        }
-      ]
-    },
     "01de4568f83b1800": {
       "source": "扫描任务已启动",
       "kind": "text",
@@ -240,7 +228,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 82,
+          "line": 83,
           "column": 11
         }
       ]
@@ -747,7 +735,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 40,
+          "line": 41,
           "column": 11
         }
       ]
@@ -836,6 +824,18 @@
         }
       ]
     },
+    "11a6ce7e95fe5c2a": {
+      "source": "扫描 Claude Code 历史",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageSettingsView.js",
+          "line": 12,
+          "column": 12
+        }
+      ]
+    },
     "11afd2a534395b18": {
       "source": "有效",
       "kind": "text",
@@ -855,7 +855,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 41,
+          "line": 42,
           "column": 12
         }
       ]
@@ -1120,7 +1120,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 54,
+          "line": 55,
           "column": 11
         }
       ]
@@ -1216,6 +1216,18 @@
           "file": "src/components/usage/local/HeatmapCard.vue",
           "line": 102,
           "column": 1
+        }
+      ]
+    },
+    "194ab49964698eba": {
+      "source": "价格表已更新",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageSettingsView.js",
+          "line": 71,
+          "column": 63
         }
       ]
     },
@@ -1385,6 +1397,18 @@
         }
       ]
     },
+    "1bd16b45b478a67c": {
+      "source": "部分完成",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageSettingsView.js",
+          "line": 31,
+          "column": 50
+        }
+      ]
+    },
     "1c1049b30b72764d": {
       "source": "客户端 {0} 档位 {1} 覆写仅支持 {2} 型 Provider",
       "kind": "template",
@@ -1397,6 +1421,18 @@
         }
       ]
     },
+    "1c48acd12cdaf11d": {
+      "source": "上次成功 {0}",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/state/usageSettingsView.js",
+          "line": 55,
+          "column": 28
+        }
+      ]
+    },
     "1cd7a02cf4f47112": {
       "source": "能否关闭",
       "kind": "text",
@@ -1404,7 +1440,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 110,
+          "line": 111,
           "column": 58
         }
       ]
@@ -1597,7 +1633,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 60,
+          "line": 61,
           "column": 11
         }
       ]
@@ -1787,6 +1823,18 @@
         }
       ]
     },
+    "2239cb886a0ae86b": {
+      "source": "目前没有可用的价格表更新",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageSettingsView.js",
+          "line": 72,
+          "column": 44
+        }
+      ]
+    },
     "22572a9880438e85": {
       "source": "拉取模型列表",
       "kind": "text",
@@ -1876,12 +1924,12 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 87,
+          "line": 88,
           "column": 27
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 95,
+          "line": 96,
           "column": 27
         }
       ]
@@ -2044,6 +2092,11 @@
       "placeholders": 0,
       "refs": [
         {
+          "file": "src/state/usageSettingsView.js",
+          "line": 31,
+          "column": 82
+        },
+        {
           "file": "src/views/Models.vue",
           "line": 516,
           "column": 194
@@ -2062,7 +2115,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 126,
+          "line": 127,
           "column": 50
         }
       ]
@@ -2163,6 +2216,18 @@
         }
       ]
     },
+    "296de0e31f8c22d9": {
+      "source": "正常",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageSettingsView.js",
+          "line": 31,
+          "column": 35
+        }
+      ]
+    },
     "2a0244f7d6384e0a": {
       "source": "用哪个模型",
       "kind": "text",
@@ -2211,7 +2276,7 @@
         },
         {
           "file": "src/state/onboarding.js",
-          "line": 189,
+          "line": 202,
           "column": 13
         }
       ]
@@ -2475,7 +2540,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 134,
+          "line": 135,
           "column": 137
         }
       ]
@@ -2528,6 +2593,18 @@
         }
       ]
     },
+    "2fa1c57fac322736": {
+      "source": "让 Claude Code 与 Codex 把用量直接发到本机 127.0.0.1:18082，为此要在它们的配置里写入导出设置；关闭时撤下这段设置、恢复你原来的值，正在运行的 Claude Code / Codex 重启后生效。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/UsageSettingsSection.vue",
+          "line": 88,
+          "column": 1
+        }
+      ]
+    },
     "2ff3b7350aeb854b": {
       "source": "{0}没有名字带 {1} 的模型，暂时用这个顶上",
       "kind": "template",
@@ -2547,7 +2624,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 77,
+          "line": 78,
           "column": 12
         }
       ]
@@ -2595,7 +2672,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 83,
+          "line": 84,
           "column": 11
         }
       ]
@@ -2670,7 +2747,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 31,
+          "line": 32,
           "column": 11
         }
       ]
@@ -2682,7 +2759,7 @@
       "refs": [
         {
           "file": "src/state/onboarding.js",
-          "line": 174,
+          "line": 187,
           "column": 13
         }
       ]
@@ -2735,6 +2812,18 @@
         }
       ]
     },
+    "35d971a0fdb73d8a": {
+      "source": "实时用量统计已开启",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/UsageSettingsSection.vue",
+          "line": 56,
+          "column": 26
+        }
+      ]
+    },
     "364884d5a3571722": {
       "source": "保存 {0} 个模型",
       "kind": "template",
@@ -2766,7 +2855,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 30,
+          "line": 31,
           "column": 64
         }
       ]
@@ -2831,7 +2920,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 107,
+          "line": 108,
           "column": 68
         }
       ]
@@ -2843,7 +2932,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 62,
+          "line": 63,
           "column": 12
         }
       ]
@@ -2867,7 +2956,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 42,
+          "line": 43,
           "column": 10
         }
       ]
@@ -3065,6 +3154,18 @@
         }
       ]
     },
+    "3b224241bd77abf3": {
+      "source": "开启实时用量统计",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/UsageSettingsSection.vue",
+          "line": 45,
+          "column": 29
+        }
+      ]
+    },
     "3b9f3c5022ccfa4a": {
       "source": "下载长时间没有进展，已中止，请检查网络后重试。",
       "kind": "text",
@@ -3089,7 +3190,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 52,
+          "line": 53,
           "column": 18
         }
       ]
@@ -3320,7 +3421,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 95,
+          "line": 96,
           "column": 62
         }
       ]
@@ -3332,7 +3433,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 49,
+          "line": 50,
           "column": 10
         }
       ]
@@ -3397,7 +3498,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 159,
+          "line": 160,
           "column": 76
         }
       ]
@@ -3443,6 +3544,11 @@
       "kind": "text",
       "placeholders": 0,
       "refs": [
+        {
+          "file": "src/components/settings/UsageSettingsSection.vue",
+          "line": 67,
+          "column": 58
+        },
         {
           "file": "src/layouts/MainLayout.vue",
           "line": 85,
@@ -3496,7 +3602,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 108,
+          "line": 109,
           "column": 68
         }
       ]
@@ -3609,7 +3715,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 175,
+          "line": 176,
           "column": 109
         }
       ]
@@ -3669,7 +3775,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 130,
+          "line": 131,
           "column": 50
         }
       ]
@@ -3683,6 +3789,18 @@
           "file": "src/components/usage/UsageDailyTable.vue",
           "line": 21,
           "column": 97
+        }
+      ]
+    },
+    "489f663bb2cee7f7": {
+      "source": "开启后，VibeOne 会在下面两个文件里写入 OTel 导出设置，让 Claude Code 与 Codex 把用量直接发到本机；关闭时撤下这段设置，恢复你原来的值。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageSettingsView.js",
+          "line": 29,
+          "column": 3
         }
       ]
     },
@@ -3913,6 +4031,23 @@
         }
       ]
     },
+    "4df270f43a3a195a": {
+      "source": "实时用量统计",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/UsageSettingsSection.vue",
+          "line": 86,
+          "column": 41
+        },
+        {
+          "file": "src/components/settings/UsageSettingsSection.vue",
+          "line": 94,
+          "column": 9
+        }
+      ]
+    },
     "4ea74225123c6406": {
       "source": "填 Base URL 和 API Key，拉回模型列表后勾选要用的模型。Cursor 两种协议都能用；Claude Code 只用 Anthropic 协议渠道，Codex 只用 OpenAI 兼容渠道。",
       "kind": "text",
@@ -4105,7 +4240,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 199,
+          "line": 202,
           "column": 62
         }
       ]
@@ -4256,6 +4391,18 @@
           "file": "src/components/cursor/CursorStatCards.vue",
           "line": 40,
           "column": 5
+        }
+      ]
+    },
+    "568d65f14c989c49": {
+      "source": "实时用量统计开启时（默认开启），Claude Code / Codex 自己往这里发",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/guide/NetworkList.vue",
+          "line": 77,
+          "column": 11
         }
       ]
     },
@@ -4437,7 +4584,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 25,
+          "line": 26,
           "column": 11
         }
       ]
@@ -4500,6 +4647,18 @@
         }
       ]
     },
+    "5c980467cd789cc8": {
+      "source": "价格表",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/UsageSettingsSection.vue",
+          "line": 103,
+          "column": 41
+        }
+      ]
+    },
     "5ca6730d44152201": {
       "source": "工具",
       "kind": "text",
@@ -4514,6 +4673,18 @@
           "file": "src/views/UsageLocal.vue",
           "line": 213,
           "column": 21
+        }
+      ]
+    },
+    "5d084c52bf9b7dee": {
+      "source": "实时用量统计没有开启：{0}",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/state/usageSettingsView.js",
+          "line": 85,
+          "column": 23
         }
       ]
     },
@@ -4553,6 +4724,18 @@
         }
       ]
     },
+    "5e36e6d8abf64fb2": {
+      "source": "价格表已更新到 {0}",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/state/usageSettingsView.js",
+          "line": 71,
+          "column": 40
+        }
+      ]
+    },
     "5e94d9bbef7d65de": {
       "source": "这些对应关系没问题，下一步",
       "kind": "text",
@@ -4584,7 +4767,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 210,
+          "line": 213,
           "column": 48
         }
       ]
@@ -4680,7 +4863,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 58,
+          "line": 59,
           "column": 27
         }
       ]
@@ -4762,7 +4945,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 122,
+          "line": 123,
           "column": 50
         }
       ]
@@ -5101,6 +5284,11 @@
           "column": 94
         },
         {
+          "file": "src/state/usageSettingsView.js",
+          "line": 84,
+          "column": 33
+        },
+        {
           "file": "src/state/usageState.js",
           "line": 26,
           "column": 67
@@ -5117,12 +5305,12 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 43,
+          "line": 44,
           "column": 30
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 43,
+          "line": 44,
           "column": 48
         }
       ]
@@ -5235,7 +5423,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 120,
+          "line": 121,
           "column": 64
         }
       ]
@@ -5305,7 +5493,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 220,
+          "line": 223,
           "column": 45
         }
       ]
@@ -5512,6 +5700,18 @@
         }
       ]
     },
+    "71e95b289aad1f6a": {
+      "source": "已跳过",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageSettingsView.js",
+          "line": 31,
+          "column": 67
+        }
+      ]
+    },
     "72a1472dc1f364e9": {
       "source": "未检测到本机安装",
       "kind": "text",
@@ -5591,7 +5791,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 151,
+          "line": 152,
           "column": 76
         }
       ]
@@ -5651,7 +5851,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 61,
+          "line": 62,
           "column": 11
         }
       ]
@@ -5711,7 +5911,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 19,
+          "line": 20,
           "column": 12
         }
       ]
@@ -5764,6 +5964,18 @@
         }
       ]
     },
+    "7838a630c4586b6f": {
+      "source": "实时用量统计没有关闭：{0}。如果你在开启期间改过 ~/.claude/settings.json 或 ~/.codex/config.toml 里的 OTel 设置，请改回后重试。",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/state/usageSettingsView.js",
+          "line": 86,
+          "column": 10
+        }
+      ]
+    },
     "788db1cfec2a3db5": {
       "source": "主题",
       "kind": "text",
@@ -5776,7 +5988,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 143,
+          "line": 144,
           "column": 50
         }
       ]
@@ -5865,12 +6077,12 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 50,
+          "line": 51,
           "column": 12
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 135,
+          "line": 136,
           "column": 77
         }
       ]
@@ -6053,7 +6265,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 133,
+          "line": 134,
           "column": 1
         }
       ]
@@ -6106,7 +6318,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 212,
+          "line": 215,
           "column": 119
         }
       ]
@@ -6169,7 +6381,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 20,
+          "line": 21,
           "column": 10
         }
       ]
@@ -6205,7 +6417,7 @@
       "refs": [
         {
           "file": "src/state/onboarding.js",
-          "line": 179,
+          "line": 192,
           "column": 14
         }
       ]
@@ -6253,7 +6465,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 48,
+          "line": 49,
           "column": 12
         }
       ]
@@ -6330,6 +6542,18 @@
           "file": "src/views/Models.vue",
           "line": 176,
           "column": 7
+        }
+      ]
+    },
+    "84ab45a5b75e3d6d": {
+      "source": "你点「检查更新」或「检查价格表」时",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/guide/NetworkList.vue",
+          "line": 69,
+          "column": 11
         }
       ]
     },
@@ -6487,7 +6711,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 141,
+          "line": 142,
           "column": 64
         }
       ]
@@ -6523,7 +6747,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 38,
+          "line": 39,
           "column": 11
         }
       ]
@@ -6535,7 +6759,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 70,
+          "line": 71,
           "column": 10
         }
       ]
@@ -6648,7 +6872,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 74,
+          "line": 75,
           "column": 11
         }
       ]
@@ -6696,7 +6920,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 17,
+          "line": 18,
           "column": 11
         }
       ]
@@ -6785,6 +7009,18 @@
         }
       ]
     },
+    "8da97ddda990e7c4": {
+      "source": "开启",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/UsageSettingsSection.vue",
+          "line": 45,
+          "column": 104
+        }
+      ]
+    },
     "8e31e488c125edc6": {
       "source": "最近调用:{0} 秒前",
       "kind": "template",
@@ -6828,8 +7064,20 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 32,
+          "line": 33,
           "column": 35
+        }
+      ]
+    },
+    "8f4de20ad6605c57": {
+      "source": "扫描 Codex 历史",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageSettingsView.js",
+          "line": 19,
+          "column": 12
         }
       ]
     },
@@ -7059,7 +7307,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 26,
+          "line": 27,
           "column": 12
         }
       ]
@@ -7143,7 +7391,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 101,
+          "line": 102,
           "column": 37
         }
       ]
@@ -7167,7 +7415,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 69,
+          "line": 70,
           "column": 12
         }
       ]
@@ -7179,7 +7427,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 174,
+          "line": 175,
           "column": 47
         }
       ]
@@ -7193,6 +7441,18 @@
           "file": "src/state/appState.js",
           "line": 2210,
           "column": 32
+        }
+      ]
+    },
+    "95de49a624d130c7": {
+      "source": "价格表已是最新（{0}）",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/state/usageSettingsView.js",
+          "line": 72,
+          "column": 20
         }
       ]
     },
@@ -7321,7 +7581,7 @@
       "refs": [
         {
           "file": "src/state/onboarding.js",
-          "line": 203,
+          "line": 216,
           "column": 13
         }
       ]
@@ -7386,7 +7646,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 51,
+          "line": 52,
           "column": 14
         }
       ]
@@ -7638,7 +7898,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 164,
+          "line": 165,
           "column": 50
         }
       ]
@@ -7715,7 +7975,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 55,
+          "line": 56,
           "column": 12
         }
       ]
@@ -7734,6 +7994,18 @@
           "file": "src/components/providers/LocalAccountCard.vue",
           "line": 132,
           "column": 116
+        }
+      ]
+    },
+    "a1614d1f6b5b0088": {
+      "source": "目前默认写入，可以在「设置 › 用量」关闭「实时用量统计」。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/onboarding.js",
+          "line": 173,
+          "column": 26
         }
       ]
     },
@@ -7821,7 +8093,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 84,
+          "line": 85,
           "column": 12
         }
       ]
@@ -7869,7 +8141,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 202,
+          "line": 205,
           "column": 19
         }
       ]
@@ -7881,7 +8153,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 63,
+          "line": 64,
           "column": 10
         }
       ]
@@ -8115,6 +8387,18 @@
         }
       ]
     },
+    "a8f6928191853aa0": {
+      "source": "还没有读到价格表",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageSettingsView.js",
+          "line": 63,
+          "column": 24
+        }
+      ]
+    },
     "a9029df490b76fc2": {
       "source": "在「Cursor 账号」卡里登录后，插件、Skills、MCP 的请求",
       "kind": "text",
@@ -8122,7 +8406,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 47,
+          "line": 48,
           "column": 11
         }
       ]
@@ -8175,18 +8459,6 @@
           "file": "src/views/Models.vue",
           "line": 173,
           "column": 31
-        }
-      ]
-    },
-    "aae01d6a9695bbf3": {
-      "source": "用量统计开启时（目前默认开启），Claude Code / Codex 自己往这里发",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/guide/NetworkList.vue",
-          "line": 76,
-          "column": 11
         }
       ]
     },
@@ -8274,6 +8546,18 @@
           "file": "src/components/usage/RecentEvents.vue",
           "line": 47,
           "column": 1
+        }
+      ]
+    },
+    "ada1226fd70d9d05": {
+      "source": "版本 {0} · {1} 起生效",
+      "kind": "template",
+      "placeholders": 2,
+      "refs": [
+        {
+          "file": "src/state/usageSettingsView.js",
+          "line": 65,
+          "column": 22
         }
       ]
     },
@@ -8489,23 +8773,6 @@
         }
       ]
     },
-    "b1f18b5644062fb6": {
-      "source": "目前界面上还没有开关",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/guide/NetworkList.vue",
-          "line": 78,
-          "column": 10
-        },
-        {
-          "file": "src/components/guide/NetworkList.vue",
-          "line": 85,
-          "column": 10
-        }
-      ]
-    },
     "b396f8c082d01c0b": {
       "source": "三个编程工具经本机中继连到多个渠道的示意图",
       "kind": "text",
@@ -8670,6 +8937,18 @@
         }
       ]
     },
+    "b640615da7590486": {
+      "source": "VibeOne 还会在 ~/.claude/settings.json 写入一组 OTel 导出设置，让 Claude Code 把用量指标和工具调用细节发到本机 127.0.0.1:18082。生效期间会暂时移除你在这个文件里自己设置的 OTEL_LOG_USER_PROMPTS 等记录内容的开关，撤下这段设置时恢复你原来的值；在别处（例如环境变量或项目设置）自己打开的不受影响，提示词原文会照你的设置被记录并转发。你没有自己配置过 OTel 导出地址时，这些数据不出本机；配置过的话，VibeOne 会把它们转发到你原来的地址。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/onboarding.js",
+          "line": 171,
+          "column": 26
+        }
+      ]
+    },
     "b65fb7a771a62fe6": {
       "source": "该渠道已启用，但本机登录态已失效；失效期间的请求会返回 401。",
       "kind": "text",
@@ -8807,7 +9086,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 28,
+          "line": 29,
           "column": 63
         }
       ]
@@ -8915,6 +9194,18 @@
           "file": "src/state/updateErrors.js",
           "line": 36,
           "column": 23
+        }
+      ]
+    },
+    "be4a77777517b0fc": {
+      "source": "点「检查价格表」时会访问 GitHub 下载最新价格表。新价格只用于之后新算的费用和尚未定价的历史记录（下次启动补齐），已算出的费用不变。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageSettingsView.js",
+          "line": 26,
+          "column": 3
         }
       ]
     },
@@ -9238,6 +9529,18 @@
         }
       ]
     },
+    "c430724d42d54ac6": {
+      "source": "读取本机 Codex 的会话记录来统计用量；关闭后不再读取，已统计的数据保留。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageSettingsView.js",
+          "line": 20,
+          "column": 18
+        }
+      ]
+    },
     "c430f4c12eaa146a": {
       "source": "周一",
       "kind": "text",
@@ -9257,7 +9560,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 109,
+          "line": 110,
           "column": 68
         }
       ]
@@ -9421,12 +9724,12 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 178,
+          "line": 179,
           "column": 1
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 187,
+          "line": 188,
           "column": 1
         }
       ]
@@ -9450,7 +9753,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 171,
+          "line": 172,
           "column": 64
         }
       ]
@@ -9659,7 +9962,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 24,
+          "line": 25,
           "column": 11
         }
       ]
@@ -9719,8 +10022,25 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 221,
+          "line": 224,
           "column": 58
+        }
+      ]
+    },
+    "cd4ea443271d049d": {
+      "source": "可以：在「设置 › 用量」关闭「实时用量统计」",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/guide/NetworkList.vue",
+          "line": 79,
+          "column": 10
+        },
+        {
+          "file": "src/components/guide/NetworkList.vue",
+          "line": 86,
+          "column": 10
         }
       ]
     },
@@ -9745,6 +10065,18 @@
           "file": "src/views/Guide.vue",
           "line": 98,
           "column": 12
+        }
+      ]
+    },
+    "ce0744e60649afa6": {
+      "source": "版本 {0}",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/state/usageSettingsView.js",
+          "line": 65,
+          "column": 86
         }
       ]
     },
@@ -10070,7 +10402,7 @@
         },
         {
           "file": "src/state/onboarding.js",
-          "line": 193,
+          "line": 206,
           "column": 13
         }
       ]
@@ -10157,6 +10489,18 @@
         }
       ]
     },
+    "d56c3812108c1091": {
+      "source": "VibeOne 还会写入一段 OTel 导出设置，让 Codex 把用量日志发到本机 127.0.0.1:18082；生效期间会关闭提示词原文记录（log_user_prompt = false，即使你原来开过），撤下这段设置时恢复你原来的值。配置过自己的 OTel 导出地址的话，VibeOne 会把收到的用量数据转发到你原来的地址。VibeOne 写入的设置不会让 Codex 记录提示词原文；如果你用其他方式（例如命令行 -c 参数）自己打开了 log_user_prompt，提示词原文会按你的设置被记录并转发。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/onboarding.js",
+          "line": 172,
+          "column": 25
+        }
+      ]
+    },
     "d5b42940b065ce4a": {
       "source": "停止服务",
       "kind": "text",
@@ -10181,7 +10525,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 76,
+          "line": 77,
           "column": 60
         }
       ]
@@ -10268,7 +10612,7 @@
       "refs": [
         {
           "file": "src/state/onboarding.js",
-          "line": 198,
+          "line": 211,
           "column": 14
         }
       ]
@@ -10470,7 +10814,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 56,
+          "line": 57,
           "column": 10
         }
       ]
@@ -10530,7 +10874,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 18,
+          "line": 19,
           "column": 11
         }
       ]
@@ -10571,8 +10915,20 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 226,
+          "line": 229,
           "column": 1
+        }
+      ]
+    },
+    "decaf895a9884df8": {
+      "source": "还没有成功扫描过",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageSettingsView.js",
+          "line": 55,
+          "column": 80
         }
       ]
     },
@@ -10600,7 +10956,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 113,
+          "line": 114,
           "column": 64
         }
       ]
@@ -10612,12 +10968,12 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 27,
+          "line": 28,
           "column": 10
         },
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 34,
+          "line": 35,
           "column": 10
         }
       ]
@@ -10822,7 +11178,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 94,
+          "line": 95,
           "column": 62
         }
       ]
@@ -10918,7 +11274,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 32,
+          "line": 33,
           "column": 11
         }
       ]
@@ -11151,7 +11507,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 183,
+          "line": 184,
           "column": 47
         }
       ]
@@ -11189,6 +11545,18 @@
           "file": "src/views/Guide.vue",
           "line": 180,
           "column": 68
+        }
+      ]
+    },
+    "effd759c50ec6572": {
+      "source": "读取本机 Claude Code 的会话记录来统计用量；关闭后不再读取，已统计的数据保留。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageSettingsView.js",
+          "line": 13,
+          "column": 18
         }
       ]
     },
@@ -11235,7 +11603,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 73,
+          "line": 74,
           "column": 23
         }
       ]
@@ -11317,18 +11685,6 @@
         }
       ]
     },
-    "f3f3b4845fe80cc7": {
-      "source": "你点「检查更新」时",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/guide/NetworkList.vue",
-          "line": 68,
-          "column": 11
-        }
-      ]
-    },
     "f3f7f9ecdd8d232d": {
       "source": "自定义请求头",
       "kind": "text",
@@ -11377,7 +11733,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 33,
+          "line": 34,
           "column": 12
         }
       ]
@@ -11532,15 +11888,15 @@
         }
       ]
     },
-    "f737d3791ac453a0": {
-      "source": "VibeOne 还会写入一段 OTel 导出设置，让 Codex 把用量日志发到本机 127.0.0.1:18082；生效期间会关闭提示词原文记录（log_user_prompt = false，即使你原来开过），撤下这段设置时恢复你原来的值。配置过自己的 OTel 导出地址的话，VibeOne 会把收到的用量数据转发到你原来的地址。VibeOne 写入的设置不会让 Codex 记录提示词原文；如果你用其他方式（例如命令行 -c 参数）自己打开了 log_user_prompt，提示词原文会按你的设置被记录并转发。目前默认写入，界面上还没有开关。",
+    "f79fd0a25ccaae28": {
+      "source": "实时用量统计已关闭",
       "kind": "text",
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/state/onboarding.js",
-          "line": 199,
-          "column": 13
+          "file": "src/components/settings/UsageSettingsSection.vue",
+          "line": 56,
+          "column": 40
         }
       ]
     },
@@ -11878,6 +12234,18 @@
         }
       ]
     },
+    "fda862658b50e437": {
+      "source": "检查价格表",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/UsageSettingsSection.vue",
+          "line": 106,
+          "column": 112
+        }
+      ]
+    },
     "fdc1183b68106c4e": {
       "source": "未激活",
       "kind": "text",
@@ -11885,7 +12253,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 29,
+          "line": 30,
           "column": 74
         }
       ]

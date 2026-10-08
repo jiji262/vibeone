@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import {
   ONBOARDING_TOOLS, matchingProviderCount, toolSteps, toolChanges, stepStatus, toolConnected,
   CHECKLIST_STORAGE_KEY, readChecklistPrefs, writeChecklistPrefs, checklistVisible, checklistToolDone,
-  enabledModelCount, onboardingSnapshot,
+  enabledModelCount, onboardingSnapshot, otelWriteNotes,
 } from "../src/state/onboarding.js";
 
 const anth = { type: "anthropic", credentialSource: "", models: [{ enabled: true }] };
@@ -79,7 +79,9 @@ test("Claude Code 改动清单如实披露 OTel 导出设置", () => {
   const otel = items.find((c) => c.title === "用量导出设置（与接管无关）");
   assert.ok(otel, "Claude Code 没披露 OTel 导出设置");
   assert.ok(otel.body.includes("~/.claude/settings.json") && otel.body.includes("127.0.0.1:18082"));
-  assert.ok(otel.body.includes("界面上还没有开关"));
+  // 设置页「用量」已有「实时用量统计」开关(UsageSettingsSection.vue),文案要指过去。
+  assert.ok(otel.body.includes("「设置 › 用量」"), "没指向设置页的开关");
+  assert.equal(otel.body.includes("界面上还没有开关"), false, "开关已上线,不能再说没有");
   assert.ok(otel.body.includes("原来的地址"), "没说配置过自己的导出地址时会被转发过去");
   // overlay/claude.go applyClaude:不注入的内容型开关会从 env 里删掉,包括用户自己设的;restore 还原原值。
   assert.ok(otel.body.includes("暂时移除你在这个文件里自己设置的 OTEL_LOG_USER_PROMPTS"), "没说生效期间会移除用户自设的内容记录开关");
@@ -106,6 +108,8 @@ test("Codex 改动清单披露 [otel] 段关闭提示词记录,且放在结语�
   assert.ok(body.includes("被记录并转发"), "没说用户自己打开后提示词会被转发");
   assert.ok(body.includes("127.0.0.1:18082"));
   assert.ok(body.includes("原来的地址"), "没说配置过自己的导出地址时会被转发过去");
+  assert.ok(body.includes("「设置 › 用量」"), "没指向设置页的开关");
+  assert.equal(body.includes("界面上还没有开关"), false, "开关已上线,不能再说没有");
   assert.equal(index, items.length - 2, "OTel 披露应紧挨在结语之前");
   assert.equal(items[items.length - 1].title, "", "结语项仍在末尾");
 });
@@ -128,6 +132,39 @@ test("联网清单如实说明 18082 收什么、转发行只在用户自己打�
     assert.equal(text.includes("不含提示词原文"), false, `${name} 把提示词说成绝对不含`);
     assert.equal(/(日志里还有|数据含)你?的?提示词原文/.test(text), false, `${name} 还在无条件说提示词原文会被发送或转发`);
   }
+});
+
+// 设置页「实时用量统计」开启前的写入说明与改动清单同源:逐段出现在对应工具的改动清单里。
+test("OTel 写入说明与 Claude Code / Codex 改动清单同源", () => {
+  const notes = otelWriteNotes();
+  assert.equal(notes.length, 2);
+  const [claude, codex] = notes;
+  assert.ok(claude.title.includes("~/.claude/settings.json") && codex.title.includes("~/.codex/config.toml"));
+  const claudeBody = toolChanges("claude-code").find((c) => c.title === "用量导出设置（与接管无关）").body;
+  const codexBody = toolChanges("codex").find((c) => c.title === "~/.codex/config.toml 的 [otel] 段（与接管无关）").body;
+  assert.ok(claudeBody.startsWith(claude.body), "Claude Code 的写入说明与改动清单不同源");
+  assert.ok(codexBody.startsWith(codex.body), "Codex 的写入说明与改动清单不同源");
+  for (const note of notes) {
+    assert.ok(note.body.includes("127.0.0.1:18082"));
+    assert.ok(note.body.includes("原来的地址"), "写入说明没说会转发到用户原来的导出地址");
+    assert.equal(note.body.includes("设置 › 用量"), false, "写入说明本身就显示在设置页,不再指路");
+  }
+});
+
+// 联网清单的「能否关闭」与 GitHub 行要跟着设置页「用量」分区一起改,两处(指南与 README)同步。
+test("联网清单指向设置页的实时用量统计开关,GitHub 行包含检查价格表", () => {
+  const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8").replace(/^\s*\/\/.*$/gm, "");
+  const readme = read("../../README.md");
+  const readmeNetwork = readme.slice(readme.indexOf("## 联网清单"), readme.indexOf("## 完全卸载"));
+  const vue = read("../src/components/guide/NetworkList.vue");
+  for (const [name, text] of [["NetworkList", vue], ["README", readmeNetwork]]) {
+    assert.equal(text.includes("界面上还没有开关"), false, `${name} 还说界面上没有开关`);
+    assert.equal(text.split("在「设置 › 用量」关闭「实时用量统计」").length - 1, 2, `${name} 的两行 OTel 没指向设置页`);
+  }
+  const githubRow = readmeNetwork.split("\n").find((line) => line.startsWith("| GitHub |"));
+  assert.ok(githubRow?.includes("检查价格表"), "README 的 GitHub 行没写检查价格表");
+  const githubEntry = vue.match(/key: "github",[\s\S]*?\}/)?.[0] ?? "";
+  assert.ok(githubEntry.includes("检查价格表"), "NetworkList 的 GitHub 行没写检查价格表");
 });
 
 function memStorage() { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)) }; }
