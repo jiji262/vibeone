@@ -80,6 +80,7 @@ func (s *ProxyService) SetBaseURL(baseURL string) (ProxyState, error) {
 func (s *ProxyService) setLastError(err error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	s.lastErrorClientRestore = false
 	if err == nil {
 		s.lastError = ""
 		return

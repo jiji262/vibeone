@@ -249,3 +249,40 @@ func TestRestoreAllReleasesLifecycleLockOnPanic(t *testing.T) {
 	}
 	service.lifecycleMu.Unlock()
 }
+
+// 服务已停时,停服留下的「客户端配置恢复失败」同样会被全部还原的重试取代,成功后不能再挂在界面上。
+func TestRestoreAllClearsStopRestoreErrorWhenStopped(t *testing.T) {
+	service, home := residueTestService(t)
+	claudePath := takeOverClaude(t, service, home)
+	realInfo := clientSnapshotInfo
+	t.Cleanup(func() { clientSnapshotInfo = realInfo })
+	clientSnapshotInfo = func(string) (bool, int64, error) { return false, 0, errors.New("模拟 manifest 读取失败") }
+	// 钉住旧行为:停服留下的 LastError 文本逐字不变(只多记一个出处标记)。
+	const stopRestoreError = "服务已停止，但客户端配置恢复失败: 模拟 manifest 读取失败"
+	if _, err := service.StopProxy(); err == nil || service.GetState().LastError != stopRestoreError {
+		t.Fatalf("前提:停服时客户端恢复失败应留下 LastError, err=%v got %q", err, service.GetState().LastError)
+	}
+	clientSnapshotInfo = realInfo
+
+	if _, err := runRestoreAll(t, service, RestoreAllOptions{}); err != nil {
+		t.Fatalf("RestoreAllManaged: %v", err)
+	}
+	assertFileContent(t, claudePath, takenOverOriginal)
+	if state := service.GetState(); state.LastError != "" {
+		t.Fatalf("全部还原成功后不应留下停服时的恢复失败, got %q", state.LastError)
+	}
+}
+
+// 其它错误(例如自启被授权闸门拦下的原因)不归全部还原管:服务没在运行时照旧留着。
+func TestRestoreAllKeepsUnrelatedLastErrorWhenStopped(t *testing.T) {
+	service, _ := residueTestService(t)
+	const startFailure = "尚未激活，请先输入激活码"
+	service.setLastError(errors.New(startFailure))
+
+	if _, err := runRestoreAll(t, service, RestoreAllOptions{}); err != nil {
+		t.Fatalf("RestoreAllManaged: %v", err)
+	}
+	if got := service.GetState().LastError; got != startFailure {
+		t.Fatalf("与客户端恢复无关的 LastError 不应被清掉, got %q", got)
+	}
+}

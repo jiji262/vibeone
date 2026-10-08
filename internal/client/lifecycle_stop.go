@@ -78,7 +78,7 @@ func (s *ProxyService) stopLocked() (ProxyState, error) {
 
 	if restoreErr != nil {
 		restoreErr = fmt.Errorf("服务已停止，但客户端配置恢复失败: %w", restoreErr)
-		s.setLastError(restoreErr)
+		s.setClientRestoreLastError(restoreErr)
 	} else {
 		s.setLastError(nil)
 	}

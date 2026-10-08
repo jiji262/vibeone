@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	goruntime "runtime"
+	"strings"
 
 	"cursor/internal/appdata"
 	serverconfig "cursor/internal/backend/server/config"
@@ -56,11 +57,33 @@ func (s *ProxyService) restoreAllLocked(opts RestoreAllOptions) error {
 		}
 	}
 	finalErr = errors.Join(finalErr, s.restoreAllClients(), s.restoreCursorFootprint(), s.restoreClaudeIntegrationsOff())
-	// 停服时记下的「客户端配置恢复失败」已被上面的重试取代,全部成功就清掉。
-	if wasRunning && finalErr == nil {
-		s.setLastError(nil)
+	// 停服时记下的「客户端配置恢复失败」已被上面的重试取代,全部成功就清掉。服务原本就停着时只清这一类,
+	// 别的错误(例如自启失败的原因)不归全部还原管。
+	if finalErr == nil {
+		if wasRunning {
+			s.setLastError(nil)
+		} else {
+			s.clearClientRestoreLastError()
+		}
 	}
 	return finalErr
+}
+
+// setClientRestoreLastError 记下停服时的客户端配置恢复失败并标明出处,与 setLastError 写出的文本相同;
+// 同一把锁内写两个字段,不会把出处标到别人刚写的错误上。
+func (s *ProxyService) setClientRestoreLastError(err error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.lastError, s.lastErrorClientRestore = strings.TrimSpace(err.Error()), true
+}
+
+// clearClientRestoreLastError 只在 lastError 是客户端配置恢复失败时清掉它。
+func (s *ProxyService) clearClientRestoreLastError() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.lastErrorClientRestore {
+		s.lastError, s.lastErrorClientRestore = "", false
+	}
 }
 
 // serviceActive:任一服务实例在运行即视为运行中(半启动态也要先停)。
