@@ -12,7 +12,7 @@ import StepMapping from "@/components/clients/steps/StepMapping.vue";
 import { useClientVerification } from "@/composables/useClientVerification";
 import { useMessage } from "@/composables/useMessage";
 import { showModal } from "@/composables/useModal";
-import { confirmTakeoverDisable, runTakeoverDisable, withRestoreSummary } from "@/composables/useTakeoverDisable";
+import { confirmTakeoverDisable, disableDoneText, runTakeoverDisable } from "@/composables/useTakeoverDisable";
 import {
   STEP_APPLY,
   STEP_CHANNEL,
@@ -183,10 +183,9 @@ async function handleDisable() {
   if (policy === null) return;
   saving.value = true;
   verification.reset();
-  const hadSnapshot = Boolean(takeoverState.value?.snapshotCaptured); // 停服后快照已丢弃,停用只落盘开关
   try {
     const state = await runTakeoverDisable(props.clientId, policy);
-    message.success(withRestoreSummary(hadSnapshot ? "已停用接管，原配置已还原" : "已停用接管", state?.lastRestore));
+    message.success(disableDoneText("已停用接管，原配置已还原", state)); // 没有恢复(无快照、条目陈旧)时只说已停用
   } catch (error) {
     await showModal({ title: "还原失败", content: toUserError(error), showCancel: false });
   } finally {

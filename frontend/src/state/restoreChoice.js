@@ -90,3 +90,10 @@ export function withRestoreSummary(base, summary) {
   const suffix = restoreSummaryText(summary);
   return suffix ? `${base} · ${suffix}` : base;
 }
+
+// disableDoneText:停用接管的完成提示。只有这次真按快照恢复了(返回里带 lastRestore)才用 restoredText;
+// 没有快照(停服后已丢弃)或条目陈旧只归档时文件没动,只说已停用——停用前有快照不等于这次恢复了。
+export function disableDoneText(restoredText, state) {
+  const summary = state?.lastRestore;
+  return summary ? withRestoreSummary(restoredText, summary) : "已停用接管";
+}
