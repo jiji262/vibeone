@@ -66,6 +66,7 @@ func newReloadTestService(t *testing.T) (*ProxyService, string, *configEventReco
 	if err := service.ensureBackendHost(); err != nil {
 		t.Fatalf("ensure backend host: %v", err)
 	}
+	stopBackendHostAtCleanup(t, service.backendHost)
 	return service, configPath, events
 }
 

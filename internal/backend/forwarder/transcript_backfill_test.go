@@ -24,13 +24,8 @@ func TestNewServiceDoesNotBackfillTranscripts(t *testing.T) {
 	// 必须模拟重启:否则会话带着本进程的实时写入标记,回填会跳过它,
 	// 构造函数里即使塞回同步回填,本测试也照样通过。
 	simulateProcessRestart(transcriptsFolder)
-	sentinel := filepath.Join(historyRoot, "legacy-sentinel.json")
-	if err := os.WriteFile(sentinel, []byte("{}"), 0o600); err != nil {
-		t.Fatalf("write maintenance sentinel: %v", err)
-	}
 
 	NewService(historyRoot, nil)
-	waitHistoryMaintenanceDone(t, historyRoot, sentinel)
 
 	if _, err := os.Stat(path); !os.IsNotExist(err) {
 		t.Fatalf("NewService 不应同步回填 transcript,stat err = %v", err)
@@ -48,9 +43,8 @@ func TestHistoryMaintenanceKeepsTranscriptBackfillIndex(t *testing.T) {
 			t.Fatalf("write %s: %v", path, err)
 		}
 	}
-	service := &Service{store: NewConversationFileStore(historyRoot)}
-	if err := service.runHistoryMaintenance(); err != nil {
-		t.Fatalf("runHistoryMaintenance() error = %v", err)
+	if err := RunHistoryMaintenance(context.Background(), historyRoot); err != nil {
+		t.Fatalf("RunHistoryMaintenance() error = %v", err)
 	}
 	if _, err := os.Stat(legacy); !os.IsNotExist(err) {
 		t.Fatalf("遗留 json 应被清理,stat err = %v", err)

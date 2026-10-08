@@ -82,9 +82,17 @@ func (backfill *transcriptBackfill) cancelRun() <-chan struct{} {
 }
 
 // await 在 ctx 内等回填退出,等不到返回错误(调用方只记日志:单个会话的锁等待不感知
-// ctx,最长 30s,不能因此把停止服务或退出流程卡住)。先非阻塞看一眼 done:Shutdown 常把
-// ctx 用到截止,两路同时就绪时 select 随机选边,会把「已按时退出」误报成超时。
+// ctx,最长 30s,不能因此把停止服务或退出流程卡住)。
 func (backfill *transcriptBackfill) await(ctx context.Context, done <-chan struct{}) error {
+	if err := awaitClosed(ctx, done); err != nil {
+		return fmt.Errorf("等待 transcript 回填退出超时: %w", err)
+	}
+	return nil
+}
+
+// awaitClosed 在 ctx 内等 done 关闭,nil 视为无事可等。先非阻塞看一眼 done:Shutdown 常把
+// ctx 用到截止,两路同时就绪时 select 随机选边,会把「已按时退出」误报成超时。
+func awaitClosed(ctx context.Context, done <-chan struct{}) error {
 	if done == nil {
 		return nil
 	}
@@ -97,6 +105,6 @@ func (backfill *transcriptBackfill) await(ctx context.Context, done <-chan struc
 	case <-done:
 		return nil
 	case <-ctx.Done():
-		return fmt.Errorf("等待 transcript 回填退出超时: %w", ctx.Err())
+		return ctx.Err()
 	}
 }

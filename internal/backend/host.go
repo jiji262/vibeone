@@ -57,7 +57,8 @@ type Host struct {
 
 	mux http.Handler
 
-	backfill transcriptBackfill
+	backfill    transcriptBackfill
+	maintenance historyMaintenance
 }
 
 func NewHost(store *serverconfig.Store, controlPlaneAuth upstream.AuthorizationProvider) (*Host, error) {
@@ -77,6 +78,7 @@ func NewHost(store *serverconfig.Store, controlPlaneAuth upstream.AuthorizationP
 		controlPlaneAuth: controlPlaneAuth,
 	}
 	host.backfill.run = forwarder.BackfillCursorTranscripts
+	host.maintenance.run = forwarder.RunHistoryMaintenance
 	if err := host.rebuild(cfg); err != nil {
 		return nil, err
 	}
@@ -241,14 +243,18 @@ func (host *Host) Stop(ctx context.Context) error {
 		return nil
 	}
 	host.runMu.Lock()
-	// 取消回填与摘下 httpServer 在同一把锁里:Start 持锁时启动回填,两者由此线性化。
+	// 取消后台工作与摘下 httpServer 在同一把锁里:Start/rebuild 持锁时启动它们,两者由此线性化。
 	backfillDone := host.backfill.cancelRun()
+	maintenanceDone := host.maintenance.cancelRun()
 	serverInstance := host.httpServer
 	host.httpServer = nil
 	host.runMu.Unlock()
-	// 先关 HTTP 服务再等回填,两段等待重叠而不是串行分摊同一个 ctx。
+	// 先关 HTTP 服务再等后台工作,两段等待重叠而不是串行分摊同一个 ctx。
 	defer func() {
 		if err := host.backfill.await(ctx, backfillDone); err != nil {
+			logger.Errorf("%v", err)
+		}
+		if err := host.maintenance.await(ctx, maintenanceDone); err != nil {
 			logger.Errorf("%v", err)
 		}
 	}()
@@ -339,7 +345,10 @@ func (host *Host) rebuild(cfg serverconfig.Config) error {
 
 func (host *Host) rebuildLocked(cfg serverconfig.Config) error {
 	host.listenAddr = cfg.BackendListenAddr
-	agentModule := forwarder.NewModule(appdata.HistoryRootPath(), host.configs)
+	historyRoot := appdata.HistoryRootPath()
+	agentModule := forwarder.NewModule(historyRoot, host.configs)
+	// 每换上一个 forwarder 服务就在后台跑一轮 history 维护,由 Stop 取消并等待。
+	host.maintenance.start(historyRoot)
 	legacyBidiAppendProcedure := "/aiserver.v1.BidiService/BidiAppend"
 	legacyRunSSEProcedure := "/agent.v1.AgentService/RunSSE"
 	routeDeps := upstream.Dependencies{

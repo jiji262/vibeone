@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"cursor/internal/appdata"
-	backend "cursor/internal/backend"
 	serverconfig "cursor/internal/backend/server/config"
 	clientsengine "cursor/internal/clients"
 )
@@ -156,11 +155,7 @@ func TestRestoreAllClearsNodeExtraCACertsOnDarwinOnly(t *testing.T) {
 func TestUninstallCleanupKeepsUnloadableConfig(t *testing.T) {
 	service, home := residueTestService(t)
 	claudePath := takeOverClaude(t, service, home)
-	host, err := backend.NewHost(service.store, nil)
-	if err != nil {
-		t.Fatalf("new backend host: %v", err)
-	}
-	service.backendHost = host
+	service.backendHost = newTestBackendHost(t, service.store)
 	broken := "clients: [broken\n"
 	if err := os.WriteFile(service.configPath, []byte(broken), 0o600); err != nil {
 		t.Fatal(err)
@@ -170,7 +165,7 @@ func TestUninstallCleanupKeepsUnloadableConfig(t *testing.T) {
 		t.Fatalf("前提:降级态下应返回上次可用、开关仍开着的配置, err=%v", err)
 	}
 
-	_, err = runRestoreAll(t, service, RestoreAllOptions{DisableBindings: true})
+	_, err := runRestoreAll(t, service, RestoreAllOptions{DisableBindings: true})
 	if err == nil || !strings.Contains(err.Error(), "接管开关没有关闭") {
 		t.Fatalf("降级态下应说明开关没有关闭, got %v", err)
 	}

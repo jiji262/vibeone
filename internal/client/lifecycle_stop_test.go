@@ -79,10 +79,7 @@ func saveEnabledClientConfig(t *testing.T, store *serverconfig.Store, clientID s
 // 用于验证「客户端恢复失败不阻断服务停止」时 backend/relay 是否真的被停掉。
 func newRunningBackendAndRelay(t *testing.T, store *serverconfig.Store) (*backend.Host, *relay.Host) {
 	t.Helper()
-	backendHost, err := backend.NewHost(store, nil)
-	if err != nil {
-		t.Fatalf("new backend host: %v", err)
-	}
+	backendHost := newTestBackendHost(t, store)
 	if err := backendHost.Start(context.Background()); err != nil {
 		t.Fatalf("start backend host: %v", err)
 	}

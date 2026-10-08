@@ -112,17 +112,14 @@ func newDiagnosticFixture(t *testing.T) diagnosticFixture {
 	return diagnosticFixture{service: service, logsRoot: dir, exact: exact, credentials: credentials}
 }
 
+// newDiagnosticBackendHost 必须在临时 HOME 建好之后调用:收尾 Stop 要排在删临时目录之前。
 func newDiagnosticBackendHost(t *testing.T, dir string, cfg serverconfig.Config) *backend.Host {
 	t.Helper()
 	store := serverconfig.NewStore(filepath.Join(dir, "config.yaml"), dir)
 	if _, err := store.Save(context.Background(), cfg); err != nil {
 		t.Fatalf("save fixture config: %v", err)
 	}
-	host, err := backend.NewHost(store, nil)
-	if err != nil {
-		t.Fatalf("new backend host: %v", err)
-	}
-	return host
+	return newTestBackendHost(t, store)
 }
 
 func diagnosticFixtureConfig() serverconfig.Config {
