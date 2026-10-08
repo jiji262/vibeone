@@ -215,13 +215,20 @@ func (store *Store) Close() error {
 	if store == nil || store.db == nil {
 		return nil
 	}
-	if store.cancelLifetime != nil {
-		store.cancelLifetime()
-	}
+	store.CancelBackgroundWork()
 	if store.maintenanceDone != nil {
 		<-store.maintenanceDone
 	}
 	return store.db.Close()
+}
+
+// CancelBackgroundWork 取消 lifetime,叫停后台启动维护与首次建桶,但不关库:
+// 应用关停一开始就调用,后面的关停步骤(写扫描结果等)不必排在 O(全库) 的构建后面。
+// Close 也会调用它;重复调用无害。
+func (store *Store) CancelBackgroundWork() {
+	if store != nil && store.cancelLifetime != nil {
+		store.cancelLifetime()
+	}
 }
 
 // AwaitStartupMaintenance blocks until background startup maintenance finishes.

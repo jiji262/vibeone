@@ -64,13 +64,21 @@ func (process *usageAgentOwnedProcess) Run(ctx context.Context) error {
 
 type usageAgentResourceHook struct {
 	mu        sync.Mutex
+	prepare   func()
 	close     func() error
 	attempted bool
 	result    error
 }
 
-func newUsageAgentResourceHook(close func() error) *usageAgentResourceHook {
-	return &usageAgentResourceHook{close: close}
+func newUsageAgentResourceHook(prepare func(), close func() error) *usageAgentResourceHook {
+	return &usageAgentResourceHook{prepare: prepare, close: close}
+}
+
+// PrepareShutdown 在关停一开始叫停数据库的后台工作,但不关库(关库仍在 Shutdown)。
+func (resource *usageAgentResourceHook) PrepareShutdown() {
+	if resource.prepare != nil {
+		resource.prepare()
+	}
 }
 
 func (*usageAgentResourceHook) Start(context.Context) error { return nil }

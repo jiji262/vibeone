@@ -117,7 +117,8 @@ func buildUsageRuntimeConfig(ctx context.Context,
 		return agent.RunnerConfig{}, nil,
 			errors.Join(fmt.Errorf("open usage exporter snapshot catalog: %w", err), database.Close())
 	}
-	owner := newUsageAgentResourceHook(func() error { return errors.Join(catalog.Close(), database.Close()) })
+	owner := newUsageAgentResourceHook(database.CancelBackgroundWork,
+		func() error { return errors.Join(catalog.Close(), database.Close()) })
 	config, err := composeUsageAgent(usageAgentCompositionInput{ctx: ctx, database: database,
 		blobs: dependencies.newBlobStore(), catalog: catalog, owner: owner, dependencies: dependencies})
 	if err != nil {
