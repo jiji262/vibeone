@@ -172,9 +172,11 @@ test("点一行展开详情:请求 ID、状态码、分类、来源、错误", a
   unmount();
 });
 
-test("详情只列有值的字段", () => {
-  const labels = summaryDetailRows({ client: "cursor", status: 0, class: "connect_failed", channelId: "ch-1" }).map((row) => row.label);
-  assert.deepEqual(labels, ["工具", "分类", "渠道"]);
+test("详情只列有值的字段;v-for 的 key 用字段名(label 经 i18n 转换后是对象,不是字符串)", () => {
+  const rows = summaryDetailRows({ client: "cursor", status: 0, class: "connect_failed", channelId: "ch-1" });
+  assert.deepEqual(rows.map((row) => row.label), ["工具", "分类", "渠道"]);
+  assert.deepEqual(rows.map((row) => row.key), ["client", "class", "channel"]);
+  assert.match(read("../src/components/diagnostics/DiagnosticsFailures.vue"), /v-for="item in detailRows" :key="item\.key"/);
 });
 
 test("入口:接管页与 Cursor 页的最近失败区块、设置页「本机文件」都能打开诊断抽屉", () => {
