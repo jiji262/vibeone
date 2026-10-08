@@ -177,6 +177,15 @@
 - **既有遗留(未修)**:正常运行中用户手改 config.yaml,后端热重载成功,前端同样不知道;之后在界面上保存或启动服务,会用旧的界面状态覆盖手改内容。修法同规则②,但会改变正常路径,需单独立项。
 - **回归入口**:`internal/backend/server/config/manager_health_test.go`、`manager_archive_test.go`、`store_decode_test.go`;`frontend/tests/startServiceConfigRecovery.test.mjs`(用 `@wailsio/runtime` 的 `setTransport` 记录真实绑定调用,方法名从生成的 bindings 反查)。
 
+## 客户端接管还原
+
+### 没有快照时只给一条没有出路的错误,「待还原」的残留永远还原不掉(已修,2026-10-08)
+
+- **现象**:Codex 接管中异常退出、快照条目又丢了(删过数据目录等),托管清单一直标「指向本机中继」,启动残留提示条每次启动都回来,全部还原 / 卸载前清理每次都报「客户端 codex 尚未保存原始快照」。
+- **根因**:`RestoreWithoutSnapshot` 对 Claude 只剥我方值,对 Codex 直接转交 `Restore` 报错——同一状态在两个客户端上两套结论;清单判「待还原」(`liveIsManaged`)与还原路径能处理的范围对不上,形成死循环。
+- **规则**:①界面会标成「待还原」的状态,还原路径必须有一个能让它消失的结局:成功,或拒绝且错误写明手工出路(删哪几行、备份在哪)。「每次都报同一句没有出路的错误」不算 fail-closed。②没有基线时只剥无歧义的我方值(占位 key、模板证据),并且比捕获清洗更保守:捕获清洗解析不了就清空(改的是快照副本),直接改 live 时解析不了必须一个字节都不写;没有占位 key 的 auth.json 逐字节不动(可能是接管期间重新登录的凭据)。范式:`internal/clients/codex_no_snapshot.go`。
+- **测试**:用真实 Apply 造现场再 `ForgetSnapshot`,断言还原后清单不再 pending、下次启动的 `CaptureLaunchResidue` 为 clean(`internal/client/restore_all_codex_residue_test.go`)。
+
 ## 界面文案与状态口径
 
 ### 对外承诺写在文案里,却没人回到代码核对
@@ -185,6 +194,7 @@
 - **根因**:文案是按「想做到的样子」写的,代码后来变了或从没做到;没有任何测试把文案和 Go 侧事实绑在一起。
 - **规则**:凡是关于「数据去哪、改了用户什么、怎么撤销」的句子,写之前找到对应代码行;依赖尚未修的后端行为时写「现在的如实版」,不提前写修好后的承诺。能从 Go 源码取到的事实(证书 CN、路径)用测试直接读 Go 常量比对(范式:`frontend/tests/onboardingCopy.test.mjs` 读 `internal/certs/fingerprint.go` 的 `CASubjectCommonName`),再做一次变异检验确认测试会红。
 - **隐藏一个字段 ≠ 隐藏这个取值**(2026-10-08,诊断信息「隐藏上游地址」):第一版只把摘要与配置形态的 `host=` 字段写成 hidden,文案也说「请求摘要里不写渠道的 host」;可连不上上游时的错误原文是 `Post "https://<host>/v1/messages": dial tcp: lookup <host>`,同一个 host 照样在 `error=` 里,app.log 的失败行又再写一遍。隐藏或脱敏某个取值前,先列出它还会嵌在哪些自由文本里(错误原文、lastError、日志),按取值替换而不是按字段名置空;测试夹具要把取值放进自由文本,只放在结构化字段里的夹具证明不了「隐藏」。
+- **新入口复用旧动作,文案跟旧入口的如实版本走**(2026-10-08,全部还原确认框):全部还原与停止服务是同一套恢复,接管页、恢复方式选择、Codex 页都写了「auth.json 整份恢复」,新确认框却另写一句概括「只还原接管改写的几项」,把接管期间重新登录的凭据会被换掉这件事藏了起来。新入口触发已有动作时,先 grep 已有入口怎么描述同一动作,照它的口径写,并用测试钉住关键短语(范式:`managedFootprint.test.mjs` 的确认框测试)。
 - **联网清单是单一真源**:指南 `NetworkList.vue` 与 README「联网清单」必须同步改;新增任何出站请求(含本机 OTel 转发到用户原导出地址这类间接出站)都要在两处各加一行。
 
 ### 同一个「已接入」概念,三处各算各的
