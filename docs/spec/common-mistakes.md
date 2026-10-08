@@ -177,6 +177,15 @@
 - **既有遗留(未修)**:正常运行中用户手改 config.yaml,后端热重载成功,前端同样不知道;之后在界面上保存或启动服务,会用旧的界面状态覆盖手改内容。修法同规则②,但会改变正常路径,需单独立项。
 - **回归入口**:`internal/backend/server/config/manager_health_test.go`、`manager_archive_test.go`、`store_decode_test.go`;`frontend/tests/startServiceConfigRecovery.test.mjs`(用 `@wailsio/runtime` 的 `setTransport` 记录真实绑定调用,方法名从生成的 bindings 反查)。
 
+### 拿「降级态」当「磁盘能不能覆盖」的判据,后台写入覆盖了节流窗口内刚写坏的文件(2026-10-08 已修)
+
+- **现象**:用户手改 config.yaml 存了个错字,500ms 热重载节流窗口内 Cursor 切了 agent 模型,`SaveLastAgentModelHash` 用内存里的旧配置覆盖了用户的文件(只剩 `.corrupt-` 副本),横幅还说「无法加载的 config.yaml 已被本次保存覆盖」——用户根本没保存过。
+- **根因**:后台写入只问「是否降级」,而降级标记要等热重载探测到坏文件才置位,节流窗口内刚写坏的文件不在降级态。显式保存与后台写入又共用同一个写盘流程,「覆盖前留副本 + 记 `ArchivedPath`」这类只属于显式保存的副作用被一并带给了后台写入。
+- **修法**:后台写入专用的 `Store.Save` 在 `store.mu` 下先用 `decodeConfig` 查磁盘原文,无法加载就拒写、留副本并返回 `*CorruptConfigError`;`Manager.saveBackground` 收到后照热重载失败处理(进入降级态、只改内存),取内存配置、写盘、记失败全程持 `reloadMu`。`ArchivedPath` 只由显式 `Save` 设置。
+- **规则**:「能不能覆盖磁盘」要在写盘的同一把锁下现场查,不能借用异步探测留下的结论(降级标记、指纹、节流后的快照),它们只说明「上次看时」。写盘入口按调用者分开,覆盖与提示类副作用只属于用户的显式动作。
+- **既有遗留(未修)**:节流窗口内用户手改成**能加载**的内容,后台写入仍会用内存旧配置覆盖它(`TestSaveLastAgentModelHashNeverLeavesRestorePoint` 的夹具正是这一情形)。修法是后台写入前绕过节流重载一次,会改变正常路径,需单独立项。
+- **回归入口**:`manager_background_write_test.go`(`holdReloadThrottle` 把上次热重载时间推到未来,确定性复现节流窗口,不靠 sleep)。
+
 ## relay 直通流与诊断
 
 ### 把「读上游出错」当成「请求没完成」,已收口的响应被断流(2026-10-08 已修)
