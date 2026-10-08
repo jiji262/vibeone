@@ -44,21 +44,68 @@ func completedStreamCases() []terminalCase {
 	}
 }
 
+// holdingUpstream 写出 body 并 Flush 后既不断开也不再发字节,等空闲看门狗切断上游。
+func holdingUpstream(t *testing.T, response fixedUpstreamResponse) *httptest.Server {
+	t.Helper()
+	release := make(chan struct{})
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		for key, value := range response.headers {
+			w.Header().Set(key, value)
+		}
+		w.WriteHeader(response.status)
+		_, _ = io.WriteString(w, response.body)
+		w.(http.Flusher).Flush()
+		select {
+		case <-release:
+		case <-r.Context().Done():
+		}
+	}))
+	t.Cleanup(func() {
+		close(release)
+		upstream.Close()
+	})
+	return upstream
+}
+
+// streamEnding 是上游写完 body 之后的一种异常收尾;class 是正文没收完或判断不了时摘要的分类。
+type streamEnding struct {
+	name     string
+	upstream func(t *testing.T, response fixedUpstreamResponse) *httptest.Server
+	class    reqdiag.Class
+}
+
+// abnormalEndings 是本分支可能与 main 结局不同的两种收尾:不写 chunked 终止块就断开、
+// 空闲看门狗切断上游。上游正常结束由 TestDirectStreamCleanEOFUnchanged 覆盖。
+var abnormalEndings = []streamEnding{
+	{"不干净断开", interruptingUpstream, reqdiag.ClassStreamInterrupted},
+	{"空闲超时", holdingUpstream, reqdiag.ClassIdleTimeout},
+}
+
+// relayWithEnding 让上游写完 tc.body 后按 ending 收尾,经真实连接取回响应与唯一一条摘要。
+func relayWithEnding(t *testing.T, tc terminalCase, ending streamEnding) (relayHTTPResult, reqdiag.Summary) {
+	t.Helper()
+	host := tc.bind(t, ending.upstream(t, sseUpstream(tc.body)).URL)
+	host.idleTimeoutOverride = 200 * time.Millisecond
+	capture := withCapture(host)
+	got := relayOverHTTP(t, host, tc.path, tc.request)
+	return got, capture.only(t)
+}
+
 // 回归钉子(对齐 main):终止事件已完整写给客户端后,上游不写 chunked 终止块就断开,
-// 客户端照旧读到正常结束,摘要按正常结束记 ok,不算流中断。
-func TestDirectStreamCompletedThenUncleanCloseEndsCleanly(t *testing.T) {
-	for _, tc := range completedStreamCases() {
-		t.Run(tc.name, func(t *testing.T) {
-			host := tc.bind(t, interruptingUpstream(t, sseUpstream(tc.body)).URL)
-			capture := withCapture(host)
-			got := relayOverHTTP(t, host, tc.path, tc.request)
-			if got.status != http.StatusOK || got.body != tc.body || got.readErr != nil {
-				t.Fatalf("已收口的流必须正常结束: status=%d body=%q err=%v", got.status, got.body, got.readErr)
-			}
-			if summary := capture.only(t); summary.Class != reqdiag.ClassOK || summary.Error != "" {
-				t.Fatalf("已收口的流记 ok: %#v", summary)
-			}
-		})
+// 或既不断开也不再发字节直到空闲看门狗切断,客户端照旧读到正常结束,摘要按正常结束记 ok。
+func TestDirectStreamCompletedThenAbnormalEndEndsCleanly(t *testing.T) {
+	for _, ending := range abnormalEndings {
+		for _, tc := range completedStreamCases() {
+			t.Run(ending.name+"/"+tc.name, func(t *testing.T) {
+				got, summary := relayWithEnding(t, tc, ending)
+				if got.status != http.StatusOK || got.body != tc.body || got.readErr != nil {
+					t.Fatalf("已收口的流必须正常结束: status=%d body=%q err=%v", got.status, got.body, got.readErr)
+				}
+				if summary.Class != reqdiag.ClassOK || summary.Error != "" {
+					t.Fatalf("已收口的流记 ok: %#v", summary)
+				}
+			})
+		}
 	}
 }
 
@@ -69,33 +116,6 @@ func TestLocalCodexStreamCompletedThenUncleanCloseEndsCleanly(t *testing.T) {
 	got := relayOverHTTP(t, host, "/codex/responses", codexStreamBody)
 	if got.status != http.StatusOK || got.body != body || got.readErr != nil {
 		t.Fatalf("已收口的流必须正常结束: status=%d body=%q err=%v", got.status, got.body, got.readErr)
-	}
-}
-
-// 终止事件之后上游既不断开也不再发字节,空闲看门狗切断上游:与 main 一样正常结束。
-func TestDirectStreamIdleAfterTerminalEndsCleanly(t *testing.T) {
-	const body = "event: message_start\ndata: {}\n\nevent: message_stop\ndata: {}\n\n"
-	release := make(chan struct{})
-	defer close(release)
-	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "text/event-stream")
-		_, _ = io.WriteString(w, body)
-		w.(http.Flusher).Flush()
-		select {
-		case <-release:
-		case <-r.Context().Done():
-		}
-	}))
-	defer upstream.Close()
-	host := bindClaudeFixture(t, upstream.URL)
-	host.idleTimeoutOverride = 200 * time.Millisecond
-	capture := withCapture(host)
-	got := relayOverHTTP(t, host, "/claude/v1/messages", claudeStreamBody)
-	if got.status != http.StatusOK || got.body != body || got.readErr != nil {
-		t.Fatalf("终止事件后的空闲超时按正常结束: status=%d body=%q err=%v", got.status, got.body, got.readErr)
-	}
-	if summary := capture.only(t); summary.Class != reqdiag.ClassOK {
-		t.Fatalf("终止事件后的空闲超时记 ok: %#v", summary)
 	}
 }
 
@@ -129,14 +149,15 @@ func TestDirectStreamTerminalLookalikesStillAbort(t *testing.T) {
 		{"chat 流里的 response.completed", "/codex/v1/chat/completions", codexStreamBody,
 			"event: response.completed\ndata: {\"type\":\"response.completed\"}\n\n", bindCodexChat},
 	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			host := tc.bind(t, interruptingUpstream(t, sseUpstream(tc.body)).URL)
-			capture := withCapture(host)
-			assertAborted(t, relayOverHTTP(t, host, tc.path, tc.request), tc.body)
-			if summary := capture.only(t); summary.Class != reqdiag.ClassStreamInterrupted {
-				t.Fatalf("未收口的流记流中断: %#v", summary)
-			}
-		})
+	for _, ending := range abnormalEndings {
+		for _, tc := range cases {
+			t.Run(ending.name+"/"+tc.name, func(t *testing.T) {
+				got, summary := relayWithEnding(t, tc, ending)
+				assertAborted(t, got, tc.body)
+				if summary.Class != ending.class || !strings.Contains(summary.Error, abortedDisposition) {
+					t.Fatalf("未收口的流记 %s 与处置方式: %#v", ending.class, summary)
+				}
+			})
+		}
 	}
 }
