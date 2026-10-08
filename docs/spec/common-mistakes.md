@@ -251,6 +251,11 @@
 - **事实**（2026-10-08，C20 费用确认框）：`Modal.vue` 用了 `v-show` 和 `<Transition>`，两者都来自 runtime-dom：`v-show` 写 `el.style.display`，`Transition` 要 `classList` 和 `requestAnimationFrame`。`vueMount.mjs` 的节点是普通对象，挂载即报 `Cannot read properties of undefined (reading 'display')`；补上 `style` 也会卡在 `Transition`。
 - **规则**：弹窗类组件把状态与结算放进 composable 单独测（范式：`useModelTestCostConfirm.js`），组件只剩模板；模板里的文案与结构用 `vue/server-renderer` 的 `renderToString` 断言，Teleport 的内容在 `context.teleports.body` 里（范式：`modelTestCostConfirm.test.mjs`、`modelTestPins.test.mjs`）。不要为了能挂载去给 `vueMount.mjs` 补 DOM 动画相关的桩。
 
+### 夹具用了生产接线造不出的形态，死分支被测成「已覆盖」
+
+- **现象**（2026-10-08 批量审查）：模型页测速行的「配置已改动」标记永远不会出现。判定要求「结果按渠道 ID 命中、hash 却不一致」，可模型页的行来自 `flattenProvidersToModelAdapters`，`id` 恒为空，只能按 requestHash 命中，命中即 hash 相等。守护测试手写了 `{id: "ch"}` 的适配器，生产从不产生这种形态，测试全绿。
+- **规则**：给派生层判定写测试，至少一条用真实接线（与页面同一组 `toAdapters` / `getRequestHash`）造输入；夹具里出现某个字段前，先确认生产路径会填它。设计与红队意见冲突时以设计为准（C20 设计第 3 点：匹配按 requestHash，配置改动后回到「待检测」），这一档已删，范式见 `modelTestFreshness.test.mjs` 的「模型页接线」用例。
+
 ## Artifact 分段读取
 
 ### 在 chunk EOF 时过早返回整个 artifact EOF

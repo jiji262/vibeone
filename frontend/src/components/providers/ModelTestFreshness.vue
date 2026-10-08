@@ -13,7 +13,7 @@ const now = useMinuteClock();
 const settled = computed(() => props.row.status === "success" || props.row.status === "error");
 const ageText = computed(() => (settled.value ? modelTestAgeText(props.row.result?.testedAt, now.value) : ""));
 const staleLabel = computed(() => (settled.value
-  ? modelTestStaleLabel(modelTestStaleReason(props.row.result, props.row.requestHash, now.value))
+  ? modelTestStaleLabel(modelTestStaleReason(props.row.result, now.value))
   : ""));
 </script>
 

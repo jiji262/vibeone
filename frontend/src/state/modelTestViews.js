@@ -38,8 +38,6 @@ export function buildProviderModelTestViews(
         result,
         running,
         status: running ? "running" : result?.status || "idle",
-        // 当前配置的 hash：结果按渠道 ID 命中时，与它不一致说明配置已改动（C20 过期标记）。
-        requestHash,
       };
     });
 
