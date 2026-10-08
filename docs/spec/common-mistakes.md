@@ -179,12 +179,12 @@
 
 ## relay 直通流与诊断
 
-### 把「读上游出错」当成「请求没完成」,已收口的流被断流(2026-10-08 已修)
+### 把「读上游出错」当成「请求没完成」,已收口的响应被断流(2026-10-08 已修)
 
-- **现象**:直通流中途失败改为 `panic(http.ErrAbortHandler)` 之后,上游在 `message_stop` / `response.completed` / `data: [DONE]` 之后不写 chunked 终止块或 RST 断开(部分网关、CDN 如此),main 上客户端读到正常结束,改后被断流:Codex 整轮重试(重复请求与计费),摘要把成功请求记成 `stream_interrupted`。
-- **根因**:完成与否看的是传输层(`streamCopy` 有没有 readErr),而请求的完成判据在协议层(终止事件是否已整帧写给客户端)。
-- **为何漏检**:旧行为钉子只有「上游干净结束」,计划里的回归风险只列了「正常 EOF 被当成失败」,没有「协议已完成 × 传输层不干净」这个组合。
-- **规则**:改变传输错误的处置(中断、重试、记失败)之前,先写出协议层的「完成」判据,再为「已完成 × 无终止块 / RST / 空闲超时」各写一条经真实 HTTP 连接的测试(范式 `relay/stream_terminal_test.go`);识别不了的(压缩流)才沿用新处置,并写进 conventions §5。
+- **现象**:直通流中途失败改为 `panic(http.ErrAbortHandler)` 之后,上游在 `message_stop` / `response.completed` / `data: [DONE]` 之后不写 chunked 终止块或 RST 断开(部分网关、CDN 如此),main 上客户端读到正常结束,改后被断流:Codex 整轮重试(重复请求与计费),摘要把成功请求记成 `stream_interrupted`。非流式 JSON(非流式补全、count_tokens)按 chunked 发完后同样断开、完整的压缩事件流同样断开,也都被断流。
+- **根因**:完成与否看的是传输层(`streamCopy` 有没有 readErr),而请求的完成判据在协议层(终止事件是否已整帧写给客户端、JSON 顶层是否已闭合)。
+- **为何漏检**:旧行为钉子只有「上游干净结束」,计划里的回归风险只列了「正常 EOF 被当成失败」,没有「已完成 × 传输层不干净」这个组合。第一轮修复只按协议事件铺了事件流;非流式 JSON 只钉了 `Content-Length` 版本(Go 读到声明长度就返回干净 EOF,本来就不受影响),真正受影响的 chunked 版本没测;压缩流被归为「识别不了就照新处置中断」,文档却写成与 main 一致。
+- **规则**:改变传输错误的处置(中断、重试、记失败)时,新处置只用在**能确认没完成**的响应上,识别不了的一律沿用旧处置。按「响应形态(事件流 / chunked JSON / `Content-Length` / 压缩实体 / 非补全路径)×收尾方式(干净 / 无终止块 / RST / 空闲超时)」铺矩阵,每格一条经真实 HTTP 连接的测试(范式 `relay/stream_terminal_test.go`、`relay/stream_body_verdict_test.go`);仍与旧行为不一致的格子逐条写进 conventions §5,不能笼统写「与 main 一致」。
 
 ### 连接成因只看里层错误,把代理的锅甩给上游
 
