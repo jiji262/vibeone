@@ -270,6 +270,12 @@
 - **反方向同样要等(2026-10-08 补)**:后台化之后,测试在 Open 之后亲手造「后台维护会处理的状态」——删除维护标记、启动对账标记、CAS blob 与孤儿——也必须先 `AwaitStartupMaintenance()`。否则负载一高,后台维护晚于测试才跑,替测试把标记清掉、把孤儿回收掉;单跑全绿,并行压测(32 进程 × 20 轮)32 份日志全红。`openTestStore` 已默认等待;直接调 `Open` 的测试要自己补。生产路径上后台维护替用户收尾是正确行为,错的只是测试以为拿到的是静止的库。
 - **诊断手段**：`internal/app/usage_probe*_test.go` 是 env-gated 真机探针(`VIBEONE_PROBE_REAL_RUNTIME=1`),分阶段计时启动;怀疑启动慢先跑它,不要猜。
 
+### 把尽力而为的清理挪进对账前段,一个删不掉的文件拖垮整次启动维护
+
+- **现象**(2026-10-08 评审):缓存会话回收从「首次打开 blob 时顺手删、错误全吞」挪进 `localBlobStore.Reconcile` 后,死会话快照只要能读不能删(0400、不可变标记、Windows 只读属性),对账就在 CAS 回收之前返回错误:孤儿 blob 不收,`startup_reconcile_failed` 缺口一直挂着,文件不改回来每次启动都一样。main 上同一个文件只是静默留着。
+- **根因**:挪位置只搬了逻辑没搬语义。原位置「失败只是晚点删」,新位置成了 `return nil, err`,次要清理继承了主流程 fail-closed 的错误传播;回收内部又在第一个删除失败处返回,一个文件挡住所有死会话。
+- **规则**:把步骤挪进别的流水线前,先问它在原位置失败的后果;次要清理只让 ctx 结束冒泡,其余失败连原因写 app.log(启动维护的报告没人读)。逐个文件尽力删时,删不掉快照的会话保留租约,不在拿不准时多删。失败路径用包级 seam 造(先例 `removeQuarantinedUsageFile`,回归入口 `blob_cache_reclaim_failure_test.go`)。
+
 ### 派生库损坏时修库不如重建
 
 - **事实**：2026-08-13 真机 usage.db 出现 `database disk image is malformed`(多棵 B-tree rowid 乱序+孤儿页),诱因是多进程并发写+SIGKILL 窗口。`.recover` 会带回静默错数据。
