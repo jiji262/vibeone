@@ -1,6 +1,7 @@
 package relay
 
 import (
+	"bytes"
 	"strings"
 	"testing"
 )
@@ -106,4 +107,55 @@ func TestTerminalTrackerResponsesOpenAIEndMarkers(t *testing.T) {
 		{"claude 流不认顶层 error", anthropicFailureFrame, []string{`data: {"error":{"message":"x"}}` + "\n\n"}, bodyIncomplete},
 		{"claude 流不认 [DONE]", anthropicFailureFrame, []string{"data: [DONE]\n\n"}, bodyIncomplete},
 	})
+}
+
+// 一帧有多行 data 时按 SSE 用 \n 拼成一份再判定(Codex、openai 与 Anthropic 的 SDK 都这样解析):
+// 单看某一行像不像终止事件都不算数;拼起来的 data 同样只缓存前 maxTerminalLineBytes 字节。
+func TestTerminalTrackerMultiLineData(t *testing.T) {
+	const responses, chat = responsesFailureFrame, chatFailureFrame
+	manyLines := strings.Repeat(`data: "`+strings.Repeat("x", 1000)+"\",\n", 70)
+	runTrackerCases(t, []trackerCase{
+		{"responses 终止事件分成多行", responses,
+			[]string{"data: {\ndata: \"type\":\"response.completed\",\ndata: \"response\":{}}\n\n"}, bodyComplete},
+		{"多行跨块写出", responses,
+			[]string{"data: {\n", "data: \"type\":\"response.comp", "leted\"}\r\n", "\r\n"}, bodyComplete},
+		{"chat finish_reason 块分成多行", chat,
+			[]string{chatDeltaFrame, "data: {\"choices\":[{\"index\":0,\"delta\":{},\ndata: \"finish_reason\":\"stop\"}]}\n\n"}, bodyComplete},
+		{"chat 顶层 error 分成多行", chat, []string{"data: {\"error\":\ndata: {\"message\":\"x\"}}\n\n"}, bodyComplete},
+		{"claude 只有 data 的 message_stop 分成多行", anthropicFailureFrame,
+			[]string{"data: {\ndata: \"type\":\"message_stop\"}\n\n"}, bodyComplete},
+		{"单看第二行像终止事件", responses,
+			[]string{"data: {\"type\":\"response.output_text.delta\",\"delta\":\ndata: {\"type\":\"response.completed\"}}\n\n"}, bodyIncomplete},
+		{"chat 单看第二行像结束块", chat,
+			[]string{"data: {\"choices\":[{\"delta\":{\"content\":\ndata: {\"choices\":[{\"finish_reason\":\"stop\"}]}}}]}\n\n"}, bodyIncomplete},
+		{"type 的取值被拆在两行之间", responses,
+			[]string{"data: {\"type\":\"response.compl\ndata: eted\"}\n\n"}, bodyIncomplete},
+		{"[DONE] 被拆成两行", chat, []string{chatDeltaFrame, "data: [\ndata: DONE]\n\n"}, bodyIncomplete},
+		{"多行的非终止帧", responses,
+			[]string{"data: {\ndata: \"type\":\"response.output_text.delta\",\ndata: \"delta\":\"hi\"}\n\n"}, bodyIncomplete},
+		{"多行终止帧没有空行", responses, []string{"data: {\ndata: \"type\":\"response.completed\"}\n"}, bodyUnknown},
+		{"多行帧停在写出 type 之前", responses, []string{"data: {\ndata: \"sequence_number\":1,\n"}, bodyIncomplete},
+		{"合计超长、type 在首行", responses,
+			[]string{"data: {\"type\":\"response.completed\",\"r\":[\n" + manyLines + "data: \"\"]}\n\n"}, bodyComplete},
+		{"合计超长、type 在缓存上限之外", responses,
+			[]string{"data: {\"r\":[\n" + manyLines + "data: \"\"],\"type\":\"response.completed\"}\n\n"}, bodyUnknown},
+	})
+}
+
+// 拼接 data 的缓存有上限:多少行 data 都只留前 maxTerminalLineBytes 字节;某一行超长之后,
+// 后面的行不再拼进来(否则缓存的就不是真实值的前缀)。
+func TestTerminalTrackerFrameDataBounded(t *testing.T) {
+	tracker := &terminalEventTracker{shape: responsesFailureFrame}
+	line := []byte("data: " + strings.Repeat("x", 4096) + "\n")
+	for range 64 {
+		tracker.scan(line)
+	}
+	if got := len(tracker.data); got > maxTerminalLineBytes {
+		t.Fatalf("拼接 data 缓存了 %d 字节,超过上限 %d", got, maxTerminalLineBytes)
+	}
+	tracker = &terminalEventTracker{shape: responsesFailureFrame}
+	tracker.scan([]byte("data: {\"r\":\"" + overflowPad + "\ndata: tail\n"))
+	if !tracker.dataOverflow || bytes.ContainsRune(tracker.data, '\n') {
+		t.Fatalf("超长行之后的 data 行不应拼进缓存: overflow=%v tail=%q", tracker.dataOverflow, tracker.data[len(tracker.data)-8:])
+	}
 }

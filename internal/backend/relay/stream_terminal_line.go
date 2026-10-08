@@ -17,26 +17,36 @@ var terminalEvents = map[streamFailureShape][]string{
 	responsesFailureFrame: {"response.completed", "response.failed", "response.incomplete", "error"},
 }
 
-// lineKind 是一行对「是否已收口」的贡献,越往后越强;一帧取其中最强的一行。
+// lineKind 是 event 行或整帧 data 对「是否已收口」的贡献,越往后越强;一帧取其中最强的一种。
 type lineKind int
 
 const (
 	lineOrdinary lineKind = iota
-	// lineUndetermined:超长 data 行的前缀里读不出类型,不知道它是不是终止事件。
+	// lineUndetermined:超长 data 的前缀里读不出类型,不知道它是不是终止事件。
 	lineUndetermined
 	lineTerminal
 )
 
-// classify 判断一行是否带终止事件;truncated 表示 line 只是超长行的前缀。
-func (writer *terminalEventTracker) classify(line []byte, truncated bool) lineKind {
+// addLine 把非空的一行计入当前帧:event 行当场判定;data 行只拼接,等整帧再判定——
+// 上游把一个 JSON 拆成多行 data 时,单看某一行判不对;其余字段(id、retry、注释)不影响。
+func (writer *terminalEventTracker) addLine(line []byte, truncated bool) {
 	if name, ok := bytes.CutPrefix(line, []byte("event:")); ok {
-		return terminalKind(writer.isTerminal(string(bytes.TrimSpace(name))))
+		writer.event = max(writer.event, terminalKind(writer.isTerminal(string(bytes.TrimSpace(name)))))
+	} else if value, ok := bytes.CutPrefix(line, []byte("data:")); ok {
+		writer.appendData(value, truncated)
 	}
-	data, ok := bytes.CutPrefix(line, []byte("data:"))
-	if !ok {
-		return lineOrdinary
+}
+
+// frameKind 判定当前帧:event 行里最强的一种与拼起来的 data 取强者。
+func (writer *terminalEventTracker) frameKind() lineKind {
+	if !writer.hasData {
+		return writer.event
 	}
-	data = bytes.TrimSpace(data)
+	return max(writer.event, writer.classifyData(writer.data, writer.dataOverflow))
+}
+
+// classifyData 判断一帧拼起来的 data 是否是终止事件;truncated 表示 data 只是前缀。
+func (writer *terminalEventTracker) classifyData(data []byte, truncated bool) lineKind {
 	switch {
 	case writer.shape == chatFailureFrame:
 		return chatDataKind(data, truncated)

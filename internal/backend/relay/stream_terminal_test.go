@@ -72,6 +72,10 @@ func completedStreamCases() []terminalCase {
 		{"codex 只有 data 的超长 response.completed、type 不是首个字段", "/codex/v1/responses", codexStreamBody,
 			"data: {\"sequence_number\":3,\"type\":\"response.completed\",\"response\":{\"output\":\"" +
 				overflowPad + "\"}}\n\n", bindCodexResponses},
+		{"codex 只有 data、response.completed 分成多行 data", "/codex/v1/responses", codexStreamBody,
+			"data: {\"type\":\"response.created\"}\n\ndata: {\ndata: \"type\":\"response.completed\",\ndata: \"response\":{}}\n\n", bindCodexResponses},
+		{"codex chat finish_reason 块分成多行 data", "/codex/v1/chat/completions", codexStreamBody,
+			chatDeltaFrame + "data: {\"choices\":[{\"index\":0,\"delta\":{},\ndata: \"finish_reason\":\"stop\"}]}\n\n", bindCodexChat},
 	}
 }
 
@@ -192,6 +196,12 @@ func TestDirectStreamTerminalLookalikesStillAbort(t *testing.T) {
 			"data: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\\\"finish_reason\\\":\\\"stop\\\"\"},\"finish_reason\":null}]}\n\n", bindCodexChat},
 		{"只有 data 的超长非终止事件", "/codex/v1/responses", codexStreamBody,
 			"data: {\"type\":\"response.output_text.done\",\"text\":\"" + overflowPad + " response.completed\"}\n\n", bindCodexResponses},
+		{"多行 data 的增量帧", "/codex/v1/responses", codexStreamBody,
+			"data: {\ndata: \"type\":\"response.output_text.delta\",\ndata: \"delta\":\"hi\"}\n\n", bindCodexResponses},
+		{"多行 data 里单看一行像终止事件", "/codex/v1/responses", codexStreamBody,
+			"data: {\"type\":\"response.output_text.delta\",\"delta\":\ndata: {\"type\":\"response.completed\"}}\n\n", bindCodexResponses},
+		{"chat 多行 data 的未结束块", "/codex/v1/chat/completions", codexStreamBody,
+			"data: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"hi\"},\ndata: \"finish_reason\":null}]}\n\n", bindCodexChat},
 	}
 	for _, ending := range abnormalEndings {
 		for _, tc := range cases {
@@ -217,6 +227,8 @@ func TestDirectStreamUndecidableEndsLikeMain(t *testing.T) {
 			"data: {\"response\":{\"output\":\"" + overflowPad + "\"},\"type\":\"response.completed\"}\n\n", bindCodexResponses},
 		{"chat 超长块读不出 finish_reason", "/codex/v1/chat/completions", codexStreamBody,
 			"data: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"" + overflowPad + "\"},\"finish_reason\":\"stop\"}]}\n\n", bindCodexChat},
+		{"多行 data 的终止帧没有空行收尾", "/codex/v1/responses", codexStreamBody,
+			"data: {\"type\":\"response.created\"}\n\ndata: {\ndata: \"type\":\"response.completed\"}\n", bindCodexResponses},
 	}
 	for _, ending := range abnormalEndings {
 		for _, tc := range cases {

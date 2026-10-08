@@ -8,8 +8,9 @@ import (
 	"net/http"
 )
 
-// maxTerminalLineBytes 是逐行识别时缓存的单行上限(与用量捕获的单帧上限同级)。更长的行只留前缀:
-// OpenAI 与 Anthropic 都把 type 写在 data 的第一个字段,前缀里读得出;读不出的帧判为识别不了。
+// maxTerminalLineBytes 是逐行识别时缓存的单行上限(与用量捕获的单帧上限同级),
+// 一帧各 data 行拼起来的值也只缓存这么多。更长的只留前缀:OpenAI 与 Anthropic 都把 type
+// 写在 data 的第一个字段,前缀里读得出;读不出的帧判为识别不了。
 const maxTerminalLineBytes = 64 << 10
 
 // bodyVerdict 是对「已写给客户端的正文是否完整」的判断。
@@ -75,24 +76,28 @@ func (writer *completionWriter) Flush() {
 func (writer *completionWriter) Unwrap() http.ResponseWriter { return writer.ResponseWriter }
 
 // terminalEventTracker 逐行看事件流:某一帧里出现终止事件,且该帧以空行收尾,即记为已收口。
+// event 行逐行判定;data 行按 SSE 用 \n 拼成一份,整帧一起判定(见 frameKind)。
 // 出现过读不出类型、也没有终止事件的帧之后,只要没收口就判为识别不了。
 type terminalEventTracker struct {
 	shape        streamFailureShape
 	line         []byte
 	overflow     bool
 	afterCR      bool
-	frame        lineKind
+	event        lineKind
+	data         []byte
+	hasData      bool
+	dataOverflow bool
 	undetermined bool
 	completed    bool
 }
 
-// verdict:终止事件所在的帧还没等到空行(SSE 客户端不会派发它),或当前帧有读不出类型的行,
+// verdict:终止事件所在的帧还没等到空行(SSE 客户端不会派发它),或当前帧读不出类型,
 // 都判断不了是否完整。
 func (writer *terminalEventTracker) verdict() bodyVerdict {
 	switch {
 	case writer.completed:
 		return bodyComplete
-	case writer.undetermined || writer.frame != lineOrdinary:
+	case writer.undetermined || writer.frameKind() != lineOrdinary:
 		return bodyUnknown
 	}
 	return bodyIncomplete
@@ -125,22 +130,48 @@ func (writer *terminalEventTracker) scan(chunk []byte) {
 	}
 }
 
-// endLine 处理一整行:空行结束一帧,其余行按 classify 计入当前帧。
+// endLine 处理一整行:空行结束一帧,其余行按 addLine 计入当前帧。
 func (writer *terminalEventTracker) endLine() {
 	if len(writer.line) == 0 {
 		writer.endFrame()
 	} else {
-		writer.frame = max(writer.frame, writer.classify(writer.line, writer.overflow))
+		writer.addLine(writer.line, writer.overflow)
 	}
 	writer.line, writer.overflow = writer.line[:0], false
 }
 
 func (writer *terminalEventTracker) endFrame() {
-	switch writer.frame {
+	switch writer.frameKind() {
 	case lineTerminal:
 		writer.completed = true
 	case lineUndetermined:
 		writer.undetermined = true
 	}
-	writer.frame = lineOrdinary
+	writer.event, writer.data, writer.hasData, writer.dataOverflow = lineOrdinary, writer.data[:0], false, false
+}
+
+// appendData 把一行 data 的值拼进当前帧:与上一行之间补 \n(SSE 的拼法)。
+// truncated 表示这一行只缓存了前缀,此后拼进来的不再是真实值的前缀,一律丢弃。
+func (writer *terminalEventTracker) appendData(value []byte, truncated bool) {
+	if writer.hasData {
+		writer.appendBounded(dataLineSeparator)
+	}
+	writer.hasData = true
+	writer.appendBounded(bytes.TrimSpace(value))
+	writer.dataOverflow = writer.dataOverflow || truncated
+}
+
+// dataLineSeparator 是 SSE 拼接同一帧多行 data 时插入的分隔。
+var dataLineSeparator = []byte{'\n'}
+
+// appendBounded 只缓存前 maxTerminalLineBytes 字节,超出即记溢出。
+func (writer *terminalEventTracker) appendBounded(part []byte) {
+	if writer.dataOverflow {
+		return
+	}
+	if room := maxTerminalLineBytes - len(writer.data); len(part) > room {
+		writer.dataOverflow = true
+		part = part[:room]
+	}
+	writer.data = append(writer.data, part...)
 }
