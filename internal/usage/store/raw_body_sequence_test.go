@@ -7,7 +7,6 @@ import (
 	"path/filepath"
 	"sync"
 	"testing"
-	"time"
 )
 
 func TestRawBodySequenceLeasePersistsAcrossRestartAndCommit(t *testing.T) {
@@ -97,23 +96,10 @@ func TestRawBodySequenceReservationValidatesAndCancels(t *testing.T) {
 			t.Fatalf("invalid sequence %d accepted", sequence)
 		}
 	}
-	usageMutationMu.Lock()
-	defer usageMutationMu.Unlock()
-	ctx, cancel := context.WithCancel(context.Background())
-	result := make(chan error, 1)
-	go func() {
+	assertCanceledAtLockWait(t, func(ctx context.Context) error {
 		_, err := storage.ReserveRawBodyCursorSequence(ctx, record, 7)
-		result <- err
-	}()
-	cancel()
-	select {
-	case err := <-result:
-		if !errors.Is(err, context.Canceled) {
-			t.Fatalf("canceled sequence reserve error = %v", err)
-		}
-	case <-time.After(time.Second):
-		t.Fatal("canceled sequence reserve remained blocked")
-	}
+		return err
+	})
 }
 
 func TestRawBodyStaleCommitDoesNotReplaceNewLease(t *testing.T) {
