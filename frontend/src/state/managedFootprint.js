@@ -21,7 +21,8 @@ function clientRow(footprint, clientId, label) {
   const state = clientState(footprint, clientId);
   if (state.snapshotBroken) return { id: clientId, label, text: "接管快照损坏，自动还原会失败并给出手工恢复的办法", tone: "danger" };
   if (state.managed) return { id: clientId, label, text: "指向本机中继", tone: "ok" };
-  if (state.snapshotCaptured) return { id: clientId, label, text: "留有本次接管前的快照", tone: "ok" };
+  // 陈旧条目(旧版本停用接管不删条目,live 已不含 VibeOne 的值)不是本次接管的快照:按未改动展示。
+  if (state.snapshotCaptured && !state.snapshotStale) return { id: clientId, label, text: "留有本次接管前的快照", tone: "ok" };
   return { id: clientId, label, ...UNCHANGED };
 }
 

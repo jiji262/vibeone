@@ -21,7 +21,8 @@ const (
 // ManagedFootprint 是「VibeOne 改过的地方」只读清单(设置页抽屉、激活页还原入口、启动残留检测共用)。
 // 只汇总现有状态函数:不读 config.yaml、不开 sqlite、不跑外部命令,证书状态只取缓存值。
 type ManagedFootprint struct {
-	// Clients 是 Claude Code / Codex 的接管探测结果(不比对漂移,所以 Drift 恒为假)。
+	// Clients 是 Claude Code / Codex 的接管探测结果(不比对漂移,所以 Drift 恒为假);
+	// SnapshotStale 标出陈旧条目,它不算待还原项。
 	Clients []ClientTakeoverState `json:"clients"`
 	// CursorProxy 是 Cursor settings.json 里我方代理设置的状态:on / off / unknown(读不了或解析失败)。
 	CursorProxy string `json:"cursorProxy"`
@@ -62,9 +63,10 @@ func (s *ProxyService) collectFootprint() ManagedFootprint {
 	return footprint
 }
 
+// hasPending:陈旧条目(live 已不含我方值)不算待还原项——它也不是上次退出留下的改动。
 func (footprint ManagedFootprint) hasPending() bool {
 	for _, state := range footprint.Clients {
-		if state.SnapshotCaptured || state.SnapshotBroken || state.Managed {
+		if state.Managed || state.SnapshotBroken || (state.SnapshotCaptured && !state.SnapshotStale) {
 			return true
 		}
 	}
@@ -72,7 +74,7 @@ func (footprint ManagedFootprint) hasPending() bool {
 		footprint.ClaudeVSCode || footprint.ClaudeDesktop
 }
 
-// detectClientFootprints 用零值绑定探测:不需要读配置,也就不比对漂移。
+// detectClientFootprints 用零值绑定探测:不需要读配置,也就不比对漂移。另标出陈旧条目。
 func detectClientFootprints() []ClientTakeoverState {
 	states := make([]ClientTakeoverState, 0, len(managedClientIDs()))
 	for _, clientID := range managedClientIDs() {
@@ -81,6 +83,7 @@ func detectClientFootprints() []ClientTakeoverState {
 			logger.Errorf("托管清单探测 %s 失败 err=%v", clientID, err)
 			state = ClientTakeoverState{ClientID: clientID}
 		}
+		state.SnapshotStale = state.SnapshotCaptured && clientsengine.SnapshotStale(clientID)
 		states = append(states, state)
 	}
 	return states

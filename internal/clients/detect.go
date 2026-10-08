@@ -26,6 +26,9 @@ type State struct {
 	// SnapshotBroken 表示快照清单读取失败(损坏)。此时 Restore 会保护性拒绝,
 	// 前端据此提示用户从备份目录手工恢复(错误信息里带确切路径)。
 	SnapshotBroken bool `json:"snapshotBroken"`
+	// SnapshotStale 只出现在托管清单里:快照条目还在,live 却已确认不含我方任何值(旧版本停用接管
+	// 不删条目)。它不是待还原项,拿它恢复会用接管前的旧文件盖掉用户之后的改动。Detect 从不填。
+	SnapshotStale bool `json:"snapshotStale,omitempty"`
 	// CodexLoginMaterial 仅 codex:auth.json 含 OAuth 登录材料,
 	// 前端据此在接管前提示「登录态将被快照保存,停用接管时找回」(spec §2)。
 	CodexLoginMaterial bool `json:"codexLoginMaterial"`

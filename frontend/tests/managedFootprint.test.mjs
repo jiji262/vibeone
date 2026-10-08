@@ -51,6 +51,13 @@ test("接管中、快照损坏、只留快照三种客户端状态分开说", ()
   assert.equal(rowByID(captured, "codex").text, "留有本次接管前的快照");
 });
 
+// 陈旧条目(旧版本停用接管不删条目,live 已不含我方值)不是本次接管的快照,也不是待还原项。
+test("陈旧的快照条目按「未改动」展示", () => {
+  const rows = footprintRows({ ...CLEAN, clients: [{ clientId: "codex", managed: false, snapshotCaptured: true, snapshotStale: true }] });
+  assert.equal(rowByID(rows, "codex").text, "未改动");
+  assert.equal(rowByID(rows, "codex").tone, "idle");
+});
+
 // Cursor 设置读不了时 Go 侧报 unknown:要说「未知」,不能说「未改动」(探测类状态的默认值)。
 test("Cursor 代理设置的 on / unknown / off 与登录缓存、Claude 联动", () => {
   const rows = footprintRows({ ...CLEAN, cursorProxy: "unknown", cursorAuthBackup: true, claudeVSCode: true, claudeDesktop: true });
