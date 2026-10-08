@@ -44,6 +44,14 @@ test("上报载荷取 Error 的 message 与 stack,并截断长度与帧数", () 
   assert.equal(payload.stack.split("\n").length, 20);
 });
 
+test("截断不把 emoji 这类代理对切成半个字符", () => {
+  const { report, sent } = recordingReporter();
+  report({ kind: "vue", error: new Error(`${"a".repeat(498)}😀😀`) });
+  const { message } = sent[0];
+  assert.ok(message.length <= 500);
+  assert.ok(message.endsWith("a…"), `截断点应退到代理对之前,实际结尾 ${JSON.stringify(message.slice(-3))}`);
+});
+
 test("非 Error 的抛出值也能上报,toString 抛错不会再抛出来", () => {
   const { report, sent } = recordingReporter();
   assert.equal(report({ kind: "unhandledrejection", error: "plain string" }), true);

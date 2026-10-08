@@ -9,6 +9,9 @@ const STACK_LIMIT = 2048;
 const STACK_FRAMES = 20;
 const FIELD_LIMIT = 200;
 const ELLIPSIS = "…";
+// UTF-16 高位代理区间:截断点落在代理对中间时退一位,不留半个字符。
+const HIGH_SURROGATE_MIN = 0xd800;
+const HIGH_SURROGATE_MAX = 0xdbff;
 // 浏览器在 ResizeObserver 回调改布局时发的循环通知不是程序错误,不写日志。
 const BENIGN_MESSAGE = /^ResizeObserver loop/;
 
@@ -31,7 +34,7 @@ function truncate(text, limit) {
   }
   let cut = limit - ELLIPSIS.length;
   const lastCode = text.charCodeAt(cut - 1);
-  if (lastCode >= 0xd800 && lastCode <= 0xdbff) {
+  if (lastCode >= HIGH_SURROGATE_MIN && lastCode <= HIGH_SURROGATE_MAX) {
     cut -= 1;
   }
   return text.slice(0, cut) + ELLIPSIS;
