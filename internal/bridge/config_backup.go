@@ -14,3 +14,8 @@ func (s *ProxyService) ListConfigRestorePoints() ([]ConfigRestorePoint, error) {
 func (s *ProxyService) RestoreConfigRestorePoint(id string) error {
 	return s.core.RestoreConfigRestorePoint(id)
 }
+
+// ExportConfig 弹系统保存框,把渠道与模型导出成不含凭据的 JSON;返回写入路径,取消时为空串。
+func (s *ProxyService) ExportConfig() (string, error) {
+	return s.core.ExportConfig()
+}
