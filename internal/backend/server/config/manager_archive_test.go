@@ -9,10 +9,14 @@ import (
 	"time"
 )
 
-// holdReloadThrottle 把上次热重载时间设为现在,模拟「文件刚被写坏、节流窗口内热重载还没发现」。
+// reloadThrottleHoldAhead 是 holdReloadThrottle 把上次热重载时间推到未来的幅度:远大于节流间隔,
+// 机器再慢,测试里下一次读配置也落在节流窗口内,不会提前发现坏文件。
+const reloadThrottleHoldAhead = time.Hour
+
+// holdReloadThrottle 把上次热重载时间推到未来,模拟「文件刚被写坏、节流窗口内热重载还没发现」。
 func holdReloadThrottle(manager *Manager) {
 	manager.reloadMu.Lock()
-	manager.lastReload = time.Now()
+	manager.lastReload = time.Now().Add(reloadThrottleHoldAhead)
 	manager.reloadMu.Unlock()
 }
 

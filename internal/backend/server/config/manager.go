@@ -85,26 +85,17 @@ func (manager *Manager) Save(ctx context.Context, cfg Config) (Config, error) {
 	if manager == nil || manager.store == nil {
 		return Config{}, fmt.Errorf("config manager is not initialized")
 	}
-	return manager.save(ctx, cfg, manager.store.SaveWithRestorePoint)
-}
-
-// save 是显式保存与后台写入共用的写盘流程;write 决定是否留恢复点。
-func (manager *Manager) save(ctx context.Context, cfg Config, write func(context.Context, Config) (Config, error)) (Config, error) {
 	archived, err := manager.archiveBeforeOverwrite()
 	if err != nil {
 		return Config{}, err
 	}
-	normalized, err := write(ctx, cfg)
+	normalized, err := manager.store.SaveWithRestorePoint(ctx, cfg)
 	if err != nil {
 		return Config{}, err
 	}
 	// 切换内存配置与 snapshot/降级态在同一临界区:锁外切换会被降级态只改内存的写入方用旧快照覆盖。
 	manager.reloadMu.Lock()
-	manager.setCurrent(normalized)
-	manager.snapshot = manager.store.snapshot()
-	manager.lastReload = time.Now()
-	manager.reloadError = ""
-	manager.clearDegradedLocked()
+	manager.commitSavedLocked(normalized)
 	if archived != "" {
 		// 本次保存覆盖了无法加载的原文:记下副本路径,界面据此告诉用户原文去了哪。
 		manager.health.ArchivedPath = archived
@@ -112,6 +103,15 @@ func (manager *Manager) save(ctx context.Context, cfg Config, write func(context
 	manager.reloadMu.Unlock()
 	manager.notify(normalized)
 	return normalized, nil
+}
+
+// commitSavedLocked 在写盘成功后切换内存配置,并把 snapshot 与降级态对齐到刚写出的文件。
+func (manager *Manager) commitSavedLocked(normalized Config) {
+	manager.setCurrent(normalized)
+	manager.snapshot = manager.store.snapshot()
+	manager.lastReload = time.Now()
+	manager.reloadError = ""
+	manager.clearDegradedLocked()
 }
 
 func (manager *Manager) LastAgentModelHash() string {
@@ -130,16 +130,40 @@ func (manager *Manager) SaveLastAgentModelHash(ctx context.Context, value string
 	if strings.TrimSpace(current.LastAgentModelHash) == normalizedValue {
 		return nil
 	}
+	setHash := func(cfg *Config) { cfg.LastAgentModelHash = normalizedValue }
 	// 降级态下磁盘上是用户正在修的文件:后台写入只改内存,不覆盖它。
-	if manager.updateCurrentIfDegraded(func(cfg *Config) { cfg.LastAgentModelHash = normalizedValue }) {
+	if manager.updateCurrentIfDegraded(setHash) {
 		return nil
 	}
-	// 重新取内存配置:若取快照之后恰有热重载清除了降级态,用旧快照写盘会覆盖用户刚修好的文件。
-	current = manager.currentConfig()
-	current.LastAgentModelHash = normalizedValue
-	// 后台写入不留恢复点:它不是用户的改动,留了只会把恢复点挤满。
-	_, err := manager.save(ctx, current, manager.store.Save)
-	return err
+	return manager.saveBackground(ctx, setHash)
+}
+
+// saveBackground 是后台写入,不留恢复点:它不是用户的改动,留了只会把恢复点挤满。
+// 节流窗口内文件刚被写坏、热重载还没发现时 Store.Save 拒写,这里照热重载失败处理:进入降级态、只改内存。
+// 取内存配置、写盘、记失败与切换内存都持 reloadMu:锁外进行会与热重载交错,
+// 用旧快照覆盖刚加载的配置,或把刚修好的文件误记成降级。mutate 持锁执行,不得回调 Manager 的方法。
+func (manager *Manager) saveBackground(ctx context.Context, mutate func(*Config)) error {
+	manager.reloadMu.Lock()
+	next := manager.currentConfig()
+	mutate(&next)
+	// 先 stat 再读:之后文件再变,快照必然不同,下个周期照常重新加载。
+	probed := manager.store.snapshot()
+	normalized, err := manager.store.Save(ctx, next)
+	var corrupt *CorruptConfigError
+	if errors.As(err, &corrupt) {
+		manager.recordReloadFailureLocked(probed, err)
+		manager.setCurrent(next)
+		manager.reloadMu.Unlock()
+		return nil
+	}
+	if err != nil {
+		manager.reloadMu.Unlock()
+		return err
+	}
+	manager.commitSavedLocked(normalized)
+	manager.reloadMu.Unlock()
+	manager.notify(normalized)
+	return nil
 }
 
 func (manager *Manager) ProviderStreamIdleTimeout(ctx context.Context) time.Duration {

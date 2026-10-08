@@ -141,11 +141,13 @@ func (store *Store) Load(_ context.Context) (Config, error) {
 }
 
 // Save 写盘但不留恢复点:供后台写入(如 SaveLastAgentModelHash)使用;用户显式保存走 SaveWithRestorePoint。
+// 磁盘原文无法加载时不写盘(写盘只能是用户的显式动作),按 Load 的规则留副本并返回 *CorruptConfigError。
 func (store *Store) Save(_ context.Context, cfg Config) (Config, error) {
 	return store.save(cfg, false)
 }
 
-func (store *Store) save(cfg Config, keepRestorePoint bool) (Config, error) {
+// save 写盘;explicit 为用户显式保存:按需留恢复点,也可以覆盖无法加载的原文(副本由调用方先留好)。
+func (store *Store) save(cfg Config, explicit bool) (Config, error) {
 	if store == nil || strings.TrimSpace(store.path) == "" {
 		return Config{}, errors.New("配置存储未初始化")
 	}
@@ -158,8 +160,11 @@ func (store *Store) save(cfg Config, keepRestorePoint bool) (Config, error) {
 	store.mu.Lock()
 	defer store.mu.Unlock()
 
-	if keepRestorePoint {
+	if explicit {
 		store.keepRestorePointLocked(normalized)
+	} else if data, cause := store.unloadableContentLocked(); cause != nil {
+		// 无法加载的原文多半是用户正在改的文件,后台写入不能拿内存里的旧配置覆盖它。
+		return store.preserveUnloadableLocked(data, cause)
 	}
 	if err := store.saveLocked(normalized); err != nil {
 		return Config{}, err
