@@ -129,8 +129,10 @@ test("说明不承诺彻底脱敏,并提醒可能含项目路径和模型名", (
   assert.match(source, /可能含项目路径和模型名/);
   assert.match(source, /不能保证一个不漏/);
   assert.match(source, /不会自动发送/);
-  // 「隐藏上游地址」只换名单里的 host(internal/client/diagnostics_hosts.go),文案不能说成全部地址。
+  // 「隐藏上游地址」只换名单里的 host(internal/client/diagnostics_hosts.go),文案不能说成全部地址;
+  // 本机地址不进名单(isLocalHostName),渠道在 127.0.0.1 上也不换,文案要写明。
   assert.match(source, /其他地址不受影响/);
+  assert.match(source, /127\.0\.0\.1、localhost 等本机地址/);
   assert.doesNotMatch(source, /已彻底|完全脱敏|绝对安全/);
 });
 
