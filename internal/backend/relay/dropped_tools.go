@@ -2,11 +2,11 @@ package relay
 
 import (
 	"fmt"
+	"net/http"
 	"slices"
 	"strings"
-	"sync"
 
-	"cursor/internal/logger"
+	"cursor/internal/reqdiag"
 )
 
 // relayWarningHeader 承载 VibeOne 对本次请求做过的降级说明;客户端会忽略未知响应头,
@@ -16,18 +16,43 @@ const relayWarningHeader = "X-VibeOne-Warning"
 // unknownToolType 是缺 type 字段的工具在剔除清单里的占位名。
 const unknownToolType = "unknown"
 
-// droppedToolsLogged 让同一组被剔除的工具类型在进程内只记一次日志,避免 Codex 每轮都刷屏。
-var droppedToolsLogged sync.Map
+const (
+	// maxDroppedToolObservations 限制进程内记录的工具组合数;type 可被客户端任意构造,
+	// 上限防止刷日志与去重集合常驻增长(同入口观察与清单外路径)。
+	maxDroppedToolObservations = 64
+	// maxDroppedToolsLabelRunes 是日志与去重键里工具类型清单的最大字数,超出部分截掉。
+	maxDroppedToolsLabelRunes = 256
+)
 
-// noteDroppedTools 把剔除结果写进响应头,并按工具组合节流记日志;只记工具 type,不记参数和正文。
-func noteDroppedTools(header interface{ Set(string, string) }, dropped []string) {
+// droppedToolObservations 让同一组被剔除的工具类型在进程内只记一次日志,避免 Codex 每轮都刷屏
+// (挂在 Host 上,Stop/Start 不重置)。方法均 nil 安全。
+type droppedToolObservations struct {
+	once *onceSet[string]
+	logf func(format string, args ...any)
+}
+
+func newDroppedToolObservations(logf func(format string, args ...any)) *droppedToolObservations {
+	return &droppedToolObservations{once: newOnceSet[string](maxDroppedToolObservations), logf: logf}
+}
+
+// note 把剔除结果写进响应头,并按工具组合节流记日志;只记工具 type,不记参数和正文。
+// type 来自客户端:日志里截断后用 %q 转义,伪造不了换行。
+func (observations *droppedToolObservations) note(header http.Header, dropped []string) {
 	if len(dropped) == 0 {
 		return
 	}
 	joined := strings.Join(dropped, ",")
 	header.Set(relayWarningHeader, "dropped-tools="+joined)
-	if _, seen := droppedToolsLogged.LoadOrStore(joined, struct{}{}); !seen {
-		logger.Infof("relay: chat 渠道不支持的工具已剔除 types=%s", joined)
+	if observations == nil {
+		return
+	}
+	label := reqdiag.TruncateRunes(joined, maxDroppedToolsLabelRunes)
+	first, capped := observations.once.record(label)
+	if capped {
+		observations.logf("relay: chat 渠道不支持的工具组合数已达上限 %d,之后的新组合不再记录", maxDroppedToolObservations)
+	}
+	if first {
+		observations.logf("relay: chat 渠道不支持的工具已剔除 types=%q", label)
 	}
 }
 

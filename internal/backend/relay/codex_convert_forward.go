@@ -46,7 +46,7 @@ func (host *Host) forwardCodexConverted(options codexConversionRequest) {
 		return
 	}
 	// 必须在 forwardConverted 写响应头之前设置,否则警告头发不出去。
-	noteDroppedTools(options.writer.Header(), dropped)
+	host.droppedToolsLog.note(options.writer.Header(), dropped)
 	converted["model"] = options.target.ModelID
 	applyOpenAIExtraParams(converted, options.target.OpenAIEndpoint, options.target)
 	encoded, err := json.Marshal(converted)

@@ -156,7 +156,7 @@
 | `relay 入口观察` | relay 入口防护,`logger.Infof` | 每种请求头组合进程内一行,最多 64 种 |
 | `relay 监听在非回环地址` | relay 入口防护,`logger.Infof` | 启动时 |
 | `relay 清单外路径` | relay 路径统计,`logger.Infof` | 每种组合进程内一行,最多 64 种 |
-| `relay: chat 渠道不支持的工具已剔除` | relay 转换路径,`logger.Infof` | 每组工具类型进程内一行 |
+| `relay: chat 渠道不支持的工具已剔除` | relay 转换路径,`logger.Infof` | 每组工具类型进程内一行,最多 64 种;类型清单截到 256 字后用 `%q` 转义 |
 
 失败行的格式:`请求失败 client=… class=… origin=… status=… route="…" provider="…" channel="…" model="…" total_ms=…`,后面可选 `suppressed=N`、`error="…"`。外来字段一律用 `%q` 转义,伪造不了换行。
 
