@@ -22,3 +22,8 @@ func defaultPromptSavePath(request saveDialogRequest) (string, error) {
 	}
 	return app.Dialog.SaveFile().SetFilename(request.Filename).PromptForSingleSelection()
 }
+
+// PromptSavePath 供其他服务(例如用量导出)复用同一个系统保存框:返回选中路径,取消时为空串。
+func PromptSavePath(filename string) (string, error) {
+	return promptSavePath(saveDialogRequest{Filename: filename})
+}

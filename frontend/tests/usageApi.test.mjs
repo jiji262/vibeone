@@ -20,6 +20,7 @@ const methodCases = [
   ["scan", "RunUsageScan", [{ sourceIDs: ["codex"], mode: "scan" }]],
   ["scanStatus", "GetUsageScanStatus", ["queue-1"]],
   ["exportData", "ExportUsage", [{ filter: { range: "7d" }, format: "json" }]],
+  ["saveExport", "SaveUsageExport", [`sha256:${"a".repeat(64)}`]],
   ["remove", "DeleteUsage", [{ identities: ["request:r1"] }]],
   ["health", "GetUsageHealth", []],
   ["setAgentEnabled", "SetUsageAgentEnabled", [true]],
@@ -44,7 +45,7 @@ test("生产模块顶层静态导入 generated UsageService binding", () => {
   assert.doesNotMatch(source, /import\(/);
 });
 
-test("UsageService 的 17 个方法逐字映射且透传参数", async () => {
+test("UsageService 的 18 个方法逐字映射且透传参数", async () => {
   const calls = [];
   const api = createUsageApi(Object.fromEntries(methodCases.map(([, method]) => [method, (...args) => {
     calls.push([method, args]);
@@ -113,6 +114,16 @@ test("scan、export 和列表强制使用 Go wire shape", async () => {
   assert.throws(() => api.sessions({ range: "7d" }), /filter/);
   assert.throws(() => api.requests({ filter: {}, aggregationVersion: 2 }), /aggregationVersion/);
   assert.throws(() => api.requests({ filter: {}, sessionId: 7 }), /sessionId/);
+});
+
+test("saveExport 只把导出文件标识传给 Go,路径由 Go 侧保存框决定", async () => {
+  const calls = [];
+  const api = createUsageApi({ SaveUsageExport: async (...args) => { calls.push(args); return "/picked/by/dialog.csv"; } });
+  const id = `sha256:${"b".repeat(64)}`;
+  assert.equal(await api.saveExport(id), "/picked/by/dialog.csv");
+  assert.deepEqual(calls, [[id]]);
+  assert.throws(() => api.saveExport(""), /artifact id/);
+  assert.throws(() => api.saveExport({ id }), /artifact id/);
 });
 
 test("artifact 使用 typed query 并补齐 256KiB 首页默认值", async () => {

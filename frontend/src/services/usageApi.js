@@ -74,6 +74,12 @@ function exportRequest(value) {
   return { filter, format: request.format };
 }
 
+// 另存为只传导出文件标识;保存路径由 Go 侧系统保存框决定,前端不经手。
+function exportArtifactID(value) {
+  if (typeof value !== "string" || !value.trim()) throw new TypeError("artifact id must be a non-empty string");
+  return value;
+}
+
 function artifactQuery(value) {
   const query = requiredRecord(value, "artifact query");
   if (typeof query.id !== "string" || !query.id.trim()) throw new TypeError("artifact id must be a string");
@@ -117,6 +123,7 @@ export function createUsageApi(bindings = generatedUsageBindings) {
     scanStatus: (queueToken) => invoke("GetUsageScanStatus", scanQueueToken(queueToken)),
     stopScan: () => invoke("StopUsageScan"),
     exportData: (request) => invoke("ExportUsage", exportRequest(request)),
+    saveExport: (artifactID) => invoke("SaveUsageExport", exportArtifactID(artifactID)),
     remove: (scope) => invoke("DeleteUsage", scope),
     health: async () => healthResult(await invoke("GetUsageHealth")),
     setAgentEnabled: (enabled) => invoke("SetUsageAgentEnabled", enabled),

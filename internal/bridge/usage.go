@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"cursor/internal/appdata"
+	"cursor/internal/client"
 	"cursor/internal/usage"
 	"cursor/internal/usage/agent"
 	usageService "cursor/internal/usage/service"
@@ -69,6 +70,8 @@ type UsageServiceConfig struct {
 	QueryTimeout    time.Duration
 	MutationTimeout time.Duration
 	Now             func() time.Time
+	// SaveDialog 弹系统保存框并阻塞到用户关闭;为空时用应用自己的保存框。
+	SaveDialog SaveDialogFunc
 }
 
 // UsageService is the fixed Wails API for local usage data.
@@ -81,6 +84,7 @@ type UsageService struct {
 	now             func() time.Time
 	emitter         Emitter
 	events          eventPumpOptions
+	saveDialog      SaveDialogFunc
 }
 
 // UsageUpdatedPayload is the registered Wails payload for usage:updated.
@@ -127,7 +131,7 @@ func newUsageService(config UsageServiceConfig, events eventPumpOptions) (*Usage
 		client: config.Client, agentControl: config.AgentControl, emitter: config.Emitter,
 		parent: config.Context, queryTimeout: config.QueryTimeout,
 		mutationTimeout: config.MutationTimeout, now: config.Now,
-		events: applyEventPumpDefaults(events),
+		events: applyEventPumpDefaults(events), saveDialog: config.SaveDialog,
 	}
 	if service.emitter != nil {
 		go service.pumpUsageEvents()
@@ -143,6 +147,9 @@ func applyUsageServiceDefaults(config *UsageServiceConfig) {
 	config.MutationTimeout = boundedDuration(config.MutationTimeout, defaultBridgeMutationTimeout, maxBridgeMutationTimeout)
 	if config.Now == nil {
 		config.Now = time.Now
+	}
+	if config.SaveDialog == nil {
+		config.SaveDialog = client.PromptSavePath
 	}
 }
 

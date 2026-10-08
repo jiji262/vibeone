@@ -124,7 +124,7 @@ func newBridgeForTest(t *testing.T, client UsageAgentClient, control UsageAgentC
 	return service
 }
 
-func TestUsageServiceExportsExactlyNineteenMethods(t *testing.T) {
+func TestUsageServiceExportsExactlyTwentyMethods(t *testing.T) {
 	typeOf := reflect.TypeOf((*UsageService)(nil))
 	methods := make([]string, 0, typeOf.NumMethod())
 	for index := 0; index < typeOf.NumMethod(); index++ {
@@ -135,7 +135,8 @@ func TestUsageServiceExportsExactlyNineteenMethods(t *testing.T) {
 		"CheckUsagePriceCatalogUpdate", "DeleteUsage", "ExportUsage", "GetUsageArtifact",
 		"GetUsageDashboard", "GetUsageHealth", "GetUsageRequest", "GetUsageScanStatus", "GetUsageSession",
 		"GetUsageSettings", "ListUsageDailyRecords", "ListUsageRequests", "ListUsageSessions", "RunUsageScan",
-		"SearchUsage", "SetUsageAgentEnabled", "StopUsageScan", "SetUsageOTelEnabled", "UpdateUsageSettings",
+		"SaveUsageExport", "SearchUsage", "SetUsageAgentEnabled", "StopUsageScan", "SetUsageOTelEnabled",
+		"UpdateUsageSettings",
 	}
 	sort.Strings(want)
 	if !reflect.DeepEqual(methods, want) {
