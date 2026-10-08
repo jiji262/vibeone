@@ -101,7 +101,8 @@
 - **完整性判定**(`stream_terminal.go`、`stream_terminal_line.go`、`stream_json_body.go`,只看已写给客户端的字节):
   - 补全路径的未压缩事件流:客户端协议的终止事件已经整帧(以空行收尾)写给客户端即已收口,否则算没收完。行尾按 SSE 认 `\n`、`\r`、`\r\n`。终止事件:
     - Claude `message_stop` / `error`,Responses `response.completed` / `response.failed` / `response.incomplete` / `error`:认 `event:` 行,或 data 顶层的 `type`(嵌套字段、增量文本里的同名字样不算)。
-    - chat:`data: [DONE]`;或一个块里全部 choice 都带非 null、非空串的 `finish_reason`(不发 `[DONE]` 的上游;取值不限字符串;其后 include_usage 的 usage 块不影响);或块的顶层带非 null 的 `error`(vLLM、LiteLLM、OpenRouter 流中报错的写法,openai-python 读到即抛错;嵌套字段、增量文本里的同名字样不算)。`n>1` 时上游按 choice 分块结束,第一个 choice 的结束块就判为已收口,此后被截断按正常结束(与改动前一致,只是少中断一次)。
+    - OpenAI 的两种形态(Responses 与 chat)另认 openai-python / openai-node 对任何流都认的结束:`data: [DONE]`,或 data 顶层带非 null 的 `error`(vLLM、LiteLLM、OpenRouter 流中报错的写法,SDK 读到即抛错;嵌套字段、增量文本里的同名字样不算)。Anthropic 的 SDK 按 event 名分派、不认这两样,Claude 形态也不认。
+    - chat 还认一个块里全部 choice 都带非 null、非空串的 `finish_reason`(不发 `[DONE]` 的上游;取值不限字符串;其后 include_usage 的 usage 块不影响)。`n>1` 时上游按 choice 分块结束,第一个 choice 的结束块就判为已收口,此后被截断按正常结束(与改动前一致,只是少中断一次)。
     - 超过 64 KiB(`maxTerminalLineBytes`)的行只缓存前 64 KiB,从前缀里读 data 顶层的 `type`(OpenAI、Anthropic 都把它写在第一个字段,只发 data 行的上游一样能识别)。前缀里读不出 `type` 的帧,以及 chat 的超长块(`finish_reason` 写在 delta 之后),见下文「识别不了」。
   - 未压缩的 JSON 正文(`application/json` 或 `+json` 结尾,任何路径,含非流式补全与 count_tokens):顶层对象或数组已闭合(之后只有空白)即已收口;停在值中间算没收完。只数括号与字符串边界,不校验语法。已知局限:标成 JSON 的多值正文(如 NDJSON)恰好断在第一个值之后,与完整的单值正文逐字节相同,只能判为已收口(结局与改动前相同,摘要记 `ok`);写出第二个值后才能认出是多值,按识别不了处理。
   - 已收口之后上游才读失败或空闲超时(不写 chunked 终止块、RST 等),按正常结束处理:不中断连接,摘要按状态码记 `ok`、不带错误文本,与改动前一致。非事件流按 `Content-Length` 收完时读正文本就得到正常结束,不经这条判定。

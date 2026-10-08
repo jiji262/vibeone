@@ -7,7 +7,7 @@ import (
 	"slices"
 )
 
-// chatDoneSentinel 是 chat 流的结束哨兵。
+// chatDoneSentinel 是 chat 协议的结束哨兵;openai 的 SDK 对任何流都认它(见 openAIStreamEnds)。
 const chatDoneSentinel = "[DONE]"
 
 // terminalEvents 是各客户端协议的终止事件名(SSE event 名与 data 的 type 同值)。
@@ -37,48 +37,65 @@ func (writer *terminalEventTracker) classify(line []byte, truncated bool) lineKi
 		return lineOrdinary
 	}
 	data = bytes.TrimSpace(data)
-	if writer.shape == chatFailureFrame {
+	switch {
+	case writer.shape == chatFailureFrame:
 		return chatDataKind(data, truncated)
-	}
-	if !truncated && !writer.mentionsTerminal(data) {
+	case truncated:
+		return writer.typedDataKind(data, lineUndetermined)
+	case writer.shape == responsesFailureFrame && openAIStreamEnds(data):
+		return lineTerminal
+	case !writer.mentionsTerminal(data):
 		return lineOrdinary
 	}
-	name, found := topLevelType(data)
-	switch {
-	case found:
-		return terminalKind(writer.isTerminal(name))
-	case truncated:
-		return lineUndetermined
-	}
-	return lineOrdinary
+	return writer.typedDataKind(data, lineOrdinary)
 }
 
-// chatDataKind:chat 流以 [DONE] 收尾;不发 [DONE] 的上游以 finish_reason 收尾——一个块里
-// 全部 choice 都带非空 finish_reason 即算终止(之后还可能有 include_usage 的 usage 块);
-// 顶层带非 null 的 error 也算终止(vLLM、LiteLLM、OpenRouter 流中报错的写法,openai-python 读到即抛错)。
+// typedDataKind 按 data 顶层的 type 判定;读不出 type 时返回 unread。
+func (writer *terminalEventTracker) typedDataKind(data []byte, unread lineKind) lineKind {
+	if name, found := topLevelType(data); found {
+		return terminalKind(writer.isTerminal(name))
+	}
+	return unread
+}
+
+// openAIStreamEnds:openai-python 与 openai-node 对任何流都认的结束——data 为 [DONE],
+// 或顶层带非 null 的 error(vLLM、LiteLLM、OpenRouter 流中报错的写法,SDK 读到即抛错)。
+// 嵌套字段、增量文本里的同名字样不算。只用于 OpenAI 的两种形态:Anthropic 的 SDK 按 event 名分派,不认这两样。
+func openAIStreamEnds(data []byte) bool {
+	if string(data) == chatDoneSentinel {
+		return true
+	}
+	if !bytes.Contains(data, []byte(`"error"`)) {
+		return false
+	}
+	var chunk struct {
+		Error json.RawMessage `json:"error"`
+	}
+	return json.Unmarshal(data, &chunk) == nil && jsonValueSet(chunk.Error)
+}
+
+// chatDataKind:除 openAIStreamEnds 之外,不发 [DONE] 的上游以 finish_reason 收尾——一个块里
+// 全部 choice 都带非 null、非空串的 finish_reason 即算终止(之后还可能有 include_usage 的 usage 块)。
 // finish_reason 写在 delta 之后,超长块的前缀里读不出来。
 func chatDataKind(data []byte, truncated bool) lineKind {
 	switch {
-	case string(data) == chatDoneSentinel:
-		return lineTerminal
 	case truncated:
 		return lineUndetermined
-	case !bytes.Contains(data, []byte(`"finish_reason"`)) && !bytes.Contains(data, []byte(`"error"`)):
+	case openAIStreamEnds(data):
+		return lineTerminal
+	case !bytes.Contains(data, []byte(`"finish_reason"`)):
 		return lineOrdinary
 	}
-	var chunk chatChunk
+	var chunk struct {
+		Choices []chatChoice `json:"choices"`
+	}
 	if json.Unmarshal(data, &chunk) != nil {
 		return lineOrdinary
 	}
-	return terminalKind(jsonValueSet(chunk.Error) || allChoicesFinished(chunk.Choices))
+	return terminalKind(allChoicesFinished(chunk.Choices))
 }
 
-// chatChunk 只取判定收口用的字段;取值保留原始 JSON,finish_reason 不是字符串(非标准上游)也认。
-type chatChunk struct {
-	Error   json.RawMessage `json:"error"`
-	Choices []chatChoice    `json:"choices"`
-}
-
+// chatChoice 只取 finish_reason;保留原始 JSON,不是字符串(非标准上游)也认。
 type chatChoice struct {
 	FinishReason json.RawMessage `json:"finish_reason"`
 }

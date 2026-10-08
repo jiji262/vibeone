@@ -89,3 +89,21 @@ func TestTerminalTrackerChatFinishReason(t *testing.T) {
 			[]string{`data: {"choices":[{"delta":{"content":"` + overflowPad + `"},"finish_reason":"stop"}]}` + "\n\n", chatDeltaFrame}, bodyUnknown},
 	})
 }
+
+// openai-python 与 openai-node 对任何流都认 data: [DONE] 与顶层非 null 的 error 为结束,
+// Responses 流同样按已收口处理;Claude 的 SDK 不认这两样。
+func TestTerminalTrackerResponsesOpenAIEndMarkers(t *testing.T) {
+	const responses = responsesFailureFrame
+	runTrackerCases(t, []trackerCase{
+		{"顶层 error 没有 type", responses, []string{`data: {"error":{"message":"x"}}` + "\n\n"}, bodyComplete},
+		{"顶层 error 跟着非终止 type", responses,
+			[]string{`data: {"type":"response.output_text.delta","error":{"message":"x"}}` + "\n\n"}, bodyComplete},
+		{"[DONE]", responses, []string{`data: {"type":"response.created"}` + "\n\ndata: [DONE]\n\n"}, bodyComplete},
+		{"error 为 null 不算", responses, []string{`data: {"type":"response.output_text.delta","error":null}` + "\n\n"}, bodyIncomplete},
+		{"嵌套的 error 不算", responses,
+			[]string{`data: {"type":"response.output_item.added","item":{"error":{"message":"x"}}}` + "\n\n"}, bodyIncomplete},
+		{"增量文本是 error 不算", responses, []string{`data: {"type":"response.output_text.delta","delta":"error"}` + "\n\n"}, bodyIncomplete},
+		{"claude 流不认顶层 error", anthropicFailureFrame, []string{`data: {"error":{"message":"x"}}` + "\n\n"}, bodyIncomplete},
+		{"claude 流不认 [DONE]", anthropicFailureFrame, []string{"data: [DONE]\n\n"}, bodyIncomplete},
+	})
+}
