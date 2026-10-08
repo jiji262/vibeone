@@ -77,6 +77,8 @@ func CurrentStatus() Status {
 type proxyResolver struct {
 	mu       sync.Mutex
 	snapshot proxySnapshot
+	// settings 是应用内的代理设置,零值等于跟随系统。
+	settings Settings
 }
 
 type proxySnapshot struct {
@@ -138,7 +140,7 @@ func (resolver *proxyResolver) currentSnapshot() proxySnapshot {
 	if !resolver.snapshot.expiresAt.IsZero() && now.Before(resolver.snapshot.expiresAt) {
 		return resolver.snapshot
 	}
-	next := buildProxySnapshot(now)
+	next := buildProxySnapshot(now, resolver.settings)
 	if next.key != resolver.snapshot.key {
 		logProxySnapshot(next)
 		closeIdleProxyConnections()
@@ -149,7 +151,7 @@ func (resolver *proxyResolver) currentSnapshot() proxySnapshot {
 
 func (resolver *proxyResolver) logCurrentSnapshot(prefix string) {
 	resolver.mu.Lock()
-	next := buildProxySnapshot(time.Now())
+	next := buildProxySnapshot(time.Now(), resolver.settings)
 	if prefix != "" {
 		next.description = strings.TrimSpace(prefix + "; " + next.description)
 	}
@@ -159,7 +161,13 @@ func (resolver *proxyResolver) logCurrentSnapshot(prefix string) {
 	resolver.mu.Unlock()
 }
 
-func buildProxySnapshot(now time.Time) proxySnapshot {
+func buildProxySnapshot(now time.Time, settings Settings) proxySnapshot {
+	switch settings.Mode {
+	case ModeManual:
+		return manualSnapshot(now, settings.URL)
+	case ModeDirect:
+		return forcedDirectSnapshot(now)
+	}
 	if cfg, ok := envProxyConfig(); ok {
 		return snapshotFromConfig(now, "env", cfg, nil, false, false, "")
 	}
