@@ -1,4 +1,5 @@
 <script setup>
+import Badge from "@/components/ui/Badge.vue";
 import Select from "@/components/ui/Select.vue";
 import Switch from "@/components/ui/Switch.vue";
 import {
@@ -12,6 +13,7 @@ import {
   PROMPT_CACHE_MODE_IMPLICIT,
   PROMPT_CACHE_MODE_OFF,
 } from "@/state/appState";
+import { autoLimitsHint, autoTokenPlaceholder } from "@/state/modelCapabilities";
 import { computed } from "vue";
 
 // 抽屉里的单个模型行：勾选 + 行内「调参 ⌄」展开。
@@ -20,6 +22,10 @@ const props = defineProps({
   model: { type: Object, required: true },
   providerType: { type: String, default: "openai" },
   expanded: { type: Boolean, default: false },
+  // 拉取后的差异标记：new / missing，空串不显示（见 state/providerDraft.js）。
+  mark: { type: String, default: "" },
+  // 留空时 Cursor 路径的自动值与来源（ResolveModelCapabilities 的一条结果）；没有就保持「默认」。
+  autoLimits: { type: Object, default: null },
 });
 
 const emit = defineEmits(["toggle", "expand"]);
@@ -53,6 +59,9 @@ const extraParamsEnabled = computed(() =>
 const extraParamsJSON = computed(() =>
   isAnthropic.value ? props.model.anthropicExtraParamsJSON : props.model.openAIExtraParamsJSON,
 );
+const contextPlaceholder = computed(() => autoTokenPlaceholder(props.autoLimits, "context"));
+const maxOutputPlaceholder = computed(() => autoTokenPlaceholder(props.autoLimits, "maxOutput"));
+const limitsHint = computed(() => autoLimitsHint(props.autoLimits));
 const thinkingEffort = computed(() =>
   isAnthropic.value ? props.model.anthropicThinkingEffort : props.model.reasoningEffort,
 );
@@ -110,6 +119,9 @@ function setPositiveInteger(key, value) {
       <button type="button" class="min-w-0 flex-1 truncate text-left text-[14.5px]" :class="model.enabled ? 'font-semibold' : 'font-medium text-ink-nav'" @click="emit('toggle')">
         {{ model.displayName || model.modelID }}
       </button>
+      <Badge v-if="mark" :tone="mark === 'missing' ? 'warn' : 'neutral'" :dot="false" size="sm">
+        {{ mark === "missing" ? "本次未返回" : "新" }}
+      </Badge>
       <span class="shrink-0 truncate font-num text-[12.5px] text-ink-3" :title="model.modelID">{{ model.modelID }}</span>
       <button
         v-if="model.enabled"
@@ -151,7 +163,7 @@ function setPositiveInteger(key, value) {
           <input
             :value="positiveIntegerValue('contextWindowTokens')"
             inputmode="numeric"
-            placeholder="默认"
+            :placeholder="contextPlaceholder"
             class="h-[34px] rounded-sm bg-card px-3 font-num text-[13.5px] outline-none transition placeholder:text-ink-3 focus:shadow-ring"
             @input="setPositiveInteger('contextWindowTokens', $event.target.value)"
           />
@@ -161,11 +173,15 @@ function setPositiveInteger(key, value) {
           <input
             :value="positiveIntegerValue(maxTokensKey)"
             inputmode="numeric"
-            placeholder="默认"
+            :placeholder="maxOutputPlaceholder"
             class="h-[34px] rounded-sm bg-card px-3 font-num text-[13.5px] outline-none transition placeholder:text-ink-3 focus:shadow-ring"
             @input="setPositiveInteger(maxTokensKey, $event.target.value)"
           />
         </label>
+        <p v-if="limitsHint" class="col-span-2 flex flex-col gap-0.5 text-[12px] leading-[1.5] text-ink-3">
+          <span>{{ limitsHint }}</span>
+          <span>自动值只用于 Cursor；Claude Code、Codex 经本机中继时不按它封顶。</span>
+        </p>
       </div>
 
       <div class="flex items-center gap-2.5 text-[13.5px] text-ink-2">

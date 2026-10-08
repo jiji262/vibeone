@@ -198,6 +198,28 @@
 - **根因**:`createEmptyCursorCAStatus().state` 默认 `"unsupported"`,探测回来之前的「未知」与真实的「不支持」同值,依赖它的判定只能二选一地猜。
 - **规则**:异步探测得到的状态,默认值必须是独立的「未知」(本仓用空串),界面展示的兜底(`cursorCAState` 的 `|| "unsupported"`)放在派生层。凡是会因状态未知而出现/消失的 UI,先判未知再判取值。
 
+## 前端组件
+
+### 在 `<Select>` 上写 class,Vue 静默丢掉,布局悄悄变了
+
+- **现象**(2026-10-08 审查):渠道抽屉的预设下拉挪进横排后写了 `class="min-w-0 flex-1"`,实际缩成文字宽度(520px → 约 210px),宽度还随选项变化。静态断言只查文案,全绿。
+- **根因**:`Select.vue` 的模板是 `div` + `Teleport` 两个根节点,又没有转发 `$attrs`;多根组件不会自动继承 class/style,Vue 只在开发模式打一条 Extraneous non-props attributes 警告。`StepMapping.vue` 的 `class="mt-1 max-w-[220px]"` 一直是同样不生效的状态(改成生效会改变现有布局,只登记不修)。
+- **规则**:布局类写在包住 `<Select>` 的普通元素上。`frontend/tests/selectAttrs.test.mjs` 钉住两件事:Select 仍是多根且不转发 `$attrs`;src 下除登记过的 StepMapping 外不许在 `<Select>` 上写 class/style。将来要给 Select 转发 `$attrs`,先想清楚 StepMapping 的布局会跟着变。
+- **验证手法**:仓库没有组件挂载设施,但 `vue/compiler-sfc` + `vue/server-renderer` 能在 Node 里把组件 SSR 成 HTML;再配上构建出的 CSS 放进浏览器量宽度,布局回归就能拿数字对比,不靠肉眼。
+
+### 抽屉里用 `showModal` 做确认,弹窗被抽屉盖住
+
+- **事实**(2026-10-08,C22 设计时核对):全局确认弹窗 `Modal.vue` 的遮罩是 `z-999`,`Drawer.vue` 的面板是 `z-9999`、遮罩也是 `z-999` 且在 DOM 里更靠后。两者都 Teleport 到 body,抽屉打开时调 `showModal`,弹窗整个被抽屉遮罩压暗,右半边(确认按钮所在)被抽屉面板盖住,点到的是抽屉遮罩,抽屉直接关掉。
+- **规则**:抽屉里的二次确认写成抽屉内的行内确认块(范式:`ProviderModelBatch.vue` 停用前列出被档位引用的模型);确实要用全局弹窗,先关抽屉,或者把弹窗层级调到抽屉之上并检查所有现有调用方。
+- **验证手法**:要验证点击后的状态变化,不必装 jsdom。用 `@vue/runtime-core` 的 `createRenderer` 写一个节点是普通对象的最小渲染器(元素对象补 `addEventListener` 空实现,`v-model` 才不报错),再加一个把 `.vue` 经 `compileScript({ inlineTemplate: true })` 编成 ESM 的 `registerHooks` 加载钩子,就能在 Node 里挂载组件、直接调用按钮的 `onClick`、断言状态。这套已收进 `frontend/tests/vueMount.mjs`(范式:`providerModelBatch.test.mjs`)。
+- **反直觉**:不要在 `warnHandler` 里直接抛错。Vue 的 `warn` 没有 try/finally,抛出后 `isWarning` 停在 true、依赖追踪停在暂停状态,同一进程里之后的警告全被吞掉(实测第一个警告之后的用例照样全绿)。`vueMount.mjs` 先收集警告、在 `unmount` 时统一抛出,所以每个挂载测试结尾都要调用 `unmount`。
+- **Teleport**:`Select`、`Drawer` 等组件用了 `<Teleport to="body">`,自定义渲染器不提供 `querySelector` 时挂载即抛 `Cannot read properties of null (reading 'toString')`(Vue 格式化「目标无效」警告时对 null 调 toString)。`vueMount.mjs` 让它返回一个游离节点,Teleport 的内容不进 `root`,`textOf(root)` 看不到下拉层。
+
+### 行内组件保存后再 emit,父组件收不到
+
+- **事实**(2026-10-08,C18 设计时核对):模型页的测速行按 requestHash 生成 key、按 hash 找测速结果。改了进 hash 的字段(端点、显示名等)并保存后,旧行连同里面的组件立刻被卸载、换成新行。Vue 3.5 的 `emit` 第一句就是 `if (instance.isUnmounted) return`,在 `await saveProviderAt(...)` 之后再 emit 会被静默丢掉,后续动作(如重测)永远不发生,也没有任何警告。
+- **规则**:保存后还要继续做事的行内组件,把后续动作作为函数 prop 传进来,在 await 之前就拿到引用(范式:`ModelEndpointFallback.vue` 的 `retest`);不要依赖保存之后的 emit。
+
 ## 前端测试
 
 ### 测试文件漏 import `wailsSetup.mjs`，且没有 test runner
@@ -205,6 +227,17 @@
 - **根因**：`src/state/*.js` 会传递性引入 `@wailsio/runtime`，该模块在顶层读 `window.location.origin`；Node 下必须先 import `tests/wailsSetup.mjs` 造 stub。
 - **为何漏检**：`frontend/package.json` 长期没有 `test` script，`frontend/tests/*.test.mjs` 谁都没跑过，一个 `window is not defined` 的崩溃潜伏了整条分支。
 - **预防**：新增 `frontend/tests/*.test.mjs` 第一行 import 顺序固定为 `node:test` → `node:assert/strict` → `./wailsSetup.mjs` → 业务模块；改动前端后跑 `npm test`（`node --test "tests/*.test.mjs"`）。
+
+### 中文文案打包后是 i18n 对象，按文案做比较在 Node 测试里通过、在应用里不成立
+
+- **事实**（2026-10-08，C21 核对打包产物）：`plugins/static-i18n-plugin.js` 把 `src/` 下 JS/Vue 里含汉字的字面量换成 `localized(id, 源串)`，含汉字的模板字符串换成 `localizedTemplate(...)`。前者按 id 缓存，同一句返回同一个对象；后者每次调用都新建一个对象。`node --test` 跑的是没经过插件的源码，拿到的是普通字符串。
+- **后果**：`labelA === labelB`、`Set.has(label)`、`switch (label)` 这类按文案比较的逻辑，测试全绿；打包后遇到模板字符串永远为假，遇到普通字面量又碰巧为真，更难发现。
+- **规则**：分支判断只用来源码、枚举值这类不含汉字的值，文案在最后一步拼出来展示（范式：`state/modelCapabilities.js` 的 `autoLimitsHint` 比较 `contextSource`，不比较 `sourceLabel(...)` 的结果）。返回文案的函数用 `""` 表示「不显示」：i18n 对象在 `v-if` 里是真值。
+
+### 用 `vueMount.mjs` 挂载带 `Modal` 的组件，`v-show` / `Transition` 直接抛错
+
+- **事实**（2026-10-08，C20 费用确认框）：`Modal.vue` 用了 `v-show` 和 `<Transition>`，两者都来自 runtime-dom：`v-show` 写 `el.style.display`，`Transition` 要 `classList` 和 `requestAnimationFrame`。`vueMount.mjs` 的节点是普通对象，挂载即报 `Cannot read properties of undefined (reading 'display')`；补上 `style` 也会卡在 `Transition`。
+- **规则**：弹窗类组件把状态与结算放进 composable 单独测（范式：`useModelTestCostConfirm.js`），组件只剩模板；模板里的文案与结构用 `vue/server-renderer` 的 `renderToString` 断言，Teleport 的内容在 `context.teleports.body` 里（范式：`modelTestCostConfirm.test.mjs`、`modelTestPins.test.mjs`）。不要为了能挂载去给 `vueMount.mjs` 补 DOM 动画相关的桩。
 
 ## Artifact 分段读取
 

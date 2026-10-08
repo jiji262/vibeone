@@ -3,6 +3,7 @@
 import Button from "@/components/ui/Button.vue";
 import AdoptExistingBar from "@/components/clients/AdoptExistingBar.vue";
 import { CLIENT_PROVIDER_TYPE } from "@/state/clientBindings";
+import { providerCreateRoute } from "@/state/providerRoute";
 import { hostOf } from "@/state/tierMapping";
 import { computed } from "vue";
 import { useRouter } from "vue-router";
@@ -17,16 +18,17 @@ const emit = defineEmits(["select"]);
 
 const router = useRouter();
 
-const protocolLabel = computed(() => (CLIENT_PROVIDER_TYPE[props.clientId] === "anthropic" ? "Anthropic 协议" : "OpenAI 兼容"));
+const isAnthropic = computed(() => CLIENT_PROVIDER_TYPE[props.clientId] === "anthropic");
+const protocolLabel = computed(() => (isAnthropic.value ? "Anthropic 协议" : "OpenAI 兼容"));
 const hintText = computed(
   () => `只列出 ${protocolLabel.value}的渠道 —— 协议对不上的连不通，这里不会列出来。`,
 );
 const emptyText = computed(() => `还没有 ${protocolLabel.value}的渠道。可以用 AiHubMix、New API 等中转站，或自建网关。`);
 const createText = computed(() => `新增一个 ${protocolLabel.value}渠道`);
 
-// 模型页抽屉目前只认 edit 参数,不认协议与返回路径,所以这里不带 type,只把按钮文案说清协议。
+// Anthropic 协议的工具带上 type,模型页直接打开 Anthropic 类型的抽屉;抽屉不认返回路径,保存后留在模型页。
 function goCreateProvider() {
-  router.push({ path: "/models", query: { edit: "-1" } });
+  router.push(providerCreateRoute(props.clientId));
 }
 </script>
 
@@ -38,6 +40,7 @@ function goCreateProvider() {
 
     <div v-if="providers.length === 0" class="flex flex-col items-start gap-3 rounded-xl border border-dashed border-hairline-strong bg-canvas p-4">
       <span class="text-[13px] text-ink-2">{{ emptyText }}</span>
+      <span v-if="isAnthropic" class="text-[13px] text-ink-2">国内 DeepSeek、智谱、Kimi 等也提供 Anthropic 协议地址，新增时可以直接选预设。</span>
       <Button variant="primary" @click="goCreateProvider">{{ createText }}</Button>
     </div>
 

@@ -33,6 +33,7 @@ import {
   validateClients,
 } from "@/state/clientBindings";
 import { configHealthFromState, configRecovered, createRecoveryReload } from "@/state/configHealth";
+import { buildCloneName } from "@/state/providerDraft";
 
 const APP_STATE_STORAGE_KEY = "cursor-client:runtime-state:v2";
 const GENERIC_SERVICE_ERROR = "服务错误";
@@ -250,7 +251,7 @@ export function formatModelAdapterTestSummary(source) {
   return `${roundedTPS} t/s | 首字 ${formatDuration(result.firstTextTokenMS)}`;
 }
 
-function normalizeModelAdapterTestResult(source) {
+export function normalizeModelAdapterTestResult(source) {
   const raw = source && typeof source === "object" ? source : {};
   const status = normalizeModelAdapterTestStatus(raw.status);
   const normalized = {
@@ -266,6 +267,8 @@ function normalizeModelAdapterTestResult(source) {
     error: asString(raw.error),
     rawResponse: asString(raw.rawResponse),
     testedAt: asString(raw.testedAt),
+    // 失败时上游回的 HTTP 状态码（Go 侧 omitempty），没有时为 0。
+    httpStatus: Math.max(0, Math.round(asNumber(raw.httpStatus))),
   };
   if (!normalized.summaryText) {
     normalized.summaryText = formatModelAdapterTestSummary(normalized);
@@ -1805,6 +1808,31 @@ export async function duplicateProviderAt(index) {
   );
 }
 
+// buildProviderCloneDraft 生成「复制渠道」的抽屉草稿：只是内存里的深拷贝，不落盘。
+// 清空渠道 ID、每个模型的 ID 与 Key（让用户填新 Key）；名称在完整原名后加「 (N)」，
+// 避免填回同一个 Key 时撞上 (url, modelID, apiKey, displayName, endpoint) 的 identity 键。
+// 本机 Codex 账号只能有一个（Go 侧拒绝第二个），返回 null。
+export function buildProviderCloneDraft(source, providers) {
+  const base = normalizeProvider(source);
+  if (base.credentialSource === "local-codex") {
+    return null;
+  }
+  const existing = normalizeProviders(providers);
+  const takenModelNames = new Set(existing.flatMap((provider) => provider.models.map((model) => model.displayName)));
+  const models = base.models.map((model) => {
+    const displayName = buildCloneName(takenModelNames, model.displayName || model.modelID || "模型");
+    takenModelNames.add(displayName);
+    return { ...model, id: "", displayName };
+  });
+  return {
+    ...base,
+    id: "",
+    apiKey: "",
+    displayName: buildCloneName(new Set(existing.map((provider) => provider.displayName)), base.displayName || "Provider"),
+    models,
+  };
+}
+
 export async function saveModelAdapterAt(index, adapter) {
   const currentConfig = await loadPersistedUserConfig();
   const nextAdapters = normalizeModelAdapters(currentConfig.modelAdapters);
@@ -1883,6 +1911,13 @@ function buildNextName(existingNames, sourceName, fallbackName) {
     next += 1;
   }
   return `${nameBase}-${next}`;
+}
+
+// uniqueProviderDisplayName 预设名没被占用就原样用，撞名时沿用复制渠道的 -N 后缀规则。
+export function uniqueProviderDisplayName(name, existingNames) {
+  const sourceNames = existingNames instanceof Set ? Array.from(existingNames) : asArray(existingNames);
+  const taken = new Set(sourceNames.map((item) => asString(item)).filter(Boolean));
+  return taken.has(name) ? buildNextName(taken, name, "Provider") : name;
 }
 
 function buildNextDisplayName(existingAdapters, sourceName) {

@@ -111,6 +111,12 @@ type ProxyService struct {
 	modelTestMu sync.RWMutex
 	// modelTestResults 保存当前进程内的模型测速结果。
 	modelTestResults map[string]ModelAdapterTestResult
+	// modelTestStorePath 是测速结果落盘文件;空串表示不落盘(零值 ProxyService 与测试默认如此)。
+	modelTestStorePath string
+	// modelTestStoreOnce 保证落盘结果只在首次查询或测速时读一次。
+	modelTestStoreOnce sync.Once
+	// modelTestPersist 是测速结果落盘器,未配置路径时为 nil。
+	modelTestPersist *modelTestStore
 
 	// clientTakeoverLocks 按 clientID 串行化客户端接管的 Apply/Restore/Sync 调用。
 	clientTakeoverLocks *clientTakeoverLocks
@@ -146,6 +152,7 @@ func NewProxyService(proxy *mitm.ProxyServer, certManager *certs.Manager, caCert
 		caCertPEM:           copiedCert,
 		publicClient:        netproxy.NewHTTPClient(publicAPITimeout),
 		modelTestResults:    make(map[string]ModelAdapterTestResult),
+		modelTestStorePath:  appdata.ModelTestResultsFilePath(),
 		clientTakeoverLocks: newClientTakeoverLocks(),
 	}
 	for _, option := range options {

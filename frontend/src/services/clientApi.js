@@ -21,6 +21,7 @@ import {
   RefreshLicense,
   ReleaseLicenseDevice,
   RemoveCursorCA,
+  ResolveModelCapabilities,
   RestoreClientTakeover,
   SaveUserConfig,
   StartCursorAccountLogin,
@@ -103,6 +104,11 @@ export function removeCursorCA() {
 
 export function getProxyState() {
   return withApiLogging("GetState", undefined, () => GetState());
+}
+
+// 纯计算：留空的上下文窗口 / 最大输出在 Cursor 路径上的生效值与来源，入参不含密钥。
+export function resolveModelCapabilities(queries) {
+  return withApiLogging("ResolveModelCapabilities", queries, () => ResolveModelCapabilities(queries));
 }
 
 export function getClientUIStatus() {

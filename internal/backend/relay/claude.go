@@ -102,7 +102,8 @@ func applyAnthropicTuning(payload map[string]any, target serverconfig.ProviderMo
 }
 
 // claudeUpstreamURL 拼接上游地址:/v1/messages 走与 Cursor 路径相同的端点规则,
-// 其余子路径(count_tokens 等)在 messages 端点基础上追加。
+// 其余子路径(count_tokens 等)在 messages 端点基础上追加;其他路径透传,
+// base 已带版本段时不重复拼 /v1(版本判定与 messages 端点同源)。
 func claudeUpstreamURL(baseURL string, rest string, rawQuery string) string {
 	messagesURL := modeladapter.AnthropicEndpointURL(baseURL)
 	target := ""
@@ -112,7 +113,7 @@ func claudeUpstreamURL(baseURL string, rest string, rawQuery string) string {
 	case strings.HasPrefix(rest, "/v1/messages/"):
 		target = messagesURL + strings.TrimPrefix(rest, "/v1/messages")
 	default:
-		target = strings.TrimRight(baseURL, "/") + rest
+		target = modeladapter.AnthropicPassthroughURL(baseURL, rest)
 	}
 	if rawQuery != "" {
 		target += "?" + rawQuery

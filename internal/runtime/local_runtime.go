@@ -25,9 +25,9 @@ const (
 	// configurableChannelTimeoutMS 表示当前声明中的 configurableChannelTimeoutMS。
 	configurableChannelTimeoutMS = int((2 * time.Hour) / time.Millisecond)
 	// configurableChannelContextWindowTokens 表示当前声明中的默认上下文窗口大小。
-	configurableChannelContextWindowTokens = 200_000
+	configurableChannelContextWindowTokens = DefaultContextWindowTokens
 	// configurableChannelMaxTokens 表示当前声明中的 configurableChannelMaxTokens。
-	configurableChannelMaxTokens = 65_536
+	configurableChannelMaxTokens = DefaultMaxOutputTokens
 	// configurableChannelThinkingBudgetTokens 表示当前声明中的 configurableChannelThinkingBudgetTokens。
 	configurableChannelThinkingBudgetTokens = 4_096
 	// configurableChannelAnthropicThinkingEffort 表示 Anthropic adaptive thinking 默认强度。

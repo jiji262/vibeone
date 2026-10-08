@@ -4,8 +4,12 @@ import Button from "@/components/ui/Button.vue";
 import SegmentedControl from "@/components/ui/SegmentedControl.vue";
 import modelsArt from "@/assets/illustrations/models.png";
 import LocalAccountCard from "@/components/providers/LocalAccountCard.vue";
+import ModelEndpointFallback from "@/components/providers/ModelEndpointFallback.vue";
+import ModelTestCostConfirm from "@/components/providers/ModelTestCostConfirm.vue";
+import ModelTestFreshness from "@/components/providers/ModelTestFreshness.vue";
 import ProviderDrawer from "@/components/providers/ProviderDrawer.vue";
 import { showModal } from "@/composables/useModal";
+import { useModelCapabilities } from "@/composables/useModelCapabilities";
 import {
   appState,
   buildModelAdapterTestRequestHash,
@@ -20,6 +24,9 @@ import {
   buildModelAdapterTestViewKey,
   buildProviderModelTestViews,
 } from "@/state/modelTestViews";
+import { contextLabel } from "@/state/modelCapabilities";
+import { modelTestCostStorage, needsModelTestCostConfirm } from "@/state/modelTestCost";
+import { drawerTypeFromQuery } from "@/state/providerRoute";
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
@@ -41,8 +48,16 @@ const batchCompleted = ref(0);
 const batchTotal = ref(0);
 const activeAdapterTests = ref({});
 const expandedErrorKeys = ref({});
+// 批量测速前的费用确认框（C20）；未达阈值或已选「不再提示」时不弹、也不多出 await。
+const costConfirm = ref(null);
 const drawerVisible = ref(false);
 const drawerIndex = ref(-1);
+// 复制渠道时的源下标，只在这一次打开期间生效；抽屉保存时按新增追加。
+const drawerCloneFrom = ref(-1);
+// 从接管页跳来时由 query.type 指定新增抽屉的协议，只在这一次打开期间生效。
+const drawerTypeOverride = ref("");
+const drawerDefaultType = computed(() =>
+  drawerTypeOverride.value || (activeType.value === "all" ? "openai" : activeType.value));
 
 const typeSegments = computed(() =>
   typeTabs.map((tab) => ({
@@ -168,12 +183,14 @@ function providerStatus(provider) {
   return { tone: "neutral", text: "尚未测试" };
 }
 
+// 参数行里留空的上下文显示 Cursor 路径的自动值；拿不到时仍是「默认」。
+const { limitsFor } = useModelCapabilities(() => appState.providers.flatMap((provider) =>
+  enabledModels(provider).map((model) => ({ type: provider.type, modelID: model.modelID }))));
+
 function modelParamsText(adapter) {
   const effort = adapter.type === "anthropic" ? adapter.anthropicThinkingEffort : adapter.reasoningEffort;
   const effortLabels = { low: "低", medium: "中", high: "高", xhigh: "极高", max: "最高" };
-  const context = adapter.contextWindowTokens > 0
-    ? `${Math.round(adapter.contextWindowTokens / 1000)}K`
-    : "默认";
+  const context = contextLabel(adapter.contextWindowTokens, limitsFor(adapter.type, adapter.modelID));
   return `思考强度 ${effortLabels[effort] || "中"} · 上下文 ${context}`;
 }
 
@@ -253,11 +270,20 @@ function toggleProvider(provider) {
 
 function openDrawer(index) {
   drawerIndex.value = index;
+  drawerCloneFrom.value = -1;
+  drawerVisible.value = true;
+}
+
+// 复制只打开抽屉，不落盘；本机 Codex 账号只能有一个，模板里不给入口。
+function openCloneDrawer(provider) {
+  drawerIndex.value = -1;
+  drawerCloneFrom.value = appState.providers.indexOf(provider);
   drawerVisible.value = true;
 }
 
 function closeDrawer() {
   drawerVisible.value = false;
+  drawerTypeOverride.value = "";
   if (route.query.edit !== undefined) {
     router.replace({ path: "/models" });
   }
@@ -308,6 +334,10 @@ async function runTestQueue(adapters, concurrency, track = true) {
 async function handleTestAll() {
   const adapters = filteredProviders.value.flatMap((provider) => flattenProvidersToModelAdapters([provider]));
   if (adapters.length === 0 || batchTesting.value || anyAdapterTesting.value) return;
+  if (needsModelTestCostConfirm(adapters.length, modelTestCostStorage())) {
+    if (!(await costConfirm.value.confirm(adapters.length))) return;
+    if (batchTesting.value || anyAdapterTesting.value) return;
+  }
   batchTesting.value = true;
   batchCompleted.value = 0;
   batchTotal.value = adapters.length;
@@ -332,6 +362,10 @@ function isProviderTesting(provider) {
 async function handleTestProvider(provider) {
   const adapters = flattenProvidersToModelAdapters([provider]);
   if (adapters.length === 0 || batchTesting.value || isProviderTesting(provider)) return;
+  if (needsModelTestCostConfirm(adapters.length, modelTestCostStorage())) {
+    if (!(await costConfirm.value.confirm(adapters.length))) return;
+    if (batchTesting.value || isProviderTesting(provider)) return;
+  }
   await runTestQueue(adapters, 6, false);
 }
 
@@ -339,6 +373,7 @@ onMounted(async () => {
   await reloadUserConfig({ modelAdaptersOnly: true }).catch(() => {});
   const edit = route.query.edit;
   if (edit !== undefined) {
+    drawerTypeOverride.value = drawerTypeFromQuery(route.query.type);
     openDrawer(Number.parseInt(String(edit), 10) || -1);
   }
 });
@@ -448,6 +483,12 @@ onMounted(async () => {
               size="sm"
               @click="openDrawer(appState.providers.indexOf(provider))"
             >编辑</Button>
+            <Button
+              v-if="expandedProviderKey === providerKey(provider) && provider.credentialSource !== 'local-codex'"
+              variant="secondary"
+              size="sm"
+              @click="openCloneDrawer(provider)"
+            >复制</Button>
             <button
               v-if="expandedProviderKey === providerKey(provider)"
               type="button"
@@ -552,6 +593,7 @@ onMounted(async () => {
                     :key="meta"
                     class="shrink-0 bg-danger-tint px-2 py-1 font-num text-[11.5px] font-medium text-danger-ink"
                   >{{ meta }}</span>
+                  <ModelTestFreshness :row="row" />
                 </template>
                 <template v-else>
                   <span class="shrink-0 text-[13px] text-ink-2">{{ modelParamsText(row.adapter) }}</span>
@@ -561,6 +603,7 @@ onMounted(async () => {
                   >
                     <span class="size-[7px] bg-accent"></span>{{ formatDuration(row.result?.firstTextTokenMS) }} 首字响应
                   </span>
+                  <ModelTestFreshness :row="row" />
                   <button
                     type="button"
                     class="grid size-[30px] shrink-0 place-items-center bg-chip text-ink-2 transition-colors hover:text-warn-ink disabled:opacity-40"
@@ -607,6 +650,7 @@ onMounted(async () => {
                     </button>
                   </div>
                 </div>
+                <ModelEndpointFallback :provider="provider" :row="row" :busy="row.running || batchTesting" :retest="(adapter) => handleRetestOne({ adapter })" />
                 <div :id="errorDetailID(row)" :hidden="!isErrorExpanded(row)">
                   <pre
                     v-if="isErrorExpanded(row)"
@@ -628,9 +672,11 @@ onMounted(async () => {
     <ProviderDrawer
       :visible="drawerVisible"
       :index="drawerIndex"
-      :default-type="activeType === 'all' ? 'openai' : activeType"
+      :clone-from="drawerCloneFrom"
+      :default-type="drawerDefaultType"
       @close="closeDrawer"
       @saved="() => refreshModelAdapterTestResults().catch(() => {})"
     />
+    <ModelTestCostConfirm ref="costConfirm" />
   </div>
 </template>
