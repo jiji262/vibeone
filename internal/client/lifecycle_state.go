@@ -92,6 +92,23 @@ func (s *ProxyService) setLastError(err error) {
 	s.lastError = msg
 }
 
+// setClientRestoreLastError 记下停服时的客户端配置恢复失败并标明出处,与 setLastError 写出的文本相同;
+// 同一把锁内写两个字段,不会把出处标到别人刚写的错误上。
+func (s *ProxyService) setClientRestoreLastError(err error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.lastError, s.lastErrorClientRestore = strings.TrimSpace(err.Error()), true
+}
+
+// clearClientRestoreLastError 只在 lastError 是客户端配置恢复失败时清掉它。
+func (s *ProxyService) clearClientRestoreLastError() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.lastErrorClientRestore {
+		s.lastError, s.lastErrorClientRestore = "", false
+	}
+}
+
 // emitState 用于处理与 emitState 相关的逻辑。
 func (s *ProxyService) emitState() {
 	app := application.Get()

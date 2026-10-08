@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	goruntime "runtime"
-	"strings"
 
 	"cursor/internal/appdata"
 	serverconfig "cursor/internal/backend/server/config"
@@ -69,32 +68,12 @@ func (s *ProxyService) restoreAllLocked(opts RestoreAllOptions) error {
 	return finalErr
 }
 
-// setClientRestoreLastError 记下停服时的客户端配置恢复失败并标明出处,与 setLastError 写出的文本相同;
-// 同一把锁内写两个字段,不会把出处标到别人刚写的错误上。
-func (s *ProxyService) setClientRestoreLastError(err error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.lastError, s.lastErrorClientRestore = strings.TrimSpace(err.Error()), true
-}
-
-// clearClientRestoreLastError 只在 lastError 是客户端配置恢复失败时清掉它。
-func (s *ProxyService) clearClientRestoreLastError() {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.lastErrorClientRestore {
-		s.lastError, s.lastErrorClientRestore = "", false
-	}
-}
-
 // serviceActive:任一服务实例在运行即视为运行中(半启动态也要先停)。
 func (s *ProxyService) serviceActive() bool {
 	return (s.proxy != nil && s.proxy.IsRunning()) ||
 		(s.relayHost != nil && s.relayHost.IsRunning()) ||
 		(s.backendHost != nil && s.backendHost.IsRunning())
 }
-
-// retireStaleClientSnapshot 是测试缝,生产即 clientsengine.RetireStaleSnapshot。
-var retireStaleClientSnapshot = clientsengine.RetireStaleSnapshot
 
 // restoreAllClients 逐个客户端还原,不看接管开关。
 func (s *ProxyService) restoreAllClients() error {
@@ -119,7 +98,7 @@ func (s *ProxyService) restoreAllClients() error {
 func (s *ProxyService) restoreClientForAll(clientID string) error {
 	unlock := s.clientTakeoverLocks.lock(clientID)
 	defer unlock()
-	retired, err := retireStaleClientSnapshot(clientID)
+	retired, err := clientsengine.RetireStaleSnapshot(clientID)
 	if retired {
 		if err == nil {
 			logger.Infof("陈旧的接管快照条目已归档并丢弃,live 未改动 client=%s", clientID)
