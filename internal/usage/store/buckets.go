@@ -62,10 +62,13 @@ func (store *Store) ensureBucketCache(ctx context.Context, timezone, version str
 	// 只有 15 秒预算。继承它的 deadline 会让每次查询都在同一处超时、缓存永远
 	// 建不完——注册表一旦被清空就卡死在这个循环里。故给构建一份自己的预算,
 	// 只保留调用方的主动取消(应用退出时仍要能中断),不跟随它的查询 deadline。
-	buildCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), bucketCacheBuildTimeout)
+	// 回调里必须读调用方自己的 ctx:下面 ctx 会被改指 buildCtx,闭包若直接读 ctx,
+	// 读到的是永远没被取消的 buildCtx,主动取消就再也传不进来。
+	caller := ctx
+	buildCtx, cancel := context.WithTimeout(context.WithoutCancel(caller), bucketCacheBuildTimeout)
 	defer cancel()
-	stop := context.AfterFunc(ctx, func() {
-		if ctx.Err() == context.Canceled {
+	stop := context.AfterFunc(caller, func() {
+		if caller.Err() == context.Canceled {
 			cancel()
 		}
 	})
