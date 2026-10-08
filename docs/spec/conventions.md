@@ -168,6 +168,7 @@
 - **短秘密不替换**:去掉首尾空白后短于 8 字节的秘密(含空串)不参与精确替换,否则会把正常文本打碎。
 - **控制字符**:一律换成空格,压成单行。外来字段(route、requestId、tier、providerId、channelId、upstreamHost、model、unknownPath)限 256 字并清控制字符。
 - **观察日志只记类别**:入口观察的 Origin 只记 scheme 类别;清单外路径只记 method 与路径模板(ID 类段折成 `{id}`,最多 8 段)。都不记 query、头取值与正文。
+- **诊断信息**(诊断抽屉生成,`internal/client/diagnostics_*.go`):秘密来源在「输出时」之外再加 OTel usage 令牌(主令牌与写进 Claude/Codex 配置的两份派生令牌)、授权凭据(激活码两种写法、长短 token 的载荷与签名)与 VibeOne 的 Cursor 账号令牌,都从各自存放处只读取出,不创建、不改写。全文(含 app.log 末 300 行)逐行脱敏后每行截到 2000 字。自由文本字段先脱敏再加引号:`%q` 的转义会让精确替换对不上。配置形态不输出 apiKey 与请求头取值(不是输出后再遮),地址只给 host 且默认隐藏。新增任何凭据存放处,同时在 `diagnosticRedactor` 补来源、在 `diagnostics_fixture_test.go` 补一条夹具。
 
 ### 8. 改动清单
 
