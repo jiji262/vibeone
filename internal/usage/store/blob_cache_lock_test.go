@@ -176,6 +176,10 @@ func TestBlobSnapshotCacheKeepsActivePeerSnapshots(t *testing.T) {
 	if err := peer.ensureSession(); err != nil {
 		t.Fatal(err)
 	}
+	// 会话锁由 *os.File 持有:peer 一旦不再被引用,GC 的 finalizer 会关掉 fd、
+	// 释放 flock,恢复就把「活着的」对端当成死会话清掉。用 Cleanup 让 peer
+	// 活到测试结束再放锁,下面再主动 GC 一次,结论不靠 GC 时机。
+	t.Cleanup(func() { _ = peer.session.lock.Release() })
 	file, relative, err := appdata.SecureCreateTemp(usageTempRelativeRoot, peer.session.prefix)
 	if err != nil {
 		t.Fatal(err)
@@ -187,6 +191,7 @@ func TestBlobSnapshotCacheKeepsActivePeerSnapshots(t *testing.T) {
 	if err := current.ensureSession(); err != nil {
 		t.Fatal(err)
 	}
+	runtime.GC()
 	if err := current.recoverSnapshots(); err != nil {
 		t.Fatal(err)
 	}
