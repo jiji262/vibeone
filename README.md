@@ -45,7 +45,7 @@ API Key 和用量数据只保存在本机（`~/.vibeone`）；无广告、无返
    - Windows：运行 `certlm.msc`，在「受信任的根证书颁发机构 › 证书」里删除 `VibeOne Local Relay CA`。
 2. 在 Claude Code、Codex 页停用接管。
 3. 退出 VibeOne。
-4. 删除数据目录：macOS 为 `~/.vibeone`，Windows 为 `%USERPROFILE%\.vibeone`。
+4. 删除数据目录：macOS 为 `~/.vibeone`，Windows 为 `%USERPROFILE%\.vibeone`。里面的 `config.yaml` 与配置恢复点 `config.yaml.bak-*` 都含 Key 明文。
 5. 删除界面缓存目录，里面有一份配置副本（含 Key）：macOS 为 `~/Library/WebKit/com.vibeone.app`，Windows 为 `%APPDATA%\VibeOne.exe`。
 
 ## 声明

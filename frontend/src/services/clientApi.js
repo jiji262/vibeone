@@ -5,6 +5,7 @@ import {
   DetectClientDrift,
   DisconnectCursorAccount,
   DiscoverProviderModels,
+  ExportConfig,
   GetClientUIStatus,
   GetCursorAccountStatus,
   GetCursorCAStatus,
@@ -16,12 +17,14 @@ import {
   ImportClientProviderDraft,
   InstallCursorCA,
   ListClientStates,
+  ListConfigRestorePoints,
   LoadUserConfig,
   OpenLicenseRenewalPage,
   RefreshLicense,
   ReleaseLicenseDevice,
   RemoveCursorCA,
   RestoreClientTakeover,
+  RestoreConfigRestorePoint,
   SaveUserConfig,
   SetNetworkProxySettings,
   StartCursorAccountLogin,
@@ -114,6 +117,19 @@ export function getNetworkProxySettings() {
 // console 只记模式:被拒绝的输入可能带账号密码,不原样写进日志。
 export function setNetworkProxySettings(settings) {
   return withApiLogging("SetNetworkProxySettings", { mode: settings?.mode }, () => SetNetworkProxySettings(settings));
+}
+
+// 导出包不含凭据;保存框由 Go 侧弹出、直接写文件,这里只拿回写入路径。
+export function exportConfig() {
+  return withApiLogging("ExportConfig", undefined, () => ExportConfig());
+}
+
+export function listConfigRestorePoints() {
+  return withApiLogging("ListConfigRestorePoints", undefined, () => ListConfigRestorePoints());
+}
+
+export function restoreConfigRestorePoint(id) {
+  return withApiLogging("RestoreConfigRestorePoint", { id }, () => RestoreConfigRestorePoint(id));
 }
 
 export function getClientUIStatus() {

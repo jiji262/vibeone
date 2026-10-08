@@ -96,6 +96,18 @@
         }
       ]
     },
+    "0197c9f15c922b47": {
+      "source": "已导出到 {0}",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/components/settings/ConfigBackupSection.vue",
+          "line": 41,
+          "column": 31
+        }
+      ]
+    },
     "01c386bc23ec25fe": {
       "source": "VibeOne 还会在 ~/.claude/settings.json 写入一组 OTel 导出设置，让 Claude Code 把用量指标和工具调用细节发到本机 127.0.0.1:18082。生效期间会暂时移除你在这个文件里自己设置的 OTEL_LOG_USER_PROMPTS 等记录内容的开关，撤下这段设置时恢复你原来的值；在别处（例如环境变量或项目设置）自己打开的不受影响，提示词原文会照你的设置被记录并转发。你没有自己配置过 OTel 导出地址时，这些数据不出本机；配置过的话，VibeOne 会把它们转发到你原来的地址。目前默认写入，界面上还没有开关。",
       "kind": "text",
@@ -394,6 +406,18 @@
         }
       ]
     },
+    "07b5e8271250646a": {
+      "source": "恢复点",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/ConfigBackupSection.vue",
+          "line": 85,
+          "column": 39
+        }
+      ]
+    },
     "07b8d3fb6f75a3ba": {
       "source": "Cursor 端口",
       "kind": "text",
@@ -415,6 +439,18 @@
           "file": "src/views/Activation.vue",
           "line": 212,
           "column": 12
+        }
+      ]
+    },
+    "082e47a33328375c": {
+      "source": "无法读取，可能来自更新版本的 VibeOne",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/configBackup.js",
+          "line": 24,
+          "column": 32
         }
       ]
     },
@@ -716,6 +752,18 @@
         }
       ]
     },
+    "0dcea8a7bd7d73c4": {
+      "source": "还没有恢复点",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/ConfigBackupSection.vue",
+          "line": 95,
+          "column": 113
+        }
+      ]
+    },
     "0fda3ea28cb3f649": {
       "source": "用量来自 Claude Code、Codex 在这台电脑上的历史记录。点右上角「立即扫描」读取一次，或者调宽时间范围。",
       "kind": "text",
@@ -963,6 +1011,18 @@
           "file": "src/components/providers/ProviderDrawer.vue",
           "line": 287,
           "column": 18
+        }
+      ]
+    },
+    "1633b41999ebab78": {
+      "source": "已恢复渠道与模型",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/ConfigBackupSection.vue",
+          "line": 64,
+          "column": 21
         }
       ]
     },
@@ -1816,12 +1876,12 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 86,
+          "line": 87,
           "column": 27
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 94,
+          "line": 95,
           "column": 27
         }
       ]
@@ -2002,7 +2062,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 125,
+          "line": 126,
           "column": 50
         }
       ]
@@ -2161,6 +2221,11 @@
       "kind": "template",
       "placeholders": 1,
       "refs": [
+        {
+          "file": "src/state/configBackup.js",
+          "line": 25,
+          "column": 10
+        },
         {
           "file": "src/views/Relay.vue",
           "line": 85,
@@ -2410,7 +2475,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 133,
+          "line": 134,
           "column": 137
         }
       ]
@@ -2701,7 +2766,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 29,
+          "line": 30,
           "column": 64
         }
       ]
@@ -3024,7 +3089,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 51,
+          "line": 52,
           "column": 18
         }
       ]
@@ -3332,7 +3397,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 158,
+          "line": 159,
           "column": 76
         }
       ]
@@ -3356,7 +3421,7 @@
       "refs": [
         {
           "file": "src/components/guide/GuideFooter.vue",
-          "line": 30,
+          "line": 35,
           "column": 9
         }
       ]
@@ -3397,6 +3462,18 @@
           "file": "src/views/UsageLocal.vue",
           "line": 180,
           "column": 66
+        }
+      ]
+    },
+    "429ea3af443dd80b": {
+      "source": "导出配置",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/ConfigBackupSection.vue",
+          "line": 79,
+          "column": 41
         }
       ]
     },
@@ -3532,7 +3609,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 174,
+          "line": 175,
           "column": 109
         }
       ]
@@ -3573,6 +3650,18 @@
         }
       ]
     },
+    "4847476139758153": {
+      "source": "配置备份",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/ConfigBackupSection.vue",
+          "line": 76,
+          "column": 58
+        }
+      ]
+    },
     "4874fa5d4b3af61c": {
       "source": "有效期至",
       "kind": "text",
@@ -3580,7 +3669,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 129,
+          "line": 130,
           "column": 50
         }
       ]
@@ -3785,7 +3874,7 @@
       "refs": [
         {
           "file": "src/components/guide/GuideFooter.vue",
-          "line": 24,
+          "line": 25,
           "column": 11
         }
       ]
@@ -3985,6 +4074,18 @@
         }
       ]
     },
+    "527a676da170aa2f": {
+      "source": "保存时删除渠道，或改动渠道的 Key、接口地址、凭据来源、自定义请求头，会先自动留一份改动前的配置，最多 10 份。恢复只换回渠道与模型。恢复点和 config.yaml 一样含 Key 明文，只存放在本机 ~/.vibeone。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/ConfigBackupSection.vue",
+          "line": 87,
+          "column": 1
+        }
+      ]
+    },
     "52ba40f970f3725d": {
       "source": "在 Cursor 页安装一张系统信任的本机根证书，安装时需要管理员授权。停止服务不会移除它，要移除请到 Cursor 页。",
       "kind": "text",
@@ -4004,7 +4105,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 196,
+          "line": 199,
           "column": 62
         }
       ]
@@ -4483,7 +4584,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 207,
+          "line": 210,
           "column": 48
         }
       ]
@@ -4579,7 +4680,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 57,
+          "line": 58,
           "column": 27
         }
       ]
@@ -4661,7 +4762,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 121,
+          "line": 122,
           "column": 50
         }
       ]
@@ -4673,7 +4774,7 @@
       "refs": [
         {
           "file": "src/components/guide/GuideFooter.vue",
-          "line": 51,
+          "line": 56,
           "column": 65
         }
       ]
@@ -4735,6 +4836,18 @@
           "file": "src/state/cursorCaSelectors.js",
           "line": 13,
           "column": 37
+        }
+      ]
+    },
+    "643e7408e6a75d97": {
+      "source": "导出…",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/ConfigBackupSection.vue",
+          "line": 82,
+          "column": 100
         }
       ]
     },
@@ -4853,6 +4966,18 @@
           "file": "src/state/appState.js",
           "line": 706,
           "column": 14
+        }
+      ]
+    },
+    "66e1064eaa1b3ff3": {
+      "source": "删除数据目录 %USERPROFILE%\\.vibeone，里面的 config.yaml 与配置恢复点 config.yaml.bak-* 都含 Key 明文。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/guide/GuideFooter.vue",
+          "line": 29,
+          "column": 9
         }
       ]
     },
@@ -4992,12 +5117,12 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 42,
+          "line": 43,
           "column": 30
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 42,
+          "line": 43,
           "column": 48
         }
       ]
@@ -5110,7 +5235,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 119,
+          "line": 120,
           "column": 64
         }
       ]
@@ -5180,7 +5305,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 217,
+          "line": 220,
           "column": 45
         }
       ]
@@ -5466,7 +5591,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 150,
+          "line": 151,
           "column": 76
         }
       ]
@@ -5651,7 +5776,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 142,
+          "line": 143,
           "column": 50
         }
       ]
@@ -5740,12 +5865,12 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 49,
+          "line": 50,
           "column": 12
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 134,
+          "line": 135,
           "column": 77
         }
       ]
@@ -5981,7 +6106,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 209,
+          "line": 212,
           "column": 119
         }
       ]
@@ -6362,7 +6487,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 140,
+          "line": 141,
           "column": 64
         }
       ]
@@ -6703,7 +6828,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 31,
+          "line": 32,
           "column": 35
         }
       ]
@@ -6727,7 +6852,7 @@
       "refs": [
         {
           "file": "src/components/guide/GuideFooter.vue",
-          "line": 25,
+          "line": 26,
           "column": 11
         }
       ]
@@ -7018,7 +7143,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 100,
+          "line": 101,
           "column": 37
         }
       ]
@@ -7054,7 +7179,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 173,
+          "line": 174,
           "column": 47
         }
       ]
@@ -7242,6 +7367,18 @@
         }
       ]
     },
+    "9a200e914fbb33f4": {
+      "source": "把渠道与模型恢复成 {0} 的设置？客户端接管等其他设置保持不变；当前配置会先留一个恢复点。",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/components/settings/ConfigBackupSection.vue",
+          "line": 53,
+          "column": 14
+        }
+      ]
+    },
     "9a908062f8ebf5c3": {
       "source": "解绑后本机将停止中继服务并回到激活页，激活码名额会归还。是否继续？",
       "kind": "text",
@@ -7249,7 +7386,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 50,
+          "line": 51,
           "column": 14
         }
       ]
@@ -7489,7 +7626,7 @@
       "refs": [
         {
           "file": "src/components/guide/GuideFooter.vue",
-          "line": 55,
+          "line": 60,
           "column": 65
         }
       ]
@@ -7501,7 +7638,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 163,
+          "line": 164,
           "column": 50
         }
       ]
@@ -7732,7 +7869,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 199,
+          "line": 202,
           "column": 19
         }
       ]
@@ -8470,7 +8607,7 @@
       "refs": [
         {
           "file": "src/components/guide/GuideFooter.vue",
-          "line": 19,
+          "line": 20,
           "column": 15
         }
       ]
@@ -8670,7 +8807,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 27,
+          "line": 28,
           "column": 63
         }
       ]
@@ -8925,7 +9062,7 @@
       "refs": [
         {
           "file": "src/components/guide/GuideFooter.vue",
-          "line": 21,
+          "line": 22,
           "column": 13
         }
       ]
@@ -9284,12 +9421,12 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 177,
+          "line": 178,
           "column": 1
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 186,
+          "line": 187,
           "column": 1
         }
       ]
@@ -9313,7 +9450,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 170,
+          "line": 171,
           "column": 64
         }
       ]
@@ -9515,18 +9652,6 @@
         }
       ]
     },
-    "cb7155dca7ce8163": {
-      "source": "删除数据目录 ~/.vibeone。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/guide/GuideFooter.vue",
-          "line": 26,
-          "column": 65
-        }
-      ]
-    },
     "ccbf29a5c9cfd6af": {
       "source": "百度，失败时换 DuckDuckGo",
       "kind": "text",
@@ -9575,6 +9700,18 @@
         }
       ]
     },
+    "cd1a9ca30ea3d407": {
+      "source": "只含渠道与模型；API Key、请求头的取值、地址里的账号密码与查询参数都会去掉",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/ConfigBackupSection.vue",
+          "line": 80,
+          "column": 54
+        }
+      ]
+    },
     "cd49c9df372040f1": {
       "source": "VibeOne 怎么工作",
       "kind": "text",
@@ -9582,7 +9719,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 218,
+          "line": 221,
           "column": 58
         }
       ]
@@ -9736,15 +9873,15 @@
         }
       ]
     },
-    "d095193ddd6df284": {
-      "source": "删除数据目录 %USERPROFILE%\\.vibeone。",
+    "d0c177085fc1e3a6": {
+      "source": "恢复配置",
       "kind": "text",
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/components/guide/GuideFooter.vue",
-          "line": 26,
-          "column": 29
+          "file": "src/components/settings/ConfigBackupSection.vue",
+          "line": 52,
+          "column": 12
         }
       ]
     },
@@ -10044,7 +10181,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 75,
+          "line": 76,
           "column": 60
         }
       ]
@@ -10429,12 +10566,12 @@
       "refs": [
         {
           "file": "src/components/guide/GuideFooter.vue",
-          "line": 52,
+          "line": 57,
           "column": 23
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 223,
+          "line": 226,
           "column": 1
         }
       ]
@@ -10463,7 +10600,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 112,
+          "line": 113,
           "column": 64
         }
       ]
@@ -10511,6 +10648,23 @@
           "file": "src/components/usage/UsageDailyTable.vue",
           "line": 18,
           "column": 93
+        }
+      ]
+    },
+    "e0534b8a4e46a0cb": {
+      "source": "恢复",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/ConfigBackupSection.vue",
+          "line": 54,
+          "column": 18
+        },
+        {
+          "file": "src/components/settings/ConfigBackupSection.vue",
+          "line": 93,
+          "column": 127
         }
       ]
     },
@@ -10997,7 +11151,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 182,
+          "line": 183,
           "column": 47
         }
       ]
@@ -11081,7 +11235,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 72,
+          "line": 73,
           "column": 23
         }
       ]
@@ -11361,7 +11515,7 @@
       "refs": [
         {
           "file": "src/components/guide/GuideFooter.vue",
-          "line": 29,
+          "line": 34,
           "column": 9
         }
       ]
@@ -11671,6 +11825,18 @@
         }
       ]
     },
+    "fc50ff90d0571966": {
+      "source": "删除数据目录 ~/.vibeone，里面的 config.yaml 与配置恢复点 config.yaml.bak-* 都含 Key 明文。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/guide/GuideFooter.vue",
+          "line": 30,
+          "column": 9
+        }
+      ]
+    },
     "fcbafd4c8fcf988c": {
       "source": "换渠道只改中间这一格，{0} 那边零改动，也不用重启。",
       "kind": "template",
@@ -11719,7 +11885,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 28,
+          "line": 29,
           "column": 74
         }
       ]
