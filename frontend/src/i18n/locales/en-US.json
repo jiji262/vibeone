@@ -890,6 +890,7 @@
   "f5da43648522e643": "Proxy connection · active while the service runs: install the local root certificate first, then quit and reopen Cursor completely",
   "f61e03f047b786d5": "{0} max output tokens must be a positive integer",
   "f637d6fd1e3e36a1": "Verification request did not succeed",
+  "f6a753999bcd070a": "On macOS it also clears the user-level environment variable NODE_EXTRA_CA_CERTS, just as stopping the service does, including any value you set yourself.",
   "f70bce806805ead0": "Delete the interface cache folder %APPDATA%\\VibeOne.exe, which contains a copy of the config (including API keys).",
   "f729bb3d3f7ef33c": "Last 30 days",
   "f737d3791ac453a0": "VibeOne also writes a block of OTel export settings so that Codex sends usage logs to 127.0.0.1:18082 on this computer. While this block is in effect, prompt text logging is turned off (log_user_prompt = false, even if you had turned it on before), and your original value is restored when the block is taken back out. If you have configured your own OTel export endpoint, VibeOne forwards the usage data it receives to the endpoint you originally configured. The settings VibeOne writes do not make Codex record your prompt text; if you have turned on log_user_prompt yourself by other means (for example with the -c command-line argument), your prompt text is recorded and forwarded according to your settings. These settings are written by default, and there is no switch in the interface yet.",

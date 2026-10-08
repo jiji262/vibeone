@@ -46,7 +46,8 @@ watch(() => props.visible, (visible) => {
 
 function askRestore(disableBindings) {
   notice.value = null;
-  confirming.value = { modal: restoreAllModal({ disableBindings, running: appState.serviceRunning }), run: () => runRestore(disableBindings) };
+  const modal = restoreAllModal({ disableBindings, running: appState.serviceRunning, isWindows: isWindows.value });
+  confirming.value = { modal, run: () => runRestore(disableBindings) };
 }
 
 function askRemoveCert() {

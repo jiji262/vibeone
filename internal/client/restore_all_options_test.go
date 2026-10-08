@@ -2,8 +2,10 @@ package client
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
+	goruntime "runtime"
 	"strings"
 	"testing"
 
@@ -125,4 +127,21 @@ func TestStopProxyStillClearsCursorProxyByKey(t *testing.T) {
 		t.Fatalf("StopProxy: %v", err)
 	}
 	assertFileContent(t, settingsPath, "{\n  \"editor.fontSize\": 14\n}\n")
+}
+
+// 确认框在 macOS 上声明会清除 NODE_EXTRA_CA_CERTS(frontend/src/state/managedFootprint.js):
+// 服务没在运行时全部还原也要清一次(崩溃后 launchctl 里还留着),其它平台不碰。
+func TestRestoreAllClearsNodeExtraCACertsOnDarwinOnly(t *testing.T) {
+	service, _ := residueTestService(t)
+	takeNodeCACertCalls()
+	if _, err := runRestoreAll(t, service, RestoreAllOptions{}); err != nil {
+		t.Fatalf("RestoreAllManaged: %v", err)
+	}
+	want := "[]"
+	if goruntime.GOOS == "darwin" {
+		want = "[clear]"
+	}
+	if got := fmt.Sprint(takeNodeCACertCalls()); got != want {
+		t.Fatalf("NODE_EXTRA_CA_CERTS 调用不符: got %s want %s", got, want)
+	}
 }

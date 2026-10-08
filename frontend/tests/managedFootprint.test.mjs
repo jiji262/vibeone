@@ -114,8 +114,8 @@ test("启动残留提示条:服务在跑给信息条,没跑给告警", () => {
 test("全部还原确认框:运行中先说停止服务;两种都声明证书不移除、开关保持", () => {
   const running = restoreAllModal({ disableBindings: false, running: true });
   const stopped = restoreAllModal({ disableBindings: false, running: false });
-  assert.ok(running.content.includes("停止服务"));
-  assert.equal(stopped.content.includes("停止服务"), false);
+  assert.ok(running.content.includes("会先停止服务"));
+  assert.equal(stopped.content.includes("会先停止服务"), false);
   for (const modal of [running, stopped]) {
     assert.ok(modal.content.includes("接管开关保持不变"));
     assert.ok(modal.content.includes("本机根证书不会移除"));
@@ -141,4 +141,18 @@ test("证书移除确认与 Cursor 页证书卡逐字一致,且需要单独确�
     assert.equal(modal.danger, true);
   }
   assert.ok(removeCertModal(true).content.includes("UAC"));
+});
+
+// macOS 上全部还原与停止服务一样会清掉 NODE_EXTRA_CA_CERTS(internal/client/restore_all.go 的
+// restoreCursorFootprint),包括用户自己设置的值——确认框要说出来;Windows 不碰环境变量。
+test("确认框在 macOS 上说明会清除 NODE_EXTRA_CA_CERTS,Windows 上不说", () => {
+  for (const disableBindings of [false, true]) {
+    for (const running of [false, true]) {
+      const mac = restoreAllModal({ disableBindings, running, isWindows: false });
+      const windows = restoreAllModal({ disableBindings, running, isWindows: true });
+      assert.ok(mac.content.includes("NODE_EXTRA_CA_CERTS"), "macOS 确认框没说清除环境变量");
+      assert.ok(mac.content.includes("包括你原来自己设置的值"));
+      assert.equal(windows.content.includes("NODE_EXTRA_CA_CERTS"), false);
+    }
+  }
 });

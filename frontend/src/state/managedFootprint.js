@@ -94,12 +94,20 @@ const RESTORE_RUNNING = "会先停止服务（与点「停止服务」相同）�
 const RESTORE_STOPPED = "会把 Claude Code、Codex 恢复成本次接管前的状态（只还原接管改写的几项），删除 Cursor 设置里仍指向本机中继的代理项、换回 Cursor 原来的登录，并撤下 Claude 联动。\n\n接管开关保持不变，下次启动服务会重新接管。本机根证书不会移除。";
 const UNINSTALL_CLEANUP = "在「全部还原」之外，再关掉全部接管开关与 Claude 联动开关并保存，之后打开 VibeOne 也不会再接管。服务在运行时会先停止。\n\n本机根证书不会自动移除，请在本页单独移除；数据目录与界面缓存目录要在退出 VibeOne 后自己删除。";
 
-// restoreAllModal:「全部还原」与「卸载前清理」的确认框选项(交给 showModal)。
-export function restoreAllModal({ disableBindings = false, running = false } = {}) {
+// macOS 上与停止服务同一步(restore_all.go 的 restoreCursorFootprint),单独成段,不拼进上面的句子。
+const MAC_NODE_CA_NOTE = "macOS 上还会清除用户级环境变量 NODE_EXTRA_CA_CERTS，与停止服务时相同，包括你原来自己设置的值。";
+
+function withPlatformNote(content, isWindows) {
+  return isWindows ? content : `${content}\n\n${MAC_NODE_CA_NOTE}`;
+}
+
+// restoreAllModal:「全部还原」与「卸载前清理」的确认框选项(抽屉内联显示)。
+export function restoreAllModal({ disableBindings = false, running = false, isWindows = false } = {}) {
   if (disableBindings) {
-    return { title: "卸载前清理", kicker: "需要确认", content: UNINSTALL_CLEANUP, confirmText: "清理", danger: true };
+    return { title: "卸载前清理", kicker: "需要确认", content: withPlatformNote(UNINSTALL_CLEANUP, isWindows), confirmText: "清理", danger: true };
   }
-  return { title: "全部还原", kicker: "需要确认", content: running ? RESTORE_RUNNING : RESTORE_STOPPED, confirmText: "全部还原", danger: false };
+  const content = withPlatformNote(running ? RESTORE_RUNNING : RESTORE_STOPPED, isWindows);
+  return { title: "全部还原", kicker: "需要确认", content, confirmText: "全部还原", danger: false };
 }
 
 // 与 Cursor 页证书卡的移除确认逐字一致(同一翻译单元):Windows 的 Root 存储写入必须提权。
