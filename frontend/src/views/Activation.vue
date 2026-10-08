@@ -2,6 +2,7 @@
 import Button from "@/components/ui/Button.vue";
 import Input from "@/components/ui/Input.vue";
 import BrandMark from "@/components/BrandMark.vue";
+import FootprintActivationLink from "@/components/footprint/FootprintActivationLink.vue";
 import LocaleSelect from "@/components/LocaleSelect.vue";
 import relayToolsArt from "@/assets/illustrations/relay-tools.png";
 import { showModal } from "@/composables/useModal";
@@ -258,7 +259,7 @@ async function handleRetryOnline() {
         <p v-if="!canSubmit && !busy" class="mt-2 text-[12.5px] text-ink-2">输入完整的激活码后可以点击。</p>
       </div>
 
-      <div class="mt-auto flex items-center gap-[18px] pt-10 text-[13.5px] text-ink-2">
+      <div class="mt-auto flex flex-wrap items-center gap-x-[18px] gap-y-2 pt-10 text-[13.5px] text-ink-2">
         <span class="font-num">{{ updateViewState.footerVersionLabel }}</span>
         <LocaleSelect :border="false" wrapper-class="w-auto" button-class="h-[26px] bg-transparent px-0 text-[13.5px] !text-ink-2" />
         <span class="center-row gap-2">
@@ -274,6 +275,7 @@ async function handleRetryOnline() {
             </button>
           </span>
         </span>
+        <FootprintActivationLink />
       </div>
     </div>
 

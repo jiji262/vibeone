@@ -163,7 +163,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 107,
+          "line": 108,
           "column": 15
         }
       ]
@@ -187,12 +187,12 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 156,
+          "line": 157,
           "column": 22
         },
         {
           "file": "src/views/Activation.vue",
-          "line": 202,
+          "line": 203,
           "column": 116
         }
       ]
@@ -341,7 +341,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 90,
+          "line": 91,
           "column": 61
         }
       ]
@@ -367,6 +367,11 @@
           "file": "src/components/cursor/CursorCertificateCard.vue",
           "line": 147,
           "column": 29
+        },
+        {
+          "file": "src/components/footprint/FootprintDrawer.vue",
+          "line": 78,
+          "column": 43
         }
       ]
     },
@@ -379,6 +384,18 @@
           "file": "src/composables/useCursorAccount.js",
           "line": 24,
           "column": 42
+        }
+      ]
+    },
+    "071089398bfdb584": {
+      "source": "检测",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/footprint/FootprintDrawer.vue",
+          "line": 133,
+          "column": 104
         }
       ]
     },
@@ -401,7 +418,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 97,
+          "line": 98,
           "column": 12
         }
       ]
@@ -413,7 +430,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 212,
+          "line": 213,
           "column": 12
         }
       ]
@@ -483,7 +500,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 100,
+          "line": 101,
           "column": 10
         }
       ]
@@ -495,7 +512,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 290,
+          "line": 292,
           "column": 59
         }
       ]
@@ -531,7 +548,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 82,
+          "line": 83,
           "column": 10
         }
       ]
@@ -567,7 +584,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 99,
+          "line": 100,
           "column": 26
         }
       ]
@@ -663,7 +680,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 56,
+          "line": 57,
           "column": 29
         }
       ]
@@ -759,7 +776,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 256,
+          "line": 257,
           "column": 14
         }
       ]
@@ -771,7 +788,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 50,
+          "line": 51,
           "column": 91
         }
       ]
@@ -884,6 +901,18 @@
         }
       ]
     },
+    "12fa411628670932": {
+      "source": "已换成本机占位登录",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/managedFootprint.js",
+          "line": 48,
+          "column": 76
+        }
+      ]
+    },
     "13b61c5f697b6700": {
       "source": "缓存命中率",
       "kind": "text",
@@ -990,6 +1019,18 @@
         }
       ]
     },
+    "156219e305f6cebc": {
+      "source": "未安装",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/managedFootprint.js",
+          "line": 72,
+          "column": 14
+        }
+      ]
+    },
     "1714d600c4b807ce": {
       "source": "分时活跃",
       "kind": "text",
@@ -1089,6 +1130,18 @@
         }
       ]
     },
+    "18380b125fd3120a": {
+      "source": "界面缓存目录",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/footprint/FootprintDrawer.vue",
+          "line": 147,
+          "column": 56
+        }
+      ]
+    },
     "185aebe19c77425d": {
       "source": "{0}必须是 JSON 对象",
       "kind": "template",
@@ -1130,7 +1183,7 @@
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 146,
+          "line": 147,
           "column": 14
         }
       ]
@@ -1250,6 +1303,11 @@
           "file": "src/components/cursor/CursorCertificateCard.vue",
           "line": 53,
           "column": 32
+        },
+        {
+          "file": "src/state/managedFootprint.js",
+          "line": 107,
+          "column": 29
         }
       ]
     },
@@ -1260,7 +1318,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 245,
+          "line": 246,
           "column": 43
         }
       ]
@@ -1310,6 +1368,11 @@
           "file": "src/components/clients/ClientSecondarySettings.vue",
           "line": 19,
           "column": 73
+        },
+        {
+          "file": "src/state/managedFootprint.js",
+          "line": 50,
+          "column": 31
         }
       ]
     },
@@ -1332,7 +1395,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 91,
+          "line": 92,
           "column": 63
         }
       ]
@@ -1385,6 +1448,18 @@
         }
       ]
     },
+    "1d95a586bec0f09c": {
+      "source": "没有检测到需要还原的改动。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/footprint/FootprintDrawer.vue",
+          "line": 125,
+          "column": 63
+        }
+      ]
+    },
     "1d9f074597f1477b": {
       "source": "第 {0} 步 / 共 3 步",
       "kind": "template",
@@ -1406,6 +1481,28 @@
           "file": "src/composables/useUsageData.js",
           "line": 180,
           "column": 31
+        }
+      ]
+    },
+    "1dd299c3a3c1e2d1": {
+      "source": "VibeOne 改过的地方",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/footprint/FootprintActivationLink.vue",
+          "line": 24,
+          "column": 7
+        },
+        {
+          "file": "src/components/footprint/FootprintDrawer.vue",
+          "line": 101,
+          "column": 44
+        },
+        {
+          "file": "src/components/footprint/FootprintSettingsRow.vue",
+          "line": 13,
+          "column": 39
         }
       ]
     },
@@ -1489,6 +1586,18 @@
         }
       ]
     },
+    "1ea0cfb0d78fc8f4": {
+      "source": "仍指向本机中继",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/managedFootprint.js",
+          "line": 30,
+          "column": 69
+        }
+      ]
+    },
     "1ef3de06b32e521b": {
       "source": "清空",
       "kind": "text",
@@ -1525,7 +1634,7 @@
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 198,
+          "line": 200,
           "column": 60
         }
       ]
@@ -1549,7 +1658,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 256,
+          "line": 257,
           "column": 14
         }
       ]
@@ -1804,13 +1913,25 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 85,
+          "line": 86,
           "column": 27
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 93,
+          "line": 94,
           "column": 27
+        }
+      ]
+    },
+    "24b2d40b9e8d84f0": {
+      "source": "卸载前清理已完成",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/footprint/FootprintDrawer.vue",
+          "line": 68,
+          "column": 61
         }
       ]
     },
@@ -1942,6 +2063,18 @@
         }
       ]
     },
+    "27c9913244fbc8c6": {
+      "source": "留有本次接管前的快照",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/managedFootprint.js",
+          "line": 24,
+          "column": 67
+        }
+      ]
+    },
     "27de0a6798d2dd50": {
       "source": "移除证书失败",
       "kind": "text",
@@ -1985,12 +2118,12 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 224,
+          "line": 225,
           "column": 49
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 124,
+          "line": 125,
           "column": 50
         }
       ]
@@ -2050,7 +2183,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 49,
+          "line": 50,
           "column": 21
         }
       ]
@@ -2134,7 +2267,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 84,
+          "line": 85,
           "column": 37
         }
       ]
@@ -2228,7 +2361,7 @@
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 58,
+          "line": 59,
           "column": 86
         }
       ]
@@ -2300,6 +2433,11 @@
           "file": "src/components/clients/TakeoverControls.vue",
           "line": 84,
           "column": 17
+        },
+        {
+          "file": "src/components/footprint/FootprintDrawer.vue",
+          "line": 159,
+          "column": 64
         },
         {
           "file": "src/components/providers/ProviderDrawer.vue",
@@ -2381,12 +2519,12 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 200,
+          "line": 201,
           "column": 14
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 132,
+          "line": 133,
           "column": 137
         }
       ]
@@ -2528,6 +2666,18 @@
         }
       ]
     },
+    "314f8709bf7b5ed5": {
+      "source": "需要单独处理",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/footprint/FootprintDrawer.vue",
+          "line": 127,
+          "column": 45
+        }
+      ]
+    },
     "31c738331e61c480": {
       "source": "给每个模型发一条测试请求，看首字延迟和每秒输出多少 token，顺便确认渠道能正常响应。",
       "kind": "text",
@@ -2603,6 +2753,18 @@
         }
       ]
     },
+    "3550753296a25b6e": {
+      "source": "已写入，指向本机用量统计",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/managedFootprint.js",
+          "line": 55,
+          "column": 53
+        }
+      ]
+    },
     "35ac60d377bc120a": {
       "source": "按 Opus 单价粗估，不区分实际模型",
       "kind": "text",
@@ -2670,7 +2832,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 28,
+          "line": 29,
           "column": 64
         }
       ]
@@ -2831,7 +2993,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 130,
+          "line": 131,
           "column": 52
         }
       ]
@@ -2877,7 +3039,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 85,
+          "line": 86,
           "column": 27
         }
       ]
@@ -2930,7 +3092,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 249,
+          "line": 250,
           "column": 18
         }
       ]
@@ -2954,6 +3116,18 @@
           "file": "src/composables/useCursorAccount.js",
           "line": 49,
           "column": 24
+        }
+      ]
+    },
+    "3acaa83343cf235b": {
+      "source": "未检测",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/managedFootprint.js",
+          "line": 80,
+          "column": 34
         }
       ]
     },
@@ -2988,12 +3162,12 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 249,
+          "line": 250,
           "column": 18
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 50,
+          "line": 51,
           "column": 18
         }
       ]
@@ -3029,7 +3203,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 201,
+          "line": 203,
           "column": 38
         }
       ]
@@ -3252,6 +3426,11 @@
       "placeholders": 0,
       "refs": [
         {
+          "file": "src/components/footprint/LaunchResidueBanner.vue",
+          "line": 39,
+          "column": 7
+        },
+        {
           "file": "src/components/providers/ProviderModelRow.vue",
           "line": 43,
           "column": 12
@@ -3275,6 +3454,18 @@
         }
       ]
     },
+    "400e6d4ae54ec726": {
+      "source": "全部还原会处理",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/footprint/FootprintDrawer.vue",
+          "line": 116,
+          "column": 45
+        }
+      ]
+    },
     "40ed7cf388c3a18b": {
       "source": "客户端 {0} 的主 Provider 不存在",
       "kind": "template",
@@ -3294,8 +3485,20 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 157,
+          "line": 158,
           "column": 76
+        }
+      ]
+    },
+    "4234816fad1523a4": {
+      "source": "接管快照损坏，自动还原会失败并给出手工恢复的办法",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/managedFootprint.js",
+          "line": 22,
+          "column": 65
         }
       ]
     },
@@ -3481,8 +3684,13 @@
       "placeholders": 0,
       "refs": [
         {
+          "file": "src/components/footprint/FootprintDrawer.vue",
+          "line": 143,
+          "column": 31
+        },
+        {
           "file": "src/views/Settings.vue",
-          "line": 173,
+          "line": 174,
           "column": 109
         }
       ]
@@ -3518,7 +3726,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 71,
+          "line": 72,
           "column": 9
         }
       ]
@@ -3530,7 +3738,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 128,
+          "line": 129,
           "column": 50
         }
       ]
@@ -3568,6 +3776,18 @@
           "file": "src/components/clients/ClientSummaryBar.vue",
           "line": 45,
           "column": 28
+        }
+      ]
+    },
+    "49aa4be13a062d96": {
+      "source": "查看并还原",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/footprint/LaunchResidueBanner.vue",
+          "line": 34,
+          "column": 67
         }
       ]
     },
@@ -3631,7 +3851,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 200,
+          "line": 201,
           "column": 14
         }
       ]
@@ -3682,6 +3902,23 @@
         }
       ]
     },
+    "4c235645019ed343": {
+      "source": "卸载前清理",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/footprint/FootprintDrawer.vue",
+          "line": 163,
+          "column": 80
+        },
+        {
+          "file": "src/state/managedFootprint.js",
+          "line": 100,
+          "column": 21
+        }
+      ]
+    },
     "4c43261f4117b0ce": {
       "source": "接管中 · {0}",
       "kind": "template",
@@ -3713,6 +3950,16 @@
           "file": "src/composables/useModal.js",
           "line": 30,
           "column": 43
+        },
+        {
+          "file": "src/state/managedFootprint.js",
+          "line": 100,
+          "column": 38
+        },
+        {
+          "file": "src/state/managedFootprint.js",
+          "line": 102,
+          "column": 35
         }
       ]
     },
@@ -3723,7 +3970,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 263,
+          "line": 265,
           "column": 1
         }
       ]
@@ -3757,7 +4004,7 @@
         },
         {
           "file": "src/views/Activation.vue",
-          "line": 96,
+          "line": 97,
           "column": 26
         }
       ]
@@ -3829,7 +4076,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 98,
+          "line": 99,
           "column": 12
         }
       ]
@@ -3841,7 +4088,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 73,
+          "line": 74,
           "column": 78
         }
       ]
@@ -3894,7 +4141,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 282,
+          "line": 284,
           "column": 1
         }
       ]
@@ -3954,7 +4201,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 193,
+          "line": 195,
           "column": 62
         }
       ]
@@ -3995,7 +4242,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 261,
+          "line": 263,
           "column": 17
         }
       ]
@@ -4079,7 +4326,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 315,
+          "line": 317,
           "column": 64
         }
       ]
@@ -4209,6 +4456,18 @@
         }
       ]
     },
+    "58969030e8ae9519": {
+      "source": "Claude Code VS Code 扩展",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/managedFootprint.js",
+          "line": 49,
+          "column": 30
+        }
+      ]
+    },
     "59a2195a01a8b35b": {
       "source": "{0}必须是合法 JSON 对象",
       "kind": "template",
@@ -4245,7 +4504,7 @@
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 165,
+          "line": 167,
           "column": 91
         }
       ]
@@ -4322,7 +4581,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 45,
+          "line": 46,
           "column": 19
         }
       ]
@@ -4373,7 +4632,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 85,
+          "line": 86,
           "column": 33
         }
       ]
@@ -4445,7 +4704,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 204,
+          "line": 206,
           "column": 48
         }
       ]
@@ -4543,6 +4802,11 @@
           "file": "src/components/cursor/CursorCertificateCard.vue",
           "line": 143,
           "column": 18
+        },
+        {
+          "file": "src/state/managedFootprint.js",
+          "line": 111,
+          "column": 124
         }
       ]
     },
@@ -4565,7 +4829,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 56,
+          "line": 57,
           "column": 27
         }
       ]
@@ -4577,7 +4841,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 212,
+          "line": 213,
           "column": 12
         }
       ]
@@ -4623,7 +4887,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 50,
+          "line": 51,
           "column": 21
         }
       ]
@@ -4635,7 +4899,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 120,
+          "line": 121,
           "column": 50
         }
       ]
@@ -4721,6 +4985,18 @@
           "file": "src/state/appState.js",
           "line": 369,
           "column": 14
+        }
+      ]
+    },
+    "64cc01897eb16116": {
+      "source": "设置文件读不了，状态未知",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/managedFootprint.js",
+          "line": 31,
+          "column": 74
         }
       ]
     },
@@ -4902,6 +5178,18 @@
         }
       ]
     },
+    "691dace3f979577f": {
+      "source": "读取中...",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/footprint/FootprintDrawer.vue",
+          "line": 117,
+          "column": 71
+        }
+      ]
+    },
     "69722e50abcbcc9d": {
       "source": "等待扫描",
       "kind": "text",
@@ -4957,6 +5245,11 @@
           "column": 31
         },
         {
+          "file": "src/state/footprintStore.js",
+          "line": 13,
+          "column": 33
+        },
+        {
           "file": "src/state/usageSettings.js",
           "line": 14,
           "column": 94
@@ -4968,22 +5261,22 @@
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 110,
+          "line": 111,
           "column": 72
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 110,
+          "line": 111,
           "column": 90
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 41,
+          "line": 42,
           "column": 30
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 41,
+          "line": 42,
           "column": 48
         }
       ]
@@ -5048,7 +5341,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 74,
+          "line": 75,
           "column": 51
         }
       ]
@@ -5108,7 +5401,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 118,
+          "line": 119,
           "column": 64
         }
       ]
@@ -5120,7 +5413,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 258,
+          "line": 259,
           "column": 77
         }
       ]
@@ -5166,7 +5459,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 214,
+          "line": 216,
           "column": 45
         }
       ]
@@ -5356,7 +5649,7 @@
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 129,
+          "line": 130,
           "column": 66
         }
       ]
@@ -5452,7 +5745,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 149,
+          "line": 150,
           "column": 76
         }
       ]
@@ -5620,12 +5913,12 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 265,
+          "line": 266,
           "column": 1
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 141,
+          "line": 142,
           "column": 50
         }
       ]
@@ -5661,7 +5954,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 311,
+          "line": 313,
           "column": 100
         }
       ]
@@ -5714,12 +6007,12 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 48,
+          "line": 49,
           "column": 12
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 133,
+          "line": 134,
           "column": 77
         }
       ]
@@ -5926,7 +6219,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 110,
+          "line": 111,
           "column": 30
         }
       ]
@@ -5967,7 +6260,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 206,
+          "line": 208,
           "column": 119
         }
       ]
@@ -5993,6 +6286,18 @@
           "file": "src/components/providers/ProviderDrawer.vue",
           "line": 51,
           "column": 61
+        }
+      ]
+    },
+    "7fc4ffebb4a52d22": {
+      "source": "此平台不支持自动安装",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/managedFootprint.js",
+          "line": 73,
+          "column": 16
         }
       ]
     },
@@ -6066,7 +6371,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 86,
+          "line": 87,
           "column": 22
         }
       ]
@@ -6312,7 +6617,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 190,
+          "line": 191,
           "column": 1
         }
       ]
@@ -6336,7 +6641,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 139,
+          "line": 140,
           "column": 64
         }
       ]
@@ -6389,7 +6694,7 @@
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 274,
+          "line": 276,
           "column": 21
         }
       ]
@@ -6557,7 +6862,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 245,
+          "line": 246,
           "column": 20
         }
       ]
@@ -6622,8 +6927,20 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 107,
+          "line": 108,
           "column": 40
+        }
+      ]
+    },
+    "8cdfbfc2a42ead17": {
+      "source": "会把 Claude Code、Codex 恢复成本次接管前的状态（只还原接管改写的几项），删除 Cursor 设置里仍指向本机中继的代理项、换回 Cursor 原来的登录，并撤下 Claude 联动。\n\n接管开关保持不变，下次启动服务会重新接管。本机根证书不会移除。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/managedFootprint.js",
+          "line": 94,
+          "column": 25
         }
       ]
     },
@@ -6682,7 +6999,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 305,
+          "line": 307,
           "column": 99
         }
       ]
@@ -6694,7 +7011,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 30,
+          "line": 31,
           "column": 35
         }
       ]
@@ -6732,6 +7049,11 @@
           "file": "src/components/cursor/CursorCertificateCard.vue",
           "line": 52,
           "column": 31
+        },
+        {
+          "file": "src/state/managedFootprint.js",
+          "line": 106,
+          "column": 28
         }
       ]
     },
@@ -6843,7 +7165,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 70,
+          "line": 71,
           "column": 9
         }
       ]
@@ -6867,7 +7189,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 62,
+          "line": 63,
           "column": 71
         }
       ]
@@ -6985,6 +7307,30 @@
         }
       ]
     },
+    "93e474c68ed55647": {
+      "source": "状态未知",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/managedFootprint.js",
+          "line": 56,
+          "column": 58
+        }
+      ]
+    },
+    "941ac3dd9c12e484": {
+      "source": "Cursor 登录缓存",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/managedFootprint.js",
+          "line": 48,
+          "column": 28
+        }
+      ]
+    },
     "942ff2d88baca0c6": {
       "source": "检查更新中...",
       "kind": "text",
@@ -6992,7 +7338,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 99,
+          "line": 100,
           "column": 37
         }
       ]
@@ -7027,8 +7373,13 @@
       "placeholders": 0,
       "refs": [
         {
+          "file": "src/components/footprint/FootprintDrawer.vue",
+          "line": 140,
+          "column": 56
+        },
+        {
           "file": "src/views/Settings.vue",
-          "line": 172,
+          "line": 173,
           "column": 47
         }
       ]
@@ -7170,7 +7521,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 49,
+          "line": 50,
           "column": 14
         }
       ]
@@ -7218,7 +7569,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 203,
+          "line": 205,
           "column": 131
         }
       ]
@@ -7295,6 +7646,18 @@
         }
       ]
     },
+    "9c51a9758381f2ef": {
+      "source": "没有读到清单。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/footprint/FootprintDrawer.vue",
+          "line": 117,
+          "column": 71
+        }
+      ]
+    },
     "9c6f84af741a5ee5": {
       "source": "Codex 只发一种请求，所以只有一条对应关系：它发出的每个请求实际打到哪个渠道的哪个模型。",
       "kind": "text",
@@ -7331,6 +7694,18 @@
         }
       ]
     },
+    "9d2998cca5172319": {
+      "source": "清理",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/managedFootprint.js",
+          "line": 100,
+          "column": 87
+        }
+      ]
+    },
     "9d2ca261281a158a": {
       "source": "稍后",
       "kind": "text",
@@ -7350,7 +7725,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 51,
+          "line": 52,
           "column": 20
         }
       ]
@@ -7364,6 +7739,18 @@
           "file": "src/state/appState.js",
           "line": 754,
           "column": 14
+        }
+      ]
+    },
+    "9e1a1ae28a68ad17": {
+      "source": "无法检测",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/managedFootprint.js",
+          "line": 74,
+          "column": 10
         }
       ]
     },
@@ -7386,8 +7773,20 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 292,
+          "line": 294,
           "column": 91
+        }
+      ]
+    },
+    "9ef7a756fbdba7ba": {
+      "source": "已安装，另有残留证书",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/managedFootprint.js",
+          "line": 71,
+          "column": 20
         }
       ]
     },
@@ -7422,7 +7821,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 162,
+          "line": 163,
           "column": 50
         }
       ]
@@ -7562,6 +7961,18 @@
         }
       ]
     },
+    "a2bd84c911bbac38": {
+      "source": "已全部还原",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/footprint/FootprintDrawer.vue",
+          "line": 68,
+          "column": 74
+        }
+      ]
+    },
     "a325d25c69e7256d": {
       "source": "模型配置不存在，无法复制",
       "kind": "text",
@@ -7629,7 +8040,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 196,
+          "line": 198,
           "column": 19
         }
       ]
@@ -7752,7 +8163,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 74,
+          "line": 75,
           "column": 67
         },
         {
@@ -7836,6 +8247,11 @@
           "file": "src/components/cursor/CursorCertificateCard.vue",
           "line": 141,
           "column": 13
+        },
+        {
+          "file": "src/state/managedFootprint.js",
+          "line": 111,
+          "column": 38
         }
       ]
     },
@@ -7860,6 +8276,11 @@
           "file": "src/state/cursorCaSelectors.js",
           "line": 15,
           "column": 32
+        },
+        {
+          "file": "src/state/managedFootprint.js",
+          "line": 70,
+          "column": 7
         }
       ]
     },
@@ -7870,7 +8291,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 238,
+          "line": 239,
           "column": 52
         }
       ]
@@ -7901,6 +8322,30 @@
           "file": "src/components/providers/ProviderDrawer.vue",
           "line": 279,
           "column": 49
+        }
+      ]
+    },
+    "a99ee724f6c5a7dd": {
+      "source": "在「全部还原」之外，再关掉全部接管开关与 Claude 联动开关并保存，之后打开 VibeOne 也不会再接管。服务在运行时会先停止。\n\n本机根证书不会自动移除，请在本页单独移除；数据目录与界面缓存目录要在退出 VibeOne 后自己删除。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/managedFootprint.js",
+          "line": 95,
+          "column": 27
+        }
+      ]
+    },
+    "a9cfc0e8579c5405": {
+      "source": "Codex 用量导出设置",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/managedFootprint.js",
+          "line": 65,
+          "column": 56
         }
       ]
     },
@@ -7950,6 +8395,23 @@
         }
       ]
     },
+    "ab127fee8e42a895": {
+      "source": "由 VibeOne 写入",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/managedFootprint.js",
+          "line": 49,
+          "column": 85
+        },
+        {
+          "file": "src/state/managedFootprint.js",
+          "line": 50,
+          "column": 78
+        }
+      ]
+    },
     "ab2c18802e55ec46": {
       "source": "最近 24 小时",
       "kind": "text",
@@ -7971,6 +8433,11 @@
           "file": "src/components/cursor/CursorCertificateCard.vue",
           "line": 158,
           "column": 45
+        },
+        {
+          "file": "src/components/footprint/FootprintDrawer.vue",
+          "line": 130,
+          "column": 65
         },
         {
           "file": "src/state/onboarding.js",
@@ -8008,7 +8475,7 @@
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 117,
+          "line": 118,
           "column": 19
         }
       ]
@@ -8261,7 +8728,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 288,
+          "line": 290,
           "column": 37
         },
         {
@@ -8302,7 +8769,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 231,
+          "line": 232,
           "column": 81
         }
       ]
@@ -8343,7 +8810,7 @@
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 249,
+          "line": 251,
           "column": 1
         }
       ]
@@ -8408,7 +8875,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 200,
+          "line": 201,
           "column": 14
         }
       ]
@@ -8466,6 +8933,18 @@
         }
       ]
     },
+    "b7d6b65fc8b4a816": {
+      "source": "下面是 VibeOne 在这台电脑上改过的地方，打开时实时读取，不读配置文件。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/footprint/FootprintDrawer.vue",
+          "line": 102,
+          "column": 75
+        }
+      ]
+    },
     "b84cb08a89bb7958": {
       "source": "首字响应",
       "kind": "text",
@@ -8502,6 +8981,18 @@
         }
       ]
     },
+    "b951d2bc45486f5c": {
+      "source": "Cursor 代理设置",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/managedFootprint.js",
+          "line": 29,
+          "column": 17
+        }
+      ]
+    },
     "b9af2de88d903be7": {
       "source": "代理地址",
       "kind": "text",
@@ -8521,7 +9012,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 26,
+          "line": 27,
           "column": 63
         }
       ]
@@ -8538,7 +9029,7 @@
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 137,
+          "line": 138,
           "column": 61
         }
       ]
@@ -8639,7 +9130,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 239,
+          "line": 240,
           "column": 56
         }
       ]
@@ -8721,6 +9212,18 @@
         }
       ]
     },
+    "c06d3cd345b6bd9b": {
+      "source": "会先停止服务（与点「停止服务」相同），再把 Claude Code、Codex 恢复成本次接管前的状态（只还原接管改写的几项），删除 Cursor 设置里仍指向本机中继的代理项、换回 Cursor 原来的登录，并撤下 Claude 联动。\n\n接管开关保持不变，下次启动服务会重新接管。本机根证书不会移除。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/managedFootprint.js",
+          "line": 93,
+          "column": 25
+        }
+      ]
+    },
     "c0cc901bc1c81085": {
       "source": "无法加载的 config.yaml 已被本次保存覆盖",
       "kind": "text",
@@ -8740,7 +9243,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 86,
+          "line": 87,
           "column": 41
         }
       ]
@@ -8754,6 +9257,18 @@
           "file": "src/components/ConfigHealthBanner.vue",
           "line": 29,
           "column": 15
+        }
+      ]
+    },
+    "c1ab5461c3dcd5b7": {
+      "source": "指向本机中继",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/managedFootprint.js",
+          "line": 23,
+          "column": 58
         }
       ]
     },
@@ -8780,8 +9295,13 @@
           "column": 13
         },
         {
+          "file": "src/components/footprint/FootprintDrawer.vue",
+          "line": 162,
+          "column": 82
+        },
+        {
           "file": "src/views/Relay.vue",
-          "line": 146,
+          "line": 147,
           "column": 14
         }
       ]
@@ -8848,6 +9368,11 @@
           "file": "src/components/cursor/CursorCertificateCard.vue",
           "line": 140,
           "column": 12
+        },
+        {
+          "file": "src/state/managedFootprint.js",
+          "line": 111,
+          "column": 19
         }
       ]
     },
@@ -8899,7 +9424,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 68,
+          "line": 69,
           "column": 12
         }
       ]
@@ -9029,7 +9554,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 73,
+          "line": 74,
           "column": 46
         }
       ]
@@ -9070,7 +9595,19 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 220,
+          "line": 221,
+          "column": 52
+        }
+      ]
+    },
+    "c7055351acc53a06": {
+      "source": "接管、Cursor 代理设置与证书；可以全部还原或卸载前清理",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/footprint/FootprintSettingsRow.vue",
+          "line": 14,
           "column": 52
         }
       ]
@@ -9082,12 +9619,12 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 176,
+          "line": 177,
           "column": 1
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 185,
+          "line": 186,
           "column": 1
         }
       ]
@@ -9110,8 +9647,13 @@
       "placeholders": 0,
       "refs": [
         {
+          "file": "src/components/footprint/FootprintDrawer.vue",
+          "line": 101,
+          "column": 30
+        },
+        {
           "file": "src/views/Settings.vue",
-          "line": 169,
+          "line": 170,
           "column": 64
         }
       ]
@@ -9356,7 +9898,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 49,
+          "line": 50,
           "column": 82
         }
       ]
@@ -9380,7 +9922,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 215,
+          "line": 217,
           "column": 58
         }
       ]
@@ -9428,7 +9970,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 309,
+          "line": 311,
           "column": 70
         }
       ]
@@ -9493,7 +10035,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 247,
+          "line": 249,
           "column": 17
         }
       ]
@@ -9582,6 +10124,28 @@
         }
       ]
     },
+    "d167d14e223e45d7": {
+      "source": "全部还原",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/footprint/FootprintDrawer.vue",
+          "line": 162,
+          "column": 82
+        },
+        {
+          "file": "src/state/managedFootprint.js",
+          "line": 102,
+          "column": 19
+        },
+        {
+          "file": "src/state/managedFootprint.js",
+          "line": 102,
+          "column": 110
+        }
+      ]
+    },
     "d167de40695ff05d": {
       "source": "在 Cursor 的模型下拉里选你在 VibeOne 启用的模型，发一条消息确认能用。",
       "kind": "text",
@@ -9625,7 +10189,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 80,
+          "line": 81,
           "column": 10
         }
       ]
@@ -9666,7 +10230,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 196,
+          "line": 198,
           "column": 1
         }
       ]
@@ -9692,6 +10256,18 @@
           "file": "src/state/usageLocalModel.js",
           "line": 284,
           "column": 38
+        }
+      ]
+    },
+    "d290a8c389ac3829": {
+      "source": "上次没有正常退出，查看并还原改动",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/footprint/FootprintActivationLink.vue",
+          "line": 24,
+          "column": 7
         }
       ]
     },
@@ -9825,7 +10401,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 146,
+          "line": 147,
           "column": 14
         }
       ]
@@ -9837,12 +10413,12 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 169,
+          "line": 170,
           "column": 66
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 74,
+          "line": 75,
           "column": 60
         }
       ]
@@ -9864,7 +10440,7 @@
         },
         {
           "file": "src/views/Activation.vue",
-          "line": 98,
+          "line": 99,
           "column": 25
         }
       ]
@@ -9878,6 +10454,11 @@
           "file": "src/components/cursor/CursorCertificateCard.vue",
           "line": 169,
           "column": 104
+        },
+        {
+          "file": "src/components/footprint/FootprintDrawer.vue",
+          "line": 132,
+          "column": 132
         }
       ]
     },
@@ -9890,6 +10471,30 @@
           "file": "src/components/providers/ProviderModelRow.vue",
           "line": 160,
           "column": 48
+        }
+      ]
+    },
+    "d6d50685ab06e8c2": {
+      "source": "上次 VibeOne 没有正常退出。这次启动已按接管开关重新接管；想撤掉全部改动，可以在「VibeOne 改过的地方」里还原。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/managedFootprint.js",
+          "line": 88,
+          "column": 34
+        }
+      ]
+    },
+    "d75820fdaa9ef8b4": {
+      "source": "上次 VibeOne 没有正常退出，留下的改动还在：部分工具可能仍指向本机中继，而中继现在没有运行。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/managedFootprint.js",
+          "line": 90,
+          "column": 32
         }
       ]
     },
@@ -10059,6 +10664,23 @@
         }
       ]
     },
+    "db8db0530432bd15": {
+      "source": "查看",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/footprint/FootprintSettingsRow.vue",
+          "line": 16,
+          "column": 80
+        },
+        {
+          "file": "src/components/footprint/LaunchResidueBanner.vue",
+          "line": 34,
+          "column": 67
+        }
+      ]
+    },
     "dbb4b5be9b5723dc": {
       "source": "{0} 的推理强度仅支持 low、medium、high、xhigh、max",
       "kind": "template",
@@ -10167,7 +10789,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 256,
+          "line": 257,
           "column": 14
         }
       ]
@@ -10220,7 +10842,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 220,
+          "line": 222,
           "column": 1
         }
       ]
@@ -10249,7 +10871,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 111,
+          "line": 112,
           "column": 64
         }
       ]
@@ -10374,6 +10996,18 @@
           "file": "src/views/UsageLocal.vue",
           "line": 216,
           "column": 21
+        }
+      ]
+    },
+    "e3044429a0713eae": {
+      "source": "移除证书会弹出系统授权，只在你点击时执行。用量统计的导出设置由用量统计自己管理，全部还原不会改动。卸载时，数据目录与界面缓存目录要在退出 VibeOne 后自己删除。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/footprint/FootprintDrawer.vue",
+          "line": 154,
+          "column": 79
         }
       ]
     },
@@ -10526,8 +11160,20 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 198,
+          "line": 200,
           "column": 60
+        }
+      ]
+    },
+    "e728d7fa9417eb3d": {
+      "source": "里面有一份配置副本（含 Key）",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/footprint/FootprintDrawer.vue",
+          "line": 150,
+          "column": 31
         }
       ]
     },
@@ -10716,6 +11362,18 @@
         }
       ]
     },
+    "ec63b5b449fd72e9": {
+      "source": "未写入",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/managedFootprint.js",
+          "line": 57,
+          "column": 29
+        }
+      ]
+    },
     "ec6b93a5c54e61c8": {
       "source": "接口返回成功，但没有发现可用模型；可以手工添加模型标识。",
       "kind": "text",
@@ -10783,7 +11441,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 181,
+          "line": 182,
           "column": 47
         }
       ]
@@ -10809,6 +11467,18 @@
           "file": "src/views/Guide.vue",
           "line": 180,
           "column": 68
+        }
+      ]
+    },
+    "f0030f8ff6889b52": {
+      "source": "未改动",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/managedFootprint.js",
+          "line": 13,
+          "column": 27
         }
       ]
     },
@@ -10855,7 +11525,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 71,
+          "line": 72,
           "column": 23
         }
       ]
@@ -10997,7 +11667,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 218,
+          "line": 220,
           "column": 93
         }
       ]
@@ -11033,7 +11703,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 274,
+          "line": 276,
           "column": 21
         }
       ]
@@ -11096,6 +11766,18 @@
           "file": "src/composables/useModal.js",
           "line": 26,
           "column": 41
+        }
+      ]
+    },
+    "f56e48d65269d868": {
+      "source": "Claude Code 用量导出设置",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/managedFootprint.js",
+          "line": 64,
+          "column": 58
         }
       ]
     },
@@ -11517,7 +12199,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 27,
+          "line": 28,
           "column": 74
         }
       ]
@@ -11594,7 +12276,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 155,
+          "line": 156,
           "column": 19
         }
       ]

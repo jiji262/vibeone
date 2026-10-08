@@ -9,7 +9,9 @@ import {
   GetCursorAccountStatus,
   GetCursorCAStatus,
   GetLicenseStatus,
+  GetLaunchResidue,
   GetLocalAccountStatus,
+  GetManagedFootprint,
   GetModelAdapterTestResults,
   GetState,
   ImportClientProviderDraft,
@@ -21,6 +23,7 @@ import {
   RefreshLicense,
   ReleaseLicenseDevice,
   RemoveCursorCA,
+  RestoreAllManaged,
   RestoreClientTakeover,
   RestoreClientTakeoverWithPolicy,
   SaveUserConfig,
@@ -160,6 +163,21 @@ export function importClientProviderDraft(clientID) {
       logError("ImportClientProviderDraft", { clientID }, error);
       throw error;
     });
+}
+
+// 托管清单只有状态与数据目录路径,不含任何配置取值或密钥,可走常规日志。
+export function getManagedFootprint() {
+  return withApiLogging("GetManagedFootprint", undefined, () => GetManagedFootprint());
+}
+
+export function getLaunchResidue() {
+  return withApiLogging("GetLaunchResidue", undefined, () => GetLaunchResidue());
+}
+
+// restoreAllManaged:全部还原;disableBindings 为真即「卸载前清理」。
+export function restoreAllManaged(options) {
+  const payload = { disableBindings: Boolean(options?.disableBindings) };
+  return withApiLogging("RestoreAllManaged", payload, () => RestoreAllManaged(payload));
 }
 
 export function getHomeMetricsSummary() {
