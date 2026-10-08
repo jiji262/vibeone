@@ -1,6 +1,7 @@
 package forwarder
 
 import (
+	"context"
 	"errors"
 	"log"
 	"os"
@@ -12,22 +13,20 @@ import (
 
 const historyMaintenanceLockStaleAfter = 30 * time.Minute
 const historyMaintenanceTempStaleAfter = 5 * time.Minute
+const historyMaintenanceLockName = ".history-maintenance.lock"
 
-func (service *Service) startHistoryMaintenance() {
-	if service == nil || service.store == nil {
-		return
-	}
-	go func() {
-		if err := service.runHistoryMaintenance(); err != nil {
-			log.Printf("forwarder history maintenance failed: %v", err)
-		}
-	}()
-}
-
-func (service *Service) runHistoryMaintenance() error {
-	historyRoot := strings.TrimSpace(service.store.HistoryDir())
+// RunHistoryMaintenance 清理 history 根目录下的旧版遗留产物,幂等。
+//
+// 它写 history 目录,只能交给有生命周期的属主执行(backend.Host:rebuild 时后台启动,
+// Stop 取消并等待),不能在构造函数里 fire-and-forget——否则退出流程与测试的临时目录清理
+// 都会和它赛跑。ctx 在开工前与每个条目之间检查,取消后不再碰磁盘并返回 ctx.Err()。
+func RunHistoryMaintenance(ctx context.Context, historyRoot string) error {
+	historyRoot = strings.TrimSpace(historyRoot)
 	if historyRoot == "" {
 		return nil
+	}
+	if err := ctx.Err(); err != nil {
+		return err
 	}
 	release, ok, err := acquireHistoryMaintenanceLock(historyRoot)
 	if err != nil || !ok {
@@ -43,18 +42,21 @@ func (service *Service) runHistoryMaintenance() error {
 		return err
 	}
 	for _, entry := range entries {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		if !entry.IsDir() {
 			cleanupRootLegacyHistoryArtifact(historyRoot, entry.Name())
 			continue
 		}
-		service.cleanupConversationLegacyArtifacts(filepath.Join(historyRoot, entry.Name()))
+		cleanupConversationLegacyArtifacts(filepath.Join(historyRoot, entry.Name()))
 	}
 	return nil
 }
 
 func cleanupRootLegacyHistoryArtifact(historyRoot string, name string) {
 	trimmedName := strings.TrimSpace(name)
-	if trimmedName == "" || trimmedName == ".history-maintenance.lock" {
+	if trimmedName == "" || trimmedName == historyMaintenanceLockName {
 		return
 	}
 	if !isRootLegacyHistoryArtifact(trimmedName) {
@@ -89,7 +91,7 @@ func isRootLegacyHistoryArtifact(name string) bool {
 	return false
 }
 
-func (service *Service) cleanupConversationLegacyArtifacts(conversationDir string) {
+func cleanupConversationLegacyArtifacts(conversationDir string) {
 	for _, name := range []string{
 		"turns",
 		"active",
@@ -145,7 +147,7 @@ func acquireHistoryMaintenanceLock(historyRoot string) (func(), bool, error) {
 	if err := os.MkdirAll(historyRoot, 0o755); err != nil {
 		return nil, false, err
 	}
-	lockPath := filepath.Join(historyRoot, ".history-maintenance.lock")
+	lockPath := filepath.Join(historyRoot, historyMaintenanceLockName)
 	for attempt := 0; attempt < 2; attempt++ {
 		file, err := os.OpenFile(lockPath, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
 		if err == nil {

@@ -26,8 +26,12 @@ func TestCaptureOriginalIsIdempotent(t *testing.T) {
 	if string(first) != `{"env":{"FOO":"bar"},"statusLine":{"type":"command"}}` {
 		t.Fatalf("快照不是逐字节拷贝: %q", first)
 	}
-	// 改 live 后重复捕获,快照必须保持首次内容
-	writeFileT(t, path, `{"env":{"FOO":"changed"}}`)
+	// 接管期间(live 仍含我方值)用户改了自己的键,重复捕获必须保持本次接管前的内容;
+	// live 已不含我方值时才算陈旧条目并重拍,见 TestStaleEntryRecapturedWhenLiveUnmanaged。
+	if err := applyClaude(restoreTestRelay); err != nil {
+		t.Fatalf("apply: %v", err)
+	}
+	editClaudeLive(t, path, func(_ map[string]any, env map[string]any) { env["FOO"] = "changed" })
 	if err := CaptureOriginal(serverconfig.ClientClaudeCode); err != nil {
 		t.Fatalf("recapture: %v", err)
 	}
@@ -75,7 +79,9 @@ func TestCaptureSanitizesResidue(t *testing.T) {
 	authPath, _ := codexAuthPath()
 	configPath, _ := codexConfigPath()
 	writeFileT(t, authPath, `{"OPENAI_API_KEY":"vibeone-relay","tokens":{"id_token":"x"}}`)
-	writeFileT(t, configPath, "model_provider = \"custom\"\nbase_url = \"http://127.0.0.1:18081/codex/v1\"\n")
+	// 残留 config 用真实写出的模板:清洗只剥我方写入的根键与 [model_providers.custom],
+	// 模板全是我方值,剥完为空;合并写入后的残留见 TestCodexResidueStripsOnlyOwnedKeys。
+	writeFileT(t, configPath, codexConfigForRelay("http://127.0.0.1:18081", "high"))
 	if err := CaptureOriginal(serverconfig.ClientCodex); err != nil {
 		t.Fatalf("capture codex: %v", err)
 	}
@@ -100,7 +106,10 @@ func TestRestoreRoundTrip(t *testing.T) {
 	if err := CaptureOriginal(serverconfig.ClientClaudeCode); err != nil {
 		t.Fatalf("capture: %v", err)
 	}
-	writeFileT(t, path, `{"env":{"ANTHROPIC_AUTH_TOKEN":"vibeone-relay"}}`)
+	// 接管态 live 由真实 applyClaude 写出;恢复后逐字节回到原文
+	if err := applyClaude(restoreTestRelay); err != nil {
+		t.Fatalf("apply: %v", err)
+	}
 	if err := Restore(serverconfig.ClientClaudeCode); err != nil {
 		t.Fatalf("restore: %v", err)
 	}
@@ -108,11 +117,12 @@ func TestRestoreRoundTrip(t *testing.T) {
 	if string(data) != original {
 		t.Fatalf("恢复内容不一致: %q", data)
 	}
-	// 恢复是高危整份替换,恢复前必须无条件备份当前 live
+	// 恢复前必须无条件备份当前 live
 	entries, err := os.ReadDir(backupsDirPath())
 	if err != nil || len(entries) == 0 {
 		t.Fatal("恢复前未备份当前 live")
 	}
+	// 字段级语义(接管期间用户删掉自己的键不再被写回)见 TestRestoreClaudeKeepsUserDeletionDuringTakeover
 }
 
 func TestRestoreDeletesFilesThatDidNotExist(t *testing.T) {

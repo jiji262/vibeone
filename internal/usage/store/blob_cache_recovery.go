@@ -3,11 +3,7 @@ package store
 import (
 	"context"
 	"fmt"
-	"io/fs"
-	"os"
 	"path/filepath"
-	"strings"
-	"time"
 
 	"cursor/internal/appdata"
 	"cursor/internal/filelock"
@@ -17,6 +13,7 @@ const blobCacheSessionPrefix = "cache-session-"
 const blobCacheRecoveryLock = "tmp/cache-recovery.lock"
 
 type blobCacheSession struct {
+	lease  string // 租约文件名,恢复按名字跳过自己
 	prefix string
 	lock   *filelock.Lock
 }
@@ -27,7 +24,7 @@ func (cache *blobSnapshotCache) ensureSession() error {
 	if cache.session != nil {
 		return nil
 	}
-	guard, err := acquireBlobCacheRecoveryLock()
+	guard, err := acquireBlobCacheRecoveryLock(context.Background())
 	if err != nil {
 		return err
 	}
@@ -45,8 +42,20 @@ func (cache *blobSnapshotCache) ensureSession() error {
 		_ = removeUsageFile(relative)
 		return fmt.Errorf("lock blob cache session: %w", firstBlobCacheError(err, closeErr))
 	}
-	cache.session = &blobCacheSession{prefix: "cache-" + filepath.Base(relative) + "-", lock: lock}
+	lease := filepath.Base(relative)
+	cache.session = &blobCacheSession{lease: lease, prefix: blobCacheSessionSnapshotPrefix(lease), lock: lock}
 	return nil
+}
+
+// sessionLease 返回本缓存会话的租约文件名,未建会话时为空。必须在拿恢复守卫之前调用:
+// ensureSession 持 cache.mu 等守卫,反过来持守卫再拿 cache.mu 会死锁。
+func (cache *blobSnapshotCache) sessionLease() string {
+	cache.mu.Lock()
+	defer cache.mu.Unlock()
+	if cache.session == nil {
+		return ""
+	}
+	return cache.session.lease
 }
 
 func firstBlobCacheError(errs ...error) error {
@@ -60,62 +69,20 @@ func firstBlobCacheError(errs ...error) error {
 
 func (cache *blobSnapshotCache) recoverSnapshots() error {
 	cache.recovery.Do(func() {
-		guard, err := acquireBlobCacheRecoveryLock()
-		if err == nil {
-			recoverBlobCacheSessions()
-			_ = guard.Release()
-		}
+		// 首次打开时尽力回收一次;失败只是晚点删,启动维护的对账还会再收。
+		_, _ = reclaimBlobCacheSessions(context.Background(), cache.sessionLease())
 	})
 	return nil
 }
 
-func acquireBlobCacheRecoveryLock() (*filelock.Lock, error) {
+func acquireBlobCacheRecoveryLock(ctx context.Context) (*filelock.Lock, error) {
 	if err := appdata.EnsureUsageSubdir(usageTempRelativeRoot); err != nil {
 		return nil, err
 	}
-	return filelock.Acquire(filepath.Join(appdata.UsageDataRootPath(), blobCacheRecoveryLock))
+	return filelock.AcquireContext(ctx, filepath.Join(appdata.UsageDataRootPath(), blobCacheRecoveryLock))
 }
 
-func recoverBlobCacheSessions() {
-	_ = appdata.SecureWalk(usageTempRelativeRoot, func(path string, entry fs.DirEntry, walkErr error) error {
-		if walkErr != nil || entry == nil || entry.IsDir() || entry.Type()&fs.ModeSymlink != 0 || !strings.HasPrefix(entry.Name(), blobCacheSessionPrefix) {
-			return nil
-		}
-		recoverBlobCacheSession(path, entry.Name())
-		return nil
-	})
-}
-
-func recoverBlobCacheSession(path, name string) {
-	relative, err := relativeWalkPath(path)
-	if err != nil {
-		return
-	}
-	file, err := appdata.SecureOpenFile(relative, os.O_RDWR, 0)
-	if err != nil {
-		return
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), time.Millisecond)
-	lock, err := filelock.AcquireFileContext(ctx, file)
-	cancel()
-	_ = file.Close()
-	if err != nil {
-		return
-	}
-	defer lock.Release()
-	removeBlobCacheSessionSnapshots("cache-" + name + "-")
-	_ = removeUsageFile(relative)
-}
-
-func removeBlobCacheSessionSnapshots(prefix string) {
-	_ = appdata.SecureWalk(usageTempRelativeRoot, func(path string, entry fs.DirEntry, walkErr error) error {
-		if walkErr != nil || entry == nil || entry.IsDir() || entry.Type()&fs.ModeSymlink != 0 || !strings.HasPrefix(entry.Name(), prefix) {
-			return nil
-		}
-		relative, err := relativeWalkPath(path)
-		if err == nil {
-			_ = removeUsageFile(relative)
-		}
-		return nil
-	})
+// blobCacheSessionSnapshotPrefix 是某个会话的快照名前缀,租约名即会话标识。
+func blobCacheSessionSnapshotPrefix(lease string) string {
+	return "cache-" + lease + "-"
 }

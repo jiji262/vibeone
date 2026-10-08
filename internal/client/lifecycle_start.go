@@ -62,6 +62,8 @@ func (s *ProxyService) StartProxy() (ProxyState, error) {
 	if err := s.ensureBackendHost(); err != nil {
 		return fail("ensure_backend_host", err, false)
 	}
+	// 应用已运行之后才会走到这里,摘要 sink 在此惰性启动(失败只记日志,不影响启动)。
+	s.startRequestDiagnostics()
 	if !s.backendHost.IsRunning() {
 		logger.Infof("starting embedded backend listen_addr=%s", s.backendHost.ListenAddr())
 		if err := s.backendHost.Start(startCtx); err != nil {

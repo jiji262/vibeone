@@ -1,6 +1,7 @@
 <script setup>
 import { useMessage } from "@/composables/useMessage";
 import { appState } from "@/state/appState";
+import { netProxyHint } from "@/state/netProxy";
 import copyTextToClipboard from "copy-text-to-clipboard";
 import { computed } from "vue";
 import { useRouter } from "vue-router";
@@ -44,6 +45,9 @@ function handleCopy() {
         </button>
         <span v-if="appState.netProxyUsingSystem" class="center-row gap-1.5 text-[13px] text-ink-3">
           <span class="icon-[mdi--wifi] text-[14px]"></span>已识别系统代理
+        </span>
+        <span v-else-if="netProxyHint(appState) === 'manual'" class="center-row gap-1.5 text-[13px] text-ink-3">
+          <span class="icon-[mdi--wifi] text-[14px]"></span>已使用手动代理
         </span>
       </div>
 

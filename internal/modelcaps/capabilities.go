@@ -109,54 +109,9 @@ var openAIPrefixes = []prefixRule{
 }
 
 // Lookup 返回指定 provider 下模型 ID 的内置能力，未收录时返回零值。
+// 解析只有 Explain 一套，这里只取 Capability。
 func Lookup(providerType string, modelID string) Capability {
-	id := normalizeModelID(modelID)
-	if id == "" {
-		return Capability{}
-	}
-	switch normalizeProviderType(providerType) {
-	case "anthropic":
-		capability := lookupIn(anthropicExact, anthropicPrefixes, id)
-		if capability != (Capability{}) {
-			capability.PromptCache = anthropicPromptCache
-		}
-		return capability
-	case "openai":
-		capability := lookupIn(openAIExact, openAIPrefixes, id)
-		if capability == (Capability{}) {
-			if isOpenAIGPT56OrNewer(id) {
-				capability.PromptCache = openAIGPT56PromptCache
-			}
-			return capability
-		}
-		if isOpenAIGPT56OrNewer(id) {
-			capability.PromptCache = openAIGPT56PromptCache
-		} else {
-			capability.PromptCache = openAILegacyPromptCache
-		}
-		return capability
-	default:
-		return Capability{}
-	}
-}
-
-func lookupIn(exact map[string]Capability, prefixes []prefixRule, modelID string) Capability {
-	if capability, ok := exact[modelID]; ok {
-		return capability
-	}
-	best := Capability{}
-	bestPrefixLen := 0
-	for _, rule := range prefixes {
-		if !strings.HasPrefix(modelID, rule.Prefix) {
-			continue
-		}
-		if len(rule.Prefix) <= bestPrefixLen {
-			continue
-		}
-		best = rule.Capability
-		bestPrefixLen = len(rule.Prefix)
-	}
-	return best
+	return Explain(providerType, modelID).Capability
 }
 
 // ResolveContextWindowTokens 在配置留空（<=0）时回退到内置能力值。

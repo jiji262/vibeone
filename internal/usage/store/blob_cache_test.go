@@ -111,6 +111,8 @@ func TestDeleteDefaultGCTargetsOnlyDeletedArtifacts(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = dbStore.Close() })
+	// 生产路径的 Open 会在后台做 blob 对账垃圾回收;先等它结束,避免它删掉测试随后造出的 blob 或孤儿。
+	dbStore.AwaitStartupMaintenance()
 	blobs := testCachedBlobStore(4, 4<<20)
 	dbStore.publisher = blobs
 	target := rawArtifact([]byte("targeted delete"))
@@ -151,6 +153,8 @@ func TestConcurrentReconcileIsIdempotent(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = dbStore.Close() })
+	// 生产路径的 Open 会在后台做 blob 对账垃圾回收;先等它结束,避免它删掉测试随后造出的 blob 或孤儿。
+	dbStore.AwaitStartupMaintenance()
 	blobs := testCachedBlobStore(2, 1<<20)
 	orphan, err := blobs.Put(ctx, strings.NewReader("double reconcile"))
 	if err != nil {

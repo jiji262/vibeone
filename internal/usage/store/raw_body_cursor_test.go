@@ -2,12 +2,10 @@ package store
 
 import (
 	"context"
-	"errors"
 	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
-	"time"
 )
 
 const (
@@ -129,20 +127,9 @@ func TestRawBodyCursorConcurrentSavesRemainValid(t *testing.T) {
 
 func TestRawBodyCursorMutationLockHonorsCancellation(t *testing.T) {
 	storage := openTestStore(t)
-	usageMutationMu.Lock()
-	defer usageMutationMu.Unlock()
-	ctx, cancel := context.WithCancel(context.Background())
-	result := make(chan error, 1)
-	go func() { result <- storage.SaveRawBodyCursor(ctx, validRawBodyCursorRecord()) }()
-	cancel()
-	select {
-	case err := <-result:
-		if !errors.Is(err, context.Canceled) {
-			t.Fatalf("canceled save error = %v", err)
-		}
-	case <-time.After(time.Second):
-		t.Fatal("canceled cursor save remained blocked on mutation lock")
-	}
+	assertCanceledAtLockWait(t, func(ctx context.Context) error {
+		return storage.SaveRawBodyCursor(ctx, validRawBodyCursorRecord())
+	})
 }
 
 func validRawBodyCursorRecord() RawBodyCursorRecord {

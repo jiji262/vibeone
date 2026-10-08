@@ -4,10 +4,13 @@
 // macOS 装进登录钥匙串并写 admin 域信任(internal/cursor/darwin_cert.go InstallCACert,移除时先 remove-trusted-cert -d);
 // Windows 装在 Cert:\LocalMachine\Root(windows_cert.go),所以手动删除用 certlm.msc,不是 certmgr.msc。
 // 授权失效时进不了 Cursor 页(路由只放行激活页),第 1 步必须给出手动删除的办法。
+// 第 4 步:数据目录里的 config.yaml 与配置恢复点 config.yaml.bak-*(server/config/restore_points.go)都含 Key 明文。
 // 第 5 步:界面在 WebView 存储里缓存了一份配置(含 Key,见 state/appState.js 的 localStorage 同步),
 // 只删 ~/.vibeone 删不到它。macOS 路径按 bundle id(build/darwin/Info.plist);Windows 是 Wails v3
 // WebviewUserDataPath 为空时的默认值 %APPDATA%\[BinaryName.exe](application_options.go)。
 // 按平台分支的句子写成两条完整字面量,每条是一个 i18n 单元。
+// 第 2 步指向「卸载前清理」(internal/client/restore_all.go):按快照条目还原、不看开关、不经授权闸门,
+// 授权失效时从激活页打开。与 README「完全卸载」第 2 步逐字一致(onboardingCopy.test.mjs 守护)。
 import { isWindows } from "@/utils/isWindows";
 import { computed } from "vue";
 
@@ -21,9 +24,13 @@ const uninstallSteps = computed(() => [
       text: `在 Cursor 页移除本机根证书。授权失效时：先在终端执行 ${MAC_UNTRUST_COMMAND} 撤掉信任设置（需要管理员授权），再打开「钥匙串访问」，在「登录」钥匙串里删除 VibeOne Local Relay CA。`,
       code: MAC_UNTRUST_COMMAND,
     },
-  { text: "在 Claude Code、Codex 页停用接管。" },
+  { text: "在设置页打开「VibeOne 改过的地方」，点「卸载前清理」：还原 Claude Code、Codex 与 Cursor 的改动，并关掉全部接管开关。授权失效、进不了设置页时，从激活页底部的链接打开同一个清单。" },
   { text: "退出 VibeOne。" },
-  { text: isWindows.value ? "删除数据目录 %USERPROFILE%\\.vibeone。" : "删除数据目录 ~/.vibeone。" },
+  {
+    text: isWindows.value
+      ? "删除数据目录 %USERPROFILE%\\.vibeone，里面的 config.yaml 与配置恢复点 config.yaml.bak-* 都含\u00a0Key 明文。"
+      : "删除数据目录 ~/.vibeone，里面的 config.yaml 与配置恢复点 config.yaml.bak-* 都含\u00a0Key 明文。",
+  },
   {
     text: isWindows.value
       ? "删除界面缓存目录 %APPDATA%\\VibeOne.exe，里面有一份配置副本（含\u00a0Key）。"

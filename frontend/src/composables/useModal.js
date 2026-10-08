@@ -10,13 +10,15 @@ export const modalState = reactive({
   showCancel: true,
   danger: false,
   confirmDisabled: false,
+  // extraText 非空时多一个按钮,点它 resolve("extra");默认不渲染,旧弹窗不受影响。
+  extraText: "",
   _resolve: null,
 });
 
 /**
  * 显示确认弹窗，返回 Promise<boolean>
- * @param {Object} options - { title, content }
- * @returns {Promise<boolean>} - true=确定, false=取消
+ * @param {Object} options - { title, content, extraText? }
+ * @returns {Promise<boolean|"extra">} - true=确定, false=取消, "extra"=第三个按钮(仅传了 extraText 时)
  */
 export function showModal(options = {}) {
   return new Promise((resolve) => {
@@ -29,6 +31,7 @@ export function showModal(options = {}) {
     modalState.showCancel = options.showCancel ?? true;
     modalState.danger = options.danger ?? false;
     modalState.confirmDisabled = options.confirmDisabled ?? false;
+    modalState.extraText = options.extraText ?? "";
     modalState._resolve = resolve;
   });
 }

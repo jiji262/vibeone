@@ -1,14 +1,17 @@
 <script setup>
 import Button from "@/components/ui/Button.vue";
+import AdoptExistingBar from "@/components/clients/AdoptExistingBar.vue";
 import { CLIENT_META } from "@/components/clients/clientMeta";
 import { useMessage } from "@/composables/useMessage";
 import { showModal } from "@/composables/useModal";
+import { confirmTakeoverDisable, disableDoneText, runTakeoverDisable } from "@/composables/useTakeoverDisable";
 import {
   applyClientTakeover,
   detectClientDrift,
   restoreClientTakeover,
 } from "@/services/clientApi";
 import { appState, reloadUserConfig, toUserError } from "@/state/appState";
+import { driftFieldsText } from "@/state/clientUiSelectors";
 import dayjs from "dayjs";
 import { computed, onMounted, onUnmounted, ref } from "vue";
 
@@ -28,6 +31,7 @@ let pollTimer = null;
 
 const binding = computed(() => appState.clients?.[props.clientId] ?? null);
 const drifted = computed(() => Boolean(binding.value?.enabled && status.value?.drift));
+const driftText = computed(() => driftFieldsText(status.value));
 // 快照 manifest 损坏时 Apply/Restore 都会被引擎保护性拒绝,自动修复不可用,只能给手工出路。
 const snapshotBroken = computed(() => Boolean(status.value?.snapshotBroken));
 // snapshotCapturedAt 是 Unix 毫秒(引擎 UnixMilli),必须格式化后展示,禁止插值裸数字。
@@ -46,13 +50,15 @@ async function refreshStatus() {
   }
 }
 
+// successText 可以是函数:按 action 的返回值生成提示(停用接管要带上恢复摘要)。
 async function run(action, successText, failTitle) {
   if (busy.value) return;
   busy.value = true;
   try {
-    await action();
+    const result = await action();
     await refreshStatus();
-    if (successText) message.success(successText);
+    const text = typeof successText === "function" ? successText(result) : successText;
+    if (text) message.success(text);
   } catch (error) {
     await showModal({ title: failTitle, content: toUserError(error), showCancel: false });
   } finally {
@@ -60,30 +66,39 @@ async function run(action, successText, failTitle) {
   }
 }
 
-// 漂移二选一之「重新应用」:按当前绑定重写客户端配置,覆盖外部改动。
+// 漂移处理之「重新应用」:按当前绑定重写客户端配置,覆盖外部改动。
 function handleReapply() {
   void run(() => applyClientTakeover(props.clientId), "已重新应用接管配置", "重新应用失败");
 }
 
-// 「恢复官方配置」与漂移二选一之「停用接管」同语义:RestoreClientTakeover 引擎内
+// 「恢复官方配置」与漂移处理之「停用接管」同语义:RestoreClientTakeover 引擎内
 // 「先关持久化开关,再恢复 live」(Plan 2 契约),前端不再预先保存 enabled=false;
 // 完成后 reloadUserConfig 把引擎写回的 enabled=false 同步进 appState.clients。
+// 接管期间有外部修改会被保留时,确认框变成三选一(保留 / 恢复接管前的值 / 取消)。
 async function handleDisable() {
-  const confirmed = await showModal({
-    // 与 ClientDetailPanel 的停用确认同一句:恢复的是第一次接管前的快照,不一定是「官方直连」。
+  const policy = await confirmTakeoverDisable(props.clientId, {
+    // 与 ClientDetailPanel 的停用确认同一句:恢复的是本次接管前的设置,不一定是「官方直连」。
     title: "停用接管",
-    content: `将把 ${CLIENT_META[props.clientId]?.name || ""} 的配置文件恢复成第一次接管前的版本，你配置的渠道不再对它生效。`,
+    content: `将撤下 ${CLIENT_META[props.clientId]?.name || ""} 的接管配置，恢复成本次接管前的设置，你配置的渠道不再对它生效。`,
     confirmText: "停用并恢复",
     cancelText: "取消",
   });
-  if (!confirmed) return;
-  const doneText = snapshotAtText.value
-    ? `已恢复至接管前配置(快照于 ${snapshotAtText.value})`
-    : "已恢复至接管前配置";
+  if (policy === null) return;
+  // 快照时间在停用前取(之后条目即丢弃);是否真的恢复了看返回的 lastRestore:停服后快照已丢弃、
+  // 或条目陈旧只归档时,停用只落盘开关,文件没动。
+  const restoredText = snapshotAtText.value
+    ? `已恢复至本次接管前配置(快照于 ${snapshotAtText.value})`
+    : "已停用接管";
   void run(async () => {
-    await restoreClientTakeover(props.clientId);
+    const state = await runTakeoverDisable(props.clientId, policy);
     await reloadUserConfig().catch(() => {});
-  }, doneText, "停用接管失败");
+    return state;
+  }, (state) => disableDoneText(restoredText, state), "停用接管失败");
+}
+
+// 漂移处理之「收录为渠道」:只把外部改动收进渠道池,不改客户端配置,要不要改用它由用户决定。
+function handleAdopted() {
+  message.success("已收录为渠道，可在「选择渠道」里改用它");
 }
 
 // 「检测并修复」(spec §4.5-3):Plan 2 无 RepairClientTakeover,按其注释分工组合——
@@ -103,7 +118,7 @@ async function handleRepair() {
     if (!binding.value?.enabled && state?.managed) {
       await restoreClientTakeover(props.clientId);
       await reloadUserConfig().catch(() => {});
-      message.success("检测到接管残留,已恢复原始快照");
+      message.success("检测到接管残留,已撤下接管配置");
       return;
     }
     message.success("未检测到需要修复的问题");
@@ -129,14 +144,17 @@ onUnmounted(() => {
     <div v-if="drifted && !suspended" class="rounded-lg border border-warn bg-warn-tint px-3 py-2.5">
       <div class="text-[12px] font-bold text-warn-ink">配置被外部修改</div>
       <div class="mt-0.5 text-[11px] leading-5 text-warn-ink">配置文件与接管预期不一致(可能被外部配置管理工具或手工编辑改动)。</div>
+      <div v-if="driftText" class="mt-0.5 text-[11px] leading-5 text-warn-ink">被改动的项：<span class="font-num">{{ driftText }}</span></div>
       <div class="mt-2 flex gap-2">
         <Button variant="primary" :disabled="busy" @click="handleReapply">重新应用</Button>
         <Button variant="default" :disabled="busy" @click="handleDisable">停用接管</Button>
       </div>
+      <!-- 外部改动指向第三方地址时多一个选择:收录为渠道(读不出可收录的草稿时整条不渲染) -->
+      <AdoptExistingBar class="mt-2" :client-id="clientId" @adopted="handleAdopted" />
     </div>
     <!-- 未接管且没有快照时没有可修的东西，不占一条 -->
     <div v-if="binding?.enabled || snapshotAtText" class="flex items-center gap-3 rounded-lg bg-well px-4 py-2.5">
-      <span v-if="snapshotAtText" class="min-w-0 text-[13px] text-ink-2">原始快照 <span class="font-num">{{ snapshotAtText }}</span></span>
+      <span v-if="snapshotAtText" class="min-w-0 text-[13px] text-ink-2">本次接管前快照 <span class="font-num">{{ snapshotAtText }}</span></span>
       <Button class="ml-auto" variant="secondary" size="sm" :disabled="busy" @click="handleRepair">检测并修复</Button>
     </div>
   </div>

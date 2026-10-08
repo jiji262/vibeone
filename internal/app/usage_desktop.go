@@ -79,6 +79,7 @@ func newDesktopUsage(config DesktopUsageConfig, deps desktopUsageDependencies) (
 		reconcileAgent: func(ctx context.Context) error { return retireBackgroundAgent(ctx, cleanup) },
 		proxyOption:    bridge.AttachUsageOverlay(composer), newUsageService: deps.newUsageService,
 	}
+	desktop.proxyOption = combineProxyOptions(desktop.proxyOption, desktop.diagnosticsProxyOption())
 	health := usageRuntime.NewRuntimeHealth()
 	desktop.runtimeHealth = health
 	components, err := prepareDesktopRelay(config, deps, health)

@@ -168,7 +168,7 @@ func anthropicEndpointURL(baseURL string) string {
 		parsed.Fragment = ""
 		return parsed.String()
 	}
-	if _, ok := trailingVersionSegment(strings.ToLower(pathValue)); ok {
+	if anthropicPathHasVersion(pathValue) {
 		pathValue += "/messages"
 	} else {
 		pathValue += "/v1/messages"

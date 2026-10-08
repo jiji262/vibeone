@@ -160,6 +160,78 @@
 - **反直觉**:只读 state.json 预筛不可靠——真机 1262 个 state 里没有 transcript 目录的会话,1243 个的目录在 context 的 `request_context` 条目里(`normalizeLoadedConversation` 会恢复)。
 - **测试教训**:带「跳过标记」的夹具会让守护测试空转。经实时路径落盘的会话自带 live 标记,回填直接跳过,于是把同步回填塞回 `NewService`,测试照样通过。夹具必须先 `simulateProcessRestart`,守护测试一律做变异检验。并发测试别靠时间窗口:用进程内锁表的等待者数(`refs>=2`)做确定性握手,高负载下漏检率从 7–59% 降到 0。
 
+### 构造函数里 fire-and-forget 起写盘 goroutine,建 host 的测试与临时目录清理赛跑(2026-10-08 已修)
+
+- **现象**:`internal/client` 的 C17A 诊断测试在全量并行下偶发 `TempDir RemoveAll cleanup: unlinkat …/001/.vibeone[/history]: directory not empty`;12 进程并行 `-count=40` 时 12/12 失败。
+- **根因**:`forwarder.NewService` 构造时 `go` 起 history 维护(`MkdirAll(history)` + 建锁文件),没有属主,Stop 不等它。`Host.rebuild`(NewHost、Start、未运行时 SaveConfig)每次新建服务就再起一个。测试临时 HOME 的 `RemoveAll` 刚删掉 `.vibeone/history`,维护又把它建回来,`rmdir(.vibeone)` 就报 ENOTEMPTY。
+- **为何漏检**:维护只跑约 1ms,单跑恰好在清理前结束;不建 host 的测试碰不到。失败时 dump 栈也抓不到它——`RemoveAll` 返回时它早已退出。
+- **定位手法**:用 `-overlay` 给 GOROOT 的 `testing.go` 加清理计时与残留清单,给维护 goroutine 加起止时间,再按时间窗口对齐:8/8 次失败的残留都是 `.vibeone/history`,而且都是该测试自己的维护落在 `RemoveAll` 窗口内。维护前加 20ms 延迟可以确定性复现:旧代码每个测试的临时目录删完后都被重建(62 个),新代码 0 个。
+- **修法**:`NewService` 不再起后台工作;维护改为 `RunHistoryMaintenance(ctx, root)`,由 `backend.Host` 在 rebuild 时后台启动,并记下每一轮——被换掉的旧服务那一轮也记(`host_maintenance.go`)。Stop 在 `runMu` 内取消,锁外按调用方 ctx 有界等待,与 `host_backfill.go` 同一套路。
+- **规则一**:构造函数里不得用 `go` 起任何会写盘的后台工作,要交给有 Stop 的属主。属主可能多次重建组件时,每一轮都要记账,不能只记最新一轮。
+- **规则二**:测试建出带后台工作的对象,就要在 Cleanup 里 Stop 它(`newTestBackendHost` / `stopBackendHostAtCleanup`)。Cleanup 后进先出,注册要晚于临时 HOME 的 `t.TempDir()` / `t.Setenv`,这样 Stop 才排在删目录之前。间接建出来的也算:`ensureRelayHost` 会顺带 `ensureBackendHost`,只 Stop relay host 不够。
+- **清扫手法**:按 grep `NewHost` 清扫会漏掉间接调用(首轮就漏了 `TestAttachUsageObserverReachesLazilyCreatedRelayHost`)。用 `-overlay` 让每一轮维护记下创建栈、被取消时打标、阻塞到被取消为止,再在 `testhome` 的 `m.Run` 之后打印从没被取消的轮次。这样能按包列全,不靠时间窗口。
+- **规则三**:「Stop 必须等后台工作」用阻塞 seam 加栈握手判定(`waitUntilStopBlocks`),不靠 sleep。变异检验时,去掉 Stop 里的等待或 rebuild 只记最新一轮,`TestStopWaitsForEveryInFlightHistoryMaintenance` 都必须变红。
+
+## 配置加载与热重载
+
+### 加载失败就「留档 + 写默认」,热重载把运行中的渠道清空,前端再把空配置写回
+
+- **现象**(2026-10-07 复核,44d5539 引入、未发布):config.yaml 写坏一次,下一个热重载周期运行中的全部 Provider 消失,界面零提示。
+- **根因一(后端)**:`Store.Load` 解析失败或 `NormalizeConfig` 失败都走 `recoverCorruptLocked`——原文件改名、写回默认配置。热重载第一轮失败后文件已被改写成默认值,第二轮指纹变化,加载到空配置。`SaveLastAgentModelHash` 还会在用户改文件的中途用旧配置覆盖它。
+- **根因二(前端镜像过期)**:后端修好后,前端并不知道——`Manager.Subscribe` 没有任何订阅者,热重载不通知前端。前端仍拿着降级期间的默认配置,`startService` 启动前照常 `persistUserConfig`,把空 Provider 写回刚修好的文件;此时文件能加载,也不留副本。再叠一层:配置健康状态的初值等于「健康」,启动时若先加载配置、后同步状态,两次调用之间被修好的文件会被当成一直健康,恢复检测落空。
+- **修法**:
+  - 加载失败只另存一份按内容去重的 `.corrupt-<纳秒>` 副本,不改原文、不写默认值;
+  - 热重载失败保留上次有效配置并进入降级态,后台写入只改内存;
+  - 显式保存前总是先留副本,覆盖后保留副本路径提示;
+  - 失败原因写进 app.log;
+  - 前端在降级解除时整份重载配置,`startService` 等重载完成再写;启动时先同步服务状态再加载配置。
+- **规则**:①加载失败的路径一律不写盘,写盘只能是用户的显式动作。②后端状态在前端有镜像时,后端的「降级 → 恢复」必须让前端镜像整份刷新,否则下一次「保存当前界面」就是用过期镜像覆盖磁盘。③状态初值不能和某个真实取值同义(同下文「探测类状态的默认值」)。
+- **既有遗留(未修)**:正常运行中用户手改 config.yaml,后端热重载成功,前端同样不知道;之后在界面上保存或启动服务,会用旧的界面状态覆盖手改内容。修法同规则②,但会改变正常路径,需单独立项。
+- **回归入口**:`internal/backend/server/config/manager_health_test.go`、`manager_archive_test.go`、`store_decode_test.go`;`frontend/tests/startServiceConfigRecovery.test.mjs`(用 `@wailsio/runtime` 的 `setTransport` 记录真实绑定调用,方法名从生成的 bindings 反查)。
+
+### 拿「降级态」当「磁盘能不能覆盖」的判据,后台写入覆盖了节流窗口内刚写坏的文件(2026-10-08 已修)
+
+- **现象**:用户手改 config.yaml 存了个错字,500ms 热重载节流窗口内 Cursor 切了 agent 模型,`SaveLastAgentModelHash` 用内存里的旧配置覆盖了用户的文件(只剩 `.corrupt-` 副本),横幅还说「无法加载的 config.yaml 已被本次保存覆盖」——用户根本没保存过。
+- **根因**:后台写入只问「是否降级」,而降级标记要等热重载探测到坏文件才置位,节流窗口内刚写坏的文件不在降级态。显式保存与后台写入又共用同一个写盘流程,「覆盖前留副本 + 记 `ArchivedPath`」这类只属于显式保存的副作用被一并带给了后台写入。
+- **修法**:后台写入专用的 `Store.Save` 在 `store.mu` 下先用 `decodeConfig` 查磁盘原文,无法加载就拒写、留副本并返回 `*CorruptConfigError`;`Manager.saveBackground` 收到后照热重载失败处理(进入降级态、只改内存),取内存配置、写盘、记失败全程持 `reloadMu`。`ArchivedPath` 只由显式 `Save` 设置。
+- **规则**:「能不能覆盖磁盘」要在写盘的同一把锁下现场查,不能借用异步探测留下的结论(降级标记、指纹、节流后的快照),它们只说明「上次看时」。写盘入口按调用者分开,覆盖与提示类副作用只属于用户的显式动作。
+- **既有遗留(未修)**:节流窗口内用户手改成**能加载**的内容,后台写入仍会用内存旧配置覆盖它(`TestSaveLastAgentModelHashNeverLeavesRestorePoint` 的夹具正是这一情形)。修法是后台写入前绕过节流重载一次,会改变正常路径,需单独立项。
+- **回归入口**:`manager_background_write_test.go`(`holdReloadThrottle` 把上次热重载时间推到未来,确定性复现节流窗口,不靠 sleep)。
+
+## relay 直通流与诊断
+
+### 把「读上游出错」当成「请求没完成」,已收口的响应被断流(2026-10-08 已修)
+
+- **现象**:直通流中途失败改为 `panic(http.ErrAbortHandler)` 之后,上游在 `message_stop` / `response.completed` / `data: [DONE]` 之后不写 chunked 终止块或 RST 断开(部分网关、CDN 如此),main 上客户端读到正常结束,改后被断流:Codex 整轮重试(重复请求与计费),摘要把成功请求记成 `stream_interrupted`。非流式 JSON(非流式补全、count_tokens)按 chunked 发完后同样断开、完整的压缩事件流同样断开,也都被断流。
+- **根因**:完成与否看的是传输层(`streamCopy` 有没有 readErr),而请求的完成判据在协议层(终止事件是否已整帧写给客户端、JSON 顶层是否已闭合)。
+- **为何漏检**:旧行为钉子只有「上游干净结束」,计划里的回归风险只列了「正常 EOF 被当成失败」,没有「已完成 × 传输层不干净」这个组合。第一轮修复只按协议事件铺了事件流;非流式 JSON 只钉了 `Content-Length` 版本(Go 读到声明长度就返回干净 EOF,本来就不受影响),真正受影响的 chunked 版本没测;压缩流被归为「识别不了就照新处置中断」,文档却写成与 main 一致。
+- **规则**:改变传输错误的处置(中断、重试、记失败)时,新处置只用在**能确认没完成**的响应上,识别不了的一律沿用旧处置。按「响应形态(事件流 / chunked JSON / `Content-Length` / 压缩实体 / 非补全路径)×收尾方式(干净 / 无终止块 / RST / 空闲超时)」铺矩阵,每格一条经真实 HTTP 连接的测试(范式 `relay/stream_terminal_test.go`、`relay/stream_body_verdict_test.go`);仍与旧行为不一致的格子逐条写进 conventions §5,不能笼统写「与 main 一致」。
+
+### 连接成因只看里层错误,把代理的锅甩给上游
+
+- net/http 经代理时把连代理失败包成 Op 为 `proxyconnect` 的 `*net.OpError`,里层仍是 `ECONNREFUSED` / DNS / 超时。按里层判成因,代理没开就会写成「对方拒绝连接」。判定成因先认是哪一跳失败;判据集中在 `reqdiag.ConnectCauseOf`,relay 与测速摘要共用。
+
+### 新增「每种组合只记一次」的日志照抄了一半
+
+- 剔除工具日志用包级 `sync.Map` 去重、`%s` 写客户端 type:能伪造 app.log 行,去重集合无界增长。同包的入口观察、清单外路径早就是 `onceSet`(64)+ 只记类别。新增这类日志直接复用 `onceSet`,外来字段截断后用 `%q`。
+
+## 客户端接管还原
+
+### 没有快照时只给一条没有出路的错误,「待还原」的残留永远还原不掉(已修,2026-10-08)
+
+- **现象**:Codex 接管中异常退出、快照条目又丢了(删过数据目录等),托管清单一直标「指向本机中继」,启动残留提示条每次启动都回来,全部还原 / 卸载前清理每次都报「客户端 codex 尚未保存原始快照」。
+- **根因**:`RestoreWithoutSnapshot` 对 Claude 只剥我方值,对 Codex 直接转交 `Restore` 报错——同一状态在两个客户端上两套结论;清单判「待还原」(`liveIsManaged`)与还原路径能处理的范围对不上,形成死循环。
+- **规则**:①界面会标成「待还原」的状态,还原路径必须有一个能让它消失的结局:成功,或拒绝且错误写明手工出路(删哪几行、备份在哪)。「每次都报同一句没有出路的错误」不算 fail-closed。②没有基线时只剥无歧义的我方值(占位 key、模板证据),并且比捕获清洗更保守:捕获清洗解析不了就清空(改的是快照副本),直接改 live 时解析不了必须一个字节都不写;没有占位 key 的 auth.json 逐字节不动(可能是接管期间重新登录的凭据)。范式:`internal/clients/codex_no_snapshot.go`。
+- **测试**:用真实 Apply 造现场再 `ForgetSnapshot`,断言还原后清单不再 pending、下次启动的 `CaptureLaunchResidue` 为 clean(`internal/client/restore_all_codex_residue_test.go`)。
+
+### 陈旧条目只在「全部还原」里认,停服、退出、停用接管照旧拿旧快照覆盖(已修,2026-10-08)
+
+- **现象**:main 上停用接管从不删快照条目。升级后开关仍开着、本次会话服务没起来(自启被授权闸门拦下、端口被占),用户重新 `codex login` 后退出 VibeOne 或点「停用接管」:auth.json 被几个月前的快照整份覆盖,新登录丢失;Claude 侧会把用户删掉的旧 `ANTHROPIC_API_KEY` 补回去。
+- **根因**:陈旧判定(`RetireStaleSnapshot`)只接在全部还原的调用方 `restoreClientForAll`,停服 / 退出(`restoreCapturedSnapshotLocked`)与停用接管(`restoreClientLocked`)没有;停用前的预演 `RestoreConflicts` 也不认,三选一里「恢复接管前的值」成了无效选项;前端完成提示按停用前的 `snapshotCaptured` 说「已还原」。
+- **修法**:归档判定挪进两个共用的 Locked 函数开头(`retireStaleSnapshotLocked`),归档后直接返回、不再交给无快照恢复——陈旧判据(能严格解析、不含任何我方值)比无快照恢复的触发条件严,交过去只会是 no-op,却要再读一遍 live;预演对陈旧条目返回空;完成提示按这次返回的 `lastRestore` 判(`state/restoreChoice.js` 的 `disableDoneText`)。
+- **规则**:①保护性判据加在所有入口共用的那一层,不加在某个调用方;加之前列出全部入口(这里是停服、退出、停用、全部还原)各写一条测试(`restore_all_stale_test.go` 的 `staleEntryActions`)。②前端「已完成某事」的提示按后端这次返回的结果判,不按调用前的状态猜。
+- **测试替身**:`failingFinishOverlay` 注释说「真实实现此时会回滚 live」,实际没回滚;生产代码开始读 live 判陈旧后,它造出了现实里不存在的「live 已恢复、条目还在」现场。模拟回滚语义的替身必须真的回滚,注释不算。
+
 ## 界面文案与状态口径
 
 ### 对外承诺写在文案里,却没人回到代码核对
@@ -167,7 +239,10 @@
 - **现象**(2026-09-30 PM 审计):指南写「VibeOne 没有服务端」「请求不过任何第三方」「只改用户级配置，随时一键还原」,证书卡写「两者都在停止服务或移除证书时自动还原」、手动删证书指向 certmgr.msc。逐条对照代码,至少 7 处与代码相反或误导:授权服务器会上送设备信息;Cursor 设置是删键而不是还原;装的是系统级根证书;Windows 证书在 `Cert:\LocalMachine\Root`(certmgr.msc 只看当前用户);macOS 只删钥匙串里的证书会留下 admin 域孤儿信任设置。
 - **根因**:文案是按「想做到的样子」写的,代码后来变了或从没做到;没有任何测试把文案和 Go 侧事实绑在一起。
 - **规则**:凡是关于「数据去哪、改了用户什么、怎么撤销」的句子,写之前找到对应代码行;依赖尚未修的后端行为时写「现在的如实版」,不提前写修好后的承诺。能从 Go 源码取到的事实(证书 CN、路径)用测试直接读 Go 常量比对(范式:`frontend/tests/onboardingCopy.test.mjs` 读 `internal/certs/fingerprint.go` 的 `CASubjectCommonName`),再做一次变异检验确认测试会红。
+- **隐藏一个字段 ≠ 隐藏这个取值**(2026-10-08,诊断信息「隐藏上游地址」):第一版只把摘要与配置形态的 `host=` 字段写成 hidden,文案也说「请求摘要里不写渠道的 host」;可连不上上游时的错误原文是 `Post "https://<host>/v1/messages": dial tcp: lookup <host>`,同一个 host 照样在 `error=` 里,app.log 的失败行又再写一遍。隐藏或脱敏某个取值前,先列出它还会嵌在哪些自由文本里(错误原文、lastError、日志),按取值替换而不是按字段名置空;测试夹具要把取值放进自由文本,只放在结构化字段里的夹具证明不了「隐藏」。
+- **新入口复用旧动作,文案跟旧入口的如实版本走**(2026-10-08,全部还原确认框):全部还原与停止服务是同一套恢复,接管页、恢复方式选择、Codex 页都写了「auth.json 整份恢复」,新确认框却另写一句概括「只还原接管改写的几项」,把接管期间重新登录的凭据会被换掉这件事藏了起来。新入口触发已有动作时,先 grep 已有入口怎么描述同一动作,照它的口径写,并用测试钉住关键短语(范式:`managedFootprint.test.mjs` 的确认框测试)。
 - **联网清单是单一真源**:指南 `NetworkList.vue` 与 README「联网清单」必须同步改;新增任何出站请求(含本机 OTel 转发到用户原导出地址这类间接出站)都要在两处各加一行。
+- **列举式文案读起来就是完整清单**(2026-10-08,出站代理作用范围):设置页、指南、README 只列了五类请求,漏掉价格表检查、Cursor 转发与账号、OTel 转发——它们走 `http.DefaultClient` / 克隆 `http.DefaultTransport`,启动时被 `netproxy.InstallDefaultTransport` 接管,同样受手动 / 直连管辖。列举「作用于哪些请求」时逐行对照联网清单;`netProxy.test.mjs` 的 `PROXY_SCOPE_BY_ROW` 要求清单每一行都表态,三处共用同一句,不经 netproxy 的直通连接要单独写明。
 
 ### 同一个「已接入」概念,三处各算各的
 
@@ -181,6 +256,34 @@
 - **根因**:`createEmptyCursorCAStatus().state` 默认 `"unsupported"`,探测回来之前的「未知」与真实的「不支持」同值,依赖它的判定只能二选一地猜。
 - **规则**:异步探测得到的状态,默认值必须是独立的「未知」(本仓用空串),界面展示的兜底(`cursorCAState` 的 `|| "unsupported"`)放在派生层。凡是会因状态未知而出现/消失的 UI,先判未知再判取值。
 
+## 前端组件
+
+### 在 `<Select>` 上写 class,Vue 静默丢掉,布局悄悄变了
+
+- **现象**(2026-10-08 审查):渠道抽屉的预设下拉挪进横排后写了 `class="min-w-0 flex-1"`,实际缩成文字宽度(520px → 约 210px),宽度还随选项变化。静态断言只查文案,全绿。
+- **根因**:`Select.vue` 的模板是 `div` + `Teleport` 两个根节点,又没有转发 `$attrs`;多根组件不会自动继承 class/style,Vue 只在开发模式打一条 Extraneous non-props attributes 警告。`StepMapping.vue` 的 `class="mt-1 max-w-[220px]"` 一直是同样不生效的状态(改成生效会改变现有布局,只登记不修)。
+- **规则**:布局类写在包住 `<Select>` 的普通元素上。`frontend/tests/selectAttrs.test.mjs` 钉住两件事:Select 仍是多根且不转发 `$attrs`;src 下除登记过的 StepMapping 外不许在 `<Select>` 上写 class/style。将来要给 Select 转发 `$attrs`,先想清楚 StepMapping 的布局会跟着变。
+- **验证手法**:仓库没有组件挂载设施,但 `vue/compiler-sfc` + `vue/server-renderer` 能在 Node 里把组件 SSR 成 HTML;再配上构建出的 CSS 放进浏览器量宽度,布局回归就能拿数字对比,不靠肉眼。
+
+### 抽屉里用 `showModal` 做确认,弹窗被抽屉盖住
+
+- **事实**(2026-10-08,C22 设计时核对):全局确认弹窗 `Modal.vue` 的遮罩是 `z-999`,`Drawer.vue` 的面板是 `z-9999`、遮罩也是 `z-999` 且在 DOM 里更靠后。两者都 Teleport 到 body,抽屉打开时调 `showModal`,弹窗整个被抽屉遮罩压暗,右半边(确认按钮所在)被抽屉面板盖住,点到的是抽屉遮罩,抽屉直接关掉。
+- **规则**:抽屉里的二次确认写成抽屉内的行内确认块(范式:`ProviderModelBatch.vue` 停用前列出被档位引用的模型);确实要用全局弹窗,先关抽屉,或者把弹窗层级调到抽屉之上并检查所有现有调用方。
+- **验证手法**:要验证点击后的状态变化,不必装 jsdom。用 `@vue/runtime-core` 的 `createRenderer` 写一个节点是普通对象的最小渲染器(元素对象补 `addEventListener` 空实现,`v-model` 才不报错),再加一个把 `.vue` 经 `compileScript({ inlineTemplate: true })` 编成 ESM 的 `registerHooks` 加载钩子,就能在 Node 里挂载组件、直接调用按钮的 `onClick`、断言状态。这套已收进 `frontend/tests/vueMount.mjs`(范式:`providerModelBatch.test.mjs`)。
+- **反直觉**:不要在 `warnHandler` 里直接抛错。Vue 的 `warn` 没有 try/finally,抛出后 `isWarning` 停在 true、依赖追踪停在暂停状态,同一进程里之后的警告全被吞掉(实测第一个警告之后的用例照样全绿)。`vueMount.mjs` 先收集警告、在 `unmount` 时统一抛出,所以每个挂载测试结尾都要调用 `unmount`。
+- **Teleport**:`Select`、`Drawer` 等组件用了 `<Teleport to="body">`,自定义渲染器不提供 `querySelector` 时挂载即抛 `Cannot read properties of null (reading 'toString')`(Vue 格式化「目标无效」警告时对 null 调 toString)。`vueMount.mjs` 让它返回一个游离节点,Teleport 的内容不进 `root`,`textOf(root)` 看不到下拉层。
+
+### 行内组件保存后再 emit,父组件收不到
+
+- **事实**(2026-10-08,C18 设计时核对):模型页的测速行按 requestHash 生成 key、按 hash 找测速结果。改了进 hash 的字段(端点、显示名等)并保存后,旧行连同里面的组件立刻被卸载、换成新行。Vue 3.5 的 `emit` 第一句就是 `if (instance.isUnmounted) return`,在 `await saveProviderAt(...)` 之后再 emit 会被静默丢掉,后续动作(如重测)永远不发生,也没有任何警告。
+- **规则**:保存后还要继续做事的行内组件,把后续动作作为函数 prop 传进来,在 await 之前就拿到引用(范式:`ModelEndpointFallback.vue` 的 `retest`);不要依赖保存之后的 emit。
+
+### 页面级错误边界接管了子组件的错误,局部故障被放大成整页故障
+
+- **现象**(2026-10-08 批量审查):`ErrorBoundary` 对子树里任何 setup/render 错误都换成「这一页出错了」。某个图表或抽屉子组件读到意外数据抛错,整页连同抽屉里未保存的草稿一起被卸载;数据到了也不恢复,「重试」再抛同一个错。没有边界时 Vue 只把出错的那个组件渲染成空,其余照常,数据到了还能自愈。
+- **根因**:设计时只比较了「页面根组件出错」这一种情况(原来是整页空白,边界确实更好),没对照子组件出错时「没有边界」的失败半径。Teleport 不改变组件父链,抽屉里的错误同样冒泡到页面边界。
+- **规则**:加错误边界或任何降级前,先按出错位置列出「没有它时」的表现;边界只接管原来就整页空白的情况(`useErrorBoundary` 只认页面根组件,中间只允许隔着 `RouterView`),其余错误只上报。测试要同时覆盖根组件与子组件两种出错位置,并经真实 `RouterView` 挂一次(范式:`errorBoundary.test.mjs`)。
+
 ## 前端测试
 
 ### 测试文件漏 import `wailsSetup.mjs`，且没有 test runner
@@ -188,6 +291,27 @@
 - **根因**：`src/state/*.js` 会传递性引入 `@wailsio/runtime`，该模块在顶层读 `window.location.origin`；Node 下必须先 import `tests/wailsSetup.mjs` 造 stub。
 - **为何漏检**：`frontend/package.json` 长期没有 `test` script，`frontend/tests/*.test.mjs` 谁都没跑过，一个 `window is not defined` 的崩溃潜伏了整条分支。
 - **预防**：新增 `frontend/tests/*.test.mjs` 第一行 import 顺序固定为 `node:test` → `node:assert/strict` → `./wailsSetup.mjs` → 业务模块；改动前端后跑 `npm test`（`node --test "tests/*.test.mjs"`）。
+
+### 中文文案打包后是 i18n 对象，按文案做比较在 Node 测试里通过、在应用里不成立
+
+- **事实**（2026-10-08，C21 核对打包产物）：`plugins/static-i18n-plugin.js` 把 `src/` 下 JS/Vue 里含汉字的字面量换成 `localized(id, 源串)`，含汉字的模板字符串换成 `localizedTemplate(...)`。前者按 id 缓存，同一句返回同一个对象；后者每次调用都新建一个对象。`node --test` 跑的是没经过插件的源码，拿到的是普通字符串。
+- **后果**：`labelA === labelB`、`Set.has(label)`、`switch (label)` 这类按文案比较的逻辑，测试全绿；打包后遇到模板字符串永远为假，遇到普通字面量又碰巧为真，更难发现。
+- **规则**：分支判断只用来源码、枚举值这类不含汉字的值，文案在最后一步拼出来展示（范式：`state/modelCapabilities.js` 的 `autoLimitsHint` 比较 `contextSource`，不比较 `sourceLabel(...)` 的结果）。返回文案的函数用 `""` 表示「不显示」：i18n 对象在 `v-if` 里是真值。
+
+### 同一个中文短词在两处意思不同，共用一条译文
+
+- **事实**（2026-10-08，C17 评审）：catalog 的 key 是 `sha256(源串)`，同一个源串全仓只有一条译文。诊断抽屉的「复制」（拷到剪贴板）复用了模型页「复制渠道」按钮的「复制」，英文界面显示成 Duplicate。i18n 完整性测试只查 key 齐不齐，组件测试按中文源串找按钮，两边都抓不到。
+- **规则**：新增「复制 / 查看 / 打开 / 删除」这类短词按钮前，先在 `catalog.json` 里查这个源串的 `refs`；已有引用且意思不同，就换一个更具体的源串（本例改为「复制全文」），并用测试钉住该条目只属于自己的组件、译文是想要的意思（范式：`diagnosticsDrawer.test.mjs` 末尾的守护测试）。
+
+### 用 `vueMount.mjs` 挂载带 `Modal` 的组件，`v-show` / `Transition` 直接抛错
+
+- **事实**（2026-10-08，C20 费用确认框）：`Modal.vue` 用了 `v-show` 和 `<Transition>`，两者都来自 runtime-dom：`v-show` 写 `el.style.display`，`Transition` 要 `classList` 和 `requestAnimationFrame`。`vueMount.mjs` 的节点是普通对象，挂载即报 `Cannot read properties of undefined (reading 'display')`；补上 `style` 也会卡在 `Transition`。
+- **规则**：弹窗类组件把状态与结算放进 composable 单独测（范式：`useModelTestCostConfirm.js`），组件只剩模板；模板里的文案与结构用 `vue/server-renderer` 的 `renderToString` 断言，Teleport 的内容在 `context.teleports.body` 里（范式：`modelTestCostConfirm.test.mjs`、`modelTestPins.test.mjs`）。不要为了能挂载去给 `vueMount.mjs` 补 DOM 动画相关的桩。
+
+### 夹具用了生产接线造不出的形态，死分支被测成「已覆盖」
+
+- **现象**（2026-10-08 批量审查）：模型页测速行的「配置已改动」标记永远不会出现。判定要求「结果按渠道 ID 命中、hash 却不一致」，可模型页的行来自 `flattenProvidersToModelAdapters`，`id` 恒为空，只能按 requestHash 命中，命中即 hash 相等。守护测试手写了 `{id: "ch"}` 的适配器，生产从不产生这种形态，测试全绿。
+- **规则**：给派生层判定写测试，至少一条用真实接线（与页面同一组 `toAdapters` / `getRequestHash`）造输入；夹具里出现某个字段前，先确认生产路径会填它。设计与红队意见冲突时以设计为准（C20 设计第 3 点：匹配按 requestHash，配置改动后回到「待检测」），这一档已删，范式见 `modelTestFreshness.test.mjs` 的「模型页接线」用例。
 
 ## Artifact 分段读取
 
@@ -211,7 +335,15 @@
 
 - **根因**：`recoverMaintenanceOnOpen` 同步做 blob CAS 对账(扫 2.6GB+ 盘),`deleteStartupTimeout=30s` 每次启动都打满;进程内运行时下它挡住 Open,首个 RPC 30s 预算内等不到就绪,界面报 `usage agent is unavailable: context deadline exceeded`。真机探针实测:`store.Open` 31.8s,其余装配 <0.4s。
 - **预防**：启动维护是错误全吞的尽力而为语义,没有资格阻塞 Open——后台 goroutine 执行,Close 先 cancel 再等 done。断言「Open 触发的恢复已生效」的测试必须先调 `AwaitStartupMaintenance()`。新增任何 Open 期工作前先问:首个查询等得起吗?
+- **反方向同样要等(2026-10-08 补)**:后台化之后,测试在 Open 之后亲手造「后台维护会处理的状态」——删除维护标记、启动对账标记、CAS blob 与孤儿——也必须先 `AwaitStartupMaintenance()`。否则负载一高,后台维护晚于测试才跑,替测试把标记清掉、把孤儿回收掉;单跑全绿,并行压测(32 进程 × 20 轮)32 份日志全红。`openTestStore` 已默认等待;直接调 `Open` 的测试要自己补。生产路径上后台维护替用户收尾是正确行为,错的只是测试以为拿到的是静止的库。
+- **补漏要按全仓 grep,不按包(2026-10-08 再补)**:上一轮只扫了 store 包,`internal/usage/integration` 的 `TestDBFailpointRollsBackFactsCursorAndCAS` 漏掉,并行压测约 13% 失败。症状换了一种:它用 `appdata.UsageDatabasePath()`(生产路径,后台要写对账标记、跑对账),再用**没有 busy_timeout 的旁路连接**装触发器、跑 `Reconcile`,与后台写事务重叠就是即时 `database is locked (5)`。修法同上,每次 `Open` 后先等;不要给旁路连接加 busy_timeout 了事——那只让写锁排队,后台对账(会回收无引用 blob)仍与测试交错,CAS 断言不再确定。确认手法:overlay 在 `recordMaintenanceGap` 提交前 sleep 300ms 放大写锁窗口,旧测试 5/5 必红。
 - **诊断手段**：`internal/app/usage_probe*_test.go` 是 env-gated 真机探针(`VIBEONE_PROBE_REAL_RUNTIME=1`),分阶段计时启动;怀疑启动慢先跑它,不要猜。
+
+### 把尽力而为的清理挪进对账前段,一个删不掉的文件拖垮整次启动维护
+
+- **现象**(2026-10-08 评审):缓存会话回收从「首次打开 blob 时顺手删、错误全吞」挪进 `localBlobStore.Reconcile` 后,死会话快照只要能读不能删(0400、不可变标记、Windows 只读属性),对账就在 CAS 回收之前返回错误:孤儿 blob 不收,`startup_reconcile_failed` 缺口一直挂着,文件不改回来每次启动都一样。main 上同一个文件只是静默留着。
+- **根因**:挪位置只搬了逻辑没搬语义。原位置「失败只是晚点删」,新位置成了 `return nil, err`,次要清理继承了主流程 fail-closed 的错误传播;回收内部又在第一个删除失败处返回,一个文件挡住所有死会话。
+- **规则**:把步骤挪进别的流水线前,先问它在原位置失败的后果;次要清理只让 ctx 结束冒泡,其余失败连原因写 app.log(启动维护的报告没人读)。逐个文件尽力删时,删不掉快照的会话保留租约,不在拿不准时多删。失败路径用包级 seam 造(先例 `removeQuarantinedUsageFile`,回归入口 `blob_cache_reclaim_failure_test.go`)。
 
 ### 派生库损坏时修库不如重建
 
@@ -433,6 +565,12 @@
 - **根因**:首次建桶缓存要全量重算(真机 41 万事实行 30~40 秒),但它继承了 dashboard 查询的 15 秒预算。于是每次查询都在同一处超时、事务回滚、缓存一行都没建成;下次查询重来一遍,构成死循环。注册表非空时走快路径,所以这个坑只在缓存被清空后才踩到。
 - **修法**:①构建用自己的预算(`bucketCacheBuildTimeout`),`context.WithoutCancel` 剥离调用方 deadline,再用 `context.AfterFunc` 只透传主动取消(退出时仍可中断);②进门先查 `ctx.Err()`,已死的调用照旧一行不写(全仓 mutation 的既有契约,不能被剥离 deadline 顺带绕过);③迁移改成定向删 `source_tool='otel'` 的桶行,根本不清空注册表。
 - **规则**:凡是**成本随数据量增长**的初始化(建缓存、建索引、首次投影),都不能挂在按请求计的超时下——要么给独立预算,要么挪到后台预热。判据:「这段代码的耗时会不会随用户数据长大?」是则不能共用查询预算。
+- **修法①写错了一半(2026-10-08 补)**:回调写成 `func() { if ctx.Err() == context.Canceled { cancel() } }`,紧接着又 `ctx = buildCtx`。Go 闭包捕获的是变量不是值,回调读到的是永远不会被取消的 buildCtx,主动取消从来没传进去过——构建停在写锁上时应用退出,它照样等到拿锁、把整库重建跑完。修法:先 `caller := ctx`,AfterFunc 注册在 caller 上、回调也只读 caller。
+- **只修闭包还不够**:冷缓存时 dashboard 的 15 秒查询 deadline 总比构建先到期,之后调用方 ctx 的 Err 恒为 DeadlineExceeded,应用退出再取消它的父 ctx 也传不进来。所以构建改从 `Store.lifetime` 派生(`Close` 开头取消,后台启动维护共用),应用退出经关库直接叫停构建;调用方 ctx 只额外透传主动取消。
+- **关库叫停也不够早(2026-10-08 补)**:agent 关停先关 IPC server、再停 scheduler,最后才倒序跑 hook,持有数据库的 owner hook 排在最后。构建在此之前一直占着全局写锁和 IMMEDIATE 事务,被取消的扫描写结果(`recordOutcomeResilient`,独立 5 秒预算)排在它后面,白耗关停预算还丢结果。修法:hook 可选实现 `agent.ShutdownPreparer`,关停一开始(server、scheduler 之前)就调用;owner 借它调 `Store.CancelBackgroundWork()`——只取消 lifetime、不关库,`Close` 仍兜底。规则:凡是会占住共享锁的后台工作,叫停点要放在「依赖这把锁的关停步骤」之前,不能挂在资源释放(关库)上。
+- **为何漏检**:取消测试在 `go call(ctx)` 后立刻 cancel,几乎总是落在入口的 `ctx.Err()` 检查,透传路径从没被走到;20ms 的 deadline 测试在空闲机器上构建先跑完,deadline 根本没机会透传。两个方向都只在「调用已停在锁上」时才测得出来。
+- **测试手法**:先轮询 goroutine 栈,确认调用停在 `(*mutationLock).LockContext` 上再取消;测「deadline 不透传」用实现 afterFuncer 钩子的测试 ctx,到期时同步派发回调,再等 `created by context.(*afterFuncCtx).cancel` 的 goroutine 全部跑完才放锁。透传过的话构建 ctx 已经结束,LockContext 只可能返回错误,结论与调度快慢无关(范式:`bucket_cache_cancel_test.go`)。
+- **规则**:闭包里读 ctx 之后又给 ctx 重新赋值,是同一个 bug 的模板;要在回调里用调用方 ctx,先存成不再改动的局部变量。
 
 ### Go 的 time.Local.String() 不是 IANA 时区名
 
@@ -459,6 +597,22 @@
   ```
 
   改前改后跑同样负载对比失败数,才算证明修好了。
+
+### 1 秒「必须完成」守卫:负载一高就误报,平时又多半守不住它声称守的东西
+
+- **现象**(2026-10-08):`internal/usage/store` 里一批 `time.After(time.Second)` / `elapsed > time.Second` 断言,单跑全绿,并行压测成片红。插桩实测:快照构建的长尾 97–99% 是 F_FULLFSYNC,最长 1.14s;加上 reader 关闭时的目录 fsync,整个等待窗口最长 1.79s。
+- **根因一(误报)**:窗口里有 F_FULLFSYNC、目录 fsync、SQLite 写事务,1 秒是性能预算,不是挂起守卫。被守护的回归都是**永久阻塞**,预算大小只决定失败要等多久,不决定能否检出。修法:包级 `hangGuardTimeout`(10s,`hang_guard_test.go`),只用于必须完成方向。同负载对比:修复前 12/12 份日志失败,修复后 0/12。
+- **根因二(空守)**:几处计时断言测不到它注释里写的回归——启动恢复「取消传到对账」在空 CAS 上照样很快(把对账改成 `WithoutCancel` 的变异体在旧测试上是绿的);原始 body 的取消测试几乎总落在入口 `ctx.Err()` 检查(把 `LockContext` 改成 `Lock()` 的变异体 20 次只抓到 1 次);20ms deadline 测试在空闲机器上构建先跑完(继承 deadline 的变异体是绿的)。计时断言只是在「推断」行为,换成**直接观察行为**:包一层记录调用时 `ctx.Err()`、非阻塞探测锁令牌、首次 `Done()` 即「已停在 LockContext 的 select 上」的测试 ctx、按调用栈识别握手点。
+- **陷阱**:`database/sql` 的 `Rows.initContextClose` 会在调用方 ctx 上 `WithCancel`,经 afterFuncer 钩子先于产品自己的 `context.AfterFunc` 注册——「第一次 AfterFunc 注册」不能当握手。
+- **规则**:①改任何计时断言前先做变异检验,确认它在旧代码上真能抓到回归;抓不到就换成确定性观察,而不是调数字。②必须完成方向一律用 `hangGuardTimeout`,要「等它超时」的另设常量。③压测对比要让修复前后两个二进制**同时**跑,负载才可比。
+
+### 快照缓存的会话租约:GC 偷偷放锁、1ms 探测一钮两用、死会话的原文快照永不回收
+
+- **GC 放锁(仅测试,d386a3f 已修)**:`TestBlobSnapshotCacheKeepsActivePeerSnapshots` 的 peer 只靠局部变量存活;GC 回收它后 `*os.File` 的 finalizer 关掉 fd,flock 随之释放,恢复就把活着的对端当死会话清掉。并行压测偶发,恢复前强制 GC 可 20/20 复现。**规则**:靠 fd 持锁的测试对象要显式活到结束(`t.Cleanup` 里放锁),断言前主动 `runtime.GC()`,结论不靠 GC 时机。
+- **一个 1ms 旋钮两用**:恢复拿 1ms 的 `AcquireFileContext` 探测租约,同一个 deadline 既要「空闲必须拿到」又要「被占必须放弃」;它加锁成功后若 ctx 已过期还会把锁放掉。调度慢 2ms,死会话就被当成活的(覆盖层插 `time.Sleep(2ms)` 稳定复现)。**修法**:`filelock.TryAcquireFile` 只试一次,被占返回 `ErrLocked`,其余错误不属于 `ErrLocked`,一律当活着不删。`AcquireFileContext` 成功后的 ctx 复查不能动:`agent/intent.go` 的 `operation()` 不带 ctx,那是它唯一的取消点。**规则**:「探测锁是否空闲」不是「限时等锁」,不要用短 deadline 模拟非阻塞。
+- **死会话快照永不回收**:facts-only 下生产从不打开 blob,只在首次打开时跑的恢复永远轮不到;`cleanStaleBlobTemps` 又按 `isSessionManagedBlobCache` 跳过会话文件。真机 `tmp/` 里 8 月的解压原文快照一直躺着。**修法**:每次 Open 都跑的启动对账在临时文件清扫里回收(`blob_cache_reclaim.go`):持恢复守卫扫描,租约能拿到锁即死会话,先删快照再删租约;找不到租约的快照是孤儿,直接删;调用方自己的会话按名字跳过。没有任何会话文件时不碰守卫,取消中的对账不得留下守卫文件。**规则**:只挂在「首次使用」上的清理,功能一关就永远不跑,要挂到每次启动都会走的路径上。
+- **锁序陷阱**:`ensureSession` 持 `cache.mu` 等恢复守卫,所以自己的会话名(`sessionLease`)必须在拿守卫之前读,反过来会死锁。
+- **顺带**:`internal/filelock` 的 fd 计数辅助在 darwin 上从来没生效——`os.ReadDir("/dev/fd")` 逐项 `fstatat`,列目录用的 fd 届时已关,整次 EBADF,fd 泄漏断言一律静默跳过。现改为只读名字;泄漏测试还要先停 GC,否则 finalizer 会替漏关的 fd 收尾。
 
 ### 默认 go test ./... 写进开发者真实 ~/.vibeone,还执行真实 launchctl
 
@@ -497,3 +651,28 @@
 - **别被复现命令带偏**:同包的 `TestDenseClaudeDiscovery*` 用的是真 SQLite `store.NewDiscoveryIndexRepository`(自带写锁),跑它一万遍也复现不出来。定位并发问题时先确认**哪个测试注入的是哪个替身**,不要按包名猜。
 - **规则**:实现里任何「调用方会并发调我」的注释,都是对**所有**实现(含测试替身)的契约。新增或修改并发调用点时,把该接口在测试里的每个实现都过一遍;替身的同步方式与生产实现对齐(本包统一 `mu sync.Mutex`),并发计数器的读取也要加锁(范式见 `earlyUpsertProbe`)。
 - **验证手法**:`go test -race -count=100 -run '^TestPrepare|^TestInspection' ./internal/usage/collector/claude/`。整包 `-race -count>1` 跑不了——dense(40 万条)与 128MiB append 两个测试在 `-race` 下会撞满 `go test` 默认 10 分钟 panic 超时,得单独给 `-timeout`。
+
+### 系统对话框的假实现只照开发机的取消形态写,Windows 上取消被报成错误
+
+- **现象**:Windows 上在「另存为…」里点取消,诊断抽屉、配置导出、用量导出都弹红色的「打开保存对话框失败: cancelled by user」。
+- **根因**:Wails v3 各平台取消的返回形态不同。macOS、Linux 是 `("", nil)`;Windows 是 `("", cfd.ErrorCancelled)`,原文为 `cancelled by user`,由 `PromptForSingleSelection` 原样透传。调用方只把空路径当取消,带错误的一律包成「打开保存对话框失败」。
+- **为何漏检**:测试用的假保存框只按 macOS 的形态返回 `("", nil)`,Windows 的取消形态一次都没进过测试。
+- **修法**:`save_dialog.go` 分成两层。`showSaveDialog` 是测试替换点,原样返回 Wails 的结果;`promptSavePath` 在所有平台上把取消统一成 `("", nil)`。`cfd` 是 Wails 的 internal 包,只能按原文比对,所以由 `TestWindowsSaveDialogCancelTextMatchesWails` 对着 go.mod 钉住的 Wails 源码核对这段原文。
+- **规则**:包装跨平台依赖时,先在依赖源码里逐个平台查清取消、失败分别怎么返回,假实现要把每个平台的形态都模拟一遍,不能只写开发机那一种。替换点要放在平台差异之下,让统一逻辑也在测试路径上。按原文认依赖的错误时,要加一条对着依赖源码核对原文的守卫,否则升级依赖后会悄悄失效。
+
+## 诊断信息
+
+### 截断与脱敏不在同一层,秘密跨过截断边界只剩前缀;形态规则只认自己写出的写法(2026-10-08 已修)
+
+- **现象**(C17A 安全评审):OTel 令牌、授权凭据、Cursor 令牌只有诊断信息的脱敏器认得,而外来字段在记录时已截到 256 字、app.log 失败行的 error 已由 sink 截到 200 字——秘密跨过边界时,诊断信息里留下它的前缀。另有一串等价写法整段漏出:`api_key=`、`apikey:`、`OPENAI_API_KEY=`、JSON 的 `apiKey`、URL userinfo、ws/wss 的 query、`Authorization: Basic`、`Bearer:token`、JSON 转义斜杠的 URL(`https:\/\/…?key=`),以及值里带反斜杠的 api-key 头(只遮到反斜杠为止,后半段漏出)。
+- **根因**:①「先脱敏后截断」只在同一层成立;截断发生在不认得全部秘密的层(请求路径、sink)时,下游脱敏器拿到的只有前缀,精确替换对不上。②形态规则按 VibeOne 自己会写出的形态设计,没按上游错误体、用户配置、第三方日志的「名字变体 × 分隔符 × 转义层 × 位置(头 / query / JSON / URL)」铺用例。
+- **修法**:`redactCutPrefixes` 认紧挨省略号的已知秘密前缀(不短于 4 字节,取所有秘密里最长的那段);形态规则补齐上述写法,api-key 取值里的反斜杠只在后跟终止字符(转义的收尾引号)时才停。
+- **规则**:①截断层不认得全部秘密时,下游脱敏器必须认「截断处的秘密前缀」;省略号是截断留下的唯一痕迹,截断之后不要再改写或去掉它。②新增形态规则时,每条都配反例(散文、模型 ID、路径、无凭据 URL)并做变异检验;以常见英文单词开头的形态(`Basic`)不能只看前缀,要校验内容(解码后是含冒号的 UTF-8)——实测 /usr/share/dict/words 的 23 万词里只有 18 个生僻词会被误判,只看前缀则会遮掉 `Basic plan` 后面的词。
+
+### 全文兜底换 host,把诊断信息自己的标签和监听地址也换掉了
+
+- **现象**:默认隐藏地址时,渠道 host 是 `127.0.0.1`(本机 Ollama)或 `proxy` 这类单段名(docker 里常见),诊断信息里会出现 `[host]: running=… listen=[host]:18080`、`outbound [host]:`,`[recent failures]` 里的 `codex: 0` 也会变成 `[host]: 0`。排查本机中继问题最需要的回环地址与监听地址都看不到了。
+- **根因**:收尾时整行做 host 替换,作用范围包括诊断信息自己写的标签和取值。名单也不排除本机地址。单段名会和标签撞名,回环地址会和监听地址撞名。
+- **为何漏检**:夹具里的渠道 host 全是 `api.secret-host.example` 这类多段的公网式名字,不会和标签、监听地址撞上。
+- **修法**:host 只在写入取值时替换,覆盖引号值、监听地址、app.log 行;收尾只脱敏、截断。本机地址(localhost、回环、未指定地址)不进名单,界面文案和页头同步写明。
+- **规则**:「全文兜底替换」只适合秘密这类不会和模板文本撞上的值。替换对象可能是普通单词或通用地址时,只能在写入外来取值时替换,不能对整行做。替换名单只收真正需要隐藏的值,在每台机器上都相同的值(回环地址)不进名单。

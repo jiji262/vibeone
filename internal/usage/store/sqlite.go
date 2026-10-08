@@ -26,11 +26,15 @@ type Store struct {
 	path      string
 	publisher artifactPublisher
 	reconcile func(context.Context, *sql.DB) (ReconcileReport, error)
+	// lifetime 在关停一开始(CancelBackgroundWork)取消,Close 开头再兜底一次。
+	// 后台启动维护与首次建桶缓存都从它派生:一个扫盘、一个 O(全库),
+	// 应用关停都不能等它们自己跑完。
+	lifetime       context.Context
+	cancelLifetime context.CancelFunc
 	// 后台启动维护：blob CAS 对账扫 2.6GB+ 盘,每次启动都会打满 30s 预算。
 	// 同步挡在 Open 里会让首个查询超时(进程内运行时下用户直接看到报错),
 	// 因此改为后台执行;Close 先取消再等待,避免关库竞争。
-	maintenanceDone   chan struct{}
-	maintenanceCancel context.CancelFunc
+	maintenanceDone chan struct{}
 }
 
 // Open prepares a private SQLite WAL database and applies all migrations.
@@ -66,12 +70,12 @@ func Open(ctx context.Context, path string) (*Store, error) {
 }
 
 func (store *Store) startBackgroundMaintenance() {
-	ctx, cancel := context.WithCancel(context.Background())
+	store.lifetime, store.cancelLifetime = context.WithCancel(context.Background())
 	done := make(chan struct{})
-	store.maintenanceDone, store.maintenanceCancel = done, cancel
+	store.maintenanceDone = done
 	go func() {
 		defer close(done)
-		store.recoverMaintenanceOnOpen(ctx)
+		store.recoverMaintenanceOnOpen(store.lifetime)
 	}()
 }
 
@@ -212,13 +216,20 @@ func (store *Store) Close() error {
 	if store == nil || store.db == nil {
 		return nil
 	}
-	if store.maintenanceCancel != nil {
-		store.maintenanceCancel()
-	}
+	store.CancelBackgroundWork()
 	if store.maintenanceDone != nil {
 		<-store.maintenanceDone
 	}
 	return store.db.Close()
+}
+
+// CancelBackgroundWork 取消 lifetime,叫停后台启动维护与首次建桶,但不关库:
+// 应用关停一开始就调用,后面的关停步骤(写扫描结果等)不必排在 O(全库) 的构建后面。
+// Close 也会调用它;重复调用无害。
+func (store *Store) CancelBackgroundWork() {
+	if store != nil && store.cancelLifetime != nil {
+		store.cancelLifetime()
+	}
 }
 
 // AwaitStartupMaintenance blocks until background startup maintenance finishes.

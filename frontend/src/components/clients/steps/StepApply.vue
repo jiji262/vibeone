@@ -23,9 +23,10 @@ const emit = defineEmits(["apply", "verify", "start-service"]);
 const meta = computed(() => CLIENT_META[props.clientId] || { name: "", configFiles: [], extraNote: "" });
 
 // 如实说出会动哪几个文件:这是用户在按下「开始接管」前唯一真正想知道的事。
-// 恢复语义照代码说:快照只在第一次接管时拍(snapshot.go CaptureOriginal 幂等),
-// 恢复是整份覆盖,覆盖前的 live 另存进 backups(Restore → backupFile)。整句一个模板字面量,不拆翻译单元;
-// 单文件 / 多文件的代词不同(它 / 它们),写成两条完整模板字面量。
+// 恢复语义照代码说:快照在每次接管开始时拍、恢复成功后丢弃(clients_snapshot_session.go),
+// Claude 只还原接管写入的键(claude_restore.go),Codex 的 config.toml 按字段恢复(codex_restore_fields.go,
+// 不支持合并的写法整份恢复)、auth.json 整份覆盖;恢复前的 live 另存进 backups
+// (Restore → backupFile)。整句一个模板字面量,不拆翻译单元;两个客户端的恢复语义不同,写成两条完整模板字面量。
 // 备份目录在 appdata.UsageDataRootPath() 下(internal/appdata/usage_client_paths.go),路径本身不翻译,按平台插值。
 const backupDir = computed(() => (isWindows.value
   ? "%USERPROFILE%\\.vibeone\\data\\usage\\clients\\backups\\"
@@ -35,9 +36,9 @@ const promiseText = computed(() => {
   const files = configFiles.join("、");
   const name = meta.value.name;
   const dir = backupDir.value;
-  return configFiles.length > 1
-    ? `接管会改写 ${files}，把 ${name} 的请求指向本机中继。停止服务、停用接管或退出 VibeOne 时，这些文件会整份恢复成第一次接管前的版本，这之后你对它们做的修改都会被覆盖（覆盖前的版本另存在 ${dir}）。VibeOne 被强制退出时不会自动恢复，请重新打开 VibeOne，或手动停用接管。`
-    : `接管会改写 ${files}，把 ${name} 的请求指向本机中继。停止服务、停用接管或退出 VibeOne 时，这个文件会整份恢复成第一次接管前的版本，这之后你对它做的修改都会被覆盖（覆盖前的版本另存在 ${dir}）。VibeOne 被强制退出时不会自动恢复，请重新打开 VibeOne，或手动停用接管。`;
+  return props.clientId === CLIENT_CODEX
+    ? `接管会改写 ${files}，把 ${name} 的请求指向本机中继。停止服务、停用接管或退出 VibeOne 时，config.toml 只把接管改写和暂时移走的几项恢复成本次接管前的值，你在接管期间对它的其它修改会保留；这几项在接管期间被改过的话，保留改过的值；文件写法不支持定向合并时整份恢复。auth.json 整份恢复成本次接管前的版本（恢复前的版本另存在 ${dir}）。VibeOne 被强制退出时不会自动恢复，请重新打开 VibeOne，或手动停用接管。`
+    : `接管会改写 ${files}，把 ${name} 的请求指向本机中继。停止服务、停用接管或退出 VibeOne 时，只有接管写入的几项（请求地址、密钥与模型别名）恢复成本次接管前的值，你在接管期间对这个文件的其它修改会保留；这几项在接管期间被别的工具改过的话，保留改过的值（恢复前的版本另存在 ${dir}）。VibeOne 被强制退出时不会自动恢复，请重新打开 VibeOne，或手动停用接管。`;
 });
 // 配置只在进程启动时读一次：不说这句，用户会在旧会话里试、以为接管没生效。
 const reopenText = computed(() => `已打开的 ${meta.value.name} 会话还在用旧配置，重开一个终端会话后生效。`);
@@ -96,7 +97,7 @@ function handleAction(key) {
     <p v-if="enabled" class="text-[12.5px] leading-[1.6] text-ink-2">{{ reopenText }}</p>
 
     <div v-if="clientId === CLIENT_CODEX && codexLoginMaterial" class="rounded-lg border border-warn bg-warn-tint px-3 py-2 text-[12.5px] leading-[1.6] text-warn-ink">
-      检测到 Codex 的 ChatGPT 登录：它会随 auth.json 一起备份；停止服务、停用接管或退出时，恢复成第一次接管前的版本。
+      检测到 Codex 的 ChatGPT 登录：它会随 auth.json 一起备份；停止服务、停用接管或退出时，恢复成本次接管前的版本。
     </div>
 
     <Button v-if="!enabled" variant="primary" :disabled="busy" @click="emit('apply')">

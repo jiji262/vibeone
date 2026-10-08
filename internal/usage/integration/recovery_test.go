@@ -79,6 +79,9 @@ func TestDBFailpointRollsBackFactsCursorAndCAS(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// 生产路径的 Open 会在后台写对账标记、跑 CAS 对账;旁路连接没有 busy_timeout,
+	// 与它重叠就是 SQLITE_BUSY。先等它结束,测试才拿到静止的库。
+	database.AwaitStartupMaintenance()
 	artifact := crashArtifact([]byte("CAS is cleaned after DB abort"))
 	batch := crashBatch()
 	batch.Artifacts = []usage.Artifact{artifact}
@@ -99,6 +102,7 @@ func TestDBFailpointRollsBackFactsCursorAndCAS(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = database.Close() })
+	database.AwaitStartupMaintenance()
 	if got := tableCount(t, path, "sessions"); got != 0 {
 		t.Fatalf("DB failpoint left %d session facts", got)
 	}

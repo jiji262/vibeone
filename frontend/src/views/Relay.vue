@@ -1,5 +1,6 @@
 <script setup>
 import stepTwoArt from "@/assets/illustrations/step2.png";
+import LaunchResidueBanner from "@/components/footprint/LaunchResidueBanner.vue";
 import StartChecklist from "@/components/onboarding/StartChecklist.vue";
 import Badge from "@/components/ui/Badge.vue";
 import Button from "@/components/ui/Button.vue";
@@ -10,6 +11,7 @@ import { appState, syncServiceState, toggleService } from "@/state/appState";
 import { CLIENT_IDS } from "@/state/clientBindings";
 import { clientStatusText, clientStatusTone } from "@/state/clientUiSelectors";
 import { ONBOARDING_TOOLS, onboardingSnapshot, readChecklistPrefs, toolConnected } from "@/state/onboarding";
+import { netProxyHint } from "@/state/netProxy";
 import {
   UI_CLIENT_CURSOR,
   cursorCaBlocksRelay,
@@ -136,6 +138,12 @@ onMounted(() => {
         >
           <span class="icon-[mdi--wifi] text-[14px]"></span>已识别系统代理
         </span>
+        <span
+          v-else-if="netProxyHint(appState) === 'manual'"
+          class="center-row h-[34px] gap-2 rounded bg-card px-[14px] text-[13.5px] text-ink-2 shadow-card"
+        >
+          <span class="icon-[mdi--wifi] text-[14px]"></span>已使用手动代理
+        </span>
         <!-- 服务停着时「启动服务」是这页唯一该做的事，用主按钮；运行时「停止服务」退为次按钮 -->
         <Button
           :variant="appState.serviceRunning ? 'secondary' : 'primary'"
@@ -150,6 +158,7 @@ onMounted(() => {
 
     <div class="flex flex-col gap-5 px-6 pb-8 xl:px-10">
       <!-- 上手清单只做导航，选择与收起存 localStorage、不写 config，不破下面的只读铁律 -->
+      <LaunchResidueBanner />
       <StartChecklist />
 
       <!-- 只读铁律：这页不放任何开关，看到问题点进客户端页改 -->

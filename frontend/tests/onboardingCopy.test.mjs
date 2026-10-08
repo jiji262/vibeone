@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import "./wailsSetup.mjs";
 import { readFileSync } from "node:fs";
+import { toolChanges } from "../src/state/onboarding.js";
 
 // 这几条文案在模板/常量里，拿不到运行时值，只能对源文钉住。
 // 钉的都是「说错了就直接害用户」的句子：给错的手工恢复路径、不存在的安全承诺、
@@ -49,10 +50,70 @@ test("指南不再承诺没有服务端、不过第三方、一键还原", () =>
   assert.ok(text.includes('id="network"'), "联网清单锚点丢了");
 });
 
-test("接管的恢复语义如实写成「第一次接管前的版本」", () => {
-  assert.ok(source("src/components/clients/steps/StepApply.vue").includes("第一次接管前"), "StepApply 没说整份恢复成首次接管前");
-  assert.ok(source("src/state/onboarding.js").includes("第一次接管前"), "指南的改动清单没说整份恢复成首次接管前");
-  assert.equal(source("src/components/clients/steps/StepApply.vue").includes("原样还原"), false, "又出现了「原样还原」");
+// 快照按会话刷新(internal/client/clients_snapshot_session.go 恢复成功即丢弃,下次接管重拍),
+// Claude 按字段恢复(internal/clients/claude_restore.go),Codex 仍整份恢复。
+test("接管的恢复语义如实写成「本次接管前」，Claude 只还原接管写入的几项", () => {
+  const files = [
+    "src/components/clients/steps/StepApply.vue",
+    "src/state/onboarding.js",
+    "src/components/clients/TakeoverControls.vue",
+    "src/components/clients/ClientDetailPanel.vue",
+    "src/views/TakeoverClient.vue",
+    "../README.md",
+  ];
+  for (const path of files) {
+    assert.equal(source(path).includes("第一次接管前"), false, `${path} 还在说恢复成第一次接管前`);
+  }
+  const step = source("src/components/clients/steps/StepApply.vue");
+  assert.ok(step.includes("本次接管前"), "StepApply 没说恢复成本次接管前");
+  assert.ok(step.includes("其它修改会保留"), "StepApply 没说 Claude 接管期间的其它修改会保留");
+  assert.ok(source("src/state/onboarding.js").includes("本次接管前"), "指南的改动清单没说恢复成本次接管前");
+  assert.equal(step.includes("原样还原"), false, "又出现了「原样还原」");
+  const readme = source("../README.md");
+  assert.ok(readme.includes("本次接管前") && readme.includes("其它修改会保留"), "README 的接管恢复语义没跟上字段级与本次接管前");
+});
+
+// Codex 的 config.toml 改为定向合并写入、按字段恢复(internal/clients/codex_merge.go、codex_restore_fields.go),
+// auth.json 仍整份替换与恢复。文案点名的「暂时移走」项必须真在 Go 的中和清单里。
+test("Codex 接管文案按定向合并与字段级恢复如实写", () => {
+  const step = source("src/components/clients/steps/StepApply.vue");
+  assert.ok(step.includes("config.toml 只把接管改写和暂时移走的几项恢复成本次接管前的值"), "StepApply 没写 Codex 的字段级恢复");
+  assert.ok(step.includes("auth.json 整份恢复成本次接管前的版本"), "StepApply 没写 auth.json 仍整份恢复");
+  assert.equal(step.includes("这些文件会整份恢复"), false, "StepApply 还在说 Codex 两个文件整份恢复");
+  assert.equal(source("src/views/TakeoverClient.vue").includes("Codex 整份恢复"), false, "Codex 页底部还在说整份恢复");
+  assert.ok(source("../README.md").includes("只把接管改写和暂时移走的几项"), "README 的 Codex 恢复语义没跟上");
+  const caveat = toolChanges("codex", { isWindows: false }).find((item) => item.title === "~/.codex/config.toml").body;
+  assert.ok(source("src/components/clients/clientMeta.js").includes(`body: "${caveat}"`),
+    "Codex 页与指南的 config.toml 条目应逐字一致,共用同一翻译单元");
+  const merge = source("../internal/clients/codex_merge.go");
+  const goList = (name) => [...merge.slice(merge.indexOf(`var ${name} =`)).split("}")[0].matchAll(/"([a-z_]+)"/g)].map((m) => m[1]);
+  const rootKeys = goList("codexNeutralizedRootKeys");
+  for (const key of ["profile", "web_search", "service_tier", "model_reasoning_summary", "forced_login_method"]) {
+    assert.ok(caveat.includes(key), `文案没点名 ${key}`);
+    assert.ok(rootKeys.includes(key), `文案点名的 ${key} 不在 Go 的中和清单里`);
+  }
+  const tables = goList("codexNeutralizedTables");
+  for (const table of ["features", "tools"]) {
+    assert.ok(caveat.includes(`[${table}]`) && tables.includes(table), `[${table}] 文案与 Go 清单不一致`);
+  }
+});
+
+// 停服后快照已丢弃、或条目陈旧只归档,这时停用接管什么也没恢复,不能报「已恢复」。
+// 停用前有快照不等于这次恢复了:完成提示按返回的 lastRestore 判定(disableDoneText)。
+test("停用接管的完成提示在没有恢复时不说已恢复", () => {
+  const text = source("src/components/clients/TakeoverControls.vue");
+  assert.ok(text.includes("本次接管前快照"), "快照行没改成本次接管前快照");
+  assert.equal(text.includes("原始快照"), false, "还在说原始快照");
+  assert.ok(/:\s*"已停用接管"/.test(text), "没有快照时间时的完成提示应为「已停用接管」");
+  assert.ok(text.includes("disableDoneText("), "完成提示没有按这次是否真的恢复了区分");
+});
+
+// 详情页摘要条的停用开关与 TakeoverControls 同一口径。
+test("详情页停用接管的完成提示在没有恢复时不说已还原", () => {
+  const text = source("src/components/clients/ClientDetailPanel.vue");
+  const body = text.slice(text.indexOf("async function handleDisable()"), text.indexOf("async function handleStartService()"));
+  assert.ok(body.includes("disableDoneText("), "完成提示没有按这次是否真的恢复了区分");
+  assert.equal(body.includes("snapshotCaptured"), false, "停用前有快照不代表这次恢复了(陈旧条目只归档)");
 });
 
 test("证书卡不再说设置与登录都会自动还原，也不说回到官方直连", () => {
@@ -148,4 +209,22 @@ test("激活页所有裸 button 都有可见焦点", () => {
   for (const [tag] of text.matchAll(/<button\b[\s\S]*?>/g)) {
     assert.ok(tag.includes("BIG_BUTTON") || tag.includes("focus-visible:shadow-ring"), `缺焦点样式: ${tag.slice(0, 80)}`);
   }
+});
+
+// 卸载第 2 步指向「卸载前清理」(internal/client/restore_all.go,DisableBindings):按快照条目还原、不看开关、
+// 不经授权闸门,授权失效时也能从激活页打开。README 与指南页脚是同一步,两处逐字一致。
+test("卸载第 2 步指向卸载前清理,README 与指南页脚逐字一致", () => {
+  const footer = source("src/components/guide/GuideFooter.vue");
+  const readme = readFileSync(new URL("../../README.md", import.meta.url), "utf8");
+  const step = footer.match(/\{ text: "([^"]*卸载前清理[^"]*)" \}/)?.[1];
+  assert.ok(step, "指南页脚的卸载步骤没有指向「卸载前清理」");
+  assert.ok(readme.includes(`2. ${step}\n`), "README 的卸载第 2 步与指南页脚不一致");
+  for (const [name, text] of [["GuideFooter", footer], ["README", readme]]) {
+    assert.equal(text.includes("页停用接管。"), false, `${name} 还在让用户逐个页面停用接管`);
+  }
+  // 步骤里点名的入口必须真实存在:抽屉标题与按钮、激活页的链接。
+  const drawer = source("src/components/footprint/FootprintDrawer.vue");
+  assert.ok(drawer.includes('title="VibeOne 改过的地方"') && drawer.includes("卸载前清理"), "抽屉里没有步骤点名的入口");
+  assert.ok(source("src/components/footprint/FootprintSettingsRow.vue").includes("VibeOne 改过的地方"), "设置页没有步骤点名的入口");
+  assert.ok(source("src/views/Activation.vue").includes("<FootprintActivationLink />"), "激活页没有挂还原入口");
 });

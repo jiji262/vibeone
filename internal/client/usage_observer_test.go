@@ -35,6 +35,8 @@ func TestAttachUsageObserverReachesLazilyCreatedRelayHost(t *testing.T) {
 	if err := service.ensureRelayHost(); err != nil {
 		t.Fatal(err)
 	}
+	// ensureRelayHost 顺带经 ensureBackendHost 建了真实 backend host,它的 history 维护写的是上面的临时 HOME。
+	stopBackendHostAtCleanup(t, service.backendHost)
 	if err := service.relayHost.Start(); err != nil {
 		t.Fatal(err)
 	}

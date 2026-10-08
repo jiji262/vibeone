@@ -32,6 +32,9 @@ import {
   normalizeClients,
   validateClients,
 } from "@/state/clientBindings";
+import { configHealthFromState, configRecovered, createRecoveryReload } from "@/state/configHealth";
+import { buildCloneName } from "@/state/providerDraft";
+import { describeUpdateError } from "@/state/updateErrors";
 
 const APP_STATE_STORAGE_KEY = "cursor-client:runtime-state:v2";
 const GENERIC_SERVICE_ERROR = "服务错误";
@@ -196,6 +199,7 @@ function hashStringFNV32a(value) {
   return hash.toString(16).padStart(8, "0");
 }
 
+// 段序与 Go buildModelAdapterTestRequestHash 一一对应，由 requestHashGolden 测试钉住
 export function buildModelAdapterTestRequestHash(source) {
   const adapter = normalizeModelAdapter(source);
   return hashStringFNV32a([
@@ -206,7 +210,6 @@ export function buildModelAdapterTestRequestHash(source) {
     asString(adapter.displayName),
     adapter.type === "openai" ? asString(adapter.reasoningEffort || "medium") : "",
     adapter.type === "openai" ? normalizeOpenAIEndpoint(adapter.openAIEndpoint) : "",
-    adapter.type === "openai" ? asString(adapter.promptCacheMode || PROMPT_CACHE_MODE_AUTO) : "",
     adapter.type === "openai" ? (adapter.openAIExtraParamsEnabled ? "1" : "0") : "0",
     adapter.type === "openai" && adapter.openAIExtraParamsEnabled ? asString(adapter.openAIExtraParamsJSON) : "",
     adapter.customHeadersEnabled ? "1" : "0",
@@ -217,7 +220,6 @@ export function buildModelAdapterTestRequestHash(source) {
     String(asPositiveInteger(adapter.maxCompletionTokens)),
     String(asPositiveInteger(adapter.anthropicMaxTokens)),
     adapter.type === "anthropic" ? asString(adapter.anthropicThinkingEffort || ANTHROPIC_THINKING_EFFORT_DEFAULT) : "",
-    adapter.type === "anthropic" ? asString(adapter.anthropicImagePlacement || ANTHROPIC_IMAGE_PLACEMENT_AUTO) : "",
   ].join("\n"));
 }
 
@@ -250,7 +252,7 @@ export function formatModelAdapterTestSummary(source) {
   return `${roundedTPS} t/s | 首字 ${formatDuration(result.firstTextTokenMS)}`;
 }
 
-function normalizeModelAdapterTestResult(source) {
+export function normalizeModelAdapterTestResult(source) {
   const raw = source && typeof source === "object" ? source : {};
   const status = normalizeModelAdapterTestStatus(raw.status);
   const normalized = {
@@ -266,6 +268,8 @@ function normalizeModelAdapterTestResult(source) {
     error: asString(raw.error),
     rawResponse: asString(raw.rawResponse),
     testedAt: asString(raw.testedAt),
+    // 失败时上游回的 HTTP 状态码（Go 侧 omitempty），没有时为 0。
+    httpStatus: Math.max(0, Math.round(asNumber(raw.httpStatus))),
   };
   if (!normalized.summaryText) {
     normalized.summaryText = formatModelAdapterTestSummary(normalized);
@@ -1069,10 +1073,15 @@ async function persistConfigPayload(config, { modelAdaptersOnly = false } = {}) 
   }
 
   appState.configSaving = true;
+  const savingOverUnloadable = appState.configHealth.degraded;
   try {
     await saveUserConfig(payload);
     const persisted = await loadPersistedUserConfig();
     applyConfigToState(persisted, { modelAdaptersOnly });
+    // 降级态下这次保存覆盖了无法加载的原文件:立即刷新,横幅换成副本提示,不等 10 秒心跳。
+    if (savingOverUnloadable) {
+      await syncServiceState().catch(() => {});
+    }
     return {
       ok: true,
       error: "",
@@ -1143,12 +1152,20 @@ export async function syncCursorCAStatus() {
   }
 }
 
+// 降级解除后(后端热重载了修好的文件,但不通知前端)界面上仍是降级期间的配置,先完整重载才能写盘。
+const configRecoveryReload = createRecoveryReload(() => reloadUserConfig());
+
 function applyProxyState(raw) {
   const state = raw && typeof raw === "object" ? raw : {};
   appState.backendRunning = asBoolean(state.backendRunning);
   appState.proxyRunning = asBoolean(state.proxyRunning ?? state.running);
   appState.serviceRunning = appState.proxyRunning;
   appState.serviceLastError = asString(state.lastError);
+  const previousHealth = appState.configHealth;
+  appState.configHealth = configHealthFromState(state);
+  if (configRecovered(previousHealth, appState.configHealth)) {
+    configRecoveryReload.mark();
+  }
   appState.backendListenAddr = asString(state.backendListenAddr);
   appState.proxyListenAddr = asString(state.proxyListenAddr || state.listenAddr);
   appState.serviceListenAddr = appState.proxyListenAddr;
@@ -1237,6 +1254,8 @@ function applyUpdateSnapshot(raw) {
   } else if (nextState !== "error") {
     appState.updateError = "";
   }
+  // errorCode 只属于这一次失败：旧载荷没有它、非失败事件一律清掉，界面退回原始串。
+  appState.updateErrorCode = nextState === "error" ? asString(data.errorCode) : "";
 
   if (typeof data.message === "string") {
     appState.updateMessage = data.message.trim();
@@ -1364,6 +1383,8 @@ export const appState = reactive({
   // 且首个 syncServiceState 心跳即可回填,冷启动短暂空白可接受。
   relayListenAddr: "",
   relayRunning: false,
+  // config.yaml 加载状态同样不进 localStorage:只认本进程后端下发的实时值。
+  configHealth: configHealthFromState(null),
   // 证书状态同样刻意不进 localStorage:跨进程轮换 CA 后,缓存的旧指纹会显示成当前值。
   cursorCAStatus: createEmptyCursorCAStatus(),
   // cursorCAState 纯转发 cursorCAStatus.state(后端算好的值),不在前端重新派生。
@@ -1391,6 +1412,7 @@ export const appState = reactive({
   updateProgressTotal: 0,
   updateProgressPercent: 0,
   updateError: "",
+  updateErrorCode: "",
   updateMessage: "",
   updatePromptVisible: false,
   updatePromptKind: "idle",
@@ -1574,7 +1596,15 @@ export const updateViewState = reactive({
       case "ready":
         return localizeReadyContent();
       case "error":
-        return appState.updateError || localizeUpdateMessage(appState.updateMessage) || GENERIC_SERVICE_ERROR;
+        return (
+          describeUpdateError({
+            code: appState.updateErrorCode,
+            error: appState.updateError,
+            appVersion: appState.appVersion,
+          }) ||
+          localizeUpdateMessage(appState.updateMessage) ||
+          GENERIC_SERVICE_ERROR
+        );
       default:
         return localizeUpdateMessage(appState.updateMessage) || localizeUpdateMessage(`当前已是最新版本（v${appState.appVersion || "..."}）。`);
     }
@@ -1790,6 +1820,31 @@ export async function duplicateProviderAt(index) {
   );
 }
 
+// buildProviderCloneDraft 生成「复制渠道」的抽屉草稿：只是内存里的深拷贝，不落盘。
+// 清空渠道 ID、每个模型的 ID 与 Key（让用户填新 Key）；名称在完整原名后加「 (N)」，
+// 避免填回同一个 Key 时撞上 (url, modelID, apiKey, displayName, endpoint) 的 identity 键。
+// 本机 Codex 账号只能有一个（Go 侧拒绝第二个），返回 null。
+export function buildProviderCloneDraft(source, providers) {
+  const base = normalizeProvider(source);
+  if (base.credentialSource === "local-codex") {
+    return null;
+  }
+  const existing = normalizeProviders(providers);
+  const takenModelNames = new Set(existing.flatMap((provider) => provider.models.map((model) => model.displayName)));
+  const models = base.models.map((model) => {
+    const displayName = buildCloneName(takenModelNames, model.displayName || model.modelID || "模型");
+    takenModelNames.add(displayName);
+    return { ...model, id: "", displayName };
+  });
+  return {
+    ...base,
+    id: "",
+    apiKey: "",
+    displayName: buildCloneName(new Set(existing.map((provider) => provider.displayName)), base.displayName || "Provider"),
+    models,
+  };
+}
+
 export async function saveModelAdapterAt(index, adapter) {
   const currentConfig = await loadPersistedUserConfig();
   const nextAdapters = normalizeModelAdapters(currentConfig.modelAdapters);
@@ -1870,6 +1925,13 @@ function buildNextName(existingNames, sourceName, fallbackName) {
   return `${nameBase}-${next}`;
 }
 
+// uniqueProviderDisplayName 预设名没被占用就原样用，撞名时沿用复制渠道的 -N 后缀规则。
+export function uniqueProviderDisplayName(name, existingNames) {
+  const sourceNames = existingNames instanceof Set ? Array.from(existingNames) : asArray(existingNames);
+  const taken = new Set(sourceNames.map((item) => asString(item)).filter(Boolean));
+  return taken.has(name) ? buildNextName(taken, name, "Provider") : name;
+}
+
 function buildNextDisplayName(existingAdapters, sourceName) {
   return buildNextName(
     normalizeModelAdapters(existingAdapters).map((adapter) => adapter.displayName),
@@ -1946,9 +2008,17 @@ export async function startService() {
   }
   appState.serviceBusy = true;
   try {
-    const saved = await persistUserConfig();
-    if (!saved.ok) {
-      return saved;
+    // config.yaml 无法加载时内存里是后端沿用的配置(启动期为默认配置),与后端一致、无需写盘;
+    // 写盘会把用户正在修的原文件覆盖掉。
+    if (!appState.configHealth.degraded) {
+      // 降级刚解除:先换成磁盘上修好的配置,否则会把降级期间的默认配置写回去。
+      if (configRecoveryReload.pending) {
+        await configRecoveryReload.settle();
+      }
+      const saved = await persistUserConfig();
+      if (!saved.ok) {
+        return saved;
+      }
     }
     const state = await startProxyService();
     applyProxyState(state);
@@ -2042,6 +2112,9 @@ export function toUserError(error) {
 
 export async function bootstrapAppState() {
   await ensureLicenseChecked();
+  // 先同步服务状态再加载配置:配置健康状态的初值等于「健康」,若先加载配置,
+  // 两次调用之间被修好的 config.yaml 会被看成一直健康,降级恢复检测就会落空。
+  await syncServiceState().catch(() => {});
   try {
     await reloadUserConfig();
   } catch (_error) {
@@ -2053,7 +2126,6 @@ export async function bootstrapAppState() {
   } catch (_error) {
     appState.appVersion = "";
   }
-  await syncServiceState().catch(() => {});
   // 不 await:证书状态探测要 fork security/certutil 子进程,不该拖慢启动序列
   // 后续步骤或界面首次渲染。失败就保持默认值,派生态会退回 unsupported——
   // 比挂住启动更安全,下一次 proxy:state 事件或用户手动进 Cursor 页会补上。

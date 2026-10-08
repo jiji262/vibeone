@@ -17,6 +17,7 @@ import (
 	serverconfig "cursor/internal/backend/server/config"
 	"cursor/internal/logger"
 	"cursor/internal/netproxy"
+	"cursor/internal/reqdiag"
 )
 
 const healthPath = "/healthz"
@@ -26,6 +27,8 @@ type Host struct {
 	upstream      *http.Client
 	mux           http.Handler
 	usageObserver atomic.Pointer[UsageObserver]
+	// diag 收每请求诊断摘要;生产为 reqdiag.Default(),测试注入同步捕获。
+	diag summaryRecorder
 
 	runMu      sync.RWMutex
 	httpServer *http.Server
@@ -42,6 +45,20 @@ type Host struct {
 
 	// idleTimeoutOverride 仅供测试注入亚秒级空闲超时,生产恒为 0。
 	idleTimeoutOverride time.Duration
+
+	// streamFailureFramesOverride 仅供测试打开补终止错误帧,生产恒为 false
+	// (开关以 streamFailureFramesEnabled 为准)。
+	streamFailureFramesOverride bool
+
+	// guardLog 让入口防护的每种请求头组合进程内只记一行 app.log(见 guard_observe.go)。
+	guardLog *guardObservations
+	// crossSiteBlockingOverride 仅供测试打开入口拦截,生产恒为 false
+	// (开关以 crossSiteBlockingEnabled 为准)。
+	crossSiteBlockingOverride bool
+	// pathLog 让清单外路径的每种组合进程内只记一行 app.log(见 path_observe.go)。
+	pathLog *pathObservations
+	// droppedToolsLog 让转换路径剔除的每组工具类型进程内只记一行 app.log(见 dropped_tools.go)。
+	droppedToolsLog *droppedToolObservations
 }
 
 func NewHost(configs *serverconfig.Manager) (*Host, error) {
@@ -55,6 +72,10 @@ func NewHost(configs *serverconfig.Manager) (*Host, error) {
 		upstream:        netproxy.NewHTTPClient(0),
 		listenAddr:      configs.Current().RelayListenAddr,
 		lastRequestUnix: map[string]int64{},
+		diag:            reqdiag.Default(),
+		guardLog:        newGuardObservations(logger.Infof),
+		pathLog:         newPathObservations(logger.Infof),
+		droppedToolsLog: newDroppedToolObservations(logger.Infof),
 	}
 	if transport, ok := host.upstream.Transport.(*http.Transport); ok {
 		transport.DisableCompression = true
@@ -78,8 +99,8 @@ func (host *Host) SetUsageObserver(observer *UsageObserver) {
 
 // registerRoutes 挂载客户端路由;Task 4/5 在此追加 /claude/ 与 /codex/。
 func (host *Host) registerRoutes(mux *http.ServeMux) {
-	mux.HandleFunc("/claude/", host.handleClaude)
-	mux.HandleFunc("/codex/", host.handleCodex)
+	mux.HandleFunc(claudeRoutePrefix, host.handleClaude)
+	mux.HandleFunc(codexRoutePrefix, host.handleCodex)
 }
 
 func (host *Host) ListenAddr() string {
@@ -120,11 +141,13 @@ func (host *Host) Start() error {
 		host.lastRunErr = fmt.Errorf("监听中继地址 %s 失败: %w", addr, err)
 		return host.lastRunErr
 	}
+	listenAddr := listener.Addr().String()
 	httpServer := &http.Server{
-		Handler:           host.mux,
+		// 监听入口经 guard(跨站防护);InProcessHealthCheck 仍直调 host.mux。
+		Handler:           host.serverHandler(listenAddr),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
-	host.listenAddr = listener.Addr().String()
+	host.listenAddr = listenAddr
 	host.httpServer = httpServer
 	host.lastRunErr = nil
 	logger.Infof("relay 监听成功 listen_addr=%s", host.listenAddr)

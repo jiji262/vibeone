@@ -165,19 +165,32 @@ function cursorChanges(isWindows) {
 }
 
 // OTel 导出覆盖与接管无关:usage 设置默认开启(internal/usage/types.go DefaultSettings),
-// 开着就对两份配置都写(runtime/overlay_control.go ApplyOTel);界面上还没有开关。
+// 开着就对两份配置都写(runtime/overlay_control.go ApplyOTel);设置页「用量」的「实时用量统计」可关闭。
 // 用户原来配置过的导出地址会被冻结成快照,采到的数据照原样 fan-out 过去(runtime/exporter_snapshot*.go)。
+// 两段写入说明由改动清单与设置页开关的开启确认共用(otelWriteNotes),改一处两边同时生效。
+const CLAUDE_OTEL_NOTE = "VibeOne 还会在 ~/.claude/settings.json 写入一组 OTel 导出设置，让 Claude Code 把用量指标和工具调用细节发到本机 127.0.0.1:18082。生效期间会暂时移除你在这个文件里自己设置的 OTEL_LOG_USER_PROMPTS 等记录内容的开关，撤下这段设置时恢复你原来的值；在别处（例如环境变量或项目设置）自己打开的不受影响，提示词原文会照你的设置被记录并转发。你没有自己配置过 OTel 导出地址时，这些数据不出本机；配置过的话，VibeOne 会把它们转发到你原来的地址。";
+const CODEX_OTEL_NOTE = "VibeOne 还会写入一段 OTel 导出设置，让 Codex 把用量日志发到本机 127.0.0.1:18082；生效期间会关闭提示词原文记录（log_user_prompt = false，即使你原来开过），撤下这段设置时恢复你原来的值。配置过自己的 OTel 导出地址的话，VibeOne 会把收到的用量数据转发到你原来的地址。VibeOne 写入的设置不会让 Codex 记录提示词原文；如果你用其他方式（例如命令行 -c 参数）自己打开了 log_user_prompt，提示词原文会按你的设置被记录并转发。";
+const OTEL_SWITCH_NOTE = "目前默认写入，可以在「设置 › 用量」关闭「实时用量统计」。";
+
+// otelWriteNotes:「实时用量统计」会写进两份 CLI 配置的内容,设置页开启前逐段展示。
+export function otelWriteNotes() {
+  return [
+    { title: "~/.claude/settings.json（Claude Code）", body: CLAUDE_OTEL_NOTE },
+    { title: "~/.codex/config.toml（Codex）", body: CODEX_OTEL_NOTE },
+  ];
+}
+
 function claudeCodeChanges() {
   return [
     {
       title: "~/.claude/settings.json",
-      body: "接管会改写这个文件，把 Claude Code 的请求指向本机中继。停止服务、停用接管或退出 VibeOne 时，它会整份恢复成第一次接管前的版本，这之后你对它做的修改都会被覆盖。VibeOne 被强制退出时不会自动恢复，请重新打开 VibeOne，或手动停用接管。",
+      body: "接管会改写这个文件，把 Claude Code 的请求指向本机中继。停止服务、停用接管或退出 VibeOne 时，只有接管写入的几项（请求地址、密钥与模型别名）恢复成本次接管前的值，你在接管期间对这个文件的其它修改会保留。VibeOne 被强制退出时不会自动恢复，请重新打开 VibeOne，或手动停用接管。",
     },
     {
       // overlay/claude.go:metrics / logs / traces 三路 OTLP + OTEL_LOG_TOOL_DETAILS;OTEL_LOG_USER_PROMPTS /
       // OTEL_LOG_TOOL_CONTENT / OTEL_LOG_RAW_API_BODIES 不注入,且生效期间连用户自设的值一并删掉,restore 还原原值。
       title: "用量导出设置（与接管无关）",
-      body: "VibeOne 还会在 ~/.claude/settings.json 写入一组 OTel 导出设置，让 Claude Code 把用量指标和工具调用细节发到本机 127.0.0.1:18082。生效期间会暂时移除你在这个文件里自己设置的 OTEL_LOG_USER_PROMPTS 等记录内容的开关，撤下这段设置时恢复你原来的值；在别处（例如环境变量或项目设置）自己打开的不受影响，提示词原文会照你的设置被记录并转发。你没有自己配置过 OTel 导出地址时，这些数据不出本机；配置过的话，VibeOne 会把它们转发到你原来的地址。目前默认写入，界面上还没有开关。",
+      body: CLAUDE_OTEL_NOTE + OTEL_SWITCH_NOTE,
     },
   ];
 }
@@ -186,7 +199,7 @@ function codexChanges() {
   return [
     {
       title: "~/.codex/config.toml",
-      body: "接管期间被换成一份最小配置，你的 MCP 服务器、profiles、审批与沙箱策略、项目信任设置暂时不生效。",
+      body: "接管只改写几项：model_provider、model 与推理强度指向本机中继，另写一张 [model_providers.custom]；你的 MCP 服务器、profiles、审批与沙箱策略、项目信任设置照常生效。你自己的 [model_providers.custom]、根级 profile，以及会改变请求或让接管失效的设置（web_search、service_tier、model_reasoning_summary、forced_login_method、[features]、[tools] 等）在接管期间暂时移走。用 --profile 指定的 profile 不受影响，可能绕开中继。文件写法不支持定向合并时（例如用内联表写 model_providers），仍整份换成一份最小配置。",
     },
     {
       title: "~/.codex/auth.json",
@@ -196,11 +209,11 @@ function codexChanges() {
       // overlay/codex.go codexOverlayTable:三路 exporter + log_user_prompt = false(生效期间强制关闭,恢复时还原用户原值)。
       // 命令行 -c otel.log_user_prompt=true 等方式能盖过它(profile 是否支持 otel 未核实,不点名),所以只说「VibeOne 写入的设置不会」,不说「不含」。
       title: "~/.codex/config.toml 的 [otel] 段（与接管无关）",
-      body: "VibeOne 还会写入一段 OTel 导出设置，让 Codex 把用量日志发到本机 127.0.0.1:18082；生效期间会关闭提示词原文记录（log_user_prompt = false，即使你原来开过），撤下这段设置时恢复你原来的值。配置过自己的 OTel 导出地址的话，VibeOne 会把收到的用量数据转发到你原来的地址。VibeOne 写入的设置不会让 Codex 记录提示词原文；如果你用其他方式（例如命令行 -c 参数）自己打开了 log_user_prompt，提示词原文会按你的设置被记录并转发。目前默认写入，界面上还没有开关。",
+      body: CODEX_OTEL_NOTE + OTEL_SWITCH_NOTE,
     },
     {
       title: "",
-      body: "停止服务、停用接管或退出 VibeOne 时，config.toml 与 auth.json 会整份恢复成第一次接管前的版本，这之后你对它们做的修改都会被覆盖。VibeOne 被强制退出时不会自动恢复，请重新打开 VibeOne，或手动停用接管。",
+      body: "停止服务、停用接管或退出 VibeOne 时，config.toml 只把接管改写和暂时移走的几项恢复成本次接管前的值，你在接管期间对它的其它修改会保留；这几项在接管期间被改过的话，保留改过的值；文件写法不支持定向合并时整份恢复。auth.json 整份恢复成本次接管前的版本。VibeOne 被强制退出时不会自动恢复，请重新打开 VibeOne，或手动停用接管。",
     },
   ];
 }

@@ -77,7 +77,7 @@ type ScannerConfig struct {
 	Collectors     []collector.Collector
 	IndexRebuilder IndexRebuilder
 	QuickTally     QuickTallySink
-	QuickCollect   func(context.Context, map[string]struct{}) []usage.QuickTallyRow
+	QuickCollect   QuickCollectFunc
 	Now            func() time.Time
 }
 
@@ -88,7 +88,7 @@ type Scanner struct {
 	collectors   []collector.Collector
 	rebuilder    IndexRebuilder
 	quickTally   QuickTallySink
-	quickCollect func(context.Context, map[string]struct{}) []usage.QuickTallyRow
+	quickCollect QuickCollectFunc
 	now          func() time.Time
 }
 
@@ -149,20 +149,7 @@ func (scanner *Scanner) collect(ctx context.Context, job agent.ScanJob) ([]usage
 	// 不再每次扫描重读整个语料库。尽力而为——失败只意味着排除集为空
 	// 退化为全量轻扫,或首扫期间少了估计值,不影响扫描本身。
 	if scanner.quickTally != nil && scanner.quickCollect != nil {
-		go func() {
-			exclude, excludeErr := scanner.quickTally.ListCheckpointPaths(ctx)
-			if excludeErr != nil {
-				exclude = nil
-			}
-			rows := scanner.quickCollect(ctx, exclude)
-			bySource := map[string][]usage.QuickTallyRow{"claude-code": {}, "codex": {}}
-			for _, row := range rows {
-				bySource[row.SourceTool] = append(bySource[row.SourceTool], row)
-			}
-			for sourceTool, sourceRows := range bySource {
-				_ = scanner.quickTally.ReplaceQuickTally(ctx, sourceTool, sourceRows)
-			}
-		}()
+		go scanner.refreshQuickTally(ctx, settings)
 	}
 	reports, err := scanner.coordinator.Run(ctx, settings, sources)
 	if err != nil {

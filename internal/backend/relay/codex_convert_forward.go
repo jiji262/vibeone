@@ -11,6 +11,7 @@ import (
 
 	modeladapter "cursor/internal/backend/agent/model"
 	serverconfig "cursor/internal/backend/server/config"
+	"cursor/internal/reqdiag"
 )
 
 type codexConversionRequest struct {
@@ -38,16 +39,20 @@ type responsesSSEEvent struct {
 // forwardCodexConverted:客户端 responses 形态、渠道 chat 形态时的转换转发入口。
 // payload 是已解析的客户端原始请求体(model 仍是别名)。
 func (host *Host) forwardCodexConverted(options codexConversionRequest) {
-	converted, err := convertResponsesRequestToChat(options.payload)
+	converted, dropped, err := convertResponsesRequestToChatDetailed(options.payload)
 	if err != nil {
-		writeOpenAIError(options.writer, http.StatusBadRequest, "responses→chat 转换失败: "+err.Error())
+		writeSelfError(options.writer, openAIErrorShape, selfError{class: reqdiag.ClassConvertFailed,
+			status: http.StatusBadRequest, detail: "responses→chat 转换失败: " + err.Error()})
 		return
 	}
+	// 必须在 forwardConverted 写响应头之前设置,否则警告头发不出去。
+	host.droppedToolsLog.note(options.writer.Header(), dropped)
 	converted["model"] = options.target.ModelID
 	applyOpenAIExtraParams(converted, options.target.OpenAIEndpoint, options.target)
 	encoded, err := json.Marshal(converted)
 	if err != nil {
-		writeOpenAIError(options.writer, http.StatusInternalServerError, "重写请求体失败: "+err.Error())
+		writeSelfError(options.writer, openAIErrorShape, selfError{class: reqdiag.ClassInternal,
+			status: http.StatusInternalServerError, detail: "重写请求体失败: " + err.Error()})
 		return
 	}
 	upstreamURL := modeladapter.OpenAIEndpointURL(options.provider.BaseURL, options.target.OpenAIEndpoint)
@@ -67,22 +72,21 @@ func (host *Host) forwardConverted(options convertedForwardRequest) {
 	defer watchdog.Stop()
 	upstreamReq, err := http.NewRequestWithContext(idleCtx, options.request.Method, options.upstreamURL, bytes.NewReader(options.body))
 	if err != nil {
-		writeOpenAIError(options.writer, http.StatusInternalServerError, "构造上游请求失败: "+err.Error())
+		writeSelfError(options.writer, openAIErrorShape, selfError{class: reqdiag.ClassInternal,
+			status: http.StatusInternalServerError, detail: "构造上游请求失败: " + err.Error()})
 		return
 	}
 	copyForwardHeaders(upstreamReq.Header, options.request.Header)
 	upstreamReq.Header.Set("Content-Type", "application/json")
 	upstreamReq.Header.Set("Authorization", "Bearer "+options.provider.APIKey)
 	applyCustomHeaders(upstreamReq, options.provider)
+	diagFromWriter(options.writer).noteUpstream(options.upstreamURL, upstreamReq.Header, options.provider)
 	upstreamReq.Header.Set("Accept-Encoding", "gzip")
 	identity := identityFromContext(options.request.Context())
 	host.observeAuthenticatedRequest(upstreamReq, options.body, identity)
 	response, err := host.upstream.Do(upstreamReq)
 	if err != nil {
-		if idleErr := watchdog.Err(); idleErr != nil {
-			err = idleErr
-		}
-		writeOpenAIError(options.writer, http.StatusBadGateway, "请求上游失败: "+err.Error())
+		writeSelfError(options.writer, openAIErrorShape, upstreamRequestFailure(err, watchdog, options.request))
 		return
 	}
 	host.handleConvertedResponse(options, response, watchdog)
@@ -94,7 +98,8 @@ func (host *Host) handleConvertedResponse(options convertedForwardRequest, respo
 	decodedBody, decodeErr := decodeResponseBody(response)
 	if decodeErr != nil {
 		response.Body.Close()
-		writeOpenAIError(options.writer, http.StatusBadGateway, "解码上游响应失败: "+decodeErr.Error())
+		writeSelfError(options.writer, openAIErrorShape, selfError{class: reqdiag.ClassConvertFailed,
+			status: http.StatusBadGateway, detail: "解码上游响应失败: " + decodeErr.Error()})
 		return
 	}
 	response.Body = decodedBody
@@ -114,15 +119,17 @@ func (host *Host) handleConvertedResponse(options convertedForwardRequest, respo
 		options.writer.Header().Set("Content-Type", "text/event-stream")
 		options.writer.Header().Set("Cache-Control", "no-cache")
 		options.writer.WriteHeader(http.StatusOK)
-		transcodeChatStreamToResponses(options.writer, response.Body, watchdog)
+		outcome := transcodeChatStreamToResponses(options.writer, response.Body, watchdog)
+		diagFromWriter(options.writer).noteStream(outcome, options.request.Context().Err())
 		return
 	}
-	writeConvertedChatResponse(options.writer, response)
+	writeConvertedChatResponse(options, response, watchdog)
 }
 
 // transcodeChatStreamToResponses 逐行读上游 chat SSE,实时转译并写给客户端。
 // [DONE] 哨兵不透传;上游中途断流补发 response.failed(r3 §3.4 / §4.3)。
-func transcodeChatStreamToResponses(w http.ResponseWriter, body io.Reader, watchdog *modeladapter.ProviderStreamIdleWatchdog) {
+// 返回值只供诊断记录终态,不影响写给客户端的任何字节。
+func transcodeChatStreamToResponses(w http.ResponseWriter, body io.Reader, watchdog *modeladapter.ProviderStreamIdleWatchdog) streamOutcome {
 	flusher, _ := w.(http.Flusher)
 	transcoder := newChatToResponsesTranscoder(func(eventType string, payload map[string]any) error {
 		return writeResponsesSSE(w, flusher, responsesSSEEvent{typeName: eventType, payload: payload})
@@ -148,21 +155,24 @@ func transcodeChatStreamToResponses(w http.ResponseWriter, body io.Reader, watch
 			continue
 		}
 		if err := transcoder.feed([]byte(data)); err != nil {
-			return
+			return feedFailureOutcome(err)
 		}
 	}
 	if scanErr := scanner.Err(); scanErr != nil {
-		if idleErr := watchdog.Err(); idleErr != nil {
+		idleErr := watchdog.Err()
+		if idleErr != nil {
 			scanErr = idleErr
 		}
 		transcoder.finish(scanErr)
-		return
+		return streamOutcome{readErr: scanErr, idle: idleErr != nil}
 	}
 	if !sawDone && transcoder.finishReason == "" {
-		transcoder.finish(fmt.Errorf("上游流未正常收口即断开"))
-		return
+		unfinished := fmt.Errorf("上游流未正常收口即断开")
+		transcoder.finish(unfinished)
+		return streamOutcome{readErr: unfinished}
 	}
 	transcoder.finish(nil)
+	return streamOutcome{}
 }
 
 // writeResponsesSSE 写一帧 responses SSE(event+data 双行)并立即 Flush。
@@ -181,15 +191,20 @@ func writeResponsesSSE(w http.ResponseWriter, flusher http.Flusher, event respon
 }
 
 // writeConvertedChatResponse 读取非流式 chat 响应并转成 responses JSON 返回。
-func writeConvertedChatResponse(w http.ResponseWriter, response *http.Response) {
+func writeConvertedChatResponse(options convertedForwardRequest, response *http.Response,
+	watchdog *modeladapter.ProviderStreamIdleWatchdog) {
+	w := options.writer
 	data, err := io.ReadAll(io.LimitReader(response.Body, maxRelayBodyBytes))
 	if err != nil {
-		writeOpenAIError(w, http.StatusBadGateway, "读取上游响应失败: "+err.Error())
+		class := reqdiag.ClassifyStreamRead(watchdog.Err() != nil, options.request.Context().Err())
+		writeSelfError(w, openAIErrorShape, selfError{class: class,
+			status: http.StatusBadGateway, detail: "读取上游响应失败: " + err.Error()})
 		return
 	}
 	var payload map[string]any
 	if err := json.Unmarshal(data, &payload); err != nil {
-		writeOpenAIError(w, http.StatusBadGateway, "上游响应不是合法 JSON: "+err.Error())
+		writeSelfError(w, openAIErrorShape, selfError{class: reqdiag.ClassConvertFailed,
+			status: http.StatusBadGateway, detail: "上游响应不是合法 JSON: " + err.Error()})
 		return
 	}
 	writeJSONStatus(w, http.StatusOK, convertChatResponseToResponses(payload))
@@ -197,8 +212,10 @@ func writeConvertedChatResponse(w http.ResponseWriter, response *http.Response) 
 
 // writeNormalizedOpenAIError 把上游错误体规范化为标准 OpenAI 结构后原状态码返回。
 // chat 与 responses 的错误体本就同构,规范化的意义是补齐缺失的 type/param/code
-// 并显式测试这条"看似不用写"的路径(r3 §4.1)。
+// 并显式测试这条"看似不用写"的路径(r3 §4.1)。上游原话不加 VibeOne 标记,
+// 限流与请求 ID 相关头原样带回。
 func writeNormalizedOpenAIError(w http.ResponseWriter, response *http.Response) {
+	copyUpstreamErrorHeaders(w.Header(), response.Header)
 	data, _ := io.ReadAll(io.LimitReader(response.Body, maxRelayBodyBytes))
 	message := strings.TrimSpace(string(data))
 	var payload map[string]any
@@ -207,6 +224,7 @@ func writeNormalizedOpenAIError(w http.ResponseWriter, response *http.Response) 
 			if text, ok := errObj["message"].(string); ok && text != "" {
 				message = text
 			}
+			diagFromWriter(w).noteUpstreamError(message)
 			writeJSONStatus(w, response.StatusCode, map[string]any{"error": map[string]any{
 				"message": message,
 				"type":    errorTypeOrDefault(errObj["type"], response.StatusCode),
@@ -216,6 +234,7 @@ func writeNormalizedOpenAIError(w http.ResponseWriter, response *http.Response) 
 			return
 		}
 	}
+	diagFromWriter(w).noteUpstreamError(message)
 	writeJSONStatus(w, response.StatusCode, map[string]any{"error": map[string]any{
 		"message": message, "type": openAIErrorTypeForStatus(response.StatusCode),
 		"param": nil, "code": nil,

@@ -57,6 +57,8 @@ type UpdateInfo struct {
 type Manager struct {
 	app            *application.App
 	usageLifecycle UsageUpdateLifecycle
+	// events 非空时代替 app.Event 接收事件，只在测试里设置。
+	events func(event string, payload any)
 
 	client *http.Client
 	// downloadClient 不设 Timeout：下载的时间约束由 stallGuard 负责。
@@ -154,7 +156,7 @@ func (m *Manager) runCheck(manual bool) {
 	if err != nil {
 		logger.Errorf("检查更新失败: %v", err)
 		m.setState(StateError, nil, "")
-		m.emitError(nil, err.Error(), manual)
+		m.emitError(nil, err, manual)
 		return
 	}
 	if info == nil {
@@ -171,7 +173,7 @@ func (m *Manager) runCheck(manual bool) {
 	if err != nil {
 		logger.Errorf("下载更新失败: %v", err)
 		m.setState(StateError, info, "")
-		m.emitError(info, err.Error(), manual)
+		m.emitError(info, err, manual)
 		return
 	}
 
@@ -200,9 +202,10 @@ func (m *Manager) installReadyUpdate() error {
 		return m.spawnInstaller(archivePath, enabled)
 	})
 	if err != nil {
+		err = classify(errInstallSpawnFailed, err)
 		m.setState(StateReady, info, archivePath)
 		m.emitState(StateReady, info, "", "", false, "")
-		m.emitError(info, err.Error(), true)
+		m.emitError(info, err, true)
 		return err
 	}
 

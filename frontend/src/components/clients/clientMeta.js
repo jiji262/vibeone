@@ -31,11 +31,12 @@ export const CLIENT_META = {
     configLabel: "~/.codex/config.toml",
     configFiles: ["~/.codex/config.toml", "~/.codex/auth.json"],
     extraNote: "读取同一份配置的 Codex 命令行、桌面端与编辑器扩展都会跟着走本机中继。",
-    // Codex 接管是整份替换两个文件(internal/clients/codex.go applyCodex),页头标 Beta 的理由就是这两条失效项。
+    // Codex 接管:config.toml 定向合并(internal/clients/codex_merge.go,不支持的写法回退整份模板),
+    // auth.json 整份换成占位 key(codex.go applyCodex);页头标 Beta 的理由就是这两条失效项。
     // 文案与指南「会改动什么」的 Codex 条目逐字一致,共用同一翻译单元。
     beta: true,
     takeoverCaveats: [
-      { file: "~/.codex/config.toml", body: "接管期间被换成一份最小配置，你的 MCP 服务器、profiles、审批与沙箱策略、项目信任设置暂时不生效。" },
+      { file: "~/.codex/config.toml", body: "接管只改写几项：model_provider、model 与推理强度指向本机中继，另写一张 [model_providers.custom]；你的 MCP 服务器、profiles、审批与沙箱策略、项目信任设置照常生效。你自己的 [model_providers.custom]、根级 profile，以及会改变请求或让接管失效的设置（web_search、service_tier、model_reasoning_summary、forced_login_method、[features]、[tools] 等）在接管期间暂时移走。用 --profile 指定的 profile 不受影响，可能绕开中继。文件写法不支持定向合并时（例如用内联表写 model_providers），仍整份换成一份最小配置。" },
       { file: "~/.codex/auth.json", body: "接管期间被换成占位 key，ChatGPT 登录暂时从 Codex 里消失。" },
     ],
   },

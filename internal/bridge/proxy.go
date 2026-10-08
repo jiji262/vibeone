@@ -7,6 +7,7 @@ import (
 	"cursor/internal/certs"
 	"cursor/internal/client"
 	"cursor/internal/mitm"
+	"cursor/internal/reqdiag"
 	"runtime"
 )
 
@@ -31,6 +32,12 @@ type ModelAdapterTestResult = client.ModelAdapterTestResult
 
 // ModelAdapterTestResultsPayload 定义测速结果事件载荷。
 type ModelAdapterTestResultsPayload = client.ModelAdapterTestResultsPayload
+
+// ModelCapabilityQuery 是待解析 token 生效值的一条模型。
+type ModelCapabilityQuery = client.ModelCapabilityQuery
+
+// ModelCapabilityView 是 Cursor 路径上的 token 生效值与来源。
+type ModelCapabilityView = client.ModelCapabilityView
 
 // CursorAccountStatus 是可安全展示给桌面前端的独立 Cursor 账号状态。
 type CursorAccountStatus = client.CursorAccountStatus
@@ -61,6 +68,9 @@ type ClientProviderDraft = client.ClientProviderDraft
 
 // LocalAccountStatus 是本机 Codex/Claude 账号状态 DTO(不含任何令牌原文)。
 type LocalAccountStatus = client.LocalAccountStatus
+
+// RequestSummary 是一次请求的诊断摘要 DTO(不含正文与 URL query,错误摘要已脱敏)。
+type RequestSummary = reqdiag.Summary
 
 // ProxyService 定义了当前模块中的 ProxyService 类型。
 type ProxyService struct {
@@ -149,6 +159,11 @@ func (s *ProxyService) DiscoverProviderModels(req ProviderModelDiscoveryRequest)
 	return s.core.DiscoverProviderModels(req)
 }
 
+// ResolveModelCapabilities 返回留空的上下文窗口 / 最大输出在 Cursor 路径上的生效值与来源（纯计算）。
+func (s *ProxyService) ResolveModelCapabilities(queries []ModelCapabilityQuery) []ModelCapabilityView {
+	return s.core.ResolveModelCapabilities(queries)
+}
+
 // GetClientUIStatus 返回客户端接入界面所需的安装探测与中继活跃度。
 func (s *ProxyService) GetClientUIStatus() []ClientUIStatus {
 	return s.core.GetClientUIStatus()
@@ -234,6 +249,16 @@ func (s *ProxyService) RestoreClientTakeover(clientID string) (ClientTakeoverSta
 	return s.core.RestoreClientTakeover(clientID)
 }
 
+// RestoreClientTakeoverWithPolicy 停用接管,policy 决定被外部改过的受管项保留(keep-external)还是换回接管前的值(snapshot)。
+func (s *ProxyService) RestoreClientTakeoverWithPolicy(clientID string, policy string) (ClientTakeoverState, error) {
+	return s.core.RestoreClientTakeoverWithPolicy(clientID, policy)
+}
+
+// PreviewClientRestore 预演停用接管会保留下来的外部修改(只读)。
+func (s *ProxyService) PreviewClientRestore(clientID string) ([]string, error) {
+	return s.core.PreviewClientRestore(clientID)
+}
+
 // DetectClientDrift 重新探测指定客户端的接管/漂移状态。
 func (s *ProxyService) DetectClientDrift(clientID string) (ClientTakeoverState, error) {
 	return s.core.DetectClientDrift(clientID)
@@ -247,4 +272,9 @@ func (s *ProxyService) ImportClientProviderDraft(clientID string) (ClientProvide
 // GetLocalAccountStatus 探测本机 Codex/Claude 账号状态(只读元数据,不含令牌)。
 func (s *ProxyService) GetLocalAccountStatus() LocalAccountStatus {
 	return s.core.GetLocalAccountStatus()
+}
+
+// GetRecentRequestSummaries 返回某客户端最近的失败请求摘要(只读,新到旧)。
+func (s *ProxyService) GetRecentRequestSummaries(clientID string) []RequestSummary {
+	return s.core.GetRecentRequestSummaries(clientID)
 }

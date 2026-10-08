@@ -11,7 +11,28 @@ import (
 	"time"
 
 	"cursor/internal/appdata"
+	"cursor/internal/logger"
 )
+
+// cleanBlobTemps 是对账的临时文件清扫:先按年龄清过期临时文件(跳过会话管理的文件),
+// 再按租约锁回收已死缓存会话的快照与租约。ownLease 是本 store 缓存自己的租约名。
+// 回收只是尽力而为:除了 ctx 结束,它的失败只记日志,不能连累后面的 CAS 回收与启动健康标记。
+func cleanBlobTemps(ctx context.Context, now time.Time, ownLease string) ([]string, error) {
+	removed, err := cleanStaleBlobTemps(ctx, now)
+	if err != nil {
+		return nil, err
+	}
+	reclaimed, err := reclaimBlobCacheSessions(ctx, ownLease)
+	if err != nil && ctx.Err() != nil {
+		return nil, err
+	}
+	if err != nil {
+		logger.Errorf("用量缓存回收已退出会话的临时文件失败,留到下次对账: %v", err)
+	}
+	removed = append(removed, reclaimed...)
+	sort.Strings(removed)
+	return removed, nil
+}
 
 func cleanStaleBlobTemps(ctx context.Context, now time.Time) ([]string, error) {
 	removed := make([]string, 0)

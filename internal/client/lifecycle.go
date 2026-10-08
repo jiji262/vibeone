@@ -14,7 +14,7 @@ type ProxyState struct {
 	ProxyListenAddr string `json:"proxyListenAddr"`
 	// ProxyRunning 表示 MITM 代理是否已启动。
 	ProxyRunning bool `json:"proxyRunning"`
-	// NetProxySource 表示当前出站网络代理来源：system/env/direct。
+	// NetProxySource 表示当前出站网络代理来源：system/env/manual/direct。
 	NetProxySource string `json:"netProxySource"`
 	// NetProxyActive 表示当前出站网络代理是否启用。
 	NetProxyActive bool `json:"netProxyActive"`
@@ -36,4 +36,12 @@ type ProxyState struct {
 	NetProxyDescription string `json:"netProxyDescription"`
 	// LastError 表示当前声明中的 LastError。
 	LastError string `json:"lastError"`
+	// ConfigDegraded 表示 config.yaml 当前无法加载,内存中沿用上次有效配置(启动期为默认配置)。
+	ConfigDegraded bool `json:"configDegraded,omitempty"`
+	// ConfigError 是 config.yaml 的加载失败原因。
+	ConfigError string `json:"configError,omitempty"`
+	// ConfigBackupPath 是无法加载时另存的副本路径。
+	ConfigBackupPath string `json:"configBackupPath,omitempty"`
+	// ConfigArchivedPath 是显式保存覆盖无法加载的原文前留下的副本路径,保留到进程重启。
+	ConfigArchivedPath string `json:"configArchivedPath,omitempty"`
 }

@@ -14,6 +14,12 @@ func (s *ProxyService) StopProxy() (ProxyState, error) {
 	logger.Infof("stop service requested")
 	s.lifecycleMu.Lock()
 	defer s.lifecycleMu.Unlock()
+	return s.stopLocked()
+}
+
+// stopLocked 是停止服务的全部步骤,调用方持有 lifecycleMu。StopProxy 与全部还原共用;
+// sync.Mutex 不可重入,持锁时不能再调 StopProxy,否则整个生命周期永久卡死。
+func (s *ProxyService) stopLocked() (ProxyState, error) {
 	fail := func(step string, err error) (ProxyState, error) {
 		logger.Errorf("stop service failed step=%s err=%v", step, err)
 		s.setLastError(err)
@@ -39,7 +45,7 @@ func (s *ProxyService) StopProxy() (ProxyState, error) {
 	var restoreErr error
 	if cfgForRestore, cfgErr := s.LoadUserConfig(); cfgErr != nil {
 		restoreErr = fmt.Errorf("读取配置失败，跳过客户端恢复: %w", cfgErr)
-	} else if err := s.restoreCapturedClients(cfgForRestore); err != nil {
+	} else if err := s.restoreCapturedClients(cfgForRestore, restoreCauseStop); err != nil {
 		restoreErr = err
 	}
 	if restoreErr != nil {
@@ -72,7 +78,7 @@ func (s *ProxyService) StopProxy() (ProxyState, error) {
 
 	if restoreErr != nil {
 		restoreErr = fmt.Errorf("服务已停止，但客户端配置恢复失败: %w", restoreErr)
-		s.setLastError(restoreErr)
+		s.setClientRestoreLastError(restoreErr)
 	} else {
 		s.setLastError(nil)
 	}
@@ -113,7 +119,7 @@ func (s *ProxyService) ShutdownForQuit() {
 	}
 	// 退出前尽力恢复被接管客户端;失败并入 finalErr,不阻断退出流程。
 	if cfg, err := s.LoadUserConfig(); err == nil {
-		if err := s.restoreCapturedClients(cfg); err != nil {
+		if err := s.restoreCapturedClients(cfg, restoreCauseQuit); err != nil {
 			finalErr = errors.Join(finalErr, err)
 		}
 	}

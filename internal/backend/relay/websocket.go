@@ -10,6 +10,7 @@ import (
 	modeladapter "cursor/internal/backend/agent/model"
 	serverconfig "cursor/internal/backend/server/config"
 	"cursor/internal/codexauth"
+	"cursor/internal/reqdiag"
 )
 
 const (
@@ -22,7 +23,7 @@ const (
 type webSocketForwardOptions struct {
 	upstreamURL string
 	provider    serverconfig.ProviderConfig
-	writeError  errorWriterFunc
+	errorShape  errorShape
 	applyAuth   func(*http.Request)
 }
 
@@ -32,16 +33,17 @@ func isWebSocketUpgrade(request *http.Request) bool {
 }
 
 func (host *Host) handleClaudeWebSocket(writer http.ResponseWriter, request *http.Request) {
-	provider, _, err := serverconfig.ResolveClientTierTarget(host.configs.Current(), serverconfig.ClientClaudeCode,
-		serverconfig.TierFromAlias(serverconfig.ClientClaudeCode, ""))
+	tier := serverconfig.TierFromAlias(serverconfig.ClientClaudeCode, "")
+	provider, target, err := serverconfig.ResolveClientTierTarget(host.configs.Current(), serverconfig.ClientClaudeCode, tier)
 	if err != nil {
-		writeAnthropicError(writer, http.StatusServiceUnavailable, err.Error())
+		writeSelfError(writer, anthropicErrorShape, selfError{class: reqdiag.ClassRouteMissing,
+			status: http.StatusServiceUnavailable, detail: err.Error()})
 		return
 	}
-	rest := strings.TrimPrefix(request.URL.Path, "/claude")
+	diagFromWriter(writer).noteRoute(tier, provider, target.ModelID)
 	options := webSocketForwardOptions{
-		upstreamURL: claudeUpstreamURL(provider.BaseURL, rest, request.URL.RawQuery), provider: provider,
-		writeError: writeAnthropicError,
+		upstreamURL: claudeUpstreamURL(provider.BaseURL, requestRelayPath(request).rest, request.URL.RawQuery), provider: provider,
+		errorShape: anthropicErrorShape,
 		applyAuth: func(upstream *http.Request) {
 			modeladapter.ApplyAnthropicCompatibleAuthHeaders(upstream, provider.APIKey)
 		},
@@ -50,24 +52,28 @@ func (host *Host) handleClaudeWebSocket(writer http.ResponseWriter, request *htt
 }
 
 func (host *Host) handleCodexWebSocket(writer http.ResponseWriter, request *http.Request) {
-	provider, target, err := serverconfig.ResolveClientTierTarget(host.configs.Current(), serverconfig.ClientCodex,
-		serverconfig.TierFromAlias(serverconfig.ClientCodex, ""))
+	tier := serverconfig.TierFromAlias(serverconfig.ClientCodex, "")
+	provider, target, err := serverconfig.ResolveClientTierTarget(host.configs.Current(), serverconfig.ClientCodex, tier)
 	if err != nil {
-		writeOpenAIError(writer, http.StatusServiceUnavailable, err.Error())
+		writeSelfError(writer, openAIErrorShape, selfError{class: reqdiag.ClassRouteMissing,
+			status: http.StatusServiceUnavailable, detail: err.Error()})
 		return
 	}
-	rest, shape := strings.TrimPrefix(request.URL.Path, "/codex"), incomingOpenAIShape(strings.TrimPrefix(request.URL.Path, "/codex"))
+	diagFromWriter(writer).noteRoute(tier, provider, target.ModelID)
+	path := requestRelayPath(request)
+	rest, shape := path.rest, path.shape
 	if shape != "" && target.OpenAIEndpoint != shape {
-		writeOpenAIError(writer, http.StatusServiceUnavailable, "WebSocket 路径不支持端点形态转换")
+		writeSelfError(writer, openAIErrorShape, selfError{class: reqdiag.ClassRequestRejected,
+			status: http.StatusServiceUnavailable, detail: "WebSocket 路径不支持端点形态转换"})
 		return
 	}
-	options := webSocketForwardOptions{provider: provider, writeError: writeOpenAIError}
+	options := webSocketForwardOptions{provider: provider, errorShape: openAIErrorShape}
 	if provider.CredentialSource == serverconfig.CredentialSourceLocalCodex {
 		if strings.TrimSpace(codexauth.Token()) == "" {
-			writeOpenAIError(writer, http.StatusServiceUnavailable, "本机 Codex 登录态不可用，请先运行 codex login")
+			writeSelfError(writer, openAIErrorShape, localCodexLoginMissing())
 			return
 		}
-		options.upstreamURL = localCodexRelayURL(request.URL.Path, request.URL.RawQuery, shape)
+		options.upstreamURL = localCodexRelayURL(rest, request.URL.RawQuery, shape)
 		options.applyAuth = func(upstream *http.Request) { upstream.Header.Set("Authorization", "Bearer "+codexauth.Token()) }
 	} else {
 		options.upstreamURL = codexUpstreamURL(codexUpstreamRoute{
@@ -81,19 +87,21 @@ func (host *Host) forwardWebSocket(writer http.ResponseWriter, request *http.Req
 	modeladapter.MarkProviderActivity(options.provider.CredentialSource)
 	upstream, err := http.NewRequestWithContext(request.Context(), request.Method, options.upstreamURL, nil)
 	if err != nil {
-		options.writeError(writer, http.StatusInternalServerError, "构造上游请求失败: "+err.Error())
+		writeSelfError(writer, options.errorShape, selfError{class: reqdiag.ClassInternal,
+			status: http.StatusInternalServerError, detail: "构造上游请求失败: " + err.Error()})
 		return
 	}
 	copyWebSocketHeaders(upstream.Header, request.Header)
 	options.applyAuth(upstream)
 	applyCustomHeaders(upstream, options.provider)
+	diagFromWriter(writer).noteUpstream(options.upstreamURL, upstream.Header, options.provider)
 	upstream.Header.Set("Connection", "Upgrade")
 	upstream.Header.Set("Upgrade", "websocket")
 	identity := identityFromContext(request.Context())
 	host.observeAuthenticatedRequest(upstream, nil, identity)
 	response, err := host.upstream.Do(upstream)
 	if err != nil {
-		options.writeError(writer, http.StatusBadGateway, "请求上游失败: "+err.Error())
+		writeSelfError(writer, options.errorShape, upstreamRequestFailure(err, nil, request))
 		return
 	}
 	if response.StatusCode != http.StatusSwitchingProtocols {
@@ -115,13 +123,15 @@ func (host *Host) proxyWebSocket(writer http.ResponseWriter, response *http.Resp
 	upstream, ok := response.Body.(io.ReadWriteCloser)
 	if !ok {
 		response.Body.Close()
-		writeOpenAIError(writer, http.StatusBadGateway, "上游 WebSocket 不支持双向流")
+		writeSelfError(writer, openAIErrorShape, selfError{class: reqdiag.ClassInternal,
+			status: http.StatusBadGateway, detail: "上游 WebSocket 不支持双向流"})
 		return
 	}
 	hijacker, ok := writer.(http.Hijacker)
 	if !ok {
 		upstream.Close()
-		writeOpenAIError(writer, http.StatusInternalServerError, "下游连接不支持 WebSocket")
+		writeSelfError(writer, openAIErrorShape, selfError{class: reqdiag.ClassInternal,
+			status: http.StatusInternalServerError, detail: "下游连接不支持 WebSocket"})
 		return
 	}
 	client, buffered, err := hijacker.Hijack()
@@ -178,6 +188,7 @@ func copyWebSocketHeaders(destination, source http.Header) {
 			destination.Del(key)
 		}
 	}
+	destination.Del(cookieHeader)
 	destination.Del("Host")
 	destination.Del("Content-Length")
 }

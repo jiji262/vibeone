@@ -80,8 +80,8 @@ func snapshotFiles(paths []string) ([]fileSnapshot, error) {
 	return snapshots, nil
 }
 
-// backupSnapshots 把已存在的文件备份到 backupDir(时间戳+序号+原名),
-// 备份失败即中止——没有备份就不允许动用户文件。生产调用一律传接管引擎的
+// backupSnapshots 把已存在的文件备份到 backupDir(时间戳+序号+原名),每组(序号+原名)
+// 只保留最近若干份;备份失败即中止——没有备份就不允许动用户文件(清理失败不中止)。生产调用一律传接管引擎的
 // backupsDirPath()(usage/clients/backups),与 Plan 2
 // 的 backupFile 共用同一个备份目录,绝不另设第二套;此处不复用尽力而为的
 // backupFile 本体,因为伪事务需要「多文件成组 + 失败中止」语义。
@@ -95,6 +95,7 @@ func backupSnapshots(snapshots []fileSnapshot, backupDir string) error {
 		if err := atomicWrite(filepath.Join(backupDir, name), snapshot.content); err != nil {
 			return err
 		}
+		pruneClientBackups(backupDir, snapshotBackupGroup(index, filepath.Base(snapshot.path)))
 	}
 	return nil
 }

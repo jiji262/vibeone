@@ -7,20 +7,15 @@ import (
 
 	modeladapter "cursor/internal/backend/agent/model"
 	serverconfig "cursor/internal/backend/server/config"
+	"cursor/internal/reqdiag"
 )
-
-// writeAnthropicError 按 Anthropic 错误结构返回,Claude Code 可解析展示 message。
-func writeAnthropicError(w http.ResponseWriter, status int, message string) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(map[string]any{
-		"type":  "error",
-		"error": map[string]any{"type": "api_error", "message": message},
-	})
-}
 
 func (host *Host) handleClaude(w http.ResponseWriter, r *http.Request) {
 	host.markClientRequest(serverconfig.ClientClaudeCode)
+	host.pathLog.observe(requestRelayPath(r))
+	diag := host.beginDiag(w, r, serverconfig.ClientClaudeCode)
+	defer diag.finish()
+	w = diag
 	if isWebSocketUpgrade(r) {
 		capture := host.beginUsage(w, r, nil)
 		defer capture.Finish()
@@ -29,11 +24,13 @@ func (host *Host) handleClaude(w http.ResponseWriter, r *http.Request) {
 	}
 	rawBody, tooLarge, err := readLimitedBody(r)
 	if err != nil {
-		writeAnthropicError(w, http.StatusBadRequest, "读取请求体失败: "+err.Error())
+		writeSelfError(w, anthropicErrorShape, selfError{class: reqdiag.ClassRequestInvalid,
+			status: http.StatusBadRequest, detail: "读取请求体失败: " + err.Error()})
 		return
 	}
 	if tooLarge {
-		writeAnthropicError(w, http.StatusRequestEntityTooLarge, "请求体超过 64MB 上限")
+		writeSelfError(w, anthropicErrorShape, selfError{class: reqdiag.ClassBodyTooLarge,
+			status: http.StatusRequestEntityTooLarge, detail: "请求体超过 64MB 上限"})
 		return
 	}
 	capture := host.beginUsage(w, r, rawBody)
@@ -52,26 +49,29 @@ func (host *Host) forwardClaudeRequest(w http.ResponseWriter, r *http.Request, r
 	tier := serverconfig.TierFromAlias(serverconfig.ClientClaudeCode, modelValue)
 	provider, target, err := serverconfig.ResolveClientTierTarget(host.configs.Current(), serverconfig.ClientClaudeCode, tier)
 	if err != nil {
-		writeAnthropicError(w, http.StatusServiceUnavailable, err.Error())
+		writeSelfError(w, anthropicErrorShape, selfError{class: reqdiag.ClassRouteMissing,
+			status: http.StatusServiceUnavailable, detail: err.Error()})
 		return
 	}
-	rest := strings.TrimPrefix(r.URL.Path, "/claude")
+	diagFromWriter(w).noteRoute(tier, provider, target.ModelID)
+	path := requestRelayPath(r)
 	outBody := rawBody
 	if hasJSONBody && modelValue != "" {
 		payload["model"] = target.ModelID
-		if strings.HasSuffix(rest, "/v1/messages") || rest == "/v1/messages" {
+		if path.anthropicTuning {
 			applyAnthropicTuning(payload, target)
 		}
 		encoded, encodeErr := json.Marshal(payload)
 		if encodeErr != nil {
-			writeAnthropicError(w, http.StatusInternalServerError, "重写请求体失败: "+encodeErr.Error())
+			writeSelfError(w, anthropicErrorShape, selfError{class: reqdiag.ClassInternal,
+				status: http.StatusInternalServerError, detail: "重写请求体失败: " + encodeErr.Error()})
 			return
 		}
 		outBody = encoded
 	}
 	host.forward(forwardRequest{
-		writer: w, request: r, upstreamURL: claudeUpstreamURL(provider.BaseURL, rest, r.URL.RawQuery),
-		body: outBody, provider: provider, writeError: writeAnthropicError,
+		writer: w, request: r, upstreamURL: claudeUpstreamURL(provider.BaseURL, path.rest, r.URL.RawQuery),
+		body: outBody, provider: provider, errorShape: anthropicErrorShape, streamFailure: path.failureShape(),
 		applyAuth: func(req *http.Request) {
 			modeladapter.ApplyAnthropicCompatibleAuthHeaders(req, provider.APIKey)
 			if strings.TrimSpace(req.Header.Get("anthropic-version")) == "" {
@@ -102,7 +102,8 @@ func applyAnthropicTuning(payload map[string]any, target serverconfig.ProviderMo
 }
 
 // claudeUpstreamURL 拼接上游地址:/v1/messages 走与 Cursor 路径相同的端点规则,
-// 其余子路径(count_tokens 等)在 messages 端点基础上追加。
+// 其余子路径(count_tokens 等)在 messages 端点基础上追加;其他路径透传,
+// base 已带版本段时不重复拼 /v1(版本判定与 messages 端点同源)。
 func claudeUpstreamURL(baseURL string, rest string, rawQuery string) string {
 	messagesURL := modeladapter.AnthropicEndpointURL(baseURL)
 	target := ""
@@ -112,7 +113,7 @@ func claudeUpstreamURL(baseURL string, rest string, rawQuery string) string {
 	case strings.HasPrefix(rest, "/v1/messages/"):
 		target = messagesURL + strings.TrimPrefix(rest, "/v1/messages")
 	default:
-		target = strings.TrimRight(baseURL, "/") + rest
+		target = modeladapter.AnthropicPassthroughURL(baseURL, rest)
 	}
 	if rawQuery != "" {
 		target += "?" + rawQuery

@@ -3,10 +3,10 @@ package relay
 import (
 	"encoding/json"
 	"net/http"
-	"strings"
 
 	modeladapter "cursor/internal/backend/agent/model"
 	serverconfig "cursor/internal/backend/server/config"
+	"cursor/internal/reqdiag"
 )
 
 type codexUpstreamRoute struct {
@@ -21,17 +21,12 @@ type codexBodyRewrite struct {
 	shape      string
 }
 
-// writeOpenAIError 按 OpenAI 错误结构返回,Codex CLI 可解析展示 message。
-func writeOpenAIError(w http.ResponseWriter, status int, message string) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(map[string]any{
-		"error": map[string]any{"type": "api_error", "message": message},
-	})
-}
-
 func (host *Host) handleCodex(w http.ResponseWriter, r *http.Request) {
 	host.markClientRequest(serverconfig.ClientCodex)
+	host.pathLog.observe(requestRelayPath(r))
+	diag := host.beginDiag(w, r, serverconfig.ClientCodex)
+	defer diag.finish()
+	w = diag
 	if isWebSocketUpgrade(r) {
 		capture := host.beginUsage(w, r, nil)
 		defer capture.Finish()
@@ -40,11 +35,13 @@ func (host *Host) handleCodex(w http.ResponseWriter, r *http.Request) {
 	}
 	rawBody, tooLarge, err := readLimitedBody(r)
 	if err != nil {
-		writeOpenAIError(w, http.StatusBadRequest, "读取请求体失败: "+err.Error())
+		writeSelfError(w, openAIErrorShape, selfError{class: reqdiag.ClassRequestInvalid,
+			status: http.StatusBadRequest, detail: "读取请求体失败: " + err.Error()})
 		return
 	}
 	if tooLarge {
-		writeOpenAIError(w, http.StatusRequestEntityTooLarge, "请求体超过 64MB 上限")
+		writeSelfError(w, openAIErrorShape, selfError{class: reqdiag.ClassBodyTooLarge,
+			status: http.StatusRequestEntityTooLarge, detail: "请求体超过 64MB 上限"})
 		return
 	}
 	capture := host.beginUsage(w, r, rawBody)
@@ -63,24 +60,27 @@ func (host *Host) forwardCodexRequest(w http.ResponseWriter, r *http.Request, ra
 	tier := serverconfig.TierFromAlias(serverconfig.ClientCodex, modelValue)
 	provider, target, err := serverconfig.ResolveClientTierTarget(host.configs.Current(), serverconfig.ClientCodex, tier)
 	if err != nil {
-		writeOpenAIError(w, http.StatusServiceUnavailable, err.Error())
+		writeSelfError(w, openAIErrorShape, selfError{class: reqdiag.ClassRouteMissing,
+			status: http.StatusServiceUnavailable, detail: err.Error()})
 		return
 	}
-	rest := strings.TrimPrefix(r.URL.Path, "/codex")
-	shape := incomingOpenAIShape(rest)
+	diagFromWriter(w).noteRoute(tier, provider, target.ModelID)
+	path := requestRelayPath(r)
+	rest, shape := path.rest, path.shape
 	if provider.CredentialSource == serverconfig.CredentialSourceLocalCodex {
 		host.forwardLocalCodex(localCodexForwardRequest{writer: w, request: r, provider: provider, target: target,
-			payload: payload, hasJSONBody: hasJSONBody, rawBody: rawBody, shape: shape})
+			payload: payload, hasJSONBody: hasJSONBody, rawBody: rawBody, path: path})
 		return
 	}
 	if shape == "/v1/chat/completions" && target.OpenAIEndpoint == "/v1/responses" {
-		writeOpenAIError(w, http.StatusServiceUnavailable,
-			"渠道端点形态(/v1/responses)与请求(/v1/chat/completions)不一致,chat→responses 反向转换暂不支持")
+		writeSelfError(w, openAIErrorShape, selfError{class: reqdiag.ClassRequestRejected, status: http.StatusServiceUnavailable,
+			detail: "渠道端点形态(/v1/responses)与请求(/v1/chat/completions)不一致,chat→responses 反向转换暂不支持"})
 		return
 	}
 	if shape == "/v1/responses" && target.OpenAIEndpoint == "/v1/chat/completions" {
 		if !hasJSONBody {
-			writeOpenAIError(w, http.StatusBadRequest, "responses→chat 转换要求请求体为 JSON")
+			writeSelfError(w, openAIErrorShape, selfError{class: reqdiag.ClassConvertFailed,
+				status: http.StatusBadRequest, detail: "responses→chat 转换要求请求体为 JSON"})
 			return
 		}
 		host.forwardCodexConverted(codexConversionRequest{writer: w, request: r, provider: provider, target: target, payload: payload})
@@ -89,13 +89,14 @@ func (host *Host) forwardCodexRequest(w http.ResponseWriter, r *http.Request, ra
 	outBody, err := rewriteCodexBody(codexBodyRewrite{payload: payload, rawBody: rawBody,
 		modelValue: modelValue, target: target, shape: shape})
 	if err != nil {
-		writeOpenAIError(w, http.StatusInternalServerError, "重写请求体失败: "+err.Error())
+		writeSelfError(w, openAIErrorShape, selfError{class: reqdiag.ClassInternal,
+			status: http.StatusInternalServerError, detail: "重写请求体失败: " + err.Error()})
 		return
 	}
 	host.forward(forwardRequest{
 		writer: w, request: r, upstreamURL: codexUpstreamURL(codexUpstreamRoute{
 			baseURL: provider.BaseURL, endpoint: target.OpenAIEndpoint, rest: rest, rawQuery: r.URL.RawQuery, shape: shape}),
-		body: outBody, provider: provider, writeError: writeOpenAIError,
+		body: outBody, provider: provider, errorShape: openAIErrorShape, streamFailure: path.failureShape(),
 		applyAuth: func(req *http.Request) { req.Header.Set("Authorization", "Bearer "+provider.APIKey) },
 	})
 }
@@ -128,24 +129,11 @@ func codexUpstreamURL(route codexUpstreamRoute) string {
 		// 补全类请求:使用 OpenAI 适配器的 endpoint 拼接逻辑
 		target = modeladapter.OpenAIEndpointURL(route.baseURL, route.endpoint)
 	} else {
-		// 非补全类路径:原样透传
-		target = strings.TrimRight(route.baseURL, "/") + route.rest
+		// 非补全类路径:透传,base 已带版本段时不重复拼 /v1(与 endpoint 拼接同一规则)
+		target = modeladapter.OpenAIPassthroughURL(route.baseURL, route.rest)
 	}
 	if route.rawQuery != "" {
 		target += "?" + route.rawQuery
 	}
 	return target
-}
-
-// incomingOpenAIShape 判断请求路径的端点形态;非补全类路径返回空串走透传。
-func incomingOpenAIShape(rest string) string {
-	trimmed := strings.TrimRight(rest, "/")
-	switch {
-	case strings.HasSuffix(trimmed, "/responses"):
-		return "/v1/responses"
-	case strings.HasSuffix(trimmed, "/chat/completions"):
-		return "/v1/chat/completions"
-	default:
-		return ""
-	}
 }

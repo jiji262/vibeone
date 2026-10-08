@@ -1,7 +1,12 @@
 <script setup>
 import Badge from "@/components/ui/Badge.vue";
+import DiagnosticsSettingsRow from "@/components/diagnostics/DiagnosticsSettingsRow.vue";
+import FootprintSettingsRow from "@/components/footprint/FootprintSettingsRow.vue";
 import Button from "@/components/ui/Button.vue";
 import LocaleSelect from "@/components/LocaleSelect.vue";
+import ConfigBackupSection from "@/components/settings/ConfigBackupSection.vue";
+import NetworkProxySection from "@/components/settings/NetworkProxySection.vue";
+import UsageSettingsSection from "@/components/settings/UsageSettingsSection.vue";
 import { useMessage } from "@/composables/useMessage";
 import { showModal } from "@/composables/useModal";
 import {
@@ -185,7 +190,15 @@ async function handleCheckForUpdates() {
               打开 <span class="icon-[mdi--open-in-new] text-[13px]"></span>
             </Button>
           </div>
+          <FootprintSettingsRow />
+          <DiagnosticsSettingsRow />
         </section>
+
+        <ConfigBackupSection />
+
+        <NetworkProxySection />
+
+        <UsageSettingsSection />
       </div>
 
       <!-- 关于 -->

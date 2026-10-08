@@ -62,9 +62,12 @@ func buildVerifiedRawSnapshot(input blobSnapshotBuild) (builtBlobSnapshot, error
 	if err := verifyBlobFile(sourceIdentity, after, statErr); err != nil {
 		return builtBlobSnapshot{}, fmt.Errorf("compressed usage blob changed during authentication: %w", err)
 	}
-	if err := file.Sync(); err != nil {
-		return builtBlobSnapshot{}, fmt.Errorf("sync verified usage snapshot: %w", err)
-	}
+	// 刻意不 fsync(macOS 上 os.File.Sync 是 F_FULLFSYNC,负载下占快照构建耗时的 97-99%)。
+	// 快照是按 sha256 校验过的解压副本,只属于本进程:能找到它的只有内存里的
+	// blobSnapshotCache.entries,进程一死索引就没了,崩溃或断电后不会再被打开;
+	// 会话恢复与对账只按名字删它腾出磁盘,从不读内容。它也没有发布这一步——CAS 的
+	// 发布路径(FinalizeUsageAtomic)只去掉了 F_FULLFSYNC,仍留一次普通 fsync 保证
+	// rename 的先后,快照不需要。放弃的只有「构建时报告回写错误」,对派生缓存可以接受。
 	if _, err := file.Seek(0, io.SeekStart); err != nil {
 		return builtBlobSnapshot{}, fmt.Errorf("rewind verified usage snapshot: %w", err)
 	}

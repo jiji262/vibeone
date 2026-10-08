@@ -88,11 +88,15 @@ type ProxyService struct {
 	mu sync.RWMutex
 	// lastError 表示当前声明中的 lastError。
 	lastError string
+	// lastErrorClientRestore 表示 lastError 是停服时的客户端配置恢复失败(全部还原成功后可清掉)。
+	lastErrorClientRestore bool
 
 	// configMu 表示当前声明中的 configMu。
 	configMu sync.Mutex
 	// configPath 表示当前声明中的 configPath。
 	configPath string
+	// configChangedSink 非 nil 时代替 Wails 广播 user-config:changed,仅供测试注入。
+	configChangedSink func(UserConfig)
 	// store 表示统一的配置存储。
 	store *serverconfig.Store
 	// caCertPEM 表示当前声明中的 caCertPEM。
@@ -111,11 +115,20 @@ type ProxyService struct {
 	modelTestMu sync.RWMutex
 	// modelTestResults 保存当前进程内的模型测速结果。
 	modelTestResults map[string]ModelAdapterTestResult
+	// modelTestStorePath 是测速结果落盘文件;空串表示不落盘(零值 ProxyService 与测试默认如此)。
+	modelTestStorePath string
+	// modelTestStoreOnce 保证落盘结果只在首次查询或测速时读一次。
+	modelTestStoreOnce sync.Once
+	// modelTestPersist 是测速结果落盘器,未配置路径时为 nil。
+	modelTestPersist *modelTestStore
 
 	// clientTakeoverLocks 按 clientID 串行化客户端接管的 Apply/Restore/Sync 调用。
 	clientTakeoverLocks *clientTakeoverLocks
 	// clientOverlayState 缓存唯一 usage composer，与 agent 进程共享文件锁。
 	clientOverlayState clientOverlayState
+	// launchResidue 缓存启动时(自启之前)拍下的上次退出遗留。
+	launchResidue launchResidueState
+	diagnostics   diagnosticsState // 诊断信息的用量 health 来源与最近一次预览
 }
 
 type ProxyServiceOption func(*ProxyService)
@@ -146,6 +159,7 @@ func NewProxyService(proxy *mitm.ProxyServer, certManager *certs.Manager, caCert
 		caCertPEM:           copiedCert,
 		publicClient:        netproxy.NewHTTPClient(publicAPITimeout),
 		modelTestResults:    make(map[string]ModelAdapterTestResult),
+		modelTestStorePath:  appdata.ModelTestResultsFilePath(),
 		clientTakeoverLocks: newClientTakeoverLocks(),
 	}
 	for _, option := range options {
@@ -176,7 +190,7 @@ func NewProxyService(proxy *mitm.ProxyServer, certManager *certs.Manager, caCert
 	if err != nil {
 		logger.Errorf("init backend host failed: %v", err)
 	} else {
-		service.backendHost = host
+		service.attachBackendHost(host)
 	}
 	return service
 }
@@ -192,7 +206,7 @@ func (s *ProxyService) ensureBackendHost() error {
 	if err != nil {
 		return err
 	}
-	s.backendHost = host
+	s.attachBackendHost(host)
 	return nil
 }
 

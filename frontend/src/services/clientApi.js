@@ -5,23 +5,35 @@ import {
   DetectClientDrift,
   DisconnectCursorAccount,
   DiscoverProviderModels,
+  ExportConfig,
   GetClientUIStatus,
   GetCursorAccountStatus,
   GetCursorCAStatus,
   GetLicenseStatus,
+  GetLaunchResidue,
   GetLocalAccountStatus,
+  GetManagedFootprint,
   GetModelAdapterTestResults,
+  GetNetworkProxySettings,
+  GetRecentRequestSummaries,
   GetState,
   ImportClientProviderDraft,
   InstallCursorCA,
   ListClientStates,
+  ListConfigRestorePoints,
   LoadUserConfig,
   OpenLicenseRenewalPage,
+  PreviewClientRestore,
   RefreshLicense,
   ReleaseLicenseDevice,
   RemoveCursorCA,
+  ResolveModelCapabilities,
+  RestoreAllManaged,
   RestoreClientTakeover,
+  RestoreClientTakeoverWithPolicy,
+  RestoreConfigRestorePoint,
   SaveUserConfig,
+  SetNetworkProxySettings,
   StartCursorAccountLogin,
   StartProxy,
   StopProxy,
@@ -37,25 +49,26 @@ import {
   OpenHistoryWindow,
   OpenModelConfigWindow,
   OpenModelEditorWindow,
+  ReportFrontendError,
 } from "@bindings/cursor/internal/bridge/windowservice.js";
 
 const API_LOG_PREFIX = "[clientApi]";
 
-function logSuccess(name, payload, result) {
+export function logSuccess(name, payload, result) {
   console.log(`${API_LOG_PREFIX} ${name} response`, {
     payload,
     result,
   });
 }
 
-function logError(name, payload, error) {
+export function logError(name, payload, error) {
   console.error(`${API_LOG_PREFIX} ${name} error`, {
     payload,
     error,
   });
 }
 
-function withApiLogging(name, payload, runner) {
+export function withApiLogging(name, payload, runner) {
   return Promise.resolve()
     .then(() => runner())
     .then((result) => {
@@ -104,8 +117,40 @@ export function getProxyState() {
   return withApiLogging("GetState", undefined, () => GetState());
 }
 
+// 纯计算：留空的上下文窗口 / 最大输出在 Cursor 路径上的生效值与来源，入参不含密钥。
+export function resolveModelCapabilities(queries) {
+  return withApiLogging("ResolveModelCapabilities", queries, () => ResolveModelCapabilities(queries));
+}
+
+export function getNetworkProxySettings() {
+  return withApiLogging("GetNetworkProxySettings", undefined, () => GetNetworkProxySettings());
+}
+
+// console 只记模式:被拒绝的输入可能带账号密码,不原样写进日志。
+export function setNetworkProxySettings(settings) {
+  return withApiLogging("SetNetworkProxySettings", { mode: settings?.mode }, () => SetNetworkProxySettings(settings));
+}
+
+// 导出包不含凭据;保存框由 Go 侧弹出、直接写文件,这里只拿回写入路径。
+export function exportConfig() {
+  return withApiLogging("ExportConfig", undefined, () => ExportConfig());
+}
+
+export function listConfigRestorePoints() {
+  return withApiLogging("ListConfigRestorePoints", undefined, () => ListConfigRestorePoints());
+}
+
+export function restoreConfigRestorePoint(id) {
+  return withApiLogging("RestoreConfigRestorePoint", { id }, () => RestoreConfigRestorePoint(id));
+}
+
 export function getClientUIStatus() {
   return withApiLogging("GetClientUIStatus", undefined, () => GetClientUIStatus());
+}
+
+export function getRecentRequestSummaries(clientID) {
+  // 摘要已在 Go 侧脱敏(不含正文、URL query 与密钥),可走常规日志。
+  return withApiLogging("GetRecentRequestSummaries", { clientID }, () => GetRecentRequestSummaries(clientID));
 }
 
 export function getLocalAccountStatus() {
@@ -119,6 +164,15 @@ export function applyClientTakeover(clientID) {
 
 export function restoreClientTakeover(clientID) {
   return withApiLogging("RestoreClientTakeover", { clientID }, () => RestoreClientTakeover(clientID));
+}
+
+export function restoreClientTakeoverWithPolicy(clientID, policy) {
+  return withApiLogging("RestoreClientTakeoverWithPolicy", { clientID, policy }, () => RestoreClientTakeoverWithPolicy(clientID, policy));
+}
+
+// previewClientRestore:停用接管前预演会保留下来的外部修改(只有键名,不含取值)。
+export function previewClientRestore(clientID) {
+  return withApiLogging("PreviewClientRestore", { clientID }, () => PreviewClientRestore(clientID));
 }
 
 export function detectClientDrift(clientID) {
@@ -149,6 +203,21 @@ export function importClientProviderDraft(clientID) {
       logError("ImportClientProviderDraft", { clientID }, error);
       throw error;
     });
+}
+
+// 托管清单只有状态与数据目录路径,不含任何配置取值或密钥,可走常规日志。
+export function getManagedFootprint() {
+  return withApiLogging("GetManagedFootprint", undefined, () => GetManagedFootprint());
+}
+
+export function getLaunchResidue() {
+  return withApiLogging("GetLaunchResidue", undefined, () => GetLaunchResidue());
+}
+
+// restoreAllManaged:全部还原;disableBindings 为真即「卸载前清理」。
+export function restoreAllManaged(options) {
+  const payload = { disableBindings: Boolean(options?.disableBindings) };
+  return withApiLogging("RestoreAllManaged", payload, () => RestoreAllManaged(payload));
 }
 
 export function getHomeMetricsSummary() {
@@ -191,6 +260,11 @@ export function openModelEditor(index, adapterJSON) {
   return withApiLogging("OpenModelEditorWindow", { index, adapterJSON }, () =>
     OpenModelEditorWindow(index, adapterJSON),
   );
+}
+
+// 不走 withApiLogging:载荷就是错误本身,失败由 errorReport 吞掉,不再往 console 写一遍。
+export function reportFrontendError(report) {
+  return ReportFrontendError(report);
 }
 
 export function getModelEditorContext() {

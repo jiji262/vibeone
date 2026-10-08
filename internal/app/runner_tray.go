@@ -97,8 +97,18 @@ func (controller *desktopTray) bindEvents() {
 	eventBus.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
 		logger.Infof("应用版本：v%s", buildinfo.CurrentVersion())
 		controller.config.updater.Start()
-		go controller.startProxyOnLaunch()
+		captureResidueThenAutostart(func() { bridge.CaptureLaunchResidue(controller.config.proxy) }, controller.startProxyOnLaunch)
 	})
+}
+
+// spawnAutostart 是测试缝,生产即起一个 goroutine。
+var spawnAutostart = func(autostart func()) { go autostart() }
+
+// captureResidueThenAutostart 先同步拍下上次退出留下的改动,再在后台自启。顺序不能反:
+// 自启成功会按开关重新接管,之后就分不清哪些是上次留下的。
+func captureResidueThenAutostart(capture func(), autostart func()) {
+	capture()
+	spawnAutostart(autostart)
 }
 
 func (controller *desktopTray) startProxyOnLaunch() {

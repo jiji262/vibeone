@@ -65,8 +65,43 @@ func TestCodexConvertNonStreaming(t *testing.T) {
 	}
 }
 
-func TestCodexConvertStreaming(t *testing.T) {
+// TestCodexConvertDropsWebSearchToolAndWarns 钉住:chat-only 渠道上带 web_search 的 Codex 请求
+// 不再 400;上游收到的请求体里没有 tools,响应带 X-VibeOne-Warning。
+func TestCodexConvertDropsWebSearchToolAndWarns(t *testing.T) {
+	var gotBody map[string]any
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		raw, _ := io.ReadAll(r.Body)
+		_ = json.Unmarshal(raw, &gotBody)
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"id":"chatcmpl-2","created":123,"model":"gpt-5.3",` +
+			`"choices":[{"message":{"role":"assistant","content":"ok"},"finish_reason":"stop"}]}`))
+	}))
+	defer upstream.Close()
+
+	host := bindCodexFixture(t, upstream.URL, "/v1/chat/completions")
+	request := httptest.NewRequest(http.MethodPost, "/codex/v1/responses", strings.NewReader(
+		`{"model":"vibeone-main","input":"hi","tools":[{"type":"web_search"}]}`))
+	recorder := httptest.NewRecorder()
+	host.mux.ServeHTTP(recorder, request)
+
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("status = %d body=%s", recorder.Code, recorder.Body.String())
+	}
+	if warning := recorder.Header().Get("X-VibeOne-Warning"); warning != "dropped-tools=web_search" {
+		t.Fatalf("X-VibeOne-Warning = %q", warning)
+	}
+	if gotBody == nil {
+		t.Fatal("上游没有收到请求")
+	}
+	if _, exists := gotBody["tools"]; exists {
+		t.Fatalf("上游不应收到 tools: %#v", gotBody["tools"])
+	}
+}
+
+// newChatStreamUpstream 是一个 chat 形态的流式上游:校验收到 stream:true,依次回文本、工具调用与 [DONE]。
+func newChatStreamUpstream(t *testing.T) *httptest.Server {
+	t.Helper()
+	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var payload map[string]any
 		raw, _ := io.ReadAll(r.Body)
 		_ = json.Unmarshal(raw, &payload)
@@ -86,6 +121,10 @@ func TestCodexConvertStreaming(t *testing.T) {
 			flusher.Flush()
 		}
 	}))
+}
+
+func TestCodexConvertStreaming(t *testing.T) {
+	upstream := newChatStreamUpstream(t)
 	defer upstream.Close()
 
 	host := bindCodexFixture(t, upstream.URL, "/v1/chat/completions")

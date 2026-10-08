@@ -2,6 +2,9 @@ package store
 
 import (
 	"context"
+	"runtime"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -200,12 +203,22 @@ func TestBucketCacheBuildSurvivesTightQueryDeadline(t *testing.T) {
 	seedQueryFacts(t, db)
 	filter := latencyFilter()
 
-	// 极短的查询预算:调用进来时尚未到期,但任何继承该 deadline 的构建都会
-	// 在跑完之前被掐断(真机是 15 秒预算对上 30~40 秒的全量重建)。
-	tight, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
-	defer cancel()
-	if err := db.ensureBucketCache(tight, filter.Timezone, defaultAggregationVersion); err != nil {
-		t.Fatalf("首次建缓存被查询 deadline 掐断: %v", err)
+	// 查询 deadline 恰好在入口检查之后、构建开始之前到期。到期点由握手决定而
+	// 不是墙钟:继承该 deadline 的构建必然被掐断,正确实现必然不受影响。
+	query := newHandshakeDeadlineCtx(t)
+	result := make(chan error, 1)
+	go func() { result <- db.ensureBucketCache(query, filter.Timezone, defaultAggregationVersion) }()
+	select {
+	case err := <-result:
+		if !query.handshook.Load() {
+			t.Fatalf("握手点已移动:ensureBucketCache 不再在入口检查后经 context.AfterFunc 登记调用方 ctx(err=%v),测试需同步调整", err)
+		}
+		if err != nil {
+			t.Fatalf("首次建缓存被查询 deadline 掐断: %v", err)
+		}
+	case <-time.After(hangGuardTimeout):
+		query.expire()
+		t.Fatal("ensureBucketCache 在挂起守卫内未返回:握手点可能已移动,构建在等一个永不到期的调用方 ctx")
 	}
 
 	var registered int
@@ -215,4 +228,72 @@ func TestBucketCacheBuildSurvivesTightQueryDeadline(t *testing.T) {
 	if registered == 0 {
 		t.Fatal("缓存未注册,下次查询还会重来一遍全量重建")
 	}
+}
+
+// handshakeStackDepth 足够容纳「钩子 → context 包 → ensureBucketCache → 测试」这一段栈。
+const handshakeStackDepth = 32
+
+// handshakeDeadlineCtx 是测试自持的调用方 ctx,不看墙钟。context 包对实现了
+// AfterFunc 方法的父 ctx 改走该钩子:ensureBucketCache 入口检查后直接调用
+// context.AfterFunc 的那次登记即握手点,ctx 在此到期(DeadlineExceeded);
+// 其余登记(如 database/sql 查询时的 WithCancel)照常挂到内层 ctx 上。
+type handshakeDeadlineCtx struct {
+	context.Context
+	expire    context.CancelFunc
+	testDone  context.Context
+	handshook atomic.Bool
+	callbacks sync.WaitGroup
+}
+
+func newHandshakeDeadlineCtx(t *testing.T) *handshakeDeadlineCtx {
+	inner, expire := context.WithCancel(context.Background())
+	return &handshakeDeadlineCtx{Context: inner, expire: expire, testDone: t.Context()}
+}
+
+// Value 藏起内层 cancelCtx:否则 context 包会把子 ctx 直接挂到内层,绕过 AfterFunc 钩子。
+func (c *handshakeDeadlineCtx) Value(any) any { return nil }
+
+func (c *handshakeDeadlineCtx) Err() error {
+	if c.Context.Err() != nil {
+		return context.DeadlineExceeded
+	}
+	return nil
+}
+
+// AfterFunc 在握手点让 ctx 到期,并等此前登记的回调跑完:继承本 ctx 的子 ctx
+// 在 context.AfterFunc 返回前就已取消,变异体因此确定失败。握手这次登记的回调
+// 推迟到测试结束:立即调度会与 buckets.go 的 `ctx = buildCtx` 并发(已知缺陷,
+// 单独跟踪),-race 下必报;产品返回前会 stop 它,本测试也不验 Canceled 透传。
+func (c *handshakeDeadlineCtx) AfterFunc(f func()) func() bool {
+	if registeredByEnsureBucketCache() {
+		c.handshook.Store(true)
+		c.expire()
+		c.callbacks.Wait()
+		return context.AfterFunc(c.testDone, f)
+	}
+	c.callbacks.Add(1)
+	stop := context.AfterFunc(c.Context, func() { defer c.callbacks.Done(); f() })
+	return func() bool {
+		stopped := stop()
+		if stopped {
+			c.callbacks.Done()
+		}
+		return stopped
+	}
+}
+
+// registeredByEnsureBucketCache 只认 ensureBucketCache 直接调用 context.AfterFunc
+// 的那次登记;CallersFrames 会展开内联帧,内联不影响判定。
+func registeredByEnsureBucketCache() bool {
+	pcs := make([]uintptr, handshakeStackDepth)
+	frames := runtime.CallersFrames(pcs[:runtime.Callers(0, pcs)])
+	for callee, more := "", true; more; {
+		var frame runtime.Frame
+		frame, more = frames.Next()
+		if callee == "context.AfterFunc" && frame.Function == "cursor/internal/usage/store.(*Store).ensureBucketCache" {
+			return true
+		}
+		callee = frame.Function
+	}
+	return false
 }

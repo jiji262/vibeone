@@ -16,6 +16,8 @@ import (
 // Start 必须在端口被占时带退避重试等待释放,而不是立刻 EADDRINUSE 失败
 // 让新实例「打不开」;等待期间 ctx 取消(应用退出)要立即放弃。
 
+// newListenTestHost 建 host,测试结束(含 t.Fatal)时一定 Stop:NewHost 就会起后台
+// history 维护,不 Stop 就没人等它退出。
 func newListenTestHost(t *testing.T, listenAddr string) *Host {
 	t.Helper()
 	dir := t.TempDir()
@@ -29,6 +31,7 @@ func newListenTestHost(t *testing.T, listenAddr string) *Host {
 	if err != nil {
 		t.Fatalf("new host: %v", err)
 	}
+	t.Cleanup(func() { stopWithin(t, host, 3*time.Second) })
 	return host
 }
 

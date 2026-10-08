@@ -7,7 +7,11 @@ import SegmentedControl from "@/components/ui/SegmentedControl.vue";
 import Select from "@/components/ui/Select.vue";
 import Switch from "@/components/ui/Switch.vue";
 import ProviderModelRow from "@/components/providers/ProviderModelRow.vue";
-import { findPresetByBaseURL, presetHasPlaceholder, PROVIDER_PRESETS } from "@/data/providerPresets";
+import ProviderModelBatch from "@/components/providers/ProviderModelBatch.vue";
+import ProviderModelFilter from "@/components/providers/ProviderModelFilter.vue";
+import ProviderPresetPicker from "@/components/providers/ProviderPresetPicker.vue";
+import { useModelCapabilities } from "@/composables/useModelCapabilities";
+import { findPresetByBaseURL, findURLPlaceholder, presetKeyPlaceholder, PROVIDER_PRESETS } from "@/data/providerPresets";
 import { getLocalAccountStatus } from "@/services/clientApi";
 import {
   ANTHROPIC_IMAGE_PLACEMENT_AUTO,
@@ -15,6 +19,7 @@ import {
   ANTHROPIC_IMAGE_PLACEMENT_RELOCATE,
   ANTHROPIC_THINKING_EFFORT_DEFAULT,
   appState,
+  buildProviderCloneDraft,
   createEmptyProvider,
   createEmptyProviderModel,
   CUSTOM_HEADERS_DEFAULT_JSON,
@@ -26,8 +31,10 @@ import {
   PROMPT_CACHE_MODE_AUTO,
   saveProviderAt,
   toUserError,
+  uniqueProviderDisplayName,
   validateProviders,
 } from "@/state/appState";
+import { computeDiscoveryDiff, DISCOVERY_ALL, discoveryMark, filterByDiscovery, mergeDiscoveredModels } from "@/state/providerDraft";
 import { computed, reactive, ref, watch } from "vue";
 
 // Provider 编辑抽屉：两步（① 连接 ② 模型），保存即刻生效，列表始终可见。
@@ -35,6 +42,8 @@ const props = defineProps({
   visible: { type: Boolean, default: false },
   index: { type: Number, default: -1 },
   defaultType: { type: String, default: "openai" },
+  // 复制模式：源渠道下标。草稿是它的深拷贝（不带 ID 与 Key），保存时按新增追加，不沿用 index。
+  cloneFrom: { type: Number, default: -1 },
 });
 
 const emit = defineEmits(["close", "saved"]);
@@ -48,8 +57,6 @@ const anthropicImagePlacementOptions = [
   { label: "保留历史图片原位置", value: ANTHROPIC_IMAGE_PLACEMENT_PRESERVE },
   { label: "搬到最后一条用户消息", value: ANTHROPIC_IMAGE_PLACEMENT_RELOCATE },
 ];
-const presetRegionLabels = { global: "国际", cn: "国内", relay: "中转" };
-
 const draft = reactive(createEmptyProvider());
 const selectedPresetId = ref("");
 const searchQuery = ref("");
@@ -60,33 +67,41 @@ const discoveryError = ref("");
 const discoveredEndpoint = ref("");
 const saveError = ref("");
 const localAccount = ref(null);
+// 最近一次成功拉取与草稿的差异（{ added, missing } 或 null），只在抽屉内存里。
+const discoveryDiff = ref(null);
+const discoveryFilter = ref(DISCOVERY_ALL);
 
 const isNew = computed(() => props.index < 0);
+const isClone = computed(() => props.cloneFrom >= 0);
 const isLocalAccount = computed(() => draft.credentialSource === "local-codex");
-const title = computed(() => (isNew.value ? "新增渠道" : draft.displayName || "管理渠道"));
+const title = computed(() => {
+  if (isClone.value) return "复制渠道";
+  return isNew.value ? "新增渠道" : draft.displayName || "管理渠道";
+});
+const drawerKicker = computed(() => {
+  if (isClone.value) return "复制 PROVIDER";
+  return isNew.value ? "新增 PROVIDER" : "编辑 PROVIDER";
+});
 const selectedModels = computed(() => draft.models.filter((model) => model.enabled));
-const visibleModels = computed(() => {
+const searchedModels = computed(() => {
   const query = searchQuery.value.trim().toLowerCase();
   if (!query) return draft.models;
   return draft.models.filter((model) =>
     model.modelID.toLowerCase().includes(query) || model.displayName.toLowerCase().includes(query));
 });
-const presetOptions = computed(() =>
-  PROVIDER_PRESETS.map((preset) => ({
-    label: `${preset.name} · ${presetRegionLabels[preset.region]}`,
-    value: preset.id,
-  })),
-);
-const presetPlaceholderHint = computed(() => {
-  const preset = PROVIDER_PRESETS.find((item) => item.id === selectedPresetId.value);
-  return presetHasPlaceholder(preset) ? "该预设地址含 {} 占位符，请替换为厂商分配的值再保存。" : "";
-});
+const visibleModels = computed(() =>
+  filterByDiscovery(searchedModels.value, discoveryDiff.value, discoveryFilter.value));
+const selectedPreset = computed(() => PROVIDER_PRESETS.find((item) => item.id === selectedPresetId.value) ?? null);
+const apiKeyPlaceholder = computed(() => presetKeyPlaceholder(selectedPreset.value, draft.type));
 const connectionVerified = computed(() => Boolean(draft.baseURL && (draft.apiKey || isLocalAccount.value)));
 const baseURLPlaceholder = computed(() =>
   draft.type === "anthropic" ? "https://api.anthropic.com" : "https://api.openai.com/v1");
+// 调参面板里留空 token 字段的自动值（Cursor 路径），只在抽屉打开时解析。
+const { limitsFor } = useModelCapabilities(() =>
+  (props.visible ? draft.models.map((model) => ({ type: draft.type, modelID: model.modelID })) : []));
 
 watch(
-  () => [props.visible, props.index],
+  () => [props.visible, props.index, props.cloneFrom],
   ([visible]) => {
     if (!visible) return;
     resetDraft();
@@ -99,18 +114,32 @@ watch(isLocalAccount, async (isLocal) => {
   localAccount.value = await getLocalAccountStatus().catch(() => null);
 });
 
-function resetDraft() {
+// 编辑取已保存的渠道；复制取源渠道的深拷贝；都不是就是空白新渠道。
+function initialDraft() {
   const source = props.index >= 0 ? appState.providers[props.index] : null;
-  Object.assign(draft, source ? normalizeProvider(source) : { ...createEmptyProvider(), type: props.defaultType });
+  if (source) return normalizeProvider(source);
+  const cloneSource = isClone.value ? appState.providers[props.cloneFrom] : null;
+  const clone = cloneSource ? buildProviderCloneDraft(cloneSource, appState.providers) : null;
+  return clone || { ...createEmptyProvider(), type: props.defaultType };
+}
+
+function resetDraft() {
+  Object.assign(draft, initialDraft());
   if (!draft.type) draft.type = "openai";
   if (!draft.customHeadersJSON) draft.customHeadersJSON = CUSTOM_HEADERS_DEFAULT_JSON;
-  selectedPresetId.value = findPresetByBaseURL(draft.baseURL)?.id || "";
+  selectedPresetId.value = findPresetByBaseURL(draft.baseURL, draft.type)?.id || "";
   searchQuery.value = "";
   manualModelID.value = "";
   expandedModelID.value = "";
   discoveryError.value = "";
   discoveredEndpoint.value = "";
   saveError.value = "";
+  resetDiscoveryDiff();
+}
+
+function resetDiscoveryDiff() {
+  discoveryDiff.value = null;
+  discoveryFilter.value = DISCOVERY_ALL;
 }
 
 function applyPreset(presetId) {
@@ -119,7 +148,9 @@ function applyPreset(presetId) {
   if (!preset) return;
   if (draft.type !== preset.type) handleProviderTypeChange(preset.type);
   draft.baseURL = preset.baseURL;
-  if (!draft.displayName) draft.displayName = preset.name;
+  if (!draft.displayName) {
+    draft.displayName = uniqueProviderDisplayName(preset.name, appState.providers.map((provider) => provider.displayName));
+  }
 }
 
 function handleProviderTypeChange(type) {
@@ -147,35 +178,20 @@ function handleProviderTypeChange(type) {
   }));
   discoveryError.value = "";
   discoveredEndpoint.value = "";
-}
-
-function mergeDiscoveredModels(options) {
-  const existing = new Map(draft.models.map((model) => [model.modelID, model]));
-  const next = options.map((option) => {
-    const current = existing.get(option.id);
-    if (current) {
-      existing.delete(option.id);
-      return {
-        ...current,
-        displayName: current.displayName || option.displayName || option.id,
-        tooltipData: current.tooltipData || option.displayName || option.id,
-      };
-    }
-    return { ...createEmptyProviderModel(option.id, option.displayName || option.id), enabled: false };
-  });
-  // 手工添加与上游暂时缺失的模型都保留，避免刷新一次就丢配置。
-  for (const model of existing.values()) next.push(model);
-  draft.models = next;
+  resetDiscoveryDiff();
 }
 
 async function handleDiscoverModels() {
   discoveryError.value = "";
   saveError.value = "";
+  resetDiscoveryDiff();
   discoveryLoading.value = true;
   try {
     const result = await discoverProviderModels(draft);
     const options = Array.isArray(result?.models) ? result.models : [];
-    mergeDiscoveredModels(options);
+    const diff = computeDiscoveryDiff(draft.models, options);
+    draft.models = mergeDiscoveredModels(draft.models, options, createEmptyProviderModel);
+    discoveryDiff.value = diff;
     discoveredEndpoint.value = String(result?.endpoint || "");
     if (options.length === 0) {
       discoveryError.value = "接口返回成功，但没有发现可用模型；可以手工添加模型标识。";
@@ -200,11 +216,18 @@ function addManualModel() {
   }
   manualModelID.value = "";
   searchQuery.value = "";
+  discoveryFilter.value = DISCOVERY_ALL;
 }
 
 function toggleModel(model) {
   model.enabled = !model.enabled;
   if (!model.enabled && expandedModelID.value === model.modelID) expandedModelID.value = "";
+}
+
+// 批量停用后，展开中的调参面板若属于已停用模型就收起，与逐个停用一致。
+function collapseDisabledExpand() {
+  const expanded = draft.models.find((model) => model.modelID === expandedModelID.value);
+  if (expanded && !expanded.enabled) expandedModelID.value = "";
 }
 
 function toggleExpand(model) {
@@ -218,7 +241,19 @@ async function handleSave() {
     saveError.value = validationError;
     return;
   }
-  const result = await saveProviderAt(props.index, draft);
+  // 后端只拒绝 host 里的花括号，path 里的占位符会被原样打到上游，只能在这里拦。
+  const placeholder = findURLPlaceholder(draft.baseURL);
+  if (placeholder) {
+    saveError.value = `Base URL 里的 ${placeholder} 是占位符，请换成厂商分配的值再保存。`;
+    return;
+  }
+  // 复制模式提前做跨渠道校验（与写盘时同一套规则），并且永远按新增追加，不会覆盖源渠道。
+  const conflict = isClone.value ? validateProviders([...appState.providers, draft]) : "";
+  if (conflict) {
+    saveError.value = `复制出的渠道与已有渠道冲突：${conflict}`;
+    return;
+  }
+  const result = await saveProviderAt(isClone.value ? -1 : props.index, draft);
   if (!result.ok) {
     saveError.value = result.error;
     return;
@@ -232,7 +267,7 @@ async function handleSave() {
 <template>
   <Drawer
     :visible="visible"
-    :kicker="isNew ? '新增 PROVIDER' : '编辑 PROVIDER'"
+    :kicker="drawerKicker"
     :title="title"
     @close="emit('close')"
   >
@@ -254,17 +289,11 @@ async function handleSave() {
           </span>
         </div>
 
-        <label v-if="isNew" class="flex flex-col gap-2">
-          <span class="text-[14px] font-medium">从预设开始 <span class="font-normal text-ink-3">可选</span></span>
-          <Select
-            :model-value="selectedPresetId"
-            :options="presetOptions"
-            placeholder="选择常用厂商 / 中转站…"
-            aria-label="渠道预设"
-            @update:model-value="applyPreset"
-          />
-          <span v-if="presetPlaceholderHint" class="text-[13px] text-warn-ink">{{ presetPlaceholderHint }}</span>
-        </label>
+        <ProviderPresetPicker
+          v-if="isNew"
+          :model-value="selectedPresetId"
+          @update:model-value="applyPreset"
+        />
 
         <SegmentedControl
           :model-value="draft.type"
@@ -299,7 +328,10 @@ async function handleSave() {
           </label>
           <label class="flex flex-col gap-2">
             <span class="text-[14px] font-medium">API Key</span>
-            <Input v-model="draft.apiKey" type="password" allow-visibility-toggle autocomplete="off" placeholder="sk-..." />
+            <Input v-model="draft.apiKey" type="password" allow-visibility-toggle autocomplete="off" :placeholder="apiKeyPlaceholder" />
+            <span v-if="isClone" class="text-[12.5px] leading-[1.55] text-ink-3">
+              复制不会带上原渠道的 API Key，请填写新的 Key；模型显示名已加后缀，避免与原渠道重名。
+            </span>
           </label>
         </template>
 
@@ -361,6 +393,13 @@ async function handleSave() {
             :placeholder="`搜索 ${draft.models.length} 个模型`"
           />
         </div>
+        <ProviderModelFilter v-model="discoveryFilter" :diff="discoveryDiff" />
+        <ProviderModelBatch
+          :models="visibleModels"
+          :provider-id="draft.id"
+          :enabled-count="selectedModels.length"
+          @disabled="collapseDisabledExpand"
+        />
 
         <div class="flex flex-col gap-1">
           <ProviderModelRow
@@ -369,6 +408,8 @@ async function handleSave() {
             :model="model"
             :provider-type="draft.type"
             :expanded="expandedModelID === model.modelID"
+            :mark="discoveryMark(discoveryDiff, model.modelID)"
+            :auto-limits="limitsFor(draft.type, model.modelID)"
             @toggle="toggleModel(model)"
             @expand="toggleExpand(model)"
           />

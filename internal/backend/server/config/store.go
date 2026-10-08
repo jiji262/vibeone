@@ -8,7 +8,6 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
-	"time"
 
 	"gopkg.in/yaml.v3"
 )
@@ -21,8 +20,8 @@ const (
 	configDirMode = os.FileMode(0o700)
 )
 
-// CorruptConfigError 表示磁盘上的配置无法解析:原文件已改名保存,磁盘上已写回默认配置。
-// 调用方据此告诉用户旧配置去哪儿了——否则下一次 Save 会直接覆盖用户唯一的一份副本。
+// CorruptConfigError 表示磁盘上的配置无法加载(解析失败或语义校验失败):原文件保持不动,
+// 只另存了一份内容去重的副本。调用方据此沿用上次可用的配置,并告诉用户副本在哪儿。
 type CorruptConfigError struct {
 	BackupPath string
 	Err        error
@@ -33,9 +32,9 @@ func (corrupt *CorruptConfigError) Error() string {
 		return ""
 	}
 	if corrupt.BackupPath == "" {
-		return fmt.Sprintf("用户配置已损坏且备份失败,已重置为默认配置: %v", corrupt.Err)
+		return fmt.Sprintf("用户配置无法加载,原文件未改动,修正前沿用上次可用的配置: %v", corrupt.Err)
 	}
-	return fmt.Sprintf("用户配置已损坏,原文件已备份到 %s,已重置为默认配置: %v", corrupt.BackupPath, corrupt.Err)
+	return fmt.Sprintf("用户配置无法加载,原文件未改动(副本: %s),修正前沿用上次可用的配置: %v", corrupt.BackupPath, corrupt.Err)
 }
 
 func (corrupt *CorruptConfigError) Unwrap() error {
@@ -93,6 +92,20 @@ func (store *Store) snapshot() fileSnapshot {
 	}
 }
 
+// decodeConfig 是「config.yaml 能否加载」的唯一判据:Load 与 ArchiveIfUnloadable 共用。
+// 返回解析出的原始配置与归一化结果;原始配置供 Load 判断是否需要写回。
+func decodeConfig(data []byte) (Config, Config, error) {
+	var raw Config
+	if err := yaml.Unmarshal(data, &raw); err != nil {
+		return Config{}, Config{}, fmt.Errorf("解析用户配置失败: %w", err)
+	}
+	normalized, err := NormalizeConfig(raw)
+	if err != nil {
+		return Config{}, Config{}, err
+	}
+	return raw, normalized, nil
+}
+
 func (store *Store) Load(_ context.Context) (Config, error) {
 	if store == nil || strings.TrimSpace(store.path) == "" {
 		return DefaultConfig(), nil
@@ -115,13 +128,9 @@ func (store *Store) Load(_ context.Context) (Config, error) {
 
 	store.repairPermissionsLocked()
 
-	var current Config
-	if err := yaml.Unmarshal(data, &current); err != nil {
-		return store.recoverCorruptLocked(fmt.Errorf("解析用户配置失败: %w", err))
-	}
-	normalized, err := NormalizeConfig(current)
+	current, normalized, err := decodeConfig(data)
 	if err != nil {
-		return store.recoverCorruptLocked(err)
+		return store.preserveUnloadableLocked(data, err)
 	}
 	if shouldPersistNormalizedConfig(data, current, normalized) {
 		if err := store.saveLocked(normalized); err != nil {
@@ -131,7 +140,14 @@ func (store *Store) Load(_ context.Context) (Config, error) {
 	return normalized, nil
 }
 
+// Save 写盘但不留恢复点:供后台写入(如 SaveLastAgentModelHash)使用;用户显式保存走 SaveWithRestorePoint。
+// 磁盘原文无法加载时不写盘(写盘只能是用户的显式动作),按 Load 的规则留副本并返回 *CorruptConfigError。
 func (store *Store) Save(_ context.Context, cfg Config) (Config, error) {
+	return store.save(cfg, false)
+}
+
+// save 写盘;explicit 为用户显式保存:按需留恢复点,也可以覆盖无法加载的原文(副本由调用方先留好)。
+func (store *Store) save(cfg Config, explicit bool) (Config, error) {
 	if store == nil || strings.TrimSpace(store.path) == "" {
 		return Config{}, errors.New("配置存储未初始化")
 	}
@@ -144,6 +160,12 @@ func (store *Store) Save(_ context.Context, cfg Config) (Config, error) {
 	store.mu.Lock()
 	defer store.mu.Unlock()
 
+	if explicit {
+		store.keepRestorePointLocked(normalized)
+	} else if data, cause := store.unloadableContentLocked(); cause != nil {
+		// 无法加载的原文多半是用户正在改的文件,后台写入不能拿内存里的旧配置覆盖它。
+		return store.preserveUnloadableLocked(data, cause)
+	}
 	if err := store.saveLocked(normalized); err != nil {
 		return Config{}, err
 	}
@@ -188,20 +210,6 @@ func (store *Store) repairPermissionsLocked() {
 		}
 		_ = os.Chmod(sibling, configFileMode)
 	}
-}
-
-// recoverCorruptLocked 把无法解析的配置改名留档,再写回默认配置。
-// 不留档就直接写默认值,等于下一次 Save 静默毁掉用户唯一的一份配置。
-func (store *Store) recoverCorruptLocked(cause error) (Config, error) {
-	backupPath := fmt.Sprintf("%s.corrupt-%d", store.path, time.Now().Unix())
-	if err := os.Rename(store.path, backupPath); err != nil {
-		backupPath = ""
-	}
-	defaultConfig := DefaultConfig()
-	if err := store.saveLocked(defaultConfig); err != nil {
-		return DefaultConfig(), err
-	}
-	return defaultConfig, &CorruptConfigError{BackupPath: backupPath, Err: cause}
 }
 
 func shouldPersistNormalizedConfig(raw []byte, current Config, normalized Config) bool {
