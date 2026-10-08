@@ -41,13 +41,17 @@ func TestStopWaitsForEveryInFlightHistoryMaintenance(t *testing.T) {
 		}
 	}
 
+	dones := maintenanceDones(host)
+	current := dones[len(dones)-1]
+
 	stopped := make(chan error, 1)
 	go func() { stopped <- host.Stop(context.Background()) }()
 	for range 2 {
 		awaitSignal(t, cancelled, "Stop 未取消在途维护")
 	}
-	// 先放行当前这一轮:Stop 仍须等被换掉的那一轮。
+	// 先放行当前这一轮并等它彻底退出:Stop 仍须等被换掉的那一轮。
 	close(releases[1])
+	awaitSignal(t, current, "放行后当前这一轮维护未退出")
 	waitUntilStopBlocks(t, stopped)
 	close(releases[0])
 	if err := awaitSignal(t, stopped, "放行全部维护后 Stop 仍未返回"); err != nil {
@@ -72,6 +76,17 @@ func TestStopReturnsWithinContextWhenHistoryMaintenanceIgnoresCancel(t *testing.
 	awaitSignal(t, entered, "rebuild 之后维护未在后台启动")
 
 	stopWithin(t, host, 100*time.Millisecond)
+}
+
+// maintenanceDones 按启动顺序取出 Host 记着的每一轮维护的 done。
+func maintenanceDones(host *Host) []<-chan struct{} {
+	host.maintenance.mu.Lock()
+	defer host.maintenance.mu.Unlock()
+	dones := make([]<-chan struct{}, 0, len(host.maintenance.runs))
+	for _, run := range host.maintenance.runs {
+		dones = append(dones, run.done)
+	}
+	return dones
 }
 
 func awaitSignal[T any](t *testing.T, signal <-chan T, failure string) T {
