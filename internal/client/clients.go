@@ -110,7 +110,7 @@ func (s *ProxyService) restoreClientTakeover(clientID string, policy clientsengi
 		}
 	}
 	unlock := s.clientTakeoverLocks.lock(clientID)
-	summary, err := s.restoreClientLocked(clientID, policy)
+	summary, err := s.restoreClientLocked(clientID, policy, restoreCauseDisable)
 	unlock()
 	if err != nil {
 		return ClientTakeoverState{}, err

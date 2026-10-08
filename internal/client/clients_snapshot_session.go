@@ -18,18 +18,20 @@ const (
 	restoreCauseDisable = "disable"
 	restoreCauseStop    = "stop"
 	restoreCauseQuit    = "quit"
+	// restoreCauseRestoreAll 是设置页 / 激活页的「全部还原」与「卸载前清理」。
+	restoreCauseRestoreAll = "restore-all"
 )
 
-// restoreClientLocked 供「停用接管」使用,调用方持有该客户端的接管锁。返回这次恢复的摘要,
-// 没有快照可恢复时为空。
+// restoreClientLocked 供「停用接管」与「全部还原」使用(cause 写进摘要行),调用方持有该客户端的接管锁。
+// 返回这次恢复的摘要,没有快照可恢复时为空。
 // 没有快照条目时(停服后快照已丢弃):live 没有无歧义的接管证据(占位 key、vibeone- 别名、
 // Codex 模板名)即 no-op——用户自己的回环 /claude 地址不算;有证据或读不了才交给引擎的
 // 无快照恢复(Claude 只剥我方值,Codex 维持原错误)。
 // manifest 读不了时照旧走快照恢复,由引擎给出带手工出路的错误。
-func (s *ProxyService) restoreClientLocked(clientID string, policy clientsengine.RestorePolicy) (*clientsengine.RestoreSummary, error) {
+func (s *ProxyService) restoreClientLocked(clientID string, policy clientsengine.RestorePolicy, cause string) (*clientsengine.RestoreSummary, error) {
 	captured, _, err := clientsengine.SnapshotInfo(clientID)
 	if err != nil || captured {
-		return s.restoreSnapshotLocked(clientID, policy, restoreCauseDisable)
+		return s.restoreSnapshotLocked(clientID, policy, cause)
 	}
 	if !clientsengine.LiveMayCarryTakeover(clientID) {
 		return nil, nil

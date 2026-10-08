@@ -14,6 +14,12 @@ func (s *ProxyService) StopProxy() (ProxyState, error) {
 	logger.Infof("stop service requested")
 	s.lifecycleMu.Lock()
 	defer s.lifecycleMu.Unlock()
+	return s.stopLocked()
+}
+
+// stopLocked 是停止服务的全部步骤,调用方持有 lifecycleMu。StopProxy 与全部还原共用;
+// sync.Mutex 不可重入,持锁时不能再调 StopProxy,否则整个生命周期永久卡死。
+func (s *ProxyService) stopLocked() (ProxyState, error) {
 	fail := func(step string, err error) (ProxyState, error) {
 		logger.Errorf("stop service failed step=%s err=%v", step, err)
 		s.setLastError(err)

@@ -1,0 +1,128 @@
+package client
+
+import (
+	"context"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"cursor/internal/appdata"
+	serverconfig "cursor/internal/backend/server/config"
+	clientsengine "cursor/internal/clients"
+)
+
+// 证书移除会弹系统授权框,只能由用户在清单里单独点;全部还原连证书探针都不能碰。
+// 同时验证 Cursor 代理设置按值清理、登录缓存与 Claude 联动被还原。
+func TestRestoreAllNeverRemovesCertificate(t *testing.T) {
+	service, home := residueTestService(t)
+	forbidCertificateOps(t, service)
+	accountRestored := false
+	trustOps.RestoreCursorAccount = func(*ProxyService) error { accountRestored = true; return nil }
+	settingsPath := writeCursorUserSettings(t, home, `{"editor.fontSize":14,"http.proxy":"http://127.0.0.1:18080","http.proxySupport":"on"}`)
+	targets, err := clientsengine.DefaultClaudeIntegrationTargets(appdata.UsageClientIntegrationStatePath())
+	if err != nil {
+		t.Fatal(err)
+	}
+	enabled := serverconfig.Config{Clients: map[string]serverconfig.ClientBindingConfig{
+		serverconfig.ClientClaudeCode: {Enabled: true, Integrations: serverconfig.ClientIntegrationsConfig{VSCodeExtension: true}},
+	}}
+	if err := clientsengine.SyncClaudeIntegrations(enabled, targets, "http://127.0.0.1:18081", true); err != nil {
+		t.Fatalf("sync integrations: %v", err)
+	}
+
+	footprint, err := runRestoreAll(t, service, RestoreAllOptions{})
+	if err != nil {
+		t.Fatalf("RestoreAllManaged: %v", err)
+	}
+	assertFileContent(t, settingsPath, "{\n  \"editor.fontSize\": 14\n}\n")
+	if !accountRestored {
+		t.Fatal("全部还原应还原 Cursor 登录缓存")
+	}
+	if footprint.ClaudeVSCode || footprint.Pending {
+		t.Fatalf("全部还原后联动与代理都应还原: %+v", footprint)
+	}
+}
+
+// 卸载前清理:另外关掉全部接管开关与联动并保存,下次启动不会再接管。
+func TestRestoreAllDisableBindingsTurnsOffSwitches(t *testing.T) {
+	service, home := residueTestService(t)
+	claudePath := filepath.Join(home, ".claude", "settings.json")
+	writeLiveFile(t, claudePath, takenOverOriginal)
+	saved := saveEnabledClientConfig(t, service.store, serverconfig.ClientClaudeCode, func(cfg *serverconfig.Config) {
+		binding := cfg.Clients[serverconfig.ClientClaudeCode]
+		binding.Integrations = serverconfig.ClientIntegrationsConfig{VSCodeExtension: true, DesktopApp: true, SkipOnboarding: true}
+		cfg.Clients[serverconfig.ClientClaudeCode] = binding
+	})
+	if err := clientsengine.Apply(serverconfig.ClientClaudeCode, saved.Clients[serverconfig.ClientClaudeCode], "http://127.0.0.1:18081"); err != nil {
+		t.Fatalf("apply takeover: %v", err)
+	}
+
+	if _, err := runRestoreAll(t, service, RestoreAllOptions{DisableBindings: true}); err != nil {
+		t.Fatalf("RestoreAllManaged: %v", err)
+	}
+	assertFileContent(t, claudePath, takenOverOriginal)
+	cfg, err := service.store.Load(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	binding := cfg.Clients[serverconfig.ClientClaudeCode]
+	if binding.Enabled || binding.Integrations != (serverconfig.ClientIntegrationsConfig{}) {
+		t.Fatalf("卸载前清理应关掉接管开关与联动, got %+v", binding)
+	}
+}
+
+// 「全部还原」不带选项时不碰接管开关:下次启动仍按开关重新接管。
+func TestRestoreAllKeepsSwitchesByDefault(t *testing.T) {
+	service, home := residueTestService(t)
+	takeOverClaude(t, service, home)
+	before, err := os.ReadFile(service.configPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := runRestoreAll(t, service, RestoreAllOptions{}); err != nil {
+		t.Fatalf("RestoreAllManaged: %v", err)
+	}
+	assertFileContent(t, service.configPath, string(before))
+}
+
+// usage composer 没注入(用量组件创建失败)时,客户端恢复一律失败,错误要说清原因与手工出路。
+func TestRestoreAllExplainsMissingComposer(t *testing.T) {
+	service, home := residueTestService(t)
+	takeOverClaude(t, service, home)
+	service.clientOverlayState = clientOverlayState{}
+
+	_, err := runRestoreAll(t, service, RestoreAllOptions{})
+	if err == nil {
+		t.Fatal("composer 缺失时应报错")
+	}
+	for _, want := range []string{"用量统计组件", appdata.UsageClientOriginalRootPath()} {
+		if !strings.Contains(err.Error(), want) {
+			t.Fatalf("错误应包含 %q, got %v", want, err)
+		}
+	}
+}
+
+// 用户自己配的 Cursor 代理(公司代理)不是我方写的,全部还原绝不能删(停服时按键清理的旧路径会删)。
+func TestRestoreAllKeepsUserOwnCursorProxy(t *testing.T) {
+	service, home := residueTestService(t)
+	content := `{"http.proxy":"http://proxy.corp.example:8080","http.proxySupport":"on","cursor.general.disableHttp2":true}`
+	settingsPath := writeCursorUserSettings(t, home, content)
+
+	if _, err := runRestoreAll(t, service, RestoreAllOptions{}); err != nil {
+		t.Fatalf("RestoreAllManaged: %v", err)
+	}
+	assertFileContent(t, settingsPath, content)
+}
+
+// 钉住旧行为:停止服务仍按键清理 Cursor 代理设置(那时键必然是本次会话刚写的),
+// 不随全部还原改成按值清理——抽出 stopLocked 后 StopProxy 的步骤逐一不变。
+func TestStopProxyStillClearsCursorProxyByKey(t *testing.T) {
+	service, home := residueTestService(t)
+	settingsPath := writeCursorUserSettings(t, home, `{"editor.fontSize":14,"http.proxy":"http://127.0.0.1:18080","http.proxySupport":"fallback"}`)
+
+	if _, err := service.StopProxy(); err != nil {
+		t.Fatalf("StopProxy: %v", err)
+	}
+	assertFileContent(t, settingsPath, "{\n  \"editor.fontSize\": 14\n}\n")
+}
