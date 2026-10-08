@@ -36,6 +36,8 @@ func completedStreamCases() []terminalCase {
 			"event: message_start\ndata: {}\n\nevent: error\ndata: {\"type\":\"error\"}\n\n", bindClaudeFixture},
 		{"claude CRLF", "/claude/v1/messages", claudeStreamBody,
 			"event: message_start\r\ndata: {}\r\n\r\nevent: message_stop\r\ndata: {}\r\n\r\n", bindClaudeFixture},
+		{"claude 只用 CR 换行", "/claude/v1/messages", claudeStreamBody,
+			"event: message_start\rdata: {}\r\revent: message_stop\rdata: {\"type\":\"message_stop\"}\r\r", bindClaudeFixture},
 		{"codex response.completed", "/codex/v1/responses", codexStreamBody,
 			"event: response.created\ndata: {}\n\nevent: response.completed\ndata: {\"type\":\"response.completed\"}\n\n", bindCodexResponses},
 		{"codex response.failed", "/codex/v1/responses", codexStreamBody,
@@ -157,12 +159,12 @@ func TestDirectBodyCompleteByContentLengthThenCloseEndsCleanly(t *testing.T) {
 	}
 }
 
-// 真正被截断的流仍要中断:终止事件的帧没写完、正文里只是提到终止事件名、别家协议的终止事件,
-// 都不算已收口。
+// 真正被截断的流仍要中断:正文里只是提到终止事件名、别家协议的终止事件、
+// 还没写到终止事件,都不算已收口。
 func TestDirectStreamTerminalLookalikesStillAbort(t *testing.T) {
 	cases := []terminalCase{
-		{"终止帧没有空行收尾", "/claude/v1/messages", claudeStreamBody,
-			"event: message_start\ndata: {}\n\nevent: message_stop\ndata: {}\n", bindClaudeFixture},
+		{"CR 换行的流停在终止事件之前", "/claude/v1/messages", claudeStreamBody,
+			"event: message_start\rdata: {}\r\r", bindClaudeFixture},
 		{"正文提到 message_stop", "/claude/v1/messages", claudeStreamBody,
 			"event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"delta\":{\"text\":\"event: message_stop\"}}\n\n", bindClaudeFixture},
 		{"delta 里的 response.completed", "/codex/v1/responses", codexStreamBody,
@@ -199,6 +201,10 @@ func TestDirectStreamTerminalLookalikesStillAbort(t *testing.T) {
 // 判断不了正文是否完整时与 main 一样原样收尾:不中断连接,摘要如实记上游读失败并注明未中断。
 func TestDirectStreamUndecidableEndsLikeMain(t *testing.T) {
 	cases := []terminalCase{
+		{"终止帧没有空行收尾", "/claude/v1/messages", claudeStreamBody,
+			"event: message_start\ndata: {}\n\nevent: message_stop\ndata: {}\n", bindClaudeFixture},
+		{"chat [DONE] 之后只有一个换行", "/codex/v1/chat/completions", codexStreamBody,
+			chatDeltaFrame + "data: [DONE]\n", bindCodexChat},
 		{"超长 data 行的 type 在缓存上限之外", "/codex/v1/responses", codexStreamBody,
 			"data: {\"response\":{\"output\":\"" + overflowPad + "\"},\"type\":\"response.completed\"}\n\n", bindCodexResponses},
 		{"chat 超长块读不出 finish_reason", "/codex/v1/chat/completions", codexStreamBody,

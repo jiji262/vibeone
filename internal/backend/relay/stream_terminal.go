@@ -79,25 +79,33 @@ type terminalEventTracker struct {
 	shape        streamFailureShape
 	line         []byte
 	overflow     bool
+	afterCR      bool
 	frame        lineKind
 	undetermined bool
 	completed    bool
 }
 
+// verdict:终止事件所在的帧还没等到空行(SSE 客户端不会派发它),或当前帧有读不出类型的行,
+// 都判断不了是否完整。
 func (writer *terminalEventTracker) verdict() bodyVerdict {
 	switch {
 	case writer.completed:
 		return bodyComplete
-	case writer.undetermined:
+	case writer.undetermined || writer.frame != lineOrdinary:
 		return bodyUnknown
 	}
 	return bodyIncomplete
 }
 
-// scan 按 \n 切行;\r\n 的 \r 在 endLine 去掉。超长行只缓存前 maxTerminalLineBytes 字节并记溢出。
+// scan 按 SSE 的行尾切行:\n、\r 或 \r\n(跨块切开的 \r\n 也只算一个行尾)。
+// 超长行只缓存前 maxTerminalLineBytes 字节并记溢出。
 func (writer *terminalEventTracker) scan(chunk []byte) {
 	for len(chunk) != 0 {
-		index := bytes.IndexByte(chunk, '\n')
+		if writer.afterCR && chunk[0] == '\n' {
+			chunk = chunk[1:]
+		}
+		writer.afterCR = false
+		index := bytes.IndexAny(chunk, "\r\n")
 		segment := chunk
 		if index >= 0 {
 			segment = chunk[:index]
@@ -110,6 +118,7 @@ func (writer *terminalEventTracker) scan(chunk []byte) {
 		if index < 0 {
 			return
 		}
+		writer.afterCR = chunk[index] == '\r'
 		writer.endLine()
 		chunk = chunk[index+1:]
 	}
@@ -117,11 +126,10 @@ func (writer *terminalEventTracker) scan(chunk []byte) {
 
 // endLine 处理一整行:空行结束一帧,其余行按 classify 计入当前帧。
 func (writer *terminalEventTracker) endLine() {
-	line := bytes.TrimSuffix(writer.line, []byte("\r"))
-	if len(line) == 0 {
+	if len(writer.line) == 0 {
 		writer.endFrame()
 	} else {
-		writer.frame = max(writer.frame, writer.classify(line, writer.overflow))
+		writer.frame = max(writer.frame, writer.classify(writer.line, writer.overflow))
 	}
 	writer.line, writer.overflow = writer.line[:0], false
 }

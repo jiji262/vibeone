@@ -50,6 +50,22 @@ func TestTerminalTrackerOverflowedDataLine(t *testing.T) {
 	})
 }
 
+// 行尾按 SSE 认 \n、\r 与 \r\n(\r\n 跨块切开仍是一个行尾);终止事件所在的帧没等到空行时
+// SSE 客户端不会派发它,判断不了,与 main 一样收尾。
+func TestTerminalTrackerLineEndingsAndUnfinishedFrame(t *testing.T) {
+	const claude = anthropicFailureFrame
+	runTrackerCases(t, []trackerCase{
+		{"只用 CR", claude, []string{"event: message_stop\rdata: {}\r\r"}, bodyComplete},
+		{"CRLF 跨块切开", claude, []string{"event: message_stop\r", "\ndata: {}\r", "\n\r", "\n"}, bodyComplete},
+		{"LF 之后的 CR 是空行", claude, []string{"event: message_stop\ndata: {}\n\r"}, bodyComplete},
+		{"CRLF 不算两个行尾", claude, []string{"event: message_stop\r\n", "data: {}\r\n"}, bodyUnknown},
+		{"终止帧没有空行", claude, []string{"event: message_start\n\nevent: message_stop\ndata: {}\n"}, bodyUnknown},
+		{"只写了终止 event 行", claude, []string{"event: message_stop\n"}, bodyUnknown},
+		{"终止 event 行没写完", claude, []string{"event: message_start\n\nevent: message_st"}, bodyIncomplete},
+		{"终止 data 行没写完", anthropicFailureFrame, []string{`data: {"type":"message_stop"}`}, bodyIncomplete},
+	})
+}
+
 // chat 流以 [DONE] 或「一个块里全部 choice 都带非空 finish_reason」收口;超长块读不出 finish_reason。
 func TestTerminalTrackerChatFinishReason(t *testing.T) {
 	const chat = chatFailureFrame
