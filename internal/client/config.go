@@ -62,6 +62,10 @@ func (s *ProxyService) SaveUserConfig(cfg UserConfig) error {
 }
 
 func (s *ProxyService) emitUserConfigChanged(cfg UserConfig) {
+	if s.configChangedSink != nil {
+		s.configChangedSink(cfg)
+		return
+	}
 	app := application.Get()
 	if app == nil {
 		return
