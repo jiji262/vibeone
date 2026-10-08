@@ -103,7 +103,7 @@
     - Claude `message_stop` / `error`,Responses `response.completed` / `response.failed` / `response.incomplete` / `error`:认 `event:` 行,或 data 顶层的 `type`(嵌套字段、增量文本里的同名字样不算)。
     - chat:`data: [DONE]`,或一个块里全部 choice 都带非空 `finish_reason`(不发 `[DONE]` 的上游;其后 include_usage 的 usage 块不影响)。`n>1` 时上游按 choice 分块结束,第一个 choice 的结束块就判为已收口,此后被截断按正常结束(与改动前一致,只是少中断一次)。
     - 超过 64 KiB(`maxTerminalLineBytes`)的行只缓存前 64 KiB,从前缀里读 data 顶层的 `type`(OpenAI、Anthropic 都把它写在第一个字段,只发 data 行的上游一样能识别)。前缀里读不出 `type` 的帧,以及 chat 的超长块(`finish_reason` 写在 delta 之后),见下文「识别不了」。
-  - 未压缩的 JSON 正文(`application/json` 或 `+json` 结尾,任何路径,含非流式补全与 count_tokens):顶层对象或数组已闭合(之后只有空白)即已收口;停在值中间算没收完。只数括号与字符串边界,不校验语法。
+  - 未压缩的 JSON 正文(`application/json` 或 `+json` 结尾,任何路径,含非流式补全与 count_tokens):顶层对象或数组已闭合(之后只有空白)即已收口;停在值中间算没收完。只数括号与字符串边界,不校验语法。已知局限:标成 JSON 的多值正文(如 NDJSON)恰好断在第一个值之后,与完整的单值正文逐字节相同,只能判为已收口(结局与改动前相同,摘要记 `ok`);写出第二个值后才能认出是多值,按识别不了处理。
   - 已收口之后上游才读失败或空闲超时(不写 chunked 终止块、RST 等),按正常结束处理:不中断连接,摘要按状态码记 `ok`、不带错误文本,与改动前一致。非事件流按 `Content-Length` 收完时读正文本就得到正常结束,不经这条判定。
 - **识别不了的,与改动前一样原样收尾**(不中断、不补帧):压缩实体(`Content-Encoding` 非空且不是 identity;真被截断时,客户端解压会发现缺了压缩尾部,`stream_body_verdict_test.go` 以 gzip 验证)、非补全路径的事件流、终止事件所在的帧没等到空行就断开的事件流(严格的 SSE 客户端不派发这一帧,宽松的会照用)、出现过读不出是否终止的超长行(前缀里没有 `type`,或 chat 的超长块)而之后没收口的事件流、其他类型的正文、顶层是标量或闭合后还有内容的 JSON。摘要如实记上游读失败(`stream_interrupted` 或 `idle_timeout`),错误文本追加「无法判断响应是否完整，未中断连接」,所以这类请求即使客户端拿到了完整正文,也会出现在「最近失败」里。
 - **补终止错误帧**:代码已实现,由 `streamFailureFramesEnabled` 关闭(默认 `false`,放开条件写在常量注释里)。开启后,只有「事件流、无压缩编码、已写字节停在 SSE 帧边界、补全路径」四条同时满足才补一帧,message 用自造错误格式,绝不补 `[DONE]`、`message_stop`、`response.completed` 这类成功终止符。
