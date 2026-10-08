@@ -20,10 +20,12 @@ type Manager struct {
 	current     atomic.Pointer[Config]
 	listenersMu sync.RWMutex
 	listeners   []func(Config)
-	reloadMu    sync.Mutex
-	snapshot    fileSnapshot
-	lastReload  time.Time
-	reloadError string
+	// reloadListeners 只在热重载成功加载时回调,同受 listenersMu 保护。
+	reloadListeners []func(Config)
+	reloadMu        sync.Mutex
+	snapshot        fileSnapshot
+	lastReload      time.Time
+	reloadError     string
 	// health 与 failedSnapshot 受 reloadMu 保护;failedSnapshot 是最近一次无法加载的文件快照。
 	health         ConfigHealth
 	failedSnapshot fileSnapshot
@@ -161,18 +163,7 @@ func (manager *Manager) Subscribe(listener func(Config)) func() {
 	if manager == nil || listener == nil {
 		return func() {}
 	}
-	manager.listenersMu.Lock()
-	manager.listeners = append(manager.listeners, listener)
-	index := len(manager.listeners) - 1
-	manager.listenersMu.Unlock()
-	return func() {
-		manager.listenersMu.Lock()
-		defer manager.listenersMu.Unlock()
-		if index < 0 || index >= len(manager.listeners) {
-			return
-		}
-		manager.listeners[index] = nil
-	}
+	return manager.addListener(&manager.listeners, listener)
 }
 
 func (manager *Manager) LegacyRuntimeSnapshot(_ context.Context) (legacyruntime.RuntimeConfigSnapshot, error) {
@@ -261,15 +252,9 @@ func (manager *Manager) reloadIfChanged(ctx context.Context) {
 	manager.setCurrent(cfg)
 	manager.reloadMu.Unlock()
 	manager.notify(cfg)
+	manager.notifyReload(cfg)
 }
 
 func (manager *Manager) notify(cfg Config) {
-	manager.listenersMu.RLock()
-	listeners := append([]func(Config){}, manager.listeners...)
-	manager.listenersMu.RUnlock()
-	for _, listener := range listeners {
-		if listener != nil {
-			listener(cfg)
-		}
-	}
+	callListeners(manager.copyListeners(&manager.listeners), cfg)
 }
