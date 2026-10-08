@@ -112,17 +112,17 @@ func TestBucketWarmHookShutdownWaitsForWarmToExit(t *testing.T) {
 	if err := hook.Start(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	waitForGoroutineStack(t, "预热卡在 BeginTx", func(stack string) bool {
+	waitForGoroutineStack(t, stackWait{what: "预热卡在 BeginTx", match: func(stack string) bool {
 		return strings.Contains(stack, "(*Store).ensureBucketCache(") && strings.Contains(stack, "(*DB).BeginTx(")
-	}, nil)
+	}})
 	db.CancelBackgroundWork()
 	ctx, cancel := context.WithTimeout(context.Background(), warmShutdownTimeout)
 	defer cancel()
 	shutdownDone := make(chan error, 1)
 	go func() { shutdownDone <- hook.Shutdown(ctx) }()
-	waitForGoroutineStack(t, "Shutdown 停在等预热退出", func(stack string) bool {
+	waitForGoroutineStack(t, stackWait{what: "Shutdown 停在等预热退出", match: func(stack string) bool {
 		return strings.Contains(stack, "(*bucketWarmHook).Shutdown(")
-	}, shutdownDone)
+	}, returned: shutdownDone})
 	release()
 	if err := <-shutdownDone; err != nil || ctx.Err() != nil {
 		t.Fatalf("Shutdown err=%v ctx=%v", err, ctx.Err())
@@ -160,10 +160,18 @@ func holdSQLiteWriteLock(t *testing.T, path string) func() {
 	return release
 }
 
-// waitForGoroutineStack 轮询全部 goroutine 栈直到有一个满足 match;returned 非空时,
-// 它若先返回说明被等的调用没有阻塞,直接判失败。
-func waitForGoroutineStack(t *testing.T, what string, match func(string) bool, returned <-chan error) {
+// stackWait 描述要等的 goroutine 栈;returned 非空时,它若先返回说明被等的调用
+// 没有阻塞,直接判失败。
+type stackWait struct {
+	what     string
+	match    func(string) bool
+	returned <-chan error
+}
+
+// waitForGoroutineStack 轮询全部 goroutine 栈直到有一个满足 wait.match。
+func waitForGoroutineStack(t *testing.T, wait stackWait) {
 	t.Helper()
+	what, match, returned := wait.what, wait.match, wait.returned
 	deadline := time.After(warmShutdownTimeout)
 	buf := make([]byte, warmStackDumpBytes)
 	for {
