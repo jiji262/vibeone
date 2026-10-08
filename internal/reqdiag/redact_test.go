@@ -70,15 +70,19 @@ func TestRedactorRemovesAPIKeyHeaderValues(t *testing.T) {
 	}
 }
 
-// RedactTo 与 Redact 同一套规则,只是截断上限由调用方给:诊断信息里的日志行比错误摘要长得多。
-func TestRedactToUsesCallerLimitAfterRedaction(t *testing.T) {
+// Scrub 与 Redact 同一套脱敏规则,只是不截断;截断交给 TruncateRunes,
+// 调用方要在两步之间补自己的规则(诊断信息隐藏 host)时,必须在截断之前做完。
+func TestScrubDoesNotTruncateAndTruncateRunesCutsAfter(t *testing.T) {
 	secret := "upstream-secret-value-0123456789"
 	long := strings.Repeat("a", maxErrorRunes*3) + " " + secret
-	got := NewRedactor(secret).RedactTo(long, maxErrorRunes*4)
+	got := NewRedactor(secret).Scrub(long)
 	if strings.Contains(got, "upstream-secret") || !strings.HasSuffix(got, " "+redactedMark) {
-		t.Fatalf("应先脱敏再按调用方上限截断: %q", got[len(got)-40:])
+		t.Fatalf("Scrub 应脱敏且不截断: %q", got[len(got)-40:])
 	}
-	if cut := NewRedactor().RedactTo(strings.Repeat("错", 10), 4); cut != "错错错错…" {
+	if cut := TruncateRunes(strings.Repeat("错", 10), 4); cut != "错错错错…" {
 		t.Fatalf("超过上限应截断并补省略号: %q", cut)
+	}
+	if kept := TruncateRunes("错错", 4); kept != "错错" {
+		t.Fatalf("不超过上限应原样返回: %q", kept)
 	}
 }

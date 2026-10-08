@@ -54,16 +54,17 @@ func NewRedactor(secrets ...string) *Redactor {
 
 // Redact 依次替换已知秘密、令牌形态与 URL query,再清掉控制字符压成单行并截断到 maxErrorRunes 字。
 func (redactor *Redactor) Redact(text string) string {
-	return redactor.RedactTo(text, maxErrorRunes)
+	return TruncateRunes(redactor.Scrub(text), maxErrorRunes)
 }
 
 // RedactTo 与 Redact 规则相同,截断上限由调用方给出(先脱敏后截断);limit 须为正数。
 func (redactor *Redactor) RedactTo(text string, limit int) string {
-	return truncateRunes(redactor.scrub(text), limit)
+	return TruncateRunes(redactor.Scrub(text), limit)
 }
 
-// scrub 只脱敏、压成单行,不截断。
-func (redactor *Redactor) scrub(text string) string {
+// Scrub 与 Redact 规则相同,只脱敏、压成单行,不截断。调用方要补自己的规则时在 Scrub 之后、
+// TruncateRunes 之前做,否则跨过截断边界的片段会留下前缀。
+func (redactor *Redactor) Scrub(text string) string {
 	if text == "" {
 		return ""
 	}
@@ -81,7 +82,7 @@ func (redactor *Redactor) scrub(text string) string {
 // limitField 先限长再清控制字符:Route、RequestID、Model 等来自客户端或上游,
 // 不限长会让单个请求撑大环形缓冲与 requests.log,不清控制字符会在日志里伪造行。
 func limitField(text string) string {
-	return cleanControl(truncateRunes(text, maxFieldRunes))
+	return cleanControl(TruncateRunes(text, maxFieldRunes))
 }
 
 // cleanControl 把控制字符(换行、ESC、DEL、C1 等)换成空格,压成单行;没有时原样返回。
@@ -97,8 +98,8 @@ func cleanControl(text string) string {
 	}, text)
 }
 
-// truncateRunes 截到 limit 字并补省略号;只扫描前 limit 字,超长输入不做整串解码。
-func truncateRunes(text string, limit int) string {
+// TruncateRunes 截到 limit 字并补省略号;只扫描前 limit 字,超长输入不做整串解码。limit 须为正数。
+func TruncateRunes(text string, limit int) string {
 	count := 0
 	for offset := range text {
 		if count == limit {

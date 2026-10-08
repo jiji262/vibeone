@@ -116,3 +116,25 @@ func TestRecorderRememberedSecretsAreBounded(t *testing.T) {
 		t.Fatalf("当前秘密必须参与脱敏: %q", got)
 	}
 }
+
+// RecentUntruncated 与 Recent 做同样的输出时脱敏,但错误文本不截到 200 字:
+// 诊断信息要在截断之前补上自己的规则,否则跨过截断边界的秘密或 host 会留下前缀。
+func TestRecentUntruncatedRedactsWithoutCutting(t *testing.T) {
+	recorder := NewRecorder()
+	recorder.SetSecretSource(func() []string { return []string{"source-only-secret-0123"} })
+	tail := " lookup corp-gw.cut-host.example: no such host"
+	message := strings.Repeat("x", maxErrorRunes) + " source-only-secret-0123" + tail
+	recorder.Record(Summary{Client: ClientCodex, Class: ClassConnectFailed, Status: 502, Error: message})
+
+	full := recorder.RecentUntruncated(ClientCodex)
+	if len(full) != 1 || !strings.HasSuffix(full[0].Error, " "+redactedMark+tail) {
+		t.Fatalf("RecentUntruncated 应脱敏且保留全文: %+v", full)
+	}
+	short := recorder.Recent(ClientCodex)
+	if len(short) != 1 || utf8.RuneCountInString(short[0].Error) != maxErrorRunes+1 || strings.Contains(short[0].Error, "source-only") {
+		t.Fatalf("Recent 仍应先脱敏再截到 %d 字: %+v", maxErrorRunes, short)
+	}
+	if got := NewRecorder().RecentUntruncated(ClientCodex); got == nil || len(got) != 0 {
+		t.Fatalf("没有摘要时返回空切片: %#v", got)
+	}
+}
