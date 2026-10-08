@@ -5758,6 +5758,18 @@
         }
       ]
     },
+    "6258a2c6f9c89143": {
+      "source": "复制全文",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/diagnostics/DiagnosticsReport.vue",
+          "line": 76,
+          "column": 93
+        }
+      ]
+    },
     "62e8a477b4ad6b0b": {
       "source": "改用其他激活码",
       "kind": "text",
@@ -5893,11 +5905,6 @@
       "kind": "text",
       "placeholders": 0,
       "refs": [
-        {
-          "file": "src/components/diagnostics/DiagnosticsReport.vue",
-          "line": 76,
-          "column": 93
-        },
         {
           "file": "src/views/Models.vue",
           "line": 491,

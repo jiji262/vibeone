@@ -55,13 +55,17 @@ function button(root, label) {
   return hits[0];
 }
 
+// 复制到剪贴板的按钮。catalog 按中文源串取 key,裸「复制」已是 Models.vue「复制渠道」的条目(英文 Duplicate),
+// 所以这里必须用独立源串,见文件末尾的守护测试。
+const COPY_LABEL = "复制全文";
+
 const REPORT = { id: "report-1", text: "VibeOne diagnostic report\n\n[app]\nversion: 1.2.3\n", generatedAt: "2026-10-08T06:00:00Z" };
 
 test("预览之前复制与另存都不可点;生成预览后整段展示,复制的正是预览的全文", async () => {
   const calls = recordBindingCalls({ BuildDiagnosticReport: REPORT, SaveDiagnosticReport: "/tmp/vibeone-diagnostics.txt" });
   copiedText = null;
   const { root, unmount } = mount(DiagnosticsReport);
-  assert.equal(button(root, "复制").props.disabled, true);
+  assert.equal(button(root, COPY_LABEL).props.disabled, true);
   assert.equal(button(root, "另存为…").props.disabled, true);
   assert.deepEqual(calls, [], "打开抽屉不应自动生成或发送任何东西");
 
@@ -71,7 +75,7 @@ test("预览之前复制与另存都不可点;生成预览后整段展示,复制
   assert.match(textOf(root), /VibeOne diagnostic report/);
   assert.match(textOf(root), /version: 1\.2\.3/);
 
-  clickButton(root, "复制");
+  clickButton(root, COPY_LABEL);
   await settle();
   assert.equal(copiedText, REPORT.text);
   assert.match(textOf(root), /已复制/);
@@ -93,7 +97,7 @@ test("默认隐藏上游地址;切换后旧预览作废,必须重新生成才能
   assert.equal(toggle[0].props["aria-checked"], true, "默认勾选「隐藏上游地址」");
   toggle[0].props.onClick();
   await settle();
-  assert.equal(button(root, "复制").props.disabled, true, "改了选项后不能复制没预览过的内容");
+  assert.equal(button(root, COPY_LABEL).props.disabled, true, "改了选项后不能复制没预览过的内容");
   assert.doesNotMatch(textOf(root), /VibeOne diagnostic report/);
   clickButton(root, "生成预览");
   await settle();
@@ -116,7 +120,7 @@ test("另存时用户取消不提示;生成失败如实显示原因,复制与另
   clickButton(second.root, "生成预览");
   await settle();
   assert.match(textOf(second.root), /读取配置失败/);
-  assert.equal(button(second.root, "复制").props.disabled, true);
+  assert.equal(button(second.root, COPY_LABEL).props.disabled, true);
   second.unmount();
 });
 
@@ -194,4 +198,17 @@ test("诊断抽屉不发任何出站请求:只调用本机后端绑定", () => {
   ]) {
     assert.doesNotMatch(read(path), /\bfetch\(|XMLHttpRequest|sendBeacon|https?:\/\//, path);
   }
+});
+
+test("复制按钮用独立源串:catalog 条目只属于诊断抽屉,各语言译文是拷贝到剪贴板而不是复制一份", () => {
+  const catalog = JSON.parse(read("../src/i18n/generated/catalog.json")).entries;
+  const hits = Object.entries(catalog).filter(([, entry]) => entry.source === COPY_LABEL);
+  assert.equal(hits.length, 1, `catalog 里应有「${COPY_LABEL}」`);
+  const [id, entry] = hits[0];
+  assert.deepEqual([...new Set(entry.refs.map((ref) => ref.file))], ["src/components/diagnostics/DiagnosticsReport.vue"]);
+  const locale = (name) => JSON.parse(read(`../src/i18n/locales/${name}.json`))[id];
+  assert.match(locale("en-US"), /copy/i);
+  assert.doesNotMatch(locale("en-US"), /duplicate/i);
+  assert.match(locale("ja-JP"), /コピー/);
+  assert.match(locale("ru-RU"), /Копировать/);
 });

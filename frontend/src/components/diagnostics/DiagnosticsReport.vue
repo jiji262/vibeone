@@ -73,7 +73,7 @@ async function saveReport() {
     </div>
     <div class="mt-4 flex flex-wrap gap-2">
       <Button variant="primary" size="sm" :disabled="busy" @click="generate">{{ report ? "重新生成预览" : "生成预览" }}</Button>
-      <Button variant="secondary" size="sm" :disabled="busy || !report" @click="copyReport">复制</Button>
+      <Button variant="secondary" size="sm" :disabled="busy || !report" @click="copyReport">复制全文</Button>
       <Button variant="secondary" size="sm" :disabled="busy || !report" @click="saveReport">另存为…</Button>
     </div>
     <div
