@@ -97,7 +97,8 @@
 ### 5. 流中途失败
 
 - **直通流**:响应头已按上游状态发出后,上游读失败或空闲超时,默认 `panic(http.ErrAbortHandler)` 中断连接,不写 chunked 终止块。客户端看到断流,保留它按断流自动重试的语义。摘要错误文本追加「已中断与客户端的连接」。
-- **以下情况原样收尾,不算中途失败**:正常结束、上游本就回了 ≥400、写回客户端失败、客户端自己断开。
+- **以下情况原样收尾,不算中途失败**:正常结束、上游本就回了 ≥400、写回客户端失败、客户端自己断开,以及**已收口**的流。
+- **已收口**(`stream_terminal.go`):补全路径的未压缩事件流里,客户端协议的终止事件已经整帧(以空行收尾)写给客户端——Claude `message_stop` / `error`,Responses `response.completed` / `response.failed` / `response.incomplete`(认 `event:` 行,或 data 的 `type`),chat `data: [DONE]`。之后上游才读失败或空闲超时(不写 chunked 终止块、RST 等),按正常结束处理:不中断连接,摘要按状态码记 `ok`、不带错误文本,与改动前一致。压缩过的事件流(`Content-Encoding` 非空且不是 identity)识别不了终止事件,仍按中途失败中断。非事件流按 `Content-Length` 收完时读正文本就得到正常结束,不经这条判定。
 - **补终止错误帧**:代码已实现,由 `streamFailureFramesEnabled` 关闭(默认 `false`,放开条件写在常量注释里)。开启后,只有「事件流、无压缩编码、已写字节停在 SSE 帧边界、补全路径」四条同时满足才补一帧,message 用自造错误格式,绝不补 `[DONE]`、`message_stop`、`response.completed` 这类成功终止符。
 - **转换路径流**:上游流内 error 帧 → 补发 `response.failed`,message 为上游原话,记 `upstream_error`。读失败、空闲超时或未收口就断开 → 补发 `response.failed`,`error.type` 为 `server_error`,message 是原始错误文本,不加「VibeOne：」前缀(沿用旧行为)。
 
