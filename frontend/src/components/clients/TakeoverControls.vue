@@ -4,7 +4,7 @@ import AdoptExistingBar from "@/components/clients/AdoptExistingBar.vue";
 import { CLIENT_META } from "@/components/clients/clientMeta";
 import { useMessage } from "@/composables/useMessage";
 import { showModal } from "@/composables/useModal";
-import { confirmTakeoverDisable, runTakeoverDisable, withRestoreSummary } from "@/composables/useTakeoverDisable";
+import { confirmTakeoverDisable, disableDoneText, runTakeoverDisable } from "@/composables/useTakeoverDisable";
 import {
   applyClientTakeover,
   detectClientDrift,
@@ -84,15 +84,16 @@ async function handleDisable() {
     cancelText: "取消",
   });
   if (policy === null) return;
-  // 停服后快照已丢弃(引擎恢复成功即 Forget),这时停用只落盘开关,没有东西可恢复。
-  const doneText = snapshotAtText.value
+  // 快照时间在停用前取(之后条目即丢弃);是否真的恢复了看返回的 lastRestore:停服后快照已丢弃、
+  // 或条目陈旧只归档时,停用只落盘开关,文件没动。
+  const restoredText = snapshotAtText.value
     ? `已恢复至本次接管前配置(快照于 ${snapshotAtText.value})`
     : "已停用接管";
   void run(async () => {
     const state = await runTakeoverDisable(props.clientId, policy);
     await reloadUserConfig().catch(() => {});
     return state;
-  }, (state) => withRestoreSummary(doneText, state?.lastRestore), "停用接管失败");
+  }, (state) => disableDoneText(restoredText, state), "停用接管失败");
 }
 
 // 漂移处理之「收录为渠道」:只把外部改动收进渠道池,不改客户端配置,要不要改用它由用户决定。

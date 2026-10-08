@@ -12,14 +12,25 @@ import (
 	"cursor/internal/usage/overlay"
 )
 
-// failingFinishOverlay 执行回调后报错,模拟 overlay 收尾失败(真实实现此时会回滚 live)。
-type failingFinishOverlay struct{}
+// failingFinishOverlay 执行回调后报错,模拟 overlay 收尾失败。与真实实现(overlay.Manager.rollbackExternal)
+// 一样把 live 回滚到回调之前:受管配置由它自己写回,sidecar 交给 rollback 回调。不回滚的话 live 已恢复、
+// 条目还在,条目就成了陈旧条目,后续停服只归档不恢复,测不到「收尾失败要报错」。
+type failingFinishOverlay struct {
+	livePath string
+}
 
-func (failingFinishOverlay) ComposeExternal(_ overlay.Source, operation, _ func() error) error {
+func (double failingFinishOverlay) ComposeExternal(_ overlay.Source, operation, rollback func() error) error {
+	before, err := os.ReadFile(double.livePath)
+	if err != nil {
+		return err
+	}
 	if err := operation(); err != nil {
 		return err
 	}
-	return errors.New("overlay finish failed")
+	if err := os.WriteFile(double.livePath, before, 0o600); err != nil {
+		return err
+	}
+	return errors.Join(errors.New("overlay finish failed"), rollback())
 }
 
 // composeProbeOverlay 记录回调是否正在执行,供 Forget 时机断言。
@@ -83,11 +94,11 @@ func TestSnapshotForgottenAfterSuccessfulRestore(t *testing.T) {
 }
 
 func TestSnapshotKeptWhenOverlayFinishFails(t *testing.T) {
-	service, _, store := newSessionTestService(t, passthroughClientOverlay{})
+	service, settings, store := newSessionTestService(t, passthroughClientOverlay{})
 	if _, err := service.ApplyClientTakeover(serverconfig.ClientClaudeCode); err != nil {
 		t.Fatal(err)
 	}
-	AttachUsageOverlay(failingFinishOverlay{})(service)
+	AttachUsageOverlay(failingFinishOverlay{livePath: settings})(service)
 	if _, err := service.RestoreClientTakeover(serverconfig.ClientClaudeCode); err == nil {
 		t.Fatal("overlay 收尾失败应报错")
 	}

@@ -203,6 +203,14 @@
 - **规则**:①界面会标成「待还原」的状态,还原路径必须有一个能让它消失的结局:成功,或拒绝且错误写明手工出路(删哪几行、备份在哪)。「每次都报同一句没有出路的错误」不算 fail-closed。②没有基线时只剥无歧义的我方值(占位 key、模板证据),并且比捕获清洗更保守:捕获清洗解析不了就清空(改的是快照副本),直接改 live 时解析不了必须一个字节都不写;没有占位 key 的 auth.json 逐字节不动(可能是接管期间重新登录的凭据)。范式:`internal/clients/codex_no_snapshot.go`。
 - **测试**:用真实 Apply 造现场再 `ForgetSnapshot`,断言还原后清单不再 pending、下次启动的 `CaptureLaunchResidue` 为 clean(`internal/client/restore_all_codex_residue_test.go`)。
 
+### 陈旧条目只在「全部还原」里认,停服、退出、停用接管照旧拿旧快照覆盖(已修,2026-10-08)
+
+- **现象**:main 上停用接管从不删快照条目。升级后开关仍开着、本次会话服务没起来(自启被授权闸门拦下、端口被占),用户重新 `codex login` 后退出 VibeOne 或点「停用接管」:auth.json 被几个月前的快照整份覆盖,新登录丢失;Claude 侧会把用户删掉的旧 `ANTHROPIC_API_KEY` 补回去。
+- **根因**:陈旧判定(`RetireStaleSnapshot`)只接在全部还原的调用方 `restoreClientForAll`,停服 / 退出(`restoreCapturedSnapshotLocked`)与停用接管(`restoreClientLocked`)没有;停用前的预演 `RestoreConflicts` 也不认,三选一里「恢复接管前的值」成了无效选项;前端完成提示按停用前的 `snapshotCaptured` 说「已还原」。
+- **修法**:归档判定挪进两个共用的 Locked 函数开头(`retireStaleSnapshotLocked`),归档后直接返回、不再交给无快照恢复——陈旧判据(能严格解析、不含任何我方值)比无快照恢复的触发条件严,交过去只会是 no-op,却要再读一遍 live;预演对陈旧条目返回空;完成提示按这次返回的 `lastRestore` 判(`state/restoreChoice.js` 的 `disableDoneText`)。
+- **规则**:①保护性判据加在所有入口共用的那一层,不加在某个调用方;加之前列出全部入口(这里是停服、退出、停用、全部还原)各写一条测试(`restore_all_stale_test.go` 的 `staleEntryActions`)。②前端「已完成某事」的提示按后端这次返回的结果判,不按调用前的状态猜。
+- **测试替身**:`failingFinishOverlay` 注释说「真实实现此时会回滚 live」,实际没回滚;生产代码开始读 live 判陈旧后,它造出了现实里不存在的「live 已恢复、条目还在」现场。模拟回滚语义的替身必须真的回滚,注释不算。
+
 ## 界面文案与状态口径
 
 ### 对外承诺写在文案里,却没人回到代码核对

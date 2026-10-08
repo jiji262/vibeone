@@ -5,6 +5,7 @@ import {
   MODAL_EXTRA,
   RESTORE_POLICY_SNAPSHOT,
   chooseRestorePolicy,
+  disableDoneText,
   restoreNeedsChoice,
   restoreSummaryText,
   runRestore,
@@ -127,4 +128,17 @@ test("整份恢复、保留外部修改与其它修改时如实追加", () => {
   assert.match(many, /6/);
   assert.doesNotMatch(many, /\bf\b/);
   assert.ok(withRestoreSummary("已停用接管", { mode: "whole-file" }).startsWith("已停用接管"));
+});
+
+// 「已还原」只看这次停用是否真的按快照恢复了(返回里带 lastRestore),不看停用前有没有快照:
+// 陈旧条目(旧版留下、live 已不含我方值)只归档、文件一个字节没动,同样没有摘要
+// (internal/client/clients_snapshot_session.go 的 retireStaleSnapshotLocked)。
+test("停用接管的完成提示只在这次真的恢复了时才说已还原", () => {
+  const restored = "已停用接管，原配置已还原";
+  for (const state of [null, undefined, {}, { lastRestore: null }, { snapshotCaptured: true }]) {
+    assert.equal(disableDoneText(restored, state), "已停用接管");
+  }
+  assert.equal(disableDoneText(restored, { lastRestore: { mode: "field" } }), restored);
+  const whole = disableDoneText(restored, { lastRestore: { mode: "whole-file", backupFiles: ["/b"] } });
+  assert.ok(whole.startsWith(`${restored} · `) && whole.includes("整份恢复"), whole);
 });
