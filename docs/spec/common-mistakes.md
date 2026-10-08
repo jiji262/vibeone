@@ -177,6 +177,23 @@
 - **既有遗留(未修)**:正常运行中用户手改 config.yaml,后端热重载成功,前端同样不知道;之后在界面上保存或启动服务,会用旧的界面状态覆盖手改内容。修法同规则②,但会改变正常路径,需单独立项。
 - **回归入口**:`internal/backend/server/config/manager_health_test.go`、`manager_archive_test.go`、`store_decode_test.go`;`frontend/tests/startServiceConfigRecovery.test.mjs`(用 `@wailsio/runtime` 的 `setTransport` 记录真实绑定调用,方法名从生成的 bindings 反查)。
 
+## relay 直通流与诊断
+
+### 把「读上游出错」当成「请求没完成」,已收口的流被断流(2026-10-08 已修)
+
+- **现象**:直通流中途失败改为 `panic(http.ErrAbortHandler)` 之后,上游在 `message_stop` / `response.completed` / `data: [DONE]` 之后不写 chunked 终止块或 RST 断开(部分网关、CDN 如此),main 上客户端读到正常结束,改后被断流:Codex 整轮重试(重复请求与计费),摘要把成功请求记成 `stream_interrupted`。
+- **根因**:完成与否看的是传输层(`streamCopy` 有没有 readErr),而请求的完成判据在协议层(终止事件是否已整帧写给客户端)。
+- **为何漏检**:旧行为钉子只有「上游干净结束」,计划里的回归风险只列了「正常 EOF 被当成失败」,没有「协议已完成 × 传输层不干净」这个组合。
+- **规则**:改变传输错误的处置(中断、重试、记失败)之前,先写出协议层的「完成」判据,再为「已完成 × 无终止块 / RST / 空闲超时」各写一条经真实 HTTP 连接的测试(范式 `relay/stream_terminal_test.go`);识别不了的(压缩流)才沿用新处置,并写进 conventions §5。
+
+### 连接成因只看里层错误,把代理的锅甩给上游
+
+- net/http 经代理时把连代理失败包成 Op 为 `proxyconnect` 的 `*net.OpError`,里层仍是 `ECONNREFUSED` / DNS / 超时。按里层判成因,代理没开就会写成「对方拒绝连接」。判定成因先认是哪一跳失败;判据集中在 `reqdiag.ConnectCauseOf`,relay 与测速摘要共用。
+
+### 新增「每种组合只记一次」的日志照抄了一半
+
+- 剔除工具日志用包级 `sync.Map` 去重、`%s` 写客户端 type:能伪造 app.log 行,去重集合无界增长。同包的入口观察、清单外路径早就是 `onceSet`(64)+ 只记类别。新增这类日志直接复用 `onceSet`,外来字段截断后用 `%q`。
+
 ## 界面文案与状态口径
 
 ### 对外承诺写在文案里,却没人回到代码核对
