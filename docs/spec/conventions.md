@@ -42,7 +42,7 @@
 | `rate_limited` | 限流或额度不足 | `upstream` | 上游 429 | 是 |
 | `overloaded` | 上游过载 | `upstream` | 上游 503、529 | 是 |
 | `upstream_error` | 上游出错 | `upstream` | 上游其余 5xx;转换路径上游流内 error 帧 | 待定 |
-| `connect_failed` | 连不上上游 | `vibeone` | 拿到响应头前的连接层失败(自造 502),细分 dns、refused、tls、timeout、other | 待定 |
+| `connect_failed` | 连不上上游 | `vibeone` | 拿到响应头前的连接层失败(自造 502),细分 proxy、dns、refused、tls、timeout、other | 待定 |
 | `idle_timeout` | 上游长时间无响应 | `vibeone` | 空闲看门狗触发:拿到响应头前为自造 502,之后为流中途失败 | 待定 |
 | `stream_interrupted` | 响应中途断开 | `upstream` | 开流后读上游失败;转换路径非流式响应读一半失败(自造 502);Cursor 路径首事件之后的读失败 | 否(已有输出) |
 | `internal` | 内部错误 | `vibeone` | 构造上游请求或重写请求体失败、下游不支持 WebSocket(自造 500);上游 WebSocket 不支持双向流(自造 502) | 否 |
@@ -76,7 +76,7 @@
 - **拿到响应头之前**(`ClassifyTransport`):空闲看门狗已触发 → `idle_timeout`;客户端 ctx 已结束或错误是 `context.Canceled` → `client_cancelled`;连接层错误 → `connect_failed`;其余 → `unknown`。
 - **开流之后**(`ClassifyStreamRead`):看门狗 → `idle_timeout`;客户端 ctx 已结束 → `client_cancelled`;其余 → `stream_interrupted`。
 - **Cursor 路径**(`ClassifyError`):错误带上游状态码时按状态码归类;看门狗超时 → `idle_timeout`;`context.Canceled` → `client_cancelled`;已收到首个事件 → `stream_interrupted`;连接层错误 → `connect_failed`;其余 → `unknown`。
-- **连接成因**(`ConnectCauseOf`,按此顺序):`*net.DNSError` → dns;TLS/x509 错误 → tls;`ECONNREFUSED` → refused;`net.Error` 超时 → timeout;其余 `*net.OpError` → other。前四种在自造错误 message 里分别附「域名解析失败」「对方拒绝连接」「TLS 握手失败」「连接超时」,other 不附。
+- **连接成因**(`ConnectCauseOf`,按此顺序):Op 为 `proxyconnect` 的 `*net.OpError`(net/http 连网络代理失败的包装,里层仍是拒连、DNS、超时等原始错误,所以最先认)→ proxy;`*net.DNSError` → dns;TLS/x509 错误 → tls;`ECONNREFUSED` → refused;`net.Error` 超时 → timeout;其余 `*net.OpError` → other。前五种在自造错误 message 里分别附「网络代理连接失败」「域名解析失败」「对方拒绝连接」「TLS 握手失败」「连接超时」,other 不附。模型测速摘要用同一套措辞(`TestConnectCauseLabelsMatchRelayHints` 守护)。
 
 ### 4. 响应透传
 

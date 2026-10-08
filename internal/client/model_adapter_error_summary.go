@@ -38,6 +38,7 @@ func modelAdapterTestHTTPStatus(err error) int {
 // connectCauseLabels 与 relay 自造错误(relay/self_error.go 的 connectCauseHints)措辞一致,
 // 由 TestConnectCauseLabelsMatchRelayHints 静态比对守护。
 var connectCauseLabels = map[reqdiag.ConnectCause]string{
+	reqdiag.ConnectCauseProxy:   "网络代理连接失败",
 	reqdiag.ConnectCauseDNS:     "域名解析失败",
 	reqdiag.ConnectCauseRefused: "对方拒绝连接",
 	reqdiag.ConnectCauseTLS:     "TLS 握手失败",

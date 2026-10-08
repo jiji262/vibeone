@@ -31,6 +31,11 @@ func tlsVerifyError() error {
 	return &tls.CertificateVerificationError{Err: x509.UnknownAuthorityError{}}
 }
 
+// proxyConnectError 是 net/http 连网络代理失败时的包装形态。
+func proxyConnectError(err error) error {
+	return &net.OpError{Op: "proxyconnect", Net: "tcp", Err: err}
+}
+
 type fakeTimeout struct{}
 
 func (fakeTimeout) Error() string   { return "i/o timeout" }
@@ -54,6 +59,9 @@ func TestConnectCauseOf(t *testing.T) {
 		{"非 TLS 记录", wrapURL(tls.RecordHeaderError{Msg: "first record does not look like a TLS handshake"}), ConnectCauseTLS},
 		{"TLS 告警", wrapURL(&net.OpError{Op: "remote error", Err: tls.AlertError(40)}), ConnectCauseTLS},
 		{"拨号超时", wrapURL(timeoutError()), ConnectCauseTimeout},
+		{"代理拒连", wrapURL(proxyConnectError(refusedError())), ConnectCauseProxy},
+		{"代理域名解析失败", wrapURL(proxyConnectError(dnsError())), ConnectCauseProxy},
+		{"代理拨号超时", wrapURL(proxyConnectError(timeoutError())), ConnectCauseProxy},
 		{"其他网络层错误", wrapURL(&net.OpError{Op: "dial", Net: "tcp", Err: os.NewSyscallError("connect", syscall.ENETUNREACH)}), ConnectCauseOther},
 		{"非网络错误", errors.New("boom"), ConnectCauseNone},
 		{"空", nil, ConnectCauseNone},
@@ -86,6 +94,28 @@ func TestConnectCauseOfRealRefusedDial(t *testing.T) {
 	}
 	if got := ClassifyTransport(err, false, nil); got != ClassConnectFailed {
 		t.Fatalf("真实拒连应判为 connect_failed,得到 %s", got)
+	}
+}
+
+// TestConnectCauseOfRealDeadProxy 用真实的「代理连不上」错误链守住判定:拒连的是代理不是上游。
+func TestConnectCauseOfRealDeadProxy(t *testing.T) {
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("listen: %v", err)
+	}
+	proxyURL := &url.URL{Scheme: "http", Host: listener.Addr().String()}
+	_ = listener.Close()
+	transport := &http.Transport{Proxy: http.ProxyURL(proxyURL)}
+	defer transport.CloseIdleConnections()
+	_, err = (&http.Client{Transport: transport}).Get("https://upstream.test/")
+	if err == nil {
+		t.Fatal("代理端口已关闭,请求应失败")
+	}
+	if got := ConnectCauseOf(err); got != ConnectCauseProxy {
+		t.Fatalf("代理连不上应判为 proxy,得到 %q: %v", got, err)
+	}
+	if got := ClassifyTransport(err, false, nil); got != ClassConnectFailed {
+		t.Fatalf("代理连不上仍是 connect_failed,得到 %s", got)
 	}
 }
 
