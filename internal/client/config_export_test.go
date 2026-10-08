@@ -17,9 +17,9 @@ import (
 // usePromptSavePath 把系统保存框换成假实现,测试结束恢复。
 func usePromptSavePath(t *testing.T, prompt func(saveDialogRequest) (string, error)) {
 	t.Helper()
-	previous := promptSavePath
-	promptSavePath = prompt
-	t.Cleanup(func() { promptSavePath = previous })
+	previous := showSaveDialog
+	showSaveDialog = prompt
+	t.Cleanup(func() { showSaveDialog = previous })
 }
 
 // exportSecrets 是夹具里出现的全部凭据片段,导出文件里一个都不能有。
@@ -208,7 +208,7 @@ func TestExportConfigLeavesConfigUntouched(t *testing.T) {
 
 // TestDefaultPromptSavePathWithoutAppFails 钉住:没有 Wails 应用(测试进程)时默认实现直接报错,不会去弹系统保存框。
 func TestDefaultPromptSavePathWithoutAppFails(t *testing.T) {
-	if path, err := defaultPromptSavePath(saveDialogRequest{Filename: "x.json"}); err == nil || path != "" {
+	if path, err := defaultShowSaveDialog(saveDialogRequest{Filename: "x.json"}); err == nil || path != "" {
 		t.Fatalf("没有应用时应报错: %q %v", path, err)
 	}
 }
