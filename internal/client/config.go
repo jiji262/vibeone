@@ -48,7 +48,8 @@ func (s *ProxyService) SaveUserConfig(cfg UserConfig) error {
 	if s.backendHost != nil {
 		normalized, err = s.backendHost.SaveConfig(ctx, cfg)
 	} else if s.store != nil {
-		normalized, err = s.store.Save(ctx, cfg)
+		// 兜底路径同样是用户显式保存:删除渠道或改动凭据前留恢复点。
+		normalized, err = s.store.SaveWithRestorePoint(ctx, cfg)
 	} else {
 		return nil
 	}
