@@ -5,30 +5,20 @@ package relay
 
 import (
 	"bytes"
-	"encoding/json"
 	"net/http"
-	"slices"
-	"strings"
 )
 
-// maxTerminalLineBytes 是逐行识别时缓存的单行上限(与用量捕获的单帧上限同级);
-// 更长的行不解析 data,只靠 event 行识别(OpenAI 与 Anthropic 都会发 event 行)。
+// maxTerminalLineBytes 是逐行识别时缓存的单行上限(与用量捕获的单帧上限同级),
+// 一帧各 data 行拼起来的值也只缓存这么多。更长的只留前缀:OpenAI 与 Anthropic 都把 type
+// 写在 data 的第一个字段,前缀里读得出;读不出的帧判为识别不了。
 const maxTerminalLineBytes = 64 << 10
-
-// chatDoneSentinel 是 chat 流的结束哨兵。
-const chatDoneSentinel = "[DONE]"
-
-// terminalEvents 是各客户端协议的终止事件名(SSE event 名与 data 的 type 同值)。
-var terminalEvents = map[streamFailureShape][]string{
-	anthropicFailureFrame: {"message_stop", "error"},
-	responsesFailureFrame: {"response.completed", "response.failed", "response.incomplete"},
-}
 
 // bodyVerdict 是对「已写给客户端的正文是否完整」的判断。
 type bodyVerdict int
 
 const (
-	// bodyUnknown:识别不了(压缩实体、既非 JSON 也非补全路径事件流、顶层不是单个对象或数组)。
+	// bodyUnknown:识别不了(压缩实体、既非 JSON 也非补全路径事件流、顶层不是单个对象或数组、
+	// 终止帧没等到空行、超长行读不出是否终止)。
 	bodyUnknown bodyVerdict = iota
 	bodyIncomplete
 	bodyComplete
@@ -86,25 +76,42 @@ func (writer *completionWriter) Flush() {
 func (writer *completionWriter) Unwrap() http.ResponseWriter { return writer.ResponseWriter }
 
 // terminalEventTracker 逐行看事件流:某一帧里出现终止事件,且该帧以空行收尾,即记为已收口。
+// event 行逐行判定;data 行按 SSE 用 \n 拼成一份,整帧一起判定(见 frameKind)。
+// 出现过读不出类型、也没有终止事件的帧之后,只要没收口就判为识别不了。
 type terminalEventTracker struct {
-	shape     streamFailureShape
-	line      []byte
-	overflow  bool
-	pending   bool
-	completed bool
+	shape        streamFailureShape
+	line         []byte
+	overflow     bool
+	afterCR      bool
+	event        lineKind
+	data         []byte
+	hasData      bool
+	dataOverflow bool
+	undetermined bool
+	completed    bool
 }
 
+// verdict:终止事件所在的帧还没等到空行(SSE 客户端不会派发它),或当前帧读不出类型,
+// 都判断不了是否完整。
 func (writer *terminalEventTracker) verdict() bodyVerdict {
-	if writer.completed {
+	switch {
+	case writer.completed:
 		return bodyComplete
+	case writer.undetermined || writer.frameKind() != lineOrdinary:
+		return bodyUnknown
 	}
 	return bodyIncomplete
 }
 
-// scan 按 \n 切行;\r\n 的 \r 在 endLine 去掉。超长行只记溢出,不再缓存。
+// scan 按 SSE 的行尾切行:\n、\r 或 \r\n(跨块切开的 \r\n 也只算一个行尾)。
+// 超长行只缓存前 maxTerminalLineBytes 字节并记溢出。
 func (writer *terminalEventTracker) scan(chunk []byte) {
 	for len(chunk) != 0 {
-		index := bytes.IndexByte(chunk, '\n')
+		if writer.afterCR && chunk[0] == '\n' {
+			chunk = chunk[1:]
+		}
+		writer.afterCR = false
+		index := bytes.IndexAny(chunk, "\r\n")
 		segment := chunk
 		if index >= 0 {
 			segment = chunk[:index]
@@ -117,52 +124,54 @@ func (writer *terminalEventTracker) scan(chunk []byte) {
 		if index < 0 {
 			return
 		}
+		writer.afterCR = chunk[index] == '\r'
 		writer.endLine()
 		chunk = chunk[index+1:]
 	}
 }
 
-// endLine 处理一整行:空行结束一帧,其余行看是否带终止事件。
+// endLine 处理一整行:空行结束一帧,其余行按 addLine 计入当前帧。
 func (writer *terminalEventTracker) endLine() {
-	line := bytes.TrimSuffix(writer.line, []byte("\r"))
-	switch {
-	case len(line) == 0:
-		writer.completed = writer.completed || writer.pending
-		writer.pending = false
-	case !writer.overflow && writer.terminalLine(string(line)):
-		writer.pending = true
+	if len(writer.line) == 0 {
+		writer.endFrame()
+	} else {
+		writer.addLine(writer.line, writer.overflow)
 	}
 	writer.line, writer.overflow = writer.line[:0], false
 }
 
-func (writer *terminalEventTracker) terminalLine(line string) bool {
-	if name, ok := strings.CutPrefix(line, "event:"); ok {
-		return writer.isTerminal(strings.TrimSpace(name))
+func (writer *terminalEventTracker) endFrame() {
+	switch writer.frameKind() {
+	case lineTerminal:
+		writer.completed = true
+	case lineUndetermined:
+		writer.undetermined = true
 	}
-	data, ok := strings.CutPrefix(line, "data:")
-	if !ok {
-		return false
-	}
-	data = strings.TrimSpace(data)
-	if writer.shape == chatFailureFrame {
-		return data == chatDoneSentinel
-	}
-	var payload struct {
-		Type string `json:"type"`
-	}
-	return writer.mentionsTerminal(data) && json.Unmarshal([]byte(data), &payload) == nil && writer.isTerminal(payload.Type)
+	writer.event, writer.data, writer.hasData, writer.dataOverflow = lineOrdinary, writer.data[:0], false, false
 }
 
-// mentionsTerminal 是解析 data 之前的廉价预筛:多数增量帧不含任何终止事件名。
-func (writer *terminalEventTracker) mentionsTerminal(data string) bool {
-	for _, name := range terminalEvents[writer.shape] {
-		if strings.Contains(data, name) {
-			return true
-		}
+// appendData 把一行 data 的值拼进当前帧:与上一行之间补 \n(SSE 的拼法)。
+// truncated 表示这一行只缓存了前缀,此后拼进来的不再是真实值的前缀,一律丢弃。
+func (writer *terminalEventTracker) appendData(value []byte, truncated bool) {
+	if writer.hasData {
+		writer.appendBounded(dataLineSeparator)
 	}
-	return false
+	writer.hasData = true
+	writer.appendBounded(bytes.TrimSpace(value))
+	writer.dataOverflow = writer.dataOverflow || truncated
 }
 
-func (writer *terminalEventTracker) isTerminal(name string) bool {
-	return slices.Contains(terminalEvents[writer.shape], name)
+// dataLineSeparator 是 SSE 拼接同一帧多行 data 时插入的分隔。
+var dataLineSeparator = []byte{'\n'}
+
+// appendBounded 只缓存前 maxTerminalLineBytes 字节,超出即记溢出。
+func (writer *terminalEventTracker) appendBounded(part []byte) {
+	if writer.dataOverflow {
+		return
+	}
+	if room := maxTerminalLineBytes - len(writer.data); len(part) > room {
+		writer.dataOverflow = true
+		part = part[:room]
+	}
+	writer.data = append(writer.data, part...)
 }
