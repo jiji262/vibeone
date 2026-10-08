@@ -22,7 +22,7 @@ const emit = defineEmits(["disable"]);
 const TONE_BADGE = { ok: "accent", warn: "warn", danger: "danger", idle: "neutral" };
 
 const meta = computed(() => CLIENT_META[props.clientId] || { name: "", icon: "" });
-// 接管开着但服务停了:配置已按停止流程整份恢复,CLI 并不走本机中继。与侧栏圆点、中继页同口径报「已暂停」,
+// 接管开着但服务停了:配置已按停止流程恢复,CLI 并不走本机中继。与侧栏圆点、中继页同口径报「已暂停」,
 // 并盖过漂移 / 快照损坏——那两种情况由下方 TakeoverControls 单独给出处理入口。
 const paused = computed(() => takeoverPaused(props.binding, appState.serviceRunning));
 const tone = computed(() => (paused.value ? "idle" : clientStatusTone(props.binding, props.takeoverState)));

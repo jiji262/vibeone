@@ -171,7 +171,7 @@ function claudeCodeChanges() {
   return [
     {
       title: "~/.claude/settings.json",
-      body: "接管会改写这个文件，把 Claude Code 的请求指向本机中继。停止服务、停用接管或退出 VibeOne 时，它会整份恢复成第一次接管前的版本，这之后你对它做的修改都会被覆盖。VibeOne 被强制退出时不会自动恢复，请重新打开 VibeOne，或手动停用接管。",
+      body: "接管会改写这个文件，把 Claude Code 的请求指向本机中继。停止服务、停用接管或退出 VibeOne 时，只有接管写入的几项（请求地址、密钥与模型别名）恢复成本次接管前的值，你在接管期间对这个文件的其它修改会保留。VibeOne 被强制退出时不会自动恢复，请重新打开 VibeOne，或手动停用接管。",
     },
     {
       // overlay/claude.go:metrics / logs / traces 三路 OTLP + OTEL_LOG_TOOL_DETAILS;OTEL_LOG_USER_PROMPTS /
@@ -186,7 +186,7 @@ function codexChanges() {
   return [
     {
       title: "~/.codex/config.toml",
-      body: "接管期间被换成一份最小配置，你的 MCP 服务器、profiles、审批与沙箱策略、项目信任设置暂时不生效。",
+      body: "接管只改写几项：model_provider、model 与推理强度指向本机中继，另写一张 [model_providers.custom]；你的 MCP 服务器、profiles、审批与沙箱策略、项目信任设置照常生效。你自己的 [model_providers.custom]、根级 profile，以及会改变请求或让接管失效的设置（web_search、service_tier、model_reasoning_summary、forced_login_method、[features]、[tools] 等）在接管期间暂时移走。用 --profile 指定的 profile 不受影响，可能绕开中继。文件写法不支持定向合并时（例如用内联表写 model_providers），仍整份换成一份最小配置。",
     },
     {
       title: "~/.codex/auth.json",
@@ -200,7 +200,7 @@ function codexChanges() {
     },
     {
       title: "",
-      body: "停止服务、停用接管或退出 VibeOne 时，config.toml 与 auth.json 会整份恢复成第一次接管前的版本，这之后你对它们做的修改都会被覆盖。VibeOne 被强制退出时不会自动恢复，请重新打开 VibeOne，或手动停用接管。",
+      body: "停止服务、停用接管或退出 VibeOne 时，config.toml 只把接管改写和暂时移走的几项恢复成本次接管前的值，你在接管期间对它的其它修改会保留；这几项在接管期间被改过的话，保留改过的值；文件写法不支持定向合并时整份恢复。auth.json 整份恢复成本次接管前的版本。VibeOne 被强制退出时不会自动恢复，请重新打开 VibeOne，或手动停用接管。",
     },
   ];
 }

@@ -9,7 +9,9 @@ import {
   GetCursorAccountStatus,
   GetCursorCAStatus,
   GetLicenseStatus,
+  GetLaunchResidue,
   GetLocalAccountStatus,
+  GetManagedFootprint,
   GetModelAdapterTestResults,
   GetRecentRequestSummaries,
   GetState,
@@ -18,11 +20,14 @@ import {
   ListClientStates,
   LoadUserConfig,
   OpenLicenseRenewalPage,
+  PreviewClientRestore,
   RefreshLicense,
   ReleaseLicenseDevice,
   RemoveCursorCA,
   ResolveModelCapabilities,
+  RestoreAllManaged,
   RestoreClientTakeover,
+  RestoreClientTakeoverWithPolicy,
   SaveUserConfig,
   StartCursorAccountLogin,
   StartProxy,
@@ -133,6 +138,15 @@ export function restoreClientTakeover(clientID) {
   return withApiLogging("RestoreClientTakeover", { clientID }, () => RestoreClientTakeover(clientID));
 }
 
+export function restoreClientTakeoverWithPolicy(clientID, policy) {
+  return withApiLogging("RestoreClientTakeoverWithPolicy", { clientID, policy }, () => RestoreClientTakeoverWithPolicy(clientID, policy));
+}
+
+// previewClientRestore:停用接管前预演会保留下来的外部修改(只有键名,不含取值)。
+export function previewClientRestore(clientID) {
+  return withApiLogging("PreviewClientRestore", { clientID }, () => PreviewClientRestore(clientID));
+}
+
 export function detectClientDrift(clientID) {
   return withApiLogging("DetectClientDrift", { clientID }, () => DetectClientDrift(clientID));
 }
@@ -161,6 +175,21 @@ export function importClientProviderDraft(clientID) {
       logError("ImportClientProviderDraft", { clientID }, error);
       throw error;
     });
+}
+
+// 托管清单只有状态与数据目录路径,不含任何配置取值或密钥,可走常规日志。
+export function getManagedFootprint() {
+  return withApiLogging("GetManagedFootprint", undefined, () => GetManagedFootprint());
+}
+
+export function getLaunchResidue() {
+  return withApiLogging("GetLaunchResidue", undefined, () => GetLaunchResidue());
+}
+
+// restoreAllManaged:全部还原;disableBindings 为真即「卸载前清理」。
+export function restoreAllManaged(options) {
+  const payload = { disableBindings: Boolean(options?.disableBindings) };
+  return withApiLogging("RestoreAllManaged", payload, () => RestoreAllManaged(payload));
 }
 
 export function getHomeMetricsSummary() {

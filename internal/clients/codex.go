@@ -37,16 +37,44 @@ func codexReasoningEffort(value string) string {
 // codexConfigForRelay 生成整份 config.toml。字段顺序与空行布局照抄外部配置
 // 管理工具的模板;wire_api 固定 responses,
 // 形态差异由 relay 转换(Plan 3),客户端侧永不改写,免重启热切换。
-// 整份覆盖写盘,所以此前写入的 [model_providers.*] 块会被这次写入一并抹掉,不会留下重影。
+// 它也是定向合并的退路:不支持合并的写法、旧版本建的会话仍整份写入它。
 func codexConfigForRelay(relayBaseURL string, reasoningEffort string) string {
+	target := codexTarget{relayBaseURL: relayBaseURL, effort: reasoningEffort}
 	var builder strings.Builder
-	builder.WriteString("model_provider = \"custom\"\n")
-	builder.WriteString("model = " + tomlString(serverconfig.TierAlias(serverconfig.DefaultTier(serverconfig.ClientCodex))) + "\n")
-	builder.WriteString("model_reasoning_effort = " + tomlString(codexReasoningEffort(reasoningEffort)) + "\n")
-	builder.WriteString("disable_response_storage = true\n\n")
-	builder.WriteString("[model_providers.custom]\n")
-	builder.WriteString("name = \"VibeOne\"\n")
-	builder.WriteString("base_url = " + tomlString(strings.TrimRight(relayBaseURL, "/")+"/codex/v1") + "\n")
+	for _, key := range codexManagedRootKeys {
+		builder.WriteString(target.rootLine(key))
+	}
+	builder.WriteString("\n")
+	builder.WriteString(target.providerTable())
+	return builder.String()
+}
+
+// codexTarget 是本次接管要写入的我方值:中继根地址与配置层的推理强度。
+type codexTarget struct {
+	relayBaseURL string
+	effort       string
+}
+
+// rootLine 返回根部受管键的我方赋值行。
+func (target codexTarget) rootLine(key string) string {
+	switch key {
+	case codexModelProviderKey:
+		return key + " = " + tomlString(codexProviderID) + "\n"
+	case codexModelKey:
+		return key + " = " + tomlString(serverconfig.TierAlias(serverconfig.DefaultTier(serverconfig.ClientCodex))) + "\n"
+	case codexReasoningEffortKey:
+		return key + " = " + tomlString(codexReasoningEffort(target.effort)) + "\n"
+	default:
+		return key + " = true\n"
+	}
+}
+
+// providerTable 返回我方 [model_providers.custom] 整张表。
+func (target codexTarget) providerTable() string {
+	var builder strings.Builder
+	builder.WriteString("[" + codexProvidersKey + "." + codexProviderID + "]\n")
+	builder.WriteString("name = " + tomlString(codexProviderName) + "\n")
+	builder.WriteString("base_url = " + tomlString(strings.TrimRight(target.relayBaseURL, "/")+codexRelayPathSuffix) + "\n")
 	builder.WriteString("wire_api = \"responses\"\n")
 	builder.WriteString("requires_openai_auth = false\n")
 	return builder.String()
@@ -54,6 +82,7 @@ func codexConfigForRelay(relayBaseURL string, reasoningEffort string) string {
 
 // applyCodex 双文件写:先 auth 后 config,config 失败把 auth 回滚到写入前的
 // 原始字节。auth 写失败不需要回滚——atomicWrite 失败时目标文件未被触碰。
+// config 内容在动任何文件之前定好(合并模式要先把移走的用户原字节记进条目)。
 func applyCodex(binding serverconfig.ClientBindingConfig, relayBaseURL string) error {
 	authPath, err := codexAuthPath()
 	if err != nil {
@@ -65,6 +94,10 @@ func applyCodex(binding serverconfig.ClientBindingConfig, relayBaseURL string) e
 	}
 	backupFile(authPath, "codex-auth")
 	backupFile(configPath, "codex-config")
+	configBody, err := codexConfigForApply(configPath, codexTarget{relayBaseURL: relayBaseURL, effort: binding.ReasoningEffort})
+	if err != nil {
+		return err
+	}
 	oldAuth, readErr := readFileNoFollow(authPath)
 	authExisted := readErr == nil
 	authBody, err := encodeJSONFile(map[string]string{"OPENAI_API_KEY": serverconfig.RelayPlaceholderKey})
@@ -74,7 +107,6 @@ func applyCodex(binding serverconfig.ClientBindingConfig, relayBaseURL string) e
 	if err := atomicWrite(authPath, authBody); err != nil {
 		return err
 	}
-	configBody := []byte(codexConfigForRelay(relayBaseURL, binding.ReasoningEffort))
 	if err := atomicWrite(configPath, configBody); err != nil {
 		if rollbackErr := rollbackFile(authPath, oldAuth, authExisted); rollbackErr != nil {
 			return fmt.Errorf("写入 config.toml 失败,auth.json 回滚亦失败,请从 %s 或 %s 手工恢复: %w; 回滚错误: %v",

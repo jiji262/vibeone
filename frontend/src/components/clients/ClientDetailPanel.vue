@@ -12,13 +12,14 @@ import StepMapping from "@/components/clients/steps/StepMapping.vue";
 import { useClientVerification } from "@/composables/useClientVerification";
 import { useMessage } from "@/composables/useMessage";
 import { showModal } from "@/composables/useModal";
+import { confirmTakeoverDisable, runTakeoverDisable, withRestoreSummary } from "@/composables/useTakeoverDisable";
 import {
   STEP_APPLY,
   STEP_CHANNEL,
   STEP_MAPPING,
   useTakeoverStage,
 } from "@/composables/useTakeoverStage";
-import { applyClientTakeover, restoreClientTakeover } from "@/services/clientApi";
+import { applyClientTakeover } from "@/services/clientApi";
 import { appState, reloadUserConfig, saveClientBinding, startService, syncServiceState, toUserError } from "@/state/appState";
 import { CLIENT_DEFAULT_TIER, normalizeClientBinding } from "@/state/clientBindings";
 import { takeoverPaused } from "@/state/uiClients";
@@ -174,17 +175,18 @@ async function handleApply() {
 
 async function handleDisable() {
   if (saving.value) return;
-  const confirmed = await showModal({
+  const policy = await confirmTakeoverDisable(props.clientId, { // 有外部修改会被保留时变成三选一
     title: "停用接管",
-    content: `将把 ${meta.value.name} 的配置文件恢复成第一次接管前的版本，你配置的渠道不再对它生效。`,
+    content: `将撤下 ${meta.value.name} 的接管配置，恢复成本次接管前的设置，你配置的渠道不再对它生效。`,
     confirmText: "停用并还原",
   });
-  if (!confirmed) return;
+  if (policy === null) return;
   saving.value = true;
   verification.reset();
+  const hadSnapshot = Boolean(takeoverState.value?.snapshotCaptured); // 停服后快照已丢弃,停用只落盘开关
   try {
-    await restoreClientTakeover(props.clientId);
-    message.success("已停用接管，原配置已还原");
+    const state = await runTakeoverDisable(props.clientId, policy);
+    message.success(withRestoreSummary(hadSnapshot ? "已停用接管，原配置已还原" : "已停用接管", state?.lastRestore));
   } catch (error) {
     await showModal({ title: "还原失败", content: toUserError(error), showCancel: false });
   } finally {

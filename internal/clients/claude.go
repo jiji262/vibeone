@@ -40,12 +40,17 @@ func readClaudeSettings() (map[string]any, error) {
 	return object, nil
 }
 
+// claudeBaseURLForRelay 是接管写进 ANTHROPIC_BASE_URL 的值。
+func claudeBaseURLForRelay(relayBaseURL string) string {
+	return strings.TrimRight(relayBaseURL, "/") + claudeRelayPathSuffix
+}
+
 // claudeEnvForRelay 生成接管期间由本应用拥有的 7 个 env 键值:
 // 稳定别名 + 占位 key。切 Provider 只动 config.yaml 里的映射,客户端文件零改动,
 // 这是免重启热切换的关键(spec §4.1)。
 func claudeEnvForRelay(relayBaseURL string) map[string]string {
 	return map[string]string{
-		"ANTHROPIC_BASE_URL":             strings.TrimRight(relayBaseURL, "/") + "/claude",
+		"ANTHROPIC_BASE_URL":             claudeBaseURLForRelay(relayBaseURL),
 		"ANTHROPIC_AUTH_TOKEN":           serverconfig.RelayPlaceholderKey,
 		"ANTHROPIC_MODEL":                serverconfig.TierAlias(serverconfig.DefaultTier(serverconfig.ClientClaudeCode)),
 		"ANTHROPIC_DEFAULT_HAIKU_MODEL":  serverconfig.TierAlias("haiku"),

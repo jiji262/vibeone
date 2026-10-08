@@ -49,7 +49,7 @@ export function cursorCaBlocksRelay(caState) {
   return caState === "untrusted";
 }
 
-// takeoverPaused:接管开关还开着,但服务没在跑。停止服务时接管的配置文件已整份恢复,
+// takeoverPaused:接管开关还开着,但服务没在跑。停止服务时接管的配置文件已恢复,
 // 这时 CLI 并不走本机中继——报「接管中」是假话,报「未接管」又会让人以为开关被关了。
 export function takeoverPaused(binding, serviceRunning) {
   return binding?.enabled === true && serviceRunning !== true;

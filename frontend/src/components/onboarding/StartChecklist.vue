@@ -84,7 +84,7 @@ const progressText = computed(() => {
   return `已完成 ${done} / ${rows.value.length}`;
 });
 
-// Codex 接管会整份替换两个文件,与指南、Codex 页一样标 Beta。
+// Codex 接管会暂时移走 config.toml 的部分设置、整份替换 auth.json,与指南、Codex 页一样标 Beta。
 const toolOptions = ONBOARDING_TOOLS.map((toolID) => ({
   label: CLIENT_META[toolID].name,
   value: toolID,

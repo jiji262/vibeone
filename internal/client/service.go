@@ -88,6 +88,8 @@ type ProxyService struct {
 	mu sync.RWMutex
 	// lastError 表示当前声明中的 lastError。
 	lastError string
+	// lastErrorClientRestore 表示 lastError 是停服时的客户端配置恢复失败(全部还原成功后可清掉)。
+	lastErrorClientRestore bool
 
 	// configMu 表示当前声明中的 configMu。
 	configMu sync.Mutex
@@ -122,6 +124,8 @@ type ProxyService struct {
 	clientTakeoverLocks *clientTakeoverLocks
 	// clientOverlayState 缓存唯一 usage composer，与 agent 进程共享文件锁。
 	clientOverlayState clientOverlayState
+	// launchResidue 缓存启动时(自启之前)拍下的上次退出遗留。
+	launchResidue launchResidueState
 }
 
 type ProxyServiceOption func(*ProxyService)

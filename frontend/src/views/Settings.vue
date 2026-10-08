@@ -1,5 +1,6 @@
 <script setup>
 import Badge from "@/components/ui/Badge.vue";
+import FootprintSettingsRow from "@/components/footprint/FootprintSettingsRow.vue";
 import Button from "@/components/ui/Button.vue";
 import LocaleSelect from "@/components/LocaleSelect.vue";
 import { useMessage } from "@/composables/useMessage";
@@ -185,6 +186,7 @@ async function handleCheckForUpdates() {
               打开 <span class="icon-[mdi--open-in-new] text-[13px]"></span>
             </Button>
           </div>
+          <FootprintSettingsRow />
         </section>
       </div>
 

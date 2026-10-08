@@ -78,10 +78,25 @@ func (s *ProxyService) ApplyClientTakeover(clientID string) (ClientTakeoverState
 	return clientsengine.Detect(clientID, binding, base)
 }
 
-// RestoreClientTakeover 恢复原始快照并停用绑定。顺序刻意为
-// 「先关持久化开关,再写 live」:若中途崩溃,下次启动的幂等重放不会把
-// 已恢复的配置又接管回去(对齐外部配置管理工具的恢复顺序)。
+// RestoreClientTakeover 恢复本次接管前的快照并停用绑定,按默认策略保留接管期间的外部修改
+// (与停服恢复同一结论)。顺序刻意为「先关持久化开关,再写 live」:若中途崩溃,下次启动的幂等重放
+// 不会把已恢复的配置又接管回去(对齐外部配置管理工具的恢复顺序)。没有快照可恢复时
+// (停服后再点停用)也必须先落盘开关,no-op 只替换写 live 那一段。
 func (s *ProxyService) RestoreClientTakeover(clientID string) (ClientTakeoverState, error) {
+	return s.restoreClientTakeover(clientID, clientsengine.RestoreKeepExternal)
+}
+
+// RestoreClientTakeoverWithPolicy 同 RestoreClientTakeover,policy 决定接管期间被外部改过的受管项
+// 保留(keep-external,空串同此)还是换回接管前的值(snapshot)。未知策略在改动任何东西之前拒绝。
+func (s *ProxyService) RestoreClientTakeoverWithPolicy(clientID string, policy string) (ClientTakeoverState, error) {
+	parsed, err := clientsengine.ParseRestorePolicy(policy)
+	if err != nil {
+		return ClientTakeoverState{}, err
+	}
+	return s.restoreClientTakeover(clientID, parsed)
+}
+
+func (s *ProxyService) restoreClientTakeover(clientID string, policy clientsengine.RestorePolicy) (ClientTakeoverState, error) {
 	cfg, err := s.LoadUserConfig()
 	if err != nil {
 		return ClientTakeoverState{}, err
@@ -95,14 +110,23 @@ func (s *ProxyService) RestoreClientTakeover(clientID string) (ClientTakeoverSta
 		}
 	}
 	unlock := s.clientTakeoverLocks.lock(clientID)
-	err = s.composeClientMutation(clientID, func() error {
-		return clientsengine.Restore(clientID)
-	})
+	summary, err := s.restoreClientLocked(clientID, policy, restoreCauseDisable)
 	unlock()
 	if err != nil {
 		return ClientTakeoverState{}, err
 	}
-	return clientsengine.Detect(clientID, binding, s.relayClientBaseURL())
+	state, err := clientsengine.Detect(clientID, binding, s.relayClientBaseURL())
+	if err != nil {
+		return state, err
+	}
+	state.LastRestore = summary
+	return state, nil
+}
+
+// PreviewClientRestore 预演「停用接管」按默认策略会保留下来的外部修改(只读,不写任何文件),
+// 前端据此决定是否给出三选一。没有快照可恢复时为空。
+func (s *ProxyService) PreviewClientRestore(clientID string) ([]string, error) {
+	return clientsengine.RestoreConflicts(clientID)
 }
 
 // DetectClientDrift 重新探测单个客户端状态(「检测并修复」入口的检测半边;
@@ -142,17 +166,18 @@ func (s *ProxyService) applyEnabledClients(cfg serverconfig.Config) error {
 	return finalErr
 }
 
-// restoreCapturedClients 恢复所有「已启用且已捕获快照」的客户端。
+// restoreCapturedClients 恢复所有「已启用且已捕获快照」的客户端,成功后丢弃快照。
 // 从未接管过(无快照)的跳过;不翻动 Enabled 开关——停止服务只是临时恢复,
 // 下次启动仍按开关重新接管,「停用接管」语义由 RestoreClientTakeover 承担。
-func (s *ProxyService) restoreCapturedClients(cfg serverconfig.Config) error {
+// 按默认策略恢复,每个客户端只在 app.log 记一行带 cause 的摘要,不弹窗。
+func (s *ProxyService) restoreCapturedClients(cfg serverconfig.Config, cause string) error {
 	var finalErr error
 	for _, clientID := range managedClientIDs() {
 		binding, ok := cfg.Clients[clientID]
 		if !ok || !binding.Enabled {
 			continue
 		}
-		captured, _, err := clientsengine.SnapshotInfo(clientID)
+		captured, _, err := clientSnapshotInfo(clientID)
 		if err != nil {
 			finalErr = errors.Join(finalErr, err)
 			continue
@@ -161,9 +186,7 @@ func (s *ProxyService) restoreCapturedClients(cfg serverconfig.Config) error {
 			continue
 		}
 		unlock := s.clientTakeoverLocks.lock(clientID)
-		err = s.composeClientMutation(clientID, func() error {
-			return clientsengine.Restore(clientID)
-		})
+		err = s.restoreCapturedSnapshotLocked(clientID, cause)
 		unlock()
 		if err != nil {
 			finalErr = errors.Join(finalErr, fmt.Errorf("恢复 %s 失败: %w", clientID, err))

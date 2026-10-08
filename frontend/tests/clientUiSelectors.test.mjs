@@ -6,6 +6,7 @@ import {
   clientStatusText,
   clientStatusTone,
   computeHeaderStats,
+  driftFieldsText,
   formatActivityText,
 } from "../src/state/clientUiSelectors.js";
 
@@ -50,4 +51,11 @@ test("computeHeaderStats 统计已接管/待处理数量", () => {
     codex: { enabled: false },
   });
   assert.deepEqual(stats, { managedCount: 1, pendingCount: 1, totalCount: 2 });
+});
+
+test("driftFieldsText 列出漂移明细;没有明细时为空,config.toml 标出缺失或无法解析", () => {
+  assert.equal(driftFieldsText(null), "");
+  assert.equal(driftFieldsText({ drift: true }), "");
+  assert.equal(driftFieldsText({ driftFields: ["ANTHROPIC_BASE_URL", "ANTHROPIC_MODEL"] }), "ANTHROPIC_BASE_URL, ANTHROPIC_MODEL");
+  assert.equal(driftFieldsText({ driftFields: ["OPENAI_API_KEY", "config.toml"] }), "OPENAI_API_KEY, config.toml（缺失或无法解析）");
 });

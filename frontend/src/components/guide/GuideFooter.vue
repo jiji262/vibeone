@@ -8,6 +8,8 @@
 // 只删 ~/.vibeone 删不到它。macOS 路径按 bundle id(build/darwin/Info.plist);Windows 是 Wails v3
 // WebviewUserDataPath 为空时的默认值 %APPDATA%\[BinaryName.exe](application_options.go)。
 // 按平台分支的句子写成两条完整字面量,每条是一个 i18n 单元。
+// 第 2 步指向「卸载前清理」(internal/client/restore_all.go):按快照条目还原、不看开关、不经授权闸门,
+// 授权失效时从激活页打开。与 README「完全卸载」第 2 步逐字一致(onboardingCopy.test.mjs 守护)。
 import { isWindows } from "@/utils/isWindows";
 import { computed } from "vue";
 
@@ -21,7 +23,7 @@ const uninstallSteps = computed(() => [
       text: `在 Cursor 页移除本机根证书。授权失效时：先在终端执行 ${MAC_UNTRUST_COMMAND} 撤掉信任设置（需要管理员授权），再打开「钥匙串访问」，在「登录」钥匙串里删除 VibeOne Local Relay CA。`,
       code: MAC_UNTRUST_COMMAND,
     },
-  { text: "在 Claude Code、Codex 页停用接管。" },
+  { text: "在设置页打开「VibeOne 改过的地方」，点「卸载前清理」：还原 Claude Code、Codex 与 Cursor 的改动，并关掉全部接管开关。授权失效、进不了设置页时，从激活页底部的链接打开同一个清单。" },
   { text: "退出 VibeOne。" },
   { text: isWindows.value ? "删除数据目录 %USERPROFILE%\\.vibeone。" : "删除数据目录 ~/.vibeone。" },
   {

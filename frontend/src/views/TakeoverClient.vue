@@ -107,7 +107,7 @@ onUnmounted(() => {
       <RecentFailures :key="`failures-${clientId}`" class="mt-4" :client-id="clientId" />
 
       <div class="mt-4 rounded-2xl bg-well px-6 py-4 text-[13.5px] leading-[1.7] text-ink-2">
-        停止服务、停用接管或退出时，配置会整份恢复成第一次接管前的版本。
+        停止服务、停用接管或退出时，配置会恢复成本次接管前的设置：Claude Code 的 settings.json 与 Codex 的 config.toml 只还原接管写入的几项，Codex 的 auth.json 整份恢复。
       </div>
     </div>
   </div>

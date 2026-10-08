@@ -77,3 +77,13 @@ func syncClaudeDesktop(binding serverconfig.ClientBindingConfig, targets ClaudeI
 	}
 	return RestoreClaudeDesktopOfficial(targets.Desktop, targets.BackupDir)
 }
+
+// ClaudeIntegrationsManaged 只读报告两项联动当前是否仍由我方写着(托管清单与启动残留检测用),
+// 判据与还原一致——为真时 SyncClaudeIntegrations 的还原才会动文件:VS Code 的 primaryApiKey
+// 仍是标记值且有我方接管记录;桌面 App 里我方 profile 仍在。跳过引导的标记不还原,不在此列。
+func ClaudeIntegrationsManaged(targets ClaudeIntegrationTargets) (vscode bool, desktop bool) {
+	marker, _ := readJSONObjectLenient(targets.StatePath)[integrationStateKeyVSCodeMarker].(bool)
+	current, _ := readJSONObjectLenient(targets.VSCodeConfigPath)["primaryApiKey"].(string)
+	desktop = targets.DesktopPresent && fileExists(targets.Desktop.profilePath())
+	return marker && current == "any", desktop
+}

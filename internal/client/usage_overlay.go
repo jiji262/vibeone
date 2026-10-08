@@ -1,6 +1,7 @@
 package client
 
 import (
+	"errors"
 	"fmt"
 	"sync"
 
@@ -12,6 +13,9 @@ import (
 type UsageOverlayComposer interface {
 	ComposeExternal(overlay.Source, func() error, func() error) error
 }
+
+// errOverlayComposerMissing:用量组件创建失败时 composer 没有注入,客户端接管与恢复一律做不了。
+var errOverlayComposerMissing = errors.New("usage overlay composer 未注入")
 
 type clientOverlayState struct {
 	mu       sync.Mutex
@@ -32,7 +36,7 @@ func (s *ProxyService) getClientOverlayComposer() (UsageOverlayComposer, error) 
 	if s.clientOverlayState.composer != nil {
 		return s.clientOverlayState.composer, nil
 	}
-	return nil, fmt.Errorf("usage overlay composer 未注入")
+	return nil, errOverlayComposerMissing
 }
 
 func (s *ProxyService) composeClientMutation(clientID string, operation func() error) error {

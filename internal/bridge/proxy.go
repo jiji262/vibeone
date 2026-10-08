@@ -249,6 +249,16 @@ func (s *ProxyService) RestoreClientTakeover(clientID string) (ClientTakeoverSta
 	return s.core.RestoreClientTakeover(clientID)
 }
 
+// RestoreClientTakeoverWithPolicy 停用接管,policy 决定被外部改过的受管项保留(keep-external)还是换回接管前的值(snapshot)。
+func (s *ProxyService) RestoreClientTakeoverWithPolicy(clientID string, policy string) (ClientTakeoverState, error) {
+	return s.core.RestoreClientTakeoverWithPolicy(clientID, policy)
+}
+
+// PreviewClientRestore 预演停用接管会保留下来的外部修改(只读)。
+func (s *ProxyService) PreviewClientRestore(clientID string) ([]string, error) {
+	return s.core.PreviewClientRestore(clientID)
+}
+
 // DetectClientDrift 重新探测指定客户端的接管/漂移状态。
 func (s *ProxyService) DetectClientDrift(clientID string) (ClientTakeoverState, error) {
 	return s.core.DetectClientDrift(clientID)

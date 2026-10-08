@@ -9,7 +9,7 @@ API Key 和用量数据只保存在本机（`~/.vibeone`）；无广告、无返
 - **渠道（Provider）/ 模型二层配置**：一份连接信息（Base URL + API Key）接入多个模型，支持从 `/v1/models` 拉取模型列表、逐模型调参（推理强度 / 上下文窗口 / 最大输出）
 - **中继**：中继页只读，显示本机中继的运行状态和各工具的接入情况；「不经过中继」的开关在 Cursor 页，只影响 Cursor
 - **Cursor 接入**：本机代理 + 一张系统信任的本机根证书（安装需要管理员授权），把 Cursor 的 Chat 与 Agent 模型请求转发到你配置的渠道；页内另有基于代理侧统计的用量标签
-- **Claude Code / Codex 接管**：Claude Code 改写 `~/.claude/settings.json`；Codex（Beta）改写 `~/.codex/config.toml` 与 `auth.json`。停止服务、停用接管或退出时，这些文件整份恢复成第一次接管前的版本。Claude Code 可顺带把 Claude 桌面 App 与 VS Code 扩展一起切过来
+- **Claude Code / Codex 接管**：Claude Code 改写 `~/.claude/settings.json`；Codex（Beta）改写 `~/.codex/config.toml` 与 `auth.json`。停止服务、停用接管或退出时，Claude Code 只把接管写入的几项（请求地址、密钥与模型别名）恢复成本次接管前的值，接管期间对 `settings.json` 的其它修改会保留；Codex 的 `config.toml` 只把接管改写和暂时移走的几项恢复成本次接管前的值，接管期间的其它修改会保留（写法不支持定向合并时整份恢复），`auth.json` 整份恢复成本次接管前的版本。Claude Code 可顺带把 Claude 桌面 App 与 VS Code 扩展一起切过来
 - **本机用量看板**：扫描 `~/.claude`、`~/.codex` 的本机会话历史并合并中继捕获，给出 token、费用估算、模型分布，以及按天、按工具 / 模型 / 项目的明细；只覆盖 Claude Code / Codex
 - **模型连通性测速**：单模型 / 单渠道 / 全部批量测试
 - **Cursor 账号（可选）**：独立登录，用于插件、Skills 和 MCP；中继期间 Cursor 窗口里显示的是本机占位账号
@@ -41,7 +41,7 @@ API Key 和用量数据只保存在本机（`~/.vibeone`）；无广告、无返
 1. 在 Cursor 页移除本机根证书。授权失效、进不了 Cursor 页时手动删除：
    - macOS：先执行 `security remove-trusted-cert -d ~/.vibeone/data/ca.crt` 撤掉信任设置（需要管理员授权），再打开「钥匙串访问」，在「登录」钥匙串里删除 `VibeOne Local Relay CA`。
    - Windows：运行 `certlm.msc`，在「受信任的根证书颁发机构 › 证书」里删除 `VibeOne Local Relay CA`。
-2. 在 Claude Code、Codex 页停用接管。
+2. 在设置页打开「VibeOne 改过的地方」，点「卸载前清理」：还原 Claude Code、Codex 与 Cursor 的改动，并关掉全部接管开关。授权失效、进不了设置页时，从激活页底部的链接打开同一个清单。
 3. 退出 VibeOne。
 4. 删除数据目录：macOS 为 `~/.vibeone`，Windows 为 `%USERPROFILE%\.vibeone`。
 5. 删除界面缓存目录，里面有一份配置副本（含 Key）：macOS 为 `~/Library/WebKit/com.vibeone.app`，Windows 为 `%APPDATA%\VibeOne.exe`。
