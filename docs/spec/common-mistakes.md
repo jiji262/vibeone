@@ -261,6 +261,7 @@
 
 - **根因**：`recoverMaintenanceOnOpen` 同步做 blob CAS 对账(扫 2.6GB+ 盘),`deleteStartupTimeout=30s` 每次启动都打满;进程内运行时下它挡住 Open,首个 RPC 30s 预算内等不到就绪,界面报 `usage agent is unavailable: context deadline exceeded`。真机探针实测:`store.Open` 31.8s,其余装配 <0.4s。
 - **预防**：启动维护是错误全吞的尽力而为语义,没有资格阻塞 Open——后台 goroutine 执行,Close 先 cancel 再等 done。断言「Open 触发的恢复已生效」的测试必须先调 `AwaitStartupMaintenance()`。新增任何 Open 期工作前先问:首个查询等得起吗?
+- **反方向同样要等(2026-10-08 补)**:后台化之后,测试在 Open 之后亲手造「后台维护会处理的状态」——删除维护标记、启动对账标记、CAS blob 与孤儿——也必须先 `AwaitStartupMaintenance()`。否则负载一高,后台维护晚于测试才跑,替测试把标记清掉、把孤儿回收掉;单跑全绿,并行压测(32 进程 × 20 轮)32 份日志全红。`openTestStore` 已默认等待;直接调 `Open` 的测试要自己补。生产路径上后台维护替用户收尾是正确行为,错的只是测试以为拿到的是静止的库。
 - **诊断手段**：`internal/app/usage_probe*_test.go` 是 env-gated 真机探针(`VIBEONE_PROBE_REAL_RUNTIME=1`),分阶段计时启动;怀疑启动慢先跑它,不要猜。
 
 ### 派生库损坏时修库不如重建
@@ -509,6 +510,14 @@
   ```
 
   改前改后跑同样负载对比失败数,才算证明修好了。
+
+### 1 秒「必须完成」守卫:负载一高就误报,平时又多半守不住它声称守的东西
+
+- **现象**(2026-10-08):`internal/usage/store` 里一批 `time.After(time.Second)` / `elapsed > time.Second` 断言,单跑全绿,并行压测成片红。插桩实测:快照构建的长尾 97–99% 是 F_FULLFSYNC,最长 1.14s;加上 reader 关闭时的目录 fsync,整个等待窗口最长 1.79s。
+- **根因一(误报)**:窗口里有 F_FULLFSYNC、目录 fsync、SQLite 写事务,1 秒是性能预算,不是挂起守卫。被守护的回归都是**永久阻塞**,预算大小只决定失败要等多久,不决定能否检出。修法:包级 `hangGuardTimeout`(10s,`hang_guard_test.go`),只用于必须完成方向。同负载对比:修复前 12/12 份日志失败,修复后 0/12。
+- **根因二(空守)**:几处计时断言测不到它注释里写的回归——启动恢复「取消传到对账」在空 CAS 上照样很快(把对账改成 `WithoutCancel` 的变异体在旧测试上是绿的);原始 body 的取消测试几乎总落在入口 `ctx.Err()` 检查(把 `LockContext` 改成 `Lock()` 的变异体 20 次只抓到 1 次);20ms deadline 测试在空闲机器上构建先跑完(继承 deadline 的变异体是绿的)。计时断言只是在「推断」行为,换成**直接观察行为**:包一层记录调用时 `ctx.Err()`、非阻塞探测锁令牌、首次 `Done()` 即「已停在 LockContext 的 select 上」的测试 ctx、按调用栈识别握手点。
+- **陷阱**:`database/sql` 的 `Rows.initContextClose` 会在调用方 ctx 上 `WithCancel`,经 afterFuncer 钩子先于产品自己的 `context.AfterFunc` 注册——「第一次 AfterFunc 注册」不能当握手。
+- **规则**:①改任何计时断言前先做变异检验,确认它在旧代码上真能抓到回归;抓不到就换成确定性观察,而不是调数字。②必须完成方向一律用 `hangGuardTimeout`,要「等它超时」的另设常量。③压测对比要让修复前后两个二进制**同时**跑,负载才可比。
 
 ### 默认 go test ./... 写进开发者真实 ~/.vibeone,还执行真实 launchctl
 

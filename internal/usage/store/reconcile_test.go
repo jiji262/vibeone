@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -156,17 +157,18 @@ func TestReconcileIntegrityScanDoesNotBlockIngest(t *testing.T) {
 		t.Fatal(err)
 	}
 	dbStore.AwaitStartupMaintenance()
-	defer dbStore.Close()
-	blobs := NewBlobStore().(*localBlobStore)
-	started, release := make(chan struct{}), make(chan struct{})
-	blobs.inspect = func(context.Context, map[string]string) ([]string, error) {
-		close(started)
-		<-release
-		return nil, nil
+	// 用 Cleanup 而不是 defer:Cleanup 后进先出,下面放行对账的 Cleanup 会先于关库执行。
+	t.Cleanup(func() { _ = dbStore.Close() })
+	scan := holdIntegrityScan(t, NewBlobStore().(*localBlobStore), dbStore.db)
+	select {
+	case <-scan.started:
+	case <-scan.done:
+		t.Fatalf("Reconcile() returned before integrity scan: %v", scan.err)
 	}
-	reconciled := make(chan error, 1)
-	go func() { _, err := blobs.Reconcile(ctx, dbStore.db); reconciled <- err }()
-	<-started
+	// 确定性判据:锁顺序一旦颠倒,检查开始时写者锁已被占用,这里立即失败,不靠计时。
+	if scan.writerHeld {
+		t.Fatal("integrity scan ran under the unique writer lock")
+	}
 	ingested := make(chan error, 1)
 	go func() { ingested <- dbStore.Ingest(ctx, usage.IngestBatch{Status: usage.CollectStatusComplete}) }()
 	select {
@@ -174,15 +176,50 @@ func TestReconcileIntegrityScanDoesNotBlockIngest(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-	case <-time.After(time.Second):
-		close(release)
-		<-reconciled
+	case <-time.After(hangGuardTimeout):
 		t.Fatal("integrity scan blocked the unique writer")
 	}
-	close(release)
-	if err := <-reconciled; err != nil {
-		t.Fatal(err)
+	scan.finish()
+	if scan.err != nil {
+		t.Fatal(scan.err)
 	}
+}
+
+// heldIntegrityScan 让一次对账停在完整性检查里,直到 finish 放行。
+type heldIntegrityScan struct {
+	started, release, done chan struct{}
+	releaseOnce            sync.Once
+	writerHeld             bool  // close(started) 之前写入
+	err                    error // close(done) 之前写入
+}
+
+// holdIntegrityScan 后台启动对账并卡在 inspect;Cleanup 保证任何失败路径都放行并等它退出。
+func holdIntegrityScan(t *testing.T, blobs *localBlobStore, db *sql.DB) *heldIntegrityScan {
+	t.Helper()
+	scan := &heldIntegrityScan{started: make(chan struct{}), release: make(chan struct{}), done: make(chan struct{})}
+	blobs.inspect = func(context.Context, map[string]string) ([]string, error) {
+		// 非阻塞探测唯一写者锁:拿得到就立刻还回去,拿不到说明检查跑在锁内。
+		select {
+		case <-usageMutationMu.token:
+			usageMutationMu.Unlock()
+		default:
+			scan.writerHeld = true
+		}
+		close(scan.started)
+		<-scan.release
+		return nil, nil
+	}
+	go func() {
+		defer close(scan.done)
+		_, scan.err = blobs.Reconcile(context.Background(), db)
+	}()
+	t.Cleanup(scan.finish)
+	return scan
+}
+
+func (scan *heldIntegrityScan) finish() {
+	scan.releaseOnce.Do(func() { close(scan.release) })
+	<-scan.done
 }
 
 func TestReconcileReportsCorruptGzipAndRawHash(t *testing.T) {

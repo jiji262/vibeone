@@ -81,8 +81,8 @@ func TestBlobSnapshotCacheDoesNotReuseDeletedSourceAfterInvalidation(t *testing.
 		if err == nil {
 			t.Fatal("waiter reused a deleted compressed source")
 		}
-	case <-time.After(5 * time.Second):
-		t.Fatal("waiter remained blocked after invalidation")
+	case <-time.After(hangGuardTimeout):
+		t.Fatalf("waiter remained blocked %s after invalidation", hangGuardTimeout)
 	}
 }
 
@@ -237,9 +237,12 @@ func waitForBlobSnapshotWaiter(t *testing.T, cache *blobSnapshotCache) {
 	waitForBlobSnapshotWaiters(t, cache, 1)
 }
 
+// blobSnapshotWaiterPollInterval 是轮询间隔,不是断言预算;等待上限由 hangGuardTimeout 决定。
+const blobSnapshotWaiterPollInterval = time.Millisecond
+
 func waitForBlobSnapshotWaiters(t *testing.T, cache *blobSnapshotCache, minimum uint64) {
 	t.Helper()
-	deadline := time.After(time.Second)
+	deadline := time.After(hangGuardTimeout)
 	for {
 		cache.mu.Lock()
 		var waiters uint64
@@ -252,8 +255,8 @@ func waitForBlobSnapshotWaiters(t *testing.T, cache *blobSnapshotCache, minimum 
 		}
 		select {
 		case <-deadline:
-			t.Fatal("waiter did not join snapshot flight")
-		case <-time.After(time.Millisecond):
+			t.Fatalf("waiter did not join snapshot flight within %s", hangGuardTimeout)
+		case <-time.After(blobSnapshotWaiterPollInterval):
 		}
 	}
 }
@@ -265,7 +268,7 @@ func assertCacheOperationCompletes(t *testing.T, name string, done <-chan error)
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
-	case <-time.After(time.Second):
-		t.Fatalf("%s blocked behind snapshot build", name)
+	case <-time.After(hangGuardTimeout):
+		t.Fatalf("%s did not complete within %s", name, hangGuardTimeout)
 	}
 }
