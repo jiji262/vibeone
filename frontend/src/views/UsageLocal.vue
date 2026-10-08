@@ -10,6 +10,7 @@ import RangePills from "@/components/usage/local/RangePills.vue";
 import ScanBanner from "@/components/usage/local/ScanBanner.vue";
 import RecordsTable from "@/components/usage/local/RecordsTable.vue";
 import TrendCard from "@/components/usage/local/TrendCard.vue";
+import UsageExportButton from "@/components/usage/local/UsageExportButton.vue";
 import { usageApi } from "@/services/usageApi.js";
 import { scanRequest, transportFilter } from "@/state/usageDashboard.js";
 import { LOCAL_DIMENSIONS, localKpiRows } from "@/state/usageLocalModel.js";
@@ -189,6 +190,7 @@ onBeforeUnmount(() => {
       </div>
       <div class="ml-auto flex items-center gap-2.5">
         <SegmentedControl :model-value="view" :options="VIEW_OPTIONS" aria-label="用量视图" @update:model-value="setView" />
+        <UsageExportButton :query="store.query" />
         <button
           type="button"
           class="center-row h-[36px] gap-1.5 rounded bg-accent px-4 text-[13.5px] font-medium text-accent-on transition-opacity disabled:opacity-60"

@@ -160,6 +160,13 @@ function createServiceActions(store, context, api) {
     },
     scan: (mode = "scan", sourceIDs = []) => run("RunUsageScan", () => api.scan(scanRequest(mode, sourceIDs))),
     exportCurrent: (filter, format = "json") => run("ExportUsage", () => api.exportData({ filter, format })),
+    // 另存为:先按筛选生成导出,再只把文件标识交给 Go 侧弹保存框;取消返回空串,失败返回 null。
+    saveExport: (filter, format = "csv") => run("SaveUsageExport", async () => {
+      const result = await api.exportData({ filter, format });
+      const id = text(result?.artifact?.id);
+      if (!id) throw new Error("导出没有生成文件");
+      return text(await api.saveExport(id));
+    }),
     deleteIdentities(identities) { const scope = deleteScope((Array.isArray(identities) ? identities : []).filter(validIdentity)); return scope.identities.length ? run("DeleteUsage", () => api.remove(scope)) : Promise.resolve(null); },
   };
 }

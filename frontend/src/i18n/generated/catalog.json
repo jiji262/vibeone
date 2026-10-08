@@ -105,6 +105,11 @@
           "file": "src/components/settings/ConfigBackupSection.vue",
           "line": 41,
           "column": 31
+        },
+        {
+          "file": "src/components/usage/local/UsageExportButton.vue",
+          "line": 25,
+          "column": 31
         }
       ]
     },
@@ -461,7 +466,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 236,
+          "line": 238,
           "column": 29
         }
       ]
@@ -639,7 +644,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 237,
+          "line": 239,
           "column": 70
         }
       ]
@@ -759,7 +764,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 239,
+          "line": 241,
           "column": 1
         }
       ]
@@ -1657,7 +1662,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 62,
+          "line": 63,
           "column": 12
         }
       ]
@@ -2511,7 +2516,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 37,
+          "line": 38,
           "column": 5
         }
       ]
@@ -2713,6 +2718,18 @@
           "file": "src/state/appState.js",
           "line": 735,
           "column": 16
+        }
+      ]
+    },
+    "327f8c62e8de1186": {
+      "source": "{0}\n\n正在扫描时，导出要排队等待，可能因此超时；可以稍后重试。",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/components/usage/local/UsageExportButton.vue",
+          "line": 29,
+          "column": 18
         }
       ]
     },
@@ -3566,7 +3583,7 @@
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 180,
+          "line": 181,
           "column": 66
         }
       ]
@@ -4671,7 +4688,7 @@
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 213,
+          "line": 215,
           "column": 21
         }
       ]
@@ -5031,6 +5048,11 @@
           "file": "src/components/settings/ConfigBackupSection.vue",
           "line": 82,
           "column": 100
+        },
+        {
+          "file": "src/components/usage/local/UsageExportButton.vue",
+          "line": 47,
+          "column": 8
         }
       ]
     },
@@ -5077,7 +5099,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 191,
+          "line": 192,
           "column": 71
         }
       ]
@@ -5392,6 +5414,18 @@
         }
       ]
     },
+    "6c693032c19b3b01": {
+      "source": "导出没有生成文件",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageSettings.js",
+          "line": 167,
+          "column": 32
+        }
+      ]
+    },
     "6c8a4c611c5f5c64": {
       "source": "证书状态未知",
       "kind": "text",
@@ -5461,6 +5495,18 @@
           "file": "src/components/cursor/CursorAccountCard.vue",
           "line": 24,
           "column": 14
+        }
+      ]
+    },
+    "6e4445df69575d79": {
+      "source": "导出失败",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/local/UsageExportButton.vue",
+          "line": 28,
+          "column": 16
         }
       ]
     },
@@ -6065,7 +6111,7 @@
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 215,
+          "line": 217,
           "column": 21
         }
       ]
@@ -6477,7 +6523,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 187,
+          "line": 188,
           "column": 12
         }
       ]
@@ -7379,7 +7425,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 228,
+          "line": 230,
           "column": 63
         }
       ]
@@ -7504,7 +7550,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 182,
+          "line": 183,
           "column": 17
         }
       ]
@@ -8105,7 +8151,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 61,
+          "line": 62,
           "column": 12
         }
       ]
@@ -8893,6 +8939,18 @@
           "file": "src/state/onboarding.js",
           "line": 66,
           "column": 14
+        }
+      ]
+    },
+    "b515026dfef17da5": {
+      "source": "把当前时间范围与筛选下的会话与请求明细导出为 CSV；口径与上方统计卡片不同",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/local/UsageExportButton.vue",
+          "line": 43,
+          "column": 5
         }
       ]
     },
@@ -9866,7 +9924,7 @@
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 214,
+          "line": 216,
           "column": 21
         }
       ]
@@ -10648,7 +10706,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 38,
+          "line": 39,
           "column": 5
         }
       ]
@@ -10852,6 +10910,18 @@
           "file": "src/views/Activation.vue",
           "line": 256,
           "column": 14
+        }
+      ]
+    },
+    "dce6e572314e88ec": {
+      "source": "导出中…",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/local/UsageExportButton.vue",
+          "line": 47,
+          "column": 8
         }
       ]
     },
@@ -11096,7 +11166,7 @@
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 216,
+          "line": 218,
           "column": 21
         }
       ]
