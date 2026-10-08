@@ -2,6 +2,7 @@
 import { Events, Window } from "@wailsio/runtime";
 import BrandMark from "@/components/BrandMark.vue";
 import ConfigHealthBanner from "@/components/ConfigHealthBanner.vue";
+import ErrorBoundary from "@/components/ui/ErrorBoundary.vue";
 import { CLIENT_META } from "@/components/clients/clientMeta";
 import {
   appState,
@@ -264,7 +265,9 @@ onUnmounted(() => {
         </button>
       </div>
       <ConfigHealthBanner />
-      <router-view />
+      <ErrorBoundary>
+        <router-view />
+      </ErrorBoundary>
     </main>
   </div>
 </template>

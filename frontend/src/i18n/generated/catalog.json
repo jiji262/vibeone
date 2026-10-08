@@ -3289,6 +3289,18 @@
         }
       ]
     },
+    "40f571877e3f6902": {
+      "source": "这一页出错了",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/ui/ErrorBoundary.vue",
+          "line": 16,
+          "column": 62
+        }
+      ]
+    },
     "41c869129fdb41a0": {
       "source": "夜幕",
       "kind": "text",
@@ -3344,7 +3356,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 84,
+          "line": 85,
           "column": 16
         },
         {
@@ -3985,6 +3997,18 @@
         }
       ]
     },
+    "53613670ad908472": {
+      "source": "可以重试，或先切到其他页面；排查时可打开日志目录查看 app.log。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/ui/ErrorBoundary.vue",
+          "line": 17,
+          "column": 39
+        }
+      ]
+    },
     "537352400c495fb8": {
       "source": "可选",
       "kind": "text",
@@ -4254,7 +4278,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 95,
+          "line": 96,
           "column": 12
         },
         {
@@ -5067,6 +5091,18 @@
         }
       ]
     },
+    "6e15bd283c306fc3": {
+      "source": "打开日志目录",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/ui/ErrorBoundary.vue",
+          "line": 20,
+          "column": 42
+        }
+      ]
+    },
     "6e2473eb94f6a8ef": {
       "source": "插件市场与 MCP 可用",
       "kind": "text",
@@ -5098,7 +5134,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 124,
+          "line": 125,
           "column": 12
         },
         {
@@ -5293,7 +5329,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 69,
+          "line": 70,
           "column": 16
         },
         {
@@ -8432,6 +8468,18 @@
         }
       ]
     },
+    "b8784c8dd5636ff2": {
+      "source": "重试",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/ui/ErrorBoundary.vue",
+          "line": 19,
+          "column": 48
+        }
+      ]
+    },
     "b89e38f551fcd0c0": {
       "source": "拉取中...",
       "kind": "text",
@@ -9186,7 +9234,7 @@
         },
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 77,
+          "line": 78,
           "column": 16
         },
         {
@@ -10258,7 +10306,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 125,
+          "line": 126,
           "column": 12
         },
         {
