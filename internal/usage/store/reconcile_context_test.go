@@ -66,6 +66,8 @@ func TestStartupRecoveryCancellationKeepsMarkerAndStoreUsable(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = db.Close() })
+	// 先等 Open 触发的后台启动维护结束，否则它会和下面手动调用的恢复抢同一批标记。
+	db.AwaitStartupMaintenance()
 	if err := db.recordDeleteMaintenanceGap(context.Background(), nowUTC()); err != nil {
 		t.Fatal(err)
 	}

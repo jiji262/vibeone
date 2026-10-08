@@ -99,6 +99,8 @@ func TestOpenKeepsStoreUsableWhenDeleteRecoveryFails(t *testing.T) {
 		t.Fatalf("Open() error = %v, want usable store with visible marker", err)
 	}
 	t.Cleanup(func() { _ = reopened.Close() })
+	// 等重开触发的恢复真正跑完(并失败)后再断言,否则可能在恢复之前就断言了标记还在。
+	reopened.AwaitStartupMaintenance()
 	assertDeleteMaintenanceGap(t, reopened)
 	if _, err := reopened.GetHealth(context.Background()); err != nil {
 		t.Fatalf("GetHealth() after recovery failure: %v", err)

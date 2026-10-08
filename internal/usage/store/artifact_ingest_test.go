@@ -155,6 +155,8 @@ func TestIngestPublishesContentToDefaultCAS(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = store.Close() })
+	// 生产路径的 Open 会在后台做 blob 对账垃圾回收;先等它结束,避免它删掉测试随后造出的 blob 或孤儿。
+	store.AwaitStartupMaintenance()
 	artifact := rawArtifact([]byte("durable raw evidence"))
 	if err := store.Ingest(context.Background(), rawArtifactBatch(artifact)); err != nil {
 		t.Fatal(err)
@@ -179,6 +181,8 @@ func TestIngestDBFailureDoesNotLeaveCASOrphan(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = store.Close() })
+	// 生产路径的 Open 会在后台做 blob 对账垃圾回收;先等它结束,避免它删掉测试随后造出的 blob 或孤儿。
+	store.AwaitStartupMaintenance()
 	artifact := rawArtifact([]byte("orphan after rollback"))
 	batch := rawArtifactBatch(artifact)
 	batch.Requests = []usage.LogicalRequest{{

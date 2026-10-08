@@ -131,6 +131,9 @@ func openTestStore(t *testing.T) *Store {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = store.Close() })
+	// Open 在后台跑启动维护：它会读删除维护标记，有标记就重建并按版本清掉。
+	// 负载高时它晚于测试写标记才执行，会替测试把标记清掉；先等它结束，测试才拿到静止的库。
+	store.AwaitStartupMaintenance()
 	return store
 }
 
