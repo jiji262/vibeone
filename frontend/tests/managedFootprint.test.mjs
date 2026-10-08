@@ -130,6 +130,27 @@ test("全部还原确认框:运行中先说停止服务;两种都声明证书不
   }
 });
 
+// 全部还原 / 卸载前清理与停止服务是同一套恢复:Codex 的 auth.json 整份换回接管前的版本,接管期间
+// 重新登录的凭据不会保留(internal/clients/snapshot.go restoreCodex);没有快照条目时只剥我方值
+// (snapshot_session.go RestoreWithoutSnapshot)。接管页 StepApply 早就这样说,确认框不能笼统地说「只还原接管改写的几项」。
+test("确认框如实说出 auth.json 整份恢复、备份目录与无快照时的做法", () => {
+  const stepApply = readFileSync(new URL("../src/components/clients/steps/StepApply.vue", import.meta.url), "utf8");
+  for (const disableBindings of [false, true]) {
+    for (const running of [false, true]) {
+      for (const isWindows of [false, true]) {
+        const { content } = restoreAllModal({ disableBindings, running, isWindows });
+        assert.ok(content.includes("auth.json 整份换回接管前的版本"), "没说 auth.json 整份恢复");
+        assert.ok(content.includes("接管期间重新登录"), "没说重新登录的凭据不会保留");
+        assert.equal(content.includes("（只还原接管改写的几项）"), false, "又笼统地说只还原接管改写的几项");
+        assert.ok(content.includes("找不到接管前的快照"), "没说无快照时只移除 VibeOne 写入的值");
+        const dir = isWindows ? "%USERPROFILE%\\\\.vibeone\\\\data\\\\usage\\\\clients\\\\backups\\\\" : "~/.vibeone/data/usage/clients/backups/";
+        assert.ok(stepApply.includes(dir), "备份目录与接管页不是同一个");
+        assert.ok(content.includes(dir.replaceAll("\\\\", "\\")), `${isWindows ? "Windows" : "macOS"} 备份目录不对`);
+      }
+    }
+  }
+});
+
 test("卸载前清理确认框:说明会关掉接管开关,证书与目录要单独处理", () => {
   const modal = restoreAllModal({ disableBindings: true, running: false });
   assert.equal(modal.title, "卸载前清理");

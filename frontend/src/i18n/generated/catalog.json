@@ -1580,7 +1580,7 @@
         },
         {
           "file": "src/state/managedFootprint.js",
-          "line": 116,
+          "line": 129,
           "column": 29
         }
       ]
@@ -2139,6 +2139,18 @@
         }
       ]
     },
+    "2133ef4342e80ceb": {
+      "source": "会先停止服务（与点「停止服务」相同），再把 Claude Code、Codex 恢复成本次接管前的状态，删除 Cursor 设置里仍指向本机中继的代理项、换回 Cursor 原来的登录，并撤下 Claude 联动。\n\n接管开关保持不变，下次启动服务会重新接管。本机根证书不会移除。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/managedFootprint.js",
+          "line": 94,
+          "column": 25
+        }
+      ]
+    },
     "217cfe7db1e3d10a": {
       "source": "跟随系统",
       "kind": "text",
@@ -2220,6 +2232,18 @@
           "file": "src/components/providers/LocalAccountCard.vue",
           "line": 71,
           "column": 14
+        }
+      ]
+    },
+    "22ca4b4a506f60a8": {
+      "source": "Claude Code 的 settings.json 只还原接管写入的几项；Codex 的 config.toml 只还原接管改写和暂时移走的几项，写法不支持定向合并时整份恢复；Codex 的 auth.json 整份换回接管前的版本，接管期间重新登录或换过的 Key 不会保留。还原前的版本另存在 {0}。找不到接管前的快照时（例如数据目录被删过），只移除 VibeOne 写入的值。",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/state/managedFootprint.js",
+          "line": 107,
+          "column": 10
         }
       ]
     },
@@ -4609,7 +4633,7 @@
         },
         {
           "file": "src/state/managedFootprint.js",
-          "line": 108,
+          "line": 121,
           "column": 21
         }
       ]
@@ -4648,12 +4672,12 @@
         },
         {
           "file": "src/state/managedFootprint.js",
-          "line": 108,
+          "line": 121,
           "column": 38
         },
         {
           "file": "src/state/managedFootprint.js",
-          "line": 111,
+          "line": 124,
           "column": 35
         }
       ]
@@ -5717,7 +5741,7 @@
         },
         {
           "file": "src/state/managedFootprint.js",
-          "line": 120,
+          "line": 133,
           "column": 124
         }
       ]
@@ -8147,18 +8171,6 @@
         }
       ]
     },
-    "8cdfbfc2a42ead17": {
-      "source": "会把 Claude Code、Codex 恢复成本次接管前的状态（只还原接管改写的几项），删除 Cursor 设置里仍指向本机中继的代理项、换回 Cursor 原来的登录，并撤下 Claude 联动。\n\n接管开关保持不变，下次启动服务会重新接管。本机根证书不会移除。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/state/managedFootprint.js",
-          "line": 95,
-          "column": 25
-        }
-      ]
-    },
     "8d03bc85c556eb5f": {
       "source": "添加一个 Anthropic 协议的渠道",
       "kind": "text",
@@ -8291,7 +8303,7 @@
         },
         {
           "file": "src/state/managedFootprint.js",
-          "line": 115,
+          "line": 128,
           "column": 28
         }
       ]
@@ -9058,8 +9070,8 @@
       "refs": [
         {
           "file": "src/state/managedFootprint.js",
-          "line": 108,
-          "column": 116
+          "line": 121,
+          "column": 109
         }
       ]
     },
@@ -9744,7 +9756,7 @@
         },
         {
           "file": "src/state/managedFootprint.js",
-          "line": 120,
+          "line": 133,
           "column": 38
         }
       ]
@@ -10530,6 +10542,18 @@
         }
       ]
     },
+    "b6646e54e355e6c7": {
+      "source": "会把 Claude Code、Codex 恢复成本次接管前的状态，删除 Cursor 设置里仍指向本机中继的代理项、换回 Cursor 原来的登录，并撤下 Claude 联动。\n\n接管开关保持不变，下次启动服务会重新接管。本机根证书不会移除。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/managedFootprint.js",
+          "line": 95,
+          "column": 25
+        }
+      ]
+    },
     "b6f11da253ec3d84": {
       "source": "接入 {0}",
       "kind": "template",
@@ -10939,18 +10963,6 @@
         }
       ]
     },
-    "c06d3cd345b6bd9b": {
-      "source": "会先停止服务（与点「停止服务」相同），再把 Claude Code、Codex 恢复成本次接管前的状态（只还原接管改写的几项），删除 Cursor 设置里仍指向本机中继的代理项、换回 Cursor 原来的登录，并撤下 Claude 联动。\n\n接管开关保持不变，下次启动服务会重新接管。本机根证书不会移除。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/state/managedFootprint.js",
-          "line": 94,
-          "column": 25
-        }
-      ]
-    },
     "c0cc901bc1c81085": {
       "source": "无法加载的 config.yaml 已被本次保存覆盖",
       "kind": "text",
@@ -11134,7 +11146,7 @@
         },
         {
           "file": "src/state/managedFootprint.js",
-          "line": 120,
+          "line": 133,
           "column": 19
         }
       ]
@@ -12049,12 +12061,12 @@
         },
         {
           "file": "src/state/managedFootprint.js",
-          "line": 111,
+          "line": 124,
           "column": 19
         },
         {
           "file": "src/state/managedFootprint.js",
-          "line": 111,
+          "line": 124,
           "column": 65
         }
       ]
@@ -14086,7 +14098,7 @@
       "refs": [
         {
           "file": "src/state/managedFootprint.js",
-          "line": 99,
+          "line": 111,
           "column": 26
         }
       ]
