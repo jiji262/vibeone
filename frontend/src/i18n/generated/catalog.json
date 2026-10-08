@@ -12,6 +12,18 @@
         }
       ]
     },
+    "0028d8157e8843f3": {
+      "source": "已保存到 {0}",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/components/diagnostics/DiagnosticsReport.vue",
+          "line": 53,
+          "column": 53
+        }
+      ]
+    },
     "006e985d76f8787e": {
       "source": "最近请求 {0} 分钟前",
       "kind": "template",
@@ -110,6 +122,18 @@
           "file": "src/components/usage/local/UsageExportButton.vue",
           "line": 25,
           "column": 31
+        }
+      ]
+    },
+    "01b0eee4a0e24e2e": {
+      "source": "全部工具",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/diagnosticsView.js",
+          "line": 6,
+          "column": 12
         }
       ]
     },
@@ -423,8 +447,13 @@
       "refs": [
         {
           "file": "src/components/diagnostics/RecentFailures.vue",
-          "line": 58,
+          "line": 61,
           "column": 49
+        },
+        {
+          "file": "src/state/diagnosticsView.js",
+          "line": 38,
+          "column": 14
         }
       ]
     },
@@ -606,6 +635,18 @@
         }
       ]
     },
+    "0a379c1e7398fba1": {
+      "source": "全部状态",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/diagnosticsView.js",
+          "line": 13,
+          "column": 12
+        }
+      ]
+    },
     "0b0e7478e41fe677": {
       "source": "{0} 的悬停提示不能为空",
       "kind": "template",
@@ -651,6 +692,18 @@
           "file": "src/components/clients/ClientDetailPanel.vue",
           "line": 170,
           "column": 30
+        }
+      ]
+    },
+    "0bc1fb72ae1be5c5": {
+      "source": "错误",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/diagnosticsView.js",
+          "line": 50,
+          "column": 14
         }
       ]
     },
@@ -906,6 +959,18 @@
         }
       ]
     },
+    "105b8886b8639839": {
+      "source": "诊断信息预览",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/diagnostics/DiagnosticsReport.vue",
+          "line": 88,
+          "column": 7
+        }
+      ]
+    },
     "105d75f775a93691": {
       "source": "改用 /v1/chat/completions 并重测",
       "kind": "text",
@@ -1047,6 +1112,18 @@
           "file": "src/components/cursor/CursorStatCards.vue",
           "line": 42,
           "column": 5
+        }
+      ]
+    },
+    "12da4865805c2364": {
+      "source": "请求 ID",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/diagnosticsView.js",
+          "line": 36,
+          "column": 14
         }
       ]
     },
@@ -1687,8 +1764,13 @@
       "placeholders": 0,
       "refs": [
         {
+          "file": "src/components/diagnostics/DiagnosticsFailures.vue",
+          "line": 55,
+          "column": 32
+        },
+        {
           "file": "src/components/diagnostics/RecentFailures.vue",
-          "line": 49,
+          "line": 52,
           "column": 45
         }
       ]
@@ -2069,6 +2151,18 @@
         }
       ]
     },
+    "21df084bcfff1f0b": {
+      "source": "最近失败的请求，以及可以先预览再复制或另存的诊断信息；只在本机生成",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/diagnostics/DiagnosticsSettingsRow.vue",
+          "line": 14,
+          "column": 52
+        }
+      ]
+    },
     "2235426511115906": {
       "source": "这个地址没返回可用模型，去模型页手动添加后再回来",
       "kind": "text",
@@ -2182,12 +2276,12 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 89,
+          "line": 90,
           "column": 27
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 97,
+          "line": 98,
           "column": 27
         }
       ]
@@ -2409,8 +2503,20 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 128,
+          "line": 129,
           "column": 50
+        }
+      ]
+    },
+    "288fb3120167b25b": {
+      "source": "重新生成预览",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/diagnostics/DiagnosticsReport.vue",
+          "line": 75,
+          "column": 81
         }
       ]
     },
@@ -2579,6 +2685,18 @@
           "file": "src/components/clients/ClientDetailPanel.vue",
           "line": 83,
           "column": 18
+        }
+      ]
+    },
+    "2a96a86c92493f05": {
+      "source": "按工具筛选",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/diagnostics/DiagnosticsFailures.vue",
+          "line": 57,
+          "column": 81
         }
       ]
     },
@@ -2856,7 +2974,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 136,
+          "line": 137,
           "column": 137
         }
       ]
@@ -3212,7 +3330,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 32,
+          "line": 33,
           "column": 64
         }
       ]
@@ -3583,7 +3701,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 54,
+          "line": 55,
           "column": 18
         }
       ]
@@ -3930,6 +4048,18 @@
         }
       ]
     },
+    "40ff6300f9817deb": {
+      "source": "诊断",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/diagnostics/DiagnosticsDrawer.vue",
+          "line": 20,
+          "column": 30
+        }
+      ]
+    },
     "41c869129fdb41a0": {
       "source": "夜幕",
       "kind": "text",
@@ -3937,7 +4067,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 161,
+          "line": 162,
           "column": 76
         }
       ]
@@ -4031,6 +4161,18 @@
           "file": "src/components/settings/ConfigBackupSection.vue",
           "line": 79,
           "column": 41
+        }
+      ]
+    },
+    "42aa8e01e98c0d8c": {
+      "source": "总耗时",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/diagnosticsView.js",
+          "line": 46,
+          "column": 14
         }
       ]
     },
@@ -4159,6 +4301,18 @@
         }
       ]
     },
+    "460fd56f37c4921c": {
+      "source": "清单外路径",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/diagnosticsView.js",
+          "line": 49,
+          "column": 14
+        }
+      ]
+    },
     "461507d49feab960": {
       "source": "用户消息数",
       "kind": "text",
@@ -4195,7 +4349,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 177,
+          "line": 178,
           "column": 109
         }
       ]
@@ -4267,7 +4421,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 132,
+          "line": 133,
           "column": 50
         }
       ]
@@ -4687,8 +4841,13 @@
       "refs": [
         {
           "file": "src/components/diagnostics/RecentFailures.vue",
-          "line": 59,
+          "line": 62,
           "column": 49
+        },
+        {
+          "file": "src/state/diagnosticsView.js",
+          "line": 39,
+          "column": 14
         }
       ]
     },
@@ -4783,7 +4942,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 204,
+          "line": 206,
           "column": 62
         }
       ]
@@ -4797,6 +4956,18 @@
           "file": "src/components/providers/ModelTestCostConfirm.vue",
           "line": 16,
           "column": 5
+        }
+      ]
+    },
+    "532d92cb4d1c56fd": {
+      "source": "输出字节",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/diagnosticsView.js",
+          "line": 47,
+          "column": 14
         }
       ]
     },
@@ -4838,6 +5009,23 @@
           "file": "src/components/providers/ProviderPresetPicker.vue",
           "line": 46,
           "column": 86
+        }
+      ]
+    },
+    "53a875a553c4fb7c": {
+      "source": "隐藏上游地址",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/diagnostics/DiagnosticsReport.vue",
+          "line": 68,
+          "column": 28
+        },
+        {
+          "file": "src/components/diagnostics/DiagnosticsReport.vue",
+          "line": 70,
+          "column": 29
         }
       ]
     },
@@ -4934,6 +5122,18 @@
           "file": "src/views/Activation.vue",
           "line": 317,
           "column": 64
+        }
+      ]
+    },
+    "55987322a3be40de": {
+      "source": "配置形态与请求摘要里不写渠道的 host；日志原文里的地址不受影响",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/diagnostics/DiagnosticsReport.vue",
+          "line": 71,
+          "column": 52
         }
       ]
     },
@@ -5086,6 +5286,18 @@
         }
       ]
     },
+    "59044824da36baa1": {
+      "source": "生成预览",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/diagnostics/DiagnosticsReport.vue",
+          "line": 75,
+          "column": 81
+        }
+      ]
+    },
     "59a2195a01a8b35b": {
       "source": "{0}必须是合法 JSON 对象",
       "kind": "template",
@@ -5204,6 +5416,18 @@
         }
       ]
     },
+    "5be7a415a7796bb1": {
+      "source": "档位",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/diagnosticsView.js",
+          "line": 41,
+          "column": 14
+        }
+      ]
+    },
     "5bf18c935acc94e4": {
       "source": "服务启动后生效：{0} / {1}",
       "kind": "template",
@@ -5276,6 +5500,11 @@
           "file": "src/components/usage/local/RecordsTable.vue",
           "line": 74,
           "column": 47
+        },
+        {
+          "file": "src/state/diagnosticsView.js",
+          "line": 35,
+          "column": 14
         },
         {
           "file": "src/views/UsageLocal.vue",
@@ -5380,6 +5609,18 @@
         }
       ]
     },
+    "5f7109041902961b": {
+      "source": "没有符合条件的失败请求。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/diagnostics/DiagnosticsFailures.vue",
+          "line": 62,
+          "column": 77
+        }
+      ]
+    },
     "5f76b2bf82dd2c5d": {
       "source": "版本",
       "kind": "text",
@@ -5387,7 +5628,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 215,
+          "line": 217,
           "column": 48
         }
       ]
@@ -5512,7 +5753,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 60,
+          "line": 61,
           "column": 27
         }
       ]
@@ -5594,7 +5835,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 124,
+          "line": 125,
           "column": 50
         }
       ]
@@ -5664,6 +5905,11 @@
       "kind": "text",
       "placeholders": 0,
       "refs": [
+        {
+          "file": "src/components/diagnostics/DiagnosticsReport.vue",
+          "line": 76,
+          "column": 93
+        },
         {
           "file": "src/views/Models.vue",
           "line": 491,
@@ -5920,6 +6166,11 @@
       "placeholders": 0,
       "refs": [
         {
+          "file": "src/components/diagnostics/DiagnosticsFailures.vue",
+          "line": 62,
+          "column": 77
+        },
+        {
           "file": "src/components/footprint/FootprintDrawer.vue",
           "line": 118,
           "column": 71
@@ -6024,12 +6275,12 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 45,
+          "line": 46,
           "column": 30
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 45,
+          "line": 46,
           "column": 48
         }
       ]
@@ -6166,7 +6417,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 122,
+          "line": 123,
           "column": 64
         }
       ]
@@ -6248,7 +6499,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 225,
+          "line": 227,
           "column": 45
         }
       ]
@@ -6426,6 +6677,18 @@
         }
       ]
     },
+    "70d6ac580a3c62b2": {
+      "source": "首字节",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/diagnosticsView.js",
+          "line": 45,
+          "column": 14
+        }
+      ]
+    },
     "713a7637ae51fcf6": {
       "source": "本机中继不支持该请求",
       "kind": "text",
@@ -6570,7 +6833,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 153,
+          "line": 154,
           "column": 76
         }
       ]
@@ -6767,7 +7030,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 145,
+          "line": 146,
           "column": 50
         }
       ]
@@ -6805,6 +7068,18 @@
           "file": "src/views/Activation.vue",
           "line": 313,
           "column": 100
+        }
+      ]
+    },
+    "79bf30238fcea387": {
+      "source": "已复制。发出去之前，请再检查一遍里面的路径和模型名。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/diagnostics/DiagnosticsReport.vue",
+          "line": 43,
+          "column": 30
         }
       ]
     },
@@ -6868,12 +7143,12 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 52,
+          "line": 53,
           "column": 12
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 137,
+          "line": 138,
           "column": 77
         }
       ]
@@ -7145,7 +7420,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 217,
+          "line": 219,
           "column": 119
         }
       ]
@@ -7309,6 +7584,18 @@
         }
       ]
     },
+    "826cabed58e4bcea": {
+      "source": "最近失败与诊断信息",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/diagnostics/DiagnosticsDrawer.vue",
+          "line": 20,
+          "column": 42
+        }
+      ]
+    },
     "834c0a47c4166fcd": {
       "source": "Cursor 用量 →",
       "kind": "text",
@@ -7395,6 +7682,18 @@
           "file": "src/components/cursor/CursorAccessCard.vue",
           "line": 18,
           "column": 9
+        }
+      ]
+    },
+    "85082204ecd1f1ee": {
+      "source": "复制失败，请改用另存为。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/diagnostics/DiagnosticsReport.vue",
+          "line": 44,
+          "column": 29
         }
       ]
     },
@@ -7540,7 +7839,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 143,
+          "line": 144,
           "column": 64
         }
       ]
@@ -7658,6 +7957,18 @@
         }
       ]
     },
+    "89c7bc9052b55ce0": {
+      "source": "按状态码筛选",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/diagnostics/DiagnosticsFailures.vue",
+          "line": 58,
+          "column": 79
+        }
+      ]
+    },
     "8a4ef3e48e4e8a5a": {
       "source": "已开启",
       "kind": "text",
@@ -7713,13 +8024,18 @@
       "refs": [
         {
           "file": "src/components/diagnostics/RecentFailures.vue",
-          "line": 57,
+          "line": 60,
           "column": 49
         },
         {
           "file": "src/components/usage/RecentEvents.vue",
           "line": 52,
           "column": 15
+        },
+        {
+          "file": "src/state/diagnosticsView.js",
+          "line": 34,
+          "column": 14
         }
       ]
     },
@@ -7927,7 +8243,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 34,
+          "line": 35,
           "column": 35
         }
       ]
@@ -7997,6 +8313,18 @@
         }
       ]
     },
+    "9016c463977d0128": {
+      "source": "另存为…",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/diagnostics/DiagnosticsReport.vue",
+          "line": 77,
+          "column": 93
+        }
+      ]
+    },
     "90181f4d7c05a24b": {
       "source": "未登录不影响模型转发",
       "kind": "text",
@@ -8059,6 +8387,23 @@
           "file": "src/components/providers/ProviderDrawer.vue",
           "line": 347,
           "column": 1
+        }
+      ]
+    },
+    "9167ee8b67db0821": {
+      "source": "诊断信息",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/diagnostics/DiagnosticsReport.vue",
+          "line": 64,
+          "column": 32
+        },
+        {
+          "file": "src/components/diagnostics/DiagnosticsSettingsRow.vue",
+          "line": 13,
+          "column": 39
         }
       ]
     },
@@ -8295,7 +8640,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 103,
+          "line": 104,
           "column": 37
         }
       ]
@@ -8336,7 +8681,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 176,
+          "line": 177,
           "column": 47
         }
       ]
@@ -8538,7 +8883,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 53,
+          "line": 54,
           "column": 14
         }
       ]
@@ -8850,7 +9195,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 166,
+          "line": 167,
           "column": 50
         }
       ]
@@ -9153,7 +9498,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 207,
+          "line": 209,
           "column": 19
         }
       ]
@@ -9165,8 +9510,13 @@
       "refs": [
         {
           "file": "src/components/diagnostics/RecentFailures.vue",
-          "line": 60,
+          "line": 63,
           "column": 49
+        },
+        {
+          "file": "src/state/diagnosticsView.js",
+          "line": 40,
+          "column": 14
         }
       ]
     },
@@ -9607,6 +9957,18 @@
         }
       ]
     },
+    "ac066da9ffe27b9d": {
+      "source": "读取最近失败出错，请稍后重试。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/diagnostics/DiagnosticsFailures.vue",
+          "line": 39,
+          "column": 19
+        }
+      ]
+    },
     "ac217e4d1ca410f1": {
       "source": "发现新版本",
       "kind": "text",
@@ -9782,6 +10144,18 @@
           "file": "src/state/uiClients.js",
           "line": 38,
           "column": 39
+        }
+      ]
+    },
+    "af65650008e8b42e": {
+      "source": "包含版本、运行状态、配置形态（不含 Key）、最近失败摘要和 app.log 最后 300 行，只在本机生成，VibeOne 不会自动发送。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/diagnostics/DiagnosticsReport.vue",
+          "line": 65,
+          "column": 78
         }
       ]
     },
@@ -10048,6 +10422,18 @@
         }
       ]
     },
+    "b5141d3d19e9a048": {
+      "source": "是",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/diagnosticsView.js",
+          "line": 48,
+          "column": 46
+        }
+      ]
+    },
     "b515026dfef17da5": {
       "source": "把当前时间范围与筛选下的会话与请求明细导出为 CSV；口径与上方统计卡片不同",
       "kind": "text",
@@ -10286,6 +10672,18 @@
         }
       ]
     },
+    "b9670c85a4ab939e": {
+      "source": "路由",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/diagnosticsView.js",
+          "line": 37,
+          "column": 14
+        }
+      ]
+    },
     "b98ef893c17b1d77": {
       "source": "响应中途断开",
       "kind": "text",
@@ -10322,7 +10720,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 30,
+          "line": 31,
           "column": 63
         }
       ]
@@ -10671,7 +11069,7 @@
       "refs": [
         {
           "file": "src/components/diagnostics/RecentFailures.vue",
-          "line": 50,
+          "line": 53,
           "column": 46
         }
       ]
@@ -10765,7 +11163,7 @@
       "refs": [
         {
           "file": "src/components/diagnostics/RecentFailures.vue",
-          "line": 61,
+          "line": 64,
           "column": 44
         },
         {
@@ -10777,6 +11175,11 @@
           "file": "src/components/usage/UsagePanel.vue",
           "line": 59,
           "column": 58
+        },
+        {
+          "file": "src/state/diagnosticsView.js",
+          "line": 42,
+          "column": 14
         }
       ]
     },
@@ -11047,12 +11450,12 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 180,
+          "line": 181,
           "column": 1
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 189,
+          "line": 190,
           "column": 1
         }
       ]
@@ -11081,7 +11484,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 173,
+          "line": 174,
           "column": 64
         }
       ]
@@ -11186,6 +11589,11 @@
           "file": "src/state/appState.js",
           "line": 1958,
           "column": 93
+        },
+        {
+          "file": "src/state/diagnosticsView.js",
+          "line": 44,
+          "column": 14
         },
         {
           "file": "src/views/Models.vue",
@@ -11379,7 +11787,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 226,
+          "line": 228,
           "column": 58
         }
       ]
@@ -11763,6 +12171,11 @@
       "placeholders": 0,
       "refs": [
         {
+          "file": "src/state/diagnosticsView.js",
+          "line": 16,
+          "column": 12
+        },
+        {
           "file": "src/state/usageLocalModel.js",
           "line": 284,
           "column": 38
@@ -11904,6 +12317,18 @@
         }
       ]
     },
+    "d4fc697559a3e093": {
+      "source": "只保留本次运行每个工具最近 50 条失败，重启后清空；更早的记录见日志目录下的 requests.log。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/diagnostics/DiagnosticsFailures.vue",
+          "line": 91,
+          "column": 79
+        }
+      ]
+    },
     "d53d32f1a1211371": {
       "source": "自定义请求头 JSON",
       "kind": "text",
@@ -11952,7 +12377,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 78,
+          "line": 79,
           "column": 60
         }
       ]
@@ -12114,6 +12539,18 @@
         }
       ]
     },
+    "d90e89cb3b9332bc": {
+      "source": "已尽量遮住 Key 和令牌，但不能保证一个不漏；内容可能含项目路径和模型名，请看完预览、检查后再发给别人。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/diagnostics/DiagnosticsReport.vue",
+          "line": 66,
+          "column": 80
+        }
+      ]
+    },
     "d9167a0760c9fe3a": {
       "source": "我已在 Cursor 里用上了",
       "kind": "text",
@@ -12256,6 +12693,11 @@
       "kind": "text",
       "placeholders": 0,
       "refs": [
+        {
+          "file": "src/components/diagnostics/DiagnosticsSettingsRow.vue",
+          "line": 16,
+          "column": 80
+        },
         {
           "file": "src/components/footprint/FootprintSettingsRow.vue",
           "line": 16,
@@ -12441,7 +12883,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 231,
+          "line": 233,
           "column": 1
         }
       ]
@@ -12482,7 +12924,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 115,
+          "line": 116,
           "column": 64
         }
       ]
@@ -12542,6 +12984,18 @@
           "file": "src/components/usage/UsageDailyTable.vue",
           "line": 18,
           "column": 93
+        }
+      ]
+    },
+    "e0109ec1f2f3d8ef": {
+      "source": "流式响应",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/diagnosticsView.js",
+          "line": 48,
+          "column": 14
         }
       ]
     },
@@ -13028,7 +13482,7 @@
       "refs": [
         {
           "file": "src/components/diagnostics/RecentFailures.vue",
-          "line": 52,
+          "line": 55,
           "column": 71
         }
       ]
@@ -13054,6 +13508,18 @@
           "file": "src/views/Guide.vue",
           "line": 132,
           "column": 11
+        }
+      ]
+    },
+    "eb11e2df1d8ae387": {
+      "source": "上游地址",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/diagnosticsView.js",
+          "line": 43,
+          "column": 14
         }
       ]
     },
@@ -13177,7 +13643,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 185,
+          "line": 186,
           "column": 47
         }
       ]
@@ -13215,6 +13681,18 @@
           "file": "src/views/Guide.vue",
           "line": 180,
           "column": 68
+        }
+      ]
+    },
+    "ef6a9e22c3d50ffd": {
+      "source": "按状态码筛选、看详情，或生成诊断信息",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/diagnostics/RecentFailures.vue",
+          "line": 90,
+          "column": 6
         }
       ]
     },
@@ -13285,7 +13763,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 75,
+          "line": 76,
           "column": 23
         }
       ]
@@ -14031,7 +14509,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 31,
+          "line": 32,
           "column": 74
         }
       ]
