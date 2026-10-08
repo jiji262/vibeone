@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"cursor/internal/backend/relay"
@@ -12,6 +13,8 @@ import (
 	"cursor/internal/usage/realtime"
 	usageRuntime "cursor/internal/usage/runtime"
 )
+
+var errDiagnosticsUsageNotReady = errors.New("usage service is not ready")
 
 func loadProductionSourceTokens() (map[overlay.Source]string, error) {
 	return loadProductionSourceTokensWith(otel.LoadOrCreateLocalToken, otel.DeriveSourceTokens)
@@ -31,6 +34,17 @@ func loadProductionSourceTokensWith(loadMaster func() (string, error),
 		return nil, fmt.Errorf("derive OTLP source tokens: %w", err)
 	}
 	return tokens, nil
+}
+
+// diagnosticsProxyOption 让诊断信息读用量 health:用量服务在窗口创建后才绑定,所以每次生成时再取。
+func (desktop *DesktopUsage) diagnosticsProxyOption() bridge.ProxyServiceOption {
+	return bridge.AttachDiagnosticsUsageHealth(func() (usage.Health, error) {
+		service := desktop.UsageService()
+		if service == nil {
+			return usage.Health{}, errDiagnosticsUsageNotReady
+		}
+		return service.GetUsageHealth()
+	})
 }
 
 func (desktop *DesktopUsage) RelayHealth() *realtime.RelayWorkerHealth {
