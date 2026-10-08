@@ -88,8 +88,13 @@ func TestBucketCacheBuildStopsWhenStoreClosesAfterCallerDeadline(t *testing.T) {
 	case <-time.After(hangGuardTimeout):
 		t.Fatalf("关库 %s 后构建仍停在全局写锁上", hangGuardTimeout)
 	}
-	if err := <-closed; err != nil {
-		t.Fatal(err)
+	select {
+	case err := <-closed:
+		if err != nil {
+			t.Fatal(err)
+		}
+	case <-time.After(hangGuardTimeout):
+		t.Fatalf("Store.Close %s 内没有返回", hangGuardTimeout)
 	}
 }
 
