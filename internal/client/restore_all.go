@@ -64,14 +64,14 @@ func (s *ProxyService) serviceActive() bool {
 		(s.backendHost != nil && s.backendHost.IsRunning())
 }
 
-// restoreAllClients 有快照条目就按条目恢复并丢弃条目;没有条目时只在 live 有无歧义的接管证据时
-// 交给无快照恢复——与「停用接管」同一套判据,只是不看接管开关。
+// retireStaleClientSnapshot 是测试缝,生产即 clientsengine.RetireStaleSnapshot。
+var retireStaleClientSnapshot = clientsengine.RetireStaleSnapshot
+
+// restoreAllClients 逐个客户端还原,不看接管开关。
 func (s *ProxyService) restoreAllClients() error {
 	var finalErr error
 	for _, clientID := range managedClientIDs() {
-		unlock := s.clientTakeoverLocks.lock(clientID)
-		_, err := s.restoreClientLocked(clientID, clientsengine.RestoreKeepExternal, restoreCauseRestoreAll)
-		unlock()
+		err := s.restoreClientForAll(clientID)
 		if errors.Is(err, errOverlayComposerMissing) {
 			return fmt.Errorf("用量统计组件没有就绪,Claude Code 与 Codex 的配置暂时无法自动还原;接管前的快照在 %s,可以手工取回: %w",
 				appdata.UsageClientOriginalRootPath(), err)
@@ -81,6 +81,24 @@ func (s *ProxyService) restoreAllClients() error {
 		}
 	}
 	return finalErr
+}
+
+// restoreClientForAll 先认陈旧条目(live 已不含我方值):只把旧快照挪进归档、丢掉条目,live 一个字节
+// 不动——拿它恢复会用接管前的旧文件盖掉用户之后的改动(例如重新登录写入的 auth.json)。其余情况
+// 有条目就按条目恢复并丢弃条目;没有条目时只在 live 有无歧义的接管证据时交给无快照恢复——与
+// 「停用接管」同一套判据。
+func (s *ProxyService) restoreClientForAll(clientID string) error {
+	unlock := s.clientTakeoverLocks.lock(clientID)
+	defer unlock()
+	retired, err := retireStaleClientSnapshot(clientID)
+	if retired {
+		if err == nil {
+			logger.Infof("陈旧的接管快照条目已归档并丢弃,live 未改动 client=%s", clientID)
+		}
+		return err
+	}
+	_, err = s.restoreClientLocked(clientID, clientsengine.RestoreKeepExternal, restoreCauseRestoreAll)
+	return err
 }
 
 // restoreCursorFootprint 清 NODE_EXTRA_CA_CERTS(与停服同一步)、按值清理代理设置、还原登录缓存。

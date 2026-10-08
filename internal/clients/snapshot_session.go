@@ -46,6 +46,11 @@ func ForgetSnapshot(clientID string) error {
 	if err := saveManifest(manifest); err != nil {
 		return err
 	}
+	return removeSnapshotFiles(files)
+}
+
+// removeSnapshotFiles 删掉客户端的快照文件(不存在不算错),调用方已先删掉 manifest 条目。
+func removeSnapshotFiles(files []managedFile) error {
 	var finalErr error
 	for _, file := range files {
 		if err := removeFileNoFollow(snapshotFilePath(file.snapshotName)); err != nil && !errors.Is(err, os.ErrNotExist) {
