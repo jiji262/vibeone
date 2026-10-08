@@ -13,6 +13,22 @@ import (
 	"cursor/internal/appdata"
 )
 
+// cleanBlobTemps 是对账的临时文件清扫:先按年龄清过期临时文件(跳过会话管理的文件),
+// 再按租约锁回收已死缓存会话的快照与租约。ownLease 是本 store 缓存自己的租约名。
+func cleanBlobTemps(ctx context.Context, now time.Time, ownLease string) ([]string, error) {
+	removed, err := cleanStaleBlobTemps(ctx, now)
+	if err != nil {
+		return nil, err
+	}
+	reclaimed, err := reclaimBlobCacheSessions(ctx, ownLease)
+	if err != nil {
+		return nil, err
+	}
+	removed = append(removed, reclaimed...)
+	sort.Strings(removed)
+	return removed, nil
+}
+
 func cleanStaleBlobTemps(ctx context.Context, now time.Time) ([]string, error) {
 	removed := make([]string, 0)
 	err := appdata.SecureWalk(usageTempRelativeRoot, func(path string, entry fs.DirEntry, walkErr error) error {

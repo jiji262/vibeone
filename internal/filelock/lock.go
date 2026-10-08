@@ -2,6 +2,7 @@ package filelock
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -10,6 +11,9 @@ import (
 )
 
 const fileLockRetryInterval = 10 * time.Millisecond
+
+// ErrLocked 表示唯一一次非阻塞尝试时锁已被别的打开实例持有。
+var ErrLocked = errors.New("file lock is held")
 
 // Lock represents an exclusive cross-process lock.
 type Lock struct {
@@ -63,6 +67,20 @@ func AcquireFileContext(ctx context.Context, file *os.File) (*Lock, error) {
 		return nil, err
 	}
 	release, err := acquireFileContextOS(ctx, file)
+	if err != nil {
+		return nil, err
+	}
+	return &Lock{release: release}, nil
+}
+
+// TryAcquireFile 对 file 只做一次非阻塞加锁,不重试、不等待:锁被占返回 ErrLocked,
+// 其余失败(含 nil、已关闭的 file)返回不属于 ErrLocked 的错误。与 AcquireFile 一样,
+// 锁持有独立的副本,调用方随后可以关闭 file。
+func TryAcquireFile(file *os.File) (*Lock, error) {
+	if file == nil {
+		return nil, fmt.Errorf("lock file is nil")
+	}
+	release, err := tryAcquireFileOS(file)
 	if err != nil {
 		return nil, err
 	}

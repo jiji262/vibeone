@@ -524,6 +524,14 @@
 - **陷阱**:`database/sql` 的 `Rows.initContextClose` 会在调用方 ctx 上 `WithCancel`,经 afterFuncer 钩子先于产品自己的 `context.AfterFunc` 注册——「第一次 AfterFunc 注册」不能当握手。
 - **规则**:①改任何计时断言前先做变异检验,确认它在旧代码上真能抓到回归;抓不到就换成确定性观察,而不是调数字。②必须完成方向一律用 `hangGuardTimeout`,要「等它超时」的另设常量。③压测对比要让修复前后两个二进制**同时**跑,负载才可比。
 
+### 快照缓存的会话租约:GC 偷偷放锁、1ms 探测一钮两用、死会话的原文快照永不回收
+
+- **GC 放锁(仅测试,d386a3f 已修)**:`TestBlobSnapshotCacheKeepsActivePeerSnapshots` 的 peer 只靠局部变量存活;GC 回收它后 `*os.File` 的 finalizer 关掉 fd,flock 随之释放,恢复就把活着的对端当死会话清掉。并行压测偶发,恢复前强制 GC 可 20/20 复现。**规则**:靠 fd 持锁的测试对象要显式活到结束(`t.Cleanup` 里放锁),断言前主动 `runtime.GC()`,结论不靠 GC 时机。
+- **一个 1ms 旋钮两用**:恢复拿 1ms 的 `AcquireFileContext` 探测租约,同一个 deadline 既要「空闲必须拿到」又要「被占必须放弃」;它加锁成功后若 ctx 已过期还会把锁放掉。调度慢 2ms,死会话就被当成活的(覆盖层插 `time.Sleep(2ms)` 稳定复现)。**修法**:`filelock.TryAcquireFile` 只试一次,被占返回 `ErrLocked`,其余错误不属于 `ErrLocked`,一律当活着不删。`AcquireFileContext` 成功后的 ctx 复查不能动:`agent/intent.go` 的 `operation()` 不带 ctx,那是它唯一的取消点。**规则**:「探测锁是否空闲」不是「限时等锁」,不要用短 deadline 模拟非阻塞。
+- **死会话快照永不回收**:facts-only 下生产从不打开 blob,只在首次打开时跑的恢复永远轮不到;`cleanStaleBlobTemps` 又按 `isSessionManagedBlobCache` 跳过会话文件。真机 `tmp/` 里 8 月的解压原文快照一直躺着。**修法**:每次 Open 都跑的启动对账在临时文件清扫里回收(`blob_cache_reclaim.go`):持恢复守卫扫描,租约能拿到锁即死会话,先删快照再删租约;找不到租约的快照是孤儿,直接删;调用方自己的会话按名字跳过。没有任何会话文件时不碰守卫,取消中的对账不得留下守卫文件。**规则**:只挂在「首次使用」上的清理,功能一关就永远不跑,要挂到每次启动都会走的路径上。
+- **锁序陷阱**:`ensureSession` 持 `cache.mu` 等恢复守卫,所以自己的会话名(`sessionLease`)必须在拿守卫之前读,反过来会死锁。
+- **顺带**:`internal/filelock` 的 fd 计数辅助在 darwin 上从来没生效——`os.ReadDir("/dev/fd")` 逐项 `fstatat`,列目录用的 fd 届时已关,整次 EBADF,fd 泄漏断言一律静默跳过。现改为只读名字;泄漏测试还要先停 GC,否则 finalizer 会替漏关的 fd 收尾。
+
 ### 默认 go test ./... 写进开发者真实 ~/.vibeone,还执行真实 launchctl
 
 - **现象**:真实 `app.log` 混进测试文案;`~/.vibeone/data/usage/blobs` 多出测试 blob;`~/.vibeone-rawbody-tests` 常驻;internal/backend 的测试按真实 history 里的绝对路径**改写了 `~/.cursor/projects/*/agent-transcripts`**,并删掉 history 下的旧版残留;internal/client 的 7 个测试真的执行 `launchctl unsetenv NODE_EXTRA_CA_CERTS`。

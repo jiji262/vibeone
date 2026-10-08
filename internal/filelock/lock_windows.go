@@ -62,6 +62,24 @@ func acquireFileContextOS(ctx context.Context, source *os.File) (func() error, e
 	}
 }
 
+// tryAcquireFileOS 只做一次 FAIL_IMMEDIATELY 的 LockFileEx:ERROR_LOCK_VIOLATION 归为 ErrLocked,其余照常包装。
+func tryAcquireFileOS(source *os.File) (func() error, error) {
+	file, duplicate, err := duplicateLockFileWindows(source)
+	if err != nil {
+		return nil, err
+	}
+	overlapped := &windows.Overlapped{}
+	flags := uint32(windows.LOCKFILE_EXCLUSIVE_LOCK | windows.LOCKFILE_FAIL_IMMEDIATELY)
+	if err := windows.LockFileEx(duplicate, flags, 0, 1, 0, overlapped); err != nil {
+		_ = file.Close()
+		if errors.Is(err, windows.ERROR_LOCK_VIOLATION) {
+			return nil, ErrLocked
+		}
+		return nil, fmt.Errorf("acquire file lock: %w", err)
+	}
+	return func() error { return unlockAndCloseWindows(file, overlapped) }, nil
+}
+
 func duplicateLockFileWindows(source *os.File) (*os.File, windows.Handle, error) {
 	var duplicate windows.Handle
 	process := windows.CurrentProcess()
