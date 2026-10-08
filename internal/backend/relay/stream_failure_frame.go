@@ -103,8 +103,13 @@ func failureFrameAllowed(header http.Header, tail *frameTailWriter) bool {
 
 // plainEventStream:响应是事件流且没有压缩编码,写给客户端的字节就是 SSE 原文。
 func plainEventStream(header http.Header) bool {
+	return isEventStream(header.Get("Content-Type")) && identityEncoding(header)
+}
+
+// identityEncoding:没有压缩编码,写给客户端的字节就是正文原文。
+func identityEncoding(header http.Header) bool {
 	encoding := strings.ToLower(strings.TrimSpace(header.Get("Content-Encoding")))
-	return isEventStream(header.Get("Content-Type")) && (encoding == "" || encoding == "identity")
+	return encoding == "" || encoding == "identity"
 }
 
 // emitFailureFrame 在允许时写一帧终止错误事件并 Flush;不允许时什么也不写,返回 false。

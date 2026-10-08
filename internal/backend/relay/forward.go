@@ -137,9 +137,9 @@ func (host *Host) forward(options forwardRequest) {
 	copyResponseHeaders(options.writer.Header(), response.Header)
 	options.writer.WriteHeader(response.StatusCode)
 	writer, tail := host.trackFrameTail(options)
-	writer, terminal := trackTerminalEvent(writer, options)
+	writer, body := trackCompletion(writer, options)
 	outcome := streamCopy(writer, response.Body, watchdog)
-	finishDirectStream(options, directStreamEnd{status: response.StatusCode, outcome: outcome, tail: tail, terminal: terminal})
+	finishDirectStream(options, directStreamEnd{status: response.StatusCode, outcome: outcome, tail: tail, body: body})
 }
 
 // streamOutcome 是直通流的终态:readErr 不含正常结束的 io.EOF;

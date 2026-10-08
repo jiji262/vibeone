@@ -140,14 +140,3 @@ func TestDirectStreamTerminalLookalikesStillAbort(t *testing.T) {
 		})
 	}
 }
-
-// 压缩过的事件流看不到终止事件,保守地照旧中断(只是没法识别,不是判定为截断)。
-func TestDirectStreamCompressedStillAborts(t *testing.T) {
-	const body = "event: message_stop\ndata: {}\n\n"
-	host := bindClaudeFixture(t, interruptingUpstream(t, fixedUpstreamResponse{http.StatusOK, map[string]string{
-		"Content-Type": "text/event-stream", "Content-Encoding": "gzip"}, body}).URL)
-	got := relayOverHTTP(t, host, "/claude/v1/messages", claudeStreamBody)
-	if got.readErr == nil || !strings.Contains(got.body, "message_stop") {
-		t.Fatalf("压缩事件流无法识别终止事件,应照旧中断: body=%q err=%v", got.body, got.readErr)
-	}
-}

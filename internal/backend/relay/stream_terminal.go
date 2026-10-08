@@ -1,6 +1,6 @@
-// stream_terminal.go 识别直通流是否已把客户端协议的终止事件完整写给客户端。
-// 已收口的流之后上游怎么断开(不写 chunked 终止块、RST、空闲超时)都按正常结束处理,
-// 与改动前一致;只有没收口的流才算中途失败(见 stream_failure.go)。
+// stream_terminal.go 判定直通流读上游出错时,已写给客户端的正文是否完整。
+// 已收口的正文之后上游怎么断开(不写 chunked 终止块、RST、空闲超时)都按正常结束处理;
+// 能确认没收完的才算中途失败(见 stream_failure.go);识别不了的与 main 一样原样收尾。
 package relay
 
 import (
@@ -24,10 +24,69 @@ var terminalEvents = map[streamFailureShape][]string{
 	responsesFailureFrame: {"response.completed", "response.failed", "response.incomplete"},
 }
 
-// terminalEventWriter 原样转发,逐行看写给客户端的字节:某一帧里出现终止事件,
-// 且该帧以空行收尾,即记为已收口。只观察不改写。
-type terminalEventWriter struct {
+// bodyVerdict 是对「已写给客户端的正文是否完整」的判断。
+type bodyVerdict int
+
+const (
+	// bodyUnknown:识别不了(压缩实体、既非 JSON 也非补全路径事件流、顶层不是单个对象或数组)。
+	bodyUnknown bodyVerdict = iota
+	bodyIncomplete
+	bodyComplete
+)
+
+// completionTracker 逐块看写给客户端的字节,给出正文是否完整的判断。
+type completionTracker interface {
+	scan(chunk []byte)
+	verdict() bodyVerdict
+}
+
+// completionWriter 原样转发,把实际写出的字节交给 tracker;只观察不改写。
+type completionWriter struct {
 	http.ResponseWriter
+	tracker completionTracker
+}
+
+// trackCompletion 按响应形态选判定方式:补全路径的未压缩事件流看终止事件,
+// 未压缩的 JSON 看顶层值是否闭合;其余原样返回(nil 即 bodyUnknown)。
+func trackCompletion(writer http.ResponseWriter, options forwardRequest) (http.ResponseWriter, *completionWriter) {
+	header := options.writer.Header()
+	var tracker completionTracker
+	switch {
+	case options.streamFailure != noFailureFrame && plainEventStream(header):
+		tracker = &terminalEventTracker{shape: options.streamFailure}
+	case plainJSON(header):
+		tracker = &jsonBodyTracker{}
+	default:
+		return writer, nil
+	}
+	wrapped := &completionWriter{ResponseWriter: writer, tracker: tracker}
+	return wrapped, wrapped
+}
+
+// verdict 给出判断;未跟踪(nil)时为 bodyUnknown。
+func (writer *completionWriter) verdict() bodyVerdict {
+	if writer == nil {
+		return bodyUnknown
+	}
+	return writer.tracker.verdict()
+}
+
+func (writer *completionWriter) Write(body []byte) (int, error) {
+	written, err := writer.ResponseWriter.Write(body)
+	writer.tracker.scan(body[:written])
+	return written, err
+}
+
+func (writer *completionWriter) Flush() {
+	if flusher, ok := writer.ResponseWriter.(http.Flusher); ok {
+		flusher.Flush()
+	}
+}
+
+func (writer *completionWriter) Unwrap() http.ResponseWriter { return writer.ResponseWriter }
+
+// terminalEventTracker 逐行看事件流:某一帧里出现终止事件,且该帧以空行收尾,即记为已收口。
+type terminalEventTracker struct {
 	shape     streamFailureShape
 	line      []byte
 	overflow  bool
@@ -35,36 +94,15 @@ type terminalEventWriter struct {
 	completed bool
 }
 
-// trackTerminalEvent 只给未压缩的补全事件流包一层;其余原样返回(nil 表示无法识别)。
-func trackTerminalEvent(writer http.ResponseWriter, options forwardRequest) (http.ResponseWriter, *terminalEventWriter) {
-	if options.streamFailure == noFailureFrame || !plainEventStream(options.writer.Header()) {
-		return writer, nil
+func (writer *terminalEventTracker) verdict() bodyVerdict {
+	if writer.completed {
+		return bodyComplete
 	}
-	tracker := &terminalEventWriter{ResponseWriter: writer, shape: options.streamFailure}
-	return tracker, tracker
+	return bodyIncomplete
 }
-
-// streamCompleted 判定终止事件是否已完整写给客户端;tracker 为 nil 时一律 false。
-func (writer *terminalEventWriter) streamCompleted() bool {
-	return writer != nil && writer.completed
-}
-
-func (writer *terminalEventWriter) Write(body []byte) (int, error) {
-	written, err := writer.ResponseWriter.Write(body)
-	writer.scan(body[:written])
-	return written, err
-}
-
-func (writer *terminalEventWriter) Flush() {
-	if flusher, ok := writer.ResponseWriter.(http.Flusher); ok {
-		flusher.Flush()
-	}
-}
-
-func (writer *terminalEventWriter) Unwrap() http.ResponseWriter { return writer.ResponseWriter }
 
 // scan 按 \n 切行;\r\n 的 \r 在 endLine 去掉。超长行只记溢出,不再缓存。
-func (writer *terminalEventWriter) scan(chunk []byte) {
+func (writer *terminalEventTracker) scan(chunk []byte) {
 	for len(chunk) != 0 {
 		index := bytes.IndexByte(chunk, '\n')
 		segment := chunk
@@ -85,7 +123,7 @@ func (writer *terminalEventWriter) scan(chunk []byte) {
 }
 
 // endLine 处理一整行:空行结束一帧,其余行看是否带终止事件。
-func (writer *terminalEventWriter) endLine() {
+func (writer *terminalEventTracker) endLine() {
 	line := bytes.TrimSuffix(writer.line, []byte("\r"))
 	switch {
 	case len(line) == 0:
@@ -97,7 +135,7 @@ func (writer *terminalEventWriter) endLine() {
 	writer.line, writer.overflow = writer.line[:0], false
 }
 
-func (writer *terminalEventWriter) terminalLine(line string) bool {
+func (writer *terminalEventTracker) terminalLine(line string) bool {
 	if name, ok := strings.CutPrefix(line, "event:"); ok {
 		return writer.isTerminal(strings.TrimSpace(name))
 	}
@@ -116,7 +154,7 @@ func (writer *terminalEventWriter) terminalLine(line string) bool {
 }
 
 // mentionsTerminal 是解析 data 之前的廉价预筛:多数增量帧不含任何终止事件名。
-func (writer *terminalEventWriter) mentionsTerminal(data string) bool {
+func (writer *terminalEventTracker) mentionsTerminal(data string) bool {
 	for _, name := range terminalEvents[writer.shape] {
 		if strings.Contains(data, name) {
 			return true
@@ -125,6 +163,6 @@ func (writer *terminalEventWriter) mentionsTerminal(data string) bool {
 	return false
 }
 
-func (writer *terminalEventWriter) isTerminal(name string) bool {
+func (writer *terminalEventTracker) isTerminal(name string) bool {
 	return slices.Contains(terminalEvents[writer.shape], name)
 }

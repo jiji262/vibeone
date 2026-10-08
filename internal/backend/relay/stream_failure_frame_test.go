@@ -157,24 +157,45 @@ func TestFailureFramesEmitProtocolShapedEvent(t *testing.T) {
 	}
 }
 
-// 补帧开启时,不满足任一条件仍中断连接:在帧中间插事件会被拼进半截 data 行,压缩实体里插明文会损坏实体。
+// 补帧开启时,确实没收完却不能补帧的仍中断连接:在帧中间插事件会被拼进半截 data 行,
+// JSON 正文不是事件流,插事件只会弄坏它。
 func TestFailureFramesStillAbortWhenUnsafe(t *testing.T) {
-	sse := map[string]string{"Content-Type": "text/event-stream"}
 	cases := []struct {
-		name, path, prefix string
-		headers            map[string]string
+		name, prefix string
+		headers      map[string]string
 	}{
-		{"停在帧中间", "/claude/v1/messages", "event: message_start\ndata: {\"ty", sse},
-		{"gzip 实体", "/claude/v1/messages", "event: message_start\ndata: {}\n\n",
-			map[string]string{"Content-Type": "text/event-stream", "Content-Encoding": "gzip"}},
-		{"不是事件流", "/claude/v1/messages", "{\"id\":\"msg_1\"}\n\n", map[string]string{"Content-Type": "application/json"}},
-		{"非补全路径", "/claude/v1/messages/count_tokens", "data: {}\n\n", sse},
+		{"停在帧中间", "event: message_start\ndata: {\"ty", map[string]string{"Content-Type": "text/event-stream"}},
+		{"截断的 JSON 正文", "{\"id\":\"msg_1\",\"content\":[", map[string]string{"Content-Type": "application/json"}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			upstream := interruptingUpstream(t, fixedUpstreamResponse{http.StatusOK, tc.headers, tc.prefix})
 			host := enableFailureFrames(bindClaudeFixture(t, upstream.URL))
-			assertAborted(t, relayOverHTTP(t, host, tc.path, claudeStreamBody), tc.prefix)
+			assertAborted(t, relayOverHTTP(t, host, "/claude/v1/messages", claudeStreamBody), tc.prefix)
+		})
+	}
+}
+
+// 补帧开启时,识别不了是否收完的流既不补帧(压缩实体里插明文会损坏实体,非补全路径不知道协议)
+// 也不中断,与 main 一样原样收尾。
+func TestFailureFramesNeverTouchUnrecognisedBodies(t *testing.T) {
+	cases := []struct {
+		name, path, prefix string
+		headers            map[string]string
+	}{
+		{"gzip 实体", "/claude/v1/messages", "event: message_start\ndata: {}\n\n",
+			map[string]string{"Content-Type": "text/event-stream", "Content-Encoding": "gzip"}},
+		{"非补全路径的事件流", "/claude/v1/messages/count_tokens", "data: {}\n\n",
+			map[string]string{"Content-Type": "text/event-stream"}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			upstream := interruptingUpstream(t, fixedUpstreamResponse{http.StatusOK, tc.headers, tc.prefix})
+			host := enableFailureFrames(bindClaudeFixture(t, upstream.URL))
+			got := relayOverHTTP(t, host, tc.path, claudeStreamBody)
+			if got.status != http.StatusOK || got.body != tc.prefix || got.readErr != nil {
+				t.Fatalf("识别不了的流应原样收尾、不补帧: status=%d body=%q err=%v", got.status, got.body, got.readErr)
+			}
 		})
 	}
 }
