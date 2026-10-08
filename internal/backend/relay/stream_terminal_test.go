@@ -22,6 +22,9 @@ func bindCodexChat(t *testing.T, url string) *Host {
 	return bindCodexFixture(t, url, "/v1/chat/completions")
 }
 
+// overflowPad 让所在的行超过逐行识别的缓存上限。
+var overflowPad = strings.Repeat("x", maxTerminalLineBytes)
+
 func completedStreamCases() []terminalCase {
 	return []terminalCase{
 		{"claude message_stop", "/claude/v1/messages", claudeStreamBody,
@@ -40,7 +43,13 @@ func completedStreamCases() []terminalCase {
 			"data: {\"choices\":[]}\n\ndata: [DONE]\n\n", bindCodexChat},
 		{"codex 超长 response.completed 靠 event 行识别", "/codex/v1/responses", codexStreamBody,
 			"event: response.completed\ndata: {\"type\":\"response.completed\",\"pad\":\"" +
-				strings.Repeat("x", maxTerminalLineBytes) + "\"}\n\n", bindCodexResponses},
+				overflowPad + "\"}\n\n", bindCodexResponses},
+		{"codex 只有 data 的超长 response.completed", "/codex/v1/responses", codexStreamBody,
+			"data: {\"type\":\"response.created\"}\n\ndata: {\"type\":\"response.completed\",\"response\":{\"output\":\"" +
+				overflowPad + "\"}}\n\n", bindCodexResponses},
+		{"codex 只有 data 的超长 response.completed、type 不是首个字段", "/codex/v1/responses", codexStreamBody,
+			"data: {\"sequence_number\":3,\"type\":\"response.completed\",\"response\":{\"output\":\"" +
+				overflowPad + "\"}}\n\n", bindCodexResponses},
 	}
 }
 
@@ -148,6 +157,8 @@ func TestDirectStreamTerminalLookalikesStillAbort(t *testing.T) {
 			"event: message_stop\ndata: {}\n\n", bindCodexResponses},
 		{"chat 流里的 response.completed", "/codex/v1/chat/completions", codexStreamBody,
 			"event: response.completed\ndata: {\"type\":\"response.completed\"}\n\n", bindCodexChat},
+		{"只有 data 的超长非终止事件", "/codex/v1/responses", codexStreamBody,
+			"data: {\"type\":\"response.output_text.done\",\"text\":\"" + overflowPad + " response.completed\"}\n\n", bindCodexResponses},
 	}
 	for _, ending := range abnormalEndings {
 		for _, tc := range cases {
@@ -156,6 +167,28 @@ func TestDirectStreamTerminalLookalikesStillAbort(t *testing.T) {
 				assertAborted(t, got, tc.body)
 				if summary.Class != ending.class || !strings.Contains(summary.Error, abortedDisposition) {
 					t.Fatalf("未收口的流记 %s 与处置方式: %#v", ending.class, summary)
+				}
+			})
+		}
+	}
+}
+
+// 判断不了正文是否完整时与 main 一样原样收尾:不中断连接,摘要如实记上游读失败并注明未中断。
+func TestDirectStreamUndecidableEndsLikeMain(t *testing.T) {
+	cases := []terminalCase{
+		{"超长 data 行的 type 在缓存上限之外", "/codex/v1/responses", codexStreamBody,
+			"data: {\"response\":{\"output\":\"" + overflowPad + "\"},\"type\":\"response.completed\"}\n\n", bindCodexResponses},
+	}
+	for _, ending := range abnormalEndings {
+		for _, tc := range cases {
+			t.Run(ending.name+"/"+tc.name, func(t *testing.T) {
+				got, summary := relayWithEnding(t, tc, ending)
+				if got.status != http.StatusOK || got.body != tc.body || got.readErr != nil {
+					t.Fatalf("判断不了时与 main 一样正常结束: status=%d err=%v", got.status, got.readErr)
+				}
+				if summary.Class != ending.class || strings.Contains(summary.Error, abortedDisposition) ||
+					!strings.Contains(summary.Error, unknownBodyDisposition) {
+					t.Fatalf("摘要如实记 %s、注明未中断: %#v", ending.class, summary)
 				}
 			})
 		}

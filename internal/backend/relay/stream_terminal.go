@@ -5,24 +5,12 @@ package relay
 
 import (
 	"bytes"
-	"encoding/json"
 	"net/http"
-	"slices"
-	"strings"
 )
 
-// maxTerminalLineBytes 是逐行识别时缓存的单行上限(与用量捕获的单帧上限同级);
-// 更长的行不解析 data,只靠 event 行识别(OpenAI 与 Anthropic 都会发 event 行)。
+// maxTerminalLineBytes 是逐行识别时缓存的单行上限(与用量捕获的单帧上限同级)。更长的行只留前缀:
+// OpenAI 与 Anthropic 都把 type 写在 data 的第一个字段,前缀里读得出;读不出的帧判为识别不了。
 const maxTerminalLineBytes = 64 << 10
-
-// chatDoneSentinel 是 chat 流的结束哨兵。
-const chatDoneSentinel = "[DONE]"
-
-// terminalEvents 是各客户端协议的终止事件名(SSE event 名与 data 的 type 同值)。
-var terminalEvents = map[streamFailureShape][]string{
-	anthropicFailureFrame: {"message_stop", "error"},
-	responsesFailureFrame: {"response.completed", "response.failed", "response.incomplete"},
-}
 
 // bodyVerdict 是对「已写给客户端的正文是否完整」的判断。
 type bodyVerdict int
@@ -86,22 +74,27 @@ func (writer *completionWriter) Flush() {
 func (writer *completionWriter) Unwrap() http.ResponseWriter { return writer.ResponseWriter }
 
 // terminalEventTracker 逐行看事件流:某一帧里出现终止事件,且该帧以空行收尾,即记为已收口。
+// 出现过读不出类型、也没有终止事件的帧之后,只要没收口就判为识别不了。
 type terminalEventTracker struct {
-	shape     streamFailureShape
-	line      []byte
-	overflow  bool
-	pending   bool
-	completed bool
+	shape        streamFailureShape
+	line         []byte
+	overflow     bool
+	frame        lineKind
+	undetermined bool
+	completed    bool
 }
 
 func (writer *terminalEventTracker) verdict() bodyVerdict {
-	if writer.completed {
+	switch {
+	case writer.completed:
 		return bodyComplete
+	case writer.undetermined:
+		return bodyUnknown
 	}
 	return bodyIncomplete
 }
 
-// scan 按 \n 切行;\r\n 的 \r 在 endLine 去掉。超长行只记溢出,不再缓存。
+// scan 按 \n 切行;\r\n 的 \r 在 endLine 去掉。超长行只缓存前 maxTerminalLineBytes 字节并记溢出。
 func (writer *terminalEventTracker) scan(chunk []byte) {
 	for len(chunk) != 0 {
 		index := bytes.IndexByte(chunk, '\n')
@@ -122,47 +115,23 @@ func (writer *terminalEventTracker) scan(chunk []byte) {
 	}
 }
 
-// endLine 处理一整行:空行结束一帧,其余行看是否带终止事件。
+// endLine 处理一整行:空行结束一帧,其余行按 classify 计入当前帧。
 func (writer *terminalEventTracker) endLine() {
 	line := bytes.TrimSuffix(writer.line, []byte("\r"))
-	switch {
-	case len(line) == 0:
-		writer.completed = writer.completed || writer.pending
-		writer.pending = false
-	case !writer.overflow && writer.terminalLine(string(line)):
-		writer.pending = true
+	if len(line) == 0 {
+		writer.endFrame()
+	} else {
+		writer.frame = max(writer.frame, writer.classify(line, writer.overflow))
 	}
 	writer.line, writer.overflow = writer.line[:0], false
 }
 
-func (writer *terminalEventTracker) terminalLine(line string) bool {
-	if name, ok := strings.CutPrefix(line, "event:"); ok {
-		return writer.isTerminal(strings.TrimSpace(name))
+func (writer *terminalEventTracker) endFrame() {
+	switch writer.frame {
+	case lineTerminal:
+		writer.completed = true
+	case lineUndetermined:
+		writer.undetermined = true
 	}
-	data, ok := strings.CutPrefix(line, "data:")
-	if !ok {
-		return false
-	}
-	data = strings.TrimSpace(data)
-	if writer.shape == chatFailureFrame {
-		return data == chatDoneSentinel
-	}
-	var payload struct {
-		Type string `json:"type"`
-	}
-	return writer.mentionsTerminal(data) && json.Unmarshal([]byte(data), &payload) == nil && writer.isTerminal(payload.Type)
-}
-
-// mentionsTerminal 是解析 data 之前的廉价预筛:多数增量帧不含任何终止事件名。
-func (writer *terminalEventTracker) mentionsTerminal(data string) bool {
-	for _, name := range terminalEvents[writer.shape] {
-		if strings.Contains(data, name) {
-			return true
-		}
-	}
-	return false
-}
-
-func (writer *terminalEventTracker) isTerminal(name string) bool {
-	return slices.Contains(terminalEvents[writer.shape], name)
+	writer.frame = lineOrdinary
 }
