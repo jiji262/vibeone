@@ -7,7 +7,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 )
 
 func runBackfill(t *testing.T, historyRoot string) TranscriptBackfillReport {
@@ -71,21 +70,4 @@ func seedBackfillConversation(t *testing.T, historyRoot, transcriptsFolder, conv
 		t.Fatalf("SaveConversationWithEntries() error = %v", err)
 	}
 	return filepath.Join(transcriptsFolder, conversationID, conversationID+".jsonl")
-}
-
-// waitHistoryMaintenanceDone 等 NewService 起的维护 goroutine 跑完:它会删掉根目录的
-// 遗留 json(sentinel),收尾再删自己的锁文件。不等的话 t.TempDir 清理会与它赛跑。
-func waitHistoryMaintenanceDone(t *testing.T, historyRoot, sentinel string) {
-	t.Helper()
-	lock := filepath.Join(historyRoot, ".history-maintenance.lock")
-	deadline := time.Now().Add(5 * time.Second)
-	for time.Now().Before(deadline) {
-		_, sentinelErr := os.Stat(sentinel)
-		_, lockErr := os.Stat(lock)
-		if os.IsNotExist(sentinelErr) && os.IsNotExist(lockErr) {
-			return
-		}
-		time.Sleep(5 * time.Millisecond)
-	}
-	t.Fatal("history maintenance 未在 5s 内结束")
 }

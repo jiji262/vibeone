@@ -171,9 +171,7 @@ func TestAwaitPrefersFinishedBackfillOverExpiredContext(t *testing.T) {
 // newBackfillTestHost 建一个监听空闲端口的 host,测试结束(含 t.Fatal)时一定 Stop。
 func newBackfillTestHost(t *testing.T) *Host {
 	t.Helper()
-	host := newListenTestHost(t, freeAddr(t))
-	t.Cleanup(func() { stopWithin(t, host, 3*time.Second) })
-	return host
+	return newListenTestHost(t, freeAddr(t))
 }
 
 // startHost 有界地等 Start 返回:回填若被改回同步执行,这里立刻失败,而不是拖到包级超时。

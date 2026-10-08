@@ -289,7 +289,8 @@ type agentModelMemory interface {
 	SaveLastAgentModelHash(context.Context, string) error
 }
 
-// NewService 使用默认依赖创建 forwarder 服务。
+// NewService 使用默认依赖创建 forwarder 服务。不启动任何后台工作:history 维护由属主
+// 调 RunHistoryMaintenance 执行(见 backend.Host),好让它能被取消和等待。
 func NewService(historyRoot string, resolver modeladapter.ChannelResolver) *Service {
 	projector := NewHistoryProjector()
 	store := NewConversationFileStore(historyRoot)
@@ -324,7 +325,6 @@ func NewService(historyRoot string, resolver modeladapter.ChannelResolver) *Serv
 		interactionBridge:  interactionbridge.NewBridge(),
 		appendSeq:          newAppendSequenceTracker(),
 	}
-	service.startHistoryMaintenance()
 	return service
 }
 
