@@ -194,10 +194,11 @@ func exportWithin(t *testing.T, db *Store, ctx context.Context) error {
 		}, ExportOptions{})
 		done <- err
 	}()
+	// 挂起守卫:回归表现为 Export 永久阻塞在 <-encoded,预算只决定失败要等多久。
 	select {
 	case err := <-done:
 		return err
-	case <-time.After(300 * time.Millisecond):
+	case <-time.After(hangGuardTimeout):
 		t.Fatal("export blocked after publisher returned without reading")
 		return nil
 	}
