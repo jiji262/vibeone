@@ -267,3 +267,17 @@ func TestDiagnosticReportListsRuntimeSections(t *testing.T) {
 		t.Errorf("app.log 不存在时应如实写明")
 	}
 }
+
+// 日志目录未知(零值 ProxyService)时不能回退成当前目录下的 app.log:那是别人的文件。
+func TestDiagnosticReportWithoutLogsRootSkipsWorkingDirectory(t *testing.T) {
+	fixture := newDiagnosticFixture(t)
+	fixture.service.logsRoot = ""
+	cwd := t.TempDir()
+	writeDiagnosticLogLines(t, cwd, []string{"cwd-app-log-marker"})
+	t.Chdir(cwd)
+
+	log := reportSection(t, buildDiagnosticReport(t, fixture.service, DiagnosticReportOptions{}).Text, "app.log")
+	if strings.Contains(log, "cwd-app-log-marker") || !strings.Contains(log, "not found") {
+		t.Fatalf("日志目录未知时应如实写 not found,不读当前目录:\n%s", log)
+	}
+}

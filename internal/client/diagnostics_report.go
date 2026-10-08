@@ -76,7 +76,7 @@ func (s *ProxyService) BuildDiagnosticReport(options DiagnosticReportOptions) (D
 	builder.writeFailures(failures)
 	builder.writeUsage(s.diagnosticUsageHealth())
 	builder.writeCert(s.GetCursorCAStatus())
-	builder.writeAppLog(filepath.Join(s.logsRoot, diagnosticAppLogName))
+	builder.writeAppLog(s.diagnosticAppLogPath())
 	report := DiagnosticReport{ID: rand.Text(), Text: builder.redactedText(), GeneratedAt: now.UTC().Format(time.RFC3339)}
 	s.diagnostics.mu.Lock()
 	s.diagnostics.last = &report
@@ -131,6 +131,15 @@ func diagnosticReportFilename(report DiagnosticReport) string {
 		generated = time.Now()
 	}
 	return diagnosticFilePrefix + generated.Local().Format(diagnosticFileTimeLayout) + ".txt"
+}
+
+// diagnosticAppLogPath 返回 app.log 路径;日志目录未知(零值 ProxyService)时为空串,读不到即如实写 not found,
+// 不回退成当前目录下的 app.log。
+func (s *ProxyService) diagnosticAppLogPath() string {
+	if strings.TrimSpace(s.logsRoot) == "" {
+		return ""
+	}
+	return filepath.Join(s.logsRoot, diagnosticAppLogName)
 }
 
 // diagnosticConfig 读内存里的当前配置,不走 LoadUserConfig(它会在文件缺失或需要规整时写盘)。
