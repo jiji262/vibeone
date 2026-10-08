@@ -16,7 +16,8 @@ const maxTerminalLineBytes = 64 << 10
 type bodyVerdict int
 
 const (
-	// bodyUnknown:识别不了(压缩实体、既非 JSON 也非补全路径事件流、顶层不是单个对象或数组)。
+	// bodyUnknown:识别不了(压缩实体、既非 JSON 也非补全路径事件流、顶层不是单个对象或数组、
+	// 终止帧没等到空行、超长行读不出是否终止)。
 	bodyUnknown bodyVerdict = iota
 	bodyIncomplete
 	bodyComplete
