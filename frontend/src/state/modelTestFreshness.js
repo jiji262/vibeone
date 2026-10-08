@@ -26,18 +26,16 @@ export function modelTestAgeText(testedAt, now) {
   return `测于 ${Math.floor(elapsed / DAY_MS)} 天前`;
 }
 
-// modelTestStaleReason：结果与当前配置的 hash 不一致返回 "config"，超过 7 天返回 "age"，否则 ""。
-// 结果优先按渠道 ID 匹配，改了不进 ID 的参数（思考强度等）后仍会命中旧结果，所以 hash 判定优先。
-export function modelTestStaleReason(result, currentHash, now) {
+// modelTestStaleReason：终态结果超过 7 天返回 "age"，否则 ""。
+// 只看时间：模型页按 requestHash 匹配结果，配置改动后行直接回到「待检测」，不会带着旧结果显示。
+export function modelTestStaleReason(result, now) {
   if (!result || !TERMINAL_STATUSES.has(result.status)) return "";
-  if (result.requestHash && currentHash && result.requestHash !== currentHash) return "config";
   const then = testedAtMilliseconds(result.testedAt);
   if (!Number.isNaN(then) && now - then > MODEL_TEST_STALE_AFTER_MS) return "age";
   return "";
 }
 
 export function modelTestStaleLabel(reason) {
-  if (reason === "config") return "配置已改动";
   if (reason === "age") return "结果较旧";
   return "";
 }

@@ -203,6 +203,7 @@
 - **规则**:凡是关于「数据去哪、改了用户什么、怎么撤销」的句子,写之前找到对应代码行;依赖尚未修的后端行为时写「现在的如实版」,不提前写修好后的承诺。能从 Go 源码取到的事实(证书 CN、路径)用测试直接读 Go 常量比对(范式:`frontend/tests/onboardingCopy.test.mjs` 读 `internal/certs/fingerprint.go` 的 `CASubjectCommonName`),再做一次变异检验确认测试会红。
 - **隐藏一个字段 ≠ 隐藏这个取值**(2026-10-08,诊断信息「隐藏上游地址」):第一版只把摘要与配置形态的 `host=` 字段写成 hidden,文案也说「请求摘要里不写渠道的 host」;可连不上上游时的错误原文是 `Post "https://<host>/v1/messages": dial tcp: lookup <host>`,同一个 host 照样在 `error=` 里,app.log 的失败行又再写一遍。隐藏或脱敏某个取值前,先列出它还会嵌在哪些自由文本里(错误原文、lastError、日志),按取值替换而不是按字段名置空;测试夹具要把取值放进自由文本,只放在结构化字段里的夹具证明不了「隐藏」。
 - **联网清单是单一真源**:指南 `NetworkList.vue` 与 README「联网清单」必须同步改;新增任何出站请求(含本机 OTel 转发到用户原导出地址这类间接出站)都要在两处各加一行。
+- **列举式文案读起来就是完整清单**(2026-10-08,出站代理作用范围):设置页、指南、README 只列了五类请求,漏掉价格表检查、Cursor 转发与账号、OTel 转发——它们走 `http.DefaultClient` / 克隆 `http.DefaultTransport`,启动时被 `netproxy.InstallDefaultTransport` 接管,同样受手动 / 直连管辖。列举「作用于哪些请求」时逐行对照联网清单;`netProxy.test.mjs` 的 `PROXY_SCOPE_BY_ROW` 要求清单每一行都表态,三处共用同一句,不经 netproxy 的直通连接要单独写明。
 
 ### 同一个「已接入」概念,三处各算各的
 
@@ -238,6 +239,12 @@
 - **事实**(2026-10-08,C18 设计时核对):模型页的测速行按 requestHash 生成 key、按 hash 找测速结果。改了进 hash 的字段(端点、显示名等)并保存后,旧行连同里面的组件立刻被卸载、换成新行。Vue 3.5 的 `emit` 第一句就是 `if (instance.isUnmounted) return`,在 `await saveProviderAt(...)` 之后再 emit 会被静默丢掉,后续动作(如重测)永远不发生,也没有任何警告。
 - **规则**:保存后还要继续做事的行内组件,把后续动作作为函数 prop 传进来,在 await 之前就拿到引用(范式:`ModelEndpointFallback.vue` 的 `retest`);不要依赖保存之后的 emit。
 
+### 页面级错误边界接管了子组件的错误,局部故障被放大成整页故障
+
+- **现象**(2026-10-08 批量审查):`ErrorBoundary` 对子树里任何 setup/render 错误都换成「这一页出错了」。某个图表或抽屉子组件读到意外数据抛错,整页连同抽屉里未保存的草稿一起被卸载;数据到了也不恢复,「重试」再抛同一个错。没有边界时 Vue 只把出错的那个组件渲染成空,其余照常,数据到了还能自愈。
+- **根因**:设计时只比较了「页面根组件出错」这一种情况(原来是整页空白,边界确实更好),没对照子组件出错时「没有边界」的失败半径。Teleport 不改变组件父链,抽屉里的错误同样冒泡到页面边界。
+- **规则**:加错误边界或任何降级前,先按出错位置列出「没有它时」的表现;边界只接管原来就整页空白的情况(`useErrorBoundary` 只认页面根组件,中间只允许隔着 `RouterView`),其余错误只上报。测试要同时覆盖根组件与子组件两种出错位置,并经真实 `RouterView` 挂一次(范式:`errorBoundary.test.mjs`)。
+
 ## 前端测试
 
 ### 测试文件漏 import `wailsSetup.mjs`，且没有 test runner
@@ -261,6 +268,11 @@
 
 - **事实**（2026-10-08，C20 费用确认框）：`Modal.vue` 用了 `v-show` 和 `<Transition>`，两者都来自 runtime-dom：`v-show` 写 `el.style.display`，`Transition` 要 `classList` 和 `requestAnimationFrame`。`vueMount.mjs` 的节点是普通对象，挂载即报 `Cannot read properties of undefined (reading 'display')`；补上 `style` 也会卡在 `Transition`。
 - **规则**：弹窗类组件把状态与结算放进 composable 单独测（范式：`useModelTestCostConfirm.js`），组件只剩模板；模板里的文案与结构用 `vue/server-renderer` 的 `renderToString` 断言，Teleport 的内容在 `context.teleports.body` 里（范式：`modelTestCostConfirm.test.mjs`、`modelTestPins.test.mjs`）。不要为了能挂载去给 `vueMount.mjs` 补 DOM 动画相关的桩。
+
+### 夹具用了生产接线造不出的形态，死分支被测成「已覆盖」
+
+- **现象**（2026-10-08 批量审查）：模型页测速行的「配置已改动」标记永远不会出现。判定要求「结果按渠道 ID 命中、hash 却不一致」，可模型页的行来自 `flattenProvidersToModelAdapters`，`id` 恒为空，只能按 requestHash 命中，命中即 hash 相等。守护测试手写了 `{id: "ch"}` 的适配器，生产从不产生这种形态，测试全绿。
+- **规则**：给派生层判定写测试，至少一条用真实接线（与页面同一组 `toAdapters` / `getRequestHash`）造输入；夹具里出现某个字段前，先确认生产路径会填它。设计与红队意见冲突时以设计为准（C20 设计第 3 点：匹配按 requestHash，配置改动后回到「待检测」），这一档已删，范式见 `modelTestFreshness.test.mjs` 的「模型页接线」用例。
 
 ## Artifact 分段读取
 

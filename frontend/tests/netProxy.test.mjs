@@ -107,12 +107,46 @@ test("设置页挂载「网络」小节,Settings.vue 只加 import 与一行挂�
   assert.equal(text.match(/<NetworkProxySection\b/g)?.length, 1);
 });
 
-// 联网清单是单一真源:指南与 README 同步写明手动代理的作用范围,且不能写成「全部经由」。
-test("联网清单在指南与 README 里同步说明手动代理与 Cursor 直通例外", () => {
+// 出站代理的作用范围按 Go 代码核实:渠道、模型列表、搜索抓取、Cursor 转发与账号、授权、更新都用 netproxy 的 client;
+// 价格表检查用 http.DefaultClient、OTel 转发克隆 http.DefaultTransport,启动时被 netproxy.InstallDefaultTransport 接管。
+// Cursor 直接放行的 CONNECT 走 goproxy 的 ConnectDial(只认启动时的 HTTPS_PROXY 环境变量),三种模式都管不到它。
+const PROXY_SCOPE =
+  "VibeOne 自己发出的请求：渠道请求（含本机 Codex 账号）、模型列表与测速、联网搜索与网页抓取、转发给 Cursor 官方的请求、Cursor 账号的请求、授权校验、检查更新与检查价格表，以及转发到你原来配置的 OTel 导出地址。选「手动」时经由你填写的代理，选「直连」时一律直连，环境变量与系统里的代理都不用。本机地址始终直连；Cursor 未被本机接管、直接放行的连接不受这项设置影响。";
+
+// 联网清单每一行在作用范围句里的对应说法;null 表示不是 VibeOne 的出站请求。
+// 新增一行时必须在这里表态,免得清单多了出站目的地,代理说明却没跟上。
+const PROXY_SCOPE_BY_ROW = {
+  provider: ["渠道请求", "模型列表与测速"],
+  search: ["联网搜索"],
+  fetch: ["网页抓取"],
+  cursor: ["转发给 Cursor 官方的请求"],
+  "cursor-account": ["Cursor 账号的请求"],
+  chatgpt: ["本机 Codex 账号"],
+  license: ["授权校验"],
+  github: ["检查更新", "检查价格表"],
+  otel: null, // Claude Code / Codex 发到本机 18082,不是出站
+  "otel-forward": ["OTel 导出地址"],
+};
+
+// 联网清单是单一真源:设置页、指南与 README 用同一句写明作用范围,且不能写成「全部经由」。
+test("出站代理的作用范围:设置页、指南联网清单、README 三处同一句", () => {
   const readme = readFileSync(new URL("../../README.md", import.meta.url), "utf8");
-  for (const [name, text] of [["NetworkList", source("src/components/guide/NetworkList.vue")], ["README", readme]]) {
-    assert.ok(text.includes("手动代理"), `${name} 没提手动代理`);
-    assert.ok(text.includes("直接放行的连接不经过手动代理"), `${name} 没写 Cursor 直通例外`);
+  for (const [name, text] of [
+    ["NetworkProxySection", source("src/components/settings/NetworkProxySection.vue")],
+    ["NetworkList", source("src/components/guide/NetworkList.vue")],
+    ["README", readme],
+  ]) {
+    assert.ok(text.includes(PROXY_SCOPE), `${name} 的代理作用范围与另外两处不一致`);
     assert.equal(/全部(请求)?(都)?经由/.test(text), false, `${name} 把作用范围写成了全部经由`);
+  }
+});
+
+test("联网清单的每个出站目的地都写进了代理作用范围", () => {
+  const rowKeys = [...source("src/components/guide/NetworkList.vue").matchAll(/^\s+key: "([^"]+)",$/gm)].map(([, key]) => key);
+  assert.deepEqual(rowKeys, Object.keys(PROXY_SCOPE_BY_ROW), "联网清单的行变了,先决定它是否受出站代理设置影响");
+  for (const [key, phrases] of Object.entries(PROXY_SCOPE_BY_ROW)) {
+    for (const phrase of phrases ?? []) {
+      assert.ok(PROXY_SCOPE.includes(phrase), `${key} 行没写进作用范围:${phrase}`);
+    }
   }
 });

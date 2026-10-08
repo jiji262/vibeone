@@ -96,6 +96,18 @@
         }
       ]
     },
+    "01753a518749d924": {
+      "source": "作用于 VibeOne 自己发出的请求：渠道请求（含本机 Codex 账号）、模型列表与测速、联网搜索与网页抓取、转发给 Cursor 官方的请求、Cursor 账号的请求、授权校验、检查更新与检查价格表，以及转发到你原来配置的 OTel 导出地址。选「手动」时经由你填写的代理，选「直连」时一律直连，环境变量与系统里的代理都不用。本机地址始终直连；Cursor 未被本机接管、直接放行的连接不受这项设置影响。暂不支持带账号密码的代理地址。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/NetworkProxySection.vue",
+          "line": 96,
+          "column": 1
+        }
+      ]
+    },
     "017d64dcc0156507": {
       "source": "已恢复跟随主渠道",
       "kind": "text",
@@ -5387,7 +5399,7 @@
       "refs": [
         {
           "file": "src/state/modelTestFreshness.js",
-          "line": 41,
+          "line": 39,
           "column": 32
         }
       ]
@@ -6196,15 +6208,15 @@
         }
       ]
     },
-    "6a63cec814d379f2": {
-      "source": "配置已改动",
+    "6a550311223fbb80": {
+      "source": "设置页「网络」里的出站代理作用于 VibeOne 自己发出的请求：渠道请求（含本机 Codex 账号）、模型列表与测速、联网搜索与网页抓取、转发给 Cursor 官方的请求、Cursor 账号的请求、授权校验、检查更新与检查价格表，以及转发到你原来配置的 OTel 导出地址。选「手动」时经由你填写的代理，选「直连」时一律直连，环境变量与系统里的代理都不用。本机地址始终直连；Cursor 未被本机接管、直接放行的连接不受这项设置影响。",
       "kind": "text",
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/state/modelTestFreshness.js",
-          "line": 40,
-          "column": 35
+          "file": "src/components/guide/NetworkList.vue",
+          "line": 134,
+          "column": 1
         }
       ]
     },
@@ -7352,18 +7364,6 @@
           "file": "src/state/onboarding.js",
           "line": 149,
           "column": 14
-        }
-      ]
-    },
-    "7e46caae8c7ec1bf": {
-      "source": "在设置页把出站代理选成「手动」时，VibeOne 自己发出的渠道请求、模型列表与测速、联网搜索与网页抓取、授权校验和检查更新都经由你填写的代理；Cursor 未被本机接管、直接放行的连接不经过手动代理。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/guide/NetworkList.vue",
-          "line": 134,
-          "column": 1
         }
       ]
     },
@@ -13664,18 +13664,6 @@
           "file": "src/state/usageLocalModel.js",
           "line": 27,
           "column": 25
-        }
-      ]
-    },
-    "ee284b85b9e93793": {
-      "source": "作用于 VibeOne 自己发出的请求：渠道请求、模型列表与测速、联网搜索与网页抓取、授权校验和检查更新。本机地址始终直连；Cursor 未被本机接管、直接放行的连接不经过手动代理。暂不支持带账号密码的代理地址。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/settings/NetworkProxySection.vue",
-          "line": 96,
-          "column": 1
         }
       ]
     },

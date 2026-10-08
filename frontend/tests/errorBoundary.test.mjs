@@ -148,6 +148,68 @@ test("重试按钮重新渲染当前页", async () => {
   assert.equal(textOf(root), "恢复了");
 });
 
+// 回归钉子:没有边界时(main),子组件 render 出错只把它自己渲染成空,页面其余部分与抽屉里的草稿照常可用,
+// 数据到了还会自愈。边界只接管页面根组件自身的错误,子组件的错误照旧只上报。
+test("子组件 render 抛错:不换页,草稿保留,错误照常上报,数据到了自愈", async () => {
+  const payload = ref(null);
+  const draft = reactive({ name: "" });
+  const Widget = defineComponent({ setup: () => () => h("div", `chart:${payload.value.total}`) });
+  const Drawer = defineComponent({ setup: () => () => h("aside", `草稿:${draft.name}`) });
+  const Usage = defineComponent({ setup: () => () => h("section", [h("h1", "用量"), h(Widget), h(Drawer)]) });
+  const { root, captured } = mountBoundary(() => h(Usage));
+  await nextTick();
+  draft.name = "未保存的改动";
+  await nextTick();
+  assert.doesNotMatch(textOf(root), new RegExp(FALLBACK_TITLE));
+  assert.equal(textOf(root), "用量草稿:未保存的改动");
+  assert.deepEqual(captured.map(({ code }) => code), [1]);
+  payload.value = { total: 42 };
+  await nextTick();
+  assert.equal(textOf(root), "用量chart:42草稿:未保存的改动");
+});
+
+test("子组件 setup 抛错:同样不换页,只上报", async () => {
+  const Broken = defineComponent({ setup: () => { throw new Error("child setup boom"); } });
+  const Page2 = defineComponent({ setup: () => () => h("section", [h("h1", "模型"), h(Broken)]) });
+  const { root, captured } = mountBoundary(() => h(Page2));
+  await nextTick();
+  assert.equal(textOf(root), "模型");
+  assert.deepEqual(captured.map(({ message, code }) => [message, code]), [["child setup boom", 0]]);
+});
+
+// 与 MainLayout 同构:边界里是真实的 RouterView,路由组件是 RouterView 的子组件。
+// wailsSetup 造了 document,vue-router 因此按浏览器处理并读 history.state,这里补一个空的。
+async function mountRouterBoundary(routes, path) {
+  globalThis.history ??= { state: null };
+  const { createMemoryHistory, createRouter, RouterView } = await import("vue-router");
+  const router = createRouter({ history: createMemoryHistory("/"), routes: [{ path: "/", component: Page }, ...routes] });
+  const captured = [];
+  const Host = defineComponent({ setup: () => () => h(ErrorBoundary, null, { default: () => h(RouterView) }) });
+  const { root } = mountTest(Host, (app) => {
+    app.use(router);
+    app.config.errorHandler = (error, _instance, info) => captured.push({ message: error.message, code: infoCode(info) });
+    app.config.warnHandler = () => {};
+  });
+  await router.push(path);
+  await nextTick();
+  return { root, captured };
+}
+
+test("经 RouterView:路由组件自身 render 抛错显示降级面板", async () => {
+  const Broken = defineComponent({ render: () => { throw new Error("route render boom"); } });
+  const { root, captured } = await mountRouterBoundary([{ path: "/broken", component: Broken }], "/broken");
+  assert.match(textOf(root), new RegExp(FALLBACK_TITLE));
+  assert.deepEqual(captured, [{ message: "route render boom", code: 1 }]);
+});
+
+test("经 RouterView:路由组件的子组件抛错不换页", async () => {
+  const Broken = defineComponent({ render: () => { throw new Error("nested boom"); } });
+  const Route = defineComponent({ setup: () => () => h("section", [h("h1", "中继"), h(Broken)]) });
+  const { root, captured } = await mountRouterBoundary([{ path: "/relay", component: Route }], "/relay");
+  assert.equal(textOf(root), "中继");
+  assert.deepEqual(captured, [{ message: "nested boom", code: 1 }]);
+});
+
 test("MainLayout 用边界包住 router-view,两者都不带 key(key 会让 query 切换整页重挂载)", () => {
   const layout = readFileSync(new URL("../src/layouts/MainLayout.vue", import.meta.url), "utf8");
   assert.match(layout, /<ErrorBoundary>\s*<router-view \/>\s*<\/ErrorBoundary>/);
