@@ -25,9 +25,7 @@ type RestoreAllOptions struct {
 // 各步失败互不阻断,错误汇总返回;返回值是还原之后的托管清单。
 func (s *ProxyService) RestoreAllManaged(opts RestoreAllOptions) (ManagedFootprint, error) {
 	logger.Infof("restore all managed requested disable_bindings=%t", opts.DisableBindings)
-	s.lifecycleMu.Lock()
-	err := s.restoreAllLocked(opts)
-	s.lifecycleMu.Unlock()
+	err := s.restoreAllSerialized(opts)
 	if err != nil {
 		logger.Errorf("restore all managed finished with errors err=%v", err)
 	} else {
@@ -35,6 +33,14 @@ func (s *ProxyService) RestoreAllManaged(opts RestoreAllOptions) (ManagedFootpri
 	}
 	s.emitState()
 	return s.GetManagedFootprint(), err
+}
+
+// restoreAllSerialized 在 lifecycleMu 内执行全部还原。用 defer 释放:中途 panic(Wails 绑定调用会
+// recover)也不能把锁永久占住,否则之后的启动、停止、退出全部卡死。
+func (s *ProxyService) restoreAllSerialized(opts RestoreAllOptions) error {
+	s.lifecycleMu.Lock()
+	defer s.lifecycleMu.Unlock()
+	return s.restoreAllLocked(opts)
 }
 
 func (s *ProxyService) restoreAllLocked(opts RestoreAllOptions) error {

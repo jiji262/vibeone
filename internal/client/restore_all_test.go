@@ -231,3 +231,21 @@ func TestRestoreAllIdempotent(t *testing.T) {
 		t.Fatalf("空操作的全部还原改动了文件:\nbefore %v\nafter  %v", before, after)
 	}
 }
+
+// Wails 绑定调用会 recover 住 panic:全部还原中途 panic 时 lifecycleMu 必须照样释放,
+// 否则之后的启动、停止、退出(ShutdownForQuit 等这把锁没有超时)全部卡死。
+func TestRestoreAllReleasesLifecycleLockOnPanic(t *testing.T) {
+	service, _ := residueTestService(t)
+	original := trustOps
+	t.Cleanup(func() { trustOps = original })
+	trustOps.RestoreCursorAccount = func(*ProxyService) error { panic("模拟还原中途 panic") }
+
+	func() {
+		defer func() { _ = recover() }()
+		_, _ = service.RestoreAllManaged(RestoreAllOptions{})
+	}()
+	if !service.lifecycleMu.TryLock() {
+		t.Fatal("全部还原 panic 后 lifecycleMu 没有释放")
+	}
+	service.lifecycleMu.Unlock()
+}
