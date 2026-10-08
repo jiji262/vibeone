@@ -82,6 +82,8 @@ func Run(resources EmbeddedResources) error {
 	if err := appdata.EnsureAssistantHome(); err != nil {
 		return err
 	}
+	// 应用内代理设置只在启动与保存时读盘;文件不存在时什么都不做,与之前完全一致。
+	netproxy.ApplySettingsFile(appdata.NetworkSettingsFilePath())
 	certManager, certPEM, err := certs.LoadOrCreateManager(appdata.CACertFilePath(), appdata.CAKeyFilePath())
 	if err != nil {
 		return err
