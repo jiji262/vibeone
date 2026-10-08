@@ -1,6 +1,9 @@
 package reqdiag
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 // assertScrubbed 逐条比对 Scrub 的输出(不截断,只看规则本身)。
 func assertScrubbed(t *testing.T, redactor *Redactor, cases map[string]string) {
@@ -55,7 +58,32 @@ func TestRedactorRemovesAuthorizationVariants(t *testing.T) {
 	})
 }
 
-// 反例:普通文本、模型 ID、路径、不带凭据的 URL 在新规则下原样保留。
+// 只有部分脱敏器认得的秘密(诊断信息才知道的 OTel 令牌、授权凭据、Cursor 令牌)可能先被截断:
+// 外来字段在记录时截到 256 字、app.log 失败行截到 200 字,秘密只剩省略号前的一段前缀,精确替换对不上。
+func TestRedactorRemovesKnownSecretPrefixAtCut(t *testing.T) {
+	const secret = "cursor-access-HOTEL-1122"
+	padding := strings.Repeat("a", maxErrorRunes-10) + " "
+	cut := TruncateRunes(padding+secret+" tail", maxErrorRunes)
+	if leftover := secret[:maxErrorRunes-len(padding)]; cut != padding+leftover+ellipsis {
+		t.Fatalf("夹具应让截断处留下秘密前缀 %q: %q", leftover, cut[len(padding):])
+	}
+	if got := NewRedactor(secret).Scrub(cut); got != padding+redactedMark+ellipsis {
+		t.Fatalf("截断处的秘密前缀应遮住: %q", got[len(padding):])
+	}
+	assertScrubbed(t, NewRedactor("short-then-long-secret", secret), map[string]string{
+		"route=/x/cursor-access-HO… total": "route=/x/[REDACTED]… total",
+		"a short-then-long-sec… b cursor…": "a [REDACTED]… b [REDACTED]…",
+		"exactly four bytes: curs…":        "exactly four bytes: [REDACTED]…",
+	})
+	// 取所有秘密里最长的那段前缀:更长的秘密只对上结尾 4 字节时,不能挡住较短秘密对上的整段。
+	longFirst := NewRedactor("zzzz-the-longest-secret-0123456", "abcd-zzzz-0123")
+	if got := longFirst.Scrub("x abcd-zzzz…"); got != "x [REDACTED]…" {
+		t.Fatalf("应遮住最长的那段秘密前缀: %q", got)
+	}
+}
+
+// 反例:普通文本、模型 ID、路径、不带凭据的 URL 在新规则下原样保留;
+// 秘密前缀不在截断处(后面没有省略号)或短于 minCutPrefixLength 字节时也不动。
 func TestRedactorKeepsOrdinaryText(t *testing.T) {
 	redactor := NewRedactor("prov-key-ALPHA-1234567")
 	for _, text := range []string{
@@ -69,6 +97,7 @@ func TestRedactorKeepsOrdinaryText(t *testing.T) {
 		`Post "https://api.example.com/v1/chat/completions": EOF`,
 		"wss://api.example.com/v1/responses closed by peer",
 		"https://example.com/pkg@v1.2.3/x mailto:alice@example.com alice@example.com",
+		"status pro… and prov-key-ALPHA mentioned 请稍候…",
 	} {
 		if got := redactor.Scrub(text); got != text {
 			t.Errorf("普通文本不应被改写:\n got %q\nwant %q", got, text)

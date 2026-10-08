@@ -21,8 +21,11 @@ const (
 	// maxStoredErrorRunes 是记录时保留的错误文本上限,远大于 maxErrorRunes:
 	// 输出时补上秘密来源再脱敏一遍,之后才截到 maxErrorRunes。
 	maxStoredErrorRunes = 2048
-	redactedMark        = "[REDACTED]"
-	ellipsis            = "…"
+	// minCutPrefixLength 是截断处残留秘密前缀的最短遮蔽长度(字节):更短的前缀泄露不了什么,
+	// 却容易与省略号前的普通文本撞上。
+	minCutPrefixLength = 4
+	redactedMark       = "[REDACTED]"
+	ellipsis           = "…"
 	// credentialValue 匹配头取值:止于空白、引号、逗号、分号与 &;反斜杠只在后面紧跟这些字符时才停
 	// (转义的收尾引号原样保留),值中间的反斜杠连同后半段一起遮住。
 	credentialValue = `(?:[^\s"',;&\\]|\\+[^\s"',;&\\])+`
@@ -67,7 +70,7 @@ func NewRedactor(secrets ...string) *Redactor {
 	return &Redactor{secrets: kept}
 }
 
-// Redact 依次替换已知秘密、令牌形态与 URL 凭据,再清掉控制字符压成单行并截断到 maxErrorRunes 字。
+// Redact 依次替换已知秘密(含截断处残留的前缀)、令牌形态与 URL 凭据,再清掉控制字符压成单行并截断到 maxErrorRunes 字。
 func (redactor *Redactor) Redact(text string) string {
 	return TruncateRunes(redactor.Scrub(text), maxErrorRunes)
 }
@@ -81,6 +84,7 @@ func (redactor *Redactor) Scrub(text string) string {
 	for _, secret := range redactor.secrets {
 		text = strings.ReplaceAll(text, secret, redactedMark)
 	}
+	text = redactor.redactCutPrefixes(text)
 	text = bearerPattern.ReplaceAllString(text, "Bearer "+redactedMark)
 	text = redactBasicCredentials(text)
 	text = skKeyPattern.ReplaceAllString(text, redactedMark)
@@ -89,6 +93,36 @@ func (redactor *Redactor) Scrub(text string) string {
 	text = urlUserinfoPattern.ReplaceAllString(text, "${1}"+redactedMark+"@")
 	text = urlQueryPattern.ReplaceAllString(text, "$1")
 	return cleanControl(text)
+}
+
+// redactCutPrefixes 遮住截断处残留的已知秘密前缀:外来字段在记录时截到 256 字、app.log 失败行截到 200 字,
+// 当时还不认得的秘密只剩省略号前的一段前缀,精确替换对不上。只看紧挨省略号的结尾,别处的前缀不动。
+func (redactor *Redactor) redactCutPrefixes(text string) string {
+	if len(redactor.secrets) == 0 || !strings.Contains(text, ellipsis) {
+		return text
+	}
+	pieces := strings.Split(text, ellipsis)
+	for index := range pieces[:len(pieces)-1] {
+		pieces[index] = redactor.redactTrailingPrefix(pieces[index])
+	}
+	return strings.Join(pieces, ellipsis)
+}
+
+// redactTrailingPrefix 把结尾处最长的已知秘密前缀(不短于 minCutPrefixLength 字节)换成标记。
+func (redactor *Redactor) redactTrailingPrefix(text string) string {
+	longest := 0
+	for _, secret := range redactor.secrets {
+		for length := min(len(secret), len(text)); length > longest && length >= minCutPrefixLength; length-- {
+			if strings.HasSuffix(text, secret[:length]) {
+				longest = length
+				break
+			}
+		}
+	}
+	if longest == 0 {
+		return text
+	}
+	return text[:len(text)-longest] + redactedMark
 }
 
 // redactBasicCredentials 只遮 Basic 后能解出凭据的取值,「Basic plan」这类普通单词原样保留。
