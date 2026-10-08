@@ -29,6 +29,9 @@ type WindowService struct {
 	modelEditorWindow *application.WebviewWindow
 	editorCtx         *modelEditorContext
 	mu                sync.RWMutex
+
+	frontendErrorsOnce sync.Once
+	frontendErrors     *frontendErrorLog
 }
 
 // NewWindowService 用于处理与 NewWindowService 相关的逻辑。
