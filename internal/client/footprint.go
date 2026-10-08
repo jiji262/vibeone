@@ -8,6 +8,7 @@ import (
 	clientsengine "cursor/internal/clients"
 	"cursor/internal/cursor"
 	"cursor/internal/logger"
+	"cursor/internal/usage/overlay"
 )
 
 // Cursor 代理设置在托管清单里的三种状态。
@@ -29,6 +30,10 @@ type ManagedFootprint struct {
 	// ClaudeVSCode / ClaudeDesktop 表示两项 Claude 联动仍由我方写着。
 	ClaudeVSCode  bool `json:"claudeVSCode"`
 	ClaudeDesktop bool `json:"claudeDesktop"`
+	// ClaudeOTel / CodexOTel 是用量统计写进客户端配置的导出设置:on / off / unknown,usage 组件
+	// 没就绪时为空。它们由用量统计自己管理,全部还原不动,不算待还原项。
+	ClaudeOTel string `json:"claudeOTel,omitempty"`
+	CodexOTel  string `json:"codexOTel,omitempty"`
 	// CursorCAState 是证书状态的缓存值,本进程还没探测过时为空。证书只能由用户单独移除。
 	CursorCAState CursorCAState `json:"cursorCAState,omitempty"`
 	// DataDir 是数据目录,卸载时由用户自己删除。
@@ -52,6 +57,7 @@ func (s *ProxyService) collectFootprint() ManagedFootprint {
 		DataDir:          appdata.RootDir(),
 	}
 	footprint.ClaudeVSCode, footprint.ClaudeDesktop = claudeIntegrationFootprint()
+	footprint.ClaudeOTel, footprint.CodexOTel = s.otelFootprint(overlay.Claude), s.otelFootprint(overlay.Codex)
 	footprint.Pending = footprint.hasPending()
 	return footprint
 }
@@ -82,9 +88,32 @@ func detectClientFootprints() []ClientTakeoverState {
 
 func cursorProxyFootprint(listenAddr string) string {
 	found, err := cursor.HasInjectedProxySettings(listenAddr)
+	return footprintState(found, err, "Cursor 设置")
+}
+
+// overlayActivityReader 是 usage composer 的可选只读能力(生产即 overlay.Manager)。
+type overlayActivityReader interface {
+	ManifestActive(overlay.Source) (bool, error)
+}
+
+// 生产 composer(overlay.Manager)必须提供只读能力,否则清单永远看不到导出设置。
+var _ overlayActivityReader = (*overlay.Manager)(nil)
+
+// otelFootprint 只读 overlay manifest;composer 没注入或不提供只读能力时为空(不报「未生效」)。
+func (s *ProxyService) otelFootprint(source overlay.Source) string {
+	composer, err := s.getClientOverlayComposer()
+	reader, ok := composer.(overlayActivityReader)
+	if err != nil || !ok {
+		return ""
+	}
+	active, err := reader.ManifestActive(source)
+	return footprintState(active, err, string(source)+" 导出设置")
+}
+
+func footprintState(found bool, err error, what string) string {
 	switch {
 	case err != nil:
-		logger.Errorf("托管清单读取 Cursor 设置失败 err=%v", err)
+		logger.Errorf("托管清单读取%s失败 err=%v", what, err)
 		return footprintUnknown
 	case found:
 		return footprintOn
