@@ -26,7 +26,7 @@ type Store struct {
 	path      string
 	publisher artifactPublisher
 	reconcile func(context.Context, *sql.DB) (ReconcileReport, error)
-	// lifetime 在 Close 开头取消。后台启动维护与首次建桶缓存都从它派生:
+	// lifetime 在关停一开始(CancelBackgroundWork)取消,Close 开头再兜底取消一次。后台启动维护与首次建桶缓存都从它派生:
 	// 一个扫盘、一个 O(全库),关库(应用退出)都不能等它们自己跑完。
 	lifetime       context.Context
 	cancelLifetime context.CancelFunc
