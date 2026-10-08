@@ -25,6 +25,9 @@ func bindCodexChat(t *testing.T, url string) *Host {
 // overflowPad 让所在的行超过逐行识别的缓存上限。
 var overflowPad = strings.Repeat("x", maxTerminalLineBytes)
 
+// chatDeltaFrame 是 chat 流里一个还没结束的增量块(OpenAI 每块都带 "finish_reason":null)。
+const chatDeltaFrame = "data: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"hi\"},\"finish_reason\":null}]}\n\n"
+
 func completedStreamCases() []terminalCase {
 	return []terminalCase{
 		{"claude message_stop", "/claude/v1/messages", claudeStreamBody,
@@ -45,6 +48,13 @@ func completedStreamCases() []terminalCase {
 			"data: {\"type\":\"response.created\"}\n\ndata: {\"type\":\"response.incomplete\",\"response\":{}}\n\n", bindCodexResponses},
 		{"codex chat [DONE]", "/codex/v1/chat/completions", codexStreamBody,
 			"data: {\"choices\":[]}\n\ndata: [DONE]\n\n", bindCodexChat},
+		{"codex chat 只有 finish_reason", "/codex/v1/chat/completions", codexStreamBody,
+			chatDeltaFrame + "data: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}]}\n\n", bindCodexChat},
+		{"codex chat finish_reason 之后的 usage 块", "/codex/v1/chat/completions", codexStreamBody,
+			chatDeltaFrame + "data: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}]}\n\n" +
+				"data: {\"choices\":[],\"usage\":{\"prompt_tokens\":1,\"completion_tokens\":1}}\n\n", bindCodexChat},
+		{"codex chat 多个 choice 同一块结束", "/codex/v1/chat/completions", codexStreamBody,
+			"data: {\"choices\":[{\"index\":0,\"finish_reason\":\"stop\"},{\"index\":1,\"finish_reason\":\"length\"}]}\n\n", bindCodexChat},
 		{"codex 超长 response.completed 靠 event 行识别", "/codex/v1/responses", codexStreamBody,
 			"event: response.completed\ndata: {\"type\":\"response.completed\",\"pad\":\"" +
 				overflowPad + "\"}\n\n", bindCodexResponses},
@@ -163,6 +173,13 @@ func TestDirectStreamTerminalLookalikesStillAbort(t *testing.T) {
 			"event: message_stop\ndata: {}\n\n", bindCodexResponses},
 		{"chat 流里的 response.completed", "/codex/v1/chat/completions", codexStreamBody,
 			"event: response.completed\ndata: {\"type\":\"response.completed\"}\n\n", bindCodexChat},
+		{"chat finish_reason 为 null", "/codex/v1/chat/completions", codexStreamBody, chatDeltaFrame, bindCodexChat},
+		{"chat finish_reason 为空串", "/codex/v1/chat/completions", codexStreamBody,
+			"data: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"hi\"},\"finish_reason\":\"\"}]}\n\n", bindCodexChat},
+		{"chat 只有部分 choice 结束", "/codex/v1/chat/completions", codexStreamBody,
+			"data: {\"choices\":[{\"index\":0,\"finish_reason\":\"stop\"},{\"index\":1,\"finish_reason\":null}]}\n\n", bindCodexChat},
+		{"chat 增量文本里的 finish_reason", "/codex/v1/chat/completions", codexStreamBody,
+			"data: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\\\"finish_reason\\\":\\\"stop\\\"\"},\"finish_reason\":null}]}\n\n", bindCodexChat},
 		{"只有 data 的超长非终止事件", "/codex/v1/responses", codexStreamBody,
 			"data: {\"type\":\"response.output_text.done\",\"text\":\"" + overflowPad + " response.completed\"}\n\n", bindCodexResponses},
 	}
@@ -184,6 +201,8 @@ func TestDirectStreamUndecidableEndsLikeMain(t *testing.T) {
 	cases := []terminalCase{
 		{"超长 data 行的 type 在缓存上限之外", "/codex/v1/responses", codexStreamBody,
 			"data: {\"response\":{\"output\":\"" + overflowPad + "\"},\"type\":\"response.completed\"}\n\n", bindCodexResponses},
+		{"chat 超长块读不出 finish_reason", "/codex/v1/chat/completions", codexStreamBody,
+			"data: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"" + overflowPad + "\"},\"finish_reason\":\"stop\"}]}\n\n", bindCodexChat},
 	}
 	for _, ending := range abnormalEndings {
 		for _, tc := range cases {

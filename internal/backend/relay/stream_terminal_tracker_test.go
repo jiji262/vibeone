@@ -49,3 +49,18 @@ func TestTerminalTrackerOverflowedDataLine(t *testing.T) {
 			[]string{`data: {"type":"response.completed","r":"` + strings.Repeat("x", maxTerminalLineBytes-48) + "\"}\n\n"}, bodyComplete},
 	})
 }
+
+// chat 流以 [DONE] 或「一个块里全部 choice 都带非空 finish_reason」收口;超长块读不出 finish_reason。
+func TestTerminalTrackerChatFinishReason(t *testing.T) {
+	const chat = chatFailureFrame
+	runTrackerCases(t, []trackerCase{
+		{"finish_reason 块跨块写出", chat,
+			[]string{chatDeltaFrame, `data: {"choices":[{"index":0,"finish_`, `reason":"stop"}]}`, "\n", "\n"}, bodyComplete},
+		{"finish_reason 块没写完", chat, []string{`data: {"choices":[{"index":0,"finish_reason":"stop"}]}`}, bodyIncomplete},
+		{"[DONE]", chat, []string{chatDeltaFrame, "data: [DONE]\n\n"}, bodyComplete},
+		{"顶层 finish_reason 不算", chat, []string{`data: {"finish_reason":"stop","choices":[]}` + "\n\n"}, bodyIncomplete},
+		{"finish_reason 不是字符串", chat, []string{`data: {"choices":[{"finish_reason":1}]}` + "\n\n"}, bodyIncomplete},
+		{"超长块之后又有普通块", chat,
+			[]string{`data: {"choices":[{"delta":{"content":"` + overflowPad + `"},"finish_reason":"stop"}]}` + "\n\n", chatDeltaFrame}, bodyUnknown},
+	})
+}

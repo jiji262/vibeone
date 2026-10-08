@@ -38,7 +38,7 @@ func (writer *terminalEventTracker) classify(line []byte, truncated bool) lineKi
 	}
 	data = bytes.TrimSpace(data)
 	if writer.shape == chatFailureFrame {
-		return terminalKind(string(data) == chatDoneSentinel)
+		return chatDataKind(data, truncated)
 	}
 	if !truncated && !writer.mentionsTerminal(data) {
 		return lineOrdinary
@@ -51,6 +51,34 @@ func (writer *terminalEventTracker) classify(line []byte, truncated bool) lineKi
 		return lineUndetermined
 	}
 	return lineOrdinary
+}
+
+// chatDataKind:chat 流以 [DONE] 收尾;不发 [DONE] 的上游以 finish_reason 收尾——一个块里
+// 全部 choice 都带非空 finish_reason 即算终止(之后还可能有 include_usage 的 usage 块)。
+// finish_reason 写在 delta 之后,超长块的前缀里读不出来。
+func chatDataKind(data []byte, truncated bool) lineKind {
+	switch {
+	case string(data) == chatDoneSentinel:
+		return lineTerminal
+	case truncated:
+		return lineUndetermined
+	case !bytes.Contains(data, []byte(`"finish_reason"`)):
+		return lineOrdinary
+	}
+	var chunk struct {
+		Choices []struct {
+			FinishReason string `json:"finish_reason"`
+		} `json:"choices"`
+	}
+	if json.Unmarshal(data, &chunk) != nil || len(chunk.Choices) == 0 {
+		return lineOrdinary
+	}
+	for _, choice := range chunk.Choices {
+		if choice.FinishReason == "" {
+			return lineOrdinary
+		}
+	}
+	return lineTerminal
 }
 
 func terminalKind(terminal bool) lineKind {
