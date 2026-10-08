@@ -37,6 +37,7 @@ import {
   OpenHistoryWindow,
   OpenModelConfigWindow,
   OpenModelEditorWindow,
+  ReportFrontendError,
 } from "@bindings/cursor/internal/bridge/windowservice.js";
 
 const API_LOG_PREFIX = "[clientApi]";
@@ -191,6 +192,11 @@ export function openModelEditor(index, adapterJSON) {
   return withApiLogging("OpenModelEditorWindow", { index, adapterJSON }, () =>
     OpenModelEditorWindow(index, adapterJSON),
   );
+}
+
+// 不走 withApiLogging:载荷就是错误本身,失败由 errorReport 吞掉,不再往 console 写一遍。
+export function reportFrontendError(report) {
+  return ReportFrontendError(report);
 }
 
 export function getModelEditorContext() {
