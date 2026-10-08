@@ -32,6 +32,8 @@ var exactDiagnosticCredentials = []diagnosticCredential{
 	{"provider-apiKey", "prov-key-ALPHA-1234567"},
 	{"provider-apiKey-anthropic", "prov-key-OSCAR-7654321"},
 	{"provider-custom-header", "hdr-secret-BRAVO-98765"},
+	// 取值里嵌着上游 host:隐藏地址必须在脱敏之后做,先换掉 host 会让这条精确替换对不上而漏出后半段。
+	{"provider-custom-header-with-host", diagnosticSecretHost + ":hdr-pass-ROMEO-31"},
 	{"codex-oauth-token", "codex-oauth-CHARLIE-24680"},
 	{"license-key", "VBON-ABCD-EFGH-JKMN-PQRS"},
 	{"license-key-normalized", "VBONABCDEFGHJKMNPQRS"},
@@ -59,6 +61,10 @@ const (
 	diagnosticSecretHost  = "api.secret-host.example"
 	diagnosticSecretPath  = "/v1/secret-path"
 	diagnosticPlainMarker = "plain-diagnostic-marker stays intact"
+	// diagnosticModelsHost 只出现在渠道的「获取模型列表」地址里。
+	diagnosticModelsHost = "catalog.models-host.example"
+	// diagnosticSummaryHost 只出现在最近失败摘要的上游 host 里,配置里没有。
+	diagnosticSummaryHost = "corp-gw.summary-host.example"
 )
 
 type diagnosticFixture struct {
@@ -113,7 +119,9 @@ func diagnosticFixtureConfig() serverconfig.Config {
 	cfg := serverconfig.DefaultConfig()
 	cfg.Providers = []serverconfig.ProviderConfig{
 		{ID: "prov-alpha", DisplayName: "Alpha", Type: "openai", BaseURL: "https://" + diagnosticSecretHost + diagnosticSecretPath,
-			APIKey: "prov-key-ALPHA-1234567", CustomHeadersEnabled: true, CustomHeadersJSON: `{"X-Team-Token":"hdr-secret-BRAVO-98765"}`,
+			APIKey: "prov-key-ALPHA-1234567", ModelsURL: "https://" + diagnosticModelsHost + "/v1/models",
+			CustomHeadersEnabled: true,
+			CustomHeadersJSON:    `{"X-Team-Token":"hdr-secret-BRAVO-98765","X-Upstream-Auth":"` + diagnosticSecretHost + `:hdr-pass-ROMEO-31"}`,
 			Models: []serverconfig.ProviderModelConfig{
 				openaiModel("gpt-diag-1", "/v1/responses", true), openaiModel("gpt-diag-2", "/v1/chat/completions", false)}},
 		{ID: "prov-local", DisplayName: "本机 Codex", Type: "openai", BaseURL: "https://chatgpt.example/backend-api/codex",

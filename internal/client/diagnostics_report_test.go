@@ -10,6 +10,7 @@ import (
 	"unicode/utf8"
 
 	"cursor/internal/reqdiag"
+	"cursor/internal/usage"
 )
 
 func buildDiagnosticReport(t *testing.T, service *ProxyService, options DiagnosticReportOptions) DiagnosticReport {
@@ -62,7 +63,7 @@ func TestDiagnosticReportRedactsEveryCredentialKind(t *testing.T) {
 	}
 }
 
-// 配置形态只列结构:apiKey 一律不输出(而不是输出后再靠脱敏遮住),地址默认整段隐藏,
+// 配置形态只列结构:apiKey 一律不输出(而不是输出后再靠脱敏遮住);地址默认隐藏,
 // 勾掉「隐藏地址」后也只给 host,不给路径。
 func TestDiagnosticReportExcludesApiKeyAndHidesHostByDefault(t *testing.T) {
 	fixture := newDiagnosticFixture(t)
@@ -74,7 +75,8 @@ func TestDiagnosticReportExcludesApiKeyAndHidesHostByDefault(t *testing.T) {
 	config := reportSection(t, hidden.Text, "config")
 	for _, want := range []string{
 		"providers: 3", "id=prov-alpha type=openai credential=apiKey host=hidden models=2 enabled=1",
-		"endpoints=/v1/chat/completions,/v1/responses", "customHeaders=1", "id=prov-local type=openai credential=local-codex",
+		"endpoints=/v1/chat/completions,/v1/responses", "modelsHost=hidden customHeaders=2",
+		"id=prov-local type=openai credential=local-codex",
 		"claude-code enabled=true primary=prov-anthropic haiku=prov-anthropic sonnet=prov-anthropic",
 	} {
 		if !strings.Contains(config, want) {
@@ -84,7 +86,7 @@ func TestDiagnosticReportExcludesApiKeyAndHidesHostByDefault(t *testing.T) {
 	if strings.Contains(config, "[REDACTED]") || strings.Contains(config, "prov-key-") {
 		t.Errorf("配置形态不应输出 apiKey(哪怕是遮住后的):\n%s", config)
 	}
-	if strings.Contains(hidden.Text, diagnosticSecretHost) {
+	if strings.Contains(hidden.Text, diagnosticSecretHost) || strings.Contains(hidden.Text, diagnosticModelsHost) {
 		t.Errorf("默认应隐藏上游地址:\n%s", hidden.Text)
 	}
 
@@ -94,6 +96,56 @@ func TestDiagnosticReportExcludesApiKeyAndHidesHostByDefault(t *testing.T) {
 	}
 	if strings.Contains(shown.Text, "prov-key-") {
 		t.Errorf("显示地址时同样不能有 apiKey")
+	}
+}
+
+// 「隐藏上游地址」不只是把 host= 字段写成 hidden:同一个 host 还嵌在错误原文里(连不上上游时的
+// URL 与 DNS 报错)、服务与用量的 lastError 里、app.log 里。已知的 host(渠道地址、获取模型列表地址、
+// 最近失败的上游 host)在全文里都要换掉,不分大小写;截断边界上的 host 也不能留下前缀;
+// 换 host 不能让凭据的精确替换失效。
+func TestDiagnosticReportHidesKnownHostsInFreeText(t *testing.T) {
+	fixture := newDiagnosticFixture(t)
+	fixture.service.lastError = `启动失败: Get "https://` + diagnosticSecretHost + `/v1/models": EOF`
+	AttachDiagnosticsUsageHealth(func() (usage.Health, error) {
+		return usage.Health{Agent: usage.AgentHealth{LastError: "price fetch via https://" + diagnosticModelsHost + "/v1/models failed"}}, nil
+	})(fixture.service)
+	writeDiagnosticLogLines(t, fixture.logsRoot, []string{
+		"2026/10/08 12:00:00 [INFO] " + diagnosticPlainMarker,
+		"2026/10/08 12:00:01 [ERROR] dial tcp: lookup " + strings.ToUpper(diagnosticSecretHost) + ": no such host",
+		"2026/10/08 12:00:02 [ERROR] upstream rejected " + diagnosticSecretHost + ":hdr-pass-ROMEO-31",
+		// host 正好跨过每行 2000 字的截断边界:先截断再换 host 会留下 "api.secre…"。
+		strings.Repeat("z", diagnosticLineMaxRunes-10) + " " + diagnosticSecretHost,
+	})
+	connectError := `VibeOne：连不上上游，域名解析失败（Post "https://` + diagnosticSummaryHost + `:8443/v1/messages": dial tcp: lookup ` +
+		diagnosticSummaryHost + `: no such host）`
+	reqdiag.Default().Record(reqdiag.Summary{Client: reqdiag.ClientClaudeCode, Class: reqdiag.ClassConnectFailed, Status: 502,
+		RequestID: "diag-host-in-error", UpstreamHost: diagnosticSummaryHost + ":8443", Error: connectError})
+	// host 正好跨过错误摘要的 200 字截断边界:先截断再换 host 会留下 "corp-gw.s…"。
+	reqdiag.Default().Record(reqdiag.Summary{Client: reqdiag.ClientCodex, Class: reqdiag.ClassConnectFailed, Status: 502,
+		RequestID: "diag-host-at-cut", UpstreamHost: diagnosticSummaryHost, Error: strings.Repeat("y", 190) + " " + diagnosticSummaryHost})
+	// %q 把零宽空格转义成 \u200b,末尾的 b 紧挨 host 会让边界判断失效:加引号之前就要换 host。
+	reqdiag.Default().Record(reqdiag.Summary{Client: reqdiag.ClientCursor, Class: reqdiag.ClassConnectFailed, Status: 502,
+		RequestID: "diag-host-escaped", UpstreamHost: diagnosticSummaryHost, Error: "upstream said \u200b" + diagnosticSummaryHost})
+
+	hidden := buildDiagnosticReport(t, fixture.service, DiagnosticReportOptions{}).Text
+	lower := strings.ToLower(hidden)
+	for _, host := range []string{diagnosticSecretHost, diagnosticModelsHost, diagnosticSummaryHost, "corp-gw.s", "api.secre"} {
+		if strings.Contains(lower, host) {
+			t.Errorf("隐藏地址时全文不应出现 %q:\n%s", host, hidden)
+		}
+	}
+	for _, want := range []string{"lookup [host]: no such host", "https://[host]:8443/v1/messages", diagnosticPlainMarker} {
+		if !strings.Contains(hidden, want) {
+			t.Errorf("host 应就地换成 [host],其余文本原样保留,缺少 %q:\n%s", want, hidden)
+		}
+	}
+	if strings.Contains(hidden, "hdr-pass-ROMEO") {
+		t.Errorf("嵌着 host 的凭据必须先整段脱敏:\n%s", reportSection(t, hidden, "app.log"))
+	}
+
+	shown := buildDiagnosticReport(t, fixture.service, DiagnosticReportOptions{ShowHosts: true}).Text
+	if !strings.Contains(shown, "lookup "+diagnosticSummaryHost+": no such host") || strings.Contains(shown, "[host]") {
+		t.Errorf("显示地址时错误原文里的 host 保持原样:\n%s", reportSection(t, shown, "recent failures"))
 	}
 }
 

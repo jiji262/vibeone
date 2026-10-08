@@ -20,14 +20,17 @@ const (
 	diagnosticHiddenHost = "hidden"
 	diagnosticNote       = "note: review before sharing; it may contain project paths and model names. " +
 		"Redaction is best-effort and not guaranteed to be complete. VibeOne does not send this report anywhere."
+	diagnosticHostsHidden = diagnosticHiddenHost + " (hosts of configured providers and of recent failed requests are replaced with " +
+		diagnosticHostMark + " throughout, log lines included; other addresses are kept)"
 )
 
-// diagnosticBuilder 拼诊断信息全文。自由文本字段先脱敏再加引号(引号转义会让精确替换对不上),
-// 收尾时全文再逐行过一遍脱敏器,结构化字段漏掉的任何片段都在那里兜住。
+// diagnosticBuilder 拼诊断信息全文。自由文本字段先脱敏、换 host 再加引号(引号转义会让精确替换对不上),
+// 收尾时全文再逐行过一遍脱敏器与 host 替换,结构化字段漏掉的任何片段都在那里兜住。
 type diagnosticBuilder struct {
 	text      strings.Builder
 	showHosts bool
 	redactor  *reqdiag.Redactor
+	hosts     diagnosticHostMask
 }
 
 func (b *diagnosticBuilder) line(format string, args ...any) {
@@ -39,22 +42,27 @@ func (b *diagnosticBuilder) section(name string) {
 	b.text.WriteString("\n[" + name + "]\n")
 }
 
-// quoted 脱敏后再转义成一行带引号的值。
-func (b *diagnosticBuilder) quoted(value string) string {
-	return strconv.Quote(b.redactor.RedactTo(value, diagnosticLineMaxRunes))
+// scrub 先脱敏再换 host:host 先换掉会让嵌着 host 的凭据对不上精确替换。不截断,截断只在 redactedText 里做。
+func (b *diagnosticBuilder) scrub(value string) string {
+	return b.hosts.mask(b.redactor.Scrub(value))
 }
 
-// redactedText 把全文逐行过脱敏器并按行截断。
+// quoted 脱敏、换 host 后再转义成一行带引号的值。
+func (b *diagnosticBuilder) quoted(value string) string {
+	return strconv.Quote(b.scrub(value))
+}
+
+// redactedText 把全文逐行脱敏、换 host,最后才按行截断:先截断会让跨过边界的秘密或 host 留下前缀。
 func (b *diagnosticBuilder) redactedText() string {
 	lines := strings.Split(strings.TrimRight(b.text.String(), "\n"), "\n")
 	for index, line := range lines {
-		lines[index] = b.redactor.RedactTo(line, diagnosticLineMaxRunes)
+		lines[index] = reqdiag.TruncateRunes(b.scrub(line), diagnosticLineMaxRunes)
 	}
 	return strings.Join(lines, "\n") + "\n"
 }
 
 func (b *diagnosticBuilder) writeHeader(now time.Time) {
-	hosts := diagnosticHiddenHost
+	hosts := diagnosticHostsHidden
 	if b.showHosts {
 		hosts = "shown"
 	}
@@ -92,10 +100,11 @@ func (b *diagnosticBuilder) writeService(state ProxyState, cfg serverconfig.Conf
 	}
 }
 
-func (b *diagnosticBuilder) writeFailures(recorder *reqdiag.Recorder) {
+// writeFailures 写出各工具最近的失败;failures 来自 recentFailuresUntruncated,错误原文没截断过。
+func (b *diagnosticBuilder) writeFailures(failures map[string][]reqdiag.Summary) {
 	b.section("recent failures")
 	for _, client := range diagnosticClients {
-		items := recorder.Recent(client)
+		items := failures[client]
 		b.line("%s: %d", client, len(items))
 		for _, item := range items {
 			b.line("  %s", b.summaryLine(item))

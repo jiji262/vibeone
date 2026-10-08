@@ -57,11 +57,6 @@ func (redactor *Redactor) Redact(text string) string {
 	return TruncateRunes(redactor.Scrub(text), maxErrorRunes)
 }
 
-// RedactTo 与 Redact 规则相同,截断上限由调用方给出(先脱敏后截断);limit 须为正数。
-func (redactor *Redactor) RedactTo(text string, limit int) string {
-	return TruncateRunes(redactor.Scrub(text), limit)
-}
-
 // Scrub 与 Redact 规则相同,只脱敏、压成单行,不截断。调用方要补自己的规则时在 Scrub 之后、
 // TruncateRunes 之前做,否则跨过截断边界的片段会留下前缀。
 func (redactor *Redactor) Scrub(text string) string {

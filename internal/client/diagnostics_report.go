@@ -17,7 +17,8 @@ import (
 
 // DiagnosticReportOptions 是生成诊断信息的选项。
 type DiagnosticReportOptions struct {
-	// ShowHosts 为真时,配置形态与请求摘要保留上游 host(仍不含路径与 query);默认隐藏。
+	// ShowHosts 为真时,配置形态与请求摘要保留上游 host(仍不含路径与 query)。默认隐藏:host 字段写 hidden,
+	// 已知 host 在全文(含错误原文与 app.log)换成 [host],见 diagnostics_hosts.go。
 	ShowHosts bool `json:"showHosts,omitempty"`
 }
 
@@ -65,12 +66,14 @@ func AttachDiagnosticsUsageHealth(read func() (usage.Health, error)) ProxyServic
 func (s *ProxyService) BuildDiagnosticReport(options DiagnosticReportOptions) (DiagnosticReport, error) {
 	now := time.Now()
 	cfg, cfgErr := s.diagnosticConfig()
-	builder := &diagnosticBuilder{showHosts: options.ShowHosts, redactor: s.diagnosticRedactor(cfg)}
+	failures := recentFailuresUntruncated(reqdiag.Default())
+	builder := &diagnosticBuilder{showHosts: options.ShowHosts, redactor: s.diagnosticRedactor(cfg),
+		hosts: newDiagnosticHostMask(options.ShowHosts, cfg, failures)}
 	builder.writeHeader(now)
 	builder.writeApp()
 	builder.writeService(s.GetState(), cfg)
 	builder.writeConfig(cfg, cfgErr)
-	builder.writeFailures(reqdiag.Default())
+	builder.writeFailures(failures)
 	builder.writeUsage(s.diagnosticUsageHealth())
 	builder.writeCert(s.GetCursorCAStatus())
 	builder.writeAppLog(filepath.Join(s.logsRoot, diagnosticAppLogName))
@@ -100,6 +103,16 @@ func (s *ProxyService) SaveDiagnosticReport(options DiagnosticReportSaveOptions)
 	}
 	logger.Infof("诊断信息已另存")
 	return path, nil
+}
+
+// recentFailuresUntruncated 按工具取最近失败;错误原文不截到 200 字:诊断信息还要补自己的秘密来源与 host 替换,
+// 先截断的话,只有诊断信息认得的片段跨过截断边界会留下前缀。
+func recentFailuresUntruncated(recorder *reqdiag.Recorder) map[string][]reqdiag.Summary {
+	failures := make(map[string][]reqdiag.Summary, len(diagnosticClients))
+	for _, client := range diagnosticClients {
+		failures[client] = recorder.RecentUntruncated(client)
+	}
+	return failures
 }
 
 func (s *ProxyService) previewedDiagnosticReport(id string) (DiagnosticReport, bool) {
