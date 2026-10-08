@@ -11,8 +11,9 @@ type LaunchResidue = client.LaunchResidue
 // RestoreAllOptions 是「全部还原」的选项 DTO。
 type RestoreAllOptions = client.RestoreAllOptions
 
-// CaptureLaunchResidue 在后台自启之前拍一次启动残留;已经拍过时什么也不做。
-func (s *ProxyService) CaptureLaunchResidue() {
+// CaptureLaunchResidue 在后台自启之前拍一次启动残留;已经拍过时什么也不做。只由后端在
+// ApplicationStarted 里调用,所以写成包级函数:ProxyService 的导出方法都会成为前端绑定。
+func CaptureLaunchResidue(s *ProxyService) {
 	s.core.CaptureLaunchResidue()
 }
 

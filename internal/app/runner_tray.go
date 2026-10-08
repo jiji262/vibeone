@@ -97,7 +97,7 @@ func (controller *desktopTray) bindEvents() {
 	eventBus.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
 		logger.Infof("应用版本：v%s", buildinfo.CurrentVersion())
 		controller.config.updater.Start()
-		captureResidueThenAutostart(controller.config.proxy.CaptureLaunchResidue, controller.startProxyOnLaunch)
+		captureResidueThenAutostart(func() { bridge.CaptureLaunchResidue(controller.config.proxy) }, controller.startProxyOnLaunch)
 	})
 }
 
