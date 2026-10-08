@@ -30,7 +30,7 @@ func (store *localBlobStore) Reconcile(ctx context.Context, db *sql.DB) (Reconci
 	if err := appdata.EnsureAssistantHome(); err != nil {
 		return ReconcileReport{}, err
 	}
-	removed, err := cleanStaleBlobTemps(ctx, store.now().UTC())
+	removed, err := cleanBlobTemps(ctx, store.now().UTC(), store.cache.sessionLease())
 	if err != nil {
 		return ReconcileReport{}, err
 	}
