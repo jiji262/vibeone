@@ -160,6 +160,17 @@
 - **反直觉**:只读 state.json 预筛不可靠——真机 1262 个 state 里没有 transcript 目录的会话,1243 个的目录在 context 的 `request_context` 条目里(`normalizeLoadedConversation` 会恢复)。
 - **测试教训**:带「跳过标记」的夹具会让守护测试空转。经实时路径落盘的会话自带 live 标记,回填直接跳过,于是把同步回填塞回 `NewService`,测试照样通过。夹具必须先 `simulateProcessRestart`,守护测试一律做变异检验。并发测试别靠时间窗口:用进程内锁表的等待者数(`refs>=2`)做确定性握手,高负载下漏检率从 7–59% 降到 0。
 
+### 构造函数里 fire-and-forget 起写盘 goroutine,建 host 的测试与临时目录清理赛跑(2026-10-08 已修)
+
+- **现象**:`internal/client` 的 C17A 诊断测试在全量并行下偶发 `TempDir RemoveAll cleanup: unlinkat …/001/.vibeone[/history]: directory not empty`;12 进程并行 `-count=40` 时 12/12 失败。
+- **根因**:`forwarder.NewService` 构造时 `go` 起 history 维护(`MkdirAll(history)` + 建锁文件),没有属主,Stop 不等它。`Host.rebuild`(NewHost、Start、未运行时 SaveConfig)每次新建服务就再起一个。测试临时 HOME 的 `RemoveAll` 刚删掉 `.vibeone/history`,维护又把它建回来,`rmdir(.vibeone)` 就报 ENOTEMPTY。
+- **为何漏检**:维护只跑约 1ms,单跑恰好在清理前结束;不建 host 的测试碰不到。失败时 dump 栈也抓不到它——`RemoveAll` 返回时它早已退出。
+- **定位手法**:用 `-overlay` 给 GOROOT 的 `testing.go` 加清理计时与残留清单,给维护 goroutine 加起止时间,再按时间窗口对齐:8/8 次失败的残留都是 `.vibeone/history`,而且都是该测试自己的维护落在 `RemoveAll` 窗口内。维护前加 20ms 延迟可以确定性复现:旧代码每个测试的临时目录删完后都被重建(62 个),新代码 0 个。
+- **修法**:`NewService` 不再起后台工作;维护改为 `RunHistoryMaintenance(ctx, root)`,由 `backend.Host` 在 rebuild 时后台启动,并记下每一轮——被换掉的旧服务那一轮也记(`host_maintenance.go`)。Stop 在 `runMu` 内取消,锁外按调用方 ctx 有界等待,与 `host_backfill.go` 同一套路。
+- **规则一**:构造函数里不得用 `go` 起任何会写盘的后台工作,要交给有 Stop 的属主。属主可能多次重建组件时,每一轮都要记账,不能只记最新一轮。
+- **规则二**:测试建出带后台工作的对象,就要在 Cleanup 里 Stop 它(`newTestBackendHost` / `stopBackendHostAtCleanup`)。Cleanup 后进先出,注册要晚于临时 HOME 的 `t.TempDir()` / `t.Setenv`,这样 Stop 才排在删目录之前。
+- **规则三**:「Stop 必须等后台工作」用阻塞 seam 加栈握手判定(`waitUntilStopBlocks`),不靠 sleep。变异检验时,去掉 Stop 里的等待或 rebuild 只记最新一轮,`TestStopWaitsForEveryInFlightHistoryMaintenance` 都必须变红。
+
 ## 配置加载与热重载
 
 ### 加载失败就「留档 + 写默认」,热重载把运行中的渠道清空,前端再把空配置写回
