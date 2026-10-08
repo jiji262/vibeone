@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io/fs"
 	"os"
@@ -40,9 +41,9 @@ func reclaimBlobCacheSessions(ctx context.Context, own string) ([]string, error)
 	return reclaimBlobCacheSessionsLocked(ctx, own)
 }
 
-// reclaimBlobCacheSessionsLocked 要求调用方已持恢复守卫。快照先于租约删:中途失败时租约还在,
-// 下次照样认得出这批快照属于死会话。活会话的租约在它第一份快照之前建好、最后才删,
-// 所以找不到租约的快照只可能是孤儿。
+// reclaimBlobCacheSessionsLocked 要求调用方已持恢复守卫。快照先于租约删:某个死会话的快照删不掉时
+// 保留它的租约,下次照样认得出这批快照属于死会话。活会话的租约在它第一份快照之前建好、最后才删,
+// 所以找不到租约的快照只可能是孤儿。单个文件删不掉不挡其他会话,失败汇总返回;ctx 结束立即返回。
 func reclaimBlobCacheSessionsLocked(ctx context.Context, own string) ([]string, error) {
 	files, err := listBlobCacheSessionFiles(ctx)
 	if err != nil {
@@ -50,27 +51,30 @@ func reclaimBlobCacheSessionsLocked(ctx context.Context, own string) ([]string, 
 	}
 	dead := lockDeadBlobCacheLeases(files.leases, own)
 	defer releaseBlobCacheLeaseLocks(dead)
-	removed := make([]string, 0)
+	var result blobCacheReclaimResult
+	keptLeases := make(map[string]bool)
 	for _, snapshot := range files.snapshots {
 		owner := blobCacheSnapshotOwner(snapshot.name, files.leases, own)
 		if owner != "" && dead[owner] == nil {
 			continue
 		}
-		if err := removeReclaimedBlobCacheFile(ctx, snapshot); err != nil {
-			return removed, err
+		removed, err := result.remove(ctx, snapshot)
+		if err != nil {
+			return result.removed, err
 		}
-		removed = append(removed, snapshot.path)
+		if !removed {
+			keptLeases[owner] = true
+		}
 	}
 	for _, lease := range files.leases {
-		if dead[lease.name] == nil {
+		if dead[lease.name] == nil || keptLeases[lease.name] {
 			continue
 		}
-		if err := removeReclaimedBlobCacheFile(ctx, lease); err != nil {
-			return removed, err
+		if _, err := result.remove(ctx, lease); err != nil {
+			return result.removed, err
 		}
-		removed = append(removed, lease.path)
 	}
-	return removed, nil
+	return result.removed, errors.Join(result.failures...)
 }
 
 func listBlobCacheSessionFiles(ctx context.Context) (blobCacheSessionFiles, error) {
@@ -152,12 +156,24 @@ func blobCacheSnapshotOwner(snapshot string, leases []blobCacheTempFile, own str
 	return ""
 }
 
-func removeReclaimedBlobCacheFile(ctx context.Context, file blobCacheTempFile) error {
+// removeReclaimedBlobCacheUsageFile 是回收删除单个会话文件的入口,测试替换它来制造删除失败。
+var removeReclaimedBlobCacheUsageFile = removeUsageFile
+
+// blobCacheReclaimResult 累积一轮回收:删掉的路径,以及删不掉的文件各自的错误。
+type blobCacheReclaimResult struct {
+	removed  []string
+	failures []error
+}
+
+// remove 删一个会话文件并记账。删不掉只记进 failures、返回 false,不中断回收;ctx 结束才返回错误。
+func (result *blobCacheReclaimResult) remove(ctx context.Context, file blobCacheTempFile) (bool, error) {
 	if err := ctx.Err(); err != nil {
-		return err
+		return false, err
 	}
-	if err := removeUsageFile(file.relative); err != nil {
-		return fmt.Errorf("remove dead blob cache session file: %w", err)
+	if err := removeReclaimedBlobCacheUsageFile(file.relative); err != nil {
+		result.failures = append(result.failures, fmt.Errorf("remove dead blob cache session file %s: %w", file.name, err))
+		return false, nil
 	}
-	return nil
+	result.removed = append(result.removed, file.path)
+	return true, nil
 }
