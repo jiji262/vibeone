@@ -56,6 +56,22 @@ func acquireFileContextOS(ctx context.Context, source *os.File) (func() error, e
 	}
 }
 
+// tryAcquireFileOS 只做一次 LOCK_NB 的 flock:EWOULDBLOCK/EAGAIN 归为 ErrLocked,其余照常包装。
+func tryAcquireFileOS(source *os.File) (func() error, error) {
+	file, fd, err := duplicateLockFile(source)
+	if err != nil {
+		return nil, err
+	}
+	if err := unix.Flock(fd, unix.LOCK_EX|unix.LOCK_NB); err != nil {
+		_ = file.Close()
+		if err == unix.EWOULDBLOCK || err == unix.EAGAIN {
+			return nil, ErrLocked
+		}
+		return nil, fmt.Errorf("acquire flock: %w", err)
+	}
+	return func() error { return unlockAndClose(file) }, nil
+}
+
 func duplicateLockFile(source *os.File) (*os.File, int, error) {
 	fd, err := unix.FcntlInt(source.Fd(), unix.F_DUPFD_CLOEXEC, 0)
 	if err != nil {
