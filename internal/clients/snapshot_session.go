@@ -62,9 +62,13 @@ func removeSnapshotFiles(files []managedFile) error {
 
 // RestoreWithoutSnapshot 处理「没有快照条目、live 却可能仍有接管残留」:Claude 只在有接管证据
 // (占位 key、vibeone- 别名)时剥掉我方值,没有证据即 no-op、不写备份——没有基线,剥错了原值
-// 无从找回,用户自己的回环 /claude 地址不能被当成残留;Codex 维持「尚未保存原始快照」的错误。
+// 无从找回,用户自己的回环 /claude 地址不能被当成残留;Codex 同理只剥占位 key 与模板写入的值
+// (见 restoreCodexWithoutSnapshot)。若仍报「尚未保存原始快照」,全部还原会每次失败、启动残留每次重报。
 // relayBaseURL 是当前中继根地址:非回环中继写入的 BASE_URL 没有条目可查,只能按它精确比对。
 func RestoreWithoutSnapshot(clientID string, relayBaseURL string) error {
+	if clientID == serverconfig.ClientCodex {
+		return restoreCodexWithoutSnapshot()
+	}
 	if clientID != serverconfig.ClientClaudeCode {
 		return Restore(clientID)
 	}
