@@ -26,7 +26,7 @@ const (
 // 返回这次恢复的摘要,没有快照可恢复时为空。
 // 没有快照条目时(停服后快照已丢弃):live 没有无歧义的接管证据(占位 key、vibeone- 别名、
 // Codex 模板名)即 no-op——用户自己的回环 /claude 地址不算;有证据或读不了才交给引擎的
-// 无快照恢复(Claude 只剥我方值,Codex 维持原错误)。
+// 无快照恢复(两个客户端都只剥我方值,解析不了时拒绝并给出手工出路)。
 // manifest 读不了时照旧走快照恢复,由引擎给出带手工出路的错误。
 func (s *ProxyService) restoreClientLocked(clientID string, policy clientsengine.RestorePolicy, cause string) (*clientsengine.RestoreSummary, error) {
 	captured, _, err := clientsengine.SnapshotInfo(clientID)

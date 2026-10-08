@@ -252,9 +252,6 @@ func TestRestoreWithoutSnapshotStripsClaudeResidue(t *testing.T) {
 	if strings.Contains(text, "vibeone-") || strings.Contains(text, "18081") || !strings.Contains(text, "hooks") || !strings.Contains(text, "FOO") {
 		t.Fatalf("剥离结果不对: %s", text)
 	}
-	if err := RestoreWithoutSnapshot(serverconfig.ClientCodex, restoreTestRelay); err == nil || !strings.Contains(err.Error(), "尚未保存原始快照") {
-		t.Fatalf("Codex 无快照应维持原错误: %v", err)
-	}
 }
 
 func TestLiveFreeOfTakeover(t *testing.T) {
