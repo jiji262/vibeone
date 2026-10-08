@@ -95,6 +95,8 @@ type ProxyService struct {
 	configMu sync.Mutex
 	// configPath 表示当前声明中的 configPath。
 	configPath string
+	// configChangedSink 非 nil 时代替 Wails 广播 user-config:changed,仅供测试注入。
+	configChangedSink func(UserConfig)
 	// store 表示统一的配置存储。
 	store *serverconfig.Store
 	// caCertPEM 表示当前声明中的 caCertPEM。
@@ -187,8 +189,7 @@ func NewProxyService(proxy *mitm.ProxyServer, certManager *certs.Manager, caCert
 	if err != nil {
 		logger.Errorf("init backend host failed: %v", err)
 	} else {
-		service.backendHost = host
-		logUnloadableConfig(host.ConfigHealth())
+		service.attachBackendHost(host)
 	}
 	return service
 }
@@ -204,8 +205,7 @@ func (s *ProxyService) ensureBackendHost() error {
 	if err != nil {
 		return err
 	}
-	s.backendHost = host
-	logUnloadableConfig(host.ConfigHealth())
+	s.attachBackendHost(host)
 	return nil
 }
 

@@ -29,17 +29,17 @@ func (m *Manager) fetchUpdateInfo(ctx context.Context) (*UpdateInfo, error) {
 
 	resp, err := m.client.Do(req)
 	if err != nil {
-		return nil, err
+		return nil, classify(errManifestUnreachable, err)
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("update manifest request failed: %s", resp.Status)
+		return nil, manifestStatusError(resp)
 	}
 
 	var data manifest
 	if err := json.NewDecoder(resp.Body).Decode(&data); err != nil {
-		return nil, err
+		return nil, manifestDecodeError(err)
 	}
 
 	if compareVersions(data.Version, buildinfo.CurrentVersion()) <= 0 {
@@ -48,7 +48,7 @@ func (m *Manager) fetchUpdateInfo(ctx context.Context) (*UpdateInfo, error) {
 
 	platformKey, err := currentPlatformKey()
 	if err != nil {
-		return nil, err
+		return nil, classify(errNoSupportedAsset, err)
 	}
 
 	asset, ok := data.Platforms[platformKey]
@@ -84,24 +84,24 @@ func (m *Manager) downloadUpdate(parent context.Context, info *UpdateInfo) (stri
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, info.Asset.URL, nil)
 	if err != nil {
-		return "", err
+		return "", downloadFailure(err)
 	}
 	resp, err := m.downloadHTTPClient().Do(req)
 	if err != nil {
-		return "", guard.wrap(err)
+		return "", downloadFailure(guard.wrap(err))
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("download request failed: %s", resp.Status)
+		return "", downloadFailure(fmt.Errorf("download request failed: %s", resp.Status))
 	}
 
 	tempPath, actualChecksum, err := m.streamArchive(info, resp, guard)
 	if err != nil {
-		return "", err
+		return "", downloadFailure(err)
 	}
 	if !strings.EqualFold(expectedChecksum, actualChecksum) {
 		_ = os.Remove(tempPath)
-		return "", fmt.Errorf("checksum mismatch: expected %s got %s", expectedChecksum, actualChecksum)
+		return "", classify(errChecksumMismatch, fmt.Errorf("checksum mismatch: expected %s got %s", expectedChecksum, actualChecksum))
 	}
 
 	logger.Infof("更新包下载完成：version=%s path=%s", info.Version, tempPath)
@@ -112,7 +112,7 @@ func (m *Manager) downloadUpdate(parent context.Context, info *UpdateInfo) (stri
 func (m *Manager) streamArchive(info *UpdateInfo, resp *http.Response, guard *stallGuard) (string, string, error) {
 	tempFile, err := os.CreateTemp("", "vibeone-update-*"+archiveSuffix(info.Asset.URL))
 	if err != nil {
-		return "", "", err
+		return "", "", classify(errDiskWriteFailed, err)
 	}
 	defer func() {
 		_ = tempFile.Close()
@@ -128,12 +128,20 @@ func (m *Manager) streamArchive(info *UpdateInfo, resp *http.Response, guard *st
 	})
 	progress.onActivity = guard.keepAlive
 	m.emitProgress(info, 0, total)
-	if _, err := io.Copy(io.MultiWriter(tempFile, hasher, progress), resp.Body); err != nil {
+	if _, err := io.Copy(io.MultiWriter(archiveWriter{file: tempFile}, hasher, progress), resp.Body); err != nil {
 		_ = os.Remove(tempFile.Name())
 		return "", "", guard.wrap(err)
 	}
 	m.emitProgress(info, total, total)
 	return tempFile.Name(), hex.EncodeToString(hasher.Sum(nil)), nil
+}
+
+// archiveWriter 把落盘失败（磁盘满、权限）标成磁盘错误，与网络读失败分开。
+type archiveWriter struct{ file *os.File }
+
+func (w archiveWriter) Write(p []byte) (int, error) {
+	n, err := w.file.Write(p)
+	return n, classify(errDiskWriteFailed, err)
 }
 
 func assetChecksum(asset manifestPlatform) string {

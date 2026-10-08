@@ -20,10 +20,12 @@ type Manager struct {
 	current     atomic.Pointer[Config]
 	listenersMu sync.RWMutex
 	listeners   []func(Config)
-	reloadMu    sync.Mutex
-	snapshot    fileSnapshot
-	lastReload  time.Time
-	reloadError string
+	// reloadListeners 只在热重载成功加载时回调,同受 listenersMu 保护。
+	reloadListeners []func(Config)
+	reloadMu        sync.Mutex
+	snapshot        fileSnapshot
+	lastReload      time.Time
+	reloadError     string
 	// health 与 failedSnapshot 受 reloadMu 保护;failedSnapshot 是最近一次无法加载的文件快照。
 	health         ConfigHealth
 	failedSnapshot fileSnapshot
@@ -78,15 +80,21 @@ func (manager *Manager) Load(ctx context.Context) (Config, error) {
 	return manager.currentConfig(), nil
 }
 
+// Save 是用户显式保存:删除渠道或改动其凭据前先留恢复点。后台写入不经过这里。
 func (manager *Manager) Save(ctx context.Context, cfg Config) (Config, error) {
 	if manager == nil || manager.store == nil {
 		return Config{}, fmt.Errorf("config manager is not initialized")
 	}
+	return manager.save(ctx, cfg, manager.store.SaveWithRestorePoint)
+}
+
+// save 是显式保存与后台写入共用的写盘流程;write 决定是否留恢复点。
+func (manager *Manager) save(ctx context.Context, cfg Config, write func(context.Context, Config) (Config, error)) (Config, error) {
 	archived, err := manager.archiveBeforeOverwrite()
 	if err != nil {
 		return Config{}, err
 	}
-	normalized, err := manager.store.Save(ctx, cfg)
+	normalized, err := write(ctx, cfg)
 	if err != nil {
 		return Config{}, err
 	}
@@ -129,7 +137,8 @@ func (manager *Manager) SaveLastAgentModelHash(ctx context.Context, value string
 	// 重新取内存配置:若取快照之后恰有热重载清除了降级态,用旧快照写盘会覆盖用户刚修好的文件。
 	current = manager.currentConfig()
 	current.LastAgentModelHash = normalizedValue
-	_, err := manager.Save(ctx, current)
+	// 后台写入不留恢复点:它不是用户的改动,留了只会把恢复点挤满。
+	_, err := manager.save(ctx, current, manager.store.Save)
 	return err
 }
 
@@ -154,18 +163,7 @@ func (manager *Manager) Subscribe(listener func(Config)) func() {
 	if manager == nil || listener == nil {
 		return func() {}
 	}
-	manager.listenersMu.Lock()
-	manager.listeners = append(manager.listeners, listener)
-	index := len(manager.listeners) - 1
-	manager.listenersMu.Unlock()
-	return func() {
-		manager.listenersMu.Lock()
-		defer manager.listenersMu.Unlock()
-		if index < 0 || index >= len(manager.listeners) {
-			return
-		}
-		manager.listeners[index] = nil
-	}
+	return manager.addListener(&manager.listeners, listener)
 }
 
 func (manager *Manager) LegacyRuntimeSnapshot(_ context.Context) (legacyruntime.RuntimeConfigSnapshot, error) {
@@ -254,15 +252,9 @@ func (manager *Manager) reloadIfChanged(ctx context.Context) {
 	manager.setCurrent(cfg)
 	manager.reloadMu.Unlock()
 	manager.notify(cfg)
+	manager.notifyReload(cfg)
 }
 
 func (manager *Manager) notify(cfg Config) {
-	manager.listenersMu.RLock()
-	listeners := append([]func(Config){}, manager.listeners...)
-	manager.listenersMu.RUnlock()
-	for _, listener := range listeners {
-		if listener != nil {
-			listener(cfg)
-		}
-	}
+	callListeners(manager.copyListeners(&manager.listeners), cfg)
 }

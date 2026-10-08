@@ -63,5 +63,12 @@ func (m *Manager) reportPreviousUpdate(path string) {
 		result.From, result.To, result.Status, result.Error, result.At)
 	message := fmt.Sprintf("上次更新未能完成（v%s → v%s），当前仍是 v%s。详情见 logs/update.log。",
 		result.From, result.To, result.From)
-	m.emitState(StateError, nil, strings.TrimSpace(result.Error), message, true, "error")
+	m.publish(EventState, StatePayload{
+		State:      string(StateError),
+		Error:      strings.TrimSpace(result.Error),
+		Message:    strings.TrimSpace(message),
+		Prompt:     true,
+		PromptKind: "error",
+		ErrorCode:  codePreviousInstallFailed,
+	})
 }

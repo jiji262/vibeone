@@ -14,6 +14,7 @@ registerHooks({
       return nextResolve(specifier, context);
     }
     const target = new URL(specifier.slice(alias[0].length), alias[1]).href;
-    return nextResolve(target.endsWith(".js") ? target : `${target}.js`, context);
+    // .vue 由 vueTestRenderer.mjs 的 load 钩子即时编译,不补 .js。
+    return nextResolve(/\.(?:js|vue)$/.test(target) ? target : `${target}.js`, context);
   },
 });

@@ -5,6 +5,7 @@ import {
   DetectClientDrift,
   DisconnectCursorAccount,
   DiscoverProviderModels,
+  ExportConfig,
   GetClientUIStatus,
   GetCursorAccountStatus,
   GetCursorCAStatus,
@@ -13,11 +14,13 @@ import {
   GetLocalAccountStatus,
   GetManagedFootprint,
   GetModelAdapterTestResults,
+  GetNetworkProxySettings,
   GetRecentRequestSummaries,
   GetState,
   ImportClientProviderDraft,
   InstallCursorCA,
   ListClientStates,
+  ListConfigRestorePoints,
   LoadUserConfig,
   OpenLicenseRenewalPage,
   PreviewClientRestore,
@@ -28,7 +31,9 @@ import {
   RestoreAllManaged,
   RestoreClientTakeover,
   RestoreClientTakeoverWithPolicy,
+  RestoreConfigRestorePoint,
   SaveUserConfig,
+  SetNetworkProxySettings,
   StartCursorAccountLogin,
   StartProxy,
   StopProxy,
@@ -44,6 +49,7 @@ import {
   OpenHistoryWindow,
   OpenModelConfigWindow,
   OpenModelEditorWindow,
+  ReportFrontendError,
 } from "@bindings/cursor/internal/bridge/windowservice.js";
 
 const API_LOG_PREFIX = "[clientApi]";
@@ -114,6 +120,28 @@ export function getProxyState() {
 // 纯计算：留空的上下文窗口 / 最大输出在 Cursor 路径上的生效值与来源，入参不含密钥。
 export function resolveModelCapabilities(queries) {
   return withApiLogging("ResolveModelCapabilities", queries, () => ResolveModelCapabilities(queries));
+}
+
+export function getNetworkProxySettings() {
+  return withApiLogging("GetNetworkProxySettings", undefined, () => GetNetworkProxySettings());
+}
+
+// console 只记模式:被拒绝的输入可能带账号密码,不原样写进日志。
+export function setNetworkProxySettings(settings) {
+  return withApiLogging("SetNetworkProxySettings", { mode: settings?.mode }, () => SetNetworkProxySettings(settings));
+}
+
+// 导出包不含凭据;保存框由 Go 侧弹出、直接写文件,这里只拿回写入路径。
+export function exportConfig() {
+  return withApiLogging("ExportConfig", undefined, () => ExportConfig());
+}
+
+export function listConfigRestorePoints() {
+  return withApiLogging("ListConfigRestorePoints", undefined, () => ListConfigRestorePoints());
+}
+
+export function restoreConfigRestorePoint(id) {
+  return withApiLogging("RestoreConfigRestorePoint", { id }, () => RestoreConfigRestorePoint(id));
 }
 
 export function getClientUIStatus() {
@@ -232,6 +260,11 @@ export function openModelEditor(index, adapterJSON) {
   return withApiLogging("OpenModelEditorWindow", { index, adapterJSON }, () =>
     OpenModelEditorWindow(index, adapterJSON),
   );
+}
+
+// 不走 withApiLogging:载荷就是错误本身,失败由 errorReport 吞掉,不再往 console 写一遍。
+export function reportFrontendError(report) {
+  return ReportFrontendError(report);
 }
 
 export function getModelEditorContext() {

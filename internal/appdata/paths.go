@@ -69,6 +69,12 @@ func ModelTestResultsFilePath() string {
 	return filepath.Join(DataRootPath(), "model-tests.json")
 }
 
+// NetworkSettingsFilePath 返回应用内网络代理设置文件路径。独立于 config.yaml,
+// 不进配置归一化与前端保存往返,旧版本会忽略它。
+func NetworkSettingsFilePath() string {
+	return filepath.Join(DataRootPath(), "network.json")
+}
+
 // CACertFilePath 返回注入给宿主的 CA 文件路径。
 func CACertFilePath() string {
 	return filepath.Join(DataRootPath(), "ca.crt")

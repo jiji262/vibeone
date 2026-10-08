@@ -7,7 +7,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorAccessCard.vue",
-          "line": 51,
+          "line": 55,
           "column": 66
         }
       ]
@@ -96,15 +96,20 @@
         }
       ]
     },
-    "01c386bc23ec25fe": {
-      "source": "VibeOne 还会在 ~/.claude/settings.json 写入一组 OTel 导出设置，让 Claude Code 把用量指标和工具调用细节发到本机 127.0.0.1:18082。生效期间会暂时移除你在这个文件里自己设置的 OTEL_LOG_USER_PROMPTS 等记录内容的开关，撤下这段设置时恢复你原来的值；在别处（例如环境变量或项目设置）自己打开的不受影响，提示词原文会照你的设置被记录并转发。你没有自己配置过 OTel 导出地址时，这些数据不出本机；配置过的话，VibeOne 会把它们转发到你原来的地址。目前默认写入，界面上还没有开关。",
-      "kind": "text",
-      "placeholders": 0,
+    "0197c9f15c922b47": {
+      "source": "已导出到 {0}",
+      "kind": "template",
+      "placeholders": 1,
       "refs": [
         {
-          "file": "src/state/onboarding.js",
-          "line": 180,
-          "column": 13
+          "file": "src/components/settings/ConfigBackupSection.vue",
+          "line": 41,
+          "column": 31
+        },
+        {
+          "file": "src/components/usage/local/UsageExportButton.vue",
+          "line": 25,
+          "column": 31
         }
       ]
     },
@@ -139,7 +144,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1568,
+          "line": 1572,
           "column": 14
         }
       ]
@@ -228,7 +233,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 81,
+          "line": 83,
           "column": 11
         }
       ]
@@ -300,7 +305,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 744,
+          "line": 745,
           "column": 14
         }
       ]
@@ -365,7 +370,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 77,
+          "line": 78,
           "column": 12
         }
       ]
@@ -459,6 +464,18 @@
         }
       ]
     },
+    "07b5e8271250646a": {
+      "source": "恢复点",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/ConfigBackupSection.vue",
+          "line": 85,
+          "column": 39
+        }
+      ]
+    },
     "07b8d3fb6f75a3ba": {
       "source": "Cursor 端口",
       "kind": "text",
@@ -466,7 +483,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 98,
+          "line": 99,
           "column": 12
         }
       ]
@@ -495,6 +512,18 @@
         }
       ]
     },
+    "082e47a33328375c": {
+      "source": "无法读取，可能来自更新版本的 VibeOne",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/configBackup.js",
+          "line": 24,
+          "column": 32
+        }
+      ]
+    },
     "091388b615f03e0f": {
       "source": "本机抽屉里放着一把钥匙，授权服务器和钥匙之间没有连线",
       "kind": "text",
@@ -514,7 +543,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 236,
+          "line": 238,
           "column": 29
         }
       ]
@@ -584,7 +613,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 711,
+          "line": 712,
           "column": 14
         }
       ]
@@ -608,7 +637,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 83,
+          "line": 84,
           "column": 10
         }
       ]
@@ -716,7 +745,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 237,
+          "line": 239,
           "column": 70
         }
       ]
@@ -812,7 +841,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 39,
+          "line": 41,
           "column": 11
         }
       ]
@@ -829,6 +858,18 @@
         }
       ]
     },
+    "0dcea8a7bd7d73c4": {
+      "source": "还没有恢复点",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/ConfigBackupSection.vue",
+          "line": 95,
+          "column": 113
+        }
+      ]
+    },
     "0fda3ea28cb3f649": {
       "source": "用量来自 Claude Code、Codex 在这台电脑上的历史记录。点右上角「立即扫描」读取一次，或者调宽时间范围。",
       "kind": "text",
@@ -836,7 +877,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 239,
+          "line": 241,
           "column": 1
         }
       ]
@@ -925,6 +966,18 @@
         }
       ]
     },
+    "11a6ce7e95fe5c2a": {
+      "source": "扫描 Claude Code 历史",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageSettingsView.js",
+          "line": 12,
+          "column": 12
+        }
+      ]
+    },
     "11afd2a534395b18": {
       "source": "有效",
       "kind": "text",
@@ -944,7 +997,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 40,
+          "line": 42,
           "column": 12
         }
       ]
@@ -956,7 +1009,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 667,
+          "line": 668,
           "column": 16
         }
       ]
@@ -1086,7 +1139,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1904,
+          "line": 1916,
           "column": 46
         }
       ]
@@ -1136,6 +1189,18 @@
           "file": "src/state/managedFootprint.js",
           "line": 73,
           "column": 14
+        }
+      ]
+    },
+    "1633b41999ebab78": {
+      "source": "已恢复渠道与模型",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/ConfigBackupSection.vue",
+          "line": 64,
+          "column": 21
         }
       ]
     },
@@ -1202,6 +1267,18 @@
         }
       ]
     },
+    "17622d69bf267d1f": {
+      "source": "系统设置了自动代理配置（PAC），VibeOne 不解析 PAC，目前按直连处理；需要走代理时请选「手动」。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/NetworkProxySection.vue",
+          "line": 99,
+          "column": 1
+        }
+      ]
+    },
     "179928334c1cc292": {
       "source": "模型对应关系",
       "kind": "text",
@@ -1221,7 +1298,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 53,
+          "line": 55,
           "column": 11
         }
       ]
@@ -1257,7 +1334,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 353,
+          "line": 354,
           "column": 14
         }
       ]
@@ -1286,12 +1363,12 @@
         },
         {
           "file": "src/state/appState.js",
-          "line": 1545,
+          "line": 1549,
           "column": 47
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 147,
+          "line": 154,
           "column": 14
         }
       ]
@@ -1329,6 +1406,18 @@
           "file": "src/components/usage/local/HeatmapCard.vue",
           "line": 102,
           "column": 1
+        }
+      ]
+    },
+    "194ab49964698eba": {
+      "source": "价格表已更新",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageSettingsView.js",
+          "line": 71,
+          "column": 63
         }
       ]
     },
@@ -1438,7 +1527,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 766,
+          "line": 767,
           "column": 12
         }
       ]
@@ -1508,6 +1597,18 @@
         }
       ]
     },
+    "1bd16b45b478a67c": {
+      "source": "部分完成",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageSettingsView.js",
+          "line": 31,
+          "column": 50
+        }
+      ]
+    },
     "1c1049b30b72764d": {
       "source": "客户端 {0} 档位 {1} 覆写仅支持 {2} 型 Provider",
       "kind": "template",
@@ -1520,6 +1621,18 @@
         }
       ]
     },
+    "1c48acd12cdaf11d": {
+      "source": "上次成功 {0}",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/state/usageSettingsView.js",
+          "line": 55,
+          "column": 28
+        }
+      ]
+    },
     "1cd7a02cf4f47112": {
       "source": "能否关闭",
       "kind": "text",
@@ -1527,7 +1640,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 109,
+          "line": 111,
           "column": 58
         }
       ]
@@ -1754,7 +1867,7 @@
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 200,
+          "line": 207,
           "column": 60
         }
       ]
@@ -1766,7 +1879,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 59,
+          "line": 61,
           "column": 11
         }
       ]
@@ -1790,7 +1903,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 62,
+          "line": 63,
           "column": 12
         }
       ]
@@ -1939,8 +2052,20 @@
         },
         {
           "file": "src/state/appState.js",
-          "line": 379,
+          "line": 380,
           "column": 36
+        }
+      ]
+    },
+    "217cfe7db1e3d10a": {
+      "source": "跟随系统",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/NetworkProxySection.vue",
+          "line": 23,
+          "column": 12
         }
       ]
     },
@@ -1953,6 +2078,18 @@
           "file": "src/components/clients/AdoptExistingBar.vue",
           "line": 79,
           "column": 27
+        }
+      ]
+    },
+    "2239cb886a0ae86b": {
+      "source": "目前没有可用的价格表更新",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageSettingsView.js",
+          "line": 72,
+          "column": 44
         }
       ]
     },
@@ -2011,7 +2148,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorAccessCard.vue",
-          "line": 28,
+          "line": 29,
           "column": 43
         }
       ]
@@ -2045,12 +2182,12 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 86,
+          "line": 89,
           "column": 27
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 94,
+          "line": 97,
           "column": 27
         }
       ]
@@ -2185,7 +2322,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1529,
+          "line": 1533,
           "column": 12
         },
         {
@@ -2238,7 +2375,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 753,
+          "line": 754,
           "column": 14
         }
       ]
@@ -2248,6 +2385,11 @@
       "kind": "text",
       "placeholders": 0,
       "refs": [
+        {
+          "file": "src/state/usageSettingsView.js",
+          "line": 31,
+          "column": 82
+        },
         {
           "file": "src/views/Models.vue",
           "line": 557,
@@ -2267,7 +2409,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 125,
+          "line": 128,
           "column": 50
         }
       ]
@@ -2320,6 +2462,18 @@
         }
       ]
     },
+    "2911150fde61e53a": {
+      "source": "安装包下载失败，请稍后重试。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/updateErrors.js",
+          "line": 11,
+          "column": 20
+        }
+      ]
+    },
     "29317e52918d2d64": {
       "source": "授权已到期",
       "kind": "text",
@@ -2339,7 +2493,7 @@
       "refs": [
         {
           "file": "src/components/guide/GuideFooter.vue",
-          "line": 26,
+          "line": 27,
           "column": 11
         }
       ]
@@ -2365,6 +2519,18 @@
           "file": "src/components/clients/ClientDetailPanel.vue",
           "line": 189,
           "column": 54
+        }
+      ]
+    },
+    "296de0e31f8c22d9": {
+      "source": "正常",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageSettingsView.js",
+          "line": 31,
+          "column": 35
         }
       ]
     },
@@ -2422,8 +2588,13 @@
       "placeholders": 1,
       "refs": [
         {
+          "file": "src/state/configBackup.js",
+          "line": 25,
+          "column": 10
+        },
+        {
           "file": "src/views/Relay.vue",
-          "line": 85,
+          "line": 86,
           "column": 37
         }
       ]
@@ -2517,7 +2688,7 @@
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 59,
+          "line": 60,
           "column": 86
         }
       ]
@@ -2627,7 +2798,7 @@
         },
         {
           "file": "src/state/appState.js",
-          "line": 1610,
+          "line": 1622,
           "column": 12
         },
         {
@@ -2656,7 +2827,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 37,
+          "line": 38,
           "column": 5
         }
       ]
@@ -2685,7 +2856,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 133,
+          "line": 136,
           "column": 137
         }
       ]
@@ -2738,6 +2909,18 @@
         }
       ]
     },
+    "2fa1c57fac322736": {
+      "source": "让 Claude Code 与 Codex 把用量直接发到本机 127.0.0.1:18082，为此要在它们的配置里写入导出设置；关闭时撤下这段设置、恢复你原来的值，正在运行的 Claude Code / Codex 重启后生效。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/UsageSettingsSection.vue",
+          "line": 88,
+          "column": 1
+        }
+      ]
+    },
     "2ff3b7350aeb854b": {
       "source": "{0}没有名字带 {1} 的模型，暂时用这个顶上",
       "kind": "template",
@@ -2757,7 +2940,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 76,
+          "line": 78,
           "column": 12
         }
       ]
@@ -2822,7 +3005,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 82,
+          "line": 84,
           "column": 11
         }
       ]
@@ -2858,23 +3041,35 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 648,
+          "line": 649,
           "column": 16
         },
         {
           "file": "src/state/appState.js",
-          "line": 725,
+          "line": 726,
           "column": 16
         },
         {
           "file": "src/state/appState.js",
-          "line": 731,
+          "line": 732,
           "column": 16
         },
         {
           "file": "src/state/appState.js",
-          "line": 737,
+          "line": 738,
           "column": 16
+        }
+      ]
+    },
+    "327f8c62e8de1186": {
+      "source": "{0}\n\n正在扫描时，导出要排队等待，可能因此超时；可以稍后重试。",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/components/usage/local/UsageExportButton.vue",
+          "line": 29,
+          "column": 18
         }
       ]
     },
@@ -2909,7 +3104,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 30,
+          "line": 32,
           "column": 11
         }
       ]
@@ -2974,6 +3169,18 @@
         }
       ]
     },
+    "35d971a0fdb73d8a": {
+      "source": "实时用量统计已开启",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/UsageSettingsSection.vue",
+          "line": 56,
+          "column": 26
+        }
+      ]
+    },
     "364884d5a3571722": {
       "source": "保存 {0} 个模型",
       "kind": "template",
@@ -2986,6 +3193,18 @@
         }
       ]
     },
+    "367bbb981059ec96": {
+      "source": "安装包写不进磁盘，请检查磁盘空间或临时目录权限。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/updateErrors.js",
+          "line": 12,
+          "column": 22
+        }
+      ]
+    },
     "36931166c8f9de3e": {
       "source": "待校验",
       "kind": "text",
@@ -2993,7 +3212,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 29,
+          "line": 32,
           "column": 64
         }
       ]
@@ -3058,7 +3277,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 106,
+          "line": 108,
           "column": 68
         }
       ]
@@ -3070,7 +3289,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 61,
+          "line": 63,
           "column": 12
         }
       ]
@@ -3094,7 +3313,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 41,
+          "line": 43,
           "column": 10
         }
       ]
@@ -3106,7 +3325,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1602,
+          "line": 1614,
           "column": 14
         }
       ]
@@ -3118,7 +3337,7 @@
       "refs": [
         {
           "file": "src/state/onboarding.js",
-          "line": 203,
+          "line": 216,
           "column": 13
         }
       ]
@@ -3154,7 +3373,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 131,
+          "line": 132,
           "column": 52
         }
       ]
@@ -3328,6 +3547,30 @@
         }
       ]
     },
+    "3b224241bd77abf3": {
+      "source": "开启实时用量统计",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/UsageSettingsSection.vue",
+          "line": 45,
+          "column": 29
+        }
+      ]
+    },
+    "3b9f3c5022ccfa4a": {
+      "source": "下载长时间没有进展，已中止，请检查网络后重试。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/updateErrors.js",
+          "line": 10,
+          "column": 21
+        }
+      ]
+    },
     "3ba0a291df80b3bc": {
       "source": "解绑",
       "kind": "text",
@@ -3340,7 +3583,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 51,
+          "line": 54,
           "column": 18
         }
       ]
@@ -3364,7 +3607,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 76,
+          "line": 77,
           "column": 12
         }
       ]
@@ -3376,7 +3619,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 203,
+          "line": 210,
           "column": 38
         }
       ]
@@ -3388,12 +3631,12 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 637,
+          "line": 638,
           "column": 14
         },
         {
           "file": "src/state/appState.js",
-          "line": 702,
+          "line": 703,
           "column": 14
         }
       ]
@@ -3530,7 +3773,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1566,
+          "line": 1570,
           "column": 5
         }
       ]
@@ -3588,7 +3831,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 94,
+          "line": 96,
           "column": 62
         }
       ]
@@ -3600,7 +3843,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 48,
+          "line": 50,
           "column": 10
         }
       ]
@@ -3675,6 +3918,18 @@
         }
       ]
     },
+    "40f571877e3f6902": {
+      "source": "这一页出错了",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/ui/ErrorBoundary.vue",
+          "line": 16,
+          "column": 62
+        }
+      ]
+    },
     "41c869129fdb41a0": {
       "source": "夜幕",
       "kind": "text",
@@ -3682,7 +3937,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 158,
+          "line": 161,
           "column": 76
         }
       ]
@@ -3718,7 +3973,7 @@
       "refs": [
         {
           "file": "src/components/guide/GuideFooter.vue",
-          "line": 32,
+          "line": 37,
           "column": 9
         }
       ]
@@ -3741,8 +3996,13 @@
       "placeholders": 0,
       "refs": [
         {
+          "file": "src/components/settings/UsageSettingsSection.vue",
+          "line": 67,
+          "column": 58
+        },
+        {
           "file": "src/layouts/MainLayout.vue",
-          "line": 84,
+          "line": 85,
           "column": 16
         },
         {
@@ -3757,8 +4017,32 @@
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 180,
+          "line": 181,
           "column": 66
+        }
+      ]
+    },
+    "429ea3af443dd80b": {
+      "source": "导出配置",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/ConfigBackupSection.vue",
+          "line": 79,
+          "column": 41
+        }
+      ]
+    },
+    "4393e986029f7185": {
+      "source": "上次更新未能完成，当前仍是 v{0}。安装日志见 logs/update.log。",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/state/updateErrors.js",
+          "line": 20,
+          "column": 12
         }
       ]
     },
@@ -3769,7 +4053,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 107,
+          "line": 109,
           "column": 68
         }
       ]
@@ -3911,7 +4195,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 174,
+          "line": 177,
           "column": 109
         }
       ]
@@ -3964,6 +4248,18 @@
         }
       ]
     },
+    "4847476139758153": {
+      "source": "配置备份",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/ConfigBackupSection.vue",
+          "line": 76,
+          "column": 58
+        }
+      ]
+    },
     "4874fa5d4b3af61c": {
       "source": "有效期至",
       "kind": "text",
@@ -3971,7 +4267,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 129,
+          "line": 132,
           "column": 50
         }
       ]
@@ -3988,6 +4284,18 @@
         }
       ]
     },
+    "489f663bb2cee7f7": {
+      "source": "开启后，VibeOne 会在下面两个文件里写入 OTel 导出设置，让 Claude Code 与 Codex 把用量直接发到本机；关闭时撤下这段设置，恢复你原来的值。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageSettingsView.js",
+          "line": 29,
+          "column": 3
+        }
+      ]
+    },
     "4923eeb7bd75cccd": {
       "source": "{0} 的模型标识不能为空",
       "kind": "template",
@@ -3995,7 +4303,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 714,
+          "line": 715,
           "column": 14
         }
       ]
@@ -4203,7 +4511,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 265,
+          "line": 272,
           "column": 1
         }
       ]
@@ -4215,7 +4523,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 145,
+          "line": 146,
           "column": 12
         },
         {
@@ -4239,6 +4547,23 @@
           "file": "src/views/Guide.vue",
           "line": 154,
           "column": 1
+        }
+      ]
+    },
+    "4df270f43a3a195a": {
+      "source": "实时用量统计",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/UsageSettingsSection.vue",
+          "line": 86,
+          "column": 41
+        },
+        {
+          "file": "src/components/settings/UsageSettingsSection.vue",
+          "line": 94,
+          "column": 9
         }
       ]
     },
@@ -4297,7 +4622,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 99,
+          "line": 100,
           "column": 12
         }
       ]
@@ -4374,7 +4699,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 284,
+          "line": 291,
           "column": 1
         }
       ]
@@ -4427,6 +4752,18 @@
         }
       ]
     },
+    "527a676da170aa2f": {
+      "source": "保存时删除渠道，或改动渠道的 Key、接口地址、凭据来源、自定义请求头，会先自动留一份改动前的配置，最多 10 份。恢复只换回渠道与模型。恢复点和 config.yaml 一样含 Key 明文，只存放在本机 ~/.vibeone。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/ConfigBackupSection.vue",
+          "line": 87,
+          "column": 1
+        }
+      ]
+    },
     "52ba40f970f3725d": {
       "source": "在 Cursor 页安装一张系统信任的本机根证书，安装时需要管理员授权。停止服务不会移除它，要移除请到 Cursor 页。",
       "kind": "text",
@@ -4446,7 +4783,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 195,
+          "line": 204,
           "column": 62
         }
       ]
@@ -4475,6 +4812,18 @@
         }
       ]
     },
+    "53613670ad908472": {
+      "source": "可以重试，或先切到其他页面；排查时可打开日志目录查看 app.log。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/ui/ErrorBoundary.vue",
+          "line": 17,
+          "column": 39
+        }
+      ]
+    },
     "537352400c495fb8": {
       "source": "可选",
       "kind": "text",
@@ -4499,7 +4848,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 263,
+          "line": 270,
           "column": 17
         }
       ]
@@ -4571,7 +4920,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1778,
+          "line": 1790,
           "column": 32
         }
       ]
@@ -4597,6 +4946,18 @@
           "file": "src/components/cursor/CursorStatCards.vue",
           "line": 40,
           "column": 5
+        }
+      ]
+    },
+    "568d65f14c989c49": {
+      "source": "实时用量统计开启时（默认开启），Claude Code / Codex 自己往这里发",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/guide/NetworkList.vue",
+          "line": 77,
+          "column": 11
         }
       ]
     },
@@ -4732,7 +5093,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 356,
+          "line": 357,
           "column": 12
         }
       ]
@@ -4768,12 +5129,12 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 95,
+          "line": 96,
           "column": 12
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 167,
+          "line": 174,
           "column": 91
         }
       ]
@@ -4802,7 +5163,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 24,
+          "line": 26,
           "column": 11
         }
       ]
@@ -4894,6 +5255,18 @@
         }
       ]
     },
+    "5c980467cd789cc8": {
+      "source": "价格表",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/UsageSettingsSection.vue",
+          "line": 103,
+          "column": 41
+        }
+      ]
+    },
     "5ca6730d44152201": {
       "source": "工具",
       "kind": "text",
@@ -4906,8 +5279,20 @@
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 213,
+          "line": 215,
           "column": 21
+        }
+      ]
+    },
+    "5d084c52bf9b7dee": {
+      "source": "实时用量统计没有开启：{0}",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/state/usageSettingsView.js",
+          "line": 85,
+          "column": 23
         }
       ]
     },
@@ -4959,6 +5344,18 @@
         }
       ]
     },
+    "5e36e6d8abf64fb2": {
+      "source": "价格表已更新到 {0}",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/state/usageSettingsView.js",
+          "line": 71,
+          "column": 40
+        }
+      ]
+    },
     "5e94d9bbef7d65de": {
       "source": "这些对应关系没问题，下一步",
       "kind": "text",
@@ -4990,7 +5387,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 206,
+          "line": 215,
           "column": 48
         }
       ]
@@ -5115,8 +5512,20 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 57,
+          "line": 60,
           "column": 27
+        }
+      ]
+    },
+    "624cb350aacfc20a": {
+      "source": "网络设置已保存",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/NetworkProxySection.vue",
+          "line": 60,
+          "column": 21
         }
       ]
     },
@@ -5185,7 +5594,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 121,
+          "line": 124,
           "column": 50
         }
       ]
@@ -5197,7 +5606,7 @@
       "refs": [
         {
           "file": "src/components/guide/GuideFooter.vue",
-          "line": 53,
+          "line": 58,
           "column": 65
         }
       ]
@@ -5209,7 +5618,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 697,
+          "line": 698,
           "column": 20
         }
       ]
@@ -5274,6 +5683,23 @@
         }
       ]
     },
+    "643e7408e6a75d97": {
+      "source": "导出…",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/ConfigBackupSection.vue",
+          "line": 82,
+          "column": 100
+        },
+        {
+          "file": "src/components/usage/local/UsageExportButton.vue",
+          "line": 47,
+          "column": 8
+        }
+      ]
+    },
     "64857b4338678314": {
       "source": "自定义请求头 {0} 的值必须是字符串",
       "kind": "template",
@@ -5281,7 +5707,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 372,
+          "line": 373,
           "column": 14
         }
       ]
@@ -5317,7 +5743,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 191,
+          "line": 192,
           "column": 71
         }
       ]
@@ -5382,7 +5808,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1527,
+          "line": 1531,
           "column": 14
         }
       ]
@@ -5394,13 +5820,25 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 643,
+          "line": 644,
           "column": 14
         },
         {
           "file": "src/state/appState.js",
-          "line": 708,
+          "line": 709,
           "column": 14
+        }
+      ]
+    },
+    "66e1064eaa1b3ff3": {
+      "source": "删除数据目录 %USERPROFILE%\\.vibeone，里面的 config.yaml 与配置恢复点 config.yaml.bak-* 都含 Key 明文。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/guide/GuideFooter.vue",
+          "line": 31,
+          "column": 9
         }
       ]
     },
@@ -5551,7 +5989,7 @@
         },
         {
           "file": "src/state/appState.js",
-          "line": 39,
+          "line": 40,
           "column": 31
         },
         {
@@ -5565,28 +6003,33 @@
           "column": 94
         },
         {
+          "file": "src/state/usageSettingsView.js",
+          "line": 84,
+          "column": 33
+        },
+        {
           "file": "src/state/usageState.js",
           "line": 26,
           "column": 67
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 111,
+          "line": 112,
           "column": 72
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 111,
+          "line": 112,
           "column": 90
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 42,
+          "line": 45,
           "column": 30
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 42,
+          "line": 45,
           "column": 48
         }
       ]
@@ -5668,6 +6111,18 @@
         }
       ]
     },
+    "6c693032c19b3b01": {
+      "source": "导出没有生成文件",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageSettings.js",
+          "line": 167,
+          "column": 32
+        }
+      ]
+    },
     "6c8a4c611c5f5c64": {
       "source": "证书状态未知",
       "kind": "text",
@@ -5711,7 +6166,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 119,
+          "line": 122,
           "column": 64
         }
       ]
@@ -5728,6 +6183,18 @@
         }
       ]
     },
+    "6e15bd283c306fc3": {
+      "source": "打开日志目录",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/ui/ErrorBoundary.vue",
+          "line": 20,
+          "column": 42
+        }
+      ]
+    },
     "6e2473eb94f6a8ef": {
       "source": "插件市场与 MCP 可用",
       "kind": "text",
@@ -5737,6 +6204,18 @@
           "file": "src/components/cursor/CursorAccountCard.vue",
           "line": 24,
           "column": 14
+        }
+      ]
+    },
+    "6e4445df69575d79": {
+      "source": "导出失败",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/local/UsageExportButton.vue",
+          "line": 28,
+          "column": 16
         }
       ]
     },
@@ -5759,7 +6238,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 124,
+          "line": 125,
           "column": 12
         },
         {
@@ -5769,7 +6248,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 216,
+          "line": 225,
           "column": 45
         }
       ]
@@ -5978,12 +6457,12 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 69,
+          "line": 70,
           "column": 16
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 130,
+          "line": 131,
           "column": 66
         }
       ]
@@ -5997,6 +6476,18 @@
           "file": "src/components/onboarding/StartChecklist.vue",
           "line": 112,
           "column": 72
+        }
+      ]
+    },
+    "71e95b289aad1f6a": {
+      "source": "已跳过",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageSettingsView.js",
+          "line": 31,
+          "column": 67
         }
       ]
     },
@@ -6079,7 +6570,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 150,
+          "line": 153,
           "column": 76
         }
       ]
@@ -6120,6 +6611,18 @@
         }
       ]
     },
+    "763f8c761fa98e0d": {
+      "source": "127.0.0.1:7890 或 socks5://127.0.0.1:7891",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/NetworkProxySection.vue",
+          "line": 89,
+          "column": 11
+        }
+      ]
+    },
     "766cf122a85c273d": {
       "source": "激活、每次启动、定期校验",
       "kind": "text",
@@ -6127,7 +6630,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 60,
+          "line": 62,
           "column": 11
         }
       ]
@@ -6151,7 +6654,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorAccessCard.vue",
-          "line": 57,
+          "line": 61,
           "column": 10
         }
       ]
@@ -6187,7 +6690,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 18,
+          "line": 20,
           "column": 12
         }
       ]
@@ -6240,6 +6743,18 @@
         }
       ]
     },
+    "7838a630c4586b6f": {
+      "source": "实时用量统计没有关闭：{0}。如果你在开启期间改过 ~/.claude/settings.json 或 ~/.codex/config.toml 里的 OTel 设置，请改回后重试。",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/state/usageSettingsView.js",
+          "line": 86,
+          "column": 10
+        }
+      ]
+    },
     "788db1cfec2a3db5": {
       "source": "主题",
       "kind": "text",
@@ -6252,7 +6767,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 142,
+          "line": 145,
           "column": 50
         }
       ]
@@ -6341,7 +6856,7 @@
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 215,
+          "line": 217,
           "column": 21
         }
       ]
@@ -6353,12 +6868,12 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 49,
+          "line": 52,
           "column": 12
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 134,
+          "line": 137,
           "column": 77
         }
       ]
@@ -6452,7 +6967,7 @@
         },
         {
           "file": "src/state/appState.js",
-          "line": 242,
+          "line": 243,
           "column": 12
         }
       ]
@@ -6570,6 +7085,18 @@
         }
       ]
     },
+    "7e46caae8c7ec1bf": {
+      "source": "在设置页把出站代理选成「手动」时，VibeOne 自己发出的渠道请求、模型列表与测速、联网搜索与网页抓取、授权校验和检查更新都经由你填写的代理；Cursor 未被本机接管、直接放行的连接不经过手动代理。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/guide/NetworkList.vue",
+          "line": 134,
+          "column": 1
+        }
+      ]
+    },
     "7e9e334aeb0bdc07": {
       "source": "服务操作失败",
       "kind": "text",
@@ -6577,7 +7104,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 111,
+          "line": 112,
           "column": 30
         }
       ]
@@ -6601,7 +7128,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 659,
+          "line": 660,
           "column": 14
         }
       ]
@@ -6613,12 +7140,12 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1587,
+          "line": 1591,
           "column": 16
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 208,
+          "line": 217,
           "column": 119
         }
       ]
@@ -6693,7 +7220,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 19,
+          "line": 21,
           "column": 10
         }
       ]
@@ -6710,6 +7237,18 @@
         }
       ]
     },
+    "805df1ddb6631724": {
+      "source": "找不到发布信息（仓库未公开或还没有发布）。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/updateErrors.js",
+          "line": 5,
+          "column": 23
+        }
+      ]
+    },
     "80c148c921bf23f3": {
       "source": "用量导出设置（与接管无关）",
       "kind": "text",
@@ -6717,7 +7256,7 @@
       "refs": [
         {
           "file": "src/state/onboarding.js",
-          "line": 179,
+          "line": 192,
           "column": 14
         }
       ]
@@ -6765,7 +7304,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 47,
+          "line": 49,
           "column": 12
         }
       ]
@@ -6777,7 +7316,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 187,
+          "line": 188,
           "column": 12
         }
       ]
@@ -6835,6 +7374,18 @@
         }
       ]
     },
+    "84ab45a5b75e3d6d": {
+      "source": "你点「检查更新」或「检查价格表」时",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/guide/NetworkList.vue",
+          "line": 69,
+          "column": 11
+        }
+      ]
+    },
     "84b3721f9ad59b76": {
       "source": "{0} 个已启用模型 · 来自 {1} 个渠道",
       "kind": "template",
@@ -6842,7 +7393,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorAccessCard.vue",
-          "line": 17,
+          "line": 18,
           "column": 9
         }
       ]
@@ -6989,7 +7540,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 140,
+          "line": 143,
           "column": 64
         }
       ]
@@ -7001,7 +7552,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1524,
+          "line": 1528,
           "column": 14
         }
       ]
@@ -7013,7 +7564,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 37,
+          "line": 39,
           "column": 11
         }
       ]
@@ -7025,7 +7576,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 69,
+          "line": 71,
           "column": 10
         }
       ]
@@ -7042,7 +7593,7 @@
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 276,
+          "line": 283,
           "column": 21
         }
       ]
@@ -7066,7 +7617,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorAccessCard.vue",
-          "line": 40,
+          "line": 41,
           "column": 11
         }
       ]
@@ -7138,7 +7689,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 73,
+          "line": 75,
           "column": 11
         }
       ]
@@ -7191,7 +7742,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 16,
+          "line": 18,
           "column": 11
         }
       ]
@@ -7268,7 +7819,7 @@
         },
         {
           "file": "src/state/onboarding.js",
-          "line": 189,
+          "line": 202,
           "column": 13
         }
       ]
@@ -7321,6 +7872,18 @@
         }
       ]
     },
+    "8da97ddda990e7c4": {
+      "source": "开启",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/UsageSettingsSection.vue",
+          "line": 45,
+          "column": 104
+        }
+      ]
+    },
     "8e31e488c125edc6": {
       "source": "最近调用:{0} 秒前",
       "kind": "template",
@@ -7364,8 +7927,20 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 31,
+          "line": 34,
           "column": 35
+        }
+      ]
+    },
+    "8f4de20ad6605c57": {
+      "source": "扫描 Codex 历史",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageSettingsView.js",
+          "line": 19,
+          "column": 12
         }
       ]
     },
@@ -7388,7 +7963,7 @@
       "refs": [
         {
           "file": "src/components/guide/GuideFooter.vue",
-          "line": 27,
+          "line": 28,
           "column": 11
         }
       ]
@@ -7441,7 +8016,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 720,
+          "line": 721,
           "column": 14
         }
       ]
@@ -7496,6 +8071,11 @@
           "file": "src/components/providers/ProviderDrawer.vue",
           "line": 441,
           "column": 12
+        },
+        {
+          "file": "src/components/settings/NetworkProxySection.vue",
+          "line": 106,
+          "column": 12
         }
       ]
     },
@@ -7508,6 +8088,18 @@
           "file": "src/views/Models.vue",
           "line": 397,
           "column": 14
+        }
+      ]
+    },
+    "91b136f0ab1e3d7e": {
+      "source": "没能启动安装程序，更新没有执行。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/updateErrors.js",
+          "line": 13,
+          "column": 25
         }
       ]
     },
@@ -7554,7 +8146,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 63,
+          "line": 64,
           "column": 71
         }
       ]
@@ -7595,7 +8187,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 25,
+          "line": 27,
           "column": 12
         }
       ]
@@ -7667,7 +8259,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 228,
+          "line": 230,
           "column": 63
         }
       ]
@@ -7703,7 +8295,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 100,
+          "line": 103,
           "column": 37
         }
       ]
@@ -7727,7 +8319,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 68,
+          "line": 70,
           "column": 12
         }
       ]
@@ -7744,7 +8336,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 173,
+          "line": 176,
           "column": 47
         }
       ]
@@ -7756,8 +8348,20 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 2233,
+          "line": 2245,
           "column": 32
+        }
+      ]
+    },
+    "95de49a624d130c7": {
+      "source": "价格表已是最新（{0}）",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/state/usageSettingsView.js",
+          "line": 72,
+          "column": 20
         }
       ]
     },
@@ -7770,6 +8374,18 @@
           "file": "src/components/providers/ProviderDrawer.vue",
           "line": 302,
           "column": 11
+        }
+      ]
+    },
+    "962f41ef825b7266": {
+      "source": "手动",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/NetworkProxySection.vue",
+          "line": 24,
+          "column": 12
         }
       ]
     },
@@ -7797,8 +8413,20 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 182,
+          "line": 183,
           "column": 17
+        }
+      ]
+    },
+    "97b31b5d63f57e51": {
+      "source": "网络",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/NetworkProxySection.vue",
+          "line": 71,
+          "column": 58
         }
       ]
     },
@@ -7833,12 +8461,12 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1995,
+          "line": 2007,
           "column": 32
         },
         {
           "file": "src/state/appState.js",
-          "line": 2024,
+          "line": 2036,
           "column": 32
         }
       ]
@@ -7850,7 +8478,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorAccessCard.vue",
-          "line": 31,
+          "line": 32,
           "column": 1
         }
       ]
@@ -7891,6 +8519,18 @@
         }
       ]
     },
+    "9a200e914fbb33f4": {
+      "source": "把渠道与模型恢复成 {0} 的设置？客户端接管等其他设置保持不变；当前配置会先留一个恢复点。",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/components/settings/ConfigBackupSection.vue",
+          "line": 53,
+          "column": 14
+        }
+      ]
+    },
     "9a908062f8ebf5c3": {
       "source": "解绑后本机将停止中继服务并回到激活页，激活码名额会归还。是否继续？",
       "kind": "text",
@@ -7898,7 +8538,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 50,
+          "line": 53,
           "column": 14
         }
       ]
@@ -7946,7 +8586,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 205,
+          "line": 212,
           "column": 131
         }
       ]
@@ -8054,7 +8694,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 652,
+          "line": 653,
           "column": 14
         }
       ]
@@ -8090,7 +8730,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1608,
+          "line": 1620,
           "column": 14
         }
       ]
@@ -8114,7 +8754,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 757,
+          "line": 758,
           "column": 14
         }
       ]
@@ -8155,6 +8795,18 @@
         }
       ]
     },
+    "9ef6bf27f8e67a81": {
+      "source": "连不上更新服务器，请检查网络或代理后重试。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/updateErrors.js",
+          "line": 4,
+          "column": 25
+        }
+      ]
+    },
     "9ef7a756fbdba7ba": {
       "source": "已安装，另有残留证书",
       "kind": "text",
@@ -8186,7 +8838,7 @@
       "refs": [
         {
           "file": "src/components/guide/GuideFooter.vue",
-          "line": 57,
+          "line": 62,
           "column": 65
         }
       ]
@@ -8198,7 +8850,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 163,
+          "line": 166,
           "column": 50
         }
       ]
@@ -8212,6 +8864,18 @@
           "file": "src/state/requestDiagnostics.js",
           "line": 9,
           "column": 20
+        }
+      ]
+    },
+    "9fe9ba0b09c33332": {
+      "source": "更新信息缺少安装包校验值，为安全起见已停止更新。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/updateErrors.js",
+          "line": 8,
+          "column": 21
         }
       ]
     },
@@ -8275,7 +8939,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 741,
+          "line": 742,
           "column": 14
         }
       ]
@@ -8287,7 +8951,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 54,
+          "line": 56,
           "column": 12
         }
       ]
@@ -8309,6 +8973,18 @@
         }
       ]
     },
+    "a1614d1f6b5b0088": {
+      "source": "目前默认写入，可以在「设置 › 用量」关闭「实时用量统计」。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/onboarding.js",
+          "line": 173,
+          "column": 26
+        }
+      ]
+    },
     "a1a038dfa16c3ede": {
       "source": "当前已是最新版本（v{0}）。",
       "kind": "template",
@@ -8316,12 +8992,12 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1554,
+          "line": 1558,
           "column": 12
         },
         {
           "file": "src/state/appState.js",
-          "line": 1597,
+          "line": 1609,
           "column": 87
         }
       ]
@@ -8398,6 +9074,18 @@
         }
       ]
     },
+    "a3030bf8f16dc63c": {
+      "source": "保存",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/NetworkProxySection.vue",
+          "line": 106,
+          "column": 12
+        }
+      ]
+    },
     "a325d25c69e7256d": {
       "source": "模型配置不存在，无法复制",
       "kind": "text",
@@ -8405,7 +9093,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1938,
+          "line": 1950,
           "column": 14
         }
       ]
@@ -8417,7 +9105,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 83,
+          "line": 85,
           "column": 12
         }
       ]
@@ -8429,7 +9117,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 61,
+          "line": 62,
           "column": 12
         }
       ]
@@ -8465,7 +9153,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 198,
+          "line": 207,
           "column": 19
         }
       ]
@@ -8501,7 +9189,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 62,
+          "line": 64,
           "column": 10
         }
       ]
@@ -8757,6 +9445,18 @@
         }
       ]
     },
+    "a8f6928191853aa0": {
+      "source": "还没有读到价格表",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageSettingsView.js",
+          "line": 63,
+          "column": 24
+        }
+      ]
+    },
     "a9029df490b76fc2": {
       "source": "在「Cursor 账号」卡里登录后，插件、Skills、MCP 的请求",
       "kind": "text",
@@ -8764,7 +9464,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 46,
+          "line": 48,
           "column": 11
         }
       ]
@@ -8856,18 +9556,6 @@
         }
       ]
     },
-    "aae01d6a9695bbf3": {
-      "source": "用量统计开启时（目前默认开启），Claude Code / Codex 自己往这里发",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/guide/NetworkList.vue",
-          "line": 75,
-          "column": 11
-        }
-      ]
-    },
     "ab127fee8e42a895": {
       "source": "由 VibeOne 写入",
       "kind": "text",
@@ -8926,7 +9614,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1583,
+          "line": 1587,
           "column": 16
         }
       ]
@@ -8943,13 +9631,25 @@
         },
         {
           "file": "src/components/cursor/CursorAccessCard.vue",
-          "line": 22,
+          "line": 23,
           "column": 19
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 118,
+          "line": 119,
           "column": 19
+        }
+      ]
+    },
+    "ac6c6dd3af131b98": {
+      "source": "更新信息格式不正确，暂时无法更新。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/updateErrors.js",
+          "line": 6,
+          "column": 21
         }
       ]
     },
@@ -8962,6 +9662,18 @@
           "file": "src/components/usage/RecentEvents.vue",
           "line": 47,
           "column": 1
+        }
+      ]
+    },
+    "ada1226fd70d9d05": {
+      "source": "版本 {0} · {1} 起生效",
+      "kind": "template",
+      "placeholders": 2,
+      "refs": [
+        {
+          "file": "src/state/usageSettingsView.js",
+          "line": 65,
+          "column": 22
         }
       ]
     },
@@ -9107,6 +9819,18 @@
         }
       ]
     },
+    "b06325c5660f0c29": {
+      "source": "直连",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/NetworkProxySection.vue",
+          "line": 25,
+          "column": 12
+        }
+      ]
+    },
     "b08f3e63a2470ef1": {
       "source": "配置接管 · 改写本机配置文件，命令行、桌面端与编辑器扩展同时生效",
       "kind": "text",
@@ -9186,23 +9910,6 @@
           "file": "src/state/cursorCaSelectors.js",
           "line": 44,
           "column": 39
-        }
-      ]
-    },
-    "b1f18b5644062fb6": {
-      "source": "目前界面上还没有开关",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/guide/NetworkList.vue",
-          "line": 77,
-          "column": 10
-        },
-        {
-          "file": "src/components/guide/NetworkList.vue",
-          "line": 84,
-          "column": 10
         }
       ]
     },
@@ -9307,7 +10014,7 @@
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 251,
+          "line": 258,
           "column": 1
         }
       ]
@@ -9319,7 +10026,7 @@
       "refs": [
         {
           "file": "src/components/guide/GuideFooter.vue",
-          "line": 21,
+          "line": 22,
           "column": 15
         }
       ]
@@ -9338,6 +10045,18 @@
           "file": "src/state/onboarding.js",
           "line": 66,
           "column": 14
+        }
+      ]
+    },
+    "b515026dfef17da5": {
+      "source": "把当前时间范围与筛选下的会话与请求明细导出为 CSV；口径与上方统计卡片不同",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/local/UsageExportButton.vue",
+          "line": 43,
+          "column": 5
         }
       ]
     },
@@ -9406,6 +10125,18 @@
         }
       ]
     },
+    "b640615da7590486": {
+      "source": "VibeOne 还会在 ~/.claude/settings.json 写入一组 OTel 导出设置，让 Claude Code 把用量指标和工具调用细节发到本机 127.0.0.1:18082。生效期间会暂时移除你在这个文件里自己设置的 OTEL_LOG_USER_PROMPTS 等记录内容的开关，撤下这段设置时恢复你原来的值；在别处（例如环境变量或项目设置）自己打开的不受影响，提示词原文会照你的设置被记录并转发。你没有自己配置过 OTel 导出地址时，这些数据不出本机；配置过的话，VibeOne 会把它们转发到你原来的地址。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/onboarding.js",
+          "line": 171,
+          "column": 26
+        }
+      ]
+    },
     "b65fb7a771a62fe6": {
       "source": "该渠道已启用，但本机登录态已失效；失效期间的请求会返回 401。",
       "kind": "text",
@@ -9427,6 +10158,23 @@
           "file": "src/components/onboarding/StartChecklist.vue",
           "line": 62,
           "column": 25
+        }
+      ]
+    },
+    "b7150da4f12e1f27": {
+      "source": "已使用手动代理",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/cursor/CursorAccessCard.vue",
+          "line": 50,
+          "column": 61
+        },
+        {
+          "file": "src/views/Relay.vue",
+          "line": 145,
+          "column": 61
         }
       ]
     },
@@ -9466,6 +10214,18 @@
         }
       ]
     },
+    "b8784c8dd5636ff2": {
+      "source": "重试",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/ui/ErrorBoundary.vue",
+          "line": 19,
+          "column": 48
+        }
+      ]
+    },
     "b8827f2ff5d9e49f": {
       "source": "地址或模型不存在",
       "kind": "text",
@@ -9502,6 +10262,18 @@
         }
       ]
     },
+    "b920515759726478": {
+      "source": "下载的安装包校验不通过，可能已损坏或被替换，已丢弃。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/updateErrors.js",
+          "line": 9,
+          "column": 22
+        }
+      ]
+    },
     "b951d2bc45486f5c": {
       "source": "Cursor 代理设置",
       "kind": "text",
@@ -9533,8 +10305,13 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorAccessCard.vue",
-          "line": 36,
+          "line": 37,
           "column": 66
+        },
+        {
+          "file": "src/components/settings/NetworkProxySection.vue",
+          "line": 83,
+          "column": 53
         }
       ]
     },
@@ -9545,7 +10322,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 27,
+          "line": 30,
           "column": 63
         }
       ]
@@ -9557,12 +10334,12 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorAccessCard.vue",
-          "line": 46,
+          "line": 47,
           "column": 61
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 138,
+          "line": 139,
           "column": 61
         }
       ]
@@ -9641,6 +10418,30 @@
           "file": "src/components/onboarding/StartChecklist.vue",
           "line": 156,
           "column": 15
+        }
+      ]
+    },
+    "bdf02bdeba01cce9": {
+      "source": "详情：{0}",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/state/updateErrors.js",
+          "line": 36,
+          "column": 23
+        }
+      ]
+    },
+    "be4a77777517b0fc": {
+      "source": "点「检查价格表」时会访问 GitHub 下载最新价格表。新价格只用于之后新算的费用和尚未定价的历史记录（下次启动补齐），已算出的费用不变。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageSettingsView.js",
+          "line": 26,
+          "column": 3
         }
       ]
     },
@@ -9776,7 +10577,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 87,
+          "line": 88,
           "column": 41
         }
       ]
@@ -9812,7 +10613,7 @@
       "refs": [
         {
           "file": "src/components/guide/GuideFooter.vue",
-          "line": 23,
+          "line": 24,
           "column": 13
         }
       ]
@@ -9834,7 +10635,7 @@
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 147,
+          "line": 154,
           "column": 14
         }
       ]
@@ -9906,7 +10707,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 664,
+          "line": 665,
           "column": 16
         }
       ]
@@ -10022,8 +10823,20 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1761,
+          "line": 1773,
           "column": 32
+        }
+      ]
+    },
+    "c430724d42d54ac6": {
+      "source": "读取本机 Codex 的会话记录来统计用量；关闭后不再读取，已统计的数据保留。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageSettingsView.js",
+          "line": 20,
+          "column": 18
         }
       ]
     },
@@ -10046,8 +10859,25 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 108,
+          "line": 110,
           "column": 68
+        }
+      ]
+    },
+    "c446e55e427c40a2": {
+      "source": "出站代理",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/NetworkProxySection.vue",
+          "line": 73,
+          "column": 44
+        },
+        {
+          "file": "src/components/settings/NetworkProxySection.vue",
+          "line": 79,
+          "column": 9
         }
       ]
     },
@@ -10217,12 +11047,12 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 177,
+          "line": 180,
           "column": 1
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 186,
+          "line": 189,
           "column": 1
         }
       ]
@@ -10251,7 +11081,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 170,
+          "line": 173,
           "column": 64
         }
       ]
@@ -10324,37 +11154,37 @@
         },
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 77,
+          "line": 78,
           "column": 16
         },
         {
           "file": "src/state/appState.js",
-          "line": 1785,
+          "line": 1797,
           "column": 94
         },
         {
           "file": "src/state/appState.js",
-          "line": 1785,
+          "line": 1797,
           "column": 100
         },
         {
           "file": "src/state/appState.js",
-          "line": 1823,
+          "line": 1835,
           "column": 95
         },
         {
           "file": "src/state/appState.js",
-          "line": 1926,
+          "line": 1938,
           "column": 19
         },
         {
           "file": "src/state/appState.js",
-          "line": 1927,
+          "line": 1939,
           "column": 5
         },
         {
           "file": "src/state/appState.js",
-          "line": 1946,
+          "line": 1958,
           "column": 93
         },
         {
@@ -10369,7 +11199,7 @@
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 214,
+          "line": 216,
           "column": 21
         }
       ]
@@ -10405,7 +11235,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1543,
+          "line": 1547,
           "column": 51
         }
       ]
@@ -10470,18 +11300,6 @@
         }
       ]
     },
-    "cb7155dca7ce8163": {
-      "source": "删除数据目录 ~/.vibeone。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/guide/GuideFooter.vue",
-          "line": 28,
-          "column": 65
-        }
-      ]
-    },
     "cb8a4c858a29fe7f": {
       "source": "上游可能不支持 /v1/responses，只支持 Chat Completions。",
       "kind": "text",
@@ -10501,7 +11319,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 23,
+          "line": 25,
           "column": 11
         }
       ]
@@ -10542,6 +11360,18 @@
         }
       ]
     },
+    "cd1a9ca30ea3d407": {
+      "source": "只含渠道与模型；API Key、请求头的取值、地址里的账号密码与查询参数都会去掉",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/ConfigBackupSection.vue",
+          "line": 80,
+          "column": 54
+        }
+      ]
+    },
     "cd49c9df372040f1": {
       "source": "VibeOne 怎么工作",
       "kind": "text",
@@ -10549,8 +11379,25 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 217,
+          "line": 226,
           "column": 58
+        }
+      ]
+    },
+    "cd4ea443271d049d": {
+      "source": "可以：在「设置 › 用量」关闭「实时用量统计」",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/guide/NetworkList.vue",
+          "line": 79,
+          "column": 10
+        },
+        {
+          "file": "src/components/guide/NetworkList.vue",
+          "line": 86,
+          "column": 10
         }
       ]
     },
@@ -10561,7 +11408,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 348,
+          "line": 349,
           "column": 12
         }
       ]
@@ -10587,6 +11434,18 @@
           "file": "src/components/providers/ProviderModelFilter.vue",
           "line": 16,
           "column": 12
+        }
+      ]
+    },
+    "ce0744e60649afa6": {
+      "source": "版本 {0}",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/state/usageSettingsView.js",
+          "line": 65,
+          "column": 86
         }
       ]
     },
@@ -10674,7 +11533,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 249,
+          "line": 256,
           "column": 17
         }
       ]
@@ -10727,15 +11586,15 @@
         }
       ]
     },
-    "d095193ddd6df284": {
-      "source": "删除数据目录 %USERPROFILE%\\.vibeone。",
+    "d0c177085fc1e3a6": {
+      "source": "恢复配置",
       "kind": "text",
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/components/guide/GuideFooter.vue",
-          "line": 28,
-          "column": 29
+          "file": "src/components/settings/ConfigBackupSection.vue",
+          "line": 52,
+          "column": 12
         }
       ]
     },
@@ -10864,12 +11723,12 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 634,
+          "line": 635,
           "column": 14
         },
         {
           "file": "src/state/appState.js",
-          "line": 699,
+          "line": 700,
           "column": 14
         }
       ]
@@ -10881,7 +11740,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 198,
+          "line": 205,
           "column": 1
         }
       ]
@@ -10953,7 +11812,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1874,
+          "line": 1886,
           "column": 14
         }
       ]
@@ -10970,7 +11829,7 @@
         },
         {
           "file": "src/state/onboarding.js",
-          "line": 193,
+          "line": 206,
           "column": 13
         }
       ]
@@ -11018,12 +11877,12 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 245,
+          "line": 246,
           "column": 38
         },
         {
           "file": "src/state/appState.js",
-          "line": 277,
+          "line": 278,
           "column": 50
         },
         {
@@ -11052,8 +11911,20 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 362,
+          "line": 363,
           "column": 49
+        }
+      ]
+    },
+    "d56c3812108c1091": {
+      "source": "VibeOne 还会写入一段 OTel 导出设置，让 Codex 把用量日志发到本机 127.0.0.1:18082；生效期间会关闭提示词原文记录（log_user_prompt = false，即使你原来开过），撤下这段设置时恢复你原来的值。配置过自己的 OTel 导出地址的话，VibeOne 会把收到的用量数据转发到你原来的地址。VibeOne 写入的设置不会让 Codex 记录提示词原文；如果你用其他方式（例如命令行 -c 参数）自己打开了 log_user_prompt，提示词原文会按你的设置被记录并转发。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/onboarding.js",
+          "line": 172,
+          "column": 25
         }
       ]
     },
@@ -11064,7 +11935,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 147,
+          "line": 154,
           "column": 14
         }
       ]
@@ -11081,7 +11952,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 75,
+          "line": 78,
           "column": 60
         }
       ]
@@ -11197,7 +12068,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 383,
+          "line": 384,
           "column": 36
         }
       ]
@@ -11226,7 +12097,7 @@
       "refs": [
         {
           "file": "src/state/onboarding.js",
-          "line": 198,
+          "line": 211,
           "column": 14
         }
       ]
@@ -11262,7 +12133,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 38,
+          "line": 39,
           "column": 5
         }
       ]
@@ -11334,12 +12205,12 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 301,
+          "line": 302,
           "column": 18
         },
         {
           "file": "src/state/appState.js",
-          "line": 465,
+          "line": 466,
           "column": 49
         }
       ]
@@ -11404,7 +12275,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 717,
+          "line": 718,
           "column": 14
         }
       ]
@@ -11416,12 +12287,12 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 640,
+          "line": 641,
           "column": 14
         },
         {
           "file": "src/state/appState.js",
-          "line": 705,
+          "line": 706,
           "column": 14
         }
       ]
@@ -11457,7 +12328,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1565,
+          "line": 1569,
           "column": 5
         }
       ]
@@ -11469,7 +12340,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 55,
+          "line": 57,
           "column": 10
         }
       ]
@@ -11510,6 +12381,18 @@
         }
       ]
     },
+    "dce6e572314e88ec": {
+      "source": "导出中…",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/local/UsageExportButton.vue",
+          "line": 47,
+          "column": 8
+        }
+      ]
+    },
     "ddb8478b151f6cc8": {
       "source": "每次模型请求；拉取模型列表和测速时",
       "kind": "text",
@@ -11517,7 +12400,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 17,
+          "line": 19,
           "column": 11
         }
       ]
@@ -11553,13 +12436,25 @@
       "refs": [
         {
           "file": "src/components/guide/GuideFooter.vue",
-          "line": 54,
+          "line": 59,
           "column": 23
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 222,
+          "line": 231,
           "column": 1
+        }
+      ]
+    },
+    "decaf895a9884df8": {
+      "source": "还没有成功扫描过",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageSettingsView.js",
+          "line": 55,
+          "column": 80
         }
       ]
     },
@@ -11582,12 +12477,12 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 125,
+          "line": 126,
           "column": 12
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 112,
+          "line": 115,
           "column": 64
         }
       ]
@@ -11599,12 +12494,12 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 26,
+          "line": 28,
           "column": 10
         },
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 33,
+          "line": 35,
           "column": 10
         }
       ]
@@ -11647,6 +12542,23 @@
           "file": "src/components/usage/UsageDailyTable.vue",
           "line": 18,
           "column": 93
+        }
+      ]
+    },
+    "e0534b8a4e46a0cb": {
+      "source": "恢复",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/ConfigBackupSection.vue",
+          "line": 54,
+          "column": 18
+        },
+        {
+          "file": "src/components/settings/ConfigBackupSection.vue",
+          "line": 93,
+          "column": 127
         }
       ]
     },
@@ -11722,7 +12634,7 @@
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 216,
+          "line": 218,
           "column": 21
         }
       ]
@@ -11840,7 +12752,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 93,
+          "line": 95,
           "column": 62
         }
       ]
@@ -11869,6 +12781,18 @@
         }
       ]
     },
+    "e595027fe2247411": {
+      "source": "新版本没有提供适用于当前系统的安装包。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/updateErrors.js",
+          "line": 7,
+          "column": 22
+        }
+      ]
+    },
     "e669d4feda268abe": {
       "source": "国内 DeepSeek、智谱、Kimi 等也提供 Anthropic 协议地址，新增时可以直接选预设。",
       "kind": "text",
@@ -11888,7 +12812,7 @@
       "refs": [
         {
           "file": "src/state/onboarding.js",
-          "line": 174,
+          "line": 187,
           "column": 13
         }
       ]
@@ -11924,7 +12848,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 200,
+          "line": 207,
           "column": 60
         }
       ]
@@ -11960,7 +12884,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 31,
+          "line": 33,
           "column": 11
         }
       ]
@@ -12157,7 +13081,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 251,
+          "line": 252,
           "column": 10
         }
       ]
@@ -12205,7 +13129,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1585,
+          "line": 1589,
           "column": 16
         }
       ]
@@ -12253,7 +13177,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 182,
+          "line": 185,
           "column": 47
         }
       ]
@@ -12270,6 +13194,18 @@
         }
       ]
     },
+    "ee284b85b9e93793": {
+      "source": "作用于 VibeOne 自己发出的请求：渠道请求、模型列表与测速、联网搜索与网页抓取、授权校验和检查更新。本机地址始终直连；Cursor 未被本机接管、直接放行的连接不经过手动代理。暂不支持带账号密码的代理地址。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/NetworkProxySection.vue",
+          "line": 96,
+          "column": 1
+        }
+      ]
+    },
     "ee3fd149c0391d93": {
       "source": "接入你的工具",
       "kind": "text",
@@ -12279,6 +13215,18 @@
           "file": "src/views/Guide.vue",
           "line": 180,
           "column": 68
+        }
+      ]
+    },
+    "effd759c50ec6572": {
+      "source": "读取本机 Claude Code 的会话记录来统计用量；关闭后不再读取，已统计的数据保留。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageSettingsView.js",
+          "line": 13,
+          "column": 18
         }
       ]
     },
@@ -12337,7 +13285,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 72,
+          "line": 75,
           "column": 23
         }
       ]
@@ -12455,18 +13403,6 @@
         }
       ]
     },
-    "f3f3b4845fe80cc7": {
-      "source": "你点「检查更新」时",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/guide/NetworkList.vue",
-          "line": 67,
-          "column": 11
-        }
-      ]
-    },
     "f3f7f9ecdd8d232d": {
       "source": "自定义请求头",
       "kind": "text",
@@ -12491,7 +13427,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 369,
+          "line": 370,
           "column": 14
         }
       ]
@@ -12503,7 +13439,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 220,
+          "line": 227,
           "column": 93
         }
       ]
@@ -12515,7 +13451,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 32,
+          "line": 34,
           "column": 12
         }
       ]
@@ -12527,7 +13463,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1545,
+          "line": 1549,
           "column": 38
         }
       ]
@@ -12539,7 +13475,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 276,
+          "line": 283,
           "column": 21
         }
       ]
@@ -12636,12 +13572,12 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 747,
+          "line": 748,
           "column": 14
         },
         {
           "file": "src/state/appState.js",
-          "line": 750,
+          "line": 751,
           "column": 14
         }
       ]
@@ -12677,7 +13613,7 @@
       "refs": [
         {
           "file": "src/components/guide/GuideFooter.vue",
-          "line": 31,
+          "line": 36,
           "column": 9
         }
       ]
@@ -12694,15 +13630,15 @@
         }
       ]
     },
-    "f737d3791ac453a0": {
-      "source": "VibeOne 还会写入一段 OTel 导出设置，让 Codex 把用量日志发到本机 127.0.0.1:18082；生效期间会关闭提示词原文记录（log_user_prompt = false，即使你原来开过），撤下这段设置时恢复你原来的值。配置过自己的 OTel 导出地址的话，VibeOne 会把收到的用量数据转发到你原来的地址。VibeOne 写入的设置不会让 Codex 记录提示词原文；如果你用其他方式（例如命令行 -c 参数）自己打开了 log_user_prompt，提示词原文会按你的设置被记录并转发。目前默认写入，界面上还没有开关。",
+    "f79fd0a25ccaae28": {
+      "source": "实时用量统计已关闭",
       "kind": "text",
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/state/onboarding.js",
-          "line": 199,
-          "column": 13
+          "file": "src/components/settings/UsageSettingsSection.vue",
+          "line": 56,
+          "column": 40
         }
       ]
     },
@@ -12875,7 +13811,7 @@
         },
         {
           "file": "src/state/appState.js",
-          "line": 1604,
+          "line": 1616,
           "column": 12
         }
       ]
@@ -12970,7 +13906,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1543,
+          "line": 1547,
           "column": 40
         }
       ]
@@ -12996,6 +13932,18 @@
           "file": "src/components/providers/ProviderDrawer.vue",
           "line": 288,
           "column": 16
+        }
+      ]
+    },
+    "fc50ff90d0571966": {
+      "source": "删除数据目录 ~/.vibeone，里面的 config.yaml 与配置恢复点 config.yaml.bak-* 都含 Key 明文。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/guide/GuideFooter.vue",
+          "line": 32,
+          "column": 9
         }
       ]
     },
@@ -13064,6 +14012,18 @@
         }
       ]
     },
+    "fda862658b50e437": {
+      "source": "检查价格表",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/UsageSettingsSection.vue",
+          "line": 106,
+          "column": 112
+        }
+      ]
+    },
     "fdc1183b68106c4e": {
       "source": "未激活",
       "kind": "text",
@@ -13071,7 +14031,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 28,
+          "line": 31,
           "column": 74
         }
       ]

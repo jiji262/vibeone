@@ -1,15 +1,17 @@
 <script setup>
 // 联网清单(报告 §5):VibeOne 会联网的场景逐条列出,四列「目的地 / 什么时候 / 发送什么 / 能否关闭」。
 // 不写「只在 N 种情况下联网」这种把话说死的句子;只写今天代码成立的事——
-// 18082 的用量接收目前默认开启、界面上还关不掉,就如实这么写。
+// 18082 的用量接收默认开启,可在设置页「用量」的「实时用量统计」关闭(UsageSettingsSection.vue)。
 // OTel 两行按代码核实:Codex 的 overlay 生效期间强制 log_user_prompt = false(internal/usage/overlay/codex.go),
 // 但用户用命令行 -c 或 profile 自己打开时仍会记录并被转发,所以不写「不含提示词原文」;
 // 工具参数来自 Claude 侧 OTEL_LOG_TOOL_DETAILS 与 Codex 的工具调用事件;
 // 用户原来配置过的导出地址会被冻结成快照、收到的数据原样转发过去(internal/usage/runtime/exporter_snapshot*.go)。
 // 授权服务器收到的 device.os 是「系统-架构」(internal/license/manager.go Activate)。
 // 引用的界面名以代码为准:本机 Codex 渠道叫「本机 Codex 账号」(LocalAccountCard);
-// 价格表检查(CheckUsagePriceCatalogUpdate)目前没有界面入口,GitHub 行只写「检查更新」。
+// 价格表检查(CheckUsagePriceCatalogUpdate)在设置页「用量」手动触发,访问 api.github.com 与 GitHub release 资源,
+// 所以 GitHub 行写「检查更新」与「检查价格表」两个入口。
 // host 单独一行等宽显示;没有中文名的目的地(域名本身就是名字)只填 host。
+// 手动代理只作用于经 internal/netproxy 的出站;Cursor 非白名单的 CONNECT 直通走 goproxy 的 ConnectDial,不经过它。
 const ROWS = [
   {
     key: "provider",
@@ -64,7 +66,7 @@ const ROWS = [
   {
     key: "github",
     dest: "GitHub",
-    when: "你点「检查更新」时",
+    when: "你点「检查更新」或「检查价格表」时",
     sends: "普通下载请求",
     off: "不点就不会发",
   },
@@ -72,16 +74,16 @@ const ROWS = [
     key: "otel",
     dest: "本机",
     host: "127.0.0.1:18082",
-    when: "用量统计开启时（目前默认开启），Claude Code / Codex 自己往这里发",
+    when: "实时用量统计开启时（默认开启），Claude Code / Codex 自己往这里发",
     sends: "用量指标与工具调用细节，可能含工具参数（例如命令和文件路径），Codex 还可能带上工具输出片段。为此 VibeOne 会在它们的配置里写入导出设置。",
-    off: "目前界面上还没有开关",
+    off: "可以：在「设置 › 用量」关闭「实时用量统计」",
   },
   {
     key: "otel-forward",
     dest: "你原来配置的 OTel 导出地址",
     when: "你在 Claude Code 或 Codex 里自己配置过 OTel 导出地址时",
     sends: "上一行收到的数据，原样转发。VibeOne 写入的设置不会让 Claude Code 或 Codex 记录提示词原文；如果你在别处（例如环境变量、项目设置或命令行参数）自己打开了提示词记录，提示词原文也会被接收并转发。",
-    off: "目前界面上还没有开关",
+    off: "可以：在「设置 › 用量」关闭「实时用量统计」",
   },
 ];
 
@@ -128,5 +130,8 @@ const CELL = "py-[13px] pr-[18px] align-top";
         </tbody>
       </table>
     </div>
+    <p class="mt-3 text-[13px] leading-[1.6] text-ink-2">
+      在设置页把出站代理选成「手动」时，VibeOne 自己发出的渠道请求、模型列表与测速、联网搜索与网页抓取、授权校验和检查更新都经由你填写的代理；Cursor 未被本机接管、直接放行的连接不经过手动代理。
+    </p>
   </section>
 </template>

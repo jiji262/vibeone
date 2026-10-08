@@ -27,19 +27,25 @@ const (
 // Collect 轻扫本地历史,产出快速桶行。exclude 是已被完整管线消化(有 checkpoint)
 // 的文件集合:这些文件的精确数据在事实表里,查询侧也会排除其快速行,重读纯属
 // 浪费——收敛后快速通道应只剩零星新文件,不再是每次扫描重读整个语料库。
-// 单个文件的解析错误只跳过该文件,不打断整体。
-func Collect(ctx context.Context, home string, exclude map[string]struct{}) []usage.QuickTallyRow {
+// 单个文件的解析错误只跳过该文件,不打断整体。sources 里没开启的来源(用户在设置页
+// 关掉了对应的历史扫描)一个文件都不读。
+func Collect(ctx context.Context, home string, exclude map[string]struct{}, sources map[string]bool) []usage.QuickTallyRow {
 	var claudeRows, codexRows []usage.QuickTallyRow
 	var wait sync.WaitGroup
-	wait.Add(2)
-	go func() {
-		defer wait.Done()
-		claudeRows = collectRoot(ctx, filepath.Join(home, ".claude", "projects"), parseClaudeFile, exclude)
-	}()
-	go func() {
-		defer wait.Done()
-		codexRows = collectRoot(ctx, codexRoot(home), parseCodexFile, exclude)
-	}()
+	if sources[usage.SourceClaude] {
+		wait.Add(1)
+		go func() {
+			defer wait.Done()
+			claudeRows = collectRoot(ctx, filepath.Join(home, ".claude", "projects"), parseClaudeFile, exclude)
+		}()
+	}
+	if sources[usage.SourceCodex] {
+		wait.Add(1)
+		go func() {
+			defer wait.Done()
+			codexRows = collectRoot(ctx, codexRoot(home), parseCodexFile, exclude)
+		}()
+	}
 	wait.Wait()
 	return append(claudeRows, codexRows...)
 }

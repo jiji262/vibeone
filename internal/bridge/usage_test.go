@@ -124,7 +124,7 @@ func newBridgeForTest(t *testing.T, client UsageAgentClient, control UsageAgentC
 	return service
 }
 
-func TestUsageServiceExportsExactlyNineteenMethods(t *testing.T) {
+func TestUsageServiceExportsExactlyTwentyMethods(t *testing.T) {
 	typeOf := reflect.TypeOf((*UsageService)(nil))
 	methods := make([]string, 0, typeOf.NumMethod())
 	for index := 0; index < typeOf.NumMethod(); index++ {
@@ -135,7 +135,8 @@ func TestUsageServiceExportsExactlyNineteenMethods(t *testing.T) {
 		"CheckUsagePriceCatalogUpdate", "DeleteUsage", "ExportUsage", "GetUsageArtifact",
 		"GetUsageDashboard", "GetUsageHealth", "GetUsageRequest", "GetUsageScanStatus", "GetUsageSession",
 		"GetUsageSettings", "ListUsageDailyRecords", "ListUsageRequests", "ListUsageSessions", "RunUsageScan",
-		"SearchUsage", "SetUsageAgentEnabled", "StopUsageScan", "SetUsageOTelEnabled", "UpdateUsageSettings",
+		"SaveUsageExport", "SearchUsage", "SetUsageAgentEnabled", "StopUsageScan", "SetUsageOTelEnabled",
+		"UpdateUsageSettings",
 	}
 	sort.Strings(want)
 	if !reflect.DeepEqual(methods, want) {
@@ -155,12 +156,31 @@ func TestUsageBridgeUsesBoundedContextsAndLocalAgentControl(t *testing.T) {
 	if !ok || time.Until(deadline) <= 0 || time.Until(deadline) > 100*time.Millisecond {
 		t.Fatalf("query context deadline = %v, ok=%v", deadline, ok)
 	}
-	result, err := service.SetUsageAgentEnabled(true)
-	if err != nil || !result.Enabled || len(control.calls) != 1 || !control.deadline {
-		t.Fatalf("local install result=%#v calls=%v deadline=%v err=%v", result, control.calls, control.deadline, err)
+	// false 路径(关闭并卸载后台采集器)保持旧行为:本地控制恰好调用一次且带预算。
+	result, err := service.SetUsageAgentEnabled(false)
+	if err != nil || result.Enabled || len(control.calls) != 1 || control.calls[0] || !control.deadline {
+		t.Fatalf("local uninstall result=%#v calls=%v deadline=%v err=%v", result, control.calls, control.deadline, err)
 	}
 	if client.setAgentCalls != 0 {
 		t.Fatalf("agent IPC SetAgentEnabled called %d times", client.setAgentCalls)
+	}
+}
+
+// 后台采集器(launchd agent)已退役,用量改在桌面进程内采集。true 路径会经 Cleanup 调
+// installer.Install 把它装回来,所以必须在 bridge 入口直接拒绝,一次本地控制都不能发生。
+func TestSetUsageAgentEnabledTrueRejectedNeverInstalls(t *testing.T) {
+	client := &bridgeClientStub{}
+	control := &agentControlStub{}
+	service := newBridgeForTest(t, client, control, UsageServiceConfig{})
+	result, err := service.SetUsageAgentEnabled(true)
+	if err == nil || !strings.Contains(err.Error(), "已退役") {
+		t.Fatalf("SetUsageAgentEnabled(true) err=%v, want 已退役", err)
+	}
+	if len(control.calls) != 0 || client.setAgentCalls != 0 {
+		t.Fatalf("退役的采集器被装回: control calls=%v ipc calls=%d", control.calls, client.setAgentCalls)
+	}
+	if result != (usage.AgentControlResult{}) {
+		t.Fatalf("被拒时不应返回结果: %#v", result)
 	}
 }
 

@@ -140,7 +140,12 @@ func (store *Store) Load(_ context.Context) (Config, error) {
 	return normalized, nil
 }
 
+// Save 写盘但不留恢复点:供后台写入(如 SaveLastAgentModelHash)使用;用户显式保存走 SaveWithRestorePoint。
 func (store *Store) Save(_ context.Context, cfg Config) (Config, error) {
+	return store.save(cfg, false)
+}
+
+func (store *Store) save(cfg Config, keepRestorePoint bool) (Config, error) {
 	if store == nil || strings.TrimSpace(store.path) == "" {
 		return Config{}, errors.New("配置存储未初始化")
 	}
@@ -153,6 +158,9 @@ func (store *Store) Save(_ context.Context, cfg Config) (Config, error) {
 	store.mu.Lock()
 	defer store.mu.Unlock()
 
+	if keepRestorePoint {
+		store.keepRestorePointLocked(normalized)
+	}
 	if err := store.saveLocked(normalized); err != nil {
 		return Config{}, err
 	}
