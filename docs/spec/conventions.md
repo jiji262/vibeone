@@ -170,7 +170,8 @@
 - **不记正文**:摘要不含请求/响应正文;route 不含 query;upstreamHost 只有 host。
 - **记录时**:用本次请求实际出现的秘密精确替换,包括客户端鉴权头 Authorization、X-Api-Key、Api-Key 的整值与去掉 scheme 的令牌部分、Provider 的 apiKey、实际发往上游的鉴权头、Provider 自定义头取值。替换后最多保留 2048 字。Cursor 路径记录时没有逐请求秘密,靠形态替换与输出时的秘密来源。
 - **输出时**(写 requests.log、写 app.log、界面读取):再脱敏一遍,秘密来源是配置里全部 apiKey、自定义头取值与本机 Codex 令牌,外加曾经见过的旧秘密(最多 256 个,所以失败之后才轮换或删除的 Key 仍会被遮住)。最后才截到 200 字并补「…」。
-- **按形态替换**:`Bearer <令牌>` → `Bearer [REDACTED]`;`sk-` 后跟至少 8 个字符 → `[REDACTED]`;`eyJ` 开头的三段式 JWT → `[REDACTED]`;以 `api-key` 结尾的头名(`x-api-key`、`Api-Key`、`x-goog-api-key` 等,不分大小写)后跟 `:` 或 `=` 的取值 → `[REDACTED]`(分隔符两侧任意层引号与 JSON 转义反斜杠一并跳过,取值止于空白、引号、`,`、`;` 或反斜杠);URL 的 query 整段去掉。
+- **按形态替换**:`Bearer <令牌>` 与 `Bearer:<令牌>` → `Bearer [REDACTED]`;`Basic <base64>` 只在解码后是含冒号的 UTF-8 文本(RFC 7617 的 `user:password`)时换成 `Basic [REDACTED]`,`Basic plan` 这类普通单词不动;`sk-` 后跟至少 8 个字符 → `[REDACTED]`;`eyJ` 开头的三段式 JWT → `[REDACTED]`;以 `api-key`、`api_key` 或 `apikey` 结尾的名字(`x-api-key`、`x-goog-api-key`、`OPENAI_API_KEY`、JSON 的 `apiKey`、query 的 `api_key` 等,不分大小写)后跟 `:` 或 `=` 的取值 → `[REDACTED]`(分隔符两侧任意层引号与 JSON 转义反斜杠一并跳过;取值止于空白、引号、`,`、`;`、`&`,反斜杠只在后面紧跟这些字符时才停——转义的收尾引号 `\"` 原样保留,值中间的反斜杠连同后半段一起遮住);任意 scheme 的 URL(含 `ws`/`wss`,斜杠可写成 JSON 转义的 `:\/\/`):userinfo(`user:password@`)换成 `[REDACTED]@`,未编码的 `@` 按最后一个算;query 整段去掉,`\u0026` 这类转义一并去掉,止于转义的收尾引号。
+- **截断处的残留前缀**:截断与脱敏不总在同一层——外来字段在记录时截到 256 字,app.log 失败行的 error 由 sink 截到 200 字,当时还不认得的秘密(诊断信息才有的 OTel 令牌、授权凭据、Cursor 令牌)只剩省略号前的一段前缀。脱敏器认得某个秘密时,紧挨 `…` 的结尾若是它不短于 4 字节的前缀,同样换成 `[REDACTED]`(取所有秘密里最长的那段);不紧挨省略号的前缀不动。
 - **短秘密不替换**:去掉首尾空白后短于 8 字节的秘密(含空串)不参与精确替换,否则会把正常文本打碎。
 - **控制字符**:一律换成空格,压成单行。外来字段(route、requestId、tier、providerId、channelId、upstreamHost、model、unknownPath)限 256 字并清控制字符。
 - **观察日志只记类别**:入口观察的 Origin 只记 scheme 类别;清单外路径只记 method 与路径模板(ID 类段折成 `{id}`,最多 8 段)。都不记 query、头取值与正文。
