@@ -99,14 +99,14 @@
 - **直通流**:响应头已按上游状态发出后,上游读失败或空闲超时,且**能确认正文没收完**时,默认 `panic(http.ErrAbortHandler)` 中断连接,不写 chunked 终止块。客户端看到断流,保留它按断流自动重试的语义。摘要错误文本追加「已中断与客户端的连接」。
 - **以下情况原样收尾,不算中途失败**:正常结束、上游本就回了 ≥400、写回客户端失败、客户端自己断开,以及**已收口**的正文。
 - **完整性判定**(`stream_terminal.go`、`stream_terminal_line.go`、`stream_json_body.go`,只看已写给客户端的字节):
-  - 补全路径的未压缩事件流:客户端协议的终止事件已经整帧(以空行收尾)写给客户端即已收口,否则算没收完。行尾按 SSE 认 `\n`、`\r`、`\r\n`。终止事件:
+  - 补全路径的未压缩事件流:客户端协议的终止事件已经整帧(以空行收尾)写给客户端即已收口,否则算没收完。行尾按 SSE 认 `\n`、`\r`、`\r\n`。`event:` 行逐行判定;一帧有多行 `data:` 时按 SSE 用 `\n` 拼成一份再判定(Codex、openai 与 Anthropic 的 SDK 都这样解析,上游把一个 JSON 美化成多行时照样识别),单看某一行像不像终止事件不算数。终止事件:
     - Claude `message_stop` / `error`,Responses `response.completed` / `response.failed` / `response.incomplete` / `error`:认 `event:` 行,或 data 顶层的 `type`(嵌套字段、增量文本里的同名字样不算)。
     - OpenAI 的两种形态(Responses 与 chat)另认 openai-python / openai-node 对任何流都认的结束:`data: [DONE]`,或 data 顶层带非 null 的 `error`(vLLM、LiteLLM、OpenRouter 流中报错的写法,SDK 读到即抛错;嵌套字段、增量文本里的同名字样不算)。Anthropic 的 SDK 按 event 名分派、不认这两样,Claude 形态也不认。
     - chat 还认一个块里全部 choice 都带非 null、非空串的 `finish_reason`(不发 `[DONE]` 的上游;取值不限字符串;其后 include_usage 的 usage 块不影响)。`n>1` 时上游按 choice 分块结束,第一个 choice 的结束块就判为已收口,此后被截断按正常结束(与改动前一致,只是少中断一次)。
-    - 超过 64 KiB(`maxTerminalLineBytes`)的行只缓存前 64 KiB,从前缀里读 data 顶层的 `type`(OpenAI、Anthropic 都把它写在第一个字段,只发 data 行的上游一样能识别)。前缀里读不出 `type` 的帧,以及 chat 的超长块(`finish_reason` 写在 delta 之后),见下文「识别不了」。
+    - 超过 64 KiB(`maxTerminalLineBytes`)的行,以及一帧拼起来超过 64 KiB 的 data,都只缓存前 64 KiB,从前缀里读 data 顶层的 `type`(OpenAI、Anthropic 都把它写在第一个字段,只发 data 行的上游一样能识别)。前缀里读不出 `type` 的帧,以及 chat 的超长块(`finish_reason` 写在 delta 之后),见下文「识别不了」。
   - 未压缩的 JSON 正文(`application/json` 或 `+json` 结尾,任何路径,含非流式补全与 count_tokens):顶层对象或数组已闭合(之后只有空白)即已收口;停在值中间算没收完。只数括号与字符串边界,不校验语法。已知局限:标成 JSON 的多值正文(如 NDJSON)恰好断在第一个值之后,与完整的单值正文逐字节相同,只能判为已收口(结局与改动前相同,摘要记 `ok`);写出第二个值后才能认出是多值,按识别不了处理。
   - 已收口之后上游才读失败或空闲超时(不写 chunked 终止块、RST 等),按正常结束处理:不中断连接,摘要按状态码记 `ok`、不带错误文本,与改动前一致。非事件流按 `Content-Length` 收完时读正文本就得到正常结束,不经这条判定。
-- **识别不了的,与改动前一样原样收尾**(不中断、不补帧):压缩实体(`Content-Encoding` 非空且不是 identity;真被截断时,客户端解压会发现缺了压缩尾部,`stream_body_verdict_test.go` 以 gzip 验证)、非补全路径的事件流、终止事件所在的帧没等到空行就断开的事件流(严格的 SSE 客户端不派发这一帧,宽松的会照用;只限终止事件那一行已写出行尾,行尾都没写出的行可能停在半中间,按没收完中断,严格的客户端本来也丢掉这一行)、出现过读不出是否终止的超长行(前缀里没有 `type`,或 chat 的超长块)而之后没收口的事件流、其他类型的正文、顶层是标量或闭合后还有内容的 JSON。摘要如实记上游读失败(`stream_interrupted` 或 `idle_timeout`),错误文本追加「无法判断响应是否完整，未中断连接」,所以这类请求即使客户端拿到了完整正文,也会出现在「最近失败」里。
+- **识别不了的,与改动前一样原样收尾**(不中断、不补帧):压缩实体(`Content-Encoding` 非空且不是 identity;真被截断时,客户端解压会发现缺了压缩尾部,`stream_body_verdict_test.go` 以 gzip 验证)、非补全路径的事件流、终止事件所在的帧没等到空行就断开的事件流(严格的 SSE 客户端不派发这一帧,宽松的会照用;只限终止事件那一行已写出行尾,行尾都没写出的行可能停在半中间,按没收完中断,严格的客户端本来也丢掉这一行)、出现过读不出是否终止的超长 data(前缀里没有 `type`,或 chat 的超长块)而之后没收口的事件流、其他类型的正文、顶层是标量或闭合后还有内容的 JSON。摘要如实记上游读失败(`stream_interrupted` 或 `idle_timeout`),错误文本追加「无法判断响应是否完整，未中断连接」,所以这类请求即使客户端拿到了完整正文,也会出现在「最近失败」里。
 - **补终止错误帧**:代码已实现,由 `streamFailureFramesEnabled` 关闭(默认 `false`,放开条件写在常量注释里)。开启后,只有「事件流、无压缩编码、已写字节停在 SSE 帧边界、补全路径」四条同时满足才补一帧,message 用自造错误格式,绝不补 `[DONE]`、`message_stop`、`response.completed` 这类成功终止符。
 - **转换路径流**:上游流内 error 帧 → 补发 `response.failed`,message 为上游原话,记 `upstream_error`。读失败、空闲超时或未收口就断开 → 补发 `response.failed`,`error.type` 为 `server_error`,message 是原始错误文本,不加「VibeOne：」前缀(沿用旧行为)。
 
