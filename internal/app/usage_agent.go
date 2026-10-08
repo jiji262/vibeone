@@ -215,12 +215,12 @@ func buildUsageCollection(input usageCollectionInput) (*usageruntime.SettingsAda
 			BackfillSpaceGuard: usageruntime.NewProductionBackfillSpaceGuard()},
 		Collectors: sources, IndexRebuilder: rebuilder,
 		// 快速通道:轻解析先出数,完整管线逐文件顶替(查询侧按 checkpoint 排除)。
-		QuickTally: input.database, QuickCollect: func(ctx context.Context, exclude map[string]struct{}) []usage.QuickTallyRow {
+		QuickTally: input.database, QuickCollect: func(ctx context.Context, exclude map[string]struct{}, sources map[string]bool) []usage.QuickTallyRow {
 			home, err := os.UserHomeDir()
 			if err != nil {
 				return nil
 			}
-			return quicktally.Collect(ctx, home, exclude)
+			return quicktally.Collect(ctx, home, exclude, sources)
 		}})
 	if err != nil {
 		return nil, nil, nil, err
