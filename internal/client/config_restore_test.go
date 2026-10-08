@@ -6,7 +6,6 @@ import (
 	"slices"
 	"testing"
 
-	backend "cursor/internal/backend"
 	serverconfig "cursor/internal/backend/server/config"
 )
 
@@ -14,10 +13,7 @@ import (
 func newRestoreTestService(t *testing.T) (*ProxyService, string) {
 	t.Helper()
 	configPath, dir, store := newTestClientStore(t)
-	host, err := backend.NewHost(store, nil)
-	if err != nil {
-		t.Fatalf("new backend host: %v", err)
-	}
+	host := newTestBackendHost(t, store)
 	return &ProxyService{
 		configPath:          configPath,
 		logsRoot:            dir,

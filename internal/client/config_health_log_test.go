@@ -68,6 +68,7 @@ func TestEnsureBackendHostLogsUnloadableConfig(t *testing.T) {
 	if err := service.ensureBackendHost(); err != nil {
 		t.Fatalf("ensure backend host: %v", err)
 	}
+	stopBackendHostAtCleanup(t, service.backendHost)
 	health := service.backendHost.ConfigHealth()
 	logged := recorder.joined()
 	if health.Error == "" || !strings.Contains(logged, health.Error) || !strings.Contains(logged, health.BackupPath) {
@@ -82,6 +83,7 @@ func TestEnsureBackendHostQuietWhenConfigLoadable(t *testing.T) {
 	if err := service.ensureBackendHost(); err != nil {
 		t.Fatalf("ensure backend host: %v", err)
 	}
+	stopBackendHostAtCleanup(t, service.backendHost)
 	if logged := recorder.joined(); logged != "" {
 		t.Fatalf("配置正常时不应有 error 日志:\n%s", logged)
 	}

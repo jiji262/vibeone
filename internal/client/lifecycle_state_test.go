@@ -24,6 +24,7 @@ func TestGetStateReportsUnloadableConfig(t *testing.T) {
 	if err != nil {
 		t.Fatalf("配置无法加载时 backend host 仍应建出: %v", err)
 	}
+	stopBackendHostAtCleanup(t, host)
 	service := &ProxyService{configPath: configPath, logsRoot: dir, store: store, backendHost: host}
 
 	state := service.GetState()
@@ -44,10 +45,7 @@ func TestGetStateReportsArchivedConfigAfterSave(t *testing.T) {
 		t.Fatalf("write: %v", err)
 	}
 	store := serverconfig.NewStore(configPath, dir)
-	host, err := backend.NewHost(store, nil)
-	if err != nil {
-		t.Fatalf("new backend host: %v", err)
-	}
+	host := newTestBackendHost(t, store)
 	backup := host.ConfigHealth().BackupPath
 	if _, err := host.SaveConfig(context.Background(), serverconfig.DefaultConfig()); err != nil {
 		t.Fatalf("save: %v", err)
@@ -61,10 +59,7 @@ func TestGetStateReportsArchivedConfigAfterSave(t *testing.T) {
 // TestGetStateOmitsConfigHealthWhenLoadable 钉住:配置正常时健康字段保持零值(omitempty 不下发)。
 func TestGetStateOmitsConfigHealthWhenLoadable(t *testing.T) {
 	_, _, store := newTestClientStore(t)
-	host, err := backend.NewHost(store, nil)
-	if err != nil {
-		t.Fatalf("new backend host: %v", err)
-	}
+	host := newTestBackendHost(t, store)
 	state := (&ProxyService{store: store, backendHost: host}).GetState()
 	if state.ConfigDegraded || state.ConfigError != "" || state.ConfigBackupPath != "" || state.ConfigArchivedPath != "" {
 		t.Fatalf("配置正常时不应带降级字段: %+v", state)
