@@ -311,26 +311,38 @@ func buildUsageAgentService(input usageAgentServiceInput) (*service.Service, []a
 type bucketWarmHook struct {
 	store  *store.Store
 	cancel context.CancelFunc
+	done   chan struct{}
 }
 
 func (hook *bucketWarmHook) Start(context.Context) error {
 	ctx, cancel := context.WithCancel(context.Background())
-	hook.cancel = cancel
+	hook.cancel, hook.done = cancel, make(chan struct{})
 	go func() {
+		defer close(hook.done)
 		zone := systemIANATimezone()
 		if zone == "" {
 			return
 		}
-		if err := hook.store.WarmBucketCache(ctx, zone); err != nil && ctx.Err() == nil {
+		// 关停一开始 store 的后台工作就被叫停(早于本 hook 的 Shutdown),这时返回的
+		// 取消是正常退出,不记成故障。
+		if err := hook.store.WarmBucketCache(ctx, zone); err != nil && ctx.Err() == nil &&
+			!errors.Is(err, context.Canceled) {
 			logger.Errorf("用量桶缓存预热失败 timezone=%s: %v", zone, err)
 		}
 	}()
 	return nil
 }
 
-func (hook *bucketWarmHook) Shutdown(context.Context) error {
+// Shutdown 叫停预热并等它退出(受关停预算约束),owner 关库时就不再有构建在跑。
+func (hook *bucketWarmHook) Shutdown(ctx context.Context) error {
 	if hook.cancel != nil {
 		hook.cancel()
+	}
+	if hook.done != nil {
+		select {
+		case <-hook.done:
+		case <-ctx.Done():
+		}
 	}
 	return nil
 }
