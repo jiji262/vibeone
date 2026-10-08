@@ -54,6 +54,8 @@ var shapeDiagnosticCredentials = []struct {
 	{diagnosticCredential{"sk-prefix", "sk-proj-KILO0123456789"}, "key sk-proj-KILO0123456789 rejected"},
 	{diagnosticCredential{"jwt", "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ4In0.c2lnLUxJTUE"}, "token eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ4In0.c2lnLUxJTUE expired"},
 	{diagnosticCredential{"x-api-key", "hdrval-MIKE-7788"}, "header x-api-key: hdrval-MIKE-7788 rejected"},
+	// 日志把 JSON 正文当字符串打出来时引号带反斜杠转义,头名与取值之间多了 \"。
+	{diagnosticCredential{"x-api-key-json-escaped", "hdrval-ZULU-4455"}, `body="{\"x-api-key\":\"hdrval-ZULU-4455\"}"`},
 	{diagnosticCredential{"url-query", "QUERY-NOVEMBER-9900"}, `Get "https://api.example.test/v1/models?key=QUERY-NOVEMBER-9900&x=1": EOF`},
 }
 

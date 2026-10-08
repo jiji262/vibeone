@@ -61,6 +61,9 @@ func TestRedactorRemovesAPIKeyHeaderValues(t *testing.T) {
 		"Api-Key=gateway-token-0123; other=1":         "Api-Key=[REDACTED]; other=1",
 		"x-goog-api-key: AIzaGatewayToken0123":        "x-goog-api-key: [REDACTED]",
 		"the api-key header is missing, check config": "the api-key header is missing, check config",
+		// 日志里把 JSON 正文再当字符串打出来时,引号带反斜杠转义;转义层数不定,两侧都要跳过。
+		`body="{\"x-api-key\":\"gateway-token-0123\"}"`:  `body="{\"x-api-key\":\"[REDACTED]\"}"`,
+		`{\\\"x-api-key\\\":\\\"gateway-token-0123\\\"}`: `{\\\"x-api-key\\\":\\\"[REDACTED]\\\"}`,
 	}
 	redactor := NewRedactor()
 	for input, want := range cases {

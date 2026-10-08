@@ -27,8 +27,9 @@ var (
 	skKeyPattern    = regexp.MustCompile(`\bsk-[A-Za-z0-9_\-]{8,}`)
 	jwtPattern      = regexp.MustCompile(`\beyJ[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]+\.[A-Za-z0-9_\-]*`)
 	urlQueryPattern = regexp.MustCompile(`(https?://[^\s"'?#]+)\?[^\s"'#]*`)
-	// apiKeyHeaderPattern 认 x-api-key、api-key、x-goog-api-key 这类头名后跟 : 或 = 的取值(含 JSON 引号写法)。
-	apiKeyHeaderPattern = regexp.MustCompile(`(?i)\b([a-z0-9-]*api-key["']?\s*[:=]\s*["']?)[^\s"',;]+`)
+	// apiKeyHeaderPattern 认 x-api-key、api-key、x-goog-api-key 这类头名后跟 : 或 = 的取值。
+	// 分隔符两侧跳过任意层引号与 JSON 转义反斜杠(`{\"x-api-key\":\"…\"}`);取值止于反斜杠,转义的收尾引号原样保留。
+	apiKeyHeaderPattern = regexp.MustCompile(`(?i)\b([a-z0-9-]*api-key[\\"']*\s*[:=]\s*[\\"']*)[^\s"',;\\]+`)
 )
 
 // Redactor 去掉错误摘要中的密钥、令牌与 URL query。
