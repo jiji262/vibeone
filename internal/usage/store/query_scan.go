@@ -146,7 +146,7 @@ const attemptColumns = `a.id,a.request_id,a.source_tool,a.provider,a.model,a.bil
 	a.attempt_number,a.tool_calls,a.status,a.http_status,a.error,a.capture_level,a.started_at,a.ended_at,
 	a.input_non_cached,a.input_cache_read,a.input_cache_write,a.input_cache_write_5m,a.input_cache_write_1h,
 	a.input_cache_write_unknown,a.output_non_reasoning,a.output_reasoning,a.cost_micro_usd,a.cost_covered,
-	a.cost_formula,a.cost_unknown_reason,COALESCE(a.pricing_snapshot_id,'')`
+	a.cost_formula,a.cost_unknown_reason,COALESCE(a.pricing_snapshot_id,''),a.cost_source`
 
 func scanAttempt(scanner rowScanner) (usage.NetworkAttempt, error) {
 	return scanAttemptFrom(scanner, nil)
@@ -164,7 +164,8 @@ func scanAttemptFrom(scanner rowScanner, extra []any) (usage.NetworkAttempt, err
 		&item.Terminal.ID, &item.Terminal.DeviceID, &item.Terminal.Name, &item.Terminal.Kind,
 		&item.AttemptNumber, &item.ToolCalls, &item.Status, &item.HTTPStatus, &item.Error, &capture, &started, &ended}
 	destinations = append(destinations, tokens.destinations()...)
-	destinations = append(destinations, &cost, &covered, &item.CostFormula, &item.CostUnknownReason, &item.PricingSnapshotID)
+	destinations = append(destinations, &cost, &covered, &item.CostFormula, &item.CostUnknownReason,
+		&item.PricingSnapshotID, &item.CostSource)
 	destinations = append(destinations, extra...)
 	if err := scanner.Scan(destinations...); err != nil {
 		return item, err

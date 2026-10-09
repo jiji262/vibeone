@@ -93,7 +93,7 @@ func mergeStoredAttempt(ctx context.Context, tx *sql.Tx, incoming usage.NetworkA
 	incoming.TokenUsage = merge.tokens(existing.TokenUsage, incoming.TokenUsage, true)
 	incoming.CostMicroUSD, incoming.CostCovered = existing.CostMicroUSD, existing.CostCovered
 	incoming.CostFormula, incoming.CostUnknownReason = existing.CostFormula, existing.CostUnknownReason
-	incoming.PricingSnapshotID = existing.PricingSnapshotID
+	incoming.PricingSnapshotID, incoming.CostSource = existing.PricingSnapshotID, existing.CostSource
 	mergeFactRange(&incoming.StartedAt, &incoming.EndedAt, factRange{existing.StartedAt, existing.EndedAt})
 	incoming.CaptureLevel = strongerCapture(oldLevel, newLevel)
 	return incoming, nil

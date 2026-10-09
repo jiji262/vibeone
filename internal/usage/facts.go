@@ -99,6 +99,9 @@ type NetworkAttempt struct {
 	CostFormula       string           `json:"costFormula,omitempty"`
 	CostUnknownReason string           `json:"costUnknownReason,omitempty"`
 	PricingSnapshotID string           `json:"pricingSnapshotId,omitempty"`
+	// CostSource 是冻结价的来源:catalog(精选表)/ litellm(社区价)/ 空(未定价)。
+	// 与冻结价同进同退,重算范围按它筛选。
+	CostSource string `json:"costSource,omitempty"`
 }
 
 // Event is a time-ordered request, stream, or tool event. At is UTC.
