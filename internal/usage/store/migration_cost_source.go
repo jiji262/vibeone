@@ -15,7 +15,8 @@ var migrationFollowUps = map[string]func(context.Context, *sql.Tx) error{
 // migrateCostSource 只补 cost_source 列(SQLite 的 ADD COLUMN 是 O(1) 的元数据改动)。
 // 不回填旧行:迁移前定的价都来自精选表,而读侧只认 cost_source='litellm',空来源与 catalog
 // 对所有查询等价;回填会改写全部已定价行,让首次开库阻塞数十秒(真机 54 万行实测)。
-// 按来源统计的索引同理挪到开库后的后台维护(cost_source_index.go)。
+// 也不给 cost_source 建索引:全表建索引同样要多阻塞 6~7 秒,挪到后台又会在建索引期间
+// 挡住不走 usageMutationMu 的写入者;按社区价统计经 pricing_snapshot_id 的现有索引定位。
 func migrateCostSource(ctx context.Context, tx *sql.Tx) error {
 	var present bool
 	if err := tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM pragma_table_info('network_attempts')

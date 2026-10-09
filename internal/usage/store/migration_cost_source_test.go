@@ -19,8 +19,9 @@ func TestCostSourceMigrationIsIdempotentAcrossReopen(t *testing.T) {
 		}
 		db.AwaitStartupMaintenance()
 		assertColumns(t, db.db, "network_attempts", "cost_source")
-		if !hasIndexPrefix(t, db.db, "network_attempts", []string{"cost_source", "id"}) {
-			t.Fatalf("round %d: network_attempts has no cost_source index", round)
+		// 不给 cost_source 建全表索引:真机 54 万行上建索引要多阻塞 6~7 秒。
+		if hasIndexPrefix(t, db.db, "network_attempts", []string{"cost_source"}) {
+			t.Fatalf("round %d: migration built a full-table cost_source index", round)
 		}
 		if err := db.Close(); err != nil {
 			t.Fatal(err)
@@ -68,7 +69,7 @@ func openPathForTest(t *testing.T, path string) *Store {
 func downgradeToPreCostSource(t *testing.T, db *Store) {
 	t.Helper()
 	for _, statement := range []string{
-		`DROP INDEX network_attempts_cost_source_idx`,
+		`DROP INDEX IF EXISTS network_attempts_cost_source_idx`,
 		`ALTER TABLE network_attempts DROP COLUMN cost_source`,
 		// 早期开发版建过一次性回填标记表;删掉它,旧库形态才不会碰巧让回填被跳过。
 		`DROP TABLE IF EXISTS cost_source_backfill_done`,
