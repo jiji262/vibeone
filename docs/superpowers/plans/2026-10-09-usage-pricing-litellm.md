@@ -7561,6 +7561,8 @@ rm -rf /tmp/vibeone-b3-mut
 > **核实情况（2026-10-09，Batch 3 合入后）**：Batch 3 合入的代码与本计划 Task 3.1–3.8 的代码块逐字一致。在 feat/pricing-b3（478be61）的 `git archive` 副本里，不加任何桩，按本批原文逐字落地 Task 4.1–4.11 的全部 Go 改动（Task 4.4 的上游原表用 `claude-opus-5-5`、`gpt-6-sol` 两条加 70 条合成的 openai chat 条目代替，不联网，`go run ./scripts/litellm-subset` 输出 `kept=72`；Task 4.10 改了 Go 与 `usageApi.js`、两个前端测试文件，没有生成绑定、没有跑前端；Task 4.12 只核对了它引用的原文都在）。每处「改成 / 之后加」的原文都恰好命中一次；`gofmt -w` 后 `go vet ./internal/usage/... ./internal/app/ ./internal/bridge/ ./scripts/...`、`go build ./...`、`go test ./...` 通过（副本里 `internal/usage/collector/claude` 的两条测试在未改动的副本上同样失败、在 worktree 里通过，与本批无关）；Task 4.3、4.5、4.8、4.9、4.11 的变异命令原样执行，`grep -c` 依次输出 `1`；`1`、`1`、`0`；`1`、`4`；`1`；`0`、`0`、`0`，`go test` 全部按各步写明的信息变红；`go test -race ./internal/app -run 'PricingMaintenance|CatalogCheckReprice|CommunityUpdateError' -count=20` 通过；本批 verification 里的 linux / windows 跨编译通过。代码块一字未改，只把 Task 4.11 对 `usage_agent.go` 行号的说明改成 Batch 3 合入后的实际行号。落地顺序上注意一点：Task 4.4 Step 7 第 1 步的 `go run ./scripts/litellm-subset` 要在写 `community_bundled.go`（以及 Task 4.5 的文件）之前跑，否则 `pricing` 包因 `go:embed` 找不到副本或缺 `bundledCommunityTable` 而编译不过；照本计划的顺序执行就是这样。
 >
 > **核实情况（2026-10-09，Batch 3 的 eda2240 之后，只涉及 Task 4.9 的 store 部分）**：eda2240 去掉了 `cost_source` 索引，Task 4.9 的 `CommunityPricedModels` 改为经快照索引定位，Step 1 的 store 测试、Step 3 的 `store/read_api.go` 代码块与 Step 5 的变异命令随之重写（见该 Task 开头的说明）；上一段里 Task 4.9 的 `grep -c` 输出 `1` 指的是旧的 perl 变异，已不适用。在 eda2240 的 `git archive` 副本里，只补 Task 4.8 `settings_community.go` 里的 `CommunityModelUsage` 类型（store 部分唯一的依赖），再从本计划逐字取出 Task 4.9 的 `community_models_test.go` 与 `read_api.go` 代码块落地：Step 2 报 `db.CommunityPricedModels undefined`、`undefined: communityPricedModelsSQL`、`undefined: communityPricedModelsArgs`；落地实现后 `gofmt -l` 无输出，`go vet ./internal/usage/store/ ./internal/usage/pricing/` 通过，`go test ./internal/usage/store ./internal/usage/pricing` 通过，两条新测试 `-count=20` 通过，`GOOS=linux go build ./internal/usage/...` 与 `GOOS=windows go build ./internal/usage/store/` 通过；Step 5 的四条变异原样执行全部输出「变异被杀死」，失败信息与各条写明的一致；把查询整段退回原文的 `WHERE cost_source=?` 也被计划断言杀死（`SCAN network_attempts`）。Task 4.9 的 runtime、service 部分没有改动，这次没有重新落地，以上一段的核对为准。副本已删除。
+>
+> **核实情况（2026-10-09，Batch 3 合并前修正之后，基于 ed7a562）**：478be61 之后合入的 df3fc3b、ab55b3d、d6fca7f、eda2240 只改了 `facts.go`、`reprice_scope.go`、`migration_cost_source.go`、`015_cost_source.sql` 与几个测试文件，本批原文没有按原文定位或修改这些文件。仍在 ed7a562 的 `git archive` 副本里，不加任何桩，按本批原文逐字落地 Task 4.1–4.12 的全部改动（Task 4.4 的上游原表照旧用 `claude-opus-5-5`、`gpt-6-sol` 加 70 条合成条目代替，不联网，`kept=72 bytes=10934`；Task 4.10 生成了绑定并改了前端；Task 4.12 按本计划的五条完整译文改了三个 locale 并 `npm run build`）。除下面几处，每处「改成 / 之后加」的原文都恰好命中一次：Task 4.7 `DefaultSettings` 里的 `BackfillDays:` 一行是 gofmt 对齐后的写法（已在该步写明）；`types.go` 的 `UnmarshalJSON` 实际在第 98–138 行、`runtime/settings.go` 的 `cloneRuntimeSettings` 在第 95–103 行、`usage_agent_adapters.go` 要改的两段在第 53–60 行与第 111–128 行、`NetworkList.vue` 的价格表检查注释在第 11–12 行，四处行号已改正，代码块一字未改。`gofmt -l` 无输出，`go vet ./internal/usage/... ./internal/app/ ./internal/bridge/ ./scripts/...`、`go build ./...` 通过；`go test ./...` 只有 `internal/usage/collector/claude` 两条测试失败（在未改动的副本上同样失败，与本批无关），另有 `internal/updater` 的 `TestDarwinCommittedUpdateSurvivesFailingUsageInstall` 在全量并行时偶发失败、单独重跑整包通过（本批不碰该包）；Task 4.3、4.5、4.8、4.9、4.11 的变异命令原样执行，`grep -c` 依次输出 `1`；`1`、`1`、`0`；`1`、`4`；（4.9 用脚本，四条都输出「变异被杀死」）；`0`、`0`、`0`，`go test` 的失败信息与各步写明的一致；`go test -race ./internal/app -run 'PricingMaintenance|CatalogCheckReprice|CommunityUpdateError' -count=20` 与本批 verification 的 `-race -count=5` 通过；linux / windows 跨编译通过；`wails3 generate bindings` 后前端 `npm run build`、`npm test`（477 条）通过，三个 locale 与 catalog 的 id 集合核对输出三行 `true`；Task 4.12 新增文案的五个 id 与要移除的两个 id 按 `sha256(源串).slice(0, 16)` 重算一致。副本已删除。
 
 ---
 
@@ -9440,7 +9442,7 @@ func (updater *Updater) CommunityStatus(ctx context.Context) (CommunityStatus, e
 ### Task 4.7: 设置开关 `communityPriceAutoUpdate`（默认 true，严格白名单）
 
 **Files**
-- Modify: `internal/usage/types.go:12-21`（常量块）、`:70-77`（`Settings`）、`:98-136`（`UnmarshalJSON`）、`DefaultSettings`
+- Modify: `internal/usage/types.go:12-21`（常量块）、`:70-77`（`Settings`）、`:98-138`（`UnmarshalJSON`）、`DefaultSettings`
 - Modify: `internal/usage/settings_update.go:10-15`、`:29-73`
 - Modify: `internal/usage/service/settings.go`（`rebaseSettings`）
 - Create: `internal/usage/settings_community_test.go`
@@ -9550,7 +9552,7 @@ func TestUpdateSettingsAppliesCommunityAutoUpdateOnlyWhenPresent(t *testing.T) {
 	// 旧版设置没有这个字段:先填默认值,Decode 只覆盖出现的字段。
 	decoded := plain{CommunityPriceAutoUpdate: DefaultCommunityPriceAutoUpdate}
 ```
-  - `DefaultSettings()` 在 `BackfillDays: DefaultBackfillDays,` 后加 `CommunityPriceAutoUpdate: DefaultCommunityPriceAutoUpdate,`。
+  - `DefaultSettings()` 在 `BackfillDays:        DefaultBackfillDays,` 那一行之后加一行 `CommunityPriceAutoUpdate: DefaultCommunityPriceAutoUpdate,`（现有字面量经 gofmt 对齐，冒号后是 8 个空格，按单空格的写法搜不到；加完跑 `gofmt -w` 重新对齐）。
   - `settings_update.go` 的 `SettingsUpdate` 在 `ModelAliases` 后加字段 `CommunityPriceAutoUpdate *bool \`json:"communityPriceAutoUpdate,omitempty"\``。
   - `SettingsUpdate.UnmarshalJSON` 的 `strictJSONObject` 名单改成 `"sources", "scanIntervalMinutes", "backfillDays", "modelAliases", "communityPriceAutoUpdate"`，并在 `if aliases, ok := fields["modelAliases"]; ok {` 之前加：
 
@@ -10146,7 +10148,7 @@ go test -overlay "$MUT/o.json" ./internal/usage/pricing -run TestSettingsViewLis
 - Modify: `internal/usage/runtime/pricing.go`（`CatalogRuntime` 接口；第 2 批之后的 `Project`）
 - Modify: `internal/usage/runtime/pricing_test.go`（`catalogRuntimeStub` 补字段与方法；追加测试；import 补 `strings`）
 - Modify: `internal/usage/runtime/reprice_sources_fixture_test.go`（第 3 批的 `sourcesRuntimeStub` 补方法）
-- Modify: `internal/usage/runtime/settings.go:99-107`（`cloneRuntimeSettings`）
+- Modify: `internal/usage/runtime/settings.go:95-103`（`cloneRuntimeSettings`）
 - Modify: `internal/usage/service/interfaces.go:32-35`（`SearchRepository`）
 - Modify: `internal/usage/service/settings.go`（`applyPricing`、`cloneSettings`）
 - Modify: `internal/usage/service/fakes_test.go:15-26`（`fakeRepository` 字段）及其方法区
@@ -10737,7 +10739,7 @@ func (service *UsageService) UpdateUsageCommunityPrices() (usage.CommunityPriceU
 - Create: `internal/app/usage_agent_community_test.go`
 - Modify: `internal/app/usage_agent.go:138-167`（`composeUsageAgent`）、`:169-200`（删除 `repriceHook` 连同上方 3 行注释；第 3 批合入后的行号）、`:303`（`service.New` 里 `PricingUpdater: input.adapters.pricing, AgentControl: ...` 那一行，改成带 `CommunityPrices` 的两行；第 3 批合入后的行号）
 - Modify: `internal/app/usage_agent_components.go:32-41`（`usageAgentServiceInput.maintenance`）
-- Modify: `internal/app/usage_agent_adapters.go:15-28`、`:54-62`、`:112-128`
+- Modify: `internal/app/usage_agent_adapters.go:15-28`、`:53-60`、`:111-128`
 - Modify: `internal/app/usage_probe_scan_test.go:54`、`internal/app/usage_probe_incremental_test.go:43`（调用改成 `buildUsagePricingAdapters(database, indexedIngest, nil)`）
 - Modify: `internal/app/usage_agent_test.go:196-207`（`assertUsageAgentRunnerGraph`）
 
@@ -11586,7 +11588,7 @@ go test -overlay "$MUT/manual.json" ./internal/app -run TestCatalogCheckRepriceO
 
 **Files**
 - Modify: `README.md:35`（在其后插入一行）、`:39`（代理作用范围句）
-- Modify: `frontend/src/components/guide/NetworkList.vue:10-11`（注释）、`key: "github"` 那一项之后（新行）、`:134`
+- Modify: `frontend/src/components/guide/NetworkList.vue:11-12`（注释）、`key: "github"` 那一项之后（新行）、`:134`
 - Modify: `frontend/src/components/settings/NetworkProxySection.vue:96`
 - Modify: `frontend/tests/netProxy.test.mjs:110-129`、文件末尾（新测试）
 - Modify: `frontend/src/i18n/locales/en-US.json`、`ja-JP.json`、`ru-RU.json`
