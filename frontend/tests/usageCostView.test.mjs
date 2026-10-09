@@ -103,3 +103,13 @@ test("界面没有切到 current 计价口径的入口", () => {
     .filter((file) => /["'`]current["'`]/.test(readFileSync(new URL(file, SRC_DIR), "utf8")));
   assert.deepEqual(files, ["state/usageQuery.js"]);
 });
+
+test("用量页按状态码选完成文案,明细逐段渲染,不再读已删除的 partial/detail 字段", () => {
+  const source = read("../src/views/UsageLocal.vue");
+  assert.match(source, /scanCompletionMessage\(kpiCostState\(kpiRows\.value\)\)/);
+  assert.match(source, /v-for="\(part, index\) in kpi\.details"/);
+  assert.match(source, /:class="kpi\.detailTone"/);
+  assert.doesNotMatch(source, /kpi\.partial|kpi\.detail\b/);
+  assert.doesNotMatch(source, /数字已是精确值/);
+  assert.doesNotMatch(source, CHINESE_COMPARISON);
+});
