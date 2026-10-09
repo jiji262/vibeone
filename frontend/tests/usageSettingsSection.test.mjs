@@ -187,6 +187,7 @@ test("读不到用量设置时开关全部禁用并显示原因", async () => {
   for (const label of ["扫描 Claude Code 历史", "扫描 Codex 历史", "实时用量统计", "自动更新社区价格"]) {
     assert.equal(findSwitch(root, label).props.disabled, true, `${label} 应禁用`);
   }
+  assert.equal(findButton(root, "立即更新").props.disabled, true, "读不到设置时「立即更新」应禁用");
   for (const sentence of EMPTY_LIST_SENTENCES) {
     assert.equal(text.includes(sentence), false, `读不到设置时不该说「${sentence}」`);
   }
