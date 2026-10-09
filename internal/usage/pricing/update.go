@@ -30,6 +30,7 @@ type UpdateConfig struct {
 	Timeout             time.Duration
 	Now                 func() time.Time
 	AllowTestHTTP       bool
+	Community           *CommunityFetcher // 可选:LiteLLM 社区价格表;为空时只用精选表
 	allowTestFilesystem bool
 }
 
@@ -51,6 +52,7 @@ type Updater struct {
 	allowTestHTTP    bool
 	trustedKeys      map[string]ed25519.PublicKey
 	storage          catalogStorage
+	community        *CommunityFetcher
 	installedWarning installedCatalogWarning // 已安装表不可用时只记一次 app.log
 	catalogCache     currentCatalogCache     // CurrentCatalog 按文件指纹缓存,Check 安装后作废
 }
@@ -108,7 +110,7 @@ func newUpdater(config UpdateConfig, trustedKeys map[string]ed25519.PublicKey) (
 		client: client, manifestClient: manifestClient, manifestURL: manifestURL, catalogPath: config.CatalogPath,
 		aliases: cloneAliases(config.Aliases), timeout: timeout, now: now,
 		allowTestHTTP: config.AllowTestHTTP, trustedKeys: cloneTrustedKeys(trustedKeys),
-		storage: storage,
+		storage: storage, community: config.Community,
 	}, nil
 }
 
