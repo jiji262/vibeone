@@ -45,19 +45,28 @@ func TestAliasTargetsMustBeCurrentCanonicalIDs(t *testing.T) {
 	}
 }
 
-func TestAliasKeysCannotShadowOfficialIdentifiers(t *testing.T) {
+// 别名键与官方模型名(含归一化后的带前缀写法)相同时,官方条目永远优先、别名不起作用。
+// 投影里去掉它,而不是让整个设置页报错。精选表新收录某个模型后,用户此前为它配的别名就是这种情形。
+func TestAliasKeysNamingOfficialIdentifiersAreDropped(t *testing.T) {
 	catalog := loadCatalog(t)
-	for _, alias := range []string{"claude-opus-4-8", "claude-opus-4-8-20260617"} {
-		_, err := pricing.BuildPricingSettingsView(catalog, pricing.SettingsProjectionInput{
-			At: catalogDate, Aliases: map[string]string{alias: "claude-opus-5"},
-		})
-		if err == nil {
-			t.Fatalf("official identifier %q was silently shadowed", alias)
+	for _, alias := range []string{"claude-opus-4-8", "claude-opus-4-8-20260617", "anthropic/claude-opus-4-8"} {
+		aliases := map[string]string{alias: "claude-opus-5", "my-opus": "claude-opus-4-8"}
+		view, err := pricing.BuildPricingSettingsView(catalog, pricing.SettingsProjectionInput{At: catalogDate, Aliases: aliases})
+		if err != nil {
+			t.Fatalf("alias %q broke the settings projection: %v", alias, err)
+		}
+		if len(view.Aliases) != 1 || view.Aliases[0].Alias != "my-opus" || len(aliases) != 2 {
+			t.Fatalf("alias %q survived the projection or caller map mutated: %#v / %v", alias, view.Aliases, aliases)
+		}
+		entry, found := pricing.ResolveModel(catalog, pricing.ResolveInput{Provider: "anthropic",
+			BillingSurface: "api", Model: alias, At: catalogDate, Aliases: aliases})
+		if !found || entry.CanonicalModel != "claude-opus-4-8" {
+			t.Fatalf("official identifier %q was shadowed: %#v", alias, entry)
 		}
 	}
 }
 
-func TestAliasKeysReserveFutureOfficialIdentifiers(t *testing.T) {
+func TestAliasKeysNamingFutureOfficialIdentifiersAreDropped(t *testing.T) {
 	catalog := loadCatalog(t)
 	future := catalog.Entries[0]
 	future.CanonicalModel = "future-model"
@@ -66,12 +75,22 @@ func TestAliasKeysReserveFutureOfficialIdentifiers(t *testing.T) {
 	future.EffectiveTo = nil
 	catalog.Entries = append(catalog.Entries, future)
 	for _, alias := range []string{future.CanonicalModel, future.Aliases[0]} {
-		_, err := pricing.BuildPricingSettingsView(catalog, pricing.SettingsProjectionInput{
+		view, err := pricing.BuildPricingSettingsView(catalog, pricing.SettingsProjectionInput{
 			At: catalogDate, Aliases: map[string]string{alias: "claude-opus-4-8"},
 		})
-		if err == nil {
-			t.Fatalf("future official identifier %q was not reserved", alias)
+		if err != nil || len(view.Aliases) != 0 {
+			t.Fatalf("future official identifier %q: aliases=%#v err=%v", alias, view.Aliases, err)
 		}
+	}
+}
+
+// 回归:升级到 2026-10-09 版后,用户为 claude-opus-5-5 配过的别名不得让设置页报错。
+func TestAliasForNewlyCatalogedModelDoesNotBreakSettings(t *testing.T) {
+	view, err := pricing.BuildPricingSettingsView(loadCatalog(t), pricing.SettingsProjectionInput{
+		At: lateCatalogDate, Aliases: map[string]string{"claude-opus-5-5": "claude-opus-5"},
+	})
+	if err != nil || len(view.Aliases) != 0 {
+		t.Fatalf("superseded alias = %#v, %v", view.Aliases, err)
 	}
 }
 

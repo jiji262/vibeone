@@ -84,6 +84,7 @@ func BuildPricingSettingsView(catalog Catalog, input SettingsProjectionInput) (P
 	if input.At.IsZero() {
 		return PricingSettingsView{}, fmt.Errorf("pricing projection time is required")
 	}
+	input.Aliases = withoutSupersededAliases(catalog, input.At, input.Aliases)
 	if err := ValidateAliasesAgainstCatalog(catalog, input.At, input.Aliases); err != nil {
 		return PricingSettingsView{}, err
 	}
@@ -95,6 +96,19 @@ func BuildPricingSettingsView(catalog Catalog, input SettingsProjectionInput) (P
 		UnknownQueue:   unresolvedModels(catalog, input),
 	}
 	return view, nil
+}
+
+// withoutSupersededAliases 去掉键已是官方模型名(按查价归一化后比较)的用户别名,返回新 map。
+// 查价时官方条目总是优先,这类别名不起作用;拿它去校验只会让设置页整体报错。
+func withoutSupersededAliases(catalog Catalog, at time.Time, aliases map[string]string) map[string]string {
+	official := buildAliasCatalogIndex(catalog, at).officialIDs
+	kept := make(map[string]string, len(aliases))
+	for alias, target := range aliases {
+		if _, superseded := official[NormalizeModelID(alias)]; !superseded {
+			kept[alias] = target
+		}
+	}
+	return kept
 }
 
 // ResolveModel checks official IDs/aliases first, then user alias targets.
