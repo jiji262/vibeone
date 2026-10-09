@@ -38,12 +38,14 @@ func (stub *repriceStoreStub) ListRepriceCandidates(_ context.Context, selector 
 	return page, nil
 }
 
+// stubSelects 与 store 的 repriceCondition 同一口径:未定价 / 指定价格来源 / 指定快照 / 指定 (快照, 模型名) 取并集。
 func stubSelects(selector usage.RepriceSelector, attempt usage.NetworkAttempt) bool {
 	unpriced := !attempt.CostCovered && attempt.CostMicroUSD == nil
 	if slices.Contains(selector.SnapshotModels, usage.SnapshotModel{SnapshotID: attempt.PricingSnapshotID, Model: attempt.Model}) {
 		return true
 	}
-	return selector.Unpriced && unpriced || slices.Contains(selector.SnapshotIDs, attempt.PricingSnapshotID)
+	return selector.Unpriced && unpriced || slices.Contains(selector.SnapshotIDs, attempt.PricingSnapshotID) ||
+		slices.Contains(selector.Sources, attempt.CostSource)
 }
 
 func (stub *repriceStoreStub) ListReferencedPricingSnapshots(context.Context) ([]usage.PricingSnapshot, error) {

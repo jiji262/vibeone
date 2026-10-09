@@ -23,6 +23,8 @@ type RepriceScope struct {
 	// Corrections 同时重算「冻结时引用的精选条目已被当前精选表修正」的已定价行,
 	// 以及经用户别名定价、而当前精选表已收录为官方模型的已定价行。
 	Corrections bool
+	// Community 把按社区价算过的行(cost_source=litellm)纳入重算:启动时与社区表内容变化后都要带上。
+	Community bool
 }
 
 type repricePage struct {
@@ -60,9 +62,11 @@ func (adapter *Pricing) RepriceStored(ctx context.Context, repo RepriceStore, sc
 	}
 }
 
+// repriceSelector 先由 repriceSelectorFor 给出未定价与社区价两类范围,Corrections 时再补上
+// 精选价被修正的快照与经别名定价、模型已被收录的 (快照, 模型名)。
 func repriceSelector(ctx context.Context, repo RepriceStore, catalog pricing.Catalog,
 	scope RepriceScope) (usage.RepriceSelector, error) {
-	selector := usage.RepriceSelector{Unpriced: true}
+	selector := repriceSelectorFor(scope)
 	if !scope.Corrections {
 		return selector, nil
 	}
@@ -88,8 +92,8 @@ func applyRepricePage(ctx context.Context, repo RepriceStore, page repricePage) 
 		if err != nil {
 			return 0, err
 		}
-		// 新结果算不出精确价就不写:未定价行保持原状,已定价行保留原价(拿不准不覆盖)。
-		if !attempt.CostCovered || attempt.CostMicroUSD == nil {
+		// 写回规则见 repriceKeeps:算不出价的不写(拿不准不覆盖),什么都没变的也不写。
+		if !repriceKeeps(page.attempts[index], attempt) {
 			continue
 		}
 		updated = append(updated, attempt)
