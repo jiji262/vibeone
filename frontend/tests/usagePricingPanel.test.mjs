@@ -1,0 +1,57 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import "./wailsSetup.mjs";
+import "./vueMount.mjs";
+import { readFileSync } from "node:fs";
+
+// 加载钩子必须先于组件解析注册,所以用动态 import。
+const { createSSRApp, h } = await import("vue");
+const { renderToString } = await import("vue/server-renderer");
+const { default: UsagePricingPanel } = await import("../src/components/settings/UsagePricingPanel.vue");
+
+const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+const render = (props) => renderToString(createSSRApp({ render: () => h(UsagePricingPanel, props) }));
+
+test("没有社区表与清单时各自如实说明,不渲染空列表", async () => {
+  const html = await render({ pricing: { unknownModels: [], communityModels: [], priceMismatches: [] }, ready: true });
+  for (const fragment of ["还没有读到社区价格表", "目前没有未定价的模型", "目前没有按社区价估算的模型", "目前没有不一致的条目"]) {
+    assert.ok(html.includes(fragment), `缺「${fragment}」`);
+  }
+  assert.equal(html.includes("<li"), false);
+});
+
+test("清单行写模型、次数与原因;不一致行写两边费率;更新结果显示在开关下方", async () => {
+  const html = await render({
+    ready: true,
+    result: { updated: false },
+    pricing: {
+      communityTable: { sha256: "f".repeat(64), entries: 812 },
+      unknownModels: [{ provider: "openai", model: "gpt-5.3-codex-spark", count: 5874, reason: "no_public_price" }],
+      communityModels: [{ provider: "anthropic", model: "claude-sonnet-5-5", count: 1020 }],
+      priceMismatches: [{
+        provider: "openai", model: "gpt-5.6-sol",
+        catalogRates: { input: "5", output: "30" }, communityRates: { input: "4", output: "20" },
+      }],
+    },
+  });
+  for (const fragment of ["ffffffffffff", "812 个模型", "尚未下载，使用随应用附带的副本", "gpt-5.3-codex-spark", "5,874 次调用",
+    "无公开 API 价格", "claude-sonnet-5-5", "1,020 次调用", "内置：输入 $5 · 输出 $30", "社区：输入 $4 · 输出 $20", "社区价格表已是最新"]) {
+    assert.ok(html.includes(fragment), `缺「${fragment}」`);
+  }
+  assert.equal((html.match(/<li/g) || []).length, 3);
+});
+
+test("开关与按钮的名字与联网披露一致:「自动更新社区价格」「立即更新」", () => {
+  const source = read("../src/components/settings/UsagePricingPanel.vue");
+  assert.match(source, /label="自动更新社区价格"/);
+  assert.match(source, />立即更新<\/Button>/);
+});
+
+test("面板只用设计 token:无裸 hex、无任意圆角、无渐变、无 v-html,警示用 warn", () => {
+  const source = read("../src/components/settings/UsagePricingPanel.vue");
+  assert.doesNotMatch(source, /#[0-9a-fA-F]{3,8}\b/);
+  assert.doesNotMatch(source, /rounded-\[/);
+  assert.doesNotMatch(source, /gradient/);
+  assert.doesNotMatch(source, /v-html/);
+  assert.match(source, /text-warn-ink/);
+});
