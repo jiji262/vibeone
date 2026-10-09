@@ -67,3 +67,14 @@ test("面板只用设计 token:无裸 hex、无任意圆角、无渐变、无 v-
   assert.doesNotMatch(source, /v-html/);
   assert.match(source, /text-warn-ink/);
 });
+
+// 「立即更新」是短词:catalog 按源串取 key,全仓只有一条译文。钉住它只属于价格面板,
+// 将来别处的「立即更新」(例如应用更新)意思不同就要换源串(common-mistakes「同一个中文短词」)。
+test("「立即更新」的 catalog 条目只属于价格面板,英文为 Update now", () => {
+  const catalog = JSON.parse(read("../src/i18n/generated/catalog.json")).entries;
+  const hits = Object.entries(catalog).filter(([, entry]) => entry.source === "立即更新");
+  assert.equal(hits.length, 1, "catalog 里应有「立即更新」");
+  const [[id, entry]] = hits;
+  assert.deepEqual([...new Set(entry.refs.map((ref) => ref.file))], ["src/components/settings/UsagePricingPanel.vue"]);
+  assert.equal(JSON.parse(read("../src/i18n/locales/en-US.json"))[id], "Update now");
+});

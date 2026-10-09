@@ -24,6 +24,18 @@
         }
       ]
     },
+    "006044b1cd19d754": {
+      "source": "其他：{0}",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/state/usagePricingView.js",
+          "line": 84,
+          "column": 10
+        }
+      ]
+    },
     "006e985d76f8787e": {
       "source": "最近请求 {0} 分钟前",
       "kind": "template",
@@ -197,6 +209,18 @@
         }
       ]
     },
+    "02bb48ed9524c3fd": {
+      "source": "内置价格表不认识的模型按 LiteLLM 社区价格表估算，与实际账单可能有出入。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageCostView.js",
+          "line": 20,
+          "column": 26
+        }
+      ]
+    },
     "02d37c600eaa962e": {
       "source": "按协议接你自己的渠道",
       "kind": "text",
@@ -298,6 +322,18 @@
         }
       ]
     },
+    "0488d8fddd952d28": {
+      "source": "缓存写",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usagePricingView.js",
+          "line": 18,
+          "column": 18
+        }
+      ]
+    },
     "04a95e0654d3cec7": {
       "source": "时长",
       "kind": "text",
@@ -305,7 +341,7 @@
       "refs": [
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 23,
+          "line": 24,
           "column": 16
         }
       ]
@@ -714,7 +750,7 @@
       "refs": [
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 69,
+          "line": 70,
           "column": 17
         }
       ]
@@ -786,7 +822,7 @@
       "refs": [
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 265,
+          "line": 249,
           "column": 34
         }
       ]
@@ -995,6 +1031,18 @@
         }
       ]
     },
+    "10b4b5cae3bafc0a": {
+      "source": "上次成功更新 {0}",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/state/usagePricingView.js",
+          "line": 60,
+          "column": 15
+        }
+      ]
+    },
     "10e54a7c0f29d044": {
       "source": "接管会改写 {0}，把 {1} 的请求指向本机中继。停止服务、停用接管或退出 VibeOne 时，只有接管写入的几项（请求地址、密钥与模型别名）恢复成本次接管前的值，你在接管期间对这个文件的其它修改会保留；这几项在接管期间被别的工具改过的话，保留改过的值（恢复前的版本另存在 {2}）。VibeOne 被强制退出时不会自动恢复，请重新打开 VibeOne，或手动停用接管。",
       "kind": "template",
@@ -1076,6 +1124,18 @@
           "file": "src/state/appState.js",
           "line": 668,
           "column": 16
+        }
+      ]
+    },
+    "12487befb4ba483c": {
+      "source": "立即更新",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/UsagePricingPanel.vue",
+          "line": 45,
+          "column": 114
         }
       ]
     },
@@ -1493,7 +1553,7 @@
       "refs": [
         {
           "file": "src/state/usageSettingsView.js",
-          "line": 71,
+          "line": 72,
           "column": 63
         }
       ]
@@ -1681,7 +1741,7 @@
       "refs": [
         {
           "file": "src/state/usageSettingsView.js",
-          "line": 31,
+          "line": 32,
           "column": 50
         }
       ]
@@ -1705,7 +1765,7 @@
       "refs": [
         {
           "file": "src/state/usageSettingsView.js",
-          "line": 55,
+          "line": 56,
           "column": 28
         }
       ]
@@ -2027,13 +2087,18 @@
         },
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 189,
+          "line": 173,
           "column": 19
         },
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 206,
+          "line": 190,
           "column": 14
+        },
+        {
+          "file": "src/state/usagePricingView.js",
+          "line": 16,
+          "column": 13
         }
       ]
     },
@@ -2194,7 +2259,7 @@
       "refs": [
         {
           "file": "src/state/usageSettingsView.js",
-          "line": 72,
+          "line": 73,
           "column": 44
         }
       ]
@@ -2474,6 +2539,18 @@
         }
       ]
     },
+    "27cdec21a227e821": {
+      "source": "按社区价估算的模型",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/UsagePricingPanel.vue",
+          "line": 77,
+          "column": 34
+        }
+      ]
+    },
     "27de0a6798d2dd50": {
       "source": "移除证书失败",
       "kind": "text",
@@ -2505,7 +2582,7 @@
       "refs": [
         {
           "file": "src/state/usageSettingsView.js",
-          "line": 31,
+          "line": 32,
           "column": 82
         },
         {
@@ -2635,7 +2712,7 @@
       "refs": [
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 27,
+          "line": 28,
           "column": 43
         }
       ]
@@ -2659,7 +2736,7 @@
       "refs": [
         {
           "file": "src/state/usageSettingsView.js",
-          "line": 31,
+          "line": 32,
           "column": 35
         }
       ]
@@ -2854,7 +2931,7 @@
       "refs": [
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 70,
+          "line": 71,
           "column": 19
         }
       ]
@@ -2968,9 +3045,9 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/UsageLocal.vue",
-          "line": 38,
-          "column": 5
+          "file": "src/state/usageCostView.js",
+          "line": 26,
+          "column": 26
         }
       ]
     },
@@ -2983,6 +3060,18 @@
           "file": "src/components/providers/ProviderDrawer.vue",
           "line": 417,
           "column": 16
+        }
+      ]
+    },
+    "2dd6cd7cef25db7e": {
+      "source": "只用来发现内置价格表是否过时，不影响计价。单位：美元 / 百万 token。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usagePricingView.js",
+          "line": 28,
+          "column": 36
         }
       ]
     },
@@ -3058,7 +3147,7 @@
       "refs": [
         {
           "file": "src/components/settings/UsageSettingsSection.vue",
-          "line": 88,
+          "line": 101,
           "column": 1
         }
       ]
@@ -3318,7 +3407,7 @@
       "refs": [
         {
           "file": "src/components/settings/UsageSettingsSection.vue",
-          "line": 56,
+          "line": 59,
           "column": 26
         }
       ]
@@ -3378,7 +3467,7 @@
       "refs": [
         {
           "file": "src/state/usageSettings.js",
-          "line": 154,
+          "line": 166,
           "column": 53
         }
       ]
@@ -3590,7 +3679,7 @@
         },
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 264,
+          "line": 248,
           "column": 32
         }
       ]
@@ -3696,7 +3785,7 @@
       "refs": [
         {
           "file": "src/components/settings/UsageSettingsSection.vue",
-          "line": 45,
+          "line": 48,
           "column": 29
         }
       ]
@@ -3790,7 +3879,7 @@
       "refs": [
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 67,
+          "line": 68,
           "column": 17
         }
       ]
@@ -3917,6 +4006,18 @@
           "file": "src/state/appState.js",
           "line": 1570,
           "column": 5
+        }
+      ]
+    },
+    "3f374d76a0092c13": {
+      "source": "社区价格表检查完成，但设置重载失败；仍显示旧数据",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageSettings.js",
+          "line": 172,
+          "column": 53
         }
       ]
     },
@@ -4151,7 +4252,7 @@
       "refs": [
         {
           "file": "src/components/settings/UsageSettingsSection.vue",
-          "line": 67,
+          "line": 80,
           "column": 58
         },
         {
@@ -4344,7 +4445,7 @@
       "refs": [
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 74,
+          "line": 75,
           "column": 18
         }
       ]
@@ -4385,7 +4486,7 @@
       "refs": [
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 312,
+          "line": 296,
           "column": 22
         }
       ]
@@ -4469,7 +4570,7 @@
       "refs": [
         {
           "file": "src/state/usageSettingsView.js",
-          "line": 29,
+          "line": 30,
           "column": 3
         }
       ]
@@ -4551,6 +4652,18 @@
         }
       ]
     },
+    "4a3a8ab6b502ae50": {
+      "source": "目前没有不一致的条目",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/UsagePricingPanel.vue",
+          "line": 97,
+          "column": 55
+        }
+      ]
+    },
     "4aa20cee96186fd8": {
       "source": "模型维度从这一版才开始记，之前的请求只进总量与按天",
       "kind": "text",
@@ -4616,7 +4729,7 @@
         },
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 65,
+          "line": 66,
           "column": 29
         }
       ]
@@ -4735,12 +4848,12 @@
       "refs": [
         {
           "file": "src/components/settings/UsageSettingsSection.vue",
-          "line": 86,
+          "line": 99,
           "column": 41
         },
         {
           "file": "src/components/settings/UsageSettingsSection.vue",
-          "line": 94,
+          "line": 107,
           "column": 9
         }
       ]
@@ -4826,6 +4939,18 @@
           "file": "src/components/cursor/CursorAccountCard.vue",
           "line": 10,
           "column": 43
+        }
+      ]
+    },
+    "50797938405cbef8": {
+      "source": "这些模型不在内置价格表里，费用按 LiteLLM 社区价格表估算，标为近似。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usagePricingView.js",
+          "line": 27,
+          "column": 38
         }
       ]
     },
@@ -5137,6 +5262,18 @@
         }
       ]
     },
+    "55492b13153d2304": {
+      "source": "部分模型还没有价格，当前金额是完整费用的下限；内置价格表不认识的模型按 LiteLLM 社区价格表估算，与实际账单可能有出入。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageCostView.js",
+          "line": 22,
+          "column": 3
+        }
+      ]
+    },
     "557de967a09cba15": {
       "source": "Provider 配置不存在，无法复制",
       "kind": "text",
@@ -5170,6 +5307,18 @@
           "file": "src/components/cursor/CursorStatCards.vue",
           "line": 40,
           "column": 5
+        }
+      ]
+    },
+    "560f99108dfd675f": {
+      "source": "每天最多一次，失败后每小时最多重试一次，从 raw.githubusercontent.com 下载 LiteLLM 社区价格表，是不带应用版本与设备信息的普通下载请求，遵循出站代理设置；关闭后只用已下载或随应用附带的副本。「立即更新」不受这个开关限制。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usagePricingView.js",
+          "line": 25,
+          "column": 3
         }
       ]
     },
@@ -5216,7 +5365,7 @@
       "refs": [
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 27,
+          "line": 28,
           "column": 55
         }
       ]
@@ -5240,7 +5389,7 @@
       "refs": [
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 72,
+          "line": 73,
           "column": 13
         }
       ]
@@ -5295,6 +5444,18 @@
           "file": "src/components/usage/local/ScanBanner.vue",
           "line": 29,
           "column": 30
+        }
+      ]
+    },
+    "584adf9c1b518f60": {
+      "source": "尚未下载，使用随应用附带的副本",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usagePricingView.js",
+          "line": 60,
+          "column": 69
         }
       ]
     },
@@ -5510,7 +5671,7 @@
       "refs": [
         {
           "file": "src/components/settings/UsageSettingsSection.vue",
-          "line": 103,
+          "line": 116,
           "column": 41
         }
       ]
@@ -5556,7 +5717,7 @@
       "refs": [
         {
           "file": "src/state/usageSettingsView.js",
-          "line": 85,
+          "line": 86,
           "column": 23
         }
       ]
@@ -5609,6 +5770,18 @@
         }
       ]
     },
+    "5e0399f6d4da5093": {
+      "source": "还没有读到社区价格表",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usagePricingView.js",
+          "line": 55,
+          "column": 20
+        }
+      ]
+    },
     "5e36e6d8abf64fb2": {
       "source": "价格表已更新到 {0}",
       "kind": "template",
@@ -5616,7 +5789,7 @@
       "refs": [
         {
           "file": "src/state/usageSettingsView.js",
-          "line": 71,
+          "line": 72,
           "column": 40
         }
       ]
@@ -5712,7 +5885,7 @@
       "refs": [
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 313,
+          "line": 297,
           "column": 10
         }
       ]
@@ -5815,6 +5988,18 @@
           "file": "src/components/diagnostics/DiagnosticsReport.vue",
           "line": 76,
           "column": 93
+        }
+      ]
+    },
+    "62c576fcd42b776b": {
+      "source": "无公开 API 价格",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usagePricingView.js",
+          "line": 82,
+          "column": 47
         }
       ]
     },
@@ -6203,6 +6388,18 @@
         }
       ]
     },
+    "68d806ab74ceed4c": {
+      "source": "社区价格表已更新；未定价和按社区价估算的调用会在后台重算。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usagePricingView.js",
+          "line": 67,
+          "column": 27
+        }
+      ]
+    },
     "691dace3f979577f": {
       "source": "读取中...",
       "kind": "text",
@@ -6286,7 +6483,7 @@
         },
         {
           "file": "src/state/usageSettingsView.js",
-          "line": 84,
+          "line": 85,
           "column": 33
         },
         {
@@ -6400,7 +6597,7 @@
       "refs": [
         {
           "file": "src/state/usageSettings.js",
-          "line": 167,
+          "line": 182,
           "column": 32
         }
       ]
@@ -6655,6 +6852,30 @@
         }
       ]
     },
+    "706ee8864c36b296": {
+      "source": "统计完成；部分费用按社区价估算，标为近似。之后每次启动只增量扫描变化的文件。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageCostView.js",
+          "line": 25,
+          "column": 30
+        }
+      ]
+    },
+    "70a976798d3ad66e": {
+      "source": "1 小时缓存写",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usagePricingView.js",
+          "line": 20,
+          "column": 20
+        }
+      ]
+    },
     "70b28f2e98d5375b": {
       "source": "聚合状态未知",
       "kind": "text",
@@ -6780,7 +7001,7 @@
       "refs": [
         {
           "file": "src/state/usageSettingsView.js",
-          "line": 31,
+          "line": 32,
           "column": 67
         }
       ]
@@ -7044,7 +7265,7 @@
       "refs": [
         {
           "file": "src/state/usageSettingsView.js",
-          "line": 86,
+          "line": 87,
           "column": 10
         }
       ]
@@ -7123,6 +7344,18 @@
           "file": "src/components/usage/local/TrendCard.vue",
           "line": 87,
           "column": 56
+        }
+      ]
+    },
+    "79cd698b19c65260": {
+      "source": "5 分钟缓存写",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usagePricingView.js",
+          "line": 19,
+          "column": 20
         }
       ]
     },
@@ -7497,12 +7730,12 @@
         },
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 22,
+          "line": 23,
           "column": 12
         },
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 211,
+          "line": 195,
           "column": 41
         }
       ]
@@ -8214,7 +8447,7 @@
       "refs": [
         {
           "file": "src/components/settings/UsageSettingsSection.vue",
-          "line": 45,
+          "line": 48,
           "column": 104
         }
       ]
@@ -8240,6 +8473,18 @@
           "file": "src/components/clients/steps/StepApply.vue",
           "line": 104,
           "column": 10
+        }
+      ]
+    },
+    "8ee0561741017447": {
+      "source": "目前没有按社区价估算的模型",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/UsagePricingPanel.vue",
+          "line": 85,
+          "column": 55
         }
       ]
     },
@@ -8604,18 +8849,6 @@
         }
       ]
     },
-    "93aaca5e62a13b2e": {
-      "source": "已定价 {0} / {1} 次调用",
-      "kind": "template",
-      "placeholders": 2,
-      "refs": [
-        {
-          "file": "src/state/usageLocalModel.js",
-          "line": 103,
-          "column": 13
-        }
-      ]
-    },
     "93cb9d032d85a287": {
       "source": "本机历史扫描完成",
       "kind": "text",
@@ -8736,7 +8969,7 @@
       "refs": [
         {
           "file": "src/state/usageSettingsView.js",
-          "line": 72,
+          "line": 73,
           "column": 20
         }
       ]
@@ -8772,12 +9005,12 @@
       "refs": [
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 66,
+          "line": 67,
           "column": 11
         },
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 205,
+          "line": 189,
           "column": 14
         }
       ]
@@ -8844,6 +9077,18 @@
           "file": "src/state/appState.js",
           "line": 2036,
           "column": 32
+        }
+      ]
+    },
+    "989bbb55e3c03523": {
+      "source": "目前没有未定价的模型",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/UsagePricingPanel.vue",
+          "line": 74,
+          "column": 55
         }
       ]
     },
@@ -8926,7 +9171,7 @@
       "refs": [
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 71,
+          "line": 72,
           "column": 18
         }
       ]
@@ -9262,7 +9507,7 @@
       "refs": [
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 68,
+          "line": 69,
           "column": 18
         }
       ]
@@ -9273,9 +9518,9 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/state/usageLocalModel.js",
-          "line": 104,
-          "column": 11
+          "file": "src/state/usageCostView.js",
+          "line": 19,
+          "column": 22
         }
       ]
     },
@@ -9317,6 +9562,18 @@
           "file": "src/state/appState.js",
           "line": 742,
           "column": 14
+        }
+      ]
+    },
+    "a107f48945dfbe0d": {
+      "source": "社区价格表已是最新",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usagePricingView.js",
+          "line": 67,
+          "column": 61
         }
       ]
     },
@@ -9833,7 +10090,7 @@
       "refs": [
         {
           "file": "src/state/usageSettingsView.js",
-          "line": 63,
+          "line": 64,
           "column": 24
         }
       ]
@@ -10065,7 +10322,7 @@
       "refs": [
         {
           "file": "src/state/usageSettingsView.js",
-          "line": 65,
+          "line": 66,
           "column": 22
         }
       ]
@@ -10077,7 +10334,7 @@
       "refs": [
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 178,
+          "line": 162,
           "column": 30
         }
       ]
@@ -10103,6 +10360,18 @@
           "file": "src/state/onboarding.js",
           "line": 74,
           "column": 14
+        }
+      ]
+    },
+    "ae5090199fb03c14": {
+      "source": "缓存读",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usagePricingView.js",
+          "line": 17,
+          "column": 17
         }
       ]
     },
@@ -10139,6 +10408,18 @@
           "file": "src/state/restoreChoice.js",
           "line": 68,
           "column": 46
+        }
+      ]
+    },
+    "ae9a4cc5b6adb8d0": {
+      "source": "内置：{0}",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/state/usagePricingView.js",
+          "line": 112,
+          "column": 20
         }
       ]
     },
@@ -10874,18 +11155,6 @@
         }
       ]
     },
-    "be4a77777517b0fc": {
-      "source": "点「检查价格表」时会访问 GitHub 下载最新价格表。新价格只用于之后新算的费用和尚未定价的历史记录（下次启动补齐），已算出的费用不变。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/state/usageSettingsView.js",
-          "line": 26,
-          "column": 3
-        }
-      ]
-    },
     "be6cbb16af2abba1": {
       "source": "日期 ↓",
       "kind": "text",
@@ -10895,6 +11164,18 @@
           "file": "src/components/usage/local/RecordsTable.vue",
           "line": 72,
           "column": 47
+        }
+      ]
+    },
+    "be97d62a978e6f9c": {
+      "source": "其中 {0} 按社区价估算",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/state/usageCostView.js",
+          "line": 54,
+          "column": 54
         }
       ]
     },
@@ -10984,6 +11265,18 @@
           "file": "src/state/clientUiSelectors.js",
           "line": 31,
           "column": 10
+        }
+      ]
+    },
+    "c0c6897a6fe26b9a": {
+      "source": "{0} 次调用",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/state/usagePricingView.js",
+          "line": 50,
+          "column": 22
         }
       ]
     },
@@ -11250,6 +11543,18 @@
         }
       ]
     },
+    "c3784c3818d6f38b": {
+      "source": "未定价的模型",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/UsagePricingPanel.vue",
+          "line": 65,
+          "column": 34
+        }
+      ]
+    },
     "c3c84ebcd38bf86b": {
       "source": "复制 CSV",
       "kind": "text",
@@ -11293,7 +11598,7 @@
       "refs": [
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 27,
+          "line": 28,
           "column": 31
         }
       ]
@@ -11406,6 +11711,18 @@
           "file": "src/components/ConfigHealthBanner.vue",
           "line": 30,
           "column": 28
+        }
+      ]
+    },
+    "c5e99650f4f451b9": {
+      "source": "扫描结果已刷新；还没有价格的模型费用显示为「—」。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageCostView.js",
+          "line": 27,
+          "column": 27
         }
       ]
     },
@@ -11894,8 +12211,13 @@
       "placeholders": 1,
       "refs": [
         {
+          "file": "src/state/usagePricingView.js",
+          "line": 58,
+          "column": 5
+        },
+        {
           "file": "src/state/usageSettingsView.js",
-          "line": 65,
+          "line": 66,
           "column": 86
         }
       ]
@@ -12001,6 +12323,18 @@
         }
       ]
     },
+    "d05dab937c862a18": {
+      "source": "这些模型在内置价格表和社区价格表里都查不到价格，不计入费用合计，合计显示为下限。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usagePricingView.js",
+          "line": 26,
+          "column": 36
+        }
+      ]
+    },
     "d070e3545582e7e2": {
       "source": "新增一个 {0}渠道",
       "kind": "template",
@@ -12068,7 +12402,7 @@
       "refs": [
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 27,
+          "line": 28,
           "column": 37
         }
       ]
@@ -12155,6 +12489,18 @@
         }
       ]
     },
+    "d1df956a2f0b8eae": {
+      "source": "{0} 个模型",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/state/usagePricingView.js",
+          "line": 59,
+          "column": 5
+        }
+      ]
+    },
     "d1efeb52b9fbe869": {
       "source": "停用并还原",
       "kind": "text",
@@ -12220,8 +12566,13 @@
         },
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 284,
+          "line": 268,
           "column": 38
+        },
+        {
+          "file": "src/state/usagePricingView.js",
+          "line": 83,
+          "column": 37
         }
       ]
     },
@@ -12297,7 +12648,7 @@
       "refs": [
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 303,
+          "line": 287,
           "column": 27
         }
       ]
@@ -12367,7 +12718,7 @@
       "refs": [
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 178,
+          "line": 162,
           "column": 21
         }
       ]
@@ -12553,6 +12904,23 @@
         }
       ]
     },
+    "d7996ed4aeb78910": {
+      "source": "自动更新社区价格",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/UsagePricingPanel.vue",
+          "line": 49,
+          "column": 39
+        },
+        {
+          "file": "src/components/settings/UsagePricingPanel.vue",
+          "line": 55,
+          "column": 7
+        }
+      ]
+    },
     "d80109d7decdf09f": {
       "source": "待检测",
       "kind": "text",
@@ -12624,9 +12992,9 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/UsageLocal.vue",
-          "line": 39,
-          "column": 5
+          "file": "src/state/usageCostView.js",
+          "line": 24,
+          "column": 24
         }
       ]
     },
@@ -12738,7 +13106,7 @@
       "refs": [
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 266,
+          "line": 250,
           "column": 35
         }
       ]
@@ -12791,6 +13159,18 @@
           "file": "src/state/appState.js",
           "line": 706,
           "column": 14
+        }
+      ]
+    },
+    "dc2483b3b7116bd6": {
+      "source": "未定价 {0} 次",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/state/usageCostView.js",
+          "line": 55,
+          "column": 43
         }
       ]
     },
@@ -12902,6 +13282,18 @@
         }
       ]
     },
+    "ddc1762bd046bbec": {
+      "source": "社区价格表",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/UsagePricingPanel.vue",
+          "line": 42,
+          "column": 39
+        }
+      ]
+    },
     "de32e20193ad1042": {
       "source": "知道了",
       "kind": "text",
@@ -12950,7 +13342,7 @@
       "refs": [
         {
           "file": "src/state/usageSettingsView.js",
-          "line": 55,
+          "line": 56,
           "column": 80
         }
       ]
@@ -13071,6 +13463,18 @@
         }
       ]
     },
+    "e0cefd6c85bc663d": {
+      "source": "内置价格表随应用版本更新；点「检查价格表」会访问 GitHub 查找单独发布的价格表。内置价格表不认识的模型按 LiteLLM 社区价格表估算，标为近似。每次启动时以及社区价格表更新后，后台会重算未定价的调用和按社区价估算的调用；内置价格表升级后（随应用更新，或点「检查价格表」装上新表），内置价格被修正的那段时间里的调用也会在后台重算。其余已算出的费用不变。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageSettingsView.js",
+          "line": 27,
+          "column": 3
+        }
+      ]
+    },
     "e12978bbcbcbd843": {
       "source": "按天",
       "kind": "text",
@@ -13090,7 +13494,7 @@
       "refs": [
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 255,
+          "line": 239,
           "column": 58
         }
       ]
@@ -13232,12 +13636,12 @@
         },
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 190,
+          "line": 174,
           "column": 19
         },
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 208,
+          "line": 192,
           "column": 14
         }
       ]
@@ -13405,7 +13809,7 @@
       "refs": [
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 210,
+          "line": 194,
           "column": 49
         }
       ]
@@ -13477,7 +13881,7 @@
       "refs": [
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 263,
+          "line": 247,
           "column": 31
         }
       ]
@@ -13525,7 +13929,7 @@
       "refs": [
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 27,
+          "line": 28,
           "column": 49
         }
       ]
@@ -13662,7 +14066,7 @@
       "refs": [
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 73,
+          "line": 74,
           "column": 19
         }
       ]
@@ -13710,7 +14114,7 @@
       "refs": [
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 27,
+          "line": 28,
           "column": 25
         }
       ]
@@ -14086,6 +14490,18 @@
         }
       ]
     },
+    "f5f4dd47e6161188": {
+      "source": "内置价格与社区价格不一致",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/UsagePricingPanel.vue",
+          "line": 88,
+          "column": 34
+        }
+      ]
+    },
     "f61e03f047b786d5": {
       "source": "{0} 的最大输出 Token 必须为正整数",
       "kind": "template",
@@ -14151,6 +14567,18 @@
         }
       ]
     },
+    "f74e9d01f4dca5f8": {
+      "source": "社区：{0}",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/state/usagePricingView.js",
+          "line": 113,
+          "column": 22
+        }
+      ]
+    },
     "f79fd0a25ccaae28": {
       "source": "实时用量统计已关闭",
       "kind": "text",
@@ -14158,7 +14586,7 @@
       "refs": [
         {
           "file": "src/components/settings/UsageSettingsSection.vue",
-          "line": 56,
+          "line": 59,
           "column": 40
         }
       ]
@@ -14235,7 +14663,7 @@
       "refs": [
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 27,
+          "line": 28,
           "column": 61
         }
       ]
@@ -14398,12 +14826,17 @@
         },
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 188,
+          "line": 172,
           "column": 19
         },
         {
           "file": "src/state/usageLocalModel.js",
-          "line": 207,
+          "line": 191,
+          "column": 14
+        },
+        {
+          "file": "src/state/usagePricingView.js",
+          "line": 21,
           "column": 14
         }
       ]
@@ -14540,7 +14973,7 @@
       "refs": [
         {
           "file": "src/components/settings/UsageSettingsSection.vue",
-          "line": 106,
+          "line": 119,
           "column": 112
         }
       ]
