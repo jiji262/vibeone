@@ -108,7 +108,7 @@ func ResolveModel(catalog Catalog, input ResolveInput) (Entry, bool) {
 	if found {
 		return match.Entry, true
 	}
-	target, found := input.Aliases[input.Model]
+	target, found := aliasTarget(input.Aliases, input.Model)
 	if !found {
 		return Entry{}, false
 	}
@@ -117,6 +117,16 @@ func ResolveModel(catalog Catalog, input ResolveInput) (Entry, bool) {
 		Region: input.Region, Tier: input.Tier, At: input.At,
 	})
 	return match.Entry, found
+}
+
+// aliasTarget 先按原名查用户别名,再按归一化后的模型名查:用户可能照库里看到的
+// 带前缀原名配别名,也可能只配了去前缀的名字。
+func aliasTarget(aliases map[string]string, model string) (string, bool) {
+	if target, found := aliases[model]; found {
+		return target, true
+	}
+	target, found := aliases[NormalizeModelID(model)]
+	return target, found
 }
 
 // ValidateAliasesAgainstCatalog requires current canonical targets and forbids shadowing official IDs.

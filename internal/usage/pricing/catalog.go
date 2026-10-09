@@ -122,7 +122,7 @@ func (catalog Catalog) earliestEntry(input LookupInput) (Entry, bool) {
 
 func matchesLookupRoute(entry Entry, input LookupInput) bool {
 	return entry.Provider == input.Provider && entry.BillingSurface == input.BillingSurface &&
-		matchesRoute(entry, input.Region, input.Tier) && matchesModel(entry, input.Model)
+		matchesRoute(entry, input.Region, input.Tier) && matchesModel(entry, NormalizeModelID(input.Model))
 }
 
 func matchesRoute(entry Entry, region, tier string) bool {
