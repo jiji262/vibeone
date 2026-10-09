@@ -67,11 +67,19 @@ func repriceProbeCopyPath(t *testing.T, dir string) string {
 		t.Fatal(err)
 	}
 	for _, candidate := range []string{absolute, resolved} {
-		if slices.Contains(strings.Split(filepath.ToSlash(candidate), "/"), ".vibeone") {
+		if repriceProbeUnderLiveData(candidate) {
 			t.Fatalf("%s=%s 指向 .vibeone 下的 live 数据,只能指向拷出来的副本目录", repriceProbeEnv, dir)
 		}
 	}
 	return filepath.Join(resolved, "usage.db")
+}
+
+// repriceProbeUnderLiveData 判断路径里是否有一段是 live 数据目录 .vibeone。
+// 不区分大小写:macOS 默认的 APFS 上 .VIBEONE、.VibeOne 就是 live 目录,EvalSymlinks 也不会把大小写规范化。
+func repriceProbeUnderLiveData(path string) bool {
+	return slices.ContainsFunc(strings.Split(filepath.ToSlash(path), "/"), func(segment string) bool {
+		return strings.EqualFold(segment, ".vibeone")
+	})
 }
 
 func repriceProbeUnpriced(t *testing.T, db *store.Store) map[string]int {
@@ -90,5 +98,30 @@ func repriceProbeUnpriced(t *testing.T, db *store.Store) map[string]int {
 			return counts
 		}
 		afterID = page[len(page)-1].ID
+	}
+}
+
+// macOS 默认的 APFS 不区分大小写,.VIBEONE、.VibeOne 指向的就是 live 目录,
+// EvalSymlinks 又不会把大小写规范化,所以守卫必须按不区分大小写比对路径段。
+func TestRepriceProbeGuardMatchesLiveDataCaseInsensitively(t *testing.T) {
+	for _, path := range []string{
+		"/Users/u/.vibeone/data/usage",
+		"/Users/u/.VIBEONE/data/usage",
+		"/Users/u/.VibeOne/data/usage",
+		"/Users/u/.vibeone",
+	} {
+		if !repriceProbeUnderLiveData(path) {
+			t.Errorf("%s 在 live 数据目录下,应被拒绝", path)
+		}
+	}
+	for _, path := range []string{
+		"/tmp/probe-copy",
+		"/Users/u/vibeone/data/usage",
+		"/Users/u/.vibeone-copy/usage",
+		"/Users/u/backup.vibeone/usage",
+	} {
+		if repriceProbeUnderLiveData(path) {
+			t.Errorf("%s 不在 live 数据目录下,不应被拒绝", path)
+		}
 	}
 }

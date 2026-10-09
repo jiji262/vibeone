@@ -2558,11 +2558,19 @@ func repriceProbeCopyPath(t *testing.T, dir string) string {
 		t.Fatal(err)
 	}
 	for _, candidate := range []string{absolute, resolved} {
-		if slices.Contains(strings.Split(filepath.ToSlash(candidate), "/"), ".vibeone") {
+		if repriceProbeUnderLiveData(candidate) {
 			t.Fatalf("%s=%s 指向 .vibeone 下的 live 数据,只能指向拷出来的副本目录", repriceProbeEnv, dir)
 		}
 	}
 	return filepath.Join(resolved, "usage.db")
+}
+
+// repriceProbeUnderLiveData 判断路径里是否有一段是 live 数据目录 .vibeone。
+// 不区分大小写:macOS 默认的 APFS 上 .VIBEONE、.VibeOne 就是 live 目录,EvalSymlinks 也不会把大小写规范化。
+func repriceProbeUnderLiveData(path string) bool {
+	return slices.ContainsFunc(strings.Split(filepath.ToSlash(path), "/"), func(segment string) bool {
+		return strings.EqualFold(segment, ".vibeone")
+	})
 }
 
 func repriceProbeUnpriced(t *testing.T, db *store.Store) map[string]int {
@@ -2583,18 +2591,47 @@ func repriceProbeUnpriced(t *testing.T, db *store.Store) map[string]int {
 		afterID = page[len(page)-1].ID
 	}
 }
+
+// macOS 默认的 APFS 不区分大小写,.VIBEONE、.VibeOne 指向的就是 live 目录,
+// EvalSymlinks 又不会把大小写规范化,所以守卫必须按不区分大小写比对路径段。
+func TestRepriceProbeGuardMatchesLiveDataCaseInsensitively(t *testing.T) {
+	for _, path := range []string{
+		"/Users/u/.vibeone/data/usage",
+		"/Users/u/.VIBEONE/data/usage",
+		"/Users/u/.VibeOne/data/usage",
+		"/Users/u/.vibeone",
+	} {
+		if !repriceProbeUnderLiveData(path) {
+			t.Errorf("%s 在 live 数据目录下,应被拒绝", path)
+		}
+	}
+	for _, path := range []string{
+		"/tmp/probe-copy",
+		"/Users/u/vibeone/data/usage",
+		"/Users/u/.vibeone-copy/usage",
+		"/Users/u/backup.vibeone/usage",
+	} {
+		if repriceProbeUnderLiveData(path) {
+			t.Errorf("%s 不在 live 数据目录下,不应被拒绝", path)
+		}
+	}
+}
 ```
 
 - [ ] **Step 2:默认路径确认跳过,守卫确认生效**
 
 ```bash
-go test ./internal/usage/runtime/ -count=1 -run '^TestProbeRepriceRealCopy$' -v
+go test ./internal/usage/runtime/ -count=1 -run '^(TestProbeRepriceRealCopy|TestRepriceProbeGuardMatchesLiveDataCaseInsensitively)$' -v
 mkdir -p /tmp/vibeone-guard-check/.vibeone
-VIBEONE_PROBE_REPRICE_DB=/tmp/vibeone-guard-check/.vibeone go test ./internal/usage/runtime/ -count=1 -run '^TestProbeRepriceRealCopy$' -v
+for dir in .vibeone .VIBEONE; do
+  VIBEONE_PROBE_REPRICE_DB=/tmp/vibeone-guard-check/$dir go test ./internal/usage/runtime/ -count=1 -run '^TestProbeRepriceRealCopy$' -v
+done
+find /tmp/vibeone-guard-check -name 'usage.db*'
 rm -rf /tmp/vibeone-guard-check
+/tmp/vibeone-mutate.sh internal/usage/runtime/reprice_probe_test.go 's/return strings.EqualFold(segment, ".vibeone")/return segment == ".vibeone"/' ./internal/usage/runtime/ '^TestRepriceProbeGuardMatchesLiveDataCaseInsensitively$'
 ```
 
-预期:第一条输出 `--- SKIP`;第二条 `--- FAIL`,信息含「指向 .vibeone 下的 live 数据」,且没有打开任何数据库。
+预期:第一条 `TestProbeRepriceRealCopy` 输出 `--- SKIP`、`TestRepriceProbeGuardMatchesLiveDataCaseInsensitively` 输出 `--- PASS`;循环里 `.vibeone` 与 `.VIBEONE` 两次都是 `--- FAIL`,信息含「指向 .vibeone 下的 live 数据」;`find` 没有任何输出(没有建出 usage.db)。`.VIBEONE` 这一次是为 macOS 默认的 APFS 准备的:它不区分大小写,`.VIBEONE` 就是 live 目录,`EvalSymlinks` 也不会把大小写规范化,守卫按大小写敏感比对就会放行并连上 live 库(在区分大小写的文件系统上 `.VIBEONE` 不存在,会先在 `EvalSymlinks` 报 no such file,同样是 `--- FAIL`)。变异命令输出「变异被杀死」。
 
 - [ ] **Step 3:真机副本运行(须先征得用户同意拷贝用量库)**
 
