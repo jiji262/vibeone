@@ -109,7 +109,8 @@ func scanRequestProjectMetrics(scanner rowScanner) (usage.LogicalRequest, string
 		&item.Terminal.Name, &item.Terminal.Kind, &item.Status, &capture, &started, &ended}
 	destinations = append(destinations, tokens.destinations()...)
 	destinations = append(destinations, &project, &cost, &covered, &coverage.PricedAttempts,
-		&coverage.TotalAttempts, &coverage.PricedTokens, &coverage.TotalTokens, &errors)
+		&coverage.TotalAttempts, &coverage.PricedTokens, &coverage.TotalTokens,
+		&coverage.ApproximateAttempts, &coverage.ApproximateCostMicroUSD, &errors)
 	if err := scanner.Scan(destinations...); err != nil {
 		return item, "", nil, false, coverage, 0, err
 	}

@@ -155,7 +155,7 @@ func totalsFromCachedRows(rows []cachedRow) usage.DashboardKPIs {
 // aggregate cost makes Bucket.CostMicroUSD nil. Attempt coverage is authoritative:
 // when every attempt is priced, KnownCostMicroUSD is the complete snapshot cost.
 func knownCostForCachedMetrics(metrics cachedBucketMetrics) int64 {
-	if metrics.MetricsVersion >= cachedBucketMetricsVersion {
+	if metrics.MetricsVersion >= knownCostFieldMetricsVersion {
 		return metrics.KnownCostMicroUSD
 	}
 	// v2 stored the same subtotal on aggregate.Bucket. Keep old caches readable;

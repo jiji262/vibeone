@@ -60,12 +60,9 @@ func attachRequestProvenance(facts []aggregateFact, provenance map[string][]stri
 }
 
 func queryRequestAggregateFacts(ctx context.Context, tx *sql.Tx) ([]aggregateFact, error) {
-	query := "SELECT " + requestColumns + `,COALESCE(s.project,''),m.cost,
-		COALESCE(m.total_attempts,0)>0 AND m.total_attempts=m.priced_attempts,
-		COALESCE(m.priced_attempts,0),COALESCE(m.total_attempts,0),
-		COALESCE(m.priced_tokens,0),COALESCE(m.total_tokens,0),COALESCE(m.errors,0)
+	query := "SELECT " + requestColumns + "," + requestMetricsColumns + `
 		FROM logical_requests r LEFT JOIN sessions s ON s.id=r.session_id LEFT JOIN (` +
-		attemptMetricsSQL + `) m ON m.request_id=r.id ORDER BY r.started_at,r.id`
+		attemptMetricsSQL("") + `) m ON m.request_id=r.id ORDER BY r.started_at,r.id`
 	rows, err := tx.QueryContext(ctx, query)
 	if err != nil {
 		return nil, err
@@ -96,18 +93,6 @@ func scanRequestAggregateFact(scanner rowScanner) (aggregateFact, error) {
 		Retries: retryCount(coverage.TotalAttempts), Errors: errors}
 	return fact, nil
 }
-
-const attemptMetricsSQL = `SELECT request_id,
-	SUM(CASE WHEN cost_covered=1 AND cost_micro_usd IS NOT NULL THEN cost_micro_usd ELSE 0 END) cost,
-	SUM(CASE WHEN cost_covered=1 THEN 1 ELSE 0 END) priced_attempts,COUNT(*) total_attempts,
-	SUM(CASE WHEN cost_covered=1 THEN COALESCE(input_non_cached,0)+COALESCE(input_cache_read,0)+
-	COALESCE(input_cache_write,0)+COALESCE(input_cache_write_5m,0)+COALESCE(input_cache_write_1h,0)+
-	COALESCE(input_cache_write_unknown,0)+COALESCE(output_non_reasoning,0)+COALESCE(output_reasoning,0) ELSE 0 END) priced_tokens,
-	SUM(COALESCE(input_non_cached,0)+COALESCE(input_cache_read,0)+COALESCE(input_cache_write,0)+
-	COALESCE(input_cache_write_5m,0)+COALESCE(input_cache_write_1h,0)+COALESCE(input_cache_write_unknown,0)+
-	COALESCE(output_non_reasoning,0)+COALESCE(output_reasoning,0)) total_tokens,
-	SUM(CASE WHEN error<>'' OR http_status>=400 OR status='error' THEN 1 ELSE 0 END) errors
-	FROM network_attempts GROUP BY request_id`
 
 func scanCachedSession(scanner rowScanner) (usage.Session, bool, error) {
 	var hasRequests bool

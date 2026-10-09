@@ -130,6 +130,8 @@ func mergePriceCoverage(total *usage.PriceCoverage, item usage.PriceCoverage) {
 	total.TotalAttempts = saturatingAdd(total.TotalAttempts, item.TotalAttempts)
 	total.PricedTokens = saturatingAdd(total.PricedTokens, item.PricedTokens)
 	total.TotalTokens = saturatingAdd(total.TotalTokens, item.TotalTokens)
+	total.ApproximateAttempts = saturatingAdd(total.ApproximateAttempts, item.ApproximateAttempts)
+	total.ApproximateCostMicroUSD = saturatingAdd(total.ApproximateCostMicroUSD, item.ApproximateCostMicroUSD)
 }
 
 func filteredLegacyFacts(ctx context.Context, tx *sql.Tx, filter usage.DashboardFilter) ([]aggregateFact, error) {

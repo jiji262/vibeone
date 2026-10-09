@@ -126,17 +126,9 @@ func querySessionAggregateFactsWindow(ctx context.Context, tx *sql.Tx,
 
 func queryRequestAggregateFactsBetween(ctx context.Context, tx *sql.Tx,
 	start, end time.Time) ([]aggregateFact, error) {
-	metrics := `SELECT a.request_id,SUM(a.cost_micro_usd) cost,
-		SUM(CASE WHEN a.cost_covered=1 THEN 1 ELSE 0 END) priced_attempts,COUNT(*) total_attempts,
-		SUM(CASE WHEN a.cost_covered=1 THEN ` + attemptTokenExpression("a") + ` ELSE 0 END) priced_tokens,
-		SUM(` + attemptTokenExpression("a") + `) total_tokens,
-		SUM(CASE WHEN a.error<>'' OR a.http_status>=400 OR a.status='error' THEN 1 ELSE 0 END) errors
-		FROM network_attempts a JOIN logical_requests selected ON selected.id=a.request_id
-		WHERE selected.started_at>=? AND selected.started_at<? GROUP BY a.request_id`
-	query := "SELECT " + requestColumns + `,COALESCE(s.project,''),m.cost,
-		COALESCE(m.total_attempts,0)>0 AND m.total_attempts=m.priced_attempts,
-		COALESCE(m.priced_attempts,0),COALESCE(m.total_attempts,0),COALESCE(m.priced_tokens,0),
-		COALESCE(m.total_tokens,0),COALESCE(m.errors,0) FROM logical_requests r
+	metrics := attemptMetricsSQL(`JOIN logical_requests selected ON selected.id=a.request_id
+		WHERE selected.started_at>=? AND selected.started_at<?`)
+	query := "SELECT " + requestColumns + "," + requestMetricsColumns + ` FROM logical_requests r
 		LEFT JOIN sessions s ON s.id=r.session_id LEFT JOIN (` + metrics + `) m ON m.request_id=r.id
 		WHERE r.started_at>=? AND r.started_at<? ORDER BY r.started_at,r.id`
 	args := []any{timestamp(start), timestamp(end), timestamp(start), timestamp(end)}
