@@ -19,6 +19,8 @@ const (
 	MaxCommunityTableBytes = 16 << 20
 
 	communityVersionDigestChars = 12
+	// communityShrinkDivisor:新表可用条目不得少于上次好副本的 1/2。
+	communityShrinkDivisor = 2
 )
 
 type communityKey struct {
@@ -100,4 +102,17 @@ func (table *CommunityTable) Len() int {
 		return 0
 	}
 	return len(table.entries)
+}
+
+// ValidateCommunityReport 判断一张新解析的社区表能否替换现有副本;previousUsable 为 0 表示没有旧副本。
+func ValidateCommunityReport(report CommunityReport, previousUsable int) error {
+	if report.Usable < MinCommunityEntries {
+		return fmt.Errorf("community price table has %d usable entries, need at least %d",
+			report.Usable, MinCommunityEntries)
+	}
+	if report.Usable*communityShrinkDivisor < previousUsable {
+		return fmt.Errorf("community price table shrank from %d to %d usable entries",
+			previousUsable, report.Usable)
+	}
+	return nil
 }
