@@ -149,9 +149,11 @@ func composeUsageAgent(input usageAgentCompositionInput) (agent.RunnerConfig, er
 	if err != nil {
 		return agent.RunnerConfig{}, err
 	}
+	maintenance := newPricingMaintenanceHook(pricingMaintenanceInput{pricing: adapters.pricing,
+		store: input.database, community: adapters.community, settings: settings})
 	serviceInstance, hooks, err := buildUsageAgentService(usageAgentServiceInput{database: input.database,
 		adapters: adapters, settings: settings, scans: scans, dependencies: input.dependencies,
-		sourceTokens: sourceTokens, catalog: input.catalog, fanoutAppender: appender})
+		sourceTokens: sourceTokens, catalog: input.catalog, fanoutAppender: appender, maintenance: maintenance})
 	if err != nil {
 		return agent.RunnerConfig{}, err
 	}
@@ -160,43 +162,9 @@ func composeUsageAgent(input usageAgentCompositionInput) (agent.RunnerConfig, er
 		return agent.RunnerConfig{}, fmt.Errorf("resolve usage IPC paths: %w", err)
 	}
 	hooks = append([]agent.LifecycleHook{input.owner}, hooks...)
-	hooks = append(hooks, &repriceHook{pricing: adapters.pricing, store: input.database},
-		&bucketWarmHook{store: input.database})
+	hooks = append(hooks, maintenance, &bucketWarmHook{store: input.database})
 	return agent.RunnerConfig{Paths: paths, Service: serviceInstance, Events: adapters.events,
 		Scheduler: scheduler, Hooks: hooks}, nil
-}
-
-// repriceHook 在 agent 启动后后台补价:历史上未定价的 attempts、按社区价算过的 attempts,以及冻结时引用的
-// 精选条目已被当前精选表修正的已定价 attempts。摄入冻结价策略让引擎和目录升级只作用于
-// 新数据,存量行靠这条启动自愈路径追平;没有可补的行时只花一次分页只读扫描。
-type repriceHook struct {
-	pricing *usageruntime.Pricing
-	store   *store.Store
-	cancel  context.CancelFunc
-}
-
-func (hook *repriceHook) Start(context.Context) error {
-	ctx, cancel := context.WithCancel(context.Background())
-	hook.cancel = cancel
-	go func() {
-		count, err := hook.pricing.RepriceStored(ctx, hook.store,
-			usageruntime.RepriceScope{Corrections: true, Community: true})
-		if err != nil && ctx.Err() == nil {
-			logger.Errorf("历史用量补价失败: %v", err)
-			return
-		}
-		if count > 0 {
-			logger.Infof("历史用量补价完成 repriced=%d", count)
-		}
-	}()
-	return nil
-}
-
-func (hook *repriceHook) Shutdown(context.Context) error {
-	if hook.cancel != nil {
-		hook.cancel()
-	}
-	return nil
 }
 
 func buildUsageCollection(input usageCollectionInput) (*usageruntime.SettingsAdapter, *agent.Scheduler, *usageruntime.ScanController, error) {
@@ -300,7 +268,9 @@ func buildUsageAgentService(input usageAgentServiceInput) (*service.Service, []a
 	}
 	instance, err := service.New(service.Config{Repository: input.adapters.repository,
 		ArtifactReader: input.adapters.artifacts, SettingsStore: input.settings, ScanController: input.scans,
-		PricingUpdater: input.adapters.pricing, AgentControl: usageAgentSelfControl{}, OTelControl: otelControl,
+		PricingUpdater: catalogCheckReprice{PricingUpdater: input.adapters.pricing,
+			onInstalled: input.maintenance.catalogInstalled},
+		AgentControl: usageAgentSelfControl{}, OTelControl: otelControl, CommunityPrices: input.maintenance,
 		OnError: func(operation string, cause error) {
 			logger.Errorf("用量服务 %s 失败: %v", operation, cause)
 		}})

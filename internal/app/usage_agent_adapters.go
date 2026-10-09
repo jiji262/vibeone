@@ -25,6 +25,7 @@ type usageAgentAdapters struct {
 	health      *usageruntime.RuntimeHealth
 	runtimeGaps *usageruntime.RuntimeGapSink
 	indexing    *usageruntime.IncrementalIndexHook
+	community   *pricing.CommunityFetcher
 }
 
 func wireUsageOutbox(
@@ -54,7 +55,11 @@ func buildUsageAgentAdapters(database *store.Store, blobs store.BlobStore) (usag
 	if err != nil {
 		return usageAgentAdapters{}, err
 	}
-	pricingAdapter, pricedIngest, repository, err := buildUsagePricingAdapters(database, indexedIngest)
+	community, err := pricing.NewCommunityFetcher(pricing.CommunityFetcherConfig{})
+	if err != nil {
+		return usageAgentAdapters{}, fmt.Errorf("create community price fetcher: %w", err)
+	}
+	pricingAdapter, pricedIngest, repository, err := buildUsagePricingAdapters(database, indexedIngest, community)
 	if err != nil {
 		return usageAgentAdapters{}, err
 	}
@@ -90,7 +95,7 @@ func buildUsageAgentAdapters(database *store.Store, blobs store.BlobStore) (usag
 	return usageAgentAdapters{repository: healthRepository,
 		artifacts: artifacts, events: events, evidence: evidence, rawCursors: rawCursors,
 		diagnostics: diagnostics, pricing: pricingAdapter, ingest: pricedIngest,
-		health: health, runtimeGaps: runtimeGaps, indexing: indexing}, nil
+		health: health, runtimeGaps: runtimeGaps, indexing: indexing, community: community}, nil
 }
 
 func buildUsageIndexAdapters(
@@ -109,9 +114,9 @@ func buildUsageIndexAdapters(
 }
 
 func buildUsagePricingAdapters(
-	database *store.Store, ingest collector.IngestStore,
+	database *store.Store, ingest collector.IngestStore, community *pricing.CommunityFetcher,
 ) (*usageruntime.Pricing, *usageruntime.PricedIngest, *usageruntime.Repository, error) {
-	updater, err := pricing.NewUpdater(pricing.UpdateConfig{CatalogPath: appdata.UsagePriceCatalogPath()})
+	updater, err := pricing.NewUpdater(pricing.UpdateConfig{CatalogPath: appdata.UsagePriceCatalogPath(), Community: community})
 	if err != nil {
 		return nil, nil, nil, fmt.Errorf("create usage pricing updater: %w", err)
 	}
