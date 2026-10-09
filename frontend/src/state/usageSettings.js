@@ -36,7 +36,7 @@ function normalizedSettings(settings) {
 }
 
 function createStoreState() {
-  return reactive({ settings: { otelEnabled: true }, health: null, priceResult: null, ready: false, loading: false, saving: false, error: "", lastAction: "", revision: 0 });
+  return reactive({ settings: { otelEnabled: true }, health: null, priceResult: null, communityResult: null, ready: false, loading: false, saving: false, error: "", lastAction: "", revision: 0 });
 }
 
 function healthTime(health) { const value = Date.parse(health?.generatedAt); return Number.isFinite(value) ? value : Number.NEGATIVE_INFINITY; }
@@ -47,7 +47,7 @@ function acceptHealth(store, health) {
 function sourceUpdate(source) { return { enabled: Boolean(source?.enabled), roots: uniqueText(source?.roots) }; }
 function settingsUpdatePayload(settings) {
   if (!validSettings(settings)) return null;
-  return { sources: { claudeCode: sourceUpdate(settings.sources.claudeCode), codex: sourceUpdate(settings.sources.codex) }, modelAliases: settings.pricing.modelAliases, scanIntervalMinutes: settings.scanIntervalMinutes, backfillDays: settings.backfillDays };
+  return { sources: { claudeCode: sourceUpdate(settings.sources.claudeCode), codex: sourceUpdate(settings.sources.codex) }, modelAliases: settings.pricing.modelAliases, scanIntervalMinutes: settings.scanIntervalMinutes, backfillDays: settings.backfillDays, communityPriceAutoUpdate: settings.communityPriceAutoUpdate !== false };
 }
 
 function mergedSettings(nextSettings, result) {
@@ -132,6 +132,19 @@ function createSourceActions(store, context, api) {
       if (!name || !allowed.has(value)) return Promise.resolve(null);
       return enqueueMutation(store, context, api, "UpdateUsageSettings", (settings) => ({ ...settings, pricing: { ...settings.pricing, modelAliases: { ...settings.pricing.modelAliases, [name]: value } } }));
     },
+    setCommunityAutoUpdate(enabled) { return enqueueMutation(store, context, api, "UpdateUsageSettings", (settings) => ({ ...settings, communityPriceAutoUpdate: Boolean(enabled) })); },
+  };
+}
+
+// 价格表 / 社区价格表变化后整份重读设置,让版本、清单与开关一起刷新;失败时保留旧数据并说明。
+function createSettingsReloader(store, context, api) {
+  return async (failureText) => {
+    const settings = await Promise.resolve(api.settings?.()).catch(() => null);
+    if (!validSettings(settings)) { store.error = failureText; return false; }
+    context.confirmed = normalizedSettings(settings);
+    context.pending = [];
+    store.settings = context.confirmed;
+    return true;
   };
 }
 
@@ -140,6 +153,7 @@ function createServiceActions(store, context, api) {
     store.error = ""; store.lastAction = action; context.serviceActions += 1; syncSaving(context);
     try { return await callback(); } catch (error) { store.error = actionError(error); return null; } finally { context.serviceActions -= 1; syncSaving(context); }
   };
+  const reloadSettings = createSettingsReloader(store, context, api);
   const refreshHealth = async () => {
     const health = await Promise.resolve(api.health?.()).catch(() => null);
     acceptHealth(store, health);
@@ -149,13 +163,14 @@ function createServiceActions(store, context, api) {
     setOTelEnabled: (enabled) => run("SetUsageOTelEnabled", async () => { const result = await api.setOTelEnabled(Boolean(enabled)); if (store.settings) store.settings.otelEnabled = result?.enabled ?? Boolean(enabled); if (result !== null) await refreshHealth(); return result; }),
     async checkPriceCatalogUpdate() {
       const result = await run("CheckUsagePriceCatalogUpdate", () => api.checkPriceCatalogUpdate());
-      if (result === null) return null;
-      const settings = await Promise.resolve(api.settings?.()).catch(() => null);
-      if (!validSettings(settings)) { store.error = "价格表已更新，但设置重载失败；仍显示旧数据"; return null; }
-      context.confirmed = normalizedSettings(settings);
-      context.pending = [];
-      store.settings = context.confirmed;
+      if (result === null || !(await reloadSettings("价格表已更新，但设置重载失败；仍显示旧数据"))) return null;
       store.priceResult = result;
+      return result;
+    },
+    async updateCommunityPrices() {
+      const result = await run("UpdateUsageCommunityPrices", () => api.updateCommunityPrices());
+      if (result === null || !(await reloadSettings("社区价格表检查完成，但设置重载失败；仍显示旧数据"))) return null;
+      store.communityResult = result;
       return result;
     },
     scan: (mode = "scan", sourceIDs = []) => run("RunUsageScan", () => api.scan(scanRequest(mode, sourceIDs))),
