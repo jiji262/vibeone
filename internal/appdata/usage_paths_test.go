@@ -64,6 +64,7 @@ func TestAllUsageGettersAreCleanDescendants(t *testing.T) {
 		UsageProducerStateRootPath(), UsageExportsRootPath(), UsageIPCTokenPath(), UsageEventCursorPath(),
 		UsageBridgeCursorPath(), UsageOverlayPath(), UsageWindowsTaskXMLPath(), UsagePriceCatalogPath(),
 		UsagePriceCatalogTempPath(), UsageAgentLockPath(),
+		UsageCommunityPricePath(), UsageCommunityPriceMetaPath(), UsageCommunityPriceLockPath(),
 	}
 	producer, err := UsageProducerStatePath("agent")
 	if err != nil {
