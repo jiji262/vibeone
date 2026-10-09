@@ -86,6 +86,10 @@ func NormalizeSettings(settings *Settings) error {
 	for i := range settings.Pricing.CurrentPrices {
 		settings.Pricing.CurrentPrices[i].EffectiveAt = settings.Pricing.CurrentPrices[i].EffectiveAt.UTC()
 	}
+	if at := settings.Pricing.CommunityTable.FetchedAt; at != nil {
+		utc := at.UTC()
+		settings.Pricing.CommunityTable.FetchedAt = &utc
+	}
 	return ValidateSettings(*settings)
 }
 

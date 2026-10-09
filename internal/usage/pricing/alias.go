@@ -20,6 +20,7 @@ type UnknownModel struct {
 	Tier           string `json:"tier,omitempty"`
 	Model          string `json:"model"`
 	Count          int64  `json:"count"`
+	Reason         string `json:"reason,omitempty"`
 }
 
 // OfficialModelOption is a current official model and its effective prices.
@@ -40,18 +41,23 @@ type OfficialModelOption struct {
 
 // PricingSettingsView is the pure DTO consumed by the root usage service.
 type PricingSettingsView struct {
-	CatalogVersion string                `json:"catalogVersion"`
-	EffectiveAt    time.Time             `json:"effectiveAt"`
-	OfficialModels []OfficialModelOption `json:"officialModels"`
-	Aliases        []AliasMapping        `json:"aliases"`
-	UnknownQueue   []UnknownModel        `json:"unknownQueue"`
+	CatalogVersion  string                `json:"catalogVersion"`
+	EffectiveAt     time.Time             `json:"effectiveAt"`
+	OfficialModels  []OfficialModelOption `json:"officialModels"`
+	Aliases         []AliasMapping        `json:"aliases"`
+	UnknownQueue    []UnknownModel        `json:"unknownQueue"`
+	Community       CommunityStatus       `json:"community"`
+	CommunityModels []CommunityModelUsage `json:"communityModels"`
+	PriceMismatches []PriceMismatch       `json:"priceMismatches"`
 }
 
 // SettingsProjectionInput supplies user-owned aliases and observed unknowns.
 type SettingsProjectionInput struct {
-	At            time.Time
-	Aliases       map[string]string
-	UnknownModels []UnknownModel
+	At              time.Time
+	Aliases         map[string]string
+	UnknownModels   []UnknownModel
+	CommunityStatus CommunityStatus       // 设置页展示用;社区表本身经 Sources.Community 传入
+	CommunityModels []CommunityModelUsage // 按社区价估算过的模型与次数(store 统计)
 }
 
 // AliasCompatibilityError lists aliases incompatible with a candidate catalog.
@@ -96,11 +102,14 @@ func BuildPricingSettingsViewFromSources(sources Sources, input SettingsProjecti
 		return PricingSettingsView{}, err
 	}
 	view := PricingSettingsView{
-		CatalogVersion: catalog.Version,
-		EffectiveAt:    input.At.UTC(),
-		OfficialModels: currentModelOptions(catalog, input.At),
-		Aliases:        sortedAliasMappings(input.Aliases),
-		UnknownQueue:   unresolvedModels(sources, input),
+		CatalogVersion:  catalog.Version,
+		EffectiveAt:     input.At.UTC(),
+		OfficialModels:  currentModelOptions(catalog, input.At),
+		Aliases:         sortedAliasMappings(input.Aliases),
+		UnknownQueue:    unresolvedModels(sources, input),
+		Community:       input.CommunityStatus,
+		CommunityModels: append([]CommunityModelUsage{}, input.CommunityModels...),
+		PriceMismatches: priceMismatches(sources.Catalog, sources.Community, input.At),
 	}
 	return view, nil
 }
@@ -217,6 +226,7 @@ func unresolvedModels(sources Sources, input SettingsProjectionInput) []UnknownM
 			At: input.At, Aliases: input.Aliases,
 		})
 		if !found {
+			model.Reason = unknownModelReason(sources.Catalog, model)
 			unknown = append(unknown, model)
 		}
 	}
