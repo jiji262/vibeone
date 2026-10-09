@@ -14,12 +14,14 @@ const repriceListPageSize = 2000
 type RepriceStore interface {
 	ListRepriceCandidates(ctx context.Context, selector usage.RepriceSelector, afterID string, limit int) ([]usage.NetworkAttempt, error)
 	ListReferencedPricingSnapshots(ctx context.Context) ([]usage.PricingSnapshot, error)
+	ListPricedSnapshotModels(ctx context.Context) ([]usage.SnapshotModel, error)
 	ApplyRepricedAttempts(ctx context.Context, attempts []usage.NetworkAttempt, snapshots []usage.PricingSnapshot) (int, error)
 }
 
 // RepriceScope 决定本轮补价范围;未定价的行总在范围内。
 type RepriceScope struct {
-	// Corrections 同时重算「冻结时引用的精选条目已被当前精选表修正」的已定价行。
+	// Corrections 同时重算「冻结时引用的精选条目已被当前精选表修正」的已定价行,
+	// 以及经用户别名定价、而当前精选表已收录为官方模型的已定价行。
 	Corrections bool
 }
 
@@ -69,6 +71,11 @@ func repriceSelector(ctx context.Context, repo RepriceStore, catalog pricing.Cat
 		return usage.RepriceSelector{}, err
 	}
 	selector.SnapshotIDs = correctedSnapshotIDs(catalog, snapshots)
+	models, err := repo.ListPricedSnapshotModels(ctx)
+	if err != nil {
+		return usage.RepriceSelector{}, err
+	}
+	selector.SnapshotModels = supersededAliasModels(catalog, snapshots, models)
 	return selector, nil
 }
 

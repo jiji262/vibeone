@@ -40,11 +40,25 @@ func (stub *repriceStoreStub) ListRepriceCandidates(_ context.Context, selector 
 
 func stubSelects(selector usage.RepriceSelector, attempt usage.NetworkAttempt) bool {
 	unpriced := !attempt.CostCovered && attempt.CostMicroUSD == nil
+	if slices.Contains(selector.SnapshotModels, usage.SnapshotModel{SnapshotID: attempt.PricingSnapshotID, Model: attempt.Model}) {
+		return true
+	}
 	return selector.Unpriced && unpriced || slices.Contains(selector.SnapshotIDs, attempt.PricingSnapshotID)
 }
 
 func (stub *repriceStoreStub) ListReferencedPricingSnapshots(context.Context) ([]usage.PricingSnapshot, error) {
 	return stub.referenced, nil
+}
+
+func (stub *repriceStoreStub) ListPricedSnapshotModels(context.Context) ([]usage.SnapshotModel, error) {
+	models := make([]usage.SnapshotModel, 0)
+	for _, attempt := range stub.attempts {
+		item := usage.SnapshotModel{SnapshotID: attempt.PricingSnapshotID, Model: attempt.Model}
+		if attempt.CostCovered && item.SnapshotID != "" && !slices.Contains(models, item) {
+			models = append(models, item)
+		}
+	}
+	return models, nil
 }
 
 func (stub *repriceStoreStub) ApplyRepricedAttempts(_ context.Context, attempts []usage.NetworkAttempt, snapshots []usage.PricingSnapshot) (int, error) {

@@ -65,3 +65,19 @@ func sameMultiplier(left, right string) bool {
 	rightValue, rightErr := parseMultiplier(right)
 	return leftErr == nil && rightErr == nil && leftValue.Cmp(rightValue) == 0
 }
+
+// SnapshotModelSuperseded 判断按快照条目定价的某个原始模型名,当前精选表是否已在同一计费路由上
+// 收录为另一条官方条目(按查价同一规则归一化,不看生效区间)。
+// 查价时官方条目优先于用户别名:经别名按旧目标定价的历史调用,换成当前表会落到新条目上,需要重算。
+// 不看区间是有意的取超集:调用时刻恰好落在价格空档的行,重算后金额不变,只换成新版快照。
+func SnapshotModelSuperseded(catalog Catalog, snapshotEntry Entry, model string) bool {
+	normalized := NormalizeModelID(model)
+	for _, entry := range catalog.Entries {
+		if entry.Provider == snapshotEntry.Provider && entry.BillingSurface == snapshotEntry.BillingSurface &&
+			matchesRoute(entry, snapshotEntry.Region, snapshotEntry.Tier) && matchesModel(entry, normalized) &&
+			entry.CanonicalModel != snapshotEntry.CanonicalModel {
+			return true
+		}
+	}
+	return false
+}

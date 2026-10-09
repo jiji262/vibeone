@@ -6,4 +6,13 @@ type RepriceSelector struct {
 	Unpriced bool `json:"unpriced"`
 	// SnapshotIDs 选中冻结价引用这些定价快照的行,用于精选价被修正后的重算。
 	SnapshotIDs []string `json:"snapshotIds,omitempty"`
+	// SnapshotModels 只选中「引用该快照且原始模型名为该值」的行,用于经用户别名定价、
+	// 后来被精选表收录为官方模型的调用;同一快照下按其它模型名定价的行不动。
+	SnapshotModels []SnapshotModel `json:"snapshotModels,omitempty"`
+}
+
+// SnapshotModel 是已定价行引用的一个定价快照,与按它定价的一个原始模型名。
+type SnapshotModel struct {
+	SnapshotID string `json:"snapshotId"`
+	Model      string `json:"model"`
 }

@@ -21,9 +21,9 @@ func TestRepriceStoredKeepsPricesFrozenByNewerCatalog(t *testing.T) {
 	if err != nil || count != 0 || store.applied != nil || len(store.selectors[0].SnapshotIDs) != 0 {
 		t.Fatalf("newer catalog price overwritten by older catalog: %d/%v selectors=%#v", count, err, store.selectors)
 	}
-	// 对照:同一份快照遇到不比它旧的表,费率对不上照常重算,说明上面没被选中只因为版本更新。
+	// 对照:同一份快照遇到比它新的表,费率对不上照常重算,说明上面没被选中只因为冻结它的表更新。
 	current := correctedSolCatalog()
-	current.Version = newer.Version
+	current.Version = "2026-12-01"
 	if ids := correctedSnapshotIDs(current, store.referenced); len(ids) != 1 {
 		t.Fatalf("same-version catalog with different rates must still correct: %v", ids)
 	}

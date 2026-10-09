@@ -54,7 +54,7 @@ func (store *Store) ListRepriceCandidates(ctx context.Context, selector usage.Re
 }
 
 func repriceCondition(selector usage.RepriceSelector) (string, []any) {
-	parts := make([]string, 0, 2)
+	parts := make([]string, 0, 3)
 	var args []any
 	if selector.Unpriced {
 		parts = append(parts, unpricedAttemptCondition)
@@ -62,6 +62,11 @@ func repriceCondition(selector usage.RepriceSelector) (string, []any) {
 	if ids := uniqueStrings(selector.SnapshotIDs); len(ids) > 0 {
 		parts = append(parts, "a.pricing_snapshot_id IN ("+placeholders(len(ids))+")")
 		args = append(args, stringArgs(ids)...)
+	}
+	if len(selector.SnapshotModels) > 0 {
+		condition, modelArgs := snapshotModelCondition(selector.SnapshotModels)
+		parts = append(parts, condition)
+		args = append(args, modelArgs...)
 	}
 	return strings.Join(parts, " OR "), args
 }
