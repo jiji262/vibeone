@@ -27,7 +27,12 @@ func TestProbeRepriceRealCopy(t *testing.T) {
 		t.Skip("设置 " + repriceProbeEnv + "=<usage.db 副本所在目录> 才运行")
 	}
 	ctx := context.Background()
-	db, err := store.Open(ctx, repriceProbeCopyPath(t, dir))
+	path := repriceProbeCopyPath(t, dir)
+	// 目录里没有 usage.db 时 store.Open 会新建空库,探针会在空库上假通过。
+	if _, err := os.Stat(path); err != nil {
+		t.Fatalf("%s=%s 里没有 usage.db 副本: %v", repriceProbeEnv, dir, err)
+	}
+	db, err := store.Open(ctx, path)
 	if err != nil {
 		t.Fatal(err)
 	}
