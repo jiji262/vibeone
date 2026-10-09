@@ -22,18 +22,16 @@ func TestCostSourceMigrationIsIdempotentAcrossReopen(t *testing.T) {
 		if !hasIndexPrefix(t, db.db, "network_attempts", []string{"cost_source", "id"}) {
 			t.Fatalf("round %d: network_attempts has no cost_source index", round)
 		}
-		if got := rowCount(t, db, "cost_source_backfill_done"); got != 1 {
-			t.Fatalf("round %d: backfill marker rows = %d, want 1", round, got)
-		}
 		if err := db.Close(); err != nil {
 			t.Fatal(err)
 		}
 	}
 }
 
-// 旧库升级:迁移前已定价的行一次性标为精选价,未定价的保持空来源;
-// 回填只做一次,之后写入的空来源行不会在下次开库时被改掉。
-func TestCostSourceMigrationBackfillsPricedRowsOnce(t *testing.T) {
+// 旧库升级不回填:迁移前已定价的行保持空来源,只有社区价行才写 litellm。
+// 回填要改写全部已定价行并逐行触发搜索文档触发器,真机 54 万行的库上让 Open 多阻塞 20~50 秒,
+// 首个查询必超时;而读侧只认 cost_source='litellm',空来源与 catalog 对所有查询等价。
+func TestCostSourceMigrationLeavesExistingRowsUntouched(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "private", "usage.db")
 	db := openPathForTest(t, path)
 	start := latencyFilter().FromUTC
@@ -49,16 +47,8 @@ func TestCostSourceMigrationBackfillsPricedRowsOnce(t *testing.T) {
 	}
 
 	db = openPathForTest(t, path)
-	assertCostSource(t, db, "attempt-priced", "catalog")
-	assertCostSource(t, db, "attempt-unpriced", "")
-	if _, err := db.db.Exec(`UPDATE network_attempts SET cost_source='' WHERE id='attempt-priced'`); err != nil {
-		t.Fatal(err)
-	}
-	if err := db.Close(); err != nil {
-		t.Fatal(err)
-	}
-	db = openPathForTest(t, path)
 	assertCostSource(t, db, "attempt-priced", "")
+	assertCostSource(t, db, "attempt-unpriced", "")
 	if err := db.Close(); err != nil {
 		t.Fatal(err)
 	}
@@ -74,13 +64,14 @@ func openPathForTest(t *testing.T, path string) *Store {
 	return db
 }
 
-// downgradeToPreCostSource 把库还原成 015 之前的形态:没有 cost_source 列与回填标记。
+// downgradeToPreCostSource 把库还原成 015 之前的形态:没有 cost_source 列与索引。
 func downgradeToPreCostSource(t *testing.T, db *Store) {
 	t.Helper()
 	for _, statement := range []string{
 		`DROP INDEX network_attempts_cost_source_idx`,
 		`ALTER TABLE network_attempts DROP COLUMN cost_source`,
-		`DROP TABLE cost_source_backfill_done`,
+		// 早期开发版建过一次性回填标记表;删掉它,旧库形态才不会碰巧让回填被跳过。
+		`DROP TABLE IF EXISTS cost_source_backfill_done`,
 	} {
 		if _, err := db.db.Exec(statement); err != nil {
 			t.Fatalf("%s: %v", statement, err)

@@ -32,22 +32,24 @@ func TestProbeCostSourceMigrationRealCopy(t *testing.T) {
 	}
 	opened := time.Since(started)
 	db.AwaitStartupMaintenance()
-	var catalog, community, priced, total int64
+	var legacy, catalog, community, unknown, total int64
 	row := db.db.QueryRow(`SELECT
-		(SELECT COUNT(*) FROM network_attempts WHERE cost_source='catalog'),
-		(SELECT COUNT(*) FROM network_attempts WHERE cost_source='litellm'),
-		(SELECT COUNT(*) FROM network_attempts WHERE cost_covered=1),
-		(SELECT COUNT(*) FROM network_attempts)`)
-	if err := row.Scan(&catalog, &community, &priced, &total); err != nil {
+		COALESCE(SUM(cost_covered=1 AND cost_source=''),0),
+		COALESCE(SUM(cost_covered=1 AND cost_source='catalog'),0),
+		COALESCE(SUM(cost_covered=1 AND cost_source='litellm'),0),
+		COALESCE(SUM(cost_source NOT IN ('','catalog','litellm')),0),
+		COUNT(*) FROM network_attempts`)
+	if err := row.Scan(&legacy, &catalog, &community, &unknown, &total); err != nil {
 		t.Fatal(err)
 	}
 	if err := db.Close(); err != nil {
 		t.Fatal(err)
 	}
-	t.Logf("open+migrate took %s; attempts=%d priced=%d catalog=%d litellm=%d",
-		opened, total, priced, catalog, community)
-	if catalog+community != priced {
-		t.Fatalf("priced rows without cost_source: priced=%d catalog=%d litellm=%d", priced, catalog, community)
+	// 015 不回填:迁移前定的价保持空来源(legacy),之后摄入的才写 catalog / litellm。
+	t.Logf("open+migrate took %s; attempts=%d priced: legacy=%d catalog=%d litellm=%d",
+		opened, total, legacy, catalog, community)
+	if unknown != 0 {
+		t.Fatalf("%d attempts carry an unknown cost_source", unknown)
 	}
 }
 
