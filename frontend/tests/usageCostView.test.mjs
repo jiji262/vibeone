@@ -88,6 +88,22 @@ test("完成横幅按状态码选文案:含近似时不说「精确值」", () =
   assert.equal(new Set(Object.values(COST_STATES).map(scanCompletionMessage)).size, 4);
 });
 
+// 后端在区间里一次调用都没有时也给 known=false(summarizeDashboardCost 要求 TotalAttempts>0 才算完整)。
+// 只断言文案不声称「有模型没价格」,不钉具体措辞。
+test("区间里没有任何调用时,完成横幅不说有模型还没有价格", () => {
+  const completion = (priceCoverage) => scanCompletionMessage(kpiCostState(localKpiRows(
+    [{ key: "estimated_cost_micro_usd", value: 0, known: false }],
+    { knownCostMicroUsd: 0, priceCoverage },
+  )));
+  const empty = completion({ pricedAttempts: 0, totalAttempts: 0 });
+  for (const state of [COST_STATES.unpriced, COST_STATES.partial]) {
+    assert.notEqual(empty, scanCompletionMessage(state), state);
+  }
+  assert.doesNotMatch(empty, /未定价|还没有价格/);
+  // 对照:真有调用却一次都没定价,仍是未定价文案。
+  assert.equal(completion({ pricedAttempts: 0, totalAttempts: 12 }), scanCompletionMessage(COST_STATES.unpriced));
+});
+
 test("费用视图只按数值与状态码分支,不拿中文文案做比较", () => {
   for (const path of ["../src/state/usageCostView.js", "../src/state/usageLocalModel.js"]) {
     assert.doesNotMatch(read(path), CHINESE_COMPARISON, path);

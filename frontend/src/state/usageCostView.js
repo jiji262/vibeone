@@ -39,10 +39,12 @@ function money(microUsd) {
 function coverageOf(pricing) {
   const coverage = pricing?.priceCoverage || {};
   const priced = wholeCount(coverage.pricedAttempts);
+  const total = wholeCount(coverage.totalAttempts);
   return {
     known: Number(pricing?.knownCostMicroUsd),
+    total,
     priced,
-    unpriced: Math.max(0, wholeCount(coverage.totalAttempts) - priced),
+    unpriced: Math.max(0, total - priced),
     approximateAttempts: wholeCount(coverage.approximateAttempts),
     approximateCost: wholeCount(coverage.approximateCostMicroUsd),
   };
@@ -61,7 +63,10 @@ function plainView(state) {
 }
 
 // 一次都没定价或区间为空时不给下限:显示 $0.00 会被读成「没花钱」。
+// 区间里一次调用都没有时后端同样给 known=false,但谈不上「有模型没价格」:不给状态码,
+// 完成横幅沿用默认文案,不说出「还没有价格的模型」。
 function partialView(coverage) {
+  if (coverage.total <= 0) return plainView("");
   if (!Number.isFinite(coverage.known) || coverage.known < 0 || coverage.priced <= 0 || coverage.unpriced <= 0) {
     return plainView(COST_STATES.unpriced);
   }

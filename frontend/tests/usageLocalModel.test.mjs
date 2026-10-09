@@ -147,16 +147,16 @@ test("部分定价时显示已知费用下限与未定价次数，不伪装成�
   assert.match(cost.note, /完整费用的下限/);
 });
 
-test("空区间或完全未定价时保持费用未知，不显示虚假的零元下限", () => {
-  for (const priceCoverage of [
-    { pricedAttempts: 0, totalAttempts: 0 },
-    { pricedAttempts: 0, totalAttempts: 12 },
+test("空区间或完全未定价时保持费用未知，不显示虚假的零元下限；空区间不标成未定价", () => {
+  for (const [priceCoverage, costState] of [
+    [{ pricedAttempts: 0, totalAttempts: 0 }, ""],
+    [{ pricedAttempts: 0, totalAttempts: 12 }, "unpriced"],
   ]) {
     const cost = localKpiRows([
       { key: "estimated_cost_micro_usd", value: 0, known: false },
     ], { knownCostMicroUsd: 0, priceCoverage })[0][0];
     assert.equal(cost.value, "—");
-    assert.equal(cost.costState, "unpriced");
+    assert.equal(cost.costState, costState);
     assert.deepEqual(cost.details, []);
   }
 });
