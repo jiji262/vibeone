@@ -99,7 +99,7 @@ Batch 2、3、4 按下面的原文做精确替换。本批写代码时这些行�
 | `internal/usage/store/reprice_snapshot_models.go` | `func (store *Store) ListPricedSnapshotModels(...)`、`func snapshotModelCondition(...)` | 各批不改 |
 | `internal/usage/reprice.go` | `` SnapshotModels []SnapshotModel `json:"snapshotModels,omitempty"` ``、`type SnapshotModel struct` | Batch 3 已在 `SnapshotModels` 字段之后加 `` Sources []string `json:"sources,omitempty"` ``(当前原文);后续各批不删、不改名 |
 | `internal/usage/store/buckets.go` | `rebuildRegisteredBucketCachesTx`(不改) | 本批测试辅助 `rebuildAllBucketsForTest` 要用它;Batch 3 已保留此函数,只补了守护测试(`reprice_buckets_test.go`) |
-| `internal/app/usage_agent.go` | `usageruntime.RepriceScope{Corrections: true}` | Batch 3 已改为两行 `count, err := hook.pricing.RepriceStored(ctx, hook.store,` / `usageruntime.RepriceScope{Corrections: true, Community: true})`(当前原文;`repriceHook` 连同上方 3 行注释在第 169-200 行);Batch 4 Task 4.11 用 `pricingMaintenanceHook` 整体替换 `repriceHook` |
+| `internal/app/usage_agent.go` | `usageruntime.RepriceScope{Corrections: true}` | Batch 3 已改为两行 `count, err := hook.pricing.RepriceStored(ctx, hook.store,` / `usageruntime.RepriceScope{Corrections: true, Community: true})`(Batch 3 合入时的原文);Batch 4 Task 4.11 已用 `pricingMaintenanceHook`(`usage_pricing_maintenance.go`)整体替换 `repriceHook`,`usage_agent.go` 里不再有这两行与 `repriceHook`,启动范围见下文 Batch 4 表的 `startupRepriceScope` |
 
 ### Batch 2 新增、后续批次依赖的锚点(Batch 2 已合入,实现后续批次时逐字保留)
 
@@ -110,12 +110,12 @@ Batch 2、3、4 按下面的原文做精确替换。本批写代码时这些行�
 | `internal/usage/pricing/resolve.go` | `CostSourceNone`(取值 `""`)、`CostSourceCatalog`(`"catalog"`)、`CostSourceCommunity`(`"litellm"`)、`CommunityRulePrefix = "litellm+"`、`type Sources struct`(`Catalog Catalog`、`Community *CommunityTable`)、`func ResolveWithSources(sources Sources, input ResolveInput) (Resolution, bool)`、`func EstimateResolved(sources Sources, resolution Resolution, attempt Attempt) Result` | Batch 3:`freezeAttemptPrice` 按定价结果写 `CostSourceCatalog` / `CostSourceCommunity`,近似统计与选行认 `CostSourceCommunity`;迁移 015 不回填,015 之前定价的行来源为空(`CostSourceNone`);Batch 4 Task 4.8。`cost_source` 列存的就是这三个取值,不改名、不改值 |
 | `internal/usage/pricing/types.go` | `` Source            CostSource `json:"source,omitempty"` ``(`Result` 的末字段) | Batch 3 Task 3.3:`freezeAttemptPrice` 只在 `Coverage` 为真时写 `string(result.Source)` |
 | `internal/usage/pricing/community.go` | `CommunityTableURL`、`CommunityVersionPrefix`、`MinCommunityEntries = 50`、`MaxCommunityTableBytes = 16 << 20`、`communityShrinkDivisor = 2`、`func ParseCommunityTable(raw []byte) (CommunityTable, CommunityReport, error)`、`func ValidateCommunityReport(report CommunityReport, previousUsable int) error`、`CommunityTable{Version, SourceURL, SHA256}`、`func (table *CommunityTable) Lookup(provider, model string) (Entry, bool)`、`func (table *CommunityTable) Len() int` | Batch 3 Task 3.7 夹具;Batch 4 Task 4.3–4.6、4.8;Batch 5 Task 5.1 核对 `CommunityTableURL`。`CommunityTable` 的 `entries` / `snapshotIDs` 是内部索引(快照 ID 在建索引时就算好),后续批次只经 `Lookup` / `Len` / `ResolveWithSources` 访问,不直接读这两个 map |
-| `internal/usage/pricing/community_current.go` | `func (updater *Updater) CurrentCommunity(ctx context.Context) (*CommunityTable, error) {`(桩:ctx 未结束时返回 `nil, nil`) | Batch 4 Task 4.6 删除本文件,由 `community_runtime.go` 取代,契约不变 |
+| `internal/usage/pricing/community_current.go` | `func (updater *Updater) CurrentCommunity(ctx context.Context) (*CommunityTable, error) {`(桩:ctx 未结束时返回 `nil, nil`) | Batch 4 Task 4.6 已删除本文件,由 `community_runtime.go` 取代,契约不变 |
 | `internal/usage/pricing/community_current_test.go` | `func TestUpdaterCurrentCommunityIsAbsentUntilFetcherLands(t *testing.T) {` | 各批不改。Batch 4 删桩后它照样要通过:没配拉取器时返回 `nil, nil`,取消的 ctx 返回 `context.Canceled` |
 | `internal/usage/pricing/alias.go` | `func BuildPricingSettingsViewFromSources(sources Sources, input SettingsProjectionInput) (PricingSettingsView, error) {`、字面量里的 `UnknownQueue:   unresolvedModels(sources, input),`、`func unresolvedModels(sources Sources, input SettingsProjectionInput) []UnknownModel {` 及循环里的 `if !found {` / `unknown = append(unknown, model)` | Batch 4 Task 4.8 按函数名与这几行定位插行 |
-| `internal/usage/runtime/pricing.go` | `CatalogRuntime` 接口里的 `CurrentCommunity(context.Context) (*pricing.CommunityTable, error)`、`func (adapter *Pricing) currentSources(ctx context.Context) (pricing.Sources, error) {`、`Project` 里的 `sources, err := adapter.currentSources(ctx)` 与 `input.UnknownModels = append([]pricing.UnknownModel(nil), input.UnknownModels...)` | Batch 4 Task 4.9 在接口的 `CurrentCommunity` 之后加 `CommunityStatus`,在 `Project` 这两处之后插行。`CatalogRuntime` 的实现只有 `*pricing.Updater` 与两个测试替身 `catalogRuntimeStub`(`pricing_test.go`)、`sourcesRuntimeStub`(Batch 3),接口加方法时三处一起补 |
+| `internal/usage/runtime/pricing.go` | `CatalogRuntime` 接口里的 `CurrentCommunity(context.Context) (*pricing.CommunityTable, error)`、`func (adapter *Pricing) currentSources(ctx context.Context) (pricing.Sources, error) {`、`Project` 里的 `sources, err := adapter.currentSources(ctx)` 与 `input.UnknownModels = append([]pricing.UnknownModel(nil), input.UnknownModels...)` | Batch 4 Task 4.9 已在接口的 `CurrentCommunity` 之后加 `CommunityStatus(context.Context) (pricing.CommunityStatus, error)`,并在 `Project` 这两处之后插行。`CatalogRuntime` 的实现只有 `*pricing.Updater` 与两个测试替身 `catalogRuntimeStub`(`pricing_test.go`)、`sourcesRuntimeStub`(Batch 3),三处都已补 `CommunityStatus`;接口再加方法时三处一起补 |
 | `internal/usage/runtime/priced_ingest_batch.go` | `func priceAttempt(` 的形参 `sources pricing.Sources,` / `aliases map[string]string,` / `attempt *usage.NetworkAttempt,`;`freezeAttemptPrice` 里的 `if !result.Coverage {` / `attempt.CostUnknownReason = result.Rule` | Batch 3 Task 3.3 替换 `freezeAttemptPrice` 末尾这三行;Batch 3 Task 3.7 的测试直接调 `priceAttempt(sources, nil, &attempt)` |
-| `internal/usage/runtime/pricing_test.go` | `catalogRuntimeStub` 的字段 `community *pricing.CommunityTable` | Batch 4 Task 4.9 在它之后加 `communityStatus pricing.CommunityStatus` |
+| `internal/usage/runtime/pricing_test.go` | `catalogRuntimeStub` 的字段 `community *pricing.CommunityTable` | Batch 4 Task 4.9 已在它之后加 `communityStatus pricing.CommunityStatus` |
 | `internal/usage/runtime/pricing_community_test.go` | `func communityTableForTest(t *testing.T) *pricing.CommunityTable {`、`func communityPricing(t *testing.T) *Pricing {` | 名字已占用。Batch 3 的夹具另起名(`communityFixtureTable`、`sourcesRuntimeStub` 等),新增 runtime 测试辅助先 grep 防重名 |
 | `internal/usage/pricing/settings_sources_test.go`、`community_validate_test.go` | `TestSettingsUnknownQueueExcludesCommunityPricedModels`、`TestValidateCommunityReportEnforcesFloorAndShrink` | Batch 4 Task 4.8 Step 6、Task 4.5 Step 4 按名字要求它们继续通过 |
 
@@ -137,9 +137,29 @@ Batch 2、3、4 按下面的原文做精确替换。本批写代码时这些行�
 | `internal/usage/reprice.go` | `` Sources []string `json:"sources,omitempty"` ``(`RepriceSelector`) | 选行条件只在 `store/reprice.go` 的 `repriceCondition` 里拼 |
 | `internal/usage/runtime/reprice.go` | `type RepriceScope struct` 的 `Corrections bool` / `Community bool` | Batch 4 Task 4.11 的 `startupRepriceScope`、`communityRepriceScope`、`catalogRepriceScope`;Batch 5 Task 5.8 探针 `RepriceScope{Corrections: true, Community: true}` |
 | `internal/usage/runtime/reprice_scope.go` | `func repriceSelectorFor(scope RepriceScope) usage.RepriceSelector`、`func repriceKeeps(original, repriced usage.NetworkAttempt) bool`、`func sameFrozenPrice(...)` | 各批不改。写回规则:算不出价不写;金额、口径、来源、快照都没变不写;社区价行只比金额、口径、来源,快照变了不算(Batch 3 合并前补,df3fc3b,见 `reprice_community_stable_test.go`) |
-| `internal/usage/runtime/reprice_sources_fixture_test.go` | `type sourcesRuntimeStub struct`(`catalog`、`community` 两个字段)及其 `CurrentCatalog` / `CurrentCommunity` / `Check` 方法;`communityOutputRatio`、`curatedVersionBefore`、`curatedVersionAfter`、`openRepriceStore`、`curatedFixtureCatalog`、`ingestPricedFixture`、`communitySeed`、`seedCommunityPricedAttempt`、`storedAttempt`、`scheduledPriceChangeCatalog`、`communityFixtureTable`;`reprice_community_stable_test.go` 的 `communityPairTable` | Batch 4 Task 4.9 在 `func (stub *sourcesRuntimeStub) CurrentCommunity(context.Context) (*pricing.CommunityTable, error) {` 那个方法之后加 `CommunityStatus`。这些名字在 runtime 测试包里已占用,新增辅助先 grep 防重名 |
+| `internal/usage/runtime/reprice_sources_fixture_test.go` | `type sourcesRuntimeStub struct`(`catalog`、`community` 两个字段)及其 `CurrentCatalog` / `CurrentCommunity` / `Check` 方法;`communityOutputRatio`、`curatedVersionBefore`、`curatedVersionAfter`、`openRepriceStore`、`curatedFixtureCatalog`、`ingestPricedFixture`、`communitySeed`、`seedCommunityPricedAttempt`、`storedAttempt`、`scheduledPriceChangeCatalog`、`communityFixtureTable`;`reprice_community_stable_test.go` 的 `communityPairTable` | Batch 4 Task 4.9 已在 `func (stub *sourcesRuntimeStub) CurrentCommunity(context.Context) (*pricing.CommunityTable, error) {` 那个方法之后加 `CommunityStatus`。这些名字在 runtime 测试包里已占用,新增辅助先 grep 防重名 |
 | `internal/usage/store/cost_source_fixture_test.go`、`migration_cost_source_test.go`、`reprice_buckets_test.go`、`reprice_selector_test.go` | `costSourceFact`、`costSourceFacts`、`seedCostSourceFacts`、`openPathForTest`、`downgradeToPreCostSource`、`assertCostSource`、`sentinelBucketOffset`、`exactSnapshotModel` | 名字已占用(store 测试包) |
 | `internal/usage/store/cost_source_probe_test.go` | `func costSourceProbeUnderLiveData(path string) bool`(按整段、不区分大小写认 `.vibeone`) | Batch 5 Task 5.8 的副本守护照同一规则写:macOS 默认的 APFS 上 `.VibeOne` 就是 live 目录,`EvalSymlinks` 不会把大小写规范化 |
+
+### Batch 4 新增、后续批次依赖的锚点(Batch 4 已合入,实现后续批次时逐字保留)
+
+下表是 Batch 4 实际合入的代码(feat/pricing-b4,到 b5888b2 为止,含合并前补的 19984a5、21d5dc9)里、Batch 5 按原文 grep、从源码读取或直接调用的名字。2026-10-09 已在 b5888b2 的 `git archive` 副本里按 Batch 5 Task 5.1–5.8 的原文逐字落地核对过(见 Batch 5 开头的「核实情况」)。改动下表任何一行,先改 Batch 5 里依赖它的测试与文案。
+
+| 文件 | 当前原文 | 谁依赖、怎么用 |
+|---|---|---|
+| `internal/usage/pricing.go` | `PricingSettingsView` 的 `` CommunityTable  CommunityTableStatus  `json:"communityTable"` ``、`` CommunityModels []CommunityModelUsage `json:"communityModels"` ``、`` PriceMismatches []PriceMismatch       `json:"priceMismatches"` ``;`CommunityTableStatus{SHA256, FetchedAt *time.Time, Entries, AutoUpdate}`(`` `json:"fetchedAt,omitempty"` ``,只用内置副本时缺省);`CommunityModelUsage{Provider, Model, Count}`;`PriceMismatch{Provider, Model, CatalogRates, CommunityRates PriceRates}`;`CommunityPriceUpdateResult{CheckedAt, Updated, Version(omitempty), Entries}`;`UnknownModel` 的 `` Count    int64  `json:"count"` ``(不带 omitempty)与 `` Reason   string `json:"reason,omitempty"` `` | Batch 5 Task 5.1 Step 1 第 4、5 条 grep 与生成绑定的守护测试;Task 5.4–5.6 的前端按这些 JSON 名读取。不改 JSON 名,`count` 不加 omitempty(Wails 对带 omitempty 的字段不设默认值) |
+| `internal/usage/types.go`、`settings_update.go` | `` CommunityPriceAutoUpdate bool                `json:"communityPriceAutoUpdate"` ``(`Settings`);`SettingsUpdate` 的 `*bool` 同名字段,`strictJSONObject(...)` 的白名单含 `"communityPriceAutoUpdate"` | Task 5.1 第 3 条 grep;Task 5.5 写回载荷总是带这个字段(缺省按 true),严格解码拒掉白名单外的字段会让整个请求失败 |
+| `internal/usage/pricing/settings_community.go` | `UnknownReasonNoPublicPrice = "no_public_price"`、`UnknownReasonOther = "other"` | Task 5.4 测试用 `` \b<名字>\s*=\s*"([^"]+)" `` 从非测试 Go 源码取值:保持「名字 = 字符串字面量」的写法,不改成 `iota` 或拼接 |
+| `internal/usage/pricing/community_refresh.go` | `communityRefreshInterval = 24 * time.Hour`、`communityRetryInterval = time.Hour` | Task 5.4 测试按 `communityRefreshInterval\s*=\s*24 \* time\.Hour` 匹配;`frontend/tests/netProxy.test.mjs`(Batch 4)另按 `communityRetryInterval\s*=\s*time\.Hour` 匹配 |
+| `internal/usage/pricing/community_fetch.go` | `communityUserAgent = "Go-http-client/1.1"`;`NewCommunityFetcher` 里对 `netproxy.NewHTTPClient(` 的调用;`func NewCommunityFetcher(config CommunityFetcherConfig) (*CommunityFetcher, error)`(零值配置即生产默认:写死地址、netproxy 客户端) | Task 5.4 测试从 `internal/usage/pricing` 的非测试源码匹配这三处;Task 5.8 探针用 `pricing.NewCommunityFetcher(pricing.CommunityFetcherConfig{})` |
+| `internal/usage/pricing/community_fetcher_current.go`、`update.go`、`community_runtime.go` | `CommunityStatus{Version, SHA256, Entries, FetchedAt, Bundled}`;`UpdateConfig` 的 `Community *CommunityFetcher`;`func (updater *Updater) CommunityStatus(ctx context.Context) (CommunityStatus, error)` | Task 5.8 探针:全新临时 HOME 下 `status.Bundled` 必须为真(用随应用附带的副本),日志打印 `Version` / `Entries` |
+| `internal/app/usage_pricing_maintenance.go` | `startupRepriceScope = usageruntime.RepriceScope{Corrections: true, Community: true}`、`catalogRepriceScope = usageruntime.RepriceScope{Corrections: true, Community: true}`、`const pricingCheckInterval = time.Hour` | Task 5.1 第 11 条 grep 要求 `internal/app` 非测试代码里 `RepriceScope{Corrections: true, Community: true}` 至少两处;`netProxy.test.mjs` 匹配 `pricingCheckInterval`。`repriceHook` 已不存在 |
+| `internal/usage/service/community.go` | `ErrCommunityPricesUnreachable = errors.New("无法连接社区价格表")`、`ErrCommunityPricesRejected    = errors.New("社区价格表未通过校验，已保留上次的副本")`、`ErrCommunityPricesBusy        = errors.New("社区价格表正在更新")`;`service.go` 的 `publicError` 经 `communityPricePublicError` 原样放行这三句 | Task 5.1 第 10 条 grep 与 `usageSettingsSection.test.mjs` 只在 `internal/usage/**` 的非测试 Go 文件里找带引号的这三句:哨兵留在 `internal/usage` 之下,文案逐字不改 |
+| `internal/bridge/usage_community.go` | `func (service *UsageService) UpdateUsageCommunityPrices() (usage.CommunityPriceUpdateResult, error) {` | Task 5.1 第 6 条 grep 按整行签名匹配;Step 2 生成绑定后 `usageservice.js` 导出同名函数 |
+| `frontend/src/services/usageApi.js` | `updateCommunityPrices: () => invoke("UpdateUsageCommunityPrices"),` | Task 5.1 第 7 条 grep;Task 5.5 的 store 调用 `api.updateCommunityPrices()` |
+| `frontend/tests/usageApi.test.mjs`、`usageBinding.test.mjs` | 各含一处 `"UpdateUsageCommunityPrices"`;`usageApi.test.mjs` 第 49 行标题「UsageService 的 19 个方法…」;`usageBinding.test.mjs` 第 5-27 行方法清单、第 29 行标题「…只暴露 21 个服务方法」 | Task 5.1 第 8 条 grep;Task 5.1 只在 `usageBinding.test.mjs` 末尾追加,不动方法清单 |
+| `frontend/tests/netProxy.test.mjs` | `const COMMUNITY_FETCH_FREQUENCY = "每天最多一次，失败后每小时最多重试一次";`(第 159 行) | Task 5.4 测试按 `` /const COMMUNITY_FETCH_FREQUENCY = "([^"]+)";/ `` 读取这句,要求设置页说明原样包含:保持单行、双引号写法 |
+| `frontend/src/i18n/generated/catalog.json` | Batch 4 新增的联网清单与代理说明文案里,没有一条与 Task 5.7 译文表的 36 个源串相同;「已定价 {0} / {1} 次调用」与旧的价格表说明仍在 | Task 5.7 的 `diff.mjs` 按「新增恰好 36 条、移除恰好这两条」判定(已在副本里实跑:`added 36, removed 2`)。在 Batch 5 之前新增文案时,不要复用这 36 个源串 |
 
 ### 共用:变异检验脚本(Task 1.1 之前建一次)
 
@@ -11941,13 +11961,14 @@ git diff --check
 - `RepriceStored(ctx, repo RepriceStore, scope RepriceScope) (int, error)`,其中 `RepriceScope{Corrections, Community}`(Batch 1 + Batch 3)。
 - **核实情况(2026-10-09,Batch 2 合入后)**:在先后逐字落地了 Batch 3 与 Batch 4 Go 部分的 `git archive` 副本里,Task 5.1 Step 1 的 Go 侧 grep(第 1–6、9–11 条)全部按预期命中;Task 5.8 的两个测试文件按原文落地后 `go vet` 通过,`TestProbeSourceDirRejectsVibeOneDirectories` 通过,探针本体默认 `--- SKIP`。前端各 Task 只改前端,Batch 2 没有动前端,原文未变。所有命令都在本批 worktree 的根目录下执行(`cd "$(git rev-parse --show-toplevel)"`),不要切到主仓库。
 - **核实情况(2026-10-09,Batch 3 合入后)**:Batch 3 合入的代码与计划逐字一致。在 feat/pricing-b3(478be61)的 `git archive` 副本里逐字落地 Batch 4 的 Go 部分(见 Batch 4 开头)后,Task 5.1 Step 1 的 11 条 grep 全部按预期:第 2 条输出 `1`,第 5 条打印的 `UnknownModel` 带 `json:"count"` 与 `json:"reason,omitempty"`,第 8 条两个文件各输出 `1`,第 11 条命中 `internal/app/usage_pricing_maintenance.go` 两处(`startupRepriceScope`、`catalogRepriceScope`)。Task 5.8 两个测试文件按原文落地后 `gofmt -l` 无输出、`go vet` 通过,`TestProbeSourceDirRejectsVibeOneDirectories` PASS,探针本体 `--- SKIP`,Step 4 的变异按预期变红后还原。核对时按 Batch 3 审查后对迁移 015 探针的同一修正,把 Task 5.8 的副本守护改成按整段、不区分大小写比对 `.vibeone`(macOS 默认的 APFS 上 `.VibeOne` 就是 live 目录,`EvalSymlinks` 不会把大小写规范化),守护测试补了 `.VibeOne`、`.VIBEONE` 必须拒绝与 `.vibeone-copy` 必须放行两类用例,Step 4 补了两条变异,均已在副本里跑过并被杀死。前端 Task 5.2–5.7 只改前端,Batch 3 没有动前端,原文未变。
+- **核实情况(2026-10-09,Batch 4 合入后,基于 b5888b2)**:Batch 4 改过的前端文件(`usageApi.js`、`usageApi.test.mjs`、`usageBinding.test.mjs`、`netProxy.test.mjs`、`NetworkList.vue`、`NetworkProxySection.vue`、i18n)里,本批只在 `usageBinding.test.mjs` 末尾追加,其余文件本批不改;本批按行号或原文改的 `usageLocalModel.js`、`usageLocalModel.test.mjs`、`UsageLocal.vue`、`usageSettingsView.js`、`usageSettings.js`、`UsageSettingsSection.vue`、`usageSettingsSection.test.mjs` 在 Batch 4 里都没动过,行号与原文仍然命中。在 b5888b2 的 `git archive` 副本里不加任何桩,按本批原文逐字落地 Task 5.1–5.8:Task 5.1 Step 1 的 11 条 grep 全部按预期(第 2 条输出 `1`,第 8 条两个文件各 `1`,第 11 条命中 `startupRepriceScope`、`catalogRepriceScope` 两处);每处「原为 / 替换为 / 之后加」的原文都恰好命中一次;各 Task 的「运行,确认通过」全部 PASS,`usageLocalModel.js` 为 298 行、`usageSettings.js` 为 196 行且 `createServiceActions` 为 37 行;Task 5.5 Step 4 只有写明的那一条旧断言失败;Task 5.1、5.2、5.4(三条)、5.5、5.8(含两条脚本变异)的变异全部按写明的信息变红;Task 5.7 的 `diff.mjs` 输出 `added 36, removed 2`、`fill.mjs` 输出 `filled 36 sources`,再次构建五个文件 `shasum -c` 全部 `OK`;Task 5.8 两个文件 111 / 263 行,`gofmt -l` 无输出、`go vet` 通过,守护测试 PASS、探针默认 `--- SKIP`,另把环境变量指向只含一个空 `usage.db` 的临时目录跑过一次探针本体(不是真机库),日志打出「精选表 2026-10-09;社区价格表内置副本 litellm:47a6e582db37,135 个模型」并 PASS。Batch 5 verification:`go build ./...`、linux / windows 跨编译通过;`go test ./...` 只有 `internal/usage/collector/claude` 的 `TestFactsOnlyScanEmitsNoRawEvidence`、`TestRawEvidenceContainsSensitiveTextButStructuredFactsDoNot` 失败(在未改动的副本上同样失败,在 worktree 里通过,与本批无关);`npm run build` 后 `npm test` 514 条全部通过,`git status --short frontend/src/i18n` 无输出,`下次启动补齐` 已无残留,`git diff --check` 无输出。核对中只改了文字:Task 5.1 对 `usageApi.test.mjs` 标题行号(现为第 49 行)与 `usageBinding.test.mjs` 方法清单行号(第 5-27 行)的描述;Task 5.3 的 import 改放到 `usageDashboard.js` 那一行之前(原写「第 16 行之前…保持字母序」,实际不是字母序;改后同样在副本里通过测试与 `build:dev`);本批 Open items 第 2 条写明 Batch 4 哨兵的实际位置。代码块一字未改。副本已删除。
 
 ---
 
 ### Task 5.1: 前置核对、重新生成绑定、钉住生成的 model 字段
 
 **Files:**
-- Modify: `frontend/tests/usageBinding.test.mjs`(只在末尾追加两条守护;方法清单第 5-30 行由 Batch 4 修改,本批不动)
+- Modify: `frontend/tests/usageBinding.test.mjs`(只在末尾追加两条守护;第 5-27 行的方法清单与第 29 行的计数标题已由 Batch 4 修改,本批不动)
 - Generated(gitignored,不提交): `frontend/bindings/**`
 
 **Interfaces:**
@@ -11975,7 +11996,7 @@ Expected:
 - 第 1、3、4、6、7 条:每条至少命中一行。`settings_update.go` 的 `strictJSONObject(...)` 调用里含 `"communityPriceAutoUpdate"`。
 - 第 2 条输出 `1`,说明近似只统计社区价行。
 - 第 5 条打印的 `UnknownModel` 结构体里有 `json:"count"`(没有 omitempty)和 `json:"reason,omitempty"`。
-- 第 8 条两个文件各输出 `1`(Batch 4 Task 4.10:`usageApi.test.mjs` 第 28 行之后多了用例,第 48 行标题改成「19 个方法」;`usageBinding.test.mjs` 标题改成「21 个服务方法」)。
+- 第 8 条两个文件各输出 `1`(Batch 4 Task 4.10:`usageApi.test.mjs` 第 28 行之后多了用例,标题(现第 49 行)改成「19 个方法」;`usageBinding.test.mjs` 标题改成「21 个服务方法」)。
 - 第 9 条五个常量都命中。
 - 第 10 条三句文案都命中。
 - 第 11 条至少两处:启动补价一处,「检查价格表」装上新表后的后台补价一处(Batch 4 owns)。
@@ -12383,7 +12404,7 @@ Expected: 「全部已定价但含社区价」和「仍有未定价且含社区�
 ### Task 5.3: 用量页渲染明细段与如实的完成文案
 
 **Files:**
-- Modify: `frontend/src/views/UsageLocal.vue`:第 16 行之前加 import,替换第 37-39 行(`scanCompletionText`)和第 250 行(明细行)
+- Modify: `frontend/src/views/UsageLocal.vue`:第 15 行之前加 import,替换第 37-39 行(`scanCompletionText`)和第 250 行(明细行)
 - Modify: `frontend/tests/usageCostView.test.mjs`(末尾追加一条静态守护)
 
 **Interfaces:**
@@ -12414,7 +12435,7 @@ Expected: 新测试 FAIL,报 `The input did not match the regular expression /sc
 
 - [ ] **Step 3: 最小实现** — `frontend/src/views/UsageLocal.vue`
 
-在第 16 行 `import { LOCAL_DIMENSIONS, localKpiRows } from "@/state/usageLocalModel.js";` 之前加一行,保持路径的字母序:
+在第 15 行 `import { scanRequest, transportFilter } from "@/state/usageDashboard.js";` 之前加一行,让 `@/state/` 下的三个 import 按路径字母序排列(`usageCostView` < `usageDashboard` < `usageLocalModel`):
 
 ```js
 import { kpiCostState, scanCompletionMessage } from "@/state/usageCostView.js";
@@ -14060,7 +14081,7 @@ go test ./internal/usage/runtime/ -count=1 -run '^TestProbePricingBeforeAfterRea
 ### Open items for this batch
 
 1. **current 计价口径不披露近似**(已决定,有记录):前端只按快照价口径显示「其中 $Y 按社区价估算」。`pricingMode=current` 时后端 `PriceProjector` 不带价格来源,`approximate*` 恒为 0,卡片会显示成精确值。界面没有切到 current 的入口,`usageCostView.test.mjs` 的「界面没有切到 current 计价口径的入口」把它钉住。要加入口,需要先另立一项,给 `PriceProjector` 加带来源的可选投影接口。
-2. **三种失败文案的定义位置**(依赖 Batch 4):`usageSettingsSection.test.mjs` 只在 `internal/usage/**` 的非测试 Go 文件里找这三句文案。publicError 在 `internal/usage/service`,所以哨兵错误必须定义在 `internal/usage` 之下。Batch 4 如果放到别处,需要同时调整该测试的搜索目录。
+2. **三种失败文案的定义位置**(依赖 Batch 4):`usageSettingsSection.test.mjs` 只在 `internal/usage/**` 的非测试 Go 文件里找这三句文案。Batch 4 已把三个哨兵定义在 `internal/usage/service/community.go`(`ErrCommunityPricesUnreachable` / `ErrCommunityPricesRejected` / `ErrCommunityPricesBusy`),由 `service.go` 的 `publicError` 经 `communityPricePublicError` 放行,在搜索范围内。以后挪到 `internal/usage` 之外,需要同时调整该测试的搜索目录。
 3. **视觉核对**(可选,不替代测试):在前端预览环境(见用户记忆「前端可脱离 Wails 预览」)分别用日光和夜幕主题,看费用卡片的四种状态和设置页三张清单。确认 warn / cost 色在两个主题下都可读,没有圆角,也没有阴影叠加。
 
 ### Interface notes(与其它批次的契约,已与 Batch 4 对齐)
