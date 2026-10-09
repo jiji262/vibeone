@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"cursor/internal/usage"
+	"cursor/internal/usage/pricing"
 )
 
 // Haiku 5.5 按「整次请求的提示长度」分档,官方口径计入缓存读与缓存写
@@ -22,7 +23,7 @@ func TestHaikuPromptLengthCountsCacheTokens(t *testing.T) {
 	}
 	attempt := usage.NetworkAttempt{ID: "haiku", Provider: "anthropic", BillingSurface: "api",
 		Model: "claude-haiku-5-5", StartedAt: at, EndedAt: at, TokenUsage: tokens}
-	if _, _, err := priceAttempt(testCatalog(t), nil, &attempt); err != nil {
+	if _, _, err := priceAttempt(pricing.Sources{Catalog: testCatalog(t)}, nil, &attempt); err != nil {
 		t.Fatal(err)
 	}
 	// 40k×0.5 + 50k×0.05 + 15k×0.625 + 1k×2.5 = 34,375 µUSD

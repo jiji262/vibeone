@@ -98,7 +98,7 @@ func frozenUnderStaleCatalog(t *testing.T, attempts ...usage.NetworkAttempt) *re
 	store := &repriceStoreStub{}
 	snapshots := map[string]usage.PricingSnapshot{}
 	for _, attempt := range attempts {
-		snapshot, found, err := priceAttempt(staleSolCatalog(), nil, &attempt)
+		snapshot, found, err := priceAttempt(pricing.Sources{Catalog: staleSolCatalog()}, nil, &attempt)
 		if err != nil || !found || !attempt.CostCovered {
 			t.Fatalf("freeze %s: found=%v err=%v attempt=%#v", attempt.ID, found, err, attempt)
 		}

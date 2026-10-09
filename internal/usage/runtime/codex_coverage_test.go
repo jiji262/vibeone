@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"cursor/internal/usage"
+	"cursor/internal/usage/pricing"
 )
 
 // 真机 30797 条 OpenAI 尝试全部 cost_unknown_reason=canonical_usage_unknown,面板
@@ -29,7 +30,7 @@ func TestCodexShapedAttemptPricesExactlyAgainstTheRealCatalog(t *testing.T) {
 		if err := usage.ValidateTokenUsage(attempt.TokenUsage); err != nil {
 			t.Fatalf("%s: fixture is not a valid ingest shape: %v", model, err)
 		}
-		cost, covered, err := projectCatalogAttempt(context.Background(), catalog, nil, attempt)
+		cost, covered, err := projectCatalogAttempt(context.Background(), pricing.Sources{Catalog: catalog}, nil, attempt)
 		if err != nil {
 			t.Fatalf("%s: %v", model, err)
 		}

@@ -256,12 +256,13 @@ func queryScopedPricingResult(adapter *Pricing, ctx context.Context) (store.Pric
 }
 
 type catalogRuntimeStub struct {
-	catalog  pricing.Catalog
-	loadErr  error
-	checkErr error
-	checked  pricing.CheckInput
-	loads    int
-	onLoad   func()
+	catalog   pricing.Catalog
+	community *pricing.CommunityTable
+	loadErr   error
+	checkErr  error
+	checked   pricing.CheckInput
+	loads     int
+	onLoad    func()
 }
 
 func (runtime *catalogRuntimeStub) CurrentCatalog(context.Context) (pricing.Catalog, error) {
@@ -270,6 +271,10 @@ func (runtime *catalogRuntimeStub) CurrentCatalog(context.Context) (pricing.Cata
 		runtime.onLoad()
 	}
 	return runtime.catalog, runtime.loadErr
+}
+
+func (runtime *catalogRuntimeStub) CurrentCommunity(ctx context.Context) (*pricing.CommunityTable, error) {
+	return runtime.community, ctx.Err()
 }
 
 func (runtime *catalogRuntimeStub) Check(_ context.Context, input pricing.CheckInput) (pricing.UpdateResult, error) {

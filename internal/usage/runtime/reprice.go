@@ -26,7 +26,7 @@ type RepriceScope struct {
 }
 
 type repricePage struct {
-	catalog  pricing.Catalog
+	sources  pricing.Sources
 	aliases  map[string]string
 	attempts []usage.NetworkAttempt
 }
@@ -36,11 +36,11 @@ type repricePage struct {
 // 使用完全相同的 priceAttempt 逻辑,口径一致。新结果算不出精确价的行保持原状:
 // 未定价的仍未定价,已定价的保留原价。
 func (adapter *Pricing) RepriceStored(ctx context.Context, repo RepriceStore, scope RepriceScope) (int, error) {
-	catalog, err := adapter.runtime.CurrentCatalog(ctx)
+	sources, err := adapter.currentSources(ctx)
 	if err != nil {
 		return 0, err
 	}
-	selector, err := repriceSelector(ctx, repo, catalog, scope)
+	selector, err := repriceSelector(ctx, repo, sources.Catalog, scope)
 	if err != nil {
 		return 0, err
 	}
@@ -51,7 +51,7 @@ func (adapter *Pricing) RepriceStored(ctx context.Context, repo RepriceStore, sc
 		if err != nil {
 			return total, err
 		}
-		applied, err := applyRepricePage(ctx, repo, repricePage{catalog: catalog, aliases: aliases, attempts: page})
+		applied, err := applyRepricePage(ctx, repo, repricePage{sources: sources, aliases: aliases, attempts: page})
 		total += applied
 		if err != nil || len(page) < repriceListPageSize {
 			return total, err
@@ -84,7 +84,7 @@ func applyRepricePage(ctx context.Context, repo RepriceStore, page repricePage) 
 	snapshots := map[string]usage.PricingSnapshot{}
 	for index := range page.attempts {
 		attempt := page.attempts[index]
-		snapshot, found, err := priceAttempt(page.catalog, page.aliases, &attempt)
+		snapshot, found, err := priceAttempt(page.sources, page.aliases, &attempt)
 		if err != nil {
 			return 0, err
 		}
