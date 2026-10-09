@@ -84,22 +84,22 @@ Batch 2、3、4 按下面的原文做精确替换。本批写代码时这些行�
 | 同上(`repricePage` 结构体字段) | `catalog  pricing.Catalog` | Batch 2 已改为 `sources  pricing.Sources`(当前原文) |
 | 同上 | `applied, err := applyRepricePage(ctx, repo, repricePage{catalog: catalog, aliases: aliases, attempts: page})` | Batch 2 已把字面量改为 `repricePage{sources: sources, aliases: aliases, attempts: page}`(当前原文) |
 | 同上(`applyRepricePage`) | `snapshot, found, err := priceAttempt(page.catalog, page.aliases, &attempt)` | Batch 2 已改为 `snapshot, found, err := priceAttempt(page.sources, page.aliases, &attempt)`(当前原文,Batch 3 Task 3.7 Step 0 按它 grep) |
-| 同上(`repriceSelector`) | `selector := usage.RepriceSelector{Unpriced: true}`、`selector.SnapshotIDs = correctedSnapshotIDs(catalog, snapshots)`、`models, err := repo.ListPricedSnapshotModels(ctx)`、`selector.SnapshotModels = supersededAliasModels(catalog, snapshots, models)` | Batch 3 只把第一行换成 `selector := repriceSelectorFor(scope)`,其余逐字保留,不整段替换。`!scope.Corrections` 分支返回的就是这个 `selector` 变量,所以在构造处带上 `Sources` 就同时覆盖了两条分支;Corrections 分支照旧补 `SnapshotIDs` 与 `SnapshotModels` |
-| 同上(`applyRepricePage`) | `if !attempt.CostCovered \|\| attempt.CostMicroUSD == nil {` | Batch 3:`if !repriceKeeps(page.attempts[index], attempt) {` |
+| 同上(`repriceSelector`) | `selector := usage.RepriceSelector{Unpriced: true}`、`selector.SnapshotIDs = correctedSnapshotIDs(catalog, snapshots)`、`models, err := repo.ListPricedSnapshotModels(ctx)`、`selector.SnapshotModels = supersededAliasModels(catalog, snapshots, models)` | Batch 3 已只把第一行换成 `selector := repriceSelectorFor(scope)`(当前原文,`repriceSelectorFor` 在 `reprice_scope.go`),其余三行逐字保留。`!scope.Corrections` 分支返回的就是这个 `selector` 变量;Corrections 分支照旧补 `SnapshotIDs` 与 `SnapshotModels`。后续各批不改,也不整段替换 |
+| 同上(`applyRepricePage`) | `if !attempt.CostCovered \|\| attempt.CostMicroUSD == nil {` | Batch 3 已改为 `if !repriceKeeps(page.attempts[index], attempt) {`(当前原文,后续各批不改) |
 | 同上(`RepriceStore` 接口) | `ListPricedSnapshotModels(ctx context.Context) ([]usage.SnapshotModel, error)` | 各批不改。新写的测试替身若实现 `RepriceStore`,必须实现这个方法 |
 | `internal/usage/runtime/reprice_corrections.go` | `func supersededAliasModels(...)`、`func judgeableSnapshot(...)`(只判定冻结它的表版本严格早于当前表的快照) | 各批不改。Batch 3 的夹具因此要用两个不同的精选表版本(`curatedVersionBefore` < `curatedVersionAfter`) |
-| `internal/usage/runtime/reprice_test.go` | `func stubSelects(selector usage.RepriceSelector, attempt usage.NetworkAttempt) bool {` 及其中的 `if slices.Contains(selector.SnapshotModels, ...` 分支 | Batch 3:在 `return` 里补上按 `Sources` 选行,保留 `SnapshotModels` 分支,并加一条覆盖它的 stub 测试 |
+| `internal/usage/runtime/reprice_test.go` | `func stubSelects(selector usage.RepriceSelector, attempt usage.NetworkAttempt) bool {` 及其中的 `if slices.Contains(selector.SnapshotModels, ...` 分支 | Batch 3 已在 `return` 里补上 `slices.Contains(selector.Sources, attempt.CostSource)`,`SnapshotModels` 分支保留(当前原文,后续各批不改) |
 | `internal/usage/runtime/reprice_corrections_test.go` | `snapshot, found, err := priceAttempt(staleSolCatalog(), nil, &attempt)` | Batch 2 已把实参改为 `pricing.Sources{Catalog: staleSolCatalog()}` |
 | `internal/usage/runtime/haiku_prompt_length_test.go` | `if _, _, err := priceAttempt(testCatalog(t), nil, &attempt); err != nil {` | Batch 2 已把实参改为 `pricing.Sources{Catalog: testCatalog(t)}`(`codex_coverage_test.go` 同样已改) |
 | `internal/usage/pricing/alias.go` | `func aliasTarget(aliases map[string]string, model string) (string, bool)`、`func withoutSupersededAliases(...)` | 只在本批声明。Batch 2 没有重复声明 `aliasTarget`(已核对);Batch 2 的 `BuildPricingSettingsViewFromSources` 在 `IsZero` 检查之后先写 `catalog := sources.Catalog`,紧接着一行必须是 `input.Aliases = withoutSupersededAliases(catalog, input.At, input.Aliases)`(Task 1.4 Step 5 的变异命令按这行文本定位) |
 | `internal/usage/store/reprice.go` | `const defaultRepriceListLimit = 1000` | Batch 3 沿用,不重复声明 |
-| 同上(`repriceCondition`) | `func repriceCondition(selector usage.RepriceSelector) (string, []any) {`、`parts := make([]string, 0, 3)` | Batch 3:在 `Unpriced` 分支之后加 `Sources` 分支(容量改为 4),保留 `SnapshotIDs` 与 `SnapshotModels` 两个分支;不另起 `repriceCandidateStatement` |
+| 同上(`repriceCondition`) | `func repriceCondition(selector usage.RepriceSelector) (string, []any) {`、`parts := make([]string, 0, 3)` | Batch 3 已在 `Unpriced` 分支之后加 `Sources` 分支(`a.cost_source IN (...)`),容量已是 `parts := make([]string, 0, 4)`(当前原文);`SnapshotIDs` 与 `SnapshotModels` 两个分支保留,没有 `repriceCandidateStatement`。后续各批不改 |
 | 同上(`ListRepriceCandidates`) | `cursor, err := store.repriceCursorAfter(ctx, afterID)`、`query, args := repriceCandidateQuery(condition, args, cursor, limit)` | 各批不改:候选按 (请求时间, 请求 ID, attempt ID) 分页,游标仍是上一页最后一条的 attempt ID。退回 `WHERE a.id>? ... ORDER BY a.id` 会让逐页增量建桶变成「页数 × 全量」 |
 | `internal/usage/store/reprice_paging.go` | `repriceCandidateFrom`(`CROSS JOIN`)、`repriceCandidateOrder`、`func (store *Store) repriceCursorAfter(...)`、`func repriceCandidateQuery(...)` | 各批不改。新的选行条件只能加进 `repriceCondition` |
 | `internal/usage/store/reprice_snapshot_models.go` | `func (store *Store) ListPricedSnapshotModels(...)`、`func snapshotModelCondition(...)` | 各批不改 |
-| `internal/usage/reprice.go` | `` SnapshotModels []SnapshotModel `json:"snapshotModels,omitempty"` ``、`type SnapshotModel struct` | Batch 3 在 `SnapshotModels` 字段之后加 `Sources`,不删、不改名 |
-| `internal/usage/store/buckets.go` | `rebuildRegisteredBucketCachesTx`(不改) | 本批测试辅助 `rebuildAllBucketsForTest` 要用它;Batch 3 保留此函数,只补守护测试 |
-| `internal/app/usage_agent.go` | `usageruntime.RepriceScope{Corrections: true}` | Batch 3 加 `Community: true`(调用折成两行,`repriceHook` 段因此多一行,见 Task 4.11 的行号);Batch 4 用 `pricingMaintenanceHook` 整体替换 `repriceHook` |
+| `internal/usage/reprice.go` | `` SnapshotModels []SnapshotModel `json:"snapshotModels,omitempty"` ``、`type SnapshotModel struct` | Batch 3 已在 `SnapshotModels` 字段之后加 `` Sources []string `json:"sources,omitempty"` ``(当前原文);后续各批不删、不改名 |
+| `internal/usage/store/buckets.go` | `rebuildRegisteredBucketCachesTx`(不改) | 本批测试辅助 `rebuildAllBucketsForTest` 要用它;Batch 3 已保留此函数,只补了守护测试(`reprice_buckets_test.go`) |
+| `internal/app/usage_agent.go` | `usageruntime.RepriceScope{Corrections: true}` | Batch 3 已改为两行 `count, err := hook.pricing.RepriceStored(ctx, hook.store,` / `usageruntime.RepriceScope{Corrections: true, Community: true})`(当前原文;`repriceHook` 连同上方 3 行注释在第 169-200 行);Batch 4 Task 4.11 用 `pricingMaintenanceHook` 整体替换 `repriceHook` |
 
 ### Batch 2 新增、后续批次依赖的锚点(Batch 2 已合入,实现后续批次时逐字保留)
 
@@ -120,6 +120,25 @@ Batch 2、3、4 按下面的原文做精确替换。本批写代码时这些行�
 | `internal/usage/pricing/settings_sources_test.go`、`community_validate_test.go` | `TestSettingsUnknownQueueExcludesCommunityPricedModels`、`TestValidateCommunityReportEnforcesFloorAndShrink` | Batch 4 Task 4.8 Step 6、Task 4.5 Step 4 按名字要求它们继续通过 |
 
 **与 Batch 3 写回规则的兼容**:Batch 3 的 `repriceKeeps` 规则是「新结果已定价,且金额、口径、来源、快照 ID 任一变了才写回」。本批 Task 1.8 的 `TestRepriceStoredCorrectsCatalogPricesForTheCalledInterval` 期望 `count == 2`:08-21 之前那条金额不变,但快照 ID 从旧版换成新版,在这条规则下仍写回。所以两批的测试预期一致,Batch 3 不需要改这条测试。
+
+### Batch 3 新增、后续批次依赖的锚点(Batch 3 已合入,实现后续批次时逐字保留)
+
+下表是 Batch 3 实际合入的代码(feat/pricing-b3 的 478be61)里、Batch 4–5 按原文定位或直接依赖的名字。Batch 3 合入的代码与本计划 Task 3.1–3.8 的代码块逐字一致(新建文件整份一致,改动行全部出自计划原文)。2026-10-09 已在 `git archive` 副本里按 Batch 4 Task 4.1–4.11 与 Batch 5 Task 5.8 的原文逐字落地核对过(见两批开头的「核实情况」)。
+
+| 文件 | 当前原文 | 谁依赖、怎么用 |
+|---|---|---|
+| `internal/usage/store/migrations/015_cost_source.sql`、`migration_cost_source.go` | `network_attempts.cost_source` 列(`TEXT NOT NULL DEFAULT ''`,取值只有 `CostSourceNone` / `CostSourceCatalog` / `CostSourceCommunity`)、一次性回填标记表 `cost_source_backfill_done` | Batch 4 Task 4.9 的 `CommunityPricedModels` 按 `cost_source=?` 统计,其测试直接 `UPDATE network_attempts SET cost_source=?`;Batch 5 Task 5.8 探针 SQL 按 `cost_source='litellm'` 计数。迁移号 015 已占用,后续新迁移从 016 起 |
+| `internal/usage/facts.go` | `` CostSource string `json:"costSource,omitempty"` ``(`NetworkAttempt`) | Batch 4 Task 4.9;不改名、不改 JSON 名 |
+| `internal/usage/runtime/priced_ingest_batch.go` | `freezeAttemptPrice` 末尾的 `attempt.CostSource = ""` 与 `attempt.CostSource = string(result.Source)` | 各批不改:只有已定价的结果才记来源 |
+| `internal/usage/query.go` | `` ApproximateAttempts     int64 `json:"approximateAttempts"` ``、`` ApproximateCostMicroUSD int64 `json:"approximateCostMicroUsd"` ``(`PriceCoverage`,不带 omitempty) | Batch 5 Task 5.1 Step 1 第 1 条 grep 与生成绑定的守护测试(Wails 对带 omitempty 的字段不设默认值);Task 5.8 探针读 `ApproximateAttempts` |
+| `internal/usage/store/attempt_metrics.go` | `` const approximateAttemptCondition = `a.cost_covered=1 AND a.cost_source='` + `` 与下一行 `` string(pricing.CostSourceCommunity) + `'` ``、`func attemptMetricsSQL(scope string) string`、`requestMetricsColumns`、`addApproximateCoverage` | Batch 5 Task 5.1 Step 1 第 2 条 grep(`grep -n 'approximateAttemptCondition = ' -A1 ... \| grep -c CostSourceCommunity` 预期 `1`):常量的第二行必须仍写 `CostSourceCommunity`,不要合成一行或改成字面量 `'litellm'`。整库与增量建桶共用 `attemptMetricsSQL`,不另拼一份 |
+| `internal/usage/store/bucket_cache_version.go` | `const cachedBucketMetricsVersion = 4`、`const knownCostFieldMetricsVersion = 3` | 后续批次不改桶指标格式;要改就升版本并兼容读旧行 |
+| `internal/usage/reprice.go` | `` Sources []string `json:"sources,omitempty"` ``(`RepriceSelector`) | 选行条件只在 `store/reprice.go` 的 `repriceCondition` 里拼 |
+| `internal/usage/runtime/reprice.go` | `type RepriceScope struct` 的 `Corrections bool` / `Community bool` | Batch 4 Task 4.11 的 `startupRepriceScope`、`communityRepriceScope`、`catalogRepriceScope`;Batch 5 Task 5.8 探针 `RepriceScope{Corrections: true, Community: true}` |
+| `internal/usage/runtime/reprice_scope.go` | `func repriceSelectorFor(scope RepriceScope) usage.RepriceSelector`、`func repriceKeeps(original, repriced usage.NetworkAttempt) bool`、`func sameFrozenPrice(...)` | 各批不改。写回规则:算不出价不写;金额、口径、来源、快照都没变不写 |
+| `internal/usage/runtime/reprice_sources_fixture_test.go` | `type sourcesRuntimeStub struct`(`catalog`、`community` 两个字段)及其 `CurrentCatalog` / `CurrentCommunity` / `Check` 方法;`communityOutputRatio`、`curatedVersionBefore`、`curatedVersionAfter`、`openRepriceStore`、`curatedFixtureCatalog`、`ingestPricedFixture`、`communitySeed`、`seedCommunityPricedAttempt`、`storedAttempt`、`scheduledPriceChangeCatalog`、`communityFixtureTable` | Batch 4 Task 4.9 在 `func (stub *sourcesRuntimeStub) CurrentCommunity(context.Context) (*pricing.CommunityTable, error) {` 那个方法之后加 `CommunityStatus`。这些名字在 runtime 测试包里已占用,新增辅助先 grep 防重名 |
+| `internal/usage/store/cost_source_fixture_test.go`、`migration_cost_source_test.go`、`reprice_buckets_test.go`、`reprice_selector_test.go` | `costSourceFact`、`costSourceFacts`、`seedCostSourceFacts`、`openPathForTest`、`downgradeToPreCostSource`、`assertCostSource`、`sentinelBucketOffset`、`exactSnapshotModel` | 名字已占用(store 测试包) |
+| `internal/usage/store/cost_source_probe_test.go` | `func costSourceProbeUnderLiveData(path string) bool`(按整段、不区分大小写认 `.vibeone`) | Batch 5 Task 5.8 的副本守护照同一规则写:macOS 默认的 APFS 上 `.VibeOne` 就是 live 目录,`EvalSymlinks` 不会把大小写规范化 |
 
 ### 共用:变异检验脚本(Task 1.1 之前建一次)
 
@@ -7398,6 +7417,8 @@ rm -rf /tmp/vibeone-b3-mut
 > 按原文插入结构体字段、常量或单行方法后先跑 `gofmt -w <改过的文件>` 再测：原文只给出要加的那一行，对齐交给 gofmt。所有命令都在本批 worktree 的根目录（`cd "$(git rev-parse --show-toplevel)"`）下执行。
 >
 > **核实情况（2026-10-09，Batch 2 合入后）**：在 `git archive` 导出的副本里先逐字落地 Batch 3，再按本批原文逐字落地 Task 4.1–4.11 的全部 Go 改动（Task 4.4 的上游原表用 Batch 2 夹具加 70 条合成条目代替，不联网；Task 4.10 只落地 Go 部分，没有生成绑定、没有改前端；Task 4.12 是文案与前端，没有落地）。每处「改成 / 之后加」的原文都恰好命中一次；`gofmt -w` 后 `go vet`、`go build ./...`、`go test ./...` 通过（副本里 `internal/usage/collector/claude` 的两条夹具测试在未改动的基线上同样失败，与本批无关）；Task 4.3、4.5、4.8、4.9、4.11 的变异全部按预期变红；`go test -race ./internal/app -run 'PricingMaintenance|CatalogCheckReprice|CommunityUpdateError' -count=20` 通过；linux / windows 跨编译通过。核对中改了两处代码块的 gofmt 对齐（Task 4.3 的 `CommunityTableURL:` 一行、Task 4.11 测试里的 `repriced:` 一行）、Task 4.11 的 `usage_agent.go` 行号（Batch 3 让 `repriceHook` 多了一行）和 Task 4.8 对 `BuildPricingSettingsViewFromSources` 的描述。
+>
+> **核实情况（2026-10-09，Batch 3 合入后）**：Batch 3 合入的代码与本计划 Task 3.1–3.8 的代码块逐字一致。在 feat/pricing-b3（478be61）的 `git archive` 副本里，不加任何桩，按本批原文逐字落地 Task 4.1–4.11 的全部 Go 改动（Task 4.4 的上游原表用 `claude-opus-5-5`、`gpt-6-sol` 两条加 70 条合成的 openai chat 条目代替，不联网，`go run ./scripts/litellm-subset` 输出 `kept=72`；Task 4.10 改了 Go 与 `usageApi.js`、两个前端测试文件，没有生成绑定、没有跑前端；Task 4.12 只核对了它引用的原文都在）。每处「改成 / 之后加」的原文都恰好命中一次；`gofmt -w` 后 `go vet ./internal/usage/... ./internal/app/ ./internal/bridge/ ./scripts/...`、`go build ./...`、`go test ./...` 通过（副本里 `internal/usage/collector/claude` 的两条测试在未改动的副本上同样失败、在 worktree 里通过，与本批无关）；Task 4.3、4.5、4.8、4.9、4.11 的变异命令原样执行，`grep -c` 依次输出 `1`；`1`、`1`、`0`；`1`、`4`；`1`；`0`、`0`、`0`，`go test` 全部按各步写明的信息变红；`go test -race ./internal/app -run 'PricingMaintenance|CatalogCheckReprice|CommunityUpdateError' -count=20` 通过；本批 verification 里的 linux / windows 跨编译通过。代码块一字未改，只把 Task 4.11 对 `usage_agent.go` 行号的说明改成 Batch 3 合入后的实际行号。落地顺序上注意一点：Task 4.4 Step 7 第 1 步的 `go run ./scripts/litellm-subset` 要在写 `community_bundled.go`（以及 Task 4.5 的文件）之前跑，否则 `pricing` 包因 `go:embed` 找不到副本或缺 `bundledCommunityTable` 而编译不过；照本计划的顺序执行就是这样。
 
 ---
 
@@ -10491,7 +10512,7 @@ func (service *UsageService) UpdateUsageCommunityPrices() (usage.CommunityPriceU
 - Create: `internal/app/usage_pricing_maintenance_test.go`
 - Create: `internal/app/usage_pricing_manual_test.go`
 - Create: `internal/app/usage_agent_community_test.go`
-- Modify: `internal/app/usage_agent.go:138-167`（`composeUsageAgent`）、`:169-200`（删除 `repriceHook`；第 3 批把 `RepriceStored` 调用折成两行后是 169-200）、`:302-303`（`service.New` 的 `PricingUpdater` 与 `CommunityPrices`；同样因第 3 批后移一行）
+- Modify: `internal/app/usage_agent.go:138-167`（`composeUsageAgent`）、`:169-200`（删除 `repriceHook` 连同上方 3 行注释；第 3 批合入后的行号）、`:303`（`service.New` 里 `PricingUpdater: input.adapters.pricing, AgentControl: ...` 那一行，改成带 `CommunityPrices` 的两行；第 3 批合入后的行号）
 - Modify: `internal/app/usage_agent_components.go:32-41`（`usageAgentServiceInput.maintenance`）
 - Modify: `internal/app/usage_agent_adapters.go:15-28`、`:54-62`、`:112-128`
 - Modify: `internal/app/usage_probe_scan_test.go:54`、`internal/app/usage_probe_incremental_test.go:43`（调用改成 `buildUsagePricingAdapters(database, indexedIngest, nil)`）
@@ -11494,6 +11515,7 @@ git diff --check
 - 「立即更新」失败时,publicError 会原样放行三种对外文案:「无法连接社区价格表」「社区价格表未通过校验，已保留上次的副本」「社区价格表正在更新」(Batch 4)。
 - `RepriceStored(ctx, repo RepriceStore, scope RepriceScope) (int, error)`,其中 `RepriceScope{Corrections, Community}`(Batch 1 + Batch 3)。
 - **核实情况(2026-10-09,Batch 2 合入后)**:在先后逐字落地了 Batch 3 与 Batch 4 Go 部分的 `git archive` 副本里,Task 5.1 Step 1 的 Go 侧 grep(第 1–6、9–11 条)全部按预期命中;Task 5.8 的两个测试文件按原文落地后 `go vet` 通过,`TestProbeSourceDirRejectsVibeOneDirectories` 通过,探针本体默认 `--- SKIP`。前端各 Task 只改前端,Batch 2 没有动前端,原文未变。所有命令都在本批 worktree 的根目录下执行(`cd "$(git rev-parse --show-toplevel)"`),不要切到主仓库。
+- **核实情况(2026-10-09,Batch 3 合入后)**:Batch 3 合入的代码与计划逐字一致。在 feat/pricing-b3(478be61)的 `git archive` 副本里逐字落地 Batch 4 的 Go 部分(见 Batch 4 开头)后,Task 5.1 Step 1 的 11 条 grep 全部按预期:第 2 条输出 `1`,第 5 条打印的 `UnknownModel` 带 `json:"count"` 与 `json:"reason,omitempty"`,第 8 条两个文件各输出 `1`,第 11 条命中 `internal/app/usage_pricing_maintenance.go` 两处(`startupRepriceScope`、`catalogRepriceScope`)。Task 5.8 两个测试文件按原文落地后 `gofmt -l` 无输出、`go vet` 通过,`TestProbeSourceDirRejectsVibeOneDirectories` PASS,探针本体 `--- SKIP`,Step 4 的变异按预期变红后还原。核对时按 Batch 3 审查后对迁移 015 探针的同一修正,把 Task 5.8 的副本守护改成按整段、不区分大小写比对 `.vibeone`(macOS 默认的 APFS 上 `.VibeOne` 就是 live 目录,`EvalSymlinks` 不会把大小写规范化),守护测试补了 `.VibeOne`、`.VIBEONE` 必须拒绝与 `.vibeone-copy` 必须放行两类用例,Step 4 补了两条变异,均已在副本里跑过并被杀死。前端 Task 5.2–5.7 只改前端,Batch 3 没有动前端,原文未变。
 
 ---
 
@@ -13132,7 +13154,7 @@ rm -rf /tmp/vibeone-batch5-i18n
   - `usage.Dashboard.KnownCostMicroUSD`、`usage.PriceCoverage{PricedAttempts, TotalAttempts, ApproximateAttempts}`
 - Produces: 只有测试。环境变量 `VIBEONE_PROBE_PRICING_DB=<副本目录>`,目录里放 `usage.db`,以及可选的 `usage.db-wal`、`usage.db-shm`。
 - 安全约束(docs/spec/common-mistakes「用系统 sqlite3 直接打开应用正开着的 WAL 库」):
-  - 探针从不碰 `~/.vibeone`:路径中任何一段是 `.vibeone` 就直接失败,解开符号链接之后也照此判断。
+  - 探针从不碰 `~/.vibeone`:路径中任何一段是 `.vibeone`(不区分大小写,按整段比对)就直接失败,解开符号链接之后也照此判断。
   - 探针先把副本再拷进 `t.TempDir()` 才打开,用户给的副本保持不动,可以反复运行。
   - 定价用全新的临时 HOME:精选表取内置版本,社区价格表取随应用附带的子集,与新装用户一致,不联网。
 
@@ -13171,14 +13193,29 @@ func TestProbeSourceDirRejectsVibeOneDirectories(t *testing.T) {
 	if link := filepath.Join(root, "copy"); os.Symlink(live, link) == nil {
 		rejected = append(rejected, link)
 	}
+	// macOS 默认的 APFS 不区分大小写:.VibeOne、.VIBEONE 就是 live 目录。
+	for _, name := range []string{".VibeOne", ".VIBEONE"} {
+		rejected = append(rejected, probeTempDir(t, name))
+	}
 	for _, dir := range rejected {
 		if _, err := probeSourceDir(dir); err == nil {
 			t.Fatalf("%s 指向 .vibeone,应被拒绝", dir)
 		}
 	}
-	if _, err := probeSourceDir(root); err != nil {
-		t.Fatalf("普通副本目录被拒: %v", err)
+	for _, dir := range []string{root, probeTempDir(t, ".vibeone-copy")} {
+		if _, err := probeSourceDir(dir); err != nil {
+			t.Fatalf("普通副本目录被拒: %v", err)
+		}
 	}
+}
+
+func probeTempDir(t *testing.T, name string) string {
+	t.Helper()
+	dir := filepath.Join(t.TempDir(), name)
+	if err := os.Mkdir(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	return dir
 }
 
 // probeSourceDir 解开符号链接后拒绝任何 .vibeone 下的目录:外部连接打开 live 库会让应用 SIGBUS。
@@ -13187,10 +13224,15 @@ func probeSourceDir(sourceDir string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if slices.Contains(strings.Split(filepath.ToSlash(resolved), "/"), probeVibeOneDir) {
+	if slices.ContainsFunc(strings.Split(filepath.ToSlash(resolved), "/"), isProbeVibeOneSegment) {
 		return "", fmt.Errorf("%s 位于 %s 目录下:只能指向用 cp 拷出来的副本目录", resolved, probeVibeOneDir)
 	}
 	return resolved, nil
+}
+
+// isProbeVibeOneSegment 按整段、不区分大小写比对:EvalSymlinks 不会把 .VibeOne 规范成 .vibeone。
+func isProbeVibeOneSegment(segment string) bool {
+	return strings.EqualFold(segment, probeVibeOneDir)
 }
 
 // copyProbeDatabase 把副本目录里的三件套再拷进测试临时目录,返回其中 usage.db 的路径。
@@ -13500,7 +13542,7 @@ func probeUSD(microUSD int64) string {
 }
 ```
 
-两个文件分别为 91 行和 263 行,每个函数都不超过 30 行。规划时用桩包按这些签名做过 `go vet`,并在临时目录跑过守护测试与默认跳过。
+两个文件分别为 111 行和 263 行,每个函数都不超过 30 行。规划时用桩包按这些签名做过 `go vet`,并在临时目录跑过守护测试与默认跳过。
 
 - [ ] **Step 3: 默认路径确认:守护测试通过,探针跳过**
 
@@ -13520,9 +13562,11 @@ sed -i '' 's/probeVibeOneDir   = ".vibeone"/probeVibeOneDir   = ".vibeone-x"/' i
 go test ./internal/usage/runtime/ -count=1 -run '^TestProbeSourceDirRejectsVibeOneDirectories$'; echo "exit=$?"
 git checkout -- internal/usage/runtime/pricing_probe_source_test.go 2>/dev/null || sed -i '' 's/probeVibeOneDir   = ".vibeone-x"/probeVibeOneDir   = ".vibeone"/' internal/usage/runtime/pricing_probe_source_test.go
 go test ./internal/usage/runtime/ -count=1 -run '^TestProbeSourceDirRejectsVibeOneDirectories$'; echo "exit=$?"
+/tmp/vibeone-mutate.sh internal/usage/runtime/pricing_probe_source_test.go 's/return strings.EqualFold(segment, probeVibeOneDir)/return segment == probeVibeOneDir/' ./internal/usage/runtime/ '^TestProbeSourceDirRejectsVibeOneDirectories$'
+/tmp/vibeone-mutate.sh internal/usage/runtime/pricing_probe_source_test.go 's/return strings.EqualFold(segment, probeVibeOneDir)/return strings.Contains(strings.ToLower(segment), probeVibeOneDir)/' ./internal/usage/runtime/ '^TestProbeSourceDirRejectsVibeOneDirectories$'
 ```
 
-Expected: 变异后 FAIL,报「…指向 .vibeone,应被拒绝」,输出 `exit=1`。还原后 `exit=0`。文件此时还没提交,`git checkout` 会失败,所以命令里用 `sed` 反向还原兜底。
+Expected: 变异后 FAIL,报「…指向 .vibeone,应被拒绝」,输出 `exit=1`。还原后 `exit=0`。文件此时还没提交,`git checkout` 会失败,所以命令里用 `sed` 反向还原兜底。最后两条都输出「变异被杀死」:第一条证明守护不区分大小写(`.VibeOne`、`.VIBEONE` 必须被拒),第二条证明守护按整段比对(`.vibeone-copy` 这类目录不会被误拒)。`/tmp/vibeone-mutate.sh` 不存在时按 Batch 1「共用:变异检验脚本」重建。
 
 - [ ] **Step 5: 提交**
 
