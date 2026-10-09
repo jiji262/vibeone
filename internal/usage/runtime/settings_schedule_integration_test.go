@@ -228,6 +228,10 @@ func (*settingsServiceRepository) UnknownPricingModels(context.Context) ([]prici
 	return nil, nil
 }
 
+func (*settingsServiceRepository) CommunityPricedModels(context.Context) ([]pricing.CommunityModelUsage, error) {
+	return nil, nil
+}
+
 type settingsArtifactReader struct{ usageService.ArtifactReader }
 type settingsScanController struct{ usageService.ScanController }
 type settingsAgentControl struct{ usageService.AgentControl }

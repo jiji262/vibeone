@@ -127,6 +127,10 @@ func (stub *repositoryStub) UnknownPricingModels(context.Context) ([]pricing.Unk
 	return []pricing.UnknownModel{}, nil
 }
 
+func (stub *repositoryStub) CommunityPricedModels(context.Context) ([]pricing.CommunityModelUsage, error) {
+	return nil, nil
+}
+
 func (stub *repositoryStub) Export(_ context.Context, _ usage.ExportRequest, options store.ExportOptions) (usage.ExportResult, error) {
 	stub.exportOptions = options
 	return usage.ExportResult{}, nil

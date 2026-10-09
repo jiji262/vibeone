@@ -88,12 +88,18 @@ func (service *Service) applyPricing(ctx context.Context, settings *usage.Settin
 	if err != nil {
 		return err
 	}
-	input := pricing.SettingsProjectionInput{At: service.now().UTC(), Aliases: cloneAliases(settings.Pricing.ModelAliases), UnknownModels: unknown}
+	community, err := service.repository.CommunityPricedModels(ctx)
+	if err != nil {
+		return err
+	}
+	input := pricing.SettingsProjectionInput{At: service.now().UTC(), Aliases: cloneAliases(settings.Pricing.ModelAliases),
+		UnknownModels: unknown, CommunityModels: community}
 	view, err := service.pricing.Project(ctx, input)
 	if err != nil {
 		return err
 	}
 	settings.Pricing = mapPricingView(view)
+	settings.Pricing.CommunityTable.AutoUpdate = settings.CommunityPriceAutoUpdate
 	return validateProjectedPricing(settings.Pricing)
 }
 
@@ -104,6 +110,7 @@ func cloneSettings(settings usage.Settings) usage.Settings {
 	settings.Pricing.CurrentPrices = clonePriceEntries(settings.Pricing.CurrentPrices)
 	settings.Pricing.ModelAliases = cloneAliases(settings.Pricing.ModelAliases)
 	settings.Pricing.UnknownModels = append([]usage.UnknownModel(nil), settings.Pricing.UnknownModels...)
+	usage.CloneCommunityPricing(&settings.Pricing)
 	return settings
 }
 

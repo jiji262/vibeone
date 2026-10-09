@@ -32,6 +32,7 @@ type RequestRepository interface {
 type SearchRepository interface {
 	Search(context.Context, usage.SearchQuery) (usage.SearchResults, error)
 	UnknownPricingModels(context.Context) ([]pricing.UnknownModel, error)
+	CommunityPricedModels(context.Context) ([]pricing.CommunityModelUsage, error)
 }
 
 type MutationRepository interface {

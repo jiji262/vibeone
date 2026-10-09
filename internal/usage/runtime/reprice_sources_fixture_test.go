@@ -35,6 +35,10 @@ func (stub *sourcesRuntimeStub) CurrentCommunity(context.Context) (*pricing.Comm
 	return stub.community, nil
 }
 
+func (stub *sourcesRuntimeStub) CommunityStatus(context.Context) (pricing.CommunityStatus, error) {
+	return pricing.CommunityStatus{}, nil
+}
+
 func (stub *sourcesRuntimeStub) Check(context.Context, pricing.CheckInput) (pricing.UpdateResult, error) {
 	return pricing.UpdateResult{}, nil
 }

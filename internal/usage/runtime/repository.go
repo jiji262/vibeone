@@ -19,6 +19,7 @@ type StoreRepository interface {
 	GetRequest(context.Context, string, store.PriceProjector) (usage.RequestDetail, error)
 	Search(context.Context, usage.SearchQuery) (usage.SearchResults, error)
 	UnknownPricingModels(context.Context) ([]pricing.UnknownModel, error)
+	CommunityPricedModels(context.Context) ([]pricing.CommunityModelUsage, error)
 	Export(context.Context, usage.ExportRequest, store.ExportOptions) (usage.ExportResult, error)
 	Delete(context.Context, usage.DeleteRequest, store.DeleteOptions) (usage.DeleteResult, error)
 	GetHealth(context.Context) (usage.Health, error)
@@ -90,6 +91,13 @@ func (repository *Repository) UnknownPricingModels(ctx context.Context) ([]prici
 		return nil, err
 	}
 	return repository.store.UnknownPricingModels(ctx)
+}
+
+func (repository *Repository) CommunityPricedModels(ctx context.Context) ([]pricing.CommunityModelUsage, error) {
+	if err := contextError(ctx); err != nil {
+		return nil, err
+	}
+	return repository.store.CommunityPricedModels(ctx)
 }
 
 func (repository *Repository) Export(ctx context.Context, request usage.ExportRequest, options usageService.ExportOptions) (usage.ExportResult, error) {

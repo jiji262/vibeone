@@ -18,6 +18,8 @@ type CatalogRuntime interface {
 	// CurrentCommunity 返回社区价表,nil 表示只按精选表计价。只在 ctx 结束时
 	// 返回错误;读取失败由实现自行降级(回退内置副本并记 app.log)。
 	CurrentCommunity(context.Context) (*pricing.CommunityTable, error)
+	// CommunityStatus 报告社区价格表副本状态(下载副本或内置副本),只给设置页展示用。
+	CommunityStatus(context.Context) (pricing.CommunityStatus, error)
 	Check(context.Context, pricing.CheckInput) (pricing.UpdateResult, error)
 }
 
@@ -48,8 +50,12 @@ func (adapter *Pricing) Project(ctx context.Context, input pricing.SettingsProje
 	if err != nil {
 		return pricing.PricingSettingsView{}, err
 	}
+	if input.CommunityStatus, err = adapter.runtime.CommunityStatus(ctx); err != nil {
+		return pricing.PricingSettingsView{}, err
+	}
 	input.Aliases = copyAliases(input.Aliases)
 	input.UnknownModels = append([]pricing.UnknownModel(nil), input.UnknownModels...)
+	input.CommunityModels = append([]pricing.CommunityModelUsage(nil), input.CommunityModels...)
 	view, err := pricing.BuildPricingSettingsViewFromSources(sources, input)
 	if err != nil {
 		return pricing.PricingSettingsView{}, err

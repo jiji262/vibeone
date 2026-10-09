@@ -13,16 +13,17 @@ import (
 )
 
 type fakeRepository struct {
-	dashboardFn   func(context.Context, usage.DashboardFilter) (usage.Dashboard, error)
-	sessionsFn    func(context.Context, usage.ListSessionsQuery) (usage.ListSessionsResult, error)
-	sessionFn     func(context.Context, string) (usage.SessionDetail, error)
-	requestsFn    func(context.Context, usage.ListRequestsQuery) (usage.ListRequestsResult, error)
-	requestFn     func(context.Context, string) (usage.RequestDetail, error)
-	searchFn      func(context.Context, usage.SearchQuery) (usage.SearchResults, error)
-	exportFn      func(context.Context, usage.ExportRequest, ExportOptions) (usage.ExportResult, error)
-	deleteFn      func(context.Context, usage.DeleteRequest) (usage.DeleteResult, error)
-	healthFn      func(context.Context) (usage.Health, error)
-	unknownModels []pricing.UnknownModel
+	dashboardFn     func(context.Context, usage.DashboardFilter) (usage.Dashboard, error)
+	sessionsFn      func(context.Context, usage.ListSessionsQuery) (usage.ListSessionsResult, error)
+	sessionFn       func(context.Context, string) (usage.SessionDetail, error)
+	requestsFn      func(context.Context, usage.ListRequestsQuery) (usage.ListRequestsResult, error)
+	requestFn       func(context.Context, string) (usage.RequestDetail, error)
+	searchFn        func(context.Context, usage.SearchQuery) (usage.SearchResults, error)
+	exportFn        func(context.Context, usage.ExportRequest, ExportOptions) (usage.ExportResult, error)
+	deleteFn        func(context.Context, usage.DeleteRequest) (usage.DeleteResult, error)
+	healthFn        func(context.Context) (usage.Health, error)
+	unknownModels   []pricing.UnknownModel
+	communityModels []pricing.CommunityModelUsage
 }
 
 func (repo *fakeRepository) GetDashboard(ctx context.Context, filter usage.DashboardFilter) (usage.Dashboard, error) {
@@ -58,6 +59,9 @@ func (repo *fakeRepository) GetHealth(ctx context.Context) (usage.Health, error)
 }
 func (repo *fakeRepository) UnknownPricingModels(context.Context) ([]pricing.UnknownModel, error) {
 	return append([]pricing.UnknownModel(nil), repo.unknownModels...), nil
+}
+func (repo *fakeRepository) CommunityPricedModels(context.Context) ([]pricing.CommunityModelUsage, error) {
+	return append([]pricing.CommunityModelUsage(nil), repo.communityModels...), nil
 }
 
 func usableRepository() *fakeRepository {
