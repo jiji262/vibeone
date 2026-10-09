@@ -71,7 +71,11 @@ func freezeAttemptPrice(attempt *usage.NetworkAttempt, result pricing.Result) {
 	attempt.CostFormula = result.Rule
 	attempt.CostUnknownReason = ""
 	attempt.PricingSnapshotID = result.PricingSnapshotID
-	if !result.Coverage {
+	// 来源只跟着定出的价走:没定出价的行来源为空,重算时才会被「未定价」范围选中。
+	attempt.CostSource = ""
+	if result.Coverage {
+		attempt.CostSource = string(result.Source)
+	} else {
 		attempt.CostUnknownReason = result.Rule
 	}
 }
