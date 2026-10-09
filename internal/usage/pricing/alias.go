@@ -81,9 +81,16 @@ type ResolveInput struct {
 
 // BuildPricingSettingsView projects catalog state without changing providers.
 func BuildPricingSettingsView(catalog Catalog, input SettingsProjectionInput) (PricingSettingsView, error) {
+	return BuildPricingSettingsViewFromSources(Sources{Catalog: catalog}, input)
+}
+
+// BuildPricingSettingsViewFromSources 与 BuildPricingSettingsView 相同,但未定价队列
+// 与摄入共用 ResolveWithSources:社区价能算出的模型不再出现在队列里。
+func BuildPricingSettingsViewFromSources(sources Sources, input SettingsProjectionInput) (PricingSettingsView, error) {
 	if input.At.IsZero() {
 		return PricingSettingsView{}, fmt.Errorf("pricing projection time is required")
 	}
+	catalog := sources.Catalog
 	input.Aliases = withoutSupersededAliases(catalog, input.At, input.Aliases)
 	if err := ValidateAliasesAgainstCatalog(catalog, input.At, input.Aliases); err != nil {
 		return PricingSettingsView{}, err
@@ -93,7 +100,7 @@ func BuildPricingSettingsView(catalog Catalog, input SettingsProjectionInput) (P
 		EffectiveAt:    input.At.UTC(),
 		OfficialModels: currentModelOptions(catalog, input.At),
 		Aliases:        sortedAliasMappings(input.Aliases),
-		UnknownQueue:   unresolvedModels(catalog, input),
+		UnknownQueue:   unresolvedModels(sources, input),
 	}
 	return view, nil
 }
@@ -201,10 +208,10 @@ func sortedAliasMappings(aliases map[string]string) []AliasMapping {
 	return mappings
 }
 
-func unresolvedModels(catalog Catalog, input SettingsProjectionInput) []UnknownModel {
+func unresolvedModels(sources Sources, input SettingsProjectionInput) []UnknownModel {
 	unknown := make([]UnknownModel, 0, len(input.UnknownModels))
 	for _, model := range input.UnknownModels {
-		_, found := ResolveModel(catalog, ResolveInput{
+		_, found := ResolveWithSources(sources, ResolveInput{
 			Provider: model.Provider, BillingSurface: model.BillingSurface,
 			Region: model.Region, Tier: model.Tier, Model: model.Model,
 			At: input.At, Aliases: input.Aliases,
