@@ -67,6 +67,9 @@ func (service *Service) rebaseSettings(snapshot SettingsSnapshot, update usage.S
 	if update.ModelAliases != nil {
 		settings.Pricing.ModelAliases = cloneAliases(update.ModelAliases)
 	}
+	if update.CommunityPriceAutoUpdate != nil {
+		settings.CommunityPriceAutoUpdate = *update.CommunityPriceAutoUpdate
+	}
 	settings.UpdatedAt = service.now().UTC()
 	return settings
 }
