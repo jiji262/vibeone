@@ -684,6 +684,54 @@
 - **根因**:仓库是私有的,对外分发的只有二进制;「声明放在数据旁边」在开源仓库里成立,在这里不成立。测试只校验 NOTICE 文件的内容,没有校验它进了交付物。
 - **修法**:NOTICE 同样 `go:embed`(`pricing.CommunityNotice()`),经 bridge 的 `GetUsageCommunityPriceNotice` 显示在 设置 › 用量 价格部分底部;它是静态文本,不经用量 agent,设置读不到时照样显示。
 - **规则**:随二进制分发第三方数据或代码时,许可声明必须进同一个交付物,并且用户看得到;测试要钉住「交付物里有它」(嵌入内容与文件逐字节一致 + 界面渲染出原文),不能只钉住「仓库里有这个文件」。确认手法:`go build -tags production` 后 `grep -a -c -F 'Copyright (c) 2023 Berri AI'` 二进制,修前 0、修后 1。
+- **回归入口**:`internal/usage/pricing/community_bundled_test.go`(`TestBundledCommunityNoticeIsEmbeddedVerbatim`)、`internal/bridge/usage_community_test.go`(`TestGetUsageCommunityPriceNoticeReturnsBundledNotice`)、`frontend/tests/usagePricingPanel.test.mjs`(设置没读到时声明也在)。
+
+### 迁移里做随行数增长的工作,升级后首次开库从约 9 秒涨到 32~58 秒;挪到后台又挡住不走全局锁的写入者(2026-10-09 已修)
+
+- **现象**:迁移 015 初版给 `network_attempts` 加 `cost_source` 列,同时把已定价行一次性回填成 `catalog`。真机副本(54 万 attempt、43 万已定价)上 `store.Open` 从约 9 s 涨到 32~58 s,首个查询必超时。去掉回填后,迁移里给 `(cost_source, id)` 建索引还要多阻塞 6~7 s。
+- **根因**:迁移在 Open 里同步执行,随行数增长的步骤(改写全部已定价行,还逐行触发表上的触发器;给大表建索引)全部算进首次开库。开发库只有几十行,测不出来。
+- **挪到后台同样不行**:把建索引挪到开库后的后台维护、持 `usageMutationMu` 执行,Open 是不慢了,可 `CREATE INDEX` 是一个自动提交的写事务,6~8 s 里一直占着 SQLite 写锁,比 busy_timeout(`sqliteBusyTimeoutMS = 5000`)长。`usageMutationMu` 只挡得住同样拿这把锁的写入者,`RecordCollectorOutcome`、`RecordScanProgress`、`RecordDiagnosticGap` 不拿它,恰在这段时间开写事务就报 `database is locked (5)`。
+- **修法**:迁移只做 O(1) 的元数据改动(`ADD COLUMN`,Go 侧先判列在不在,保证重放幂等),不回填、不建索引。不回填是因为读侧只认 `cost_source='litellm'`,空来源与 `catalog` 对所有查询等价;代价是空来源同时表示「未定价」与「015 之前的精选价」,区分要看 `cost_covered`。要按来源统计的只有社区价模型清单一处,改借现有索引:先在 `pricing_snapshots.version` 的唯一索引上取 `pricing.CommunityVersionPrefix` 的前缀区间,再经 `network_attempts_pricing_snapshot_idx` 取行。这条查询依赖「社区价行引用的快照 version 都以该前缀开头」,改快照版本格式要同步改它。
+- **规则**:①迁移里不做随行数增长的工作(回填、全表 UPDATE、给大表建索引)。②也不要把这类工作原样挪到开库后的后台:一个长写事务占写锁超过 busy_timeout,所有不走 `usageMutationMu` 的写入者都会失败(与「busy_timeout 救不了 517」「启动维护同步挡在 store.Open」同一族)。确实要改写存量行,走补价那样逐页提交的短事务。③要新的统计口径,先找能借的现有索引,并用 `EXPLAIN QUERY PLAN` 钉住不出现 `SCAN`。
+- **验证手法**(真机副本上量 Open 耗时):按 live 库探测协议拷出三件套作源;每次测量前用 `cp -c`(APFS clonefile,秒级、不占双倍空间)克隆一份新的再开——迁移只在第一次开库时跑,同一份副本开第二次量到的是稳态,不是「升级后首次开库」。计时测试用 `go test -overlay` 挂进去,不提交;同一份计时测试在 main 上也挂一次,对同一个源克隆出来的副本对照,才能说多出来的秒数来自本次改动(本例回填版 32~58 s,最终版 9.7~9.9 s,与 main 一致)。`cost_source_probe_test.go` 直接打开传入的路径,不自己再拷一份,所以每次都要传新克隆。
+- **回归入口**:`internal/usage/store/migration_cost_source_test.go`(三次重复开库幂等、不回填、断言没有以 `cost_source` 开头的索引)、`community_models_test.go`(`TestCommunityPricedModelsLocatesRowsThroughSnapshotIndex` 断言查询计划经快照索引、没有 `SCAN`)、env-gated 探针 `cost_source_probe_test.go`(打印 open+migrate 耗时)。
+
+### 拿「整份外部文件的指纹」派生的快照 ID 判断价格变没变,上游每天改无关条目就改写全部社区价行(2026-10-09 已修)
+
+- **根因**:补价写回判定 `sameFrozenPrice` 要求金额、口径、来源、快照 ID 全都不变才跳过。社区价快照的 version 是 `litellm:<sha12>:<hash>`,sha 取自整份上游原表;LiteLLM 上游几乎每天都改与本机无关的条目,每拉到一份新表,全部社区价行都因「换了快照」被写回,随之重建桶、堆积新快照,算出来的价其实一分没变。
+- **修法**:社区价行只比金额、口径与来源,不比快照 ID;精选价行仍比快照(精选条目被拆段、金额不变时换一次快照,之后不再被修正判定选中)。保留旧快照 ID 的社区价行引用的快照仍以 `litellm:` 开头,上一条的社区价统计依赖这一点。
+- **规则**:由「整份外部文件指纹」派生的标识(快照 ID、内容 sha、ETag)只说明「文件变了」,不说明「我用到的那部分变了」,不能用来判断要不要写回或重算;要比实际用到的那部分内容(这里是算出来的金额与口径)。
+- **回归入口**:`internal/usage/runtime/reprice_community_stable_test.go`(`TestRepriceStoredKeepsCommunityRowsWhenOnlyUnrelatedEntriesChange`)、`reprice_scope_test.go`(`TestRepriceKeepsOnlyChangedPricedResults`:只换社区表不写;金额、口径或来源任一变化照写)。
+
+### 补价按 attempt id 分页,每页都摊到全部历史,增量建桶变成「页数 × 全量」(2026-10-09 已修)
+
+- **根因**:补价逐页提交,并增量重建这一页涉及的桶。attempt id 是 sha256 散列,按 id 分页时每页的调用均匀散在整个历史上,每页都碰到几乎全部的桶,增量重建退化成每页一次全量,整轮成本是页数 × 全量,还长时间占着写锁。
+- **修法**:候选按 (请求时间, 请求 id, attempt id) 分页,`CROSS JOIN` 固定以 `logical_requests` 为外层,顺着 `logical_requests_time_id_idx` 走,不对全部候选排序;游标仍是上一页最后一条的 attempt id,续跑时反查它的位置,那条已被删掉就本轮停下、下次启动再补,不从头重来也不跳过。真机副本写回 188,557 行约 2 分钟。
+- **规则**:增量重建的收益取决于每批数据的局部性,分页键要与重建的分区键(这里是按时间分的桶)同序。散列键(内容哈希、UUID)分页只适合每页互相独立、没有下游重建的工作。测试要直接断言「每个桶在整轮里只重建常数次」与「增量结果等于全量重建」,只断言候选不重不漏抓不到这类退化。
+- **回归入口**:`internal/usage/store/reprice_paging_test.go`(`TestRepricePagesRebuildEachBucketBoundedTimes` 数桶的重建次数并与全量重建比对、`TestRepriceCandidateQueryWalksRequestTimeIndex` 钉查询计划、`TestListRepriceCandidatesPagesByCallTime`、`TestListRepriceCandidatesPagesWithinOneRequest`)。
+
+### 真机探针在空库上假通过、把跨厂商调用算成失败(2026-10-09 已修)
+
+- **假通过**:补价探针的环境变量指向副本目录,目录里没有 `usage.db` 时 `store.Open` 会新建一个空库,探针在空库上「补价后没有未定价调用」,照样通过。
+- **假失败**:探针按模型名统计未定价调用,把 provider=anthropic 的 `chatgpt/gpt-5.6-sol`(Claude Code 经本机中继转到 OpenAI 模型的调用,设计里明确不定价)与 openai 自己的同名调用混在一起,补价行为正确却报失败。
+- **守卫漏洞**:拒绝 live 目录的守卫按大小写敏感比对 `.vibeone` 段;macOS 默认的 APFS 不区分大小写,`.VIBEONE`、`.VibeOne` 就是 live 目录,`EvalSymlinks` 也不会把大小写规范化,于是会放行并直接连上 live 库(外部连接打开 live 库会让应用 SIGBUS)。
+- **规则**:①真机探针先确认输入文件存在且非空再打开;任何「打开时不存在就新建」的入口(SQLite、配置文件)都会把「输入缺失」变成「空输入」。现有探针只判了存在(`os.Stat`),0 字节的文件同样会被当成空库,新写探针时把大小一起判上。②按 (provider, model) 计数,只对模型所属厂商自己的调用断言,跨厂商的行只打印。③路径守卫按整段、不区分大小写比对,并对解开符号链接前后的两个路径都判一次。④探针的断言本身也要有单测(下面的守卫与计数测试),否则它的「通过」与「失败」都不可信。
+- **回归入口**:`internal/usage/runtime/reprice_probe_test.go`(`TestRepriceProbeGuardMatchesLiveDataCaseInsensitively`、`TestRepriceProbeAssertsOnlyOwnVendorCalls`)、`pricing_probe_source_test.go`(`TestProbeSourceDirRejectsVibeOneDirectories`)、`internal/usage/store/cost_source_probe_test.go`(`TestCostSourceProbeGuardMatchesLiveDataCaseInsensitively`)。
+
+### 别名价与回退表:历史调用该重算的没重算,不该改写的被改写(2026-10-09 已修)
+
+- **别名改官方价**:旧表没有 `claude-opus-5-5` 时,用户配别名指向 `claude-opus-5`,调用按 opus-5 冻结。新表收录 opus-5-5 后,新调用按官方价(查价时官方条目优先于别名);历史行冻结的 opus-5 条目在新表里原样适用,修正判定永远不选它,同一个模型历史一个价、新调用一个价。修法:补价按 (快照, 原始模型名) 判定,当前表已在同一路由上把这个模型名收录为另一条官方条目,就只重算这些行(`supersededAliasModels`、`pricing.SnapshotModelSuperseded`);同一快照下按其它模型名定价的行不动。
+- **回退表改写新价**:已安装的更新表读不了时,`CurrentCatalog` 回退到较旧的内置表;更新表冻结的快照在旧表里对不上,会被当成「精选价被修正」改回旧价,文件恢复后又改回来,历史费用随文件能不能读来回摆。修法:`judgeableSnapshot` 只放行冻结它的表严格早于当前表的快照(精选表版本是 YYYY-MM-DD,按字符串比较即按日期比较)。同版本也不判:同一版本的表冻结时已按同一规则查过价,判了只会每次启动原样重写。
+- **规则**:①查价规则变了(如官方优先于别名),存量行的重算判定要覆盖「按新规则这行会落到另一条目」的情形,不能只判「当初那条目的费率变没变」。②拿当前数据改写历史前,先确认当前数据不比写下历史的那一份旧;回退态(新文件读不了、改用内置副本)只能用来算新数据,不能拿来改写旧数据。
+- **回归入口**:`internal/usage/runtime/reprice_alias_supersede_test.go`(`TestRepriceStoredRepricesAliasPricedCallsOnceModelIsOfficial`、`TestSupersededAliasModelsSkipsSnapshotsFrozenByCurrentCatalog`)、`reprice_corrections_version_test.go`(`TestRepriceStoredKeepsPricesFrozenByNewerCatalog`)、`internal/usage/pricing/snapshot_supersede_test.go`、`internal/usage/store/reprice_snapshot_models_test.go`。
+
+### 社区价格表本地副本坏了而上游没变,条件请求的 304 让它永远修不好(2026-10-09 已修)
+
+- **现象**:副本损坏或一时读不出后,自动拉取与「立即更新」都报成功,计价却一直用内置副本。
+- **根因**:三处叠在一起。①`conditionalETag` 只看副本文件在不在,上游没变时带 `If-None-Match` 换来 304,坏副本没有机会被重写;②上游回同内容的 200 时也只改元数据;③`Current` 读失败一次就把该 sha 永久记成坏副本,副本修好了也不再读。
+- **修法**:带 `If-None-Match` 前与同内容分支都按元数据里的 sha256 核对副本内容(`payloadMatches`),对不上就不带条件、重写副本(changed 为真,触发补价);核对一致的 304 与同内容 200 清掉读失败标记;读失败标记只在一小时内有效(`communityReloadInterval`)。八条变异(不核对内容、不清标记、标记永不过期等)全部被新测试杀死。
+- **规则**:条件请求(ETag / If-Modified-Since)的前提是「本地副本就是那个 ETag 对应的内容」,发之前先核对本地内容与元数据记的 sha,对不上就发无条件请求。「读失败」这类负面缓存必须有过期时间,并在拿到核对过的好副本时清掉,否则一次瞬时故障会变成永久降级。
+- **回归入口**:`internal/usage/pricing/community_repair_test.go`(`TestRefreshRepairsCorruptCopyWhenUpstreamIsUnchanged`、`TestRefreshClearsReadFailureOnceCopyIsVerified`、`TestCurrentRereadsFailedCopyAfterReloadInterval`)。
 
 ## 诊断信息
 
