@@ -84,13 +84,20 @@ Batch 2、3、4 按下面的原文做精确替换。本批写代码时这些行�
 | 同上(`repricePage` 结构体字段) | `catalog  pricing.Catalog` | Batch 2:`sources  pricing.Sources` |
 | 同上 | `applied, err := applyRepricePage(ctx, repo, repricePage{catalog: catalog, aliases: aliases, attempts: page})` | Batch 2:字面量改为 `repricePage{sources: sources, aliases: aliases, attempts: page}` |
 | 同上(`applyRepricePage`) | `snapshot, found, err := priceAttempt(page.catalog, page.aliases, &attempt)` | Batch 2:`priceAttempt(page.sources, page.aliases, &attempt)` |
-| 同上(`repriceSelector`) | `selector := usage.RepriceSelector{Unpriced: true}` 与 `selector.SnapshotIDs = correctedSnapshotIDs(catalog, snapshots)` | Batch 3:按自己的 `repriceSelectorFor` 改写。注意 `!scope.Corrections` 分支返回的就是这个 `selector` 变量,所以在构造处带上 `Sources` 就同时覆盖了两条分支 |
+| 同上(`repriceSelector`) | `selector := usage.RepriceSelector{Unpriced: true}`、`selector.SnapshotIDs = correctedSnapshotIDs(catalog, snapshots)`、`models, err := repo.ListPricedSnapshotModels(ctx)`、`selector.SnapshotModels = supersededAliasModels(catalog, snapshots, models)` | Batch 3 只把第一行换成 `selector := repriceSelectorFor(scope)`,其余逐字保留,不整段替换。`!scope.Corrections` 分支返回的就是这个 `selector` 变量,所以在构造处带上 `Sources` 就同时覆盖了两条分支;Corrections 分支照旧补 `SnapshotIDs` 与 `SnapshotModels` |
 | 同上(`applyRepricePage`) | `if !attempt.CostCovered \|\| attempt.CostMicroUSD == nil {` | Batch 3:`if !repriceKeeps(page.attempts[index], attempt) {` |
-| `internal/usage/runtime/reprice_test.go` | `func stubSelects(selector usage.RepriceSelector, attempt usage.NetworkAttempt) bool {` | Batch 3:补上按 `Sources` 选行的分支,并加一条覆盖它的 stub 测试 |
+| 同上(`RepriceStore` 接口) | `ListPricedSnapshotModels(ctx context.Context) ([]usage.SnapshotModel, error)` | 各批不改。新写的测试替身若实现 `RepriceStore`,必须实现这个方法 |
+| `internal/usage/runtime/reprice_corrections.go` | `func supersededAliasModels(...)`、`func judgeableSnapshot(...)`(只判定冻结它的表版本严格早于当前表的快照) | 各批不改。Batch 3 的夹具因此要用两个不同的精选表版本(`curatedVersionBefore` < `curatedVersionAfter`) |
+| `internal/usage/runtime/reprice_test.go` | `func stubSelects(selector usage.RepriceSelector, attempt usage.NetworkAttempt) bool {` 及其中的 `if slices.Contains(selector.SnapshotModels, ...` 分支 | Batch 3:在 `return` 里补上按 `Sources` 选行,保留 `SnapshotModels` 分支,并加一条覆盖它的 stub 测试 |
 | `internal/usage/runtime/reprice_corrections_test.go` | `snapshot, found, err := priceAttempt(staleSolCatalog(), nil, &attempt)` | Batch 2:实参改为 `pricing.Sources{Catalog: staleSolCatalog()}` |
 | `internal/usage/runtime/haiku_prompt_length_test.go` | `if _, _, err := priceAttempt(testCatalog(t), nil, &attempt); err != nil {` | Batch 2:实参改为 `pricing.Sources{Catalog: testCatalog(t)}`(另有既有的 `codex_coverage_test.go:32` 同样要改) |
 | `internal/usage/pricing/alias.go` | `func aliasTarget(aliases map[string]string, model string) (string, bool)`、`func withoutSupersededAliases(...)` | 只在本批声明。Batch 2 不得重复声明 `aliasTarget`;Batch 2 的 `BuildPricingSettingsViewFromSources` 在 `IsZero` 检查之后先写 `catalog := sources.Catalog`,紧接着一行必须是 `input.Aliases = withoutSupersededAliases(catalog, input.At, input.Aliases)`(Task 1.4 Step 5 的变异命令按这行文本定位) |
 | `internal/usage/store/reprice.go` | `const defaultRepriceListLimit = 1000` | Batch 3 沿用,不重复声明 |
+| 同上(`repriceCondition`) | `func repriceCondition(selector usage.RepriceSelector) (string, []any) {`、`parts := make([]string, 0, 3)` | Batch 3:在 `Unpriced` 分支之后加 `Sources` 分支(容量改为 4),保留 `SnapshotIDs` 与 `SnapshotModels` 两个分支;不另起 `repriceCandidateStatement` |
+| 同上(`ListRepriceCandidates`) | `cursor, err := store.repriceCursorAfter(ctx, afterID)`、`query, args := repriceCandidateQuery(condition, args, cursor, limit)` | 各批不改:候选按 (请求时间, 请求 ID, attempt ID) 分页,游标仍是上一页最后一条的 attempt ID。退回 `WHERE a.id>? ... ORDER BY a.id` 会让逐页增量建桶变成「页数 × 全量」 |
+| `internal/usage/store/reprice_paging.go` | `repriceCandidateFrom`(`CROSS JOIN`)、`repriceCandidateOrder`、`func (store *Store) repriceCursorAfter(...)`、`func repriceCandidateQuery(...)` | 各批不改。新的选行条件只能加进 `repriceCondition` |
+| `internal/usage/store/reprice_snapshot_models.go` | `func (store *Store) ListPricedSnapshotModels(...)`、`func snapshotModelCondition(...)` | 各批不改 |
+| `internal/usage/reprice.go` | `` SnapshotModels []SnapshotModel `json:"snapshotModels,omitempty"` ``、`type SnapshotModel struct` | Batch 3 在 `SnapshotModels` 字段之后加 `Sources`,不删、不改名 |
 | `internal/usage/store/buckets.go` | `rebuildRegisteredBucketCachesTx`(不改) | 本批测试辅助 `rebuildAllBucketsForTest` 要用它;Batch 3 保留此函数,只补守护测试 |
 | `internal/app/usage_agent.go` | `usageruntime.RepriceScope{Corrections: true}` | Batch 3 加 `Community: true`;Batch 4 用 `pricingMaintenanceHook` 整体替换 `repriceHook` |
 
@@ -933,7 +940,7 @@ func withoutSupersededAliases(catalog Catalog, at time.Time, aliases map[string]
 }
 ```
 
-`ValidateAliasesAgainstCatalog` 本身不改。精选表更新通道(`validateInstallableCatalog`)仍会拒绝与别名冲突的新表。
+`ValidateAliasesAgainstCatalog` 本身不改。精选表更新通道(`validateInstallableCatalog`)原先仍拿原始别名校验,会拒绝键已是新表官方模型名的别名,而设置页已看不到这条别名;整批审查后的修复(07e3450)让它先 `withoutSupersededAliases` 再校验,与设置页同一规则。
 
 - [ ] **Step 4:运行,确认通过**
 
@@ -5074,7 +5081,7 @@ func priceAttempt(
 grep -n "page.catalog\|catalog: catalog\|runtime.CurrentCatalog" internal/usage/runtime/reprice.go
 grep -n "catalog" internal/usage/runtime/reprice.go
 ```
-第一条预期无输出。第二条预期只命中 `repriceSelector` 的签名行 `func repriceSelector(ctx context.Context, repo RepriceStore, catalog pricing.Catalog,` 与 `selector.SnapshotIDs = correctedSnapshotIDs(catalog, snapshots)`(另有注释里出现的「目录」不含 `catalog` 字样)。
+第一条预期无输出。第二条预期只命中 `repriceSelector` 里的三行:签名行 `func repriceSelector(ctx context.Context, repo RepriceStore, catalog pricing.Catalog,`、`selector.SnapshotIDs = correctedSnapshotIDs(catalog, snapshots)`、`selector.SnapshotModels = supersededAliasModels(catalog, snapshots, models)`(后一行来自 Batch 1 整批审查后的修复 189c2c1;注释里出现的「目录」不含 `catalog` 字样)。
 
 改后 `RepriceStored`、`repricePage`、`applyRepricePage` 的相关部分如下,Batch 3 Task 3.7 以此为准:
 ```go
@@ -5223,11 +5230,13 @@ wc -l internal/usage/pricing/community*.go internal/usage/pricing/resolve.go int
 **前置**:Batch 1、Batch 2 已合入本分支。本批用到下面这些名字,均以两批计划里的代码为准。
 
 - **Batch 1**
-  - `internal/usage/reprice.go`:`usage.RepriceSelector{Unpriced, SnapshotIDs}`
+  - `internal/usage/reprice.go`:`usage.RepriceSelector{Unpriced, SnapshotIDs, SnapshotModels}`、`usage.SnapshotModel{SnapshotID, Model}`
   - `internal/usage/store/reprice.go`:`ListRepriceCandidates`、`repriceCondition`、`unpricedAttemptCondition`、`defaultRepriceListLimit`、`ListReferencedPricingSnapshots`、`ApplyRepricedAttempts`、`updateAttemptPrices`。其中 `ApplyRepricedAttempts` 已改为 `planBucketCacheChangesTx` + `rebuildAffectedBucketCachesTx` 的增量建桶。
-  - `internal/usage/runtime/reprice.go`:`RepriceScope{Corrections}`、`RepriceStore`、`func (adapter *Pricing) RepriceStored(ctx context.Context, repo RepriceStore, scope RepriceScope) (int, error)`、`repriceSelector`、`applyRepricePage`、`repricePage`
-  - `internal/usage/runtime/reprice_corrections.go`:`correctedSnapshotIDs`
-  - 测试辅助:`repriceStoreStub` / `stubSelects`(`runtime/reprice_test.go`);`repriceCandidateIDs` / `dumpUsageBuckets` / `rebuildAllBucketsForTest`(`store/reprice_candidates_test.go`)
+  - `internal/usage/store/reprice_paging.go`:`repriceCursor`、`repriceCursorAfter`、`repriceCandidateQuery`。`ListRepriceCandidates` 先用 `repriceCondition` 拼条件,再按 (请求时间, 请求 ID, attempt ID) 分页(`logical_requests CROSS JOIN network_attempts`),游标仍是上一页最后一条的 attempt ID。
+  - `internal/usage/store/reprice_snapshot_models.go`:`ListPricedSnapshotModels`、`snapshotModelCondition`
+  - `internal/usage/runtime/reprice.go`:`RepriceScope{Corrections}`、`RepriceStore`(含 `ListPricedSnapshotModels`)、`func (adapter *Pricing) RepriceStored(ctx context.Context, repo RepriceStore, scope RepriceScope) (int, error)`、`repriceSelector`(Corrections 分支同时设 `SnapshotIDs` 与 `SnapshotModels`)、`applyRepricePage`、`repricePage`
+  - `internal/usage/runtime/reprice_corrections.go`:`correctedSnapshotIDs`、`supersededAliasModels`、`judgeableSnapshot`(只判定冻结它的精选表版本严格早于当前表的快照)
+  - 测试辅助:`repriceStoreStub` / `stubSelects`(`runtime/reprice_test.go`);`frozenUnder`(`runtime/reprice_corrections_version_test.go`);`catalogWithoutOpus55` / `opusAttempt`(`runtime/reprice_alias_supersede_test.go`);`repriceCandidateIDs` / `dumpUsageBuckets` / `rebuildAllBucketsForTest`(`store/reprice_candidates_test.go`);`explainQueryPlan`(`store/reprice_paging_test.go`)
 - **Batch 2**
   - pricing 包:`CostSource*`、`CommunityRulePrefix`、`Result.Source`、`Sources`、`CommunityTable`、`ParseCommunityTable`
   - runtime 包:`CatalogRuntime.CurrentCommunity`、`(*Pricing).currentSources`、`priceAttempt(sources pricing.Sources, aliases map[string]string, attempt *usage.NetworkAttempt)`
@@ -5235,7 +5244,8 @@ wc -l internal/usage/pricing/community*.go internal/usage/pricing/resolve.go int
 
 **核实情况**:
 - Task 3.1–3.4 的 store 代码,上一版草稿已在 `/tmp` 仓库副本里核实过:补上 Batch 1/2 的最小桩后,`go test ./internal/usage/ ./internal/usage/store/ ./internal/usage/runtime/ ./internal/usage/pricing/ ./internal/usage/integration/ ./internal/usage/service/` 全部通过,对应的变异都确认会让测试变红。
-- Task 3.5–3.7 按 Batch 1、Batch 2 计划里的代码逐字重写,引用的原文都贴在步骤里,但还没有编译过。所以这几个 Task 的第 0 步先用 `grep` 确认锚点原文存在,任何一条对不上就停下,回头核对两批实际合入的代码,不要临场发挥。
+- Task 3.5–3.7 按 Batch 1、Batch 2 计划里的代码逐字重写,引用的原文都贴在步骤里。所以这几个 Task 的第 0 步先用 `grep` 确认锚点原文存在,任何一条对不上就停下,回头核对两批实际合入的代码,不要临场发挥。
+- Batch 1 整批审查后又合入四个修复(07e3450、c2eafa1、189c2c1、645d4be),Task 3.5、3.7 已按修复后的代码改写。2026-10-09 在 `git archive` 导出的副本里核实过:补上 `pricing.CostSource*`、`NetworkAttempt.CostSource` 与 `cost_source` 列的最小桩后,Task 3.5 的 `repriceCondition` 改动与三条选行测试、Task 3.7 的 `reprice_scope.go`、`repriceSelector` / `applyRepricePage` / `stubSelects` 改动与 `reprice_scope_test.go` 全部编译通过,`go test ./internal/usage/ ./internal/usage/store/ ./internal/usage/runtime/` 通过;Task 3.5 第 5 步与 Task 3.7 第 5 步 (a)–(f) 的变异,用其中不依赖 Batch 2 的测试跑,全部被杀死。依赖 Batch 2 的 `reprice_sources*_test.go`、`TestApplyRepricedAttemptsWritesCostSource` 与写 `cost_source` 的 `updateAttemptPrices` 没有在副本里跑。
 
 **全批约定**:
 - 所有命令都在仓库根目录 `~/codes/vibeone` 下执行。
@@ -6033,32 +6043,34 @@ git commit -m "feat(usage): 桶指标与价格覆盖率带出社区价近似部�
 
 ---
 
-### Task 3.5: 重算范围——`RepriceSelector.Sources`、选行语句、写回来源
+### Task 3.5: 重算范围——`RepriceSelector.Sources`、选行条件、写回来源
 
 **Files**
 - Modify: `internal/usage/reprice.go`(Batch 1 新建的 `RepriceSelector`)
-- Modify: `internal/usage/store/reprice.go`(Batch 1 的 `ListRepriceCandidates` 里的拼语句部分;用 `repriceCandidateStatement` 取代 `repriceCondition`;`updateAttemptPrices` 写 `cost_source`)
+- Modify: `internal/usage/store/reprice.go`(Batch 1 的 `repriceCondition` 加一个 `Sources` 分支;`updateAttemptPrices` 写 `cost_source`)
 - Test: `internal/usage/store/reprice_selector_test.go`
 
 **Interfaces**
 - Consumes:
-  - Batch 1 的 `usage.RepriceSelector{Unpriced bool; SnapshotIDs []string}`
-  - Batch 1 store 包里的 `defaultRepriceListLimit`、`unpricedAttemptCondition`、`scanAttemptFrom`
-  - 测试辅助 `repriceCandidateIDs`(Batch 1 的 `reprice_candidates_test.go`)
+  - Batch 1 的 `usage.RepriceSelector{Unpriced bool; SnapshotIDs []string; SnapshotModels []SnapshotModel}`
+  - Batch 1 store 包里的 `defaultRepriceListLimit`、`unpricedAttemptCondition`、`repriceCondition`、`repriceCursor`、`repriceCandidateQuery`、`scanAttemptFrom`
+  - 测试辅助 `repriceCandidateIDs`(Batch 1 的 `reprice_candidates_test.go`)、`explainQueryPlan`(Batch 1 的 `reprice_paging_test.go`)、`pricingSnapshotFact`(`ingest_pricing_test.go`)、本批 Task 3.4 的 `seedCostSourceFacts`
 - Produces:
   - `usage.RepriceSelector.Sources []string`(`json:"sources,omitempty"`)
-  - `func (store *Store) ListRepriceCandidates(...)`:签名不变;语义是三类取并集,选择器为空时返回 `nil, nil`
-  - store 内部的 `repriceCandidateStatement(selector usage.RepriceSelector, afterID string, limit int) (string, []any)`
+  - `func (store *Store) ListRepriceCandidates(...)`:签名与分页方式都不变;语义是四类取并集,选择器为空时返回 `nil, nil`
+  - `repriceCondition` 新增 `Sources` 分支(`a.cost_source IN (...)`)
   - `ApplyRepricedAttempts` 写回时一并写 `cost_source`
-- 不重复声明 `defaultRepriceListLimit`,也不保留 `repriceCondition`。`unpricedAttemptCondition` 由 `repriceCandidateStatement` 继续使用。
+- 不新建 `repriceCandidateStatement` 一类的第二个拼语句函数,不改 `ListRepriceCandidates`、`reprice_paging.go` 与 `snapshotModelCondition`。候选必须继续按 (请求时间, 请求 ID, attempt ID) 分页:attempt ID 是内容哈希,按 ID 分页时每页散在整个历史上,逐页提交的增量建桶会变成「页数 × 全量」(Batch 1 的 `TestRepricePagesRebuildEachBucketBoundedTimes` 钉着)。
 
 - [ ] **Step 0: 确认 Batch 1 的锚点**
 
 ```bash
-grep -n 'SnapshotIDs \[\]string `json:"snapshotIds,omitempty"`' internal/usage/reprice.go
-grep -n 'condition, args := repriceCondition(selector)\|^func repriceCondition\|const defaultRepriceListLimit\|const unpricedAttemptCondition\|nullableText(attempt.PricingSnapshotID), attempt.ID)' internal/usage/store/reprice.go
+grep -n 'SnapshotIDs \[\]string `json:"snapshotIds,omitempty"`\|SnapshotModels \[\]SnapshotModel `json:"snapshotModels,omitempty"`' internal/usage/reprice.go
+grep -n 'condition, args := repriceCondition(selector)\|^func repriceCondition\|parts := make(\[\]string, 0, 3)\|query, args := repriceCandidateQuery(condition, args, cursor, limit)\|const defaultRepriceListLimit\|const unpricedAttemptCondition\|nullableText(attempt.PricingSnapshotID), attempt.ID)' internal/usage/store/reprice.go
+grep -n '^func repriceCandidateQuery\|^func (store \*Store) repriceCursorAfter\|repriceCandidateFrom   = ' internal/usage/store/reprice_paging.go
+grep -n '^func snapshotModelCondition\|^func (store \*Store) ListPricedSnapshotModels' internal/usage/store/reprice_snapshot_models.go
 ```
-预期第一条命中 1 行,第二条命中 5 行。任何一条对不上,说明合入的代码与 Batch 1 计划不一致,停下来核对后再继续。
+预期依次命中 2、7、3、2 行。任何一条对不上,说明合入的代码与 Batch 1 计划不一致,停下来核对后再继续。
 
 - [ ] **Step 1: 先写会失败的测试** `internal/usage/store/reprice_selector_test.go`
 
@@ -6068,13 +6080,14 @@ package store
 import (
 	"context"
 	"slices"
+	"strings"
 	"testing"
 
 	"cursor/internal/usage"
 	"cursor/internal/usage/pricing"
 )
 
-// 三类重算范围各自只选中自己的行,组合时取并集;空选择器不选任何行。
+// 四类重算范围各自只选中自己的行,组合时取并集;空选择器不选任何行。
 func TestListRepriceCandidatesSelectorRanges(t *testing.T) {
 	db := openTestStore(t)
 	seedCostSourceFacts(t, db)
@@ -6092,6 +6105,8 @@ func TestListRepriceCandidatesSelectorRanges(t *testing.T) {
 			[]string{"attempt-approx-a", "attempt-approx-b", "attempt-unpriced"}},
 		{"corrections", usage.RepriceSelector{SnapshotIDs: []string{pricingSnapshotFact().ID}},
 			[]string{"attempt-exact"}},
+		{"snapshot model", usage.RepriceSelector{SnapshotModels: []usage.SnapshotModel{exactSnapshotModel()}},
+			[]string{"attempt-exact"}},
 	}
 	for _, item := range cases {
 		page, err := db.ListRepriceCandidates(context.Background(), item.selector, "", 10)
@@ -6104,10 +6119,13 @@ func TestListRepriceCandidatesSelectorRanges(t *testing.T) {
 	}
 }
 
-func TestListRepriceCandidatesPagesByID(t *testing.T) {
+// 四类范围取并集后仍按调用时间分页,游标仍是上一页最后一条的 attempt id。
+// attempt-exact(+5m)排在 attempt-approx-a(+10m)之前;按 attempt id 分页它会排到第三。
+func TestListRepriceCandidatesPagesAllRangesByCallTime(t *testing.T) {
 	db := openTestStore(t)
 	seedCostSourceFacts(t, db)
-	selector := usage.RepriceSelector{Unpriced: true, Sources: []string{string(pricing.CostSourceCommunity)}}
+	selector := usage.RepriceSelector{Unpriced: true, Sources: []string{string(pricing.CostSourceCommunity)},
+		SnapshotModels: []usage.SnapshotModel{exactSnapshotModel()}}
 	var seen []string
 	for afterID := ""; ; {
 		page, err := db.ListRepriceCandidates(context.Background(), selector, afterID, 1)
@@ -6120,16 +6138,26 @@ func TestListRepriceCandidatesPagesByID(t *testing.T) {
 		seen = append(seen, page[0].ID)
 		afterID = page[0].ID
 	}
-	if want := []string{"attempt-approx-a", "attempt-approx-b", "attempt-unpriced"}; !slices.Equal(seen, want) {
+	want := []string{"attempt-exact", "attempt-approx-a", "attempt-approx-b", "attempt-unpriced"}
+	if !slices.Equal(seen, want) {
 		t.Fatalf("paged ids = %v, want %v", seen, want)
 	}
 }
 
-func TestRepriceCandidateQueryUsesCostSourceIndex(t *testing.T) {
+// 带上按来源选行后,仍顺着请求时间索引走、不对全部候选排序(判据同 Batch 1 的
+// TestRepriceCandidateQueryWalksRequestTimeIndex)。
+func TestRepriceCandidateQueryBySourceWalksRequestTimeIndex(t *testing.T) {
 	db := openTestStore(t)
-	statement, args := repriceCandidateStatement(usage.RepriceSelector{
-		Sources: []string{string(pricing.CostSourceCommunity)}}, "", 10)
-	assertPlanUses(t, db, statement, args, "network_attempts_cost_source_idx")
+	condition, args := repriceCondition(usage.RepriceSelector{Unpriced: true,
+		Sources: []string{string(pricing.CostSourceCommunity)}})
+	cursor := repriceCursor{startedAt: 1, requestID: "request", attemptID: "attempt"}
+	for _, item := range []repriceCursor{{}, cursor} {
+		statement, statementArgs := repriceCandidateQuery(condition, args, item, defaultRepriceListLimit)
+		plan := explainQueryPlan(t, db, statement, statementArgs)
+		if !strings.Contains(plan, "logical_requests_time_id_idx") || strings.Contains(plan, "TEMP B-TREE FOR ORDER BY") {
+			t.Fatalf("reprice candidate plan sorts every candidate:\n%s", plan)
+		}
+	}
 }
 
 // 写回重算结果时来源跟着冻结价一起改:社区价行被精选表接管后必须变成 catalog。
@@ -6149,63 +6177,61 @@ func TestApplyRepricedAttemptsWritesCostSource(t *testing.T) {
 	}
 	assertCostSource(t, db, repriced.ID, string(pricing.CostSourceCatalog))
 }
+
+// exactSnapshotModel 是 seedCostSourceFacts 里 attempt-exact 的 (快照, 原始模型名)。
+func exactSnapshotModel() usage.SnapshotModel {
+	return usage.SnapshotModel{SnapshotID: pricingSnapshotFact().ID, Model: "gpt-5"}
+}
 ```
+
+`seedCostSourceFacts` 的四条调用依次在 +5m(exact)、+10m(approx-a)、+35m(approx-b)、+65m(unpriced),模型都是 `gpt-5`,exact 引用 `pricingSnapshotFact()`。按调用时间与按 attempt ID 排序只在 exact 上不同,第二条测试靠它区分两种分页。
 
 - [ ] **Step 2: 运行,确认失败**
 
 ```bash
 go test -count=1 -run 'RepriceCandidate|^TestApplyRepricedAttemptsWritesCostSource$' ./internal/usage/store/
 ```
-预期编译失败:`unknown field Sources in struct literal of type usage.RepriceSelector`、`undefined: repriceCandidateStatement`。
+预期编译失败:`unknown field Sources in struct literal of type usage.RepriceSelector`。
 
 - [ ] **Step 3: 最小实现**
 
-`internal/usage/reprice.go`:在 Batch 1 的 `SnapshotIDs []string \`json:"snapshotIds,omitempty"\`` 之后加一个字段:
+`internal/usage/reprice.go`:在 Batch 1 的 `SnapshotModels` 字段之后加一个字段。把
 
 ```go
+	SnapshotModels []SnapshotModel `json:"snapshotModels,omitempty"`
+}
+```
+
+换成
+
+```go
+	SnapshotModels []SnapshotModel `json:"snapshotModels,omitempty"`
 	// Sources 选中冻结价来源(cost_source)在列表里的行,如社区表更新后重算 litellm 行。
 	Sources []string `json:"sources,omitempty"`
+}
 ```
 
-`internal/usage/store/reprice.go` 改三处。
+`internal/usage/store/reprice.go` 改两处。
 
-1. 在 `ListRepriceCandidates` 里,把 Batch 1 的这一段:
-
-```go
-	condition, args := repriceCondition(selector)
-	if condition == "" {
-		return nil, nil
-	}
-	if limit <= 0 {
-		limit = defaultRepriceListLimit
-	}
-	query := "SELECT " + attemptColumns + " FROM network_attempts a WHERE a.id>? AND (" +
-		condition + ") ORDER BY a.id LIMIT ?"
-	args = append(append([]any{afterID}, args...), limit)
-	rows, err := store.db.QueryContext(ctx, query, args...)
-```
-
-换成:
+1. `repriceCondition` 加 `Sources` 分支。把 Batch 1 的开头
 
 ```go
-	if limit <= 0 {
-		limit = defaultRepriceListLimit
-	}
-	query, args := repriceCandidateStatement(selector, afterID, limit)
-	if query == "" {
-		return nil, nil
-	}
-	rows, err := store.db.QueryContext(ctx, query, args...)
-```
-
-2. 删掉整个 `func repriceCondition(selector usage.RepriceSelector) (string, []any) { ... }`,在原位置写入:
-
-```go
-// repriceCandidateStatement 把重算范围拼成并集:未定价 / 指定价格来源 / 指定定价快照。
-// 三类都为空时返回空串,调用方直接给空页、不跑扫描。按来源选行走 (cost_source,id) 索引。
-func repriceCandidateStatement(selector usage.RepriceSelector, afterID string, limit int) (string, []any) {
+func repriceCondition(selector usage.RepriceSelector) (string, []any) {
 	parts := make([]string, 0, 3)
-	args := []any{afterID}
+	var args []any
+	if selector.Unpriced {
+		parts = append(parts, unpricedAttemptCondition)
+	}
+```
+
+换成
+
+```go
+// repriceCondition 把重算范围拼成并集:未定价 / 指定价格来源 / 指定定价快照 / 指定 (快照, 模型名)。
+// 全部为空时返回空串,ListRepriceCandidates 直接给空页。这里只拼条件,分页与排序由 repriceCandidateQuery 负责。
+func repriceCondition(selector usage.RepriceSelector) (string, []any) {
+	parts := make([]string, 0, 4)
+	var args []any
 	if selector.Unpriced {
 		parts = append(parts, unpricedAttemptCondition)
 	}
@@ -6213,22 +6239,11 @@ func repriceCandidateStatement(selector usage.RepriceSelector, afterID string, l
 		parts = append(parts, "a.cost_source IN ("+placeholders(len(sources))+")")
 		args = append(args, stringArgs(sources)...)
 	}
-	if ids := uniqueStrings(selector.SnapshotIDs); len(ids) > 0 {
-		parts = append(parts, "a.pricing_snapshot_id IN ("+placeholders(len(ids))+")")
-		args = append(args, stringArgs(ids)...)
-	}
-	if len(parts) == 0 {
-		return "", nil
-	}
-	query := "SELECT " + attemptColumns + " FROM network_attempts a WHERE a.id>? AND (" +
-		strings.Join(parts, " OR ") + ") ORDER BY a.id LIMIT ?"
-	return query, append(args, limit)
-}
 ```
 
-`defaultRepriceListLimit`、`unpricedAttemptCondition` 和 `strings` import 都沿用 Batch 1 的,不新增、不重复声明。
+函数余下的 `SnapshotIDs`、`SnapshotModels` 两个分支与 `return strings.Join(parts, " OR "), args` 原样保留。`ListRepriceCandidates` 不动:它已经是「`repriceCondition` 为空就返回空页 → `repriceCursorAfter` 定位游标 → `repriceCandidateQuery` 按调用时间拼一页」。`uniqueStrings`、`placeholders`、`stringArgs` 和 `strings` import 都是现成的,不新增、不重复声明。
 
-3. 在 `updateAttemptPrices` 里,Batch 1 的
+2. 在 `updateAttemptPrices` 里,Batch 1 的
 
 ```go
 	const query = `UPDATE network_attempts SET cost_micro_usd=?, cost_covered=?,
@@ -6258,9 +6273,11 @@ func repriceCandidateStatement(selector usage.RepriceSelector, afterID string, l
 
 ```bash
 go test -count=1 ./internal/usage/store/
-grep -n "repriceCondition" internal/usage/store/*.go ; test $? -eq 1
+grep -n 'repriceCandidateStatement\|ORDER BY a\.id' internal/usage/store/reprice*.go ; test $? -eq 1
 ```
-预期:`ok`,包括 Batch 1 的 `TestListRepriceCandidatesHonorsSelector`;`grep` 无输出。上一版草稿在副本里用 SQLite 3.43 核对过查询计划,结果是 `SEARCH a USING COVERING INDEX network_attempts_cost_source_idx (cost_source=? AND id>?)`。
+预期:`ok`,包括 Batch 1 的 `TestListRepriceCandidatesHonorsSelector`、`TestListRepriceCandidatesSelectsSnapshotModels`、`TestListRepriceCandidatesPagesByCallTime`、`TestRepriceCandidateQueryWalksRequestTimeIndex`、`TestRepricePagesRebuildEachBucketBoundedTimes`;`grep` 无输出(没有第二个拼语句函数,也没有退回按 attempt ID 分页)。
+
+查询计划:补价选行固定以 `logical_requests` 为外层(`CROSS JOIN`),带上 `Sources` 后仍是 `SEARCH r USING COVERING INDEX logical_requests_time_id_idx` + `SEARCH a USING INDEX network_attempts_request_time_idx (request_id=?)`,只对同一请求内的 attempt 排序(`USE TEMP B-TREE FOR LAST TERM OF ORDER BY`),不对全部候选排序(2026-10-09 在副本里核对)。所以 Task 3.1 的 `network_attempts_cost_source_idx` 不再被补价选行使用;它仍服务 Batch 4 Task 4.9 的「按社区价估算的模型」统计(`WHERE cost_source=?`),照建不误。
 
 - [ ] **Step 5: 变异检验:按 cost_source 筛选**
 
@@ -6438,21 +6455,22 @@ git commit -m "test(usage): 守护补价增量建桶的近似统计与无关桶"
 **Files**
 - Modify: `internal/usage/runtime/reprice.go`
   - `RepriceScope` 加 `Community`
-  - 整个替换 `repriceSelector`
+  - `repriceSelector` 只改构造 `selector` 的那一行(换成 `repriceSelectorFor(scope)`),Corrections 分支逐字保留
   - 改 `applyRepricePage` 的跳过条件
 - Create: `internal/usage/runtime/reprice_scope.go`
-- Modify: `internal/usage/runtime/reprice_test.go`(Batch 1 的 `stubSelects` 也要认 `Sources`)
+- Modify: `internal/usage/runtime/reprice_test.go`(Batch 1 的 `stubSelects` 也要认 `Sources`,保留 `SnapshotModels` 分支)
 - Modify: `internal/app/usage_agent.go`(`repriceHook` 的注释与 `Start` 里的范围)
 - Test: `internal/usage/runtime/reprice_scope_test.go`、`internal/usage/runtime/reprice_sources_fixture_test.go`、`internal/usage/runtime/reprice_sources_test.go`
 
 **Interfaces**
 - Consumes:
-  - Batch 1:`func (adapter *Pricing) RepriceStored(ctx context.Context, repo RepriceStore, scope RepriceScope) (int, error)`、`repriceStoreStub`、`mustRepricePricing`、`correctedSnapshotIDs`
+  - Batch 1:`func (adapter *Pricing) RepriceStored(ctx context.Context, repo RepriceStore, scope RepriceScope) (int, error)`、`repriceStoreStub`、`mustRepricePricing`、`correctedSnapshotIDs`、`supersededAliasModels`、`RepriceStore.ListPricedSnapshotModels`
+  - Batch 1 的测试辅助:`frozenUnder`(`reprice_corrections_version_test.go`)、`catalogWithoutOpus55` / `opusAttempt`(`reprice_alias_supersede_test.go`)、`testCatalog`(`pricing_test.go`)
   - Batch 2:`CatalogRuntime{CurrentCatalog, CurrentCommunity, Check}`、`pricing.ParseCommunityTable`、`pricing.CommunityRulePrefix`、`priceAttempt(pricing.Sources, ...)`
   - 现有测试辅助:`pricedIngestBatch`、`pricedIngestCatalog`(`priced_ingest_test.go`)
 - Produces:
   - `RepriceScope.Community bool`
-  - `repriceSelectorFor(scope RepriceScope, correctedSnapshotIDs []string) usage.RepriceSelector`
+  - `repriceSelectorFor(scope RepriceScope) usage.RepriceSelector`:只管未定价与社区价两类;精选价修正的两类范围(`SnapshotIDs`、`SnapshotModels`)仍由 `repriceSelector` 的 Corrections 分支设置
   - `repriceKeeps(original, repriced usage.NetworkAttempt) bool`
   - 测试替身 `sourcesRuntimeStub`。Batch 4 Task 4.9 给 `CatalogRuntime` 加 `CommunityStatus` 时,同时给这个替身补上该方法。
 - 写回规则(编排方决定 3):新结果定出了价,并且金额、口径(`CostFormula`)、来源、快照 ID 四项至少一项变了,才写回。
@@ -6464,11 +6482,12 @@ git commit -m "test(usage): 守护补价增量建桶的近似统计与无关桶"
 - [ ] **Step 0: 确认 Batch 1/2 合入后的锚点**
 
 ```bash
-grep -n 'Corrections bool\|^func repriceSelector(ctx context.Context, repo RepriceStore, catalog pricing.Catalog,\|selector.SnapshotIDs = correctedSnapshotIDs(catalog, snapshots)\|repriceSelector(ctx, repo, sources.Catalog, scope)\|snapshot, found, err := priceAttempt(page.sources, page.aliases, &attempt)\|if !attempt.CostCovered || attempt.CostMicroUSD == nil {' internal/usage/runtime/reprice.go
-grep -n 'return selector.Unpriced && unpriced || slices.Contains(selector.SnapshotIDs, attempt.PricingSnapshotID)' internal/usage/runtime/reprice_test.go
+grep -n 'Corrections bool\|^func repriceSelector(ctx context.Context, repo RepriceStore, catalog pricing.Catalog,\|selector := usage.RepriceSelector{Unpriced: true}\|selector.SnapshotIDs = correctedSnapshotIDs(catalog, snapshots)\|selector.SnapshotModels = supersededAliasModels(catalog, snapshots, models)\|repriceSelector(ctx, repo, sources.Catalog, scope)\|snapshot, found, err := priceAttempt(page.sources, page.aliases, &attempt)\|if !attempt.CostCovered || attempt.CostMicroUSD == nil {' internal/usage/runtime/reprice.go
+grep -n 'return selector.Unpriced && unpriced || slices.Contains(selector.SnapshotIDs, attempt.PricingSnapshotID)\|if slices.Contains(selector.SnapshotModels, usage.SnapshotModel{SnapshotID: attempt.PricingSnapshotID, Model: attempt.Model}) {' internal/usage/runtime/reprice_test.go
 grep -n 'usageruntime.RepriceScope{Corrections: true})' internal/app/usage_agent.go
+grep -n '^func frozenUnder\|^func catalogWithoutOpus55\|^func opusAttempt' internal/usage/runtime/reprice_corrections_version_test.go internal/usage/runtime/reprice_alias_supersede_test.go
 ```
-预期第一条命中 6 行,第二、三条各命中 1 行。任何一条对不上就停下,先核对两批实际合入的代码。
+预期依次命中 8、2、1、3 行。任何一条对不上就停下,先核对两批实际合入的代码。
 
 - [ ] **Step 1: 先写会失败的测试**
 
@@ -6478,6 +6497,7 @@ grep -n 'usageruntime.RepriceScope{Corrections: true})' internal/app/usage_agent
 package runtime
 
 import (
+	"context"
 	"slices"
 	"testing"
 
@@ -6487,17 +6507,31 @@ import (
 
 func TestRepriceSelectorForScope(t *testing.T) {
 	community := string(pricing.CostSourceCommunity)
-	startup := repriceSelectorFor(RepriceScope{Community: true}, nil)
-	if !startup.Unpriced || !slices.Equal(startup.Sources, []string{community}) || len(startup.SnapshotIDs) != 0 {
+	if startup := repriceSelectorFor(RepriceScope{Community: true}); !startup.Unpriced ||
+		!slices.Equal(startup.Sources, []string{community}) {
 		t.Fatalf("community selector = %#v", startup)
 	}
-	upgrade := repriceSelectorFor(RepriceScope{Corrections: true, Community: true}, []string{"sha256:corrected"})
-	if !upgrade.Unpriced || !slices.Equal(upgrade.Sources, []string{community}) ||
-		!slices.Equal(upgrade.SnapshotIDs, []string{"sha256:corrected"}) {
-		t.Fatalf("catalog upgrade selector = %#v", upgrade)
-	}
-	if plain := repriceSelectorFor(RepriceScope{}, nil); !plain.Unpriced || len(plain.Sources) != 0 {
+	if plain := repriceSelectorFor(RepriceScope{Corrections: true}); !plain.Unpriced || len(plain.Sources) != 0 {
 		t.Fatalf("unpriced-only selector = %#v", plain)
+	}
+}
+
+// 装上新精选表后的补价(Corrections+Community)要同时带上社区价行与 Batch 1 的两类修正范围。
+// 照旧写法把 repriceSelector 整段换掉,经别名定价、模型已被收录的历史行就再也选不中。
+func TestRepriceSelectorKeepsCorrectionRangesWithCommunity(t *testing.T) {
+	aliases := map[string]string{"claude-opus-5-5": "claude-opus-5"}
+	store := frozenUnder(t, catalogWithoutOpus55(t), aliases, opusAttempt("attempt-alias", "claude-opus-5-5"))
+	adapter := mustRepricePricing(t, testCatalog(t))
+	adapter.PublishModelAliases(aliases)
+	scope := RepriceScope{Corrections: true, Community: true}
+	if _, err := adapter.RepriceStored(context.Background(), store, scope); err != nil {
+		t.Fatal(err)
+	}
+	selector := store.selectors[0]
+	want := []usage.SnapshotModel{{SnapshotID: store.attempts[0].PricingSnapshotID, Model: "claude-opus-5-5"}}
+	if !selector.Unpriced || !slices.Equal(selector.Sources, []string{string(pricing.CostSourceCommunity)}) ||
+		!slices.Equal(selector.SnapshotModels, want) {
+		t.Fatalf("catalog upgrade selector = %#v", selector)
 	}
 }
 
@@ -6819,7 +6853,7 @@ func TestRepriceStoredAppliesCuratedCorrection(t *testing.T) {
 - [ ] **Step 2: 运行,确认失败**
 
 ```bash
-go test -count=1 -run '^TestRepriceSelectorForScope$|^TestRepriceKeepsOnlyChangedPricedResults$|^TestRepriceStored(SelectsCommunityRowsBySource|CommunityRowsFollowCuratedOrKeepOldPrice|RefreshesCommunityPricedRows|KeepsAmountOnNormalCuratedPriceChange|AppliesCuratedCorrection)$' ./internal/usage/runtime/
+go test -count=1 -run '^TestRepriceSelectorForScope$|^TestRepriceSelectorKeepsCorrectionRangesWithCommunity$|^TestRepriceKeepsOnlyChangedPricedResults$|^TestRepriceStored(SelectsCommunityRowsBySource|CommunityRowsFollowCuratedOrKeepOldPrice|RefreshesCommunityPricedRows|KeepsAmountOnNormalCuratedPriceChange|AppliesCuratedCorrection)$' ./internal/usage/runtime/
 ```
 预期编译失败:`unknown field Community in struct literal of type RepriceScope`、`undefined: repriceSelectorFor`、`undefined: repriceKeeps`。
 
@@ -6835,10 +6869,11 @@ import (
 	"cursor/internal/usage/pricing"
 )
 
-// repriceSelectorFor 把重算触发翻译成选行范围。未定价的行每次都重试;Community 再带上
-// 按社区价算过的行;correctedSnapshotIDs 是精选表修正过费率的快照(由精选表升级判定)。
-func repriceSelectorFor(scope RepriceScope, correctedSnapshotIDs []string) usage.RepriceSelector {
-	selector := usage.RepriceSelector{Unpriced: true, SnapshotIDs: correctedSnapshotIDs}
+// repriceSelectorFor 给出与精选表升级判定无关的范围:未定价的行每次都重试;Community 再带上
+// 按社区价算过的行。精选价被修正的快照与经别名定价的 (快照, 模型名) 由 repriceSelector 在
+// Corrections 分支里补上,这里不碰,免得两处各拼一份范围、改一处漏一处。
+func repriceSelectorFor(scope RepriceScope) usage.RepriceSelector {
+	selector := usage.RepriceSelector{Unpriced: true}
 	if scope.Community {
 		selector.Sources = []string{string(pricing.CostSourceCommunity)}
 	}
@@ -6869,7 +6904,8 @@ func sameFrozenPrice(original, repriced usage.NetworkAttempt) bool {
 1. `RepriceScope` 里,Batch 1 的
 
 ```go
-	// Corrections 同时重算「冻结时引用的精选条目已被当前精选表修正」的已定价行。
+	// Corrections 同时重算「冻结时引用的精选条目已被当前精选表修正」的已定价行,
+	// 以及经用户别名定价、而当前精选表已收录为官方模型的已定价行。
 	Corrections bool
 }
 ```
@@ -6877,19 +6913,42 @@ func sameFrozenPrice(original, repriced usage.NetworkAttempt) bool {
 换成
 
 ```go
-	// Corrections 同时重算「冻结时引用的精选条目已被当前精选表修正」的已定价行。
+	// Corrections 同时重算「冻结时引用的精选条目已被当前精选表修正」的已定价行,
+	// 以及经用户别名定价、而当前精选表已收录为官方模型的已定价行。
 	Corrections bool
 	// Community 把按社区价算过的行(cost_source=litellm)纳入重算:启动时与社区表内容变化后都要带上。
 	Community bool
 }
 ```
 
-2. 整个替换 Batch 1 的 `repriceSelector`。原文:
+2. `repriceSelector` 只改构造 `selector` 的那一行,不整段替换。Batch 1 的开头
 
 ```go
 func repriceSelector(ctx context.Context, repo RepriceStore, catalog pricing.Catalog,
 	scope RepriceScope) (usage.RepriceSelector, error) {
 	selector := usage.RepriceSelector{Unpriced: true}
+	if !scope.Corrections {
+```
+
+换成
+
+```go
+// repriceSelector 先由 repriceSelectorFor 给出未定价与社区价两类范围,Corrections 时再补上
+// 精选价被修正的快照与经别名定价、模型已被收录的 (快照, 模型名)。
+func repriceSelector(ctx context.Context, repo RepriceStore, catalog pricing.Catalog,
+	scope RepriceScope) (usage.RepriceSelector, error) {
+	selector := repriceSelectorFor(scope)
+	if !scope.Corrections {
+```
+
+改完的完整函数如下。Corrections 分支(`SnapshotIDs` 与 `SnapshotModels` 两类修正范围)一个字都不动:`!scope.Corrections` 分支返回的就是这个 `selector`,所以构造处带上 `Sources` 就同时覆盖了两条分支。若照旧把整个函数换成「`repriceSelectorFor(scope, correctedSnapshotIDs(...))`」,就会丢掉 189c2c1 的 `SnapshotModels`,经别名定价、模型已被收录的历史行又会永远选不中:
+
+```go
+// repriceSelector 先由 repriceSelectorFor 给出未定价与社区价两类范围,Corrections 时再补上
+// 精选价被修正的快照与经别名定价、模型已被收录的 (快照, 模型名)。
+func repriceSelector(ctx context.Context, repo RepriceStore, catalog pricing.Catalog,
+	scope RepriceScope) (usage.RepriceSelector, error) {
+	selector := repriceSelectorFor(scope)
 	if !scope.Corrections {
 		return selector, nil
 	}
@@ -6898,24 +6957,12 @@ func repriceSelector(ctx context.Context, repo RepriceStore, catalog pricing.Cat
 		return usage.RepriceSelector{}, err
 	}
 	selector.SnapshotIDs = correctedSnapshotIDs(catalog, snapshots)
-	return selector, nil
-}
-```
-
-换成下面的版本。两条分支都要经过 `repriceSelectorFor`,否则不开 Corrections 时(社区表变化后的 `RepriceScope{Community: true}`)`Sources` 永远不会被设置:
-
-```go
-// repriceSelector 先按需算出精选价被修正的快照,再统一交给 repriceSelectorFor 组装范围。
-func repriceSelector(ctx context.Context, repo RepriceStore, catalog pricing.Catalog,
-	scope RepriceScope) (usage.RepriceSelector, error) {
-	if !scope.Corrections {
-		return repriceSelectorFor(scope, nil), nil
-	}
-	snapshots, err := repo.ListReferencedPricingSnapshots(ctx)
+	models, err := repo.ListPricedSnapshotModels(ctx)
 	if err != nil {
 		return usage.RepriceSelector{}, err
 	}
-	return repriceSelectorFor(scope, correctedSnapshotIDs(catalog, snapshots)), nil
+	selector.SnapshotModels = supersededAliasModels(catalog, snapshots, models)
+	return selector, nil
 }
 ```
 
@@ -6941,11 +6988,14 @@ func repriceSelector(ctx context.Context, repo RepriceStore, catalog pricing.Cat
 
 `attempt` 是 `page.attempts[index]` 的副本,已经被 `priceAttempt(page.sources, page.aliases, &attempt)` 改过;`page.attempts[index]` 还是库里的原值。`snapshots[snapshot.ID] = snapshot` 本来就在这条判定之后,快照只随真正写回的行一起落库。
 
-`internal/usage/runtime/reprice_test.go`(Batch 1 的测试替身)要与 store 的 `repriceCandidateStatement` 同一口径。common-mistakes 里「生产实现加了互斥,内存测试替身没加」是同一类问题:替身不跟上,生产行为就测不到。把
+`internal/usage/runtime/reprice_test.go`(Batch 1 的测试替身)要与 store 的 `repriceCondition` 同一口径。common-mistakes 里「生产实现加了互斥,内存测试替身没加」是同一类问题:替身不跟上,生产行为就测不到。把
 
 ```go
 func stubSelects(selector usage.RepriceSelector, attempt usage.NetworkAttempt) bool {
 	unpriced := !attempt.CostCovered && attempt.CostMicroUSD == nil
+	if slices.Contains(selector.SnapshotModels, usage.SnapshotModel{SnapshotID: attempt.PricingSnapshotID, Model: attempt.Model}) {
+		return true
+	}
 	return selector.Unpriced && unpriced || slices.Contains(selector.SnapshotIDs, attempt.PricingSnapshotID)
 }
 ```
@@ -6953,13 +7003,18 @@ func stubSelects(selector usage.RepriceSelector, attempt usage.NetworkAttempt) b
 换成
 
 ```go
-// stubSelects 与 store 的 repriceCandidateStatement 同一口径:未定价 / 指定快照 / 指定价格来源取并集。
+// stubSelects 与 store 的 repriceCondition 同一口径:未定价 / 指定价格来源 / 指定快照 / 指定 (快照, 模型名) 取并集。
 func stubSelects(selector usage.RepriceSelector, attempt usage.NetworkAttempt) bool {
 	unpriced := !attempt.CostCovered && attempt.CostMicroUSD == nil
+	if slices.Contains(selector.SnapshotModels, usage.SnapshotModel{SnapshotID: attempt.PricingSnapshotID, Model: attempt.Model}) {
+		return true
+	}
 	return selector.Unpriced && unpriced || slices.Contains(selector.SnapshotIDs, attempt.PricingSnapshotID) ||
 		slices.Contains(selector.Sources, attempt.CostSource)
 }
 ```
+
+`SnapshotModels` 分支要留着:Batch 1 的 `TestRepriceStoredRepricesAliasPricedCallsOnceModelIsOfficial` 与本批的 `TestRepriceSelectorKeepsCorrectionRangesWithCommunity` 都经这个替身选行。替身按 attempt ID 翻页、store 按调用时间翻页;替身只用来断言选行范围与写回,不断言跨页顺序。
 
 `internal/app/usage_agent.go` 的 `repriceHook` 改两处。
 
@@ -6991,8 +7046,9 @@ gofmt -l internal/usage/runtime/ internal/app/
 go build ./... && go test -count=1 ./internal/usage/runtime/ ./internal/usage/store/ ./internal/app/
 ```
 预期:`gofmt` 无输出,测试全部 `ok`。这些测试要特别留意:
-- 本批新增的七条;
+- 本批新增的八条;
 - Batch 1 的 `TestRepriceStoredCorrectsCatalogPricesForTheCalledInterval`(仍是 count==2、2 个快照,写回规则里的快照条款保证这一点);
+- Batch 1 修复带来的 `TestRepriceStoredRepricesAliasPricedCallsOnceModelIsOfficial`、`TestSupersededAliasModelsSkipsSnapshotsFrozenByCurrentCatalog`、`TestRepriceStoredKeepsPricesFrozenByNewerCatalog`;
 - `TestRepriceStoredWithoutCorrectionsKeepsCoveredRows`、`TestRepriceStoredLeavesStillValidCatalogPricesAlone`、`TestRepriceStoredKeepsOldPriceWhenCorrectionCannotPrice`。
 
 - [ ] **Step 5: 变异检验**
@@ -7057,28 +7113,43 @@ old = "\t\tselector.Sources = []string{string(pricing.CostSourceCommunity)}"
 assert src.count(old) == 1
 pathlib.Path("/tmp/vibeone-b3-mut/reprice_scope.go").write_text(src.replace(old, "\t\t_ = pricing.CostSourceCommunity"))
 EOF
-go test -count=1 -overlay /tmp/vibeone-b3-mut/overlay.json -run '^TestRepriceSelectorForScope$|^TestRepriceStoredSelectsCommunityRowsBySource$|^TestRepriceStoredRefreshesCommunityPricedRows$' -v ./internal/usage/runtime/
+go test -count=1 -overlay /tmp/vibeone-b3-mut/overlay.json -run '^TestRepriceSelectorForScope$|^TestRepriceSelectorKeepsCorrectionRangesWithCommunity$|^TestRepriceStoredSelectsCommunityRowsBySource$|^TestRepriceStoredRefreshesCommunityPricedRows$' -v ./internal/usage/runtime/
 ```
-预期三条都 FAIL:
+预期四条都 FAIL:
 - `community selector = ...Sources:[]string(nil)...`
+- `catalog upgrade selector = ...Sources:[]string(nil)}`
 - `unchanged table rewrote 0 rows (<nil>) selector=...`
 - `community refresh = "litellm"/3000000, want litellm/5000000`
 
-(e) 不开 Corrections 时绕过 `repriceSelectorFor`(Batch 1 原写法)。这条改的是 `reprice.go`,所以换一个 overlay:
+(e) 构造处绕过 `repriceSelectorFor`(Batch 1 原写法)。这条改的是 `reprice.go`,所以换一个 overlay:
 
 ```bash
 python3 - <<'EOF'
 import pathlib
 src = pathlib.Path("internal/usage/runtime/reprice.go").read_text()
-old = "return repriceSelectorFor(scope, nil), nil"
+old = "\tselector := repriceSelectorFor(scope)\n"
 assert src.count(old) == 1
-pathlib.Path("/tmp/vibeone-b3-mut/reprice.go").write_text(src.replace(old, "return usage.RepriceSelector{Unpriced: true}, nil"))
+pathlib.Path("/tmp/vibeone-b3-mut/reprice.go").write_text(src.replace(old, "\tselector := usage.RepriceSelector{Unpriced: true}\n"))
 EOF
 printf '{"Replace":{"%s":"%s"}}' "$PWD/internal/usage/runtime/reprice.go" \
   /tmp/vibeone-b3-mut/reprice.go > /tmp/vibeone-b3-mut/overlay.json
-go test -count=1 -overlay /tmp/vibeone-b3-mut/overlay.json -run '^TestRepriceStoredSelectsCommunityRowsBySource$|^TestRepriceStoredRefreshesCommunityPricedRows$' -v ./internal/usage/runtime/
+go test -count=1 -overlay /tmp/vibeone-b3-mut/overlay.json -run '^TestRepriceSelectorKeepsCorrectionRangesWithCommunity$|^TestRepriceStoredSelectsCommunityRowsBySource$|^TestRepriceStoredRefreshesCommunityPricedRows$' -v ./internal/usage/runtime/
 ```
-预期两条都 FAIL,失败信息同 (d) 的后两条。
+预期三条都 FAIL:第一条报 `catalog upgrade selector = ...Sources:[]string(nil)}`,后两条的失败信息同 (d) 的后两条。
+
+(f) Corrections 分支丢掉经别名定价的范围(即照旧计划整段替换 `repriceSelector` 的后果),overlay 同 (e):
+
+```bash
+python3 - <<'EOF'
+import pathlib
+src = pathlib.Path("internal/usage/runtime/reprice.go").read_text()
+old = "\tselector.SnapshotModels = supersededAliasModels(catalog, snapshots, models)\n"
+assert src.count(old) == 1
+pathlib.Path("/tmp/vibeone-b3-mut/reprice.go").write_text(src.replace(old, "\t_ = models\n"))
+EOF
+go test -count=1 -overlay /tmp/vibeone-b3-mut/overlay.json -run '^TestRepriceSelectorKeepsCorrectionRangesWithCommunity$|^TestRepriceStoredRepricesAliasPricedCallsOnceModelIsOfficial$' -v ./internal/usage/runtime/
+```
+预期两条都 FAIL:`catalog upgrade selector = ...SnapshotModels:[]usage.SnapshotModel(nil)...`;`reprice = 0/<nil> applied=[]usage.NetworkAttempt(nil)`(这条是 Batch 1 修复带来的测试)。
 
 - [ ] **Step 6: 提交**
 
@@ -7220,16 +7291,17 @@ git diff --check
 # 本批新测试在并行负载下的稳定性(common-mistakes「调度敏感 flake」):
 go test -count=20 -run 'CostSource|RepriceCandidate|ApplyRepriced|RepriceIncremental|ApproximateCoverage|CachedMetricsV3' ./internal/usage/store/
 go test -count=20 -run 'Reprice|FreezeAttemptPrice' ./internal/usage/runtime/
-# 旧的选行拼接已被取代;整库重建函数按决定保留(Batch 1 测试辅助在用):
-grep -n "repriceCondition" internal/usage/store/*.go ; test $? -eq 1
+# 选行条件只有 repriceCondition 一处,候选仍按调用时间分页;整库重建函数按决定保留(Batch 1 测试辅助在用):
+grep -n 'repriceCandidateStatement\|ORDER BY a\.id' internal/usage/store/reprice*.go ; test $? -eq 1
+grep -c "^func repriceCondition" internal/usage/store/reprice.go
 grep -c "func (store \*Store) rebuildRegisteredBucketCachesTx" internal/usage/store/buckets.go
 rm -rf /tmp/vibeone-b3-mut
 ```
-最后一条 `grep -c` 预期输出 `1`。之后走独立审查(`superpowers:requesting-code-review`)。
+两条 `grep -c` 都预期输出 `1`。之后走独立审查(`superpowers:requesting-code-review`)。
 
 ### Open items for this batch
 
-1. **锚点核对**:Task 3.5 和 3.7 的改动是照 Batch 1/2 计划里的代码逐字写的,本次修订没有编译过。每个 Task 的 Step 0 先跑 grep 确认原文存在。对不上就停下,回头核对实际合入的代码,不要按语义自行改写。
+1. **锚点核对**:Task 3.5 和 3.7 的改动照 Batch 1 实际合入的代码(含整批审查后的四个修复)与 Batch 2 计划写成,已在副本里编译并跑过(见本批开头「核实情况」),但依赖 Batch 2 的部分没跑。每个 Task 的 Step 0 先跑 grep 确认原文存在。对不上就停下,回头核对实际合入的代码,不要按语义自行改写。尤其不要把补价候选改回按 attempt ID 分页,也不要整段替换 `repriceSelector`。
 2. **回填耗时**:上一版草稿在副本里造了 41 万行合成数据(其中 27.3 万行已定价),带回填的重开耗时 2.29 s,不带回填 13 ms。这个时间包含 `network_attempt_error_au` 触发器的开销:001 里没写 `UPDATE OF`,所以它对每次 UPDATE 都会触发。以 Task 3.8 真机副本的实测为准。超过 10 s 时另立一项:在新迁移里 `DROP TRIGGER network_attempt_error_au`,再用 `AFTER UPDATE OF error, source_tool, model, device_id, terminal_id, capture_level, started_at, request_id ON network_attempts` 重建,让价格列的更新不再走搜索文档触发器。本批不顺手改。
 3. **`pricingMode=current` 不报近似(已定)**:`PriceProjector.ProjectAttempt` 不带来源,current 口径下近似两项恒为 0。前端从不发送 current,Batch 5 写明「近似说明只适用于快照价口径」。本批不加带来源的投影接口。
 4. **测试替身随接口扩展(已定)**:Batch 4 Task 4.9 给 `CatalogRuntime` 加 `CommunityStatus` 时,同时给 `sourcesRuntimeStub` 补 `func (stub *sourcesRuntimeStub) CommunityStatus(context.Context) (pricing.CommunityStatus, error) { return pricing.CommunityStatus{}, nil }`。
