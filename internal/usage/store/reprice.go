@@ -19,7 +19,8 @@ const referencedPricingSnapshotsQuery = `SELECT p.id,p.version,p.effective_at,p.
 	FROM pricing_snapshots p WHERE EXISTS (SELECT 1 FROM network_attempts a
 	WHERE a.pricing_snapshot_id=p.id AND a.cost_covered=1) ORDER BY p.id`
 
-// ListRepriceCandidates 按 id 游标分页取回选择器命中的 attempts,作为重定价输入。
+// ListRepriceCandidates 按调用时间分页取回选择器命中的 attempts,作为重定价输入;
+// afterID 是上一页最后一条的 attempt id,空串从头开始。
 // 摄入冻结价策略(ingest_merge)决定了历史补价必须走独立通道:定价引擎或目录升级后,
 // 存量行只能由这条路自愈。选择器为空时不取任何行。
 func (store *Store) ListRepriceCandidates(ctx context.Context, selector usage.RepriceSelector,
@@ -34,9 +35,11 @@ func (store *Store) ListRepriceCandidates(ctx context.Context, selector usage.Re
 	if limit <= 0 {
 		limit = defaultRepriceListLimit
 	}
-	query := "SELECT " + attemptColumns + " FROM network_attempts a WHERE a.id>? AND (" +
-		condition + ") ORDER BY a.id LIMIT ?"
-	args = append(append([]any{afterID}, args...), limit)
+	cursor, err := store.repriceCursorAfter(ctx, afterID)
+	if err != nil {
+		return nil, err
+	}
+	query, args := repriceCandidateQuery(condition, args, cursor, limit)
 	rows, err := store.db.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("list reprice candidates: %w", err)
