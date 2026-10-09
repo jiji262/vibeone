@@ -18,13 +18,22 @@ const curatedCatalogVersionLayout = "2006-01-02"
 func correctedSnapshotIDs(catalog pricing.Catalog, snapshots []usage.PricingSnapshot) []string {
 	ids := make([]string, 0)
 	for _, snapshot := range snapshots {
-		document, curated := decodeCuratedSnapshot(snapshot.CatalogJSON)
-		if curated && !pricing.SnapshotEntryStillApplies(catalog, document.Entry) {
+		document, judged := judgeableSnapshot(catalog, snapshot.CatalogJSON)
+		if judged && !pricing.SnapshotEntryStillApplies(catalog, document.Entry) {
 			ids = append(ids, snapshot.ID)
 		}
 	}
 	sort.Strings(ids)
 	return ids
+}
+
+// judgeableSnapshot 只放行精选表冻结、且冻结它的表不比当前表新的快照。
+// 已安装的更新表读不了时 CurrentCatalog 回退到较旧的内置表;这时把更新表冻结的价当成
+// 「被修正」改回旧价,等文件恢复又会改回来,历史费用随文件能否读取来回摆。
+// 精选表版本是 YYYY-MM-DD,按字符串比较即按日期比较(与安装时的防回滚判定一致)。
+func judgeableSnapshot(catalog pricing.Catalog, payload string) (publicSnapshotDocument, bool) {
+	document, curated := decodeCuratedSnapshot(payload)
+	return document, curated && document.CatalogVersion <= catalog.Version
 }
 
 // decodeCuratedSnapshot 解析不了的快照一律不判:拿不准就不重算已定价的行。
