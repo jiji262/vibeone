@@ -15,7 +15,8 @@ const (
 )
 
 // Refresh 拉取一次社区价格表。force=false 时未到期直接跳过;任一校验不过都保留现有副本。
-// changed 只在内容(sha256)真的变了并已落盘时为 true。
+// changed 只在落盘的副本真的被换掉时为 true:内容(sha256)变了,或重写了与元数据不符的本地副本
+// (此前 Current 用的是内置副本,需要补价)。
 func (fetcher *CommunityFetcher) Refresh(ctx context.Context, force bool) (changed bool, err error) {
 	lock, err := fetcher.storage.lock(ctx)
 	if err != nil {
@@ -42,9 +43,9 @@ func (fetcher *CommunityFetcher) Refresh(ctx context.Context, force bool) (chang
 	return fetcher.apply(meta, response, now)
 }
 
-// conditionalETag 只在本地确有下载副本时带 If-None-Match,否则 304 会让我们一直拿不到副本。
+// conditionalETag 只在本地副本与元数据一致时带 If-None-Match:副本缺失或损坏时,304 会让它一直修不好。
 func (fetcher *CommunityFetcher) conditionalETag(meta communityMeta) string {
-	if meta.SHA256 == "" || !fetcher.storage.payloadExists() {
+	if !fetcher.storage.payloadMatches(meta.SHA256) {
 		return ""
 	}
 	return meta.ETag
@@ -52,8 +53,9 @@ func (fetcher *CommunityFetcher) conditionalETag(meta communityMeta) string {
 
 func (fetcher *CommunityFetcher) apply(meta communityMeta, response communityResponse, now time.Time) (bool, error) {
 	if response.notModified {
+		// 只有带了 If-None-Match 才会收到 304,而 conditionalETag 只在副本核对一致时才带。
 		meta.LastSuccessAt = now
-		return false, fetcher.storage.writeMeta(meta)
+		return false, fetcher.keepVerifiedCopy(meta)
 	}
 	table, report, err := ParseCommunityTable(response.payload)
 	if err != nil {
@@ -63,8 +65,8 @@ func (fetcher *CommunityFetcher) apply(meta communityMeta, response communityRes
 		return false, tableRejected(err)
 	}
 	meta.ETag, meta.LastSuccessAt = response.etag, now
-	if table.SHA256 == meta.SHA256 && fetcher.storage.payloadExists() {
-		return false, fetcher.storage.writeMeta(meta)
+	if table.SHA256 == meta.SHA256 && fetcher.storage.payloadMatches(table.SHA256) {
+		return false, fetcher.keepVerifiedCopy(meta)
 	}
 	// 先换内容再换元数据:读方按元数据里的 sha256 核对内容,中途读到的只会是旧的一致状态。
 	if err := fetcher.storage.writePayload(response.payload); err != nil {
@@ -76,6 +78,15 @@ func (fetcher *CommunityFetcher) apply(meta communityMeta, response communityRes
 	}
 	fetcher.remember(&table)
 	return true, nil
+}
+
+// keepVerifiedCopy:本地副本已核对与上游一致,只更新元数据,并清掉读失败标记让 Current 重读。
+func (fetcher *CommunityFetcher) keepVerifiedCopy(meta communityMeta) error {
+	if err := fetcher.storage.writeMeta(meta); err != nil {
+		return err
+	}
+	fetcher.forgetReadFailure()
+	return nil
 }
 
 // baselineEntries 是骤减校验的基准:有下载的好副本时用它,否则用内置副本。

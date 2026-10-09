@@ -2,6 +2,8 @@ package pricing
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -42,16 +44,29 @@ func (communityStorage) writeMeta(meta communityMeta) error {
 	return publishCommunityFile(appdata.UsageCommunityPriceMetaPath(), payload)
 }
 
-func (communityStorage) payloadExists() bool {
-	relative, err := catalogUsageRelative(appdata.UsageCommunityPricePath())
+// readVerifiedPayload 读本地副本并核对它与元数据里的 sha256 一致;缺失、读失败、不一致都返回错误。
+func (storage communityStorage) readVerifiedPayload(expected string) ([]byte, error) {
+	payload, exists, err := storage.readPayload()
 	if err != nil {
+		return nil, err
+	}
+	if !exists {
+		return nil, fmt.Errorf("community price copy is missing")
+	}
+	sum := sha256.Sum256(payload)
+	if actual := hex.EncodeToString(sum[:]); actual != expected {
+		return nil, fmt.Errorf("community price copy sha256 %s does not match meta %s", actual, expected)
+	}
+	return payload, nil
+}
+
+// payloadMatches 只在本地副本读得出、且内容与 expected(元数据里的 sha256)一致时为真。
+func (storage communityStorage) payloadMatches(expected string) bool {
+	if expected == "" {
 		return false
 	}
-	file, err := appdata.SecureOpenFile(relative, os.O_RDONLY, appdata.UsageFileMode())
-	if err != nil {
-		return false
-	}
-	return file.Close() == nil
+	_, err := storage.readVerifiedPayload(expected)
+	return err == nil
 }
 
 func (communityStorage) lock(ctx context.Context) (*filelock.Lock, error) {

@@ -7657,7 +7657,7 @@ func UsageCommunityPriceLockPath() string {
 - Produces（包内）：
   - `type communityMeta struct{ETag string; LastAttemptAt, LastSuccessAt time.Time; SHA256 string; Entries int}`
   - `decodeCommunityMeta([]byte) (communityMeta, error)`、`validCommunityETag(string) bool`、`validSHA256Hex(string) bool`
-  - `type communityStorage struct{}`，方法 `readPayload() ([]byte, bool, error)`、`readMeta() (communityMeta, error)`、`writePayload([]byte) error`、`writeMeta(communityMeta) error`、`payloadExists() bool`、`lock(ctx) (*filelock.Lock, error)`
+  - `type communityStorage struct{}`，方法 `readPayload() ([]byte, bool, error)`、`readMeta() (communityMeta, error)`、`writePayload([]byte) error`、`writeMeta(communityMeta) error`、`readVerifiedPayload(expected string) ([]byte, error)`（读本地副本并核对 sha256）、`payloadMatches(expected string) bool`（副本读得出且与 expected 一致才为真，expected 为空时为假）、`lock(ctx) (*filelock.Lock, error)`
   - `publishCommunityFile(path string, payload []byte) error`
 
 - [ ] **Step 1: 写失败测试** `internal/usage/pricing/community_storage_test.go`
@@ -7667,6 +7667,8 @@ package pricing
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"os"
 	"reflect"
 	"runtime"
@@ -7697,7 +7699,7 @@ func TestCommunityStorageRoundTripsPayloadAndMeta(t *testing.T) {
 	if meta, err := storage.readMeta(); err != nil || meta != (communityMeta{}) {
 		t.Fatalf("missing meta = %#v, %v", meta, err)
 	}
-	if _, exists, err := storage.readPayload(); exists || err != nil || storage.payloadExists() {
+	if _, exists, err := storage.readPayload(); exists || err != nil || storage.payloadMatches(strings.Repeat("a", 64)) {
 		t.Fatalf("missing payload exists=%v err=%v", exists, err)
 	}
 	payload := []byte(`{"gpt-x":{}}`)
@@ -7713,9 +7715,13 @@ func TestCommunityStorageRoundTripsPayloadAndMeta(t *testing.T) {
 	if err != nil || !reflect.DeepEqual(got, want) {
 		t.Fatalf("meta = %#v, %v; want %#v", got, err, want)
 	}
+	own := sha256.Sum256(payload)
 	read, exists, err := storage.readPayload()
-	if err != nil || !exists || string(read) != string(payload) || !storage.payloadExists() {
+	if err != nil || !exists || string(read) != string(payload) || !storage.payloadMatches(hex.EncodeToString(own[:])) {
 		t.Fatalf("payload = %q exists=%v err=%v", read, exists, err)
+	}
+	if storage.payloadMatches(want.SHA256) || storage.payloadMatches("") {
+		t.Fatal("payload matched a sha256 that is not its own")
 	}
 	if runtime.GOOS != "windows" {
 		info, err := os.Stat(appdata.UsageCommunityPricePath())
@@ -7843,6 +7849,8 @@ package pricing
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -7883,16 +7891,29 @@ func (communityStorage) writeMeta(meta communityMeta) error {
 	return publishCommunityFile(appdata.UsageCommunityPriceMetaPath(), payload)
 }
 
-func (communityStorage) payloadExists() bool {
-	relative, err := catalogUsageRelative(appdata.UsageCommunityPricePath())
+// readVerifiedPayload 读本地副本并核对它与元数据里的 sha256 一致;缺失、读失败、不一致都返回错误。
+func (storage communityStorage) readVerifiedPayload(expected string) ([]byte, error) {
+	payload, exists, err := storage.readPayload()
 	if err != nil {
+		return nil, err
+	}
+	if !exists {
+		return nil, fmt.Errorf("community price copy is missing")
+	}
+	sum := sha256.Sum256(payload)
+	if actual := hex.EncodeToString(sum[:]); actual != expected {
+		return nil, fmt.Errorf("community price copy sha256 %s does not match meta %s", actual, expected)
+	}
+	return payload, nil
+}
+
+// payloadMatches 只在本地副本读得出、且内容与 expected(元数据里的 sha256)一致时为真。
+func (storage communityStorage) payloadMatches(expected string) bool {
+	if expected == "" {
 		return false
 	}
-	file, err := appdata.SecureOpenFile(relative, os.O_RDONLY, appdata.UsageFileMode())
-	if err != nil {
-		return false
-	}
-	return file.Close() == nil
+	_, err := storage.readVerifiedPayload(expected)
+	return err == nil
 }
 
 func (communityStorage) lock(ctx context.Context) (*filelock.Lock, error) {
@@ -8245,7 +8266,8 @@ type CommunityFetcher struct {
 	storage       communityStorage
 	mu            sync.Mutex
 	cached        *CommunityTable
-	failedSHA     string
+	failedSHA     string // 读失败的副本;failedAt 之后 communityReloadInterval 内不重读
+	failedAt      time.Time
 }
 
 type communityResponse struct {
@@ -8801,6 +8823,7 @@ func bundledCommunityTable() (*CommunityTable, error) {
 - Create: `internal/usage/pricing/community_refresh.go`
 - Create: `internal/usage/pricing/community_fetcher_current.go`
 - Create: `internal/usage/pricing/community_refresh_test.go`
+- Create: `internal/usage/pricing/community_repair_test.go`（合入后审查补上：本地副本损坏、一时读失败时的修复）
 
 （第 2 批的 `community_current.go` 不在本任务里动，Task 4.6 删除它。）
 
@@ -8812,6 +8835,8 @@ func bundledCommunityTable() (*CommunityTable, error) {
   - `func (fetcher *CommunityFetcher) Status(ctx context.Context) (CommunityStatus, error)`
   - `type CommunityStatus struct{ Version string "version"; SHA256 string "sha256"; Entries int "entries"; FetchedAt time.Time "fetchedAt"; Bundled bool "bundled" }`
   - 包内 `communityRefreshDue(communityMeta, time.Time) bool`
+  - 包内常量 `communityReloadInterval`（下载副本读失败后隔这么久才重读）
+- 副本修复的约定（合入后审查补上）：带 If-None-Match 之前、以及「上游内容与元数据 sha256 相同」时，都按内容核对本地副本（`payloadMatches`），不只看文件在不在；副本缺失或损坏就不带 If-None-Match，拿到完整内容后重写副本，`changed` 为 true（此前 `Current` 用的是内置副本，需要补价）。核对一致的 304 与同内容 200 会清掉读失败标记，`Current` 立即重读。读失败标记只在 `communityReloadInterval` 内有效，过期后 `Current` 重读，一时的读失败不会把整个进程钉在内置副本上。
 
 - [ ] **Step 1: 写失败测试** `internal/usage/pricing/community_refresh_test.go`
 
@@ -9087,8 +9112,142 @@ func TestCurrentParsesEachDownloadedCopyOnce(t *testing.T) {
 }
 ```
 
+  以及 `internal/usage/pricing/community_repair_test.go`（用到上面的 `newRefreshRig`、`serveCommunity`、`fixtureEntryCount`、`sha256Hex`）：
+
+```go
+package pricing
+
+import (
+	"context"
+	"testing"
+	"time"
+
+	"cursor/internal/appdata"
+)
+
+// repairCases:上游带 ETag(会回 304)与不带 ETag(回同样的内容)两种形态。
+var repairCases = []struct {
+	name string
+	etag string
+}{
+	{"etag_304", `"v1"`},
+	{"no_etag", ""},
+}
+
+// 本地副本坏了而上游没变:不能带 If-None-Match 换来 304,要拿完整内容重写副本,Current 回到下载的副本。
+func TestRefreshRepairsCorruptCopyWhenUpstreamIsUnchanged(t *testing.T) {
+	for _, tc := range repairCases {
+		t.Run(tc.name, func(t *testing.T) {
+			payload := communityFixture(t, fixtureEntryCount(t), "repair")
+			rig := newRefreshRig(t, serveCommunity(payload, tc.etag))
+			ctx := context.Background()
+			if _, err := rig.fetcher.Refresh(ctx, true); err != nil {
+				t.Fatal(err)
+			}
+			if err := publishCommunityFile(appdata.UsageCommunityPricePath(), []byte("{}")); err != nil {
+				t.Fatal(err)
+			}
+			fresh := newTestCommunityFetcher(t, rig.server, rig.clock.Now)
+			assertCurrentIsBundled(t, fresh)
+			changed, err := fresh.Refresh(ctx, true)
+			if err != nil || !changed {
+				t.Fatalf("repair refresh changed=%v err=%v; want the corrupt copy rewritten", changed, err)
+			}
+			if got := rig.handler.last().Header.Get("If-None-Match"); got != "" {
+				t.Fatalf("corrupt copy still sent If-None-Match %q", got)
+			}
+			assertCurrentIsDownloaded(t, fresh, payload)
+			onDisk, _, err := (communityStorage{}).readPayload()
+			if err != nil || sha256Hex(onDisk) != sha256Hex(payload) {
+				t.Fatalf("corrupt copy on disk was not rewritten: %v", err)
+			}
+		})
+	}
+}
+
+// 一时读失败(副本本身完好):304 或同内容的成功拉取核对过副本后,Current 要重读,不能整个进程停在内置副本。
+func TestRefreshClearsReadFailureOnceCopyIsVerified(t *testing.T) {
+	for _, tc := range repairCases {
+		t.Run(tc.name, func(t *testing.T) {
+			payload := communityFixture(t, fixtureEntryCount(t), "transient")
+			rig := newRefreshRig(t, serveCommunity(payload, tc.etag))
+			ctx := context.Background()
+			if _, err := rig.fetcher.Refresh(ctx, true); err != nil {
+				t.Fatal(err)
+			}
+			fresh := newTestCommunityFetcher(t, rig.server, rig.clock.Now)
+			failCurrentOnce(t, fresh, payload)
+			changed, err := fresh.Refresh(ctx, true)
+			if err != nil || changed {
+				t.Fatalf("intact copy refresh changed=%v err=%v; want nothing rewritten", changed, err)
+			}
+			if got := rig.handler.last().Header.Get("If-None-Match"); got != tc.etag {
+				t.Fatalf("intact copy If-None-Match = %q, want %q", got, tc.etag)
+			}
+			assertCurrentIsDownloaded(t, fresh, payload)
+		})
+	}
+}
+
+// 读失败的标记有期限:期限内不反复读盘、刷日志;过了期限重读,一时的读失败不会把进程钉在内置副本上。
+func TestCurrentRereadsFailedCopyAfterReloadInterval(t *testing.T) {
+	payload := communityFixture(t, fixtureEntryCount(t), "reload")
+	rig := newRefreshRig(t, serveCommunity(payload, ""))
+	if _, err := rig.fetcher.Refresh(context.Background(), true); err != nil {
+		t.Fatal(err)
+	}
+	fresh := newTestCommunityFetcher(t, rig.server, rig.clock.Now)
+	failCurrentOnce(t, fresh, payload)
+	rig.clock.set(testCommunityNow.Add(communityReloadInterval - time.Second))
+	assertCurrentIsBundled(t, fresh)
+	rig.clock.set(testCommunityNow.Add(communityReloadInterval))
+	assertCurrentIsDownloaded(t, fresh, payload)
+}
+
+// failCurrentOnce 让 fetcher 读一次坏副本(记下读失败),再把完好的副本放回去,模拟一时的读失败。
+func failCurrentOnce(t *testing.T, fetcher *CommunityFetcher, payload []byte) {
+	t.Helper()
+	path := appdata.UsageCommunityPricePath()
+	if err := publishCommunityFile(path, []byte("{}")); err != nil {
+		t.Fatal(err)
+	}
+	assertCurrentIsBundled(t, fetcher)
+	if err := publishCommunityFile(path, payload); err != nil {
+		t.Fatal(err)
+	}
+	assertCurrentIsBundled(t, fetcher)
+}
+
+func assertCurrentIsBundled(t *testing.T, fetcher *CommunityFetcher) {
+	t.Helper()
+	bundled, err := bundledCommunityTable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if table, err := fetcher.Current(context.Background()); err != nil || table != bundled {
+		t.Fatalf("current sha256 = %s, err = %v; want the bundled copy", communityTableSHA(table), err)
+	}
+}
+
+func assertCurrentIsDownloaded(t *testing.T, fetcher *CommunityFetcher, payload []byte) {
+	t.Helper()
+	table, err := fetcher.Current(context.Background())
+	if err != nil || communityTableSHA(table) != sha256Hex(payload) {
+		t.Fatalf("current sha256 = %s, err = %v; want the downloaded copy %s",
+			communityTableSHA(table), err, sha256Hex(payload))
+	}
+}
+
+func communityTableSHA(table *CommunityTable) string {
+	if table == nil {
+		return "<nil>"
+	}
+	return table.SHA256
+}
+```
+
 - [ ] **Step 2: 运行** `go test ./internal/usage/pricing -run 'TestRefresh|TestCurrent' -count=1`
-  预期 FAIL：`fetcher.Refresh undefined` / `fetcher.Current undefined`。
+  预期 FAIL：`fetcher.Refresh undefined` / `fetcher.Current undefined` / `undefined: communityReloadInterval`。
 
 - [ ] **Step 3: 实现** `internal/usage/pricing/community_refresh.go`
 
@@ -9110,7 +9269,8 @@ const (
 )
 
 // Refresh 拉取一次社区价格表。force=false 时未到期直接跳过;任一校验不过都保留现有副本。
-// changed 只在内容(sha256)真的变了并已落盘时为 true。
+// changed 只在落盘的副本真的被换掉时为 true:内容(sha256)变了,或重写了与元数据不符的本地副本
+// (此前 Current 用的是内置副本,需要补价)。
 func (fetcher *CommunityFetcher) Refresh(ctx context.Context, force bool) (changed bool, err error) {
 	lock, err := fetcher.storage.lock(ctx)
 	if err != nil {
@@ -9137,9 +9297,9 @@ func (fetcher *CommunityFetcher) Refresh(ctx context.Context, force bool) (chang
 	return fetcher.apply(meta, response, now)
 }
 
-// conditionalETag 只在本地确有下载副本时带 If-None-Match,否则 304 会让我们一直拿不到副本。
+// conditionalETag 只在本地副本与元数据一致时带 If-None-Match:副本缺失或损坏时,304 会让它一直修不好。
 func (fetcher *CommunityFetcher) conditionalETag(meta communityMeta) string {
-	if meta.SHA256 == "" || !fetcher.storage.payloadExists() {
+	if !fetcher.storage.payloadMatches(meta.SHA256) {
 		return ""
 	}
 	return meta.ETag
@@ -9147,8 +9307,9 @@ func (fetcher *CommunityFetcher) conditionalETag(meta communityMeta) string {
 
 func (fetcher *CommunityFetcher) apply(meta communityMeta, response communityResponse, now time.Time) (bool, error) {
 	if response.notModified {
+		// 只有带了 If-None-Match 才会收到 304,而 conditionalETag 只在副本核对一致时才带。
 		meta.LastSuccessAt = now
-		return false, fetcher.storage.writeMeta(meta)
+		return false, fetcher.keepVerifiedCopy(meta)
 	}
 	table, report, err := ParseCommunityTable(response.payload)
 	if err != nil {
@@ -9158,8 +9319,8 @@ func (fetcher *CommunityFetcher) apply(meta communityMeta, response communityRes
 		return false, tableRejected(err)
 	}
 	meta.ETag, meta.LastSuccessAt = response.etag, now
-	if table.SHA256 == meta.SHA256 && fetcher.storage.payloadExists() {
-		return false, fetcher.storage.writeMeta(meta)
+	if table.SHA256 == meta.SHA256 && fetcher.storage.payloadMatches(table.SHA256) {
+		return false, fetcher.keepVerifiedCopy(meta)
 	}
 	// 先换内容再换元数据:读方按元数据里的 sha256 核对内容,中途读到的只会是旧的一致状态。
 	if err := fetcher.storage.writePayload(response.payload); err != nil {
@@ -9171,6 +9332,15 @@ func (fetcher *CommunityFetcher) apply(meta communityMeta, response communityRes
 	}
 	fetcher.remember(&table)
 	return true, nil
+}
+
+// keepVerifiedCopy:本地副本已核对与上游一致,只更新元数据,并清掉读失败标记让 Current 重读。
+func (fetcher *CommunityFetcher) keepVerifiedCopy(meta communityMeta) error {
+	if err := fetcher.storage.writeMeta(meta); err != nil {
+		return err
+	}
+	fetcher.forgetReadFailure()
+	return nil
 }
 
 // baselineEntries 是骤减校验的基准:有下载的好副本时用它,否则用内置副本。
@@ -9209,13 +9379,15 @@ package pricing
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"fmt"
 	"time"
 
 	"cursor/internal/logger"
 )
+
+// communityReloadInterval:下载副本读失败后隔这么久才重读,期间用内置副本,不反复读盘、刷日志;
+// 一时的读失败(文件句柄耗尽、文件被占用)过后能自己恢复,成功拉取核对过副本也会立即清掉这个标记。
+const communityReloadInterval = time.Hour
 
 // CommunityStatus 是生效中的社区价格表;Bundled 为真时 FetchedAt 为零。
 type CommunityStatus struct {
@@ -9241,13 +9413,13 @@ func (fetcher *CommunityFetcher) Current(ctx context.Context) (*CommunityTable, 
 	if fetcher.cached != nil && fetcher.cached.SHA256 == meta.SHA256 {
 		return fetcher.cached, nil
 	}
-	if fetcher.failedSHA == meta.SHA256 {
+	now := fetcher.now()
+	if fetcher.failedSHA == meta.SHA256 && withinWindow(fetcher.failedAt, now, communityReloadInterval) {
 		return fetcher.fallback(), nil
 	}
 	table, err := loadDownloadedCommunity(fetcher.storage, meta.SHA256)
 	if err != nil {
-		// 同一份坏副本只记一次日志;下一次成功拉取会换掉它。
-		fetcher.failedSHA = meta.SHA256
+		fetcher.failedSHA, fetcher.failedAt = meta.SHA256, now
 		logger.Errorf("读取下载的社区价格表失败,改用内置副本: %v", err)
 		return fetcher.fallback(), nil
 	}
@@ -9284,17 +9456,17 @@ func (fetcher *CommunityFetcher) remember(table *CommunityTable) {
 	fetcher.mu.Unlock()
 }
 
+// forgetReadFailure 在拉取核对过本地副本与元数据一致后调用,让 Current 立即重读。
+func (fetcher *CommunityFetcher) forgetReadFailure() {
+	fetcher.mu.Lock()
+	fetcher.failedSHA = ""
+	fetcher.mu.Unlock()
+}
+
 func loadDownloadedCommunity(storage communityStorage, expected string) (*CommunityTable, error) {
-	payload, exists, err := storage.readPayload()
+	payload, err := storage.readVerifiedPayload(expected)
 	if err != nil {
 		return nil, err
-	}
-	if !exists {
-		return nil, fmt.Errorf("community price copy is missing")
-	}
-	sum := sha256.Sum256(payload)
-	if actual := hex.EncodeToString(sum[:]); actual != expected {
-		return nil, fmt.Errorf("community price copy sha256 %s does not match meta %s", actual, expected)
 	}
 	table, report, err := ParseCommunityTable(payload)
 	if err != nil {
@@ -9332,8 +9504,24 @@ go test -overlay "$MUT/o.json" ./internal/usage/pricing -run 'TestRefreshSendsET
 ```
   三个 `grep -c` 依次预期 `1`、`1`、`0`（确认替换生效）。三次 `go test` 都预期 FAIL，依次报 `rejected refresh err = <nil>, want ... containing "shrank"`、`rejected refresh err = <nil>, want ... containing "usable entries"`、`If-None-Match = ""`。把输出摘录进提交说明。
 
+  副本修复（合入后审查补上）的变异用 `/tmp/vibeone-mutate.sh`，八条都预期输出「变异被杀死」：
+
+```bash
+R='TestRefreshRepairsCorruptCopy|TestRefreshClearsReadFailure|TestCurrentRereadsFailedCopy|TestCommunityStorageRoundTrips'
+P=./internal/usage/pricing/
+/tmp/vibeone-mutate.sh internal/usage/pricing/community_refresh.go 's/if !fetcher.storage.payloadMatches(meta.SHA256) {/if meta.SHA256 == "" {/' $P "$R"
+/tmp/vibeone-mutate.sh internal/usage/pricing/community_refresh.go 's/fetcher.storage.payloadMatches(table.SHA256)/true/' $P "$R"
+/tmp/vibeone-mutate.sh internal/usage/pricing/community_refresh.go '/fetcher.forgetReadFailure()/d' $P "$R"
+/tmp/vibeone-mutate.sh internal/usage/pricing/community_refresh.go '/if response.notModified {/,/^	}/s/fetcher.keepVerifiedCopy(meta)/fetcher.storage.writeMeta(meta)/' $P "$R"
+/tmp/vibeone-mutate.sh internal/usage/pricing/community_refresh.go '/payloadMatches(table.SHA256)/,/^	}/s/fetcher.keepVerifiedCopy(meta)/fetcher.storage.writeMeta(meta)/' $P "$R"
+/tmp/vibeone-mutate.sh internal/usage/pricing/community_fetcher_current.go 's/ \&\& withinWindow(fetcher.failedAt, now, communityReloadInterval)//' $P "$R"
+/tmp/vibeone-mutate.sh internal/usage/pricing/community_fetcher_current.go 's/if fetcher.failedSHA == meta.SHA256 \&\& withinWindow/if false \&\& withinWindow/' $P "$R"
+/tmp/vibeone-mutate.sh internal/usage/pricing/community_storage.go 's/	return err == nil$/	return err == nil || true/' $P "$R"
+```
+  依次由这些测试杀死：`TestRefreshRepairsCorruptCopyWhenUpstreamIsUnchanged/etag_304`（`repair refresh changed=false`）；同一测试的两个子测试；`TestRefreshClearsReadFailureOnceCopyIsVerified` 的两个子测试（`want the downloaded copy`）；它的 `etag_304`；它的 `no_etag`；`TestCurrentRereadsFailedCopyAfterReloadInterval`（`want the downloaded copy`）；它与 `TestRefreshClearsReadFailureOnceCopyIsVerified`（`want the bundled copy`，期限内不应重读）；`TestCommunityStorageRoundTripsPayloadAndMeta`（`missing payload`）与 `TestRefreshRepairsCorruptCopyWhenUpstreamIsUnchanged`。
+
 - [ ] **Step 6: 提交**
-  `git add internal/usage/pricing/community_refresh.go internal/usage/pricing/community_fetcher_current.go internal/usage/pricing/community_refresh_test.go && git commit -m "feat(pricing): 社区价格表每日拉取、校验与好副本保留"`
+  `git add internal/usage/pricing/community_refresh.go internal/usage/pricing/community_fetcher_current.go internal/usage/pricing/community_refresh_test.go internal/usage/pricing/community_repair_test.go && git commit -m "feat(pricing): 社区价格表每日拉取、校验与好副本保留"`
 
 ---
 

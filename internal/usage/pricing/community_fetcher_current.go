@@ -2,13 +2,15 @@ package pricing
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"fmt"
 	"time"
 
 	"cursor/internal/logger"
 )
+
+// communityReloadInterval:下载副本读失败后隔这么久才重读,期间用内置副本,不反复读盘、刷日志;
+// 一时的读失败(文件句柄耗尽、文件被占用)过后能自己恢复,成功拉取核对过副本也会立即清掉这个标记。
+const communityReloadInterval = time.Hour
 
 // CommunityStatus 是生效中的社区价格表;Bundled 为真时 FetchedAt 为零。
 type CommunityStatus struct {
@@ -34,13 +36,13 @@ func (fetcher *CommunityFetcher) Current(ctx context.Context) (*CommunityTable, 
 	if fetcher.cached != nil && fetcher.cached.SHA256 == meta.SHA256 {
 		return fetcher.cached, nil
 	}
-	if fetcher.failedSHA == meta.SHA256 {
+	now := fetcher.now()
+	if fetcher.failedSHA == meta.SHA256 && withinWindow(fetcher.failedAt, now, communityReloadInterval) {
 		return fetcher.fallback(), nil
 	}
 	table, err := loadDownloadedCommunity(fetcher.storage, meta.SHA256)
 	if err != nil {
-		// 同一份坏副本只记一次日志;下一次成功拉取会换掉它。
-		fetcher.failedSHA = meta.SHA256
+		fetcher.failedSHA, fetcher.failedAt = meta.SHA256, now
 		logger.Errorf("读取下载的社区价格表失败,改用内置副本: %v", err)
 		return fetcher.fallback(), nil
 	}
@@ -77,17 +79,17 @@ func (fetcher *CommunityFetcher) remember(table *CommunityTable) {
 	fetcher.mu.Unlock()
 }
 
+// forgetReadFailure 在拉取核对过本地副本与元数据一致后调用,让 Current 立即重读。
+func (fetcher *CommunityFetcher) forgetReadFailure() {
+	fetcher.mu.Lock()
+	fetcher.failedSHA = ""
+	fetcher.mu.Unlock()
+}
+
 func loadDownloadedCommunity(storage communityStorage, expected string) (*CommunityTable, error) {
-	payload, exists, err := storage.readPayload()
+	payload, err := storage.readVerifiedPayload(expected)
 	if err != nil {
 		return nil, err
-	}
-	if !exists {
-		return nil, fmt.Errorf("community price copy is missing")
-	}
-	sum := sha256.Sum256(payload)
-	if actual := hex.EncodeToString(sum[:]); actual != expected {
-		return nil, fmt.Errorf("community price copy sha256 %s does not match meta %s", actual, expected)
 	}
 	table, report, err := ParseCommunityTable(payload)
 	if err != nil {

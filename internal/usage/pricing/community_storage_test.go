@@ -2,6 +2,8 @@ package pricing
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"os"
 	"reflect"
 	"runtime"
@@ -32,7 +34,7 @@ func TestCommunityStorageRoundTripsPayloadAndMeta(t *testing.T) {
 	if meta, err := storage.readMeta(); err != nil || meta != (communityMeta{}) {
 		t.Fatalf("missing meta = %#v, %v", meta, err)
 	}
-	if _, exists, err := storage.readPayload(); exists || err != nil || storage.payloadExists() {
+	if _, exists, err := storage.readPayload(); exists || err != nil || storage.payloadMatches(strings.Repeat("a", 64)) {
 		t.Fatalf("missing payload exists=%v err=%v", exists, err)
 	}
 	payload := []byte(`{"gpt-x":{}}`)
@@ -48,9 +50,13 @@ func TestCommunityStorageRoundTripsPayloadAndMeta(t *testing.T) {
 	if err != nil || !reflect.DeepEqual(got, want) {
 		t.Fatalf("meta = %#v, %v; want %#v", got, err, want)
 	}
+	own := sha256.Sum256(payload)
 	read, exists, err := storage.readPayload()
-	if err != nil || !exists || string(read) != string(payload) || !storage.payloadExists() {
+	if err != nil || !exists || string(read) != string(payload) || !storage.payloadMatches(hex.EncodeToString(own[:])) {
 		t.Fatalf("payload = %q exists=%v err=%v", read, exists, err)
+	}
+	if storage.payloadMatches(want.SHA256) || storage.payloadMatches("") {
+		t.Fatal("payload matched a sha256 that is not its own")
 	}
 	if runtime.GOOS != "windows" {
 		info, err := os.Stat(appdata.UsageCommunityPricePath())

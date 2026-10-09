@@ -52,7 +52,8 @@ type CommunityFetcher struct {
 	storage       communityStorage
 	mu            sync.Mutex
 	cached        *CommunityTable
-	failedSHA     string
+	failedSHA     string // 读失败的副本;failedAt 之后 communityReloadInterval 内不重读
+	failedAt      time.Time
 }
 
 type communityResponse struct {
