@@ -2850,7 +2850,7 @@ go test ./internal/usage/... -count=1 -race -run 'TestRepriceStored|TestListRepr
 - [ ] **Step 0:确认 Batch 1 已合入**
 
 ```bash
-cd ~/codes/vibeone
+cd "$(git rev-parse --show-toplevel)"   # 本批 worktree 的根目录,不要切到主仓库
 grep -n "func NormalizeModelID\|func (catalog Catalog) KnowsModel\|func aliasTarget\|func withoutSupersededAliases" internal/usage/pricing/*.go
 grep -n "type repricePage struct\|func repriceSelector\|func applyRepricePage\|func (adapter \*Pricing) RepriceStored(ctx context.Context, repo RepriceStore, scope RepriceScope)" internal/usage/runtime/reprice.go
 ls internal/usage/runtime/haiku_prompt_length_test.go internal/usage/runtime/reprice_corrections_test.go
@@ -3568,7 +3568,7 @@ func decimalText(value *big.Rat, places int) string {
 ```bash
 go test ./internal/usage/pricing/ -run 'TestParseCommunityTable|TestCommunityLookup|TestCommunityTableVersion' -count=1 -v
 ```
-预期:6 个测试全部 PASS。
+预期:7 个测试全部 PASS。
 
 - [ ] **Step 8:变异检验(负数校验规则)**
 
@@ -4187,7 +4187,7 @@ func snapshotIDFor(version string, entry Entry) string {
 
 - [ ] **Step 6:`community.go` 加快照 ID 缓存**
 
-`CommunityTable` 结构体在 `entries   map[communityKey]Entry` 下面加一行:
+`CommunityTable` 结构体在 `entries   map[communityKey]Entry` 下面加一行(gofmt 会把四个字段重新对齐成 `entries     map[communityKey]Entry`,改完跑一次 `gofmt -w internal/usage/pricing/community.go`):
 ```go
 	snapshotIDs map[communityKey]string
 ```
@@ -4398,9 +4398,9 @@ func setProvenance(result *Result, catalog Catalog, entry Entry) {
 ```
 确认:
 ```bash
-grep -rn "snapshotID(\|func setProvenance" internal/usage/pricing/ --include='*.go'
+grep -rn "snapshotID(\|snapshotIDFor(\|func setProvenance" internal/usage/pricing/ --include='*.go'
 ```
-预期只剩 `snapshot.go` 的 `func snapshotIDFor(`、`community.go` 的 `snapshotIDFor(table.Version, entry)`、`resolve.go` 的 `func setProvenance(result *Result, resolution Resolution)` 与 `snapshotIDFor(resolution.Version, entry)`。
+预期正好 4 行:`snapshot.go` 的 `func snapshotIDFor(`、`community.go` 的 `snapshotIDFor(table.Version, entry)`、`resolve.go` 的 `func setProvenance(result *Result, resolution Resolution)` 与 `snapshotIDFor(resolution.Version, entry)`;没有任何 `snapshotID(` 命中(旧方法已删)。
 
 (cost.go 原来就有 356 行,超过 300 行的上限;本步净减约 40 行。剩下的超限是存量问题,本批不顺手拆分。)
 
@@ -4604,7 +4604,7 @@ go test ./internal/usage/pricing/ -count=1
 ```bash
 /tmp/vibeone-mutate.sh internal/usage/pricing/alias.go 's/input.Aliases = withoutSupersededAliases(catalog, input.At, input.Aliases)/_ = withoutSupersededAliases/' ./internal/usage/pricing/ 'TestSettingsFromSourcesDropsSupersededAliasesFirst|TestAliasKeysNaming|TestAliasForNewlyCatalogedModel'
 ```
-预期输出「变异被杀死」:`TestSettingsFromSourcesDropsSupersededAliasesFirst` 报 `aliases=[...openai/gpt-curated... my-sol...]`,Batch 1 的两个测试报 `broke the settings projection`。
+预期输出「变异被杀死」:`TestSettingsFromSourcesDropsSupersededAliasesFirst` 报 `aliases=[...my-sol... openai/gpt-curated...] err=<nil>`;Batch 1 的三个测试(`TestAliasKeysNamingOfficialIdentifiersAreDropped`、`TestAliasKeysNamingFutureOfficialIdentifiersAreDropped`、`TestAliasForNewlyCatalogedModelDoesNotBreakSettings`)都报 `catalog update is incompatible with aliases`,第一个另带 `broke the settings projection`。
 
 - [ ] **Step 6:提交**
 
@@ -5196,7 +5196,7 @@ git commit -m "feat(usage): 摄入、补价与投影切换到统一查找入口"
 ### Batch 2 verification
 
 ```bash
-cd ~/codes/vibeone
+cd "$(git rev-parse --show-toplevel)"   # 本批 worktree 的根目录,不要切到主仓库
 go build ./... && go test ./...
 GOOS=linux   go build ./internal/usage/... ./internal/cursor/ ./internal/certs/
 GOOS=windows go build ./internal/cursor/ ./internal/certs/
