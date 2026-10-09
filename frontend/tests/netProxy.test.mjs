@@ -153,11 +153,21 @@ test("联网清单的每个出站目的地都写进了代理作用范围", () =>
   }
 });
 
+// 拉取频率按 Go 代码核实:成功后 24 小时内不再拉(communityRefreshInterval);失败不记成功时间,
+// 距上次尝试满 1 小时(communityRetryInterval)、定价维护 hook 每小时检查一次(pricingCheckInterval)就再拉,
+// 所以失败期间最多每小时一次,不能只写「每天最多一次」。
+const COMMUNITY_FETCH_FREQUENCY = "每天最多一次，失败后每小时最多重试一次";
+
 test("社区价格表一行:README 与指南写同一个 host、频率与关闭方式", () => {
+  const refresh = source("../internal/usage/pricing/community_refresh.go");
+  assert.match(refresh, /communityRefreshInterval\s*=\s*24 \* time\.Hour/, "成功后的拉取间隔变了,改联网清单的频率");
+  assert.match(refresh, /communityRetryInterval\s*=\s*time\.Hour/, "失败后的重试间隔变了,改联网清单的频率");
+  const hook = source("../internal/app/usage_pricing_maintenance.go");
+  assert.match(hook, /const pricingCheckInterval = time\.Hour/, "定价维护 hook 的检查周期变了,改联网清单的频率");
   const readme = readFileSync(new URL("../../README.md", import.meta.url), "utf8");
   for (const [name, text] of [["README", readme], ["NetworkList", source("src/components/guide/NetworkList.vue")]]) {
     assert.ok(text.includes("raw.githubusercontent.com"), `${name} 缺社区价格表的 host`);
-    assert.ok(text.includes("每天最多一次"), `${name} 缺拉取频率`);
+    assert.ok(text.includes(COMMUNITY_FETCH_FREQUENCY), `${name} 的拉取频率没写失败后的重试`);
     assert.ok(text.includes("关闭「自动更新社区价格」"), `${name} 缺社区价格表的关闭方式`);
   }
 });

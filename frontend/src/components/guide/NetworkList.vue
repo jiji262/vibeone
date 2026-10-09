@@ -10,7 +10,8 @@
 // 引用的界面名以代码为准:本机 Codex 渠道叫「本机 Codex 账号」(LocalAccountCard);
 // 价格表检查(CheckUsagePriceCatalogUpdate)在设置页「用量」手动触发,访问 api.github.com 与 GitHub release 资源,
 // 所以 GitHub 行写「检查更新」与「检查价格表」两个入口。
-// 社区价格表(internal/usage/pricing/community_fetch.go)由定价维护 hook 每天最多拉一次,地址写死、走 netproxy、只带通用 UA。
+// 社区价格表(internal/usage/pricing/community_fetch.go)由定价维护 hook 拉取,地址写死、走 netproxy、只带通用 UA;
+// 成功后每天最多一次,失败(连不上或没通过校验)不记成功时间,每小时检查时会再拉,所以写明失败后每小时最多重试一次(community_refresh.go)。
 // host 单独一行等宽显示;没有中文名的目的地(域名本身就是名字)只填 host。
 // 出站代理设置(手动 / 直连)只作用于经 internal/netproxy 的出站;Cursor 非白名单的 CONNECT 直通走 goproxy 的 ConnectDial,三种模式都管不到它。
 const ROWS = [
@@ -75,7 +76,7 @@ const ROWS = [
     key: "community-prices",
     dest: "GitHub",
     host: "raw.githubusercontent.com",
-    when: "自动更新社区价格打开时（默认打开）每天最多一次；你点「立即更新」时",
+    when: "自动更新社区价格打开时（默认打开）每天最多一次，失败后每小时最多重试一次；你点「立即更新」时",
     sends: "下载 LiteLLM 社区价格表的普通请求，不带应用版本与设备信息",
     off: "可以：在「设置 › 用量」关闭「自动更新社区价格」",
   },
