@@ -41,16 +41,18 @@ type CheckInput struct {
 
 // Updater performs network and disk work only when Check is explicitly called.
 type Updater struct {
-	client         *http.Client
-	manifestClient *http.Client
-	manifestURL    string
-	catalogPath    string
-	aliases        map[string]string
-	timeout        time.Duration
-	now            func() time.Time
-	allowTestHTTP  bool
-	trustedKeys    map[string]ed25519.PublicKey
-	storage        catalogStorage
+	client           *http.Client
+	manifestClient   *http.Client
+	manifestURL      string
+	catalogPath      string
+	aliases          map[string]string
+	timeout          time.Duration
+	now              func() time.Time
+	allowTestHTTP    bool
+	trustedKeys      map[string]ed25519.PublicKey
+	storage          catalogStorage
+	installedWarning installedCatalogWarning // 已安装表不可用时只记一次 app.log
+	catalogCache     currentCatalogCache     // CurrentCatalog 按文件指纹缓存,Check 安装后作废
 }
 
 // UpdateResult identifies the catalog installed by one successful check.
@@ -134,6 +136,8 @@ func (updater *Updater) Check(ctx context.Context, input CheckInput) (UpdateResu
 		return UpdateResult{}, err
 	}
 	install, err := updater.storage.Install(checkContext, catalogCandidate{payload: update.payload, catalog: update.catalog})
+	// 装没装成都作废:安装失败也可能已经替换了文件。
+	updater.catalogCache.invalidate()
 	if err != nil {
 		return UpdateResult{}, err
 	}
