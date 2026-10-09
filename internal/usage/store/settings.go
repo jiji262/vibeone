@@ -21,9 +21,15 @@ type SettingsSnapshot struct {
 }
 
 func (store *Store) LoadSettings(ctx context.Context) (SettingsSnapshot, error) {
+	// 两行在同一个读事务里取,看到的是同一次写入的结果。
+	tx, err := store.db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
+	if err != nil {
+		return SettingsSnapshot{}, fmt.Errorf("load usage settings: %w", err)
+	}
+	defer tx.Rollback()
 	var encoded string
 	var revision uint64
-	err := store.db.QueryRowContext(ctx, `SELECT value_json,revision FROM settings WHERE key=?`,
+	err = tx.QueryRowContext(ctx, `SELECT value_json,revision FROM settings WHERE key=?`,
 		usageSettingsKey).Scan(&encoded, &revision)
 	if errors.Is(err, sql.ErrNoRows) {
 		return SettingsSnapshot{Settings: usage.DefaultSettings()}, nil
@@ -34,6 +40,9 @@ func (store *Store) LoadSettings(ctx context.Context) (SettingsSnapshot, error) 
 	var settings usage.Settings
 	if err := json.Unmarshal([]byte(encoded), &settings); err != nil {
 		return SettingsSnapshot{}, fmt.Errorf("decode usage settings: %w", err)
+	}
+	if err := loadCommunityAutoUpdateTx(ctx, tx, &settings); err != nil {
+		return SettingsSnapshot{}, err
 	}
 	return SettingsSnapshot{Settings: settings, Revision: revision, Exists: true}, nil
 }
@@ -61,6 +70,9 @@ func (store *Store) CompareAndSwapSettings(ctx context.Context, revision uint64,
 	}
 	if !changed {
 		return ErrSettingsConflict
+	}
+	if err := writeCommunityAutoUpdateTx(ctx, tx, settings); err != nil {
+		return err
 	}
 	if _, err := AppendEventTx(ctx, tx, "usage:updated", map[string]string{"reason": "settings"}); err != nil {
 		return err
