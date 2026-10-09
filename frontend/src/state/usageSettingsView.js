@@ -21,9 +21,10 @@ export const USAGE_SOURCE_ROWS = [
   },
 ];
 
-// 补价只在启动时跑一次,且只补「尚未定价」的行(internal/usage/runtime/reprice.go、internal/app/usage_agent.go repriceHook)。
+// 重算范围以 internal/app 的定价维护 hook 与 runtime.RepriceStored 为准:启动与社区价格表变化时重算未定价 +
+// 社区价行;内置价格表升级(随应用发布,或「检查价格表」装上新表)后另重算条目费率被修正的时段(设计文档 §4.3)。
 export const PRICE_CATALOG_NOTE =
-  "点「检查价格表」时会访问 GitHub 下载最新价格表。新价格只用于之后新算的费用和尚未定价的历史记录（下次启动补齐），已算出的费用不变。";
+  "内置价格表随应用版本更新；点「检查价格表」会访问 GitHub 查找单独发布的价格表。内置价格表不认识的模型按 LiteLLM 社区价格表估算，标为近似。每次启动时以及社区价格表更新后，后台会重算未定价的调用和按社区价估算的调用；内置价格表升级后（随应用更新，或点「检查价格表」装上新表），内置价格被修正的那段时间里的调用也会在后台重算。其余已算出的费用不变。";
 
 const OTEL_ENABLE_INTRO =
   "开启后，VibeOne 会在下面两个文件里写入 OTel 导出设置，让 Claude Code 与 Codex 把用量直接发到本机；关闭时撤下这段设置，恢复你原来的值。";
