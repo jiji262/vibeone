@@ -78,6 +78,8 @@ func TestCompareAndSwapSettingsConflictWritesNeitherRow(t *testing.T) {
 	if flag, _, _ := readSettingsRow(t, db, communityAutoUpdateSettingsKey); flag != "true" {
 		t.Fatalf("flag row changed on conflict: %q", flag)
 	}
+	// usage:updated 只随成功的写入发出一次,冲突不发。
+	assertJournal(t, db, []string{"usage:updated"})
 }
 
 func TestLoadSettingsPrefersCommunityAutoUpdateRowOverLegacyField(t *testing.T) {

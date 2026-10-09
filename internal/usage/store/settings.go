@@ -51,7 +51,7 @@ func (store *Store) CompareAndSwapSettings(ctx context.Context, revision uint64,
 	if err := usage.NormalizeSettings(&settings); err != nil {
 		return err
 	}
-	encoded, err := json.Marshal(settings)
+	encoded, err := encodePersistedSettings(settings)
 	if err != nil {
 		return fmt.Errorf("encode usage settings: %w", err)
 	}
