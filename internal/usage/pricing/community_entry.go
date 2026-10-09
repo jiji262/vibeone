@@ -98,6 +98,7 @@ func mapCommunityEntry(provider, model string, fields map[string]json.RawMessage
 		Tier: communityTier, CanonicalModel: model, Family: model,
 		EffectiveFrom: time.Unix(0, 0).UTC(), Currency: communityCurrency, Unit: communityUnit,
 		ToolUnit: communityToolUnit, Rates: rates, SourceURL: CommunityTableURL,
+		LongContext: communityLongContext(provider, fields),
 	}, true
 }
 
@@ -110,6 +111,7 @@ func communityRates(provider string, fields map[string]json.RawMessage) (Rates, 
 	write := costRate(fields, fieldCacheWriteCost)
 	if provider == providerAnthropic {
 		values.cacheWrite5m = write
+		values.cacheWrite1h = anthropicOneHourWrite(fields, values.input)
 	} else {
 		values.cacheWrite = write
 	}
