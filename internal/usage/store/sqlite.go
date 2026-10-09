@@ -76,6 +76,7 @@ func (store *Store) startBackgroundMaintenance() {
 	go func() {
 		defer close(done)
 		store.recoverMaintenanceOnOpen(store.lifetime)
+		store.buildCostSourceIndexOnOpen(store.lifetime)
 	}()
 }
 
