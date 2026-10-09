@@ -2493,6 +2493,7 @@ package runtime
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -2538,11 +2539,8 @@ func TestProbeRepriceRealCopy(t *testing.T) {
 	}
 	after := repriceProbeUnpriced(t, db)
 	t.Logf("repriced=%d\nunpriced before=%v\nunpriced after=%v", count, before, after)
-	for _, model := range []string{"claude-opus-5-5", "claude-sonnet-5-5", "claude-fable-5-1",
-		"gpt-6-astra", "gpt-6-sol", "gpt-6.1-sol", "chatgpt/gpt-5.6-sol"} {
-		if after[model] != 0 {
-			t.Errorf("%s 仍有 %d 次未定价", model, after[model])
-		}
+	for _, failure := range repriceProbeFailures(after) {
+		t.Error(failure)
 	}
 }
 
@@ -2573,6 +2571,30 @@ func repriceProbeUnderLiveData(path string) bool {
 	})
 }
 
+// repriceProbeOwnVendorModels 是补价后必须全部定出价的「厂商/模型」,只认模型所属厂商自己的调用。
+// 经本机中继转到其他厂商模型的调用(如 provider=anthropic 的 chatgpt/gpt-5.6-sol)按 spec §2 非目标不定价,
+// 只在日志里出现,不断言。
+var repriceProbeOwnVendorModels = []string{
+	"anthropic/claude-opus-5-5", "anthropic/claude-sonnet-5-5", "anthropic/claude-fable-5-1",
+	"openai/gpt-6-astra", "openai/gpt-6-sol", "openai/gpt-6.1-sol", "openai/chatgpt/gpt-5.6-sol",
+}
+
+// repriceProbeKey 按「provider/原始模型名」计数:同一模型名下,厂商自己的调用与跨厂商调用分开统计。
+func repriceProbeKey(attempt usage.NetworkAttempt) string {
+	return attempt.Provider + "/" + attempt.Model
+}
+
+// repriceProbeFailures 列出补价后仍有未定价调用的「厂商/模型」。
+func repriceProbeFailures(after map[string]int) []string {
+	var failures []string
+	for _, key := range repriceProbeOwnVendorModels {
+		if after[key] != 0 {
+			failures = append(failures, fmt.Sprintf("%s 仍有 %d 次未定价", key, after[key]))
+		}
+	}
+	return failures
+}
+
 func repriceProbeUnpriced(t *testing.T, db *store.Store) map[string]int {
 	t.Helper()
 	counts := map[string]int{}
@@ -2583,7 +2605,7 @@ func repriceProbeUnpriced(t *testing.T, db *store.Store) map[string]int {
 			t.Fatal(err)
 		}
 		for _, attempt := range page {
-			counts[attempt.Model]++
+			counts[repriceProbeKey(attempt)]++
 		}
 		if len(page) < repriceListPageSize {
 			return counts
@@ -2616,12 +2638,32 @@ func TestRepriceProbeGuardMatchesLiveDataCaseInsensitively(t *testing.T) {
 		}
 	}
 }
+
+// 真机副本上 provider=anthropic 的 chatgpt/gpt-5.6-sol 是 Claude Code 经本机中继转到 OpenAI 模型的调用,
+// 按 spec §2 非目标保持未定价,不能让探针失败;openai 自己的同名调用仍未定价才是回归。
+func TestRepriceProbeAssertsOnlyOwnVendorCalls(t *testing.T) {
+	after := map[string]int{}
+	for _, attempt := range []usage.NetworkAttempt{
+		{Provider: "anthropic", Model: "chatgpt/gpt-5.6-sol"},
+		{Provider: "openai", Model: "codex-auto-review"},
+	} {
+		after[repriceProbeKey(attempt)]++
+	}
+	if failures := repriceProbeFailures(after); len(failures) != 0 {
+		t.Fatalf("cross-vendor calls must not fail the probe: %v", failures)
+	}
+	after[repriceProbeKey(usage.NetworkAttempt{Provider: "openai", Model: "chatgpt/gpt-5.6-sol"})]++
+	want := []string{"openai/chatgpt/gpt-5.6-sol 仍有 1 次未定价"}
+	if failures := repriceProbeFailures(after); !slices.Equal(failures, want) {
+		t.Fatalf("failures = %v, want %v", failures, want)
+	}
+}
 ```
 
 - [ ] **Step 2:默认路径确认跳过,守卫确认生效**
 
 ```bash
-go test ./internal/usage/runtime/ -count=1 -run '^(TestProbeRepriceRealCopy|TestRepriceProbeGuardMatchesLiveDataCaseInsensitively)$' -v
+go test ./internal/usage/runtime/ -count=1 -run '^(TestProbeRepriceRealCopy|TestRepriceProbeGuardMatchesLiveDataCaseInsensitively|TestRepriceProbeAssertsOnlyOwnVendorCalls)$' -v
 mkdir -p /tmp/vibeone-guard-check/.vibeone
 for dir in .vibeone .VIBEONE; do
   VIBEONE_PROBE_REPRICE_DB=/tmp/vibeone-guard-check/$dir go test ./internal/usage/runtime/ -count=1 -run '^TestProbeRepriceRealCopy$' -v
@@ -2629,9 +2671,10 @@ done
 find /tmp/vibeone-guard-check -name 'usage.db*'
 rm -rf /tmp/vibeone-guard-check
 /tmp/vibeone-mutate.sh internal/usage/runtime/reprice_probe_test.go 's/return strings.EqualFold(segment, ".vibeone")/return segment == ".vibeone"/' ./internal/usage/runtime/ '^TestRepriceProbeGuardMatchesLiveDataCaseInsensitively$'
+/tmp/vibeone-mutate.sh internal/usage/runtime/reprice_probe_test.go 's|return attempt.Provider + "/" + attempt.Model|return attempt.Model|' ./internal/usage/runtime/ '^TestRepriceProbeAssertsOnlyOwnVendorCalls$'
 ```
 
-预期:第一条 `TestProbeRepriceRealCopy` 输出 `--- SKIP`、`TestRepriceProbeGuardMatchesLiveDataCaseInsensitively` 输出 `--- PASS`;循环里 `.vibeone` 与 `.VIBEONE` 两次都是 `--- FAIL`,信息含「指向 .vibeone 下的 live 数据」;`find` 没有任何输出(没有建出 usage.db)。`.VIBEONE` 这一次是为 macOS 默认的 APFS 准备的:它不区分大小写,`.VIBEONE` 就是 live 目录,`EvalSymlinks` 也不会把大小写规范化,守卫按大小写敏感比对就会放行并连上 live 库(在区分大小写的文件系统上 `.VIBEONE` 不存在,会先在 `EvalSymlinks` 报 no such file,同样是 `--- FAIL`)。变异命令输出「变异被杀死」。
+预期:第一条 `TestProbeRepriceRealCopy` 输出 `--- SKIP`、`TestRepriceProbeGuardMatchesLiveDataCaseInsensitively` 与 `TestRepriceProbeAssertsOnlyOwnVendorCalls` 输出 `--- PASS`;循环里 `.vibeone` 与 `.VIBEONE` 两次都是 `--- FAIL`,信息含「指向 .vibeone 下的 live 数据」;`find` 没有任何输出(没有建出 usage.db)。`.VIBEONE` 这一次是为 macOS 默认的 APFS 准备的:它不区分大小写,`.VIBEONE` 就是 live 目录,`EvalSymlinks` 也不会把大小写规范化,守卫按大小写敏感比对就会放行并连上 live 库(在区分大小写的文件系统上 `.VIBEONE` 不存在,会先在 `EvalSymlinks` 报 no such file,同样是 `--- FAIL`)。两条变异命令都输出「变异被杀死」;第二条证明探针按「provider/模型」计数,跨厂商调用不会与厂商自己的调用混在一起。
 
 - [ ] **Step 3:真机副本运行(须先征得用户同意拷贝用量库)**
 
@@ -2648,7 +2691,11 @@ VIBEONE_PROBE_REPRICE_DB="$probe" go test ./internal/usage/runtime/ -count=1 -ti
 rm -rf "$probe"
 ```
 
-`$HOME/.vibeone/data/usage` 来自 `appdata.UsageDataRootPath()`(`internal/appdata/paths.go:90`,`RootDir()/data/usage`)。预期:`PASS`;日志里 `unpriced after` 不再含 `claude-opus-5-5`、`claude-fable-5-1`、`claude-sonnet-5-5`、`gpt-6-astra`、`gpt-6-sol`、`gpt-6.1-sol`、`chatgpt/gpt-5.6-sol`,只剩 `gpt-5.3-codex-spark`、`codex-auto-review` 这类没有公开 API 价的模型(社区价兜底在 Batch 2 之后才有)。把整段 `t.Logf` 输出贴进 PR 描述。
+`$HOME/.vibeone/data/usage` 来自 `appdata.UsageDataRootPath()`(`internal/appdata/paths.go:90`,`RootDir()/data/usage`)。预期:`PASS`。日志里的计数键是「provider/原始模型名」,`unpriced after` 不再含 `anthropic/claude-opus-5-5`、`anthropic/claude-fable-5-1`、`anthropic/claude-sonnet-5-5`、`openai/gpt-6-astra`、`openai/gpt-6-sol`、`openai/gpt-6.1-sol`、`openai/chatgpt/gpt-5.6-sol`(探针只对这七个「厂商/模型」断言)。仍会剩下两类,都不算失败:
+- 没有公开 API 价的模型,如 `gpt-5.3-codex-spark`、`codex-auto-review`,以及 `cursorhub-main` 这类不在任何价格表里的名字(社区价兜底在 Batch 2 之后才有);
+- 跨厂商调用:attempt 的 provider 与模型所属厂商不一致,例如 `anthropic/chatgpt/gpt-5.6-sol`(Claude Code 经本机中继转到 OpenAI 模型)。spec §2 非目标明确不给这类调用定价,它们保持 `model_unpriced`,探针只在日志里打印、不断言。2026-10-09 编排方在真机副本上跑出 repriced=188557,剩下的正是这两类,其中 `anthropic/chatgpt/gpt-5.6-sol` 43 次(`billing_surface=api`,2026-08-01 前后)。
+
+把整段 `t.Logf` 输出贴进 PR 描述。
 
 - [ ] **Step 4:提交**
 

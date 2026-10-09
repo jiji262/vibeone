@@ -2,6 +2,7 @@ package runtime
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -47,11 +48,8 @@ func TestProbeRepriceRealCopy(t *testing.T) {
 	}
 	after := repriceProbeUnpriced(t, db)
 	t.Logf("repriced=%d\nunpriced before=%v\nunpriced after=%v", count, before, after)
-	for _, model := range []string{"claude-opus-5-5", "claude-sonnet-5-5", "claude-fable-5-1",
-		"gpt-6-astra", "gpt-6-sol", "gpt-6.1-sol", "chatgpt/gpt-5.6-sol"} {
-		if after[model] != 0 {
-			t.Errorf("%s 仍有 %d 次未定价", model, after[model])
-		}
+	for _, failure := range repriceProbeFailures(after) {
+		t.Error(failure)
 	}
 }
 
@@ -82,6 +80,30 @@ func repriceProbeUnderLiveData(path string) bool {
 	})
 }
 
+// repriceProbeOwnVendorModels 是补价后必须全部定出价的「厂商/模型」,只认模型所属厂商自己的调用。
+// 经本机中继转到其他厂商模型的调用(如 provider=anthropic 的 chatgpt/gpt-5.6-sol)按 spec §2 非目标不定价,
+// 只在日志里出现,不断言。
+var repriceProbeOwnVendorModels = []string{
+	"anthropic/claude-opus-5-5", "anthropic/claude-sonnet-5-5", "anthropic/claude-fable-5-1",
+	"openai/gpt-6-astra", "openai/gpt-6-sol", "openai/gpt-6.1-sol", "openai/chatgpt/gpt-5.6-sol",
+}
+
+// repriceProbeKey 按「provider/原始模型名」计数:同一模型名下,厂商自己的调用与跨厂商调用分开统计。
+func repriceProbeKey(attempt usage.NetworkAttempt) string {
+	return attempt.Provider + "/" + attempt.Model
+}
+
+// repriceProbeFailures 列出补价后仍有未定价调用的「厂商/模型」。
+func repriceProbeFailures(after map[string]int) []string {
+	var failures []string
+	for _, key := range repriceProbeOwnVendorModels {
+		if after[key] != 0 {
+			failures = append(failures, fmt.Sprintf("%s 仍有 %d 次未定价", key, after[key]))
+		}
+	}
+	return failures
+}
+
 func repriceProbeUnpriced(t *testing.T, db *store.Store) map[string]int {
 	t.Helper()
 	counts := map[string]int{}
@@ -92,7 +114,7 @@ func repriceProbeUnpriced(t *testing.T, db *store.Store) map[string]int {
 			t.Fatal(err)
 		}
 		for _, attempt := range page {
-			counts[attempt.Model]++
+			counts[repriceProbeKey(attempt)]++
 		}
 		if len(page) < repriceListPageSize {
 			return counts
@@ -123,5 +145,25 @@ func TestRepriceProbeGuardMatchesLiveDataCaseInsensitively(t *testing.T) {
 		if repriceProbeUnderLiveData(path) {
 			t.Errorf("%s 不在 live 数据目录下,不应被拒绝", path)
 		}
+	}
+}
+
+// 真机副本上 provider=anthropic 的 chatgpt/gpt-5.6-sol 是 Claude Code 经本机中继转到 OpenAI 模型的调用,
+// 按 spec §2 非目标保持未定价,不能让探针失败;openai 自己的同名调用仍未定价才是回归。
+func TestRepriceProbeAssertsOnlyOwnVendorCalls(t *testing.T) {
+	after := map[string]int{}
+	for _, attempt := range []usage.NetworkAttempt{
+		{Provider: "anthropic", Model: "chatgpt/gpt-5.6-sol"},
+		{Provider: "openai", Model: "codex-auto-review"},
+	} {
+		after[repriceProbeKey(attempt)]++
+	}
+	if failures := repriceProbeFailures(after); len(failures) != 0 {
+		t.Fatalf("cross-vendor calls must not fail the probe: %v", failures)
+	}
+	after[repriceProbeKey(usage.NetworkAttempt{Provider: "openai", Model: "chatgpt/gpt-5.6-sol"})]++
+	want := []string{"openai/chatgpt/gpt-5.6-sol 仍有 1 次未定价"}
+	if failures := repriceProbeFailures(after); !slices.Equal(failures, want) {
+		t.Fatalf("failures = %v, want %v", failures, want)
 	}
 }
