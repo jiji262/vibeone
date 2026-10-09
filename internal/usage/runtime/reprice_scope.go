@@ -19,9 +19,10 @@ func repriceSelectorFor(scope RepriceScope) usage.RepriceSelector {
 // repriceKeeps 判定一条重算结果要不要写回:
 //   - 仍算不出价的不写,保留原状(社区表里消失的模型保留旧价,拿不准不删);
 //   - 原来没定价、现在定出价的写;
-//   - 金额、口径、来源、快照都没变的不写:同一张社区表每次启动算出同一个快照,
-//     不写才不会每次启动改写全部社区价行、白白重建桶;
-//   - 只换了快照(精选条目被拆段、金额不变)的写一次,换过之后不再被修正判定选中。
+//   - 金额、口径、来源、快照都没变的不写,免得每次启动改写全部行、白白重建桶;
+//   - 社区价行只看金额与口径:社区价快照 ID 带整份原表的 sha256,上游几乎每天都改
+//     与本机无关的条目,只换快照就写回,等于每天改写全部社区价行、重建桶、堆积快照;
+//   - 精选价行只换了快照(条目被拆段、金额不变)的写一次,换过之后不再被修正判定选中。
 func repriceKeeps(original, repriced usage.NetworkAttempt) bool {
 	if !repriced.CostCovered || repriced.CostMicroUSD == nil {
 		return false
@@ -30,6 +31,10 @@ func repriceKeeps(original, repriced usage.NetworkAttempt) bool {
 }
 
 func sameFrozenPrice(original, repriced usage.NetworkAttempt) bool {
-	return *original.CostMicroUSD == *repriced.CostMicroUSD && original.CostFormula == repriced.CostFormula &&
-		original.CostSource == repriced.CostSource && original.PricingSnapshotID == repriced.PricingSnapshotID
+	if *original.CostMicroUSD != *repriced.CostMicroUSD || original.CostFormula != repriced.CostFormula ||
+		original.CostSource != repriced.CostSource {
+		return false
+	}
+	return original.CostSource == string(pricing.CostSourceCommunity) ||
+		original.PricingSnapshotID == repriced.PricingSnapshotID
 }

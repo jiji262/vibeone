@@ -47,6 +47,12 @@ func TestRepriceKeepsOnlyChangedPricedResults(t *testing.T) {
 	community, catalog := string(pricing.CostSourceCommunity), string(pricing.CostSourceCatalog)
 	resnapshotted := priced(5, "base", catalog)
 	resnapshotted.PricingSnapshotID = "sha256:next-catalog"
+	republished := priced(5, "litellm+base", community)
+	republished.PricingSnapshotID = "sha256:next-community-table"
+	sourceOnly := priced(5, "base", community)
+	sourceOnly.PricingSnapshotID = "sha256:" + catalog + "/base"
+	formulaOnly := priced(5, "litellm+long_context", community)
+	formulaOnly.PricingSnapshotID = republished.PricingSnapshotID
 	cases := []struct {
 		name               string
 		original, repriced usage.NetworkAttempt
@@ -59,6 +65,10 @@ func TestRepriceKeepsOnlyChangedPricedResults(t *testing.T) {
 		{"same price new snapshot", priced(5, "base", catalog), resnapshotted, true},
 		{"price corrected", priced(5, "base", catalog), priced(4, "base", catalog), true},
 		{"curated takes over", priced(5, "litellm+base", community), priced(5, "base", catalog), true},
+		{"community table republished", priced(5, "litellm+base", community), republished, false},
+		{"community price changed", priced(5, "litellm+base", community), priced(6, "litellm+base", community), true},
+		{"source changes only", sourceOnly, priced(5, "base", catalog), true},
+		{"community formula changes only", priced(5, "litellm+base", community), formulaOnly, true},
 	}
 	for _, item := range cases {
 		if got := repriceKeeps(item.original, item.repriced); got != item.want {

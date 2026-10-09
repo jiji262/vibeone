@@ -135,7 +135,7 @@ Batch 2、3、4 按下面的原文做精确替换。本批写代码时这些行�
 | `internal/usage/store/bucket_cache_version.go` | `const cachedBucketMetricsVersion = 4`、`const knownCostFieldMetricsVersion = 3` | 后续批次不改桶指标格式;要改就升版本并兼容读旧行 |
 | `internal/usage/reprice.go` | `` Sources []string `json:"sources,omitempty"` ``(`RepriceSelector`) | 选行条件只在 `store/reprice.go` 的 `repriceCondition` 里拼 |
 | `internal/usage/runtime/reprice.go` | `type RepriceScope struct` 的 `Corrections bool` / `Community bool` | Batch 4 Task 4.11 的 `startupRepriceScope`、`communityRepriceScope`、`catalogRepriceScope`;Batch 5 Task 5.8 探针 `RepriceScope{Corrections: true, Community: true}` |
-| `internal/usage/runtime/reprice_scope.go` | `func repriceSelectorFor(scope RepriceScope) usage.RepriceSelector`、`func repriceKeeps(original, repriced usage.NetworkAttempt) bool`、`func sameFrozenPrice(...)` | 各批不改。写回规则:算不出价不写;金额、口径、来源、快照都没变不写 |
+| `internal/usage/runtime/reprice_scope.go` | `func repriceSelectorFor(scope RepriceScope) usage.RepriceSelector`、`func repriceKeeps(original, repriced usage.NetworkAttempt) bool`、`func sameFrozenPrice(...)` | 各批不改。写回规则:算不出价不写;金额、口径、来源、快照都没变不写;社区价行只比金额、口径、来源,快照变了不算(Batch 3 审查后补,见 `reprice_community_stable_test.go`) |
 | `internal/usage/runtime/reprice_sources_fixture_test.go` | `type sourcesRuntimeStub struct`(`catalog`、`community` 两个字段)及其 `CurrentCatalog` / `CurrentCommunity` / `Check` 方法;`communityOutputRatio`、`curatedVersionBefore`、`curatedVersionAfter`、`openRepriceStore`、`curatedFixtureCatalog`、`ingestPricedFixture`、`communitySeed`、`seedCommunityPricedAttempt`、`storedAttempt`、`scheduledPriceChangeCatalog`、`communityFixtureTable` | Batch 4 Task 4.9 在 `func (stub *sourcesRuntimeStub) CurrentCommunity(context.Context) (*pricing.CommunityTable, error) {` 那个方法之后加 `CommunityStatus`。这些名字在 runtime 测试包里已占用,新增辅助先 grep 防重名 |
 | `internal/usage/store/cost_source_fixture_test.go`、`migration_cost_source_test.go`、`reprice_buckets_test.go`、`reprice_selector_test.go` | `costSourceFact`、`costSourceFacts`、`seedCostSourceFacts`、`openPathForTest`、`downgradeToPreCostSource`、`assertCostSource`、`sentinelBucketOffset`、`exactSnapshotModel` | 名字已占用(store 测试包) |
 | `internal/usage/store/cost_source_probe_test.go` | `func costSourceProbeUnderLiveData(path string) bool`(按整段、不区分大小写认 `.vibeone`) | Batch 5 Task 5.8 的副本守护照同一规则写:macOS 默认的 APFS 上 `.VibeOne` 就是 live 目录,`EvalSymlinks` 不会把大小写规范化 |
@@ -6517,6 +6517,7 @@ git commit -m "test(usage): 守护补价增量建桶的近似统计与无关桶"
   - `repriceKeeps(original, repriced usage.NetworkAttempt) bool`
   - 测试替身 `sourcesRuntimeStub`。Batch 4 Task 4.9 给 `CatalogRuntime` 加 `CommunityStatus` 时,同时给这个替身补上该方法。
 - 写回规则(编排方决定 3):新结果定出了价,并且金额、口径(`CostFormula`)、来源、快照 ID 四项至少一项变了,才写回。
+  - **实现后补充(Batch 3 审查)**:社区价行不看快照 ID。社区价快照 ID 带整份原表的 sha256,上游几乎每天都改无关条目;若只因快照变化就写回,每天都会改写全部社区价行、重建桶、堆积 `pricing_snapshots`。精选价行仍按四项判定。
 
   这样写有两个效果:
   - Batch 1 的 `TestRepriceStoredCorrectsCatalogPricesForTheCalledInterval` 继续要求 count==2:金额不变的那条也换到新快照上,下次启动不再被选中。
