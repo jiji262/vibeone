@@ -7220,6 +7220,7 @@ func TestProbeCostSourceMigrationRealCopy(t *testing.T) {
 		t.Skip("set " + costSourceProbeEnv + "=<usage.db copy> to rehearse migration 015")
 	}
 	path = costSourceProbeCopyPath(t, path)
+	// 副本不存在时 Open 会新建空库,探针会在空库上假通过。
 	if _, err := os.Stat(path); err != nil {
 		t.Fatalf("%s=%s: %v", costSourceProbeEnv, path, err)
 	}
@@ -7262,20 +7263,63 @@ func costSourceProbeCopyPath(t *testing.T, path string) string {
 		t.Fatalf("%s=%s: %v", costSourceProbeEnv, path, err)
 	}
 	for _, candidate := range []string{absolute, resolved} {
-		if slices.Contains(strings.Split(filepath.ToSlash(candidate), "/"), ".vibeone") {
+		if costSourceProbeUnderLiveData(candidate) {
 			t.Fatalf("%s=%s 指向 .vibeone 下的 live 数据,先把 usage.db 与 -wal/-shm 拷到临时目录", costSourceProbeEnv, path)
 		}
 	}
 	return resolved
 }
+
+// costSourceProbeUnderLiveData 判断路径里是否有一段是 live 数据目录 .vibeone。
+// 不区分大小写:macOS 默认的 APFS 上 .VIBEONE、.VibeOne 就是 live 目录,EvalSymlinks 也不会把大小写规范化。
+func costSourceProbeUnderLiveData(path string) bool {
+	return slices.ContainsFunc(strings.Split(filepath.ToSlash(path), "/"), func(segment string) bool {
+		return strings.EqualFold(segment, ".vibeone")
+	})
+}
+
+// macOS 默认的 APFS 不区分大小写,.VIBEONE、.VibeOne 指向的就是 live 目录,
+// EvalSymlinks 又不会把大小写规范化,所以守卫必须按不区分大小写比对路径段。
+func TestCostSourceProbeGuardMatchesLiveDataCaseInsensitively(t *testing.T) {
+	for _, path := range []string{
+		"/Users/u/.vibeone/data/usage/usage.db",
+		"/Users/u/.VIBEONE/data/usage/usage.db",
+		"/Users/u/.VibeOne/data/usage/usage.db",
+		"/Users/u/.vibeone",
+	} {
+		if !costSourceProbeUnderLiveData(path) {
+			t.Errorf("%s 在 live 数据目录下,应被拒绝", path)
+		}
+	}
+	for _, path := range []string{
+		"/tmp/probe-copy/usage.db",
+		"/Users/u/vibeone/data/usage/usage.db",
+		"/Users/u/.vibeone-copy/usage.db",
+		"/Users/u/backup.vibeone/usage.db",
+	} {
+		if costSourceProbeUnderLiveData(path) {
+			t.Errorf("%s 不在 live 数据目录下,不应被拒绝", path)
+		}
+	}
+}
 ```
 
-- [ ] **Step 2: 确认默认跳过**
+- [ ] **Step 2: 默认路径确认跳过,守卫确认生效**
 
 ```bash
-go test -count=1 -run '^TestProbeCostSourceMigrationRealCopy$' -v ./internal/usage/store/
+go test -count=1 -run '^(TestProbeCostSourceMigrationRealCopy|TestCostSourceProbeGuardMatchesLiveDataCaseInsensitively)$' -v ./internal/usage/store/
+mkdir -p /tmp/vibeone-b3-mut/.VibeOne /tmp/vibeone-b3-mut/copy
+: > /tmp/vibeone-b3-mut/.VibeOne/usage.db
+for target in .VibeOne/usage.db copy/usage.db; do
+  VIBEONE_PROBE_COST_SOURCE_DB=/tmp/vibeone-b3-mut/$target go test -count=1 -run '^TestProbeCostSourceMigrationRealCopy$' -v ./internal/usage/store/
+done
+find /tmp/vibeone-b3-mut/copy -name 'usage.db*'
+/tmp/vibeone-mutate.sh internal/usage/store/cost_source_probe_test.go 's/return strings.EqualFold(segment, ".vibeone")/return segment == ".vibeone"/' ./internal/usage/store/ '^TestCostSourceProbeGuardMatchesLiveDataCaseInsensitively$'
+/tmp/vibeone-mutate.sh internal/usage/store/cost_source_probe_test.go 's/return strings.EqualFold(segment, ".vibeone")/return strings.Contains(strings.ToLower(segment), ".vibeone")/' ./internal/usage/store/ '^TestCostSourceProbeGuardMatchesLiveDataCaseInsensitively$'
+rm -rf /tmp/vibeone-b3-mut
 ```
-预期 `--- SKIP`。
+
+预期:第一条 `TestProbeCostSourceMigrationRealCopy` 输出 `--- SKIP`、`TestCostSourceProbeGuardMatchesLiveDataCaseInsensitively` 输出 `--- PASS`。循环里两次都是 `--- FAIL`:`.VibeOne/usage.db` 的信息含「指向 .vibeone 下的 live 数据」——那里放的是空占位文件,守卫一旦放行,`Open` 会在空库上迁移并以 0=0 通过,所以守卫必须在 `Open` 之前、且不区分大小写(macOS 默认的 APFS 上 `.VibeOne` 就是 live 目录,`EvalSymlinks` 不会把大小写规范化);`copy/usage.db` 的信息含 `no such file or directory`(缺文件时 `EvalSymlinks` 先报错,`os.Stat` 是 `Open` 之前的第二道检查,两者都不让探针在空库上假通过)。`find` 没有任何输出(没有建出 usage.db)。两条变异命令都输出「变异被杀死」:第一条证明守卫不区分大小写,第二条证明守卫按整段比对,`.vibeone-copy`、`backup.vibeone` 这类目录不会被误拒。
 
 - [ ] **Step 3: 在副本上跑一次**
 
