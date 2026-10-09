@@ -20,6 +20,18 @@ test("没有社区表与清单时各自如实说明,不渲染空列表", async (
   assert.equal(html.includes("<li"), false);
 });
 
+// 「还不知道」与「确实没有」要分开:设置没读到(加载中或加载失败)时不能说「目前没有…」。
+test("设置还没读到时不渲染三张清单,不把未知说成没有", async () => {
+  const empty = { unknownModels: [], communityModels: [], priceMismatches: [] };
+  for (const props of [{ pricing: empty, ready: false }, { pricing: null, ready: true }, {}]) {
+    const html = await render(props);
+    for (const fragment of ["目前没有未定价的模型", "目前没有按社区价估算的模型", "目前没有不一致的条目", "未定价的模型", "<li"]) {
+      assert.equal(html.includes(fragment), false, `${JSON.stringify(props)} 时不该出现「${fragment}」`);
+    }
+    assert.ok(html.includes("还没有读到社区价格表"));
+  }
+});
+
 test("清单行写模型、次数与原因;不一致行写两边费率;更新结果显示在开关下方", async () => {
   const html = await render({
     ready: true,

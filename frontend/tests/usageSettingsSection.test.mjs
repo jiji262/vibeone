@@ -173,15 +173,38 @@ test("检查价格表只在点击时联网,之后重读设置并显示结果", a
   assert.match(textOf(root), /已更新到 2026\.10\.2/);
 });
 
+// 价格面板三张清单为空时的说法;设置没读到时一句都不能出现(未知不是「没有」)。
+const EMPTY_LIST_SENTENCES = ["目前没有未定价的模型", "目前没有按社区价估算的模型", "目前没有不一致的条目"];
+
 test("读不到用量设置时开关全部禁用并显示原因", async () => {
   const { root } = await mountSection({
     GetUsageSettings: () => {
       throw new Error("usage agent is unavailable");
     },
   });
-  assert.match(textOf(root), /usage agent is unavailable/);
-  for (const label of ["扫描 Claude Code 历史", "扫描 Codex 历史", "实时用量统计"]) {
+  const text = textOf(root);
+  assert.match(text, /usage agent is unavailable/);
+  for (const label of ["扫描 Claude Code 历史", "扫描 Codex 历史", "实时用量统计", "自动更新社区价格"]) {
     assert.equal(findSwitch(root, label).props.disabled, true, `${label} 应禁用`);
+  }
+  for (const sentence of EMPTY_LIST_SENTENCES) {
+    assert.equal(text.includes(sentence), false, `读不到设置时不该说「${sentence}」`);
+  }
+});
+
+test("首次读取返回前不说「目前没有」,读到空清单后才说", async () => {
+  let release;
+  const pending = new Promise((resolve) => {
+    release = resolve;
+  });
+  const { root } = await mountSection({ GetUsageSettings: () => pending });
+  for (const sentence of EMPTY_LIST_SENTENCES) {
+    assert.equal(textOf(root).includes(sentence), false, `读取返回前不该说「${sentence}」`);
+  }
+  release(settings());
+  await settle();
+  for (const sentence of EMPTY_LIST_SENTENCES) {
+    assert.ok(textOf(root).includes(sentence), `读到空清单后应说「${sentence}」`);
   }
 });
 

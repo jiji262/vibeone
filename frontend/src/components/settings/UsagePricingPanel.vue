@@ -31,6 +31,9 @@ const resultText = computed(() => communityUpdateResultText(props.result));
 const unknownRows = computed(() => unknownModelRows(props.pricing?.unknownModels));
 const communityRows = computed(() => communityModelRows(props.pricing?.communityModels));
 const mismatchRows = computed(() => priceMismatchRows(props.pricing?.priceMismatches));
+// 设置没读到(首次读取未返回或读取失败)时清单是未知,不是空:三张清单整块不渲染,
+// 只有读到了才按数组说「有哪些」或「目前没有」。原因由分区的错误行显示。
+const listsKnown = computed(() => props.ready && Boolean(props.pricing));
 </script>
 
 <template>
@@ -57,39 +60,41 @@ const mismatchRows = computed(() => priceMismatchRows(props.pricing?.priceMismat
     />
   </div>
   <p v-if="resultText" class="border-t border-hairline px-6 py-3 text-[12.5px] leading-[1.6] text-ink-1">{{ resultText }}</p>
-  <div class="border-t border-hairline px-6 py-3">
-    <div class="text-[13.5px]">未定价的模型</div>
-    <p class="text-[12.5px] leading-[1.6] text-ink-2">{{ UNKNOWN_MODELS_NOTE }}</p>
-    <ul v-if="unknownRows.length" class="mt-1.5 flex flex-col gap-1">
-      <li v-for="row in unknownRows" :key="row.key" class="flex items-baseline gap-3 text-[12.5px]">
-        <span class="min-w-0 truncate font-num">{{ row.model }}</span>
-        <span class="shrink-0 font-num text-ink-3">{{ row.countText }}</span>
-        <span class="ml-auto shrink-0 text-warn-ink">{{ row.reasonText }}</span>
-      </li>
-    </ul>
-    <p v-else class="mt-1 text-[12.5px] text-ink-3">目前没有未定价的模型</p>
-  </div>
-  <div class="border-t border-hairline px-6 py-3">
-    <div class="text-[13.5px]">按社区价估算的模型</div>
-    <p class="text-[12.5px] leading-[1.6] text-ink-2">{{ COMMUNITY_MODELS_NOTE }}</p>
-    <ul v-if="communityRows.length" class="mt-1.5 flex flex-col gap-1">
-      <li v-for="row in communityRows" :key="row.key" class="flex items-baseline gap-3 text-[12.5px]">
-        <span class="min-w-0 truncate font-num">{{ row.model }}</span>
-        <span class="ml-auto shrink-0 font-num text-ink-3">{{ row.countText }}</span>
-      </li>
-    </ul>
-    <p v-else class="mt-1 text-[12.5px] text-ink-3">目前没有按社区价估算的模型</p>
-  </div>
-  <div class="border-t border-hairline px-6 py-3">
-    <div class="text-[13.5px]">内置价格与社区价格不一致</div>
-    <p class="text-[12.5px] leading-[1.6] text-ink-2">{{ PRICE_MISMATCH_NOTE }}</p>
-    <ul v-if="mismatchRows.length" class="mt-1.5 flex flex-col gap-1.5">
-      <li v-for="row in mismatchRows" :key="row.key" class="text-[12.5px]">
-        <span class="block font-num text-warn-ink">{{ row.model }}</span>
-        <span class="block font-num text-ink-2">{{ row.catalogText }}</span>
-        <span class="block font-num text-ink-2">{{ row.communityText }}</span>
-      </li>
-    </ul>
-    <p v-else class="mt-1 text-[12.5px] text-ink-3">目前没有不一致的条目</p>
-  </div>
+  <template v-if="listsKnown">
+    <div class="border-t border-hairline px-6 py-3">
+      <div class="text-[13.5px]">未定价的模型</div>
+      <p class="text-[12.5px] leading-[1.6] text-ink-2">{{ UNKNOWN_MODELS_NOTE }}</p>
+      <ul v-if="unknownRows.length" class="mt-1.5 flex flex-col gap-1">
+        <li v-for="row in unknownRows" :key="row.key" class="flex items-baseline gap-3 text-[12.5px]">
+          <span class="min-w-0 truncate font-num">{{ row.model }}</span>
+          <span class="shrink-0 font-num text-ink-3">{{ row.countText }}</span>
+          <span class="ml-auto shrink-0 text-warn-ink">{{ row.reasonText }}</span>
+        </li>
+      </ul>
+      <p v-else class="mt-1 text-[12.5px] text-ink-3">目前没有未定价的模型</p>
+    </div>
+    <div class="border-t border-hairline px-6 py-3">
+      <div class="text-[13.5px]">按社区价估算的模型</div>
+      <p class="text-[12.5px] leading-[1.6] text-ink-2">{{ COMMUNITY_MODELS_NOTE }}</p>
+      <ul v-if="communityRows.length" class="mt-1.5 flex flex-col gap-1">
+        <li v-for="row in communityRows" :key="row.key" class="flex items-baseline gap-3 text-[12.5px]">
+          <span class="min-w-0 truncate font-num">{{ row.model }}</span>
+          <span class="ml-auto shrink-0 font-num text-ink-3">{{ row.countText }}</span>
+        </li>
+      </ul>
+      <p v-else class="mt-1 text-[12.5px] text-ink-3">目前没有按社区价估算的模型</p>
+    </div>
+    <div class="border-t border-hairline px-6 py-3">
+      <div class="text-[13.5px]">内置价格与社区价格不一致</div>
+      <p class="text-[12.5px] leading-[1.6] text-ink-2">{{ PRICE_MISMATCH_NOTE }}</p>
+      <ul v-if="mismatchRows.length" class="mt-1.5 flex flex-col gap-1.5">
+        <li v-for="row in mismatchRows" :key="row.key" class="text-[12.5px]">
+          <span class="block font-num text-warn-ink">{{ row.model }}</span>
+          <span class="block font-num text-ink-2">{{ row.catalogText }}</span>
+          <span class="block font-num text-ink-2">{{ row.communityText }}</span>
+        </li>
+      </ul>
+      <p v-else class="mt-1 text-[12.5px] text-ink-3">目前没有不一致的条目</p>
+    </div>
+  </template>
 </template>
