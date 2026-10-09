@@ -1,0 +1,103 @@
+package pricing
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+)
+
+const (
+	// CommunityTableURL 是社区价表唯一的下载地址,也是社区价快照的 sourceURL。
+	CommunityTableURL = "https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json"
+	// CommunityVersionPrefix 让社区价快照的版本号与精选表的 YYYY-MM-DD 互不冲突。
+	CommunityVersionPrefix = "litellm:"
+	// MinCommunityEntries 是过滤后可用条目的下限,低于它说明拿到的不是完整原表。
+	MinCommunityEntries = 50
+	// MaxCommunityTableBytes 是解析前的体积上限,下载与存储读取都复用它。
+	MaxCommunityTableBytes = 16 << 20
+
+	communityVersionDigestChars = 12
+)
+
+type communityKey struct {
+	provider string
+	model    string
+}
+
+// CommunityTable 是解析后常驻内存的 LiteLLM 社区价表,按 provider + 归一化模型名索引。
+type CommunityTable struct {
+	Version   string
+	SourceURL string
+	SHA256    string
+	entries   map[communityKey]Entry
+}
+
+// CommunityReport 只统计在范围内(Anthropic / OpenAI 的 chat、responses)的条目去向。
+type CommunityReport struct {
+	Usable  int
+	Dropped int
+}
+
+// ParseCommunityTable 解析 LiteLLM 原版价格表;单条非法只丢该条,整表结构非法才报错。
+func ParseCommunityTable(raw []byte) (CommunityTable, CommunityReport, error) {
+	if len(raw) > MaxCommunityTableBytes {
+		return CommunityTable{}, CommunityReport{},
+			fmt.Errorf("community price table exceeds %d bytes", MaxCommunityTableBytes)
+	}
+	var document map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &document); err != nil {
+		return CommunityTable{}, CommunityReport{}, fmt.Errorf("decode community price table: %w", err)
+	}
+	if document == nil {
+		return CommunityTable{}, CommunityReport{}, errors.New("community price table must be a JSON object")
+	}
+	table := newCommunityTable(raw)
+	var report CommunityReport
+	for model, value := range document {
+		entry, verdict := parseCommunityEntry(model, value)
+		switch verdict {
+		case communityUsable:
+			table.add(entry)
+			report.Usable++
+		case communityDropped:
+			report.Dropped++
+		}
+	}
+	return table, report, nil
+}
+
+func newCommunityTable(raw []byte) CommunityTable {
+	sum := sha256.Sum256(raw)
+	digest := hex.EncodeToString(sum[:])
+	return CommunityTable{
+		Version:   CommunityVersionPrefix + digest[:communityVersionDigestChars],
+		SourceURL: CommunityTableURL, SHA256: digest,
+		entries: make(map[communityKey]Entry),
+	}
+}
+
+func (table *CommunityTable) add(entry Entry) {
+	table.entries[communityKey{provider: entry.Provider, model: entry.CanonicalModel}] = entry
+}
+
+// Lookup 按 provider + 归一化模型名精确匹配;nil 表视为空表。
+func (table *CommunityTable) Lookup(provider, model string) (Entry, bool) {
+	if table == nil {
+		return Entry{}, false
+	}
+	entry, found := table.entries[communityKey{provider: provider, model: NormalizeModelID(model)}]
+	if !found {
+		return Entry{}, false
+	}
+	return cloneEntry(entry), true
+}
+
+// Len 返回可用条目数;nil 表为 0。
+func (table *CommunityTable) Len() int {
+	if table == nil {
+		return 0
+	}
+	return len(table.entries)
+}
