@@ -79,19 +79,19 @@ Batch 2、3、4 按下面的原文做精确替换。本批写代码时这些行�
 
 | 文件 | 本批原文 | 谁来改、改成什么 |
 |---|---|---|
-| `internal/usage/runtime/reprice.go`(`RepriceStored`) | `catalog, err := adapter.runtime.CurrentCatalog(ctx)` | Batch 2:`sources, err := adapter.currentSources(ctx)` |
-| 同上 | `selector, err := repriceSelector(ctx, repo, catalog, scope)` | Batch 2:`selector, err := repriceSelector(ctx, repo, sources.Catalog, scope)` |
-| 同上(`repricePage` 结构体字段) | `catalog  pricing.Catalog` | Batch 2:`sources  pricing.Sources` |
-| 同上 | `applied, err := applyRepricePage(ctx, repo, repricePage{catalog: catalog, aliases: aliases, attempts: page})` | Batch 2:字面量改为 `repricePage{sources: sources, aliases: aliases, attempts: page}` |
-| 同上(`applyRepricePage`) | `snapshot, found, err := priceAttempt(page.catalog, page.aliases, &attempt)` | Batch 2:`priceAttempt(page.sources, page.aliases, &attempt)` |
+| `internal/usage/runtime/reprice.go`(`RepriceStored`) | `catalog, err := adapter.runtime.CurrentCatalog(ctx)` | Batch 2 已改为 `sources, err := adapter.currentSources(ctx)`(当前原文,后续各批不改) |
+| 同上 | `selector, err := repriceSelector(ctx, repo, catalog, scope)` | Batch 2 已改为 `selector, err := repriceSelector(ctx, repo, sources.Catalog, scope)`(当前原文,后续各批不改) |
+| 同上(`repricePage` 结构体字段) | `catalog  pricing.Catalog` | Batch 2 已改为 `sources  pricing.Sources`(当前原文) |
+| 同上 | `applied, err := applyRepricePage(ctx, repo, repricePage{catalog: catalog, aliases: aliases, attempts: page})` | Batch 2 已把字面量改为 `repricePage{sources: sources, aliases: aliases, attempts: page}`(当前原文) |
+| 同上(`applyRepricePage`) | `snapshot, found, err := priceAttempt(page.catalog, page.aliases, &attempt)` | Batch 2 已改为 `snapshot, found, err := priceAttempt(page.sources, page.aliases, &attempt)`(当前原文,Batch 3 Task 3.7 Step 0 按它 grep) |
 | 同上(`repriceSelector`) | `selector := usage.RepriceSelector{Unpriced: true}`、`selector.SnapshotIDs = correctedSnapshotIDs(catalog, snapshots)`、`models, err := repo.ListPricedSnapshotModels(ctx)`、`selector.SnapshotModels = supersededAliasModels(catalog, snapshots, models)` | Batch 3 只把第一行换成 `selector := repriceSelectorFor(scope)`,其余逐字保留,不整段替换。`!scope.Corrections` 分支返回的就是这个 `selector` 变量,所以在构造处带上 `Sources` 就同时覆盖了两条分支;Corrections 分支照旧补 `SnapshotIDs` 与 `SnapshotModels` |
 | 同上(`applyRepricePage`) | `if !attempt.CostCovered \|\| attempt.CostMicroUSD == nil {` | Batch 3:`if !repriceKeeps(page.attempts[index], attempt) {` |
 | 同上(`RepriceStore` 接口) | `ListPricedSnapshotModels(ctx context.Context) ([]usage.SnapshotModel, error)` | 各批不改。新写的测试替身若实现 `RepriceStore`,必须实现这个方法 |
 | `internal/usage/runtime/reprice_corrections.go` | `func supersededAliasModels(...)`、`func judgeableSnapshot(...)`(只判定冻结它的表版本严格早于当前表的快照) | 各批不改。Batch 3 的夹具因此要用两个不同的精选表版本(`curatedVersionBefore` < `curatedVersionAfter`) |
 | `internal/usage/runtime/reprice_test.go` | `func stubSelects(selector usage.RepriceSelector, attempt usage.NetworkAttempt) bool {` 及其中的 `if slices.Contains(selector.SnapshotModels, ...` 分支 | Batch 3:在 `return` 里补上按 `Sources` 选行,保留 `SnapshotModels` 分支,并加一条覆盖它的 stub 测试 |
-| `internal/usage/runtime/reprice_corrections_test.go` | `snapshot, found, err := priceAttempt(staleSolCatalog(), nil, &attempt)` | Batch 2:实参改为 `pricing.Sources{Catalog: staleSolCatalog()}` |
-| `internal/usage/runtime/haiku_prompt_length_test.go` | `if _, _, err := priceAttempt(testCatalog(t), nil, &attempt); err != nil {` | Batch 2:实参改为 `pricing.Sources{Catalog: testCatalog(t)}`(另有既有的 `codex_coverage_test.go:32` 同样要改) |
-| `internal/usage/pricing/alias.go` | `func aliasTarget(aliases map[string]string, model string) (string, bool)`、`func withoutSupersededAliases(...)` | 只在本批声明。Batch 2 不得重复声明 `aliasTarget`;Batch 2 的 `BuildPricingSettingsViewFromSources` 在 `IsZero` 检查之后先写 `catalog := sources.Catalog`,紧接着一行必须是 `input.Aliases = withoutSupersededAliases(catalog, input.At, input.Aliases)`(Task 1.4 Step 5 的变异命令按这行文本定位) |
+| `internal/usage/runtime/reprice_corrections_test.go` | `snapshot, found, err := priceAttempt(staleSolCatalog(), nil, &attempt)` | Batch 2 已把实参改为 `pricing.Sources{Catalog: staleSolCatalog()}` |
+| `internal/usage/runtime/haiku_prompt_length_test.go` | `if _, _, err := priceAttempt(testCatalog(t), nil, &attempt); err != nil {` | Batch 2 已把实参改为 `pricing.Sources{Catalog: testCatalog(t)}`(`codex_coverage_test.go` 同样已改) |
+| `internal/usage/pricing/alias.go` | `func aliasTarget(aliases map[string]string, model string) (string, bool)`、`func withoutSupersededAliases(...)` | 只在本批声明。Batch 2 没有重复声明 `aliasTarget`(已核对);Batch 2 的 `BuildPricingSettingsViewFromSources` 在 `IsZero` 检查之后先写 `catalog := sources.Catalog`,紧接着一行必须是 `input.Aliases = withoutSupersededAliases(catalog, input.At, input.Aliases)`(Task 1.4 Step 5 的变异命令按这行文本定位) |
 | `internal/usage/store/reprice.go` | `const defaultRepriceListLimit = 1000` | Batch 3 沿用,不重复声明 |
 | 同上(`repriceCondition`) | `func repriceCondition(selector usage.RepriceSelector) (string, []any) {`、`parts := make([]string, 0, 3)` | Batch 3:在 `Unpriced` 分支之后加 `Sources` 分支(容量改为 4),保留 `SnapshotIDs` 与 `SnapshotModels` 两个分支;不另起 `repriceCandidateStatement` |
 | 同上(`ListRepriceCandidates`) | `cursor, err := store.repriceCursorAfter(ctx, afterID)`、`query, args := repriceCandidateQuery(condition, args, cursor, limit)` | 各批不改:候选按 (请求时间, 请求 ID, attempt ID) 分页,游标仍是上一页最后一条的 attempt ID。退回 `WHERE a.id>? ... ORDER BY a.id` 会让逐页增量建桶变成「页数 × 全量」 |
@@ -99,7 +99,25 @@ Batch 2、3、4 按下面的原文做精确替换。本批写代码时这些行�
 | `internal/usage/store/reprice_snapshot_models.go` | `func (store *Store) ListPricedSnapshotModels(...)`、`func snapshotModelCondition(...)` | 各批不改 |
 | `internal/usage/reprice.go` | `` SnapshotModels []SnapshotModel `json:"snapshotModels,omitempty"` ``、`type SnapshotModel struct` | Batch 3 在 `SnapshotModels` 字段之后加 `Sources`,不删、不改名 |
 | `internal/usage/store/buckets.go` | `rebuildRegisteredBucketCachesTx`(不改) | 本批测试辅助 `rebuildAllBucketsForTest` 要用它;Batch 3 保留此函数,只补守护测试 |
-| `internal/app/usage_agent.go` | `usageruntime.RepriceScope{Corrections: true}` | Batch 3 加 `Community: true`;Batch 4 用 `pricingMaintenanceHook` 整体替换 `repriceHook` |
+| `internal/app/usage_agent.go` | `usageruntime.RepriceScope{Corrections: true}` | Batch 3 加 `Community: true`(调用折成两行,`repriceHook` 段因此多一行,见 Task 4.11 的行号);Batch 4 用 `pricingMaintenanceHook` 整体替换 `repriceHook` |
+
+### Batch 2 新增、后续批次依赖的锚点(Batch 2 已合入,实现后续批次时逐字保留)
+
+下表是 Batch 2 实际合入的代码里、Batch 3–5 按原文定位或直接调用的名字。2026-10-09 已在 `git archive` 副本里按 Batch 3、Batch 4 的原文逐字落地核对过(见各批开头的「核实情况」)。
+
+| 文件 | 当前原文 | 谁依赖、怎么用 |
+|---|---|---|
+| `internal/usage/pricing/resolve.go` | `CostSourceNone`(取值 `""`)、`CostSourceCatalog`(`"catalog"`)、`CostSourceCommunity`(`"litellm"`)、`CommunityRulePrefix = "litellm+"`、`type Sources struct`(`Catalog Catalog`、`Community *CommunityTable`)、`func ResolveWithSources(sources Sources, input ResolveInput) (Resolution, bool)`、`func EstimateResolved(sources Sources, resolution Resolution, attempt Attempt) Result` | Batch 3:迁移 015 回填写 `CostSourceCatalog`,近似统计与选行认 `CostSourceCommunity`;Batch 4 Task 4.8。`cost_source` 列存的就是这两个取值,不改名、不改值 |
+| `internal/usage/pricing/types.go` | `` Source            CostSource `json:"source,omitempty"` ``(`Result` 的末字段) | Batch 3 Task 3.3:`freezeAttemptPrice` 只在 `Coverage` 为真时写 `string(result.Source)` |
+| `internal/usage/pricing/community.go` | `CommunityTableURL`、`CommunityVersionPrefix`、`MinCommunityEntries = 50`、`MaxCommunityTableBytes = 16 << 20`、`communityShrinkDivisor = 2`、`func ParseCommunityTable(raw []byte) (CommunityTable, CommunityReport, error)`、`func ValidateCommunityReport(report CommunityReport, previousUsable int) error`、`CommunityTable{Version, SourceURL, SHA256}`、`func (table *CommunityTable) Lookup(provider, model string) (Entry, bool)`、`func (table *CommunityTable) Len() int` | Batch 3 Task 3.7 夹具;Batch 4 Task 4.3–4.6、4.8;Batch 5 Task 5.1 核对 `CommunityTableURL`。`CommunityTable` 的 `entries` / `snapshotIDs` 是内部索引(快照 ID 在建索引时就算好),后续批次只经 `Lookup` / `Len` / `ResolveWithSources` 访问,不直接读这两个 map |
+| `internal/usage/pricing/community_current.go` | `func (updater *Updater) CurrentCommunity(ctx context.Context) (*CommunityTable, error) {`(桩:ctx 未结束时返回 `nil, nil`) | Batch 4 Task 4.6 删除本文件,由 `community_runtime.go` 取代,契约不变 |
+| `internal/usage/pricing/community_current_test.go` | `func TestUpdaterCurrentCommunityIsAbsentUntilFetcherLands(t *testing.T) {` | 各批不改。Batch 4 删桩后它照样要通过:没配拉取器时返回 `nil, nil`,取消的 ctx 返回 `context.Canceled` |
+| `internal/usage/pricing/alias.go` | `func BuildPricingSettingsViewFromSources(sources Sources, input SettingsProjectionInput) (PricingSettingsView, error) {`、字面量里的 `UnknownQueue:   unresolvedModels(sources, input),`、`func unresolvedModels(sources Sources, input SettingsProjectionInput) []UnknownModel {` 及循环里的 `if !found {` / `unknown = append(unknown, model)` | Batch 4 Task 4.8 按函数名与这几行定位插行 |
+| `internal/usage/runtime/pricing.go` | `CatalogRuntime` 接口里的 `CurrentCommunity(context.Context) (*pricing.CommunityTable, error)`、`func (adapter *Pricing) currentSources(ctx context.Context) (pricing.Sources, error) {`、`Project` 里的 `sources, err := adapter.currentSources(ctx)` 与 `input.UnknownModels = append([]pricing.UnknownModel(nil), input.UnknownModels...)` | Batch 4 Task 4.9 在接口的 `CurrentCommunity` 之后加 `CommunityStatus`,在 `Project` 这两处之后插行。`CatalogRuntime` 的实现只有 `*pricing.Updater` 与两个测试替身 `catalogRuntimeStub`(`pricing_test.go`)、`sourcesRuntimeStub`(Batch 3),接口加方法时三处一起补 |
+| `internal/usage/runtime/priced_ingest_batch.go` | `func priceAttempt(` 的形参 `sources pricing.Sources,` / `aliases map[string]string,` / `attempt *usage.NetworkAttempt,`;`freezeAttemptPrice` 里的 `if !result.Coverage {` / `attempt.CostUnknownReason = result.Rule` | Batch 3 Task 3.3 替换 `freezeAttemptPrice` 末尾这三行;Batch 3 Task 3.7 的测试直接调 `priceAttempt(sources, nil, &attempt)` |
+| `internal/usage/runtime/pricing_test.go` | `catalogRuntimeStub` 的字段 `community *pricing.CommunityTable` | Batch 4 Task 4.9 在它之后加 `communityStatus pricing.CommunityStatus` |
+| `internal/usage/runtime/pricing_community_test.go` | `func communityTableForTest(t *testing.T) *pricing.CommunityTable {`、`func communityPricing(t *testing.T) *Pricing {` | 名字已占用。Batch 3 的夹具另起名(`communityFixtureTable`、`sourcesRuntimeStub` 等),新增 runtime 测试辅助先 grep 防重名 |
+| `internal/usage/pricing/settings_sources_test.go`、`community_validate_test.go` | `TestSettingsUnknownQueueExcludesCommunityPricedModels`、`TestValidateCommunityReportEnforcesFloorAndShrink` | Batch 4 Task 4.8 Step 6、Task 4.5 Step 4 按名字要求它们继续通过 |
 
 **与 Batch 3 写回规则的兼容**:Batch 3 的 `repriceKeeps` 规则是「新结果已定价,且金额、口径、来源、快照 ID 任一变了才写回」。本批 Task 1.8 的 `TestRepriceStoredCorrectsCatalogPricesForTheCalledInterval` 期望 `count == 2`:08-21 之前那条金额不变,但快照 ID 从旧版换成新版,在这条规则下仍写回。所以两批的测试预期一致,Batch 3 不需要改这条测试。
 
@@ -5251,9 +5269,10 @@ wc -l internal/usage/pricing/community*.go internal/usage/pricing/resolve.go int
 - Task 3.1–3.4 的 store 代码,上一版草稿已在 `/tmp` 仓库副本里核实过:补上 Batch 1/2 的最小桩后,`go test ./internal/usage/ ./internal/usage/store/ ./internal/usage/runtime/ ./internal/usage/pricing/ ./internal/usage/integration/ ./internal/usage/service/` 全部通过,对应的变异都确认会让测试变红。
 - Task 3.5–3.7 按 Batch 1、Batch 2 计划里的代码逐字重写,引用的原文都贴在步骤里。所以这几个 Task 的第 0 步先用 `grep` 确认锚点原文存在,任何一条对不上就停下,回头核对两批实际合入的代码,不要临场发挥。
 - Batch 1 整批审查后又合入四个修复(07e3450、c2eafa1、189c2c1、645d4be),Task 3.5、3.7 已按修复后的代码改写。2026-10-09 在 `git archive` 导出的副本里核实过:补上 `pricing.CostSource*`、`NetworkAttempt.CostSource` 与 `cost_source` 列的最小桩后,Task 3.5 的 `repriceCondition` 改动与三条选行测试、Task 3.7 的 `reprice_scope.go`、`repriceSelector` / `applyRepricePage` / `stubSelects` 改动与 `reprice_scope_test.go` 全部编译通过,`go test ./internal/usage/ ./internal/usage/store/ ./internal/usage/runtime/` 通过;Task 3.5 第 5 步与 Task 3.7 第 5 步 (a)–(f) 的变异,用其中不依赖 Batch 2 的测试跑,全部被杀死。依赖 Batch 2 的 `reprice_sources*_test.go`、`TestApplyRepricedAttemptsWritesCostSource` 与写 `cost_source` 的 `updateAttemptPrices` 没有在副本里跑。
+- **Batch 2 合入后(2026-10-09,feat/pricing-b2 的 2e2fab3)再核一遍**:在 `git archive` 导出的副本里,不加任何桩,按 Task 3.1–3.8 的原文逐字落地(代码块原样写入、「把…换成…」按原文做精确替换,每处原文都恰好命中一次)。`gofmt -l internal/` 只报 Task 3.4 删 `const attemptMetricsSQL` 后多出的空行(已在该步写明);`go vet ./internal/usage/... ./internal/app/`、`go build ./...`、`go test ./internal/usage/... ./internal/app/` 通过(副本里 `internal/usage/collector/claude` 的两条夹具测试在未改动的基线上同样失败,与本批无关,在 worktree 里通过);Task 3.5 Step 0 与 Task 3.7 Step 0 的 grep 依次命中 2、7、3、2 与 8、2、1、3 行;Task 3.1、3.2、3.4、3.5、3.6、3.7 的全部变异都按预期报错变红,依赖 Batch 2 的 `reprice_sources*_test.go`、`TestApplyRepricedAttemptsWritesCostSource` 也已跑通;Task 3.8 默认 `--- SKIP`;`GOOS=linux` / `GOOS=windows` 跨编译通过。与上一版相比只改了行号与说明,代码块一字未动。
 
 **全批约定**:
-- 所有命令都在仓库根目录 `~/codes/vibeone` 下执行。
+- 所有命令都在本批 worktree 的根目录(`cd "$(git rev-parse --show-toplevel)"`)下执行,不要切到主仓库。
 - 变异检验统一把副本和 overlay JSON 放在 `/tmp/vibeone-b3-mut`,用完 `rm -rf /tmp/vibeone-b3-mut`。
 
 ---
@@ -5637,12 +5656,12 @@ git commit -m "feat(usage): 价格来源随冻结价摄入、合并与读取"
 ### Task 3.3: `freezeAttemptPrice` 写入价格来源
 
 **Files**
-- Modify: `internal/usage/runtime/priced_ingest_batch.go:73-82`(`freezeAttemptPrice`;Batch 2 没有改这个函数)
+- Modify: `internal/usage/runtime/priced_ingest_batch.go:68-77`(`freezeAttemptPrice`;Batch 2 没有改这个函数,只是 `priceAttempt` 变短,行号前移了 5 行)
 - Test: `internal/usage/runtime/cost_source_freeze_test.go`
 
 **Interfaces**
 - Consumes: `pricing.Result.Source pricing.CostSource`(Batch 2)
-- Produces: 摄入定价和历史补价都经 Batch 2 的 `priceAttempt` 调用 `freezeAttemptPrice`,写出的行带 `CostSource`。只有 `result.Coverage` 为真时才写来源;拒算的结果即使 `Source="litellm"` 也写空串(对应 Batch 2 open item 4 的口径决定)。
+- Produces: 摄入定价和历史补价都经 Batch 2 的 `priceAttempt` 调用 `freezeAttemptPrice`,写出的行带 `CostSource`。只有 `result.Coverage` 为真时才写来源;拒算的结果即使 `Source="litellm"` 也写空串(对应 Batch 2 open item 3 的口径决定)。
 
 - [ ] **Step 1: 先写会失败的测试** `internal/usage/runtime/cost_source_freeze_test.go`
 
@@ -5935,7 +5954,7 @@ func addApproximateCoverage(coverage *usage.PriceCoverage, attempt usage.Network
 }
 ```
 
-`internal/usage/store/bucket_facts.go`:删掉第 100–110 行整个 `const attemptMetricsSQL = ...`。`queryRequestAggregateFacts` 里的 `query :=` 换成:
+`internal/usage/store/bucket_facts.go`:删掉第 100–110 行整个 `const attemptMetricsSQL = ...`,连同紧跟其后的空行(否则 `gofmt -l` 报这个文件)。`queryRequestAggregateFacts` 里的 `query :=` 换成:
 
 ```go
 	query := "SELECT " + requestColumns + "," + requestMetricsColumns + `
@@ -7306,7 +7325,7 @@ rm -rf /tmp/vibeone-b3-mut
 
 ### Open items for this batch
 
-1. **锚点核对**:Task 3.5 和 3.7 的改动照 Batch 1 实际合入的代码(含整批审查后的四个修复)与 Batch 2 计划写成,已在副本里编译并跑过(见本批开头「核实情况」),但依赖 Batch 2 的部分没跑。每个 Task 的 Step 0 先跑 grep 确认原文存在。对不上就停下,回头核对实际合入的代码,不要按语义自行改写。尤其不要把补价候选改回按 attempt ID 分页,也不要整段替换 `repriceSelector`。
+1. **锚点核对**:Task 3.5 和 3.7 的改动照 Batch 1 实际合入的代码(含整批审查后的四个修复)与 Batch 2 实际合入的代码写成,Batch 2 合入后已在副本里逐字落地、编译并跑过全部测试与变异(见本批开头「核实情况」)。每个 Task 的 Step 0 先跑 grep 确认原文存在。对不上就停下,回头核对实际合入的代码,不要按语义自行改写。尤其不要把补价候选改回按 attempt ID 分页,也不要整段替换 `repriceSelector`。
 2. **回填耗时**:上一版草稿在副本里造了 41 万行合成数据(其中 27.3 万行已定价),带回填的重开耗时 2.29 s,不带回填 13 ms。这个时间包含 `network_attempt_error_au` 触发器的开销:001 里没写 `UPDATE OF`,所以它对每次 UPDATE 都会触发。以 Task 3.8 真机副本的实测为准。超过 10 s 时另立一项:在新迁移里 `DROP TRIGGER network_attempt_error_au`,再用 `AFTER UPDATE OF error, source_tool, model, device_id, terminal_id, capture_level, started_at, request_id ON network_attempts` 重建,让价格列的更新不再走搜索文档触发器。本批不顺手改。
 3. **`pricingMode=current` 不报近似(已定)**:`PriceProjector.ProjectAttempt` 不带来源,current 口径下近似两项恒为 0。前端从不发送 current,Batch 5 写明「近似说明只适用于快照价口径」。本批不加带来源的投影接口。
 4. **测试替身随接口扩展(已定)**:Batch 4 Task 4.9 给 `CatalogRuntime` 加 `CommunityStatus` 时,同时给 `sourcesRuntimeStub` 补 `func (stub *sourcesRuntimeStub) CommunityStatus(context.Context) (pricing.CommunityStatus, error) { return pricing.CommunityStatus{}, nil }`。
@@ -7332,6 +7351,9 @@ rm -rf /tmp/vibeone-b3-mut
 > 测试包都挂 `testhome.Main`，读写 usage 根下文件的测试一律走 secure 分支（`t.Setenv("HOME", t.TempDir())` + `appdata.EnsureUsageSubdir("tmp")`）。并发测试用栈握手，不用 sleep。
 > 提交格式 `type(scope): 中文摘要`，作者 jiji262，不加 Co-Authored-By，也不加任何 AI 署名。
 > 不运行应用，不碰 `~/.vibeone`、`~/.claude`、`~/.codex`。
+> 按原文插入结构体字段、常量或单行方法后先跑 `gofmt -w <改过的文件>` 再测：原文只给出要加的那一行，对齐交给 gofmt。所有命令都在本批 worktree 的根目录（`cd "$(git rev-parse --show-toplevel)"`）下执行。
+>
+> **核实情况（2026-10-09，Batch 2 合入后）**：在 `git archive` 导出的副本里先逐字落地 Batch 3，再按本批原文逐字落地 Task 4.1–4.11 的全部 Go 改动（Task 4.4 的上游原表用 Batch 2 夹具加 70 条合成条目代替，不联网；Task 4.10 只落地 Go 部分，没有生成绑定、没有改前端；Task 4.12 是文案与前端，没有落地）。每处「改成 / 之后加」的原文都恰好命中一次；`gofmt -w` 后 `go vet`、`go build ./...`、`go test ./...` 通过（副本里 `internal/usage/collector/claude` 的两条夹具测试在未改动的基线上同样失败，与本批无关）；Task 4.3、4.5、4.8、4.9、4.11 的变异全部按预期变红；`go test -race ./internal/app -run 'PricingMaintenance|CatalogCheckReprice|CommunityUpdateError' -count=20` 通过；linux / windows 跨编译通过。核对中改了两处代码块的 gofmt 对齐（Task 4.3 的 `CommunityTableURL:` 一行、Task 4.11 测试里的 `repriced:` 一行）、Task 4.11 的 `usage_agent.go` 行号（Batch 3 让 `repriceHook` 多了一行）和 Task 4.8 对 `BuildPricingSettingsViewFromSources` 的描述。
 
 ---
 
@@ -7875,7 +7897,7 @@ func TestCommunityDownloadRejectsUntrustedRedirect(t *testing.T) {
 
 func TestCommunityEndpointAllowsOnlyHTTPSGitHubUserContent(t *testing.T) {
 	for raw, trusted := range map[string]bool{
-		CommunityTableURL:                                    true,
+		CommunityTableURL: true,
 		"https://objects.githubusercontent.com/x.json":       true,
 		"http://raw.githubusercontent.com/x.json":            false,
 		"https://raw.githubusercontent.com:8443/x.json":      false,
@@ -9731,7 +9753,7 @@ func validatePriceMismatchJSON(data json.RawMessage) error {
 	CommunityStatus CommunityStatus       // 设置页展示用;社区表本身经 Sources.Community 传入
 	CommunityModels []CommunityModelUsage // 按社区价估算过的模型与次数(store 统计)
 ```
-  - `BuildPricingSettingsViewFromSources`（第 2 批写的、第一句已是 `input.Aliases = withoutSupersededAliases(...)` 的那个函数，按函数名定位）：返回的 `PricingSettingsView{...}` 字面量在 `UnknownQueue: unresolvedModels(sources, input),` 之后加三行：
+  - `BuildPricingSettingsViewFromSources`（第 2 批写的函数，按函数名定位：`IsZero` 检查之后是 `catalog := sources.Catalog`，紧接着 `input.Aliases = withoutSupersededAliases(catalog, input.At, input.Aliases)`）：返回的 `PricingSettingsView{...}` 字面量在 `UnknownQueue: unresolvedModels(sources, input),` 之后加三行：
 
 ```go
 		Community:       input.CommunityStatus,
@@ -10425,7 +10447,7 @@ func (service *UsageService) UpdateUsageCommunityPrices() (usage.CommunityPriceU
 - Create: `internal/app/usage_pricing_maintenance_test.go`
 - Create: `internal/app/usage_pricing_manual_test.go`
 - Create: `internal/app/usage_agent_community_test.go`
-- Modify: `internal/app/usage_agent.go:138-167`（`composeUsageAgent`）、`:169-199`（删除 `repriceHook`）、`:301-302`（`service.New` 的 `PricingUpdater` 与 `CommunityPrices`）
+- Modify: `internal/app/usage_agent.go:138-167`（`composeUsageAgent`）、`:169-200`（删除 `repriceHook`；第 3 批把 `RepriceStored` 调用折成两行后是 169-200）、`:302-303`（`service.New` 的 `PricingUpdater` 与 `CommunityPrices`；同样因第 3 批后移一行）
 - Modify: `internal/app/usage_agent_components.go:32-41`（`usageAgentServiceInput.maintenance`）
 - Modify: `internal/app/usage_agent_adapters.go:15-28`、`:54-62`、`:112-128`
 - Modify: `internal/app/usage_probe_scan_test.go:54`、`internal/app/usage_probe_incremental_test.go:43`（调用改成 `buildUsagePricingAdapters(database, indexedIngest, nil)`）
@@ -10504,7 +10526,7 @@ type maintenanceFixture struct {
 
 func newMaintenanceFixture(enabled, changed bool) *maintenanceFixture {
 	return &maintenanceFixture{enabled: enabled, changed: changed, entered: make(chan struct{}, 1),
-		repriced:   make(chan usageruntime.RepriceScope, maintenanceChannelSize), cancelErr: make(chan error, 1),
+		repriced: make(chan usageruntime.RepriceScope, maintenanceChannelSize), cancelErr: make(chan error, 1),
 		afterCalls: make(chan time.Duration, maintenanceChannelSize), wake: make(chan time.Time)}
 }
 
@@ -11385,6 +11407,8 @@ rm -r "$SUBSET_DIR"
 ### Batch 4 verification
 
 ```bash
+cd "$(git rev-parse --show-toplevel)"   # 本批 worktree 的根目录,不要切到主仓库
+test -z "$(gofmt -l internal/ scripts/)" && go vet ./internal/usage/... ./internal/app/ ./internal/bridge/ ./scripts/...
 go build ./... && go test ./...
 GOOS=linux   go build ./internal/usage/... ./internal/cursor/ ./internal/certs/
 GOOS=windows go build ./internal/cursor/ ./internal/certs/
@@ -11425,6 +11449,7 @@ git diff --check
 - pricing 常量 `CommunityTableURL`(Batch 2),以及 `UnknownReasonNoPublicPrice = "no_public_price"` / `UnknownReasonOther = "other"`、`communityRefreshInterval`、`communityUserAgent`(Batch 4)。
 - 「立即更新」失败时,publicError 会原样放行三种对外文案:「无法连接社区价格表」「社区价格表未通过校验，已保留上次的副本」「社区价格表正在更新」(Batch 4)。
 - `RepriceStored(ctx, repo RepriceStore, scope RepriceScope) (int, error)`,其中 `RepriceScope{Corrections, Community}`(Batch 1 + Batch 3)。
+- **核实情况(2026-10-09,Batch 2 合入后)**:在先后逐字落地了 Batch 3 与 Batch 4 Go 部分的 `git archive` 副本里,Task 5.1 Step 1 的 Go 侧 grep(第 1–6、9–11 条)全部按预期命中;Task 5.8 的两个测试文件按原文落地后 `go vet` 通过,`TestProbeSourceDirRejectsVibeOneDirectories` 通过,探针本体默认 `--- SKIP`。前端各 Task 只改前端,Batch 2 没有动前端,原文未变。所有命令都在本批 worktree 的根目录下执行(`cd "$(git rev-parse --show-toplevel)"`),不要切到主仓库。
 
 ---
 
@@ -11441,7 +11466,7 @@ git diff --check
 - [ ] **Step 1: 核对 Batch 1–4 的 Go 字段、常量与 Batch 4 的前端改动都已存在**
 
 ```bash
-cd ~/codes/vibeone
+cd "$(git rev-parse --show-toplevel)"
 grep -n 'json:"approximateAttempts"\|json:"approximateCostMicroUsd"' internal/usage/query.go
 grep -n 'approximateAttemptCondition = ' -A1 internal/usage/store/*.go | grep -c CostSourceCommunity
 grep -n 'communityPriceAutoUpdate' internal/usage/types.go internal/usage/settings_update.go
@@ -11469,7 +11494,7 @@ Expected:
 - [ ] **Step 2: 重新生成绑定**
 
 ```bash
-cd ~/codes/vibeone && wails3 generate bindings -f '' -clean=true
+cd "$(git rev-parse --show-toplevel)" && wails3 generate bindings -f '' -clean=true
 grep -c "export function UpdateUsageCommunityPrices" frontend/bindings/cursor/internal/bridge/usageservice.js
 ```
 
@@ -11499,7 +11524,7 @@ test("生成的设置 model 带社区价自动更新开关,价格视图带社区
 - [ ] **Step 4: 运行**
 
 ```bash
-cd ~/codes/vibeone/frontend && node --test tests/usageBinding.test.mjs tests/usageApi.test.mjs
+cd "$(git rev-parse --show-toplevel)/frontend" && node --test tests/usageBinding.test.mjs tests/usageApi.test.mjs
 ```
 
 Expected: 全部 PASS。两条新测试是守护:Step 2 已按 Batch 3/4 的 Go 字段生成了绑定,所以直接通过。它们只在 Go 字段改名或加上 `omitempty` 时变红(Wails v3 对带 omitempty 的字段不设默认值)。
@@ -11507,7 +11532,7 @@ Expected: 全部 PASS。两条新测试是守护:Step 2 已按 Batch 3/4 的 Go 
 - [ ] **Step 5: 变异检验(确认守护会红),然后恢复生成物**
 
 ```bash
-cd ~/codes/vibeone/frontend
+cd "$(git rev-parse --show-toplevel)/frontend"
 sed -i '' 's/this\["approximateAttempts"\] = 0;/void 0;/' bindings/cursor/internal/usage/models.js
 node --test tests/usageBinding.test.mjs; echo "exit=$?"
 cd .. && wails3 generate bindings -f '' -clean=true
@@ -11519,7 +11544,7 @@ Expected: 第一次运行时「生成的 PriceCoverage model…」FAIL,输出 `e
 - [ ] **Step 6: 提交**
 
 ```bash
-cd ~/codes/vibeone
+cd "$(git rev-parse --show-toplevel)"
 git add frontend/tests/usageBinding.test.mjs
 git commit -m "test(usage-ui): 钉住生成绑定里的社区价近似与清单字段"
 ```
@@ -11690,7 +11715,7 @@ test("空区间或完全未定价时保持费用未知，不显示虚假的零�
 - [ ] **Step 2: 运行,确认失败**
 
 ```bash
-cd ~/codes/vibeone/frontend && node --test tests/usageCostView.test.mjs tests/usageLocalModel.test.mjs
+cd "$(git rev-parse --show-toplevel)/frontend" && node --test tests/usageCostView.test.mjs tests/usageLocalModel.test.mjs
 ```
 
 Expected: `usageCostView.test.mjs` 报 `ERR_MODULE_NOT_FOUND ... src/state/usageCostView.js`;`usageLocalModel.test.mjs` 中改写过的两条失败,`cost.costState` 为 `undefined`。
@@ -11838,7 +11863,7 @@ export function localKpiRows(kpis, pricing = {}) {
 - [ ] **Step 4: 运行,确认通过**
 
 ```bash
-cd ~/codes/vibeone/frontend && node --test tests/usageCostView.test.mjs tests/usageLocalModel.test.mjs tests/usageScanModel.test.mjs && wc -l src/state/usageLocalModel.js
+cd "$(git rev-parse --show-toplevel)/frontend" && node --test tests/usageCostView.test.mjs tests/usageLocalModel.test.mjs tests/usageScanModel.test.mjs && wc -l src/state/usageLocalModel.js
 ```
 
 Expected: 全部 PASS,`usageScanModel` 的 `scanSkeletonActive` 只读 `kpi.value`,不受影响。`wc` 输出 `298`。
@@ -11846,7 +11871,7 @@ Expected: 全部 PASS,`usageScanModel` 的 `scanSkeletonActive` 只读 `kpi.valu
 - [ ] **Step 5: 提交**
 
 ```bash
-cd ~/codes/vibeone
+cd "$(git rev-parse --show-toplevel)"
 git add frontend/src/state/usageCostView.js frontend/src/state/usageLocalModel.js frontend/tests/usageCostView.test.mjs frontend/tests/usageLocalModel.test.mjs
 git commit -m "feat(usage-ui): 费用卡片区分社区价近似与未定价"
 ```
@@ -11854,7 +11879,7 @@ git commit -m "feat(usage-ui): 费用卡片区分社区价近似与未定价"
 - [ ] **Step 6: 变异检验(提交后进行,确认测试真在守护近似明细)**
 
 ```bash
-cd ~/codes/vibeone/frontend
+cd "$(git rev-parse --show-toplevel)/frontend"
 sed -i '' 's/if (coverage.approximateAttempts > 0) details.push/if (false) details.push/' src/state/usageCostView.js
 node --test tests/usageCostView.test.mjs; echo "exit=$?"
 git checkout -- src/state/usageCostView.js
@@ -11891,7 +11916,7 @@ test("用量页按状态码选完成文案,明细逐段渲染,不再读已删除
 - [ ] **Step 2: 运行,确认失败**
 
 ```bash
-cd ~/codes/vibeone/frontend && node --test tests/usageCostView.test.mjs
+cd "$(git rev-parse --show-toplevel)/frontend" && node --test tests/usageCostView.test.mjs
 ```
 
 Expected: 新测试 FAIL,报 `The input did not match the regular expression /scanCompletionMessage\(kpiCostState.../`。
@@ -11936,7 +11961,7 @@ const scanCompletionText = computed(() => scanCompletionMessage(kpiCostState(kpi
 - [ ] **Step 4: 运行,确认通过**
 
 ```bash
-cd ~/codes/vibeone/frontend && node --test tests/usageCostView.test.mjs && npm run build:dev && git checkout -- src/i18n
+cd "$(git rev-parse --show-toplevel)/frontend" && node --test tests/usageCostView.test.mjs && npm run build:dev && git checkout -- src/i18n
 ```
 
 Expected: 测试 PASS;`build:dev` 成功,说明模板能编译。`build:dev` 带 `--scan`,会改写 `src/i18n`,本任务不提交这些改动,所以最后用 `git checkout` 还原。
@@ -11944,7 +11969,7 @@ Expected: 测试 PASS;`build:dev` 成功,说明模板能编译。`build:dev` 带
 - [ ] **Step 5: 提交**
 
 ```bash
-cd ~/codes/vibeone
+cd "$(git rev-parse --show-toplevel)"
 git add frontend/src/views/UsageLocal.vue frontend/tests/usageCostView.test.mjs
 git commit -m "feat(usage-ui): 用量页按费用状态渲染明细与完成文案"
 ```
@@ -12100,7 +12125,7 @@ test("价格视图只按原因码分支,不拿中文文案做比较", () => {
 - [ ] **Step 2: 运行,确认失败**
 
 ```bash
-cd ~/codes/vibeone/frontend && node --test tests/usagePricingView.test.mjs
+cd "$(git rev-parse --show-toplevel)/frontend" && node --test tests/usagePricingView.test.mjs
 ```
 
 Expected: `ERR_MODULE_NOT_FOUND ... src/state/usagePricingView.js`。
@@ -12245,7 +12270,7 @@ export const PRICE_CATALOG_NOTE =
 - [ ] **Step 4: 运行,确认通过**
 
 ```bash
-cd ~/codes/vibeone/frontend && node --test tests/usagePricingView.test.mjs tests/usageSettingsSection.test.mjs
+cd "$(git rev-parse --show-toplevel)/frontend" && node --test tests/usagePricingView.test.mjs tests/usageSettingsSection.test.mjs
 ```
 
 Expected: 全部 PASS。`usageSettingsSection` 里的 `/已算出的费用不变/` 仍能匹配新说明。
@@ -12253,7 +12278,7 @@ Expected: 全部 PASS。`usageSettingsSection` 里的 `/已算出的费用不变
 - [ ] **Step 5: 提交**
 
 ```bash
-cd ~/codes/vibeone
+cd "$(git rev-parse --show-toplevel)"
 git add frontend/src/state/usagePricingView.js frontend/src/state/usageSettingsView.js frontend/tests/usagePricingView.test.mjs
 git commit -m "feat(usage-ui): 社区价表状态与三张模型清单的展示文案"
 ```
@@ -12261,7 +12286,7 @@ git commit -m "feat(usage-ui): 社区价表状态与三张模型清单的展示�
 - [ ] **Step 6: 变异检验(提交后进行,确认域名守护和原因码映射都会红)**
 
 ```bash
-cd ~/codes/vibeone/frontend
+cd "$(git rev-parse --show-toplevel)/frontend"
 sed -i '' 's/从 raw\.githubusercontent\.com 下载/从 objects.githubusercontent.com 下载/' src/state/usagePricingView.js
 node --test tests/usagePricingView.test.mjs; echo "exit=$?"
 git checkout -- src/state/usagePricingView.js
@@ -12385,7 +12410,7 @@ test("更新成功但重读设置失败时说明仍显示旧数据", async () =>
 - [ ] **Step 2: 运行,确认失败**
 
 ```bash
-cd ~/codes/vibeone/frontend && node --test tests/usageCommunityPriceStore.test.mjs
+cd "$(git rev-parse --show-toplevel)/frontend" && node --test tests/usageCommunityPriceStore.test.mjs
 ```
 
 Expected: 第 1 条报 `undefined !== true`;第 2 条报 `TypeError: store.setCommunityAutoUpdate is not a function`;后三条报 `TypeError: store.updateCommunityPrices is not a function`。
@@ -12455,7 +12480,7 @@ function createSettingsReloader(store, context, api) {
 - [ ] **Step 4: 运行,确认通过,同时回归旧的价格表检查**
 
 ```bash
-cd ~/codes/vibeone/frontend && node --test tests/usageCommunityPriceStore.test.mjs tests/usageSettingsHealth.test.mjs tests/usageExportButton.test.mjs tests/usageSettingsSection.test.mjs
+cd "$(git rev-parse --show-toplevel)/frontend" && node --test tests/usageCommunityPriceStore.test.mjs tests/usageSettingsHealth.test.mjs tests/usageExportButton.test.mjs tests/usageSettingsSection.test.mjs
 ```
 
 Expected: `usageCommunityPriceStore`、`usageSettingsHealth`、`usageExportButton` 全部 PASS。`usageSettingsSection` 只有「关闭 Codex 历史扫描只改这一个来源…」FAIL,原因是载荷多了 `communityPriceAutoUpdate: true`;这条断言在 Task 5.6 Step 1 修改。
@@ -12463,7 +12488,7 @@ Expected: `usageCommunityPriceStore`、`usageSettingsHealth`、`usageExportButto
 - [ ] **Step 5: 提交**
 
 ```bash
-cd ~/codes/vibeone
+cd "$(git rev-parse --show-toplevel)"
 git add frontend/src/state/usageSettings.js frontend/tests/usageCommunityPriceStore.test.mjs
 git commit -m "feat(usage-ui): 设置 store 支持社区价自动更新与立即更新"
 ```
@@ -12471,7 +12496,7 @@ git commit -m "feat(usage-ui): 设置 store 支持社区价自动更新与立即
 - [ ] **Step 6: 变异检验(提交后进行,确认「缺省开启」有测试守护)**
 
 ```bash
-cd ~/codes/vibeone/frontend
+cd "$(git rev-parse --show-toplevel)/frontend"
 sed -i '' 's/communityPriceAutoUpdate: settings.communityPriceAutoUpdate !== false/communityPriceAutoUpdate: settings.communityPriceAutoUpdate === true/' src/state/usageSettings.js
 node --test tests/usageCommunityPriceStore.test.mjs; echo "exit=$?"
 git checkout -- src/state/usageSettings.js
@@ -12694,7 +12719,7 @@ test("立即更新失败时显示后端给出的对外原因,不重读设置", a
 - [ ] **Step 2: 运行,确认失败**
 
 ```bash
-cd ~/codes/vibeone/frontend && node --test tests/usagePricingPanel.test.mjs tests/usageSettingsSection.test.mjs
+cd "$(git rev-parse --show-toplevel)/frontend" && node --test tests/usagePricingPanel.test.mjs tests/usageSettingsSection.test.mjs
 ```
 
 Expected:
@@ -12857,7 +12882,7 @@ async function handleUpdateCommunity() {
 - [ ] **Step 4: 运行,确认通过**
 
 ```bash
-cd ~/codes/vibeone/frontend && node --test tests/usagePricingPanel.test.mjs tests/usageSettingsSection.test.mjs tests/usageCommunityPriceStore.test.mjs tests/selectAttrs.test.mjs
+cd "$(git rev-parse --show-toplevel)/frontend" && node --test tests/usagePricingPanel.test.mjs tests/usageSettingsSection.test.mjs tests/usageCommunityPriceStore.test.mjs tests/selectAttrs.test.mjs
 ```
 
 Expected: 全部 PASS。
@@ -12865,7 +12890,7 @@ Expected: 全部 PASS。
 - [ ] **Step 5: 提交**
 
 ```bash
-cd ~/codes/vibeone
+cd "$(git rev-parse --show-toplevel)"
 git add frontend/src/components/settings/UsagePricingPanel.vue frontend/src/components/settings/UsageSettingsSection.vue frontend/tests/usagePricingPanel.test.mjs frontend/tests/usageSettingsSection.test.mjs
 git commit -m "feat(usage-ui): 设置页价格分区展示社区价表与模型清单"
 ```
@@ -12903,7 +12928,7 @@ test("「立即更新」的 catalog 条目只属于价格面板,英文为 Update
 - [ ] **Step 2: 运行,确认失败**
 
 ```bash
-cd ~/codes/vibeone/frontend && node --test tests/usagePricingPanel.test.mjs
+cd "$(git rev-parse --show-toplevel)/frontend" && node --test tests/usagePricingPanel.test.mjs
 ```
 
 Expected: 新测试 FAIL,报 `catalog 里应有「立即更新」`。
@@ -12912,7 +12937,7 @@ Expected: 新测试 FAIL,报 `catalog 里应有「立即更新」`。
 
 ```bash
 mkdir -p /tmp/vibeone-batch5-i18n
-cd ~/codes/vibeone
+cd "$(git rev-parse --show-toplevel)"
 git show HEAD:frontend/src/i18n/generated/catalog.json > /tmp/vibeone-batch5-i18n/catalog-before.json
 cd frontend && npm run build && node --test tests/i18nLocales.test.mjs; echo "exit=$?"
 ```
@@ -13013,7 +13038,7 @@ cat > /tmp/vibeone-batch5-i18n/translations.json <<'EOF'
   "社区价格表检查完成，但设置重载失败；仍显示旧数据": { "en-US": "Community pricing table check finished, but reloading settings failed; showing old data", "ja-JP": "コミュニティ価格表の確認は完了しましたが、設定の再読み込みに失敗しました。古いデータを表示しています", "ru-RU": "Проверка таблицы цен сообщества завершена, но перезагрузить настройки не удалось; показаны старые данные" }
 }
 EOF
-cd ~/codes/vibeone/frontend
+cd "$(git rev-parse --show-toplevel)/frontend"
 node /tmp/vibeone-batch5-i18n/diff.mjs /tmp/vibeone-batch5-i18n/catalog-before.json src/i18n/generated/catalog.json /tmp/vibeone-batch5-i18n/translations.json
 node /tmp/vibeone-batch5-i18n/fill.mjs "$PWD/src/i18n/locales" /tmp/vibeone-batch5-i18n/translations.json
 ```
@@ -13025,7 +13050,7 @@ Expected: 第一条输出 `added 36, removed 2`,第二条输出 `filled 36 sourc
 - [ ] **Step 5: 再构建一次,确认译文齐全且构建幂等**
 
 ```bash
-cd ~/codes/vibeone/frontend
+cd "$(git rev-parse --show-toplevel)/frontend"
 node -e 'for (const l of ["en-US","ja-JP","ru-RU"]) { const m=require("./src/i18n/locales/"+l+".json"); const e=Object.entries(m).filter(([,v])=>v===""); if (e.length) { console.error(l, e.map(([k])=>k)); process.exitCode=1; } }'
 shasum src/i18n/locales/*.json src/i18n/generated/catalog.json > /tmp/vibeone-batch5-i18n/after-fill.sha
 npm run build && shasum -c /tmp/vibeone-batch5-i18n/after-fill.sha
@@ -13040,7 +13065,7 @@ Expected:
 - [ ] **Step 6: 提交**
 
 ```bash
-cd ~/codes/vibeone
+cd "$(git rev-parse --show-toplevel)"
 git add frontend/src/i18n/generated/catalog.json frontend/src/i18n/locales/zh-CN.json frontend/src/i18n/locales/en-US.json frontend/src/i18n/locales/ja-JP.json frontend/src/i18n/locales/ru-RU.json frontend/tests/usagePricingPanel.test.mjs
 git commit -m "chore(i18n): 补社区价界面文案的英日俄翻译"
 rm -rf /tmp/vibeone-batch5-i18n
@@ -13436,7 +13461,7 @@ func probeUSD(microUSD int64) string {
 - [ ] **Step 3: 默认路径确认:守护测试通过,探针跳过**
 
 ```bash
-cd ~/codes/vibeone
+cd "$(git rev-parse --show-toplevel)"
 gofmt -l internal/usage/runtime/ && go vet ./internal/usage/runtime/
 go test ./internal/usage/runtime/ -count=1 -run '^TestProbeSourceDirRejectsVibeOneDirectories$|^TestProbePricingBeforeAfterRealCopy$' -v
 ```
@@ -13446,7 +13471,7 @@ Expected: `gofmt -l` 没有输出,`go vet` 通过。`TestProbeSourceDirRejectsVi
 - [ ] **Step 4: 变异检验(确认守护真在拦 .vibeone)**
 
 ```bash
-cd ~/codes/vibeone
+cd "$(git rev-parse --show-toplevel)"
 sed -i '' 's/probeVibeOneDir   = ".vibeone"/probeVibeOneDir   = ".vibeone-x"/' internal/usage/runtime/pricing_probe_source_test.go
 go test ./internal/usage/runtime/ -count=1 -run '^TestProbeSourceDirRejectsVibeOneDirectories$'; echo "exit=$?"
 git checkout -- internal/usage/runtime/pricing_probe_source_test.go 2>/dev/null || sed -i '' 's/probeVibeOneDir   = ".vibeone-x"/probeVibeOneDir   = ".vibeone"/' internal/usage/runtime/pricing_probe_source_test.go
@@ -13458,7 +13483,7 @@ Expected: 变异后 FAIL,报「…指向 .vibeone,应被拒绝」,输出 `exit=1
 - [ ] **Step 5: 提交**
 
 ```bash
-cd ~/codes/vibeone
+cd "$(git rev-parse --show-toplevel)"
 git add internal/usage/runtime/pricing_probe_source_test.go internal/usage/runtime/pricing_probe_test.go
 git commit -m "test(usage): 增加定价修复前后对比的真机副本探针"
 ```
@@ -13472,7 +13497,7 @@ cp ~/.vibeone/data/usage/usage.db "$probe"/
 cp ~/.vibeone/data/usage/usage.db-wal ~/.vibeone/data/usage/usage.db-shm "$probe"/ 2>/dev/null || true
 ls -la "$probe"
 # 2. 探针在 t.TempDir() 里再拷一份才打开,$probe 保持不动,可以反复运行
-cd ~/codes/vibeone
+cd "$(git rev-parse --show-toplevel)"
 VIBEONE_PROBE_PRICING_DB="$probe" go test ./internal/usage/runtime/ -count=1 -timeout 60m \
   -run '^TestProbePricingBeforeAfterRealCopy$' -v 2>&1 | tee /tmp/vibeone-pricing-probe.log
 # 3. 收尾
@@ -13498,7 +13523,7 @@ Expected: `PASS`。日志依次包含:
 ### Batch 5 verification
 
 ```bash
-cd ~/codes/vibeone
+cd "$(git rev-parse --show-toplevel)"
 go build ./... && go test ./...
 GOOS=linux   go build ./internal/usage/... ./internal/cursor/ ./internal/certs/
 GOOS=windows go build ./internal/cursor/ ./internal/certs/
