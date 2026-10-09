@@ -19,7 +19,7 @@
 - 自动拉取每天最多一次;设置 `communityPriceAutoUpdate` 默认 true,界面开关名「自动更新社区价格」、按钮名「立即更新」;三句公开失败文案:「无法连接社区价格表」「社区价格表未通过校验，已保留上次的副本」「社区价格表正在更新」。
 - 无遥测;`internal/updater` 仍只允许用户手动触发,不得因本功能恢复启动自检或轮询。
 - 联网披露同一次改完:README「联网清单」、`NetworkList.vue`、`PROXY_SCOPE` 三处与 `netProxy.test.mjs` 的 `PROXY_SCOPE_BY_ROW`。
-- 迁移文件每次 Open 都重放:清理类语句写成幂等(`IF EXISTS`,或用标记表钉成一次性),并有「重复开库」测试。迁移里不做随行数增长的工作(回填、给大表建索引):迁移 015 因此不回填旧行,`network_attempts_cost_source_idx` 由开库后的后台维护补建(见 Task 3.1)。
+- 迁移文件每次 Open 都重放:清理类语句写成幂等(`IF EXISTS`,或用标记表钉成一次性),并有「重复开库」测试。迁移里不做随行数增长的工作(回填、给大表建索引),也不把这类工作挪到开库后的后台:后台的长写事务会占着 SQLite 写锁超过 busy_timeout(5 s),让不走 `usageMutationMu` 的写入者报 `database is locked`。迁移 015 因此只加列,不回填、不给 `cost_source` 建索引;按来源统计经已有索引定位(社区价模型清单走 `pricing_snapshot_id`,见 Task 3.1、Task 4.9)。
 - 生命周期:构造函数里不起 goroutine;后台工作交给有 Stop 的属主,关停一开始(`agent.ShutdownPreparer`)就取消,Shutdown 取消并在预算内等待;查询路径不得出现 `usageMutationMu`;成本随数据量增长的构建不挂在查询预算下。
 - 编码上限:函数 ≤ 50 行、文件 ≤ 300 行、嵌套 ≤ 3、位置参数 ≤ 3(不计 ctx);禁止魔法数字;代码注释用简体中文。
 - 前端:分支只看代码值,不比较中文文案;新增文案补 `en-US` / `ja-JP` / `ru-RU`,`catalog.json` 只由 `npm run build` 生成;模板禁裸 hex、无圆角、无阴影叠加、无渐变;新测试文件首行 import 顺序 `node:test` → `node:assert/strict` → `./wailsSetup.mjs`。
@@ -123,12 +123,12 @@ Batch 2、3、4 按下面的原文做精确替换。本批写代码时这些行�
 
 ### Batch 3 新增、后续批次依赖的锚点(Batch 3 已合入,实现后续批次时逐字保留)
 
-下表是 Batch 3 实际合入的代码(feat/pricing-b3 的 478be61,加上合并前补的 df3fc3b、ab55b3d、d6fca7f)里、Batch 4–5 按原文定位或直接依赖的名字。Batch 3 的代码与本计划 Task 3.1–3.8 的代码块逐字一致(新建文件整份一致,改动行全部出自计划原文;合并前补的三个提交已同步进 Task 3.1、3.7、3.8)。2026-10-09 已在 `git archive` 副本里按 Batch 4 Task 4.1–4.11 与 Batch 5 Task 5.8 的原文逐字落地核对过(见两批开头的「核实情况」,基于 478be61);合并前补的三个提交只改了 `reprice_scope.go`、`migration_cost_source.go`、`015_cost_source.sql`、`sqlite.go` 的后台维护与几个测试文件,Batch 4–5 的原文没有按原文定位或修改这些文件(按文件名 grep 核对过)。行为上唯一的变化是 `AwaitStartupMaintenance()` 现在也等后台补建索引,Batch 4–5 里调它的测试只会多等这一步。
+下表是 Batch 3 实际合入的代码(feat/pricing-b3 的 478be61,加上合并前补的 df3fc3b、ab55b3d、d6fca7f、eda2240)里、Batch 4–5 按原文定位或直接依赖的名字。Batch 3 的代码与本计划 Task 3.1–3.8 的代码块逐字一致(新建文件整份一致,改动行全部出自计划原文;合并前补的四个提交已同步进 Task 3.1、3.2、3.7、3.8)。2026-10-09 已在 `git archive` 副本里按 Batch 4 Task 4.1–4.11 与 Batch 5 Task 5.8 的原文逐字落地核对过(见两批开头的「核实情况」,基于 478be61);合并前补的四个提交只改了 `reprice_scope.go`、`migration_cost_source.go`、`015_cost_source.sql`、`sqlite.go`(d6fca7f 加的后台补建索引已由 eda2240 删掉,`startBackgroundMaintenance` 回到 Batch 3 之前的样子)、`facts.go` 里 `CostSource` 的注释与几个测试文件,Batch 4–5 的原文没有按原文定位或修改这些文件(按文件名 grep 核对过)。受影响的只有 Batch 4 Task 4.9 的 `CommunityPricedModels`:原文按 `WHERE cost_source=?` 统计,`cost_source` 没有索引就要扫 `network_attempts` 全表,已改为经快照索引定位,测试夹具与变异命令随之改写(见该 Task 开头的说明)。
 
 | 文件 | 当前原文 | 谁依赖、怎么用 |
 |---|---|---|
-| `internal/usage/store/migrations/015_cost_source.sql`、`migration_cost_source.go` | `network_attempts.cost_source` 列(`TEXT NOT NULL DEFAULT ''`,取值只有 `CostSourceNone` / `CostSourceCatalog` / `CostSourceCommunity`)。015 不回填:空来源 = 未定价,或 015 之前按精选表定的价,区分看 `cost_covered`。015 的 SQL 只有 `DROP TABLE IF EXISTS cost_source_backfill_done`(该标记表已不存在,不要引用) | Batch 4 Task 4.9 的 `CommunityPricedModels` 按 `cost_source=?` 统计,其测试直接 `UPDATE network_attempts SET cost_source=?`;Batch 5 Task 5.8 探针 SQL 按 `cost_source='litellm'` 计数。后续批次只能按 `cost_source='litellm'` 认社区价;不能用 `cost_source=''` 数未定价,也不能用 `cost_source='catalog'` 数精选价(真机 43 万条 015 之前定价的行来源为空)。迁移号 015 已占用,后续新迁移从 016 起 |
-| `internal/usage/store/cost_source_index.go`(Batch 3 合并前补,d6fca7f) | `const costSourceIndexDDL`(`network_attempts_cost_source_idx ON network_attempts(cost_source, id)`)、`func (store *Store) ensureCostSourceIndex(ctx context.Context) error`、`func (store *Store) buildCostSourceIndexOnOpen(ctx context.Context)`;`sqlite.go` 的 `startBackgroundMaintenance` 里 `store.recoverMaintenanceOnOpen(store.lifetime)` 之后的 `store.buildCostSourceIndexOnOpen(store.lifetime)` | 索引不在迁移里建,由开库后的后台维护补建;Batch 4 Task 4.9 的 `CommunityPricedModels` 有它更快,没有它照样正确,不得假定开库后索引已在。`AwaitStartupMaintenance()` 返回时这一步已结束(建好、被取消,或失败并写了 app.log)。后续批次不在迁移里给 `network_attempts` 建索引 |
+| `internal/usage/store/migrations/015_cost_source.sql`、`migration_cost_source.go` | `network_attempts.cost_source` 列(`TEXT NOT NULL DEFAULT ''`,取值只有 `CostSourceNone` / `CostSourceCatalog` / `CostSourceCommunity`)。015 不回填:空来源 = 未定价,或 015 之前按精选表定的价,区分看 `cost_covered`。015 的 SQL 只有 `DROP TABLE IF EXISTS cost_source_backfill_done`(该标记表已不存在,不要引用) | Batch 4 Task 4.9 的 `CommunityPricedModels` 经社区价快照定位后再判 `cost_covered=1 AND cost_source=?`,其测试让调用引用 `litellm:` 前缀的快照后再 `UPDATE network_attempts SET cost_source=?, cost_covered=?`;Batch 5 Task 5.8 探针 SQL 按 `cost_source='litellm'` 计数(探针只读副本,可以扫全表)。后续批次只能按 `cost_source='litellm'` 认社区价;不能用 `cost_source=''` 数未定价,也不能用 `cost_source='catalog'` 数精选价(真机 43 万条 015 之前定价的行来源为空)。迁移号 015 已占用,后续新迁移从 016 起 |
+| `network_attempts` 上没有以 `cost_source` 开头的索引(eda2240 去掉;`migration_cost_source_test.go` 断言它不存在) | `pricing_snapshots.version` 的唯一索引 `sqlite_autoindex_pricing_snapshots_2`、`network_attempts_pricing_snapshot_idx ON network_attempts(pricing_snapshot_id)`(001 就有);社区价快照的 version 是 `pricing.CommunityVersionPrefix` + `<sha12>:<hash>` | Batch 4 Task 4.9 的 `CommunityPricedModels` 经这两个索引定位社区价行,不得按 `cost_source` 扫全表(该 Task 有 EXPLAIN QUERY PLAN 断言)。后续批次不在迁移里给 `network_attempts` 建索引,也不在开库后的后台建:后台的 `CREATE INDEX` 在真机上占写锁 6~8 s,超过 busy_timeout,会让不走 `usageMutationMu` 的写入者报 `database is locked` |
 | `internal/usage/facts.go` | `` CostSource string `json:"costSource,omitempty"` ``(`NetworkAttempt`) | Batch 4 Task 4.9;不改名、不改 JSON 名 |
 | `internal/usage/runtime/priced_ingest_batch.go` | `freezeAttemptPrice` 末尾的 `attempt.CostSource = ""` 与 `attempt.CostSource = string(result.Source)` | 各批不改:只有已定价的结果才记来源 |
 | `internal/usage/query.go` | `` ApproximateAttempts     int64 `json:"approximateAttempts"` ``、`` ApproximateCostMicroUSD int64 `json:"approximateCostMicroUsd"` ``(`PriceCoverage`,不带 omitempty) | Batch 5 Task 5.1 Step 1 第 1 条 grep 与生成绑定的守护测试(Wails 对带 omitempty 的字段不设默认值);Task 5.8 探针读 `ApproximateAttempts` |
@@ -138,7 +138,7 @@ Batch 2、3、4 按下面的原文做精确替换。本批写代码时这些行�
 | `internal/usage/runtime/reprice.go` | `type RepriceScope struct` 的 `Corrections bool` / `Community bool` | Batch 4 Task 4.11 的 `startupRepriceScope`、`communityRepriceScope`、`catalogRepriceScope`;Batch 5 Task 5.8 探针 `RepriceScope{Corrections: true, Community: true}` |
 | `internal/usage/runtime/reprice_scope.go` | `func repriceSelectorFor(scope RepriceScope) usage.RepriceSelector`、`func repriceKeeps(original, repriced usage.NetworkAttempt) bool`、`func sameFrozenPrice(...)` | 各批不改。写回规则:算不出价不写;金额、口径、来源、快照都没变不写;社区价行只比金额、口径、来源,快照变了不算(Batch 3 合并前补,df3fc3b,见 `reprice_community_stable_test.go`) |
 | `internal/usage/runtime/reprice_sources_fixture_test.go` | `type sourcesRuntimeStub struct`(`catalog`、`community` 两个字段)及其 `CurrentCatalog` / `CurrentCommunity` / `Check` 方法;`communityOutputRatio`、`curatedVersionBefore`、`curatedVersionAfter`、`openRepriceStore`、`curatedFixtureCatalog`、`ingestPricedFixture`、`communitySeed`、`seedCommunityPricedAttempt`、`storedAttempt`、`scheduledPriceChangeCatalog`、`communityFixtureTable`;`reprice_community_stable_test.go` 的 `communityPairTable` | Batch 4 Task 4.9 在 `func (stub *sourcesRuntimeStub) CurrentCommunity(context.Context) (*pricing.CommunityTable, error) {` 那个方法之后加 `CommunityStatus`。这些名字在 runtime 测试包里已占用,新增辅助先 grep 防重名 |
-| `internal/usage/store/cost_source_fixture_test.go`、`migration_cost_source_test.go`、`cost_source_index_test.go`、`reprice_buckets_test.go`、`reprice_selector_test.go` | `costSourceFact`、`costSourceFacts`、`seedCostSourceFacts`、`openPathForTest`、`downgradeToPreCostSource`、`assertCostSource`、`sentinelBucketOffset`、`exactSnapshotModel` | 名字已占用(store 测试包) |
+| `internal/usage/store/cost_source_fixture_test.go`、`migration_cost_source_test.go`、`reprice_buckets_test.go`、`reprice_selector_test.go` | `costSourceFact`、`costSourceFacts`、`seedCostSourceFacts`、`openPathForTest`、`downgradeToPreCostSource`、`assertCostSource`、`sentinelBucketOffset`、`exactSnapshotModel` | 名字已占用(store 测试包) |
 | `internal/usage/store/cost_source_probe_test.go` | `func costSourceProbeUnderLiveData(path string) bool`(按整段、不区分大小写认 `.vibeone`) | Batch 5 Task 5.8 的副本守护照同一规则写:macOS 默认的 APFS 上 `.VibeOne` 就是 live 目录,`EvalSymlinks` 不会把大小写规范化 |
 
 ### 共用:变异检验脚本(Task 1.1 之前建一次)
@@ -5290,7 +5290,8 @@ wc -l internal/usage/pricing/community*.go internal/usage/pricing/resolve.go int
 - Task 3.5–3.7 按 Batch 1、Batch 2 计划里的代码逐字重写,引用的原文都贴在步骤里。所以这几个 Task 的第 0 步先用 `grep` 确认锚点原文存在,任何一条对不上就停下,回头核对两批实际合入的代码,不要临场发挥。
 - Batch 1 整批审查后又合入四个修复(07e3450、c2eafa1、189c2c1、645d4be),Task 3.5、3.7 已按修复后的代码改写。2026-10-09 在 `git archive` 导出的副本里核实过:补上 `pricing.CostSource*`、`NetworkAttempt.CostSource` 与 `cost_source` 列的最小桩后,Task 3.5 的 `repriceCondition` 改动与三条选行测试、Task 3.7 的 `reprice_scope.go`、`repriceSelector` / `applyRepricePage` / `stubSelects` 改动与 `reprice_scope_test.go` 全部编译通过,`go test ./internal/usage/ ./internal/usage/store/ ./internal/usage/runtime/` 通过;Task 3.5 第 5 步与 Task 3.7 第 5 步 (a)–(f) 的变异,用其中不依赖 Batch 2 的测试跑,全部被杀死。依赖 Batch 2 的 `reprice_sources*_test.go`、`TestApplyRepricedAttemptsWritesCostSource` 与写 `cost_source` 的 `updateAttemptPrices` 没有在副本里跑。
 - **Batch 2 合入后(2026-10-09,feat/pricing-b2 的 2e2fab3)再核一遍**:在 `git archive` 导出的副本里,不加任何桩,按 Task 3.1–3.8 的原文逐字落地(代码块原样写入、「把…换成…」按原文做精确替换,每处原文都恰好命中一次)。`gofmt -l internal/` 只报 Task 3.4 删 `const attemptMetricsSQL` 后多出的空行(已在该步写明);`go vet ./internal/usage/... ./internal/app/`、`go build ./...`、`go test ./internal/usage/... ./internal/app/` 通过(副本里 `internal/usage/collector/claude` 的两条夹具测试在未改动的基线上同样失败,与本批无关,在 worktree 里通过);Task 3.5 Step 0 与 Task 3.7 Step 0 的 grep 依次命中 2、7、3、2 与 8、2、1、3 行;Task 3.1、3.2、3.4、3.5、3.6、3.7 的全部变异都按预期报错变红,依赖 Batch 2 的 `reprice_sources*_test.go`、`TestApplyRepricedAttemptsWritesCostSource` 也已跑通;Task 3.8 默认 `--- SKIP`;`GOOS=linux` / `GOOS=windows` 跨编译通过。与上一版相比只改了行号与说明,代码块一字未动。
-- **Batch 3 合并前补(2026-10-09,df3fc3b、ab55b3d、d6fca7f)**:社区价行写回不看快照 ID;迁移 015 不回填;`network_attempts_cost_source_idx` 改由开库后的后台维护补建。三个提交已同步进 Task 3.1(含 Step 3b)、Task 3.7(含 Step 1b)、Task 3.8 的代码块,代码块是从 d6fca7f 的文件 `cat` 出来逐字粘贴的。在 d6fca7f 上核对过:Task 3.1 Step 5 的六条变异命令原样执行全部输出「变异被杀死」;Task 3.7 Step 5 的 (a)–(i) 原样执行,失败信息与各条写明的一致,同样的九条改用 `/tmp/vibeone-mutate.sh` 执行也全部被杀死;Task 3.8 Step 2 原样执行,结果与预期一致。另在 aec2c7a(Batch 3 之前)的 `git archive` 副本里按 Task 3.1 的 Step 1、2、3、3b 逐步落地,每一步的失败信息与写明的一致,落地后的 `sqlite.go` 与 d6fca7f 逐字相同。没有在真机副本上重跑 Task 3.8 Step 3,文中的真机数字取自三个提交的说明与编排方实测。
+- **Batch 3 合并前补(2026-10-09,df3fc3b、ab55b3d、d6fca7f)**:社区价行写回不看快照 ID;迁移 015 不回填;`network_attempts_cost_source_idx` 改由开库后的后台维护补建。三个提交已同步进 Task 3.1(当时含 Step 3b,已在 eda2240 之后删掉,见下一条)、Task 3.7(含 Step 1b)、Task 3.8 的代码块,代码块是从 d6fca7f 的文件 `cat` 出来逐字粘贴的。在 d6fca7f 上核对过:Task 3.1 Step 5 的六条变异命令原样执行全部输出「变异被杀死」;Task 3.7 Step 5 的 (a)–(i) 原样执行,失败信息与各条写明的一致,同样的九条改用 `/tmp/vibeone-mutate.sh` 执行也全部被杀死;Task 3.8 Step 2 原样执行,结果与预期一致。另在 aec2c7a(Batch 3 之前)的 `git archive` 副本里按 Task 3.1 的 Step 1、2、3、3b 逐步落地,每一步的失败信息与写明的一致,落地后的 `sqlite.go` 与 d6fca7f 逐字相同。没有在真机副本上重跑 Task 3.8 Step 3,文中的真机数字取自三个提交的说明与编排方实测。
+- **去掉 `cost_source` 索引(2026-10-09,eda2240)**:后台补建索引在真机上占写锁 6~8 s,超过 busy_timeout,会让不走 `usageMutationMu` 的写入者报 `database is locked`(原 Open items 7)。eda2240 删掉 `cost_source_index.go`、`cost_source_index_test.go` 与 `startBackgroundMaintenance` 里的补建调用,迁移测试改为断言不存在以 `cost_source` 开头的索引,`facts.go` 的 `CostSource` 注释同步改(原 Open items 9)。Task 3.1 的测试与迁移代码块、Task 3.2 的注释已换成 eda2240 的文件原文(逐字比对一致),Step 3b 删除。在 eda2240 上核对过:Task 3.1 Step 5 的四条变异命令原样执行全部输出「变异被杀死」,`-v` 下的失败信息与各条写明的一致;在 aec2c7a(Batch 3 之前)的 `git archive` 副本里按 Step 1、3 落地,Step 2 的失败信息与写明的一致,Step 4 通过,落地后的 `sqlite.go` 与 eda2240 逐字相同。上一条里「Task 3.1 Step 5 的六条变异」只对 d6fca7f 成立。
 
 **全批约定**:
 - 所有命令都在本批 worktree 的根目录(`cd "$(git rev-parse --show-toplevel)"`)下执行,不要切到主仓库。
@@ -5298,25 +5299,25 @@ wc -l internal/usage/pricing/community*.go internal/usage/pricing/resolve.go int
 
 ---
 
-### Task 3.1: 迁移 015——`cost_source` 列(不回填,索引开库后后台补建)
+### Task 3.1: 迁移 015——`cost_source` 列(不回填,不建索引)
 
 **Files**
 - Create: `internal/usage/store/migrations/015_cost_source.sql`
 - Create: `internal/usage/store/migration_cost_source.go`
-- Create: `internal/usage/store/cost_source_index.go`(Batch 3 合并前补,见 Step 3b)
-- Modify: `internal/usage/store/sqlite.go` 的 `migrate` 循环(合入后第 181-197 行:每执行完一个迁移文件,接着跑紧随它的 Go 步骤)与 `startBackgroundMaintenance`(合入后第 72-81 行:启动对账之后补建索引,Batch 3 合并前补)
-- Test: `internal/usage/store/migration_cost_source_test.go`、`internal/usage/store/cost_source_index_test.go`(Batch 3 合并前补)
+- Modify: `internal/usage/store/sqlite.go` 的 `migrate` 循环(合入后第 180-196 行:每执行完一个迁移文件,接着跑紧随它的 Go 步骤)
+- Test: `internal/usage/store/migration_cost_source_test.go`
 
 **Interfaces**
 - Consumes: 无。015 不回填,不再引用 `pricing.CostSourceCatalog`。
 - Produces:
   - 列 `network_attempts.cost_source TEXT NOT NULL DEFAULT ''`。015 之前定的价保持空来源,所以空来源 = 未定价,或 015 之前按精选表定的价;区分看 `cost_covered`。
-  - 索引 `network_attempts_cost_source_idx ON network_attempts(cost_source, id)`:不在迁移里建,由开库后的后台维护补建(`ensureCostSourceIndex`)。
+  - 不建以 `cost_source` 开头的索引。按来源统计(Batch 4 Task 4.9 的「按社区价估算的模型」)经 `pricing_snapshot_id` 的现有索引定位,见下文「Batch 3 合并前的三次修正」。
   - store 内部的 `var migrationFollowUps map[string]func(context.Context, *sql.Tx) error`
 
-**Batch 3 合并前的两次修正**(真机副本:54 万 attempt,其中 43 万已定价):
+**Batch 3 合并前的三次修正**(真机副本:54 万 attempt,其中 43 万已定价):
 - ab55b3d 去掉回填。初版(632d239)在迁移里把已定价行一次性标为 `catalog`,由标记表 `cost_source_backfill_done` 钉成一次性。回填要改写全部已定价行,让 `store.Open` 从约 9 s 涨到 32~58 s,首个查询必超时。读侧只认 `cost_source='litellm'`(近似统计、按来源选行、Batch 4 的社区价模型清单),空来源与 `catalog` 对所有查询等价,所以干脆不回填。015 的 SQL 改成 `DROP TABLE IF EXISTS cost_source_backfill_done`,清掉早期开发版建过的标记表(不存在时是空操作)。旧行被精选价修正或别名改官方价选中重算时(按快照 ID 选,不看来源),随写回从空来源改成 `catalog`,只改这一次。
-- d6fca7f 把索引从迁移挪到开库后的后台维护。迁移里建索引让升级后首次开库多阻塞 6~7 s;挪走后 Open 回到 8.9~10.1 s,后台建索引 6~8 s。索引只加速按来源统计,补价选行不用它(见 Task 3.5 Step 4),查询没有它照样正确。
+- d6fca7f 把 `network_attempts_cost_source_idx ON network_attempts(cost_source, id)` 从迁移挪到开库后的后台维护。迁移里建索引让升级后首次开库多阻塞 6~7 s;挪走后 Open 回到 8.9~10.1 s,后台建索引 6~8 s。
+- eda2240 彻底去掉这个索引。后台的 `CREATE INDEX` 是一个自动提交的写事务,建索引的 6~8 s 里一直占着 SQLite 的写锁,比 busy_timeout(`sqliteBusyTimeoutMS = 5000`)长;持 `usageMutationMu` 只挡得住同样拿这把锁的写入者,`RecordCollectorOutcome`(`collector_state.go`)、`RecordScanProgress`、`RecordDiagnosticGap` 不拿它,恰在这段时间开写事务就报 `database is locked (5)`。索引本来只加速社区价模型统计一处(补价选行以 `logical_requests` 为外层,不用它,见 Task 3.5 Step 4),而这处统计可以改经快照定位:社区价行引用的快照 version 都是 `litellm:<sha12>:<hash>`(`snapshotIDFor` 的 catalogVersion 前缀 `pricing.CommunityVersionPrefix`;df3fc3b 之后社区价行保留的旧快照同样是这个前缀),先在 `pricing_snapshots.version` 的唯一索引上取前缀区间,再经 `network_attempts_pricing_snapshot_idx` 取行(Batch 4 Task 4.9)。所以迁移只加列,不建索引,也不留后台补建。`cost_source_index.go`、`cost_source_index_test.go` 与 `startBackgroundMaintenance` 里的补建调用一并删掉,`sqlite.go` 的后台维护回到 Batch 3 之前的样子。
 
 - [ ] **Step 1: 先写会失败的测试** `internal/usage/store/migration_cost_source_test.go`
 
@@ -5342,8 +5343,9 @@ func TestCostSourceMigrationIsIdempotentAcrossReopen(t *testing.T) {
 		}
 		db.AwaitStartupMaintenance()
 		assertColumns(t, db.db, "network_attempts", "cost_source")
-		if !hasIndexPrefix(t, db.db, "network_attempts", []string{"cost_source", "id"}) {
-			t.Fatalf("round %d: network_attempts has no cost_source index", round)
+		// 不给 cost_source 建全表索引:真机 54 万行上建索引要多阻塞 6~7 秒。
+		if hasIndexPrefix(t, db.db, "network_attempts", []string{"cost_source"}) {
+			t.Fatalf("round %d: migration built a full-table cost_source index", round)
 		}
 		if err := db.Close(); err != nil {
 			t.Fatal(err)
@@ -5391,7 +5393,7 @@ func openPathForTest(t *testing.T, path string) *Store {
 func downgradeToPreCostSource(t *testing.T, db *Store) {
 	t.Helper()
 	for _, statement := range []string{
-		`DROP INDEX network_attempts_cost_source_idx`,
+		`DROP INDEX IF EXISTS network_attempts_cost_source_idx`,
 		`ALTER TABLE network_attempts DROP COLUMN cost_source`,
 		// 早期开发版建过一次性回填标记表;删掉它,旧库形态才不会碰巧让回填被跳过。
 		`DROP TABLE IF EXISTS cost_source_backfill_done`,
@@ -5414,12 +5416,14 @@ func assertCostSource(t *testing.T, db *Store, attemptID, want string) {
 }
 ```
 
+`downgradeToPreCostSource` 的第一句 `DROP INDEX IF EXISTS network_attempts_cost_source_idx` 是 eda2240 之后的原文:当前代码不建这个索引,这句是空操作;它只为跑过早期开发版(632d239 迁移内建、d6fca7f 后台补建)的库留着——SQLite 不允许删带索引的列,不先删索引,`DROP COLUMN` 会失败。代码里不再有别处出现这个索引名。
+
 - [ ] **Step 2: 运行,确认失败**
 
 ```bash
 go test -count=1 -run '^TestCostSourceMigration' ./internal/usage/store/
 ```
-预期 FAIL。幂等用例报 `network_attempts missing column cost_source` 与 `round 0: network_attempts has no cost_source index`,不回填用例报 `DROP INDEX network_attempts_cost_source_idx: ... no such index`。
+预期 FAIL。幂等用例报 `network_attempts missing column cost_source`(每轮一行),不回填用例报 `ALTER TABLE network_attempts DROP COLUMN cost_source: SQL logic error: no such column: "cost_source" (1)`。
 
 - [ ] **Step 3: 最小实现**
 
@@ -5428,8 +5432,9 @@ go test -count=1 -run '^TestCostSourceMigration' ./internal/usage/store/
 ```sql
 -- network_attempts.cost_source 记录冻结价来自哪里:catalog(精选表)/ litellm(社区价)/
 -- 空(未定价,或 015 之前定的价)。SQLite 的 ADD COLUMN 没有 IF NOT EXISTS,而迁移文件每次
--- 开库都重放,所以加列放在 Go 侧(migration_cost_source.go),紧跟本文件在同一事务里执行;
--- 按来源统计的索引由开库后的后台维护补建(cost_source_index.go)。
+-- 开库都重放,所以加列放在 Go 侧(migration_cost_source.go),紧跟本文件在同一事务里执行。
+-- 不建 cost_source 索引:按社区价统计经 pricing_snapshot_id 的现有索引定位(社区价快照的
+-- version 以 litellm: 开头)。
 -- 不回填旧行:读侧只认 cost_source='litellm',空来源与 catalog 对所有查询等价;回填要改写
 -- 全部已定价行,真机 54 万行的库上让首次开库多阻塞 20~50 秒。
 -- 早期开发版建过的一次性回填标记表一并清掉(不存在时是空操作)。
@@ -5456,7 +5461,8 @@ var migrationFollowUps = map[string]func(context.Context, *sql.Tx) error{
 // migrateCostSource 只补 cost_source 列(SQLite 的 ADD COLUMN 是 O(1) 的元数据改动)。
 // 不回填旧行:迁移前定的价都来自精选表,而读侧只认 cost_source='litellm',空来源与 catalog
 // 对所有查询等价;回填会改写全部已定价行,让首次开库阻塞数十秒(真机 54 万行实测)。
-// 按来源统计的索引同理挪到开库后的后台维护(cost_source_index.go)。
+// 也不给 cost_source 建索引:全表建索引同样要多阻塞 6~7 秒,挪到后台又会在建索引期间
+// 挡住不走 usageMutationMu 的写入者;按社区价统计经 pricing_snapshot_id 的现有索引定位。
 func migrateCostSource(ctx context.Context, tx *sql.Tx) error {
 	var present bool
 	if err := tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM pragma_table_info('network_attempts')
@@ -5473,7 +5479,7 @@ func migrateCostSource(ctx context.Context, tx *sql.Tx) error {
 }
 ```
 
-在 `internal/usage/store/sqlite.go` 的 `migrate` 循环里,紧接现有的 `if _, execErr := tx.ExecContext(...) { ... }` 代码块(改动前第 189 行的 `}`;合入后是第 190 行)之后插入:
+在 `internal/usage/store/sqlite.go` 的 `migrate` 循环里,紧接现有的 `if _, execErr := tx.ExecContext(...) { ... }` 代码块(第 189 行的 `}`)之后插入(插入后在第 190-195 行):
 
 ```go
 		if followUp := migrationFollowUps[path]; followUp != nil {
@@ -5484,127 +5490,13 @@ func migrateCostSource(ctx context.Context, tx *sql.Tx) error {
 		}
 ```
 
-这时再跑 Step 2 的命令,两条仍然 FAIL:幂等用例只剩 `round 0: network_attempts has no cost_source index`,不回填用例仍报 `DROP INDEX ... no such index`。索引由 Step 3b 的后台维护补建。
-
-- [ ] **Step 3b(Batch 3 合并前补,d6fca7f):索引改到开库后的后台维护**
-
-先写测试 `internal/usage/store/cost_source_index_test.go`:
-
-```go
-package store
-
-import (
-	"context"
-	"errors"
-	"path/filepath"
-	"testing"
-)
-
-// 索引只为加速社区价模型统计:放进迁移会让升级后首次开库多阻塞 6~7 秒(真机 54 万行实测),
-// 所以迁移只加列,索引交给开库后的后台维护。
-func TestCostSourceMigrationLeavesIndexToBackgroundMaintenance(t *testing.T) {
-	db := openPathForTest(t, filepath.Join(t.TempDir(), "private", "usage.db"))
-	t.Cleanup(func() { _ = db.Close() })
-	downgradeToPreCostSource(t, db)
-	tx, err := db.db.BeginTx(context.Background(), nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := migrateCostSource(context.Background(), tx); err != nil {
-		t.Fatal(err)
-	}
-	if err := tx.Commit(); err != nil {
-		t.Fatal(err)
-	}
-	assertColumns(t, db.db, "network_attempts", "cost_source")
-	if hasIndexPrefix(t, db.db, "network_attempts", []string{"cost_source", "id"}) {
-		t.Fatal("migration built the cost_source index synchronously")
-	}
-	if err := db.ensureCostSourceIndex(context.Background()); err != nil {
-		t.Fatal(err)
-	}
-	if !hasIndexPrefix(t, db.db, "network_attempts", []string{"cost_source", "id"}) {
-		t.Fatal("background maintenance did not build the cost_source index")
-	}
-}
-
-// 关库或退出时后台维护被取消:不建索引、不报假错误,下次开库再建。
-func TestCostSourceIndexBuildStopsOnCancel(t *testing.T) {
-	db := openPathForTest(t, filepath.Join(t.TempDir(), "private", "usage.db"))
-	t.Cleanup(func() { _ = db.Close() })
-	if _, err := db.db.Exec(`DROP INDEX network_attempts_cost_source_idx`); err != nil {
-		t.Fatal(err)
-	}
-	ctx, cancel := context.WithCancel(context.Background())
-	cancel()
-	if err := db.ensureCostSourceIndex(ctx); !errors.Is(err, context.Canceled) {
-		t.Fatalf("cancelled build err = %v, want context.Canceled", err)
-	}
-	if hasIndexPrefix(t, db.db, "network_attempts", []string{"cost_source", "id"}) {
-		t.Fatal("cancelled build still created the index")
-	}
-}
-```
-
-运行 `go test -count=1 -run '^TestCostSourceIndex|^TestCostSourceMigrationLeavesIndex' ./internal/usage/store/`,预期编译失败:`db.ensureCostSourceIndex undefined`。
-
-新建 `internal/usage/store/cost_source_index.go`:
-
-```go
-package store
-
-import (
-	"context"
-	"errors"
-
-	"cursor/internal/logger"
-)
-
-// costSourceIndexDDL 加速「按价格来源统计」(如设置页的社区价模型清单)。查询没有它照样正确。
-const costSourceIndexDDL = `CREATE INDEX IF NOT EXISTS network_attempts_cost_source_idx ON network_attempts(cost_source, id)`
-
-// ensureCostSourceIndex 在开库后的后台维护里补索引。放进迁移会让升级后首次开库多阻塞 6~7 秒
-// (真机 54 万行实测),首个查询可能超时;这里持全局写锁执行,被取消就等下次开库再建。
-func (store *Store) ensureCostSourceIndex(ctx context.Context) error {
-	if err := usageMutationMu.LockContext(ctx); err != nil {
-		return err
-	}
-	defer usageMutationMu.Unlock()
-	_, err := store.db.ExecContext(ctx, costSourceIndexDDL)
-	return err
-}
-
-// buildCostSourceIndexOnOpen 是后台维护里的尽力而为步骤:取消直接返回,其余失败写 app.log。
-func (store *Store) buildCostSourceIndexOnOpen(ctx context.Context) {
-	err := store.ensureCostSourceIndex(ctx)
-	if err != nil && !errors.Is(err, context.Canceled) && ctx.Err() == nil {
-		logger.Errorf("用量库补建价格来源索引失败,下次开库重试: %v", err)
-	}
-}
-```
-
-在 `internal/usage/store/sqlite.go` 的 `startBackgroundMaintenance` 里,把
-
-```go
-		store.recoverMaintenanceOnOpen(store.lifetime)
-	}()
-```
-
-换成
-
-```go
-		store.recoverMaintenanceOnOpen(store.lifetime)
-		store.buildCostSourceIndexOnOpen(store.lifetime)
-	}()
-```
-
-建索引排在启动对账之后、同一个后台 goroutine 里:`Close` / `CancelBackgroundWork` 取消 `store.lifetime` 时一并叫停,`AwaitStartupMaintenance()` 返回时这一步也已结束。
+`sqlite.go` 只改这一处:`startBackgroundMaintenance` 仍只跑 `store.recoverMaintenanceOnOpen(store.lifetime)`,不加任何建索引的步骤(理由见上文 eda2240)。
 
 - [ ] **Step 4: 运行,确认通过**
 
 ```bash
 gofmt -l internal/usage/store/
-go test -count=1 -run '^TestCostSource(Migration|Index)|^TestOpen' ./internal/usage/store/
+go test -count=1 -run '^TestCostSourceMigration|^TestOpen' ./internal/usage/store/
 ```
 预期 `gofmt` 无输出,测试 `ok`。
 
@@ -5613,31 +5505,24 @@ go test -count=1 -run '^TestCostSource(Migration|Index)|^TestOpen' ./internal/us
 ```bash
 /tmp/vibeone-mutate.sh internal/usage/store/migration_cost_source.go 's/if present {/if false {/' ./internal/usage/store/ '^TestCostSourceMigrationIsIdempotentAcrossReopen$'
 /tmp/vibeone-mutate.sh internal/usage/store/migration_cost_source.go "s/DEFAULT ''\`)/DEFAULT ''; UPDATE network_attempts SET cost_source='catalog' WHERE cost_covered=1\`)/" ./internal/usage/store/ '^TestCostSourceMigrationLeavesExistingRowsUntouched$'
-/tmp/vibeone-mutate.sh internal/usage/store/migration_cost_source.go "s/DEFAULT ''\`)/DEFAULT '';\`+costSourceIndexDDL)/" ./internal/usage/store/ '^TestCostSourceMigrationLeavesIndexToBackgroundMaintenance$'
-/tmp/vibeone-mutate.sh internal/usage/store/sqlite.go '/store.buildCostSourceIndexOnOpen(store.lifetime)/d' ./internal/usage/store/ '^TestCostSourceMigrationIsIdempotentAcrossReopen$'
-/tmp/vibeone-mutate.sh internal/usage/store/cost_source_index.go 's/_, err := store.db.ExecContext(ctx, costSourceIndexDDL)/var err error/' ./internal/usage/store/ '^TestCostSourceMigrationLeavesIndexToBackgroundMaintenance$|^TestCostSourceMigrationIsIdempotentAcrossReopen$'
-/tmp/vibeone-mutate.sh internal/usage/store/cost_source_index.go 's/usageMutationMu.LockContext(ctx)/usageMutationMu.LockContext(context.Background())/;s/store.db.ExecContext(ctx, /store.db.ExecContext(context.Background(), /' ./internal/usage/store/ '^TestCostSourceIndexBuildStopsOnCancel$'
+/tmp/vibeone-mutate.sh internal/usage/store/migration_cost_source.go "s/DEFAULT ''\`)/DEFAULT ''; CREATE INDEX IF NOT EXISTS network_attempts_cost_source_idx ON network_attempts(cost_source, id)\`)/" ./internal/usage/store/ '^TestCostSourceMigrationIsIdempotentAcrossReopen$'
+/tmp/vibeone-mutate.sh internal/usage/store/migration_cost_source.go '/"migrations\/015_cost_source.sql": migrateCostSource,/d' ./internal/usage/store/ '^TestCostSourceMigrationIsIdempotentAcrossReopen$'
 ```
-六条都预期输出「变异被杀死」。对应的失败信息(加 `-v` 重跑可见):
-1. 加列不判存在:`open round 1: ... duplicate column name: cost_source`。
+四条都预期输出「变异被杀死」。对应的失败信息(加 `-v` 重跑可见):
+1. 加列不判存在:`open round 1: apply usage migration migrations/015_cost_source.sql: migrate network_attempts.cost_source: SQL logic error: duplicate column name: cost_source (1)`。
 2. 迁移里加回回填:`attempt-priced cost_source = "catalog", want ""`。
-3. 迁移里同步建索引:`migration built the cost_source index synchronously`。
-4. 后台维护不建索引:`round 0: network_attempts has no cost_source index`。
-5. `ensureCostSourceIndex` 不执行建索引语句:前一条报 `DROP INDEX network_attempts_cost_source_idx: ... no such index`(开库后没有索引可删),后一条同第 4 条。
-6. 取锁与建索引都不看 ctx:`cancelled build err = <nil>, want context.Canceled`。
-
-**已知缺口**:第 6 条只在两处同时改掉时才被杀死。单独把 `LockContext(ctx)` 或 `ExecContext(ctx, …)` 换成 `context.Background()`,`TestCostSourceIndexBuildStopsOnCancel` 照样通过(脚本退出码 1):测试传入的 ctx 进门前就已取消,只走到入口的 ctx 检查,没覆盖「停在锁上时取消」和「建索引进行中取消」。生产代码两处都传了 ctx(独立审查称在 150 万行的合成表上试过:建索引进行中取消,约 15 ms 后返回 `context.Canceled`,不留索引;本次同步文档没有复测)。测试补强见本批 Open items 8。
+3. 迁移里给 `cost_source` 建全表索引:`round 0: migration built a full-table cost_source index`。
+4. 迁移文件之后不跑 Go 步骤(`migrationFollowUps` 里没有 015):`network_attempts missing column cost_source`。
 
 - [ ] **Step 6: 提交**
 
 ```bash
 git add internal/usage/store/migrations/015_cost_source.sql internal/usage/store/migration_cost_source.go \
-  internal/usage/store/cost_source_index.go internal/usage/store/sqlite.go \
-  internal/usage/store/migration_cost_source_test.go internal/usage/store/cost_source_index_test.go
-git commit -m "feat(usage): 迁移015新增cost_source列,索引开库后后台补建"
+  internal/usage/store/sqlite.go internal/usage/store/migration_cost_source_test.go
+git commit -m "feat(usage): 迁移015新增cost_source列,不回填不建索引"
 ```
 
-实际历史是三个提交:632d239(初版,含回填与迁移内建索引)、ab55b3d(去掉回填)、d6fca7f(索引挪到后台维护)。照本 Task 重做时一次提交即可。
+实际历史是四个提交:632d239(初版,含回填与迁移内建索引)、ab55b3d(去掉回填)、d6fca7f(索引挪到后台维护)、eda2240(去掉索引与后台补建)。照本 Task 重做时一次提交即可。
 
 ---
 
@@ -5702,15 +5587,16 @@ go test -count=1 -run '^TestIngestFreezesCostSourceWithPrice$' ./internal/usage/
 
 - [ ] **Step 3: 最小实现**
 
-`internal/usage/facts.go`:在第 101 行 `PricingSnapshotID string ...` 之后、结构体的 `}` 之前插入下面三行,然后跑 `gofmt -w internal/usage/facts.go`。
+`internal/usage/facts.go`:在第 101 行 `PricingSnapshotID string ...` 之后、结构体的 `}` 之前插入下面四行,然后跑 `gofmt -w internal/usage/facts.go`。
 
 ```go
-	// CostSource 是冻结价的来源:catalog(精选表)/ litellm(社区价)/ 空(未定价)。
+	// CostSource 是冻结价的来源:catalog(精选表)/ litellm(社区价)/ 空(未定价,或迁移 015
+	// 之前按精选表定的价;两者用 CostCovered 区分)。只有 litellm 有专门含义。
 	// 与冻结价同进同退,重算范围按它筛选。
 	CostSource string `json:"costSource,omitempty"`
 ```
 
-上面三行是合入时的原文。Task 3.1 合并前改成不回填后,注释里的「空(未定价)」已不完整:空来源也包括 015 之前按精选表定的价,区分要看 `cost_covered`。注释的改正是代码改动,留给 Batch 3 Open items 9,本计划在那之前不改这段原文。
+上面四行是 eda2240 之后的原文(Batch 3 Open items 9 已处理)。合入时注释只写「空(未定价)」;015 不回填之后,空来源也包括 015 之前按精选表定的价,所以补了括号里的说明。
 
 `internal/usage/store/query_scan.go`:`attemptColumns` 的末行改为
 
@@ -6435,7 +6321,7 @@ grep -n 'repriceCandidateStatement\|ORDER BY a\.id' internal/usage/store/reprice
 ```
 预期:`ok`,包括 Batch 1 的 `TestListRepriceCandidatesHonorsSelector`、`TestListRepriceCandidatesSelectsSnapshotModels`、`TestListRepriceCandidatesPagesByCallTime`、`TestRepriceCandidateQueryWalksRequestTimeIndex`、`TestRepricePagesRebuildEachBucketBoundedTimes`;`grep` 无输出(没有第二个拼语句函数,也没有退回按 attempt ID 分页)。
 
-查询计划:补价选行固定以 `logical_requests` 为外层(`CROSS JOIN`),带上 `Sources` 后仍是 `SEARCH r USING COVERING INDEX logical_requests_time_id_idx` + `SEARCH a USING INDEX network_attempts_request_time_idx (request_id=?)`,只对同一请求内的 attempt 排序(`USE TEMP B-TREE FOR LAST TERM OF ORDER BY`),不对全部候选排序(2026-10-09 在副本里核对)。所以 Task 3.1 的 `network_attempts_cost_source_idx` 不再被补价选行使用;它仍服务 Batch 4 Task 4.9 的「按社区价估算的模型」统计(`WHERE cost_source=?`),照建不误,但不在迁移里建,由开库后的后台维护补建(Task 3.1 Step 3b),查询不能假定它已存在。
+查询计划:补价选行固定以 `logical_requests` 为外层(`CROSS JOIN`),带上 `Sources` 后仍是 `SEARCH r USING COVERING INDEX logical_requests_time_id_idx` + `SEARCH a USING INDEX network_attempts_request_time_idx (request_id=?)`,只对同一请求内的 attempt 排序(`USE TEMP B-TREE FOR LAST TERM OF ORDER BY`),不对全部候选排序(2026-10-09 在副本里核对)。所以补价选行用不到按 `cost_source` 的索引。Task 3.1 最终不给 `cost_source` 建索引(eda2240);唯一需要按来源快速统计的 Batch 4 Task 4.9「按社区价估算的模型」经快照索引定位(`pricing_snapshots.version` 的前缀区间 + `network_attempts_pricing_snapshot_idx`),不按 `cost_source` 扫全表。
 
 - [ ] **Step 5: 变异检验:按 cost_source 筛选**
 
@@ -7460,7 +7346,7 @@ git commit -m "feat(usage): 重算纳入社区价行且未变化的结果不写�
 
 **Interfaces**
 - 只用于测量,不改生产代码。费用、已定价数、近似数在修复前后的整体对比,由 Batch 5 的 Task 5.8 负责。本探针只测迁移 015 在真机数据量上的开库耗时,并按来源给已定价行分类计数:legacy(空来源,015 之前定的价)、catalog、litellm。015 不回填,所以只断言没有未知来源,不断言已定价行都有来源(Batch 3 合并前改,ab55b3d)。
-- 日志里的 `open+migrate took` 只量到 `Open` 返回为止;后台补建索引在那之后,由 `AwaitStartupMaintenance()` 等完,不计入这个耗时。
+- 日志里的 `open+migrate took` 只量到 `Open` 返回为止。015 只加列,不回填、不建索引,开库后的后台维护里也没有 015 留下的工作(eda2240 删掉了后台补建索引),所以这个耗时就是迁移 015 带来的全部开库成本。
 
 - [ ] **Step 1: 写探针**
 
@@ -7640,7 +7526,7 @@ rm -rf /tmp/vibeone-b3-mut
 ### Open items for this batch
 
 1. **锚点核对**:Task 3.5 和 3.7 的改动照 Batch 1 实际合入的代码(含整批审查后的四个修复)与 Batch 2 实际合入的代码写成,Batch 2 合入后已在副本里逐字落地、编译并跑过全部测试与变异(见本批开头「核实情况」)。每个 Task 的 Step 0 先跑 grep 确认原文存在。对不上就停下,回头核对实际合入的代码,不要按语义自行改写。尤其不要把补价候选改回按 attempt ID 分页,也不要整段替换 `repriceSelector`。
-2. **首次开库耗时(已处理,Batch 3 合并前)**:规划时在 41 万行合成数据上测得带回填的重开 2.29 s,真机副本(54 万 attempt、43 万已定价)上却让 `store.Open` 从约 9 s 涨到 32~58 s(回填改写全部已定价行,每行还触发 `network_attempt_error_au`:001 里没写 `UPDATE OF`,任何 UPDATE 都会触发);迁移里建索引又多 6~7 s。ab55b3d 去掉回填、d6fca7f 把索引挪到开库后的后台维护,Open 回到 8.9~10.1 s,后台建索引 6~8 s(见 Task 3.1)。原先「超过 10 s 就重建触发器」的备选不再需要;补价写回仍会触发它,行数只随被选中的行走。以后任何迁移都不做随行数增长的工作(见 Global Constraints)。
+2. **首次开库耗时(已处理,Batch 3 合并前)**:规划时在 41 万行合成数据上测得带回填的重开 2.29 s,真机副本(54 万 attempt、43 万已定价)上却让 `store.Open` 从约 9 s 涨到 32~58 s(回填改写全部已定价行,每行还触发 `network_attempt_error_au`:001 里没写 `UPDATE OF`,任何 UPDATE 都会触发);迁移里建索引又多 6~7 s。ab55b3d 去掉回填、d6fca7f 把索引挪到开库后的后台维护,Open 回到 8.9~10.1 s,后台建索引 6~8 s;后台建索引又会挡住不走 `usageMutationMu` 的写入者(第 7 条),eda2240 干脆不建索引(见 Task 3.1)。原先「超过 10 s 就重建触发器」的备选不再需要;补价写回仍会触发它,行数只随被选中的行走。以后任何迁移都不做随行数增长的工作(见 Global Constraints)。
 3. **`pricingMode=current` 不报近似(已定)**:`PriceProjector.ProjectAttempt` 不带来源,current 口径下近似两项恒为 0。前端从不发送 current,Batch 5 写明「近似说明只适用于快照价口径」。本批不加带来源的投影接口。
 4. **测试替身随接口扩展(已定)**:Batch 4 Task 4.9 给 `CatalogRuntime` 加 `CommunityStatus` 时,同时给 `sourcesRuntimeStub` 补 `func (stub *sourcesRuntimeStub) CommunityStatus(context.Context) (pricing.CommunityStatus, error) { return pricing.CommunityStatus{}, nil }`。
 5. **Batch 4 的接续**:`pricingMaintenanceHook` 替换 `repriceHook` 时,用到三个重算范围:
@@ -7650,9 +7536,9 @@ rm -rf /tmp/vibeone-b3-mut
 
    这三种范围本批都已有测试覆盖。
 6. **写回规则的代价**:被修正判定选中、金额没变的精选价行会改写一次,只换快照,并引发一次增量建桶。之后不再被选中,`TestRepriceStoredKeepsAmountOnNormalCuratedPriceChange` 的第二轮断言 0 钉住了这一点。真机上这部分行数与旧精选表里被拆段的条目数成正比,一次性开销。社区价行不看快照 ID(df3fc3b),社区表只改无关条目时零写回;代价是这些行留在旧快照上,直到真正变价才换。
-7. **后台建索引期间的写锁(审查意见,代码未改)**:`ensureCostSourceIndex` 的 `CREATE INDEX` 是一个自动提交的写事务,整个建索引期间(真机 6~8 s)占着 SQLite 唯一的 WAL 写锁,比 DSN 里的 busy_timeout(`sqliteBusyTimeoutMS = 5000`)长。持 `usageMutationMu` 只能挡住同样拿这把锁的写入者;`RecordCollectorOutcome`(`collector_state.go`)、`RecordScanProgress`、`RecordDiagnosticGap` 不拿它,若恰在这段时间开写事务,会在 5 s 后报 `database is locked (5)`。最可能的现场:升级后首次开库,启动增量扫描全部走零写跳过,很快写扫描结果,撞上建索引。后果是那一轮扫描的结果与进度快照没落库,横幅显示旧状态直到下一轮扫描;一次性、概率低。整库建桶缓存的长 IMMEDIATE 事务本来就有同类问题,这里是启动窗口里新增的一处。可选的处理:分步或择时建;专用连接配短 busy_timeout、忙则放弃并留到下次开库;或让这几个不拿 `usageMutationMu` 的写入者遇 `SQLITE_BUSY` 重试,并把「任何长于 busy_timeout 的后台写都会让它们失败」写进 common-mistakes。在处理之前,任何文档都不要写「后台建索引不影响写入」。
-8. **取消测试只覆盖入口检查(审查意见,代码未改)**:`TestCostSourceIndexBuildStopsOnCancel` 传入的 ctx 进门前就已取消,单独把 `LockContext(ctx)` 或 `ExecContext(ctx, …)` 换成 `context.Background()` 都不会让它变红(Task 3.1 Step 5 的已知缺口)。补强照 common-mistakes「O(全库) 的缓存构建」的测试手法拆成两条确定性测试:①先占住 `usageMutationMu`,按 goroutine 栈确认停在 `LockContext` 上再取消,断言返回 `context.Canceled`;②造一张大到建索引要几百毫秒的表,开始建之后取消,断言远早于全量耗时返回、且索引不存在。补完后两条单处变异都要被杀死。
-9. **`CostSource` 注释(审查意见,代码未改)**:`internal/usage/facts.go` 的注释仍写「空(未定价)」,015 不回填后,空来源也包括 015 之前按精选表定的价。改成「空(未定价,或 015 之前定的价;区分看 `cost_covered`)」,同时把 Task 3.2 Step 3 的原文同步。Batch 4 Task 4.8/4.9 与 Batch 5 Task 5.1/5.8 的原文只用 `cost_source='litellm'` 或 `cost_covered`,已核对过不受影响;后续新写的统计不能拿 `cost_source=''` 数未定价、拿 `cost_source='catalog'` 数精选价。
+7. **后台建索引期间的写锁(已处理,eda2240)**:d6fca7f 的 `ensureCostSourceIndex` 在开库后的后台跑 `CREATE INDEX`,这是一个自动提交的写事务,整个建索引期间(真机 6~8 s)占着 SQLite 唯一的 WAL 写锁,比 DSN 里的 busy_timeout(`sqliteBusyTimeoutMS = 5000`)长。持 `usageMutationMu` 只挡得住同样拿这把锁的写入者;`RecordCollectorOutcome`(`collector_state.go`)、`RecordScanProgress`、`RecordDiagnosticGap` 不拿它,恰在这段时间开写事务就会在 5 s 后报 `database is locked (5)`。eda2240 删掉索引与后台补建,社区价模型统计改经快照索引定位(Task 4.9),这处启动窗口里的长写事务不复存在。教训留给本批收尾回写 common-mistakes:任何长于 busy_timeout 的后台写事务都会让不拿 `usageMutationMu` 的写入者失败,挪到后台不等于没有代价;整库建桶缓存的长 IMMEDIATE 事务仍有同类问题,不在本批处理。
+8. **取消测试只覆盖入口检查(已失效,eda2240)**:针对的是 `TestCostSourceIndexBuildStopsOnCancel` 只走到入口 ctx 检查、单处把 `LockContext(ctx)` 或 `ExecContext(ctx, …)` 换成 `context.Background()` 不会变红。eda2240 把被测的 `ensureCostSourceIndex` 连同这条测试一起删掉,不再需要补强。
+9. **`CostSource` 注释(已处理,eda2240)**:`internal/usage/facts.go` 的注释原先只写「空(未定价)」,015 不回填后,空来源也包括 015 之前按精选表定的价。eda2240 改为「空(未定价,或迁移 015 之前按精选表定的价;两者用 CostCovered 区分)。只有 litellm 有专门含义。」,Task 3.2 Step 3 的原文已同步。Batch 4 Task 4.8/4.9 与 Batch 5 Task 5.1/5.8 的原文只用 `cost_source='litellm'` 或 `cost_covered`,已核对过不受影响;后续新写的统计不能拿 `cost_source=''` 数未定价、拿 `cost_source='catalog'` 数精选价。
 
 
 ---
@@ -7662,7 +7548,7 @@ rm -rf /tmp/vibeone-b3-mut
 > **前置条件**：第 1–3 批已合入 `feat/usage-pricing-litellm`。本批直接使用下面这些名字（都已在对应批次的计划里定义）：
 > - 第 1 批：`usage.RepriceSelector`、`(*store.Store).ListRepriceCandidates`、`(*store.Store).ApplyRepricedAttempts(ctx, attempts, snapshots) (int, error)`、`usageruntime.RepriceStore`、`func (adapter *Pricing) RepriceStored(ctx context.Context, repo RepriceStore, scope RepriceScope) (int, error)`、`Catalog.KnowsModel`、`withoutSupersededAliases`（`alias.go`），以及安装新精选表后会失效的 `CurrentCatalog` 内存缓存。
 > - 第 2 批：`community.go` 里的 `CommunityTableURL`、`CommunityVersionPrefix`、`MinCommunityEntries`、`MaxCommunityTableBytes`、`communityShrinkDivisor`、`ValidateCommunityReport(report CommunityReport, previousUsable int) error`、`CommunityTable{Version, SourceURL, SHA256}`（`SHA256` 是原始字节的小写 hex）、`ParseCommunityTable`、`(*CommunityTable).Lookup|Len`；`Sources`、`ResolveWithSources`、`CostSourceCatalog`、`CostSourceCommunity`、`CommunityRulePrefix`；`BuildPricingSettingsViewFromSources`（函数体先写 `catalog := sources.Catalog`，紧接着一句是 `input.Aliases = withoutSupersededAliases(catalog, input.At, input.Aliases)`）、`unresolvedModels(sources Sources, input SettingsProjectionInput)`；runtime 的 `(*Pricing).currentSources`、`CatalogRuntime.CurrentCommunity`、`catalogRuntimeStub.community`；第 2 批的桩文件 `internal/usage/pricing/community_current.go`（本批 Task 4.6 删除）。
-> - 第 3 批：`network_attempts.cost_source` 列（迁移 015 不回填：空来源 = 未定价或 015 之前的精选价，只按 `'litellm'` 认社区价；索引 `network_attempts_cost_source_idx` 由开库后的后台维护补建，不在迁移里）、`usage.NetworkAttempt.CostSource`、`usageruntime.RepriceScope{Corrections, Community bool}`、runtime 测试替身 `sourcesRuntimeStub`（`internal/usage/runtime/reprice_sources_fixture_test.go`）、`repriceHook.Start` 里的启动范围 `RepriceScope{Corrections: true, Community: true}`。
+> - 第 3 批：`network_attempts.cost_source` 列（迁移 015 不回填：空来源 = 未定价或 015 之前的精选价，只按 `'litellm'` 认社区价；不建 `cost_source` 索引，按来源统计经 `pricing_snapshot_id` 的现有索引定位，见 Task 4.9）、`usage.NetworkAttempt.CostSource`、`usageruntime.RepriceScope{Corrections, Community bool}`、runtime 测试替身 `sourcesRuntimeStub`（`internal/usage/runtime/reprice_sources_fixture_test.go`）、`repriceHook.Start` 里的启动范围 `RepriceScope{Corrections: true, Community: true}`。
 >
 > **全局约束**：函数 ≤50 行、文件 ≤300 行（`usage_agent.go` 和 `bridge/usage.go` 本来就超限，本批只让前者变短、后者只加一行）。新函数除 ctx 外最多 3 个位置参数。中文注释保持简洁，不写魔法数字。
 > 测试包都挂 `testhome.Main`，读写 usage 根下文件的测试一律走 secure 分支（`t.Setenv("HOME", t.TempDir())` + `appdata.EnsureUsageSubdir("tmp")`）。并发测试用栈握手，不用 sleep。
@@ -7673,6 +7559,8 @@ rm -rf /tmp/vibeone-b3-mut
 > **核实情况（2026-10-09，Batch 2 合入后）**：在 `git archive` 导出的副本里先逐字落地 Batch 3，再按本批原文逐字落地 Task 4.1–4.11 的全部 Go 改动（Task 4.4 的上游原表用 Batch 2 夹具加 70 条合成条目代替，不联网；Task 4.10 只落地 Go 部分，没有生成绑定、没有改前端；Task 4.12 是文案与前端，没有落地）。每处「改成 / 之后加」的原文都恰好命中一次；`gofmt -w` 后 `go vet`、`go build ./...`、`go test ./...` 通过（副本里 `internal/usage/collector/claude` 的两条夹具测试在未改动的基线上同样失败，与本批无关）；Task 4.3、4.5、4.8、4.9、4.11 的变异全部按预期变红；`go test -race ./internal/app -run 'PricingMaintenance|CatalogCheckReprice|CommunityUpdateError' -count=20` 通过；linux / windows 跨编译通过。核对中改了两处代码块的 gofmt 对齐（Task 4.3 的 `CommunityTableURL:` 一行、Task 4.11 测试里的 `repriced:` 一行）、Task 4.11 的 `usage_agent.go` 行号（Batch 3 让 `repriceHook` 多了一行）和 Task 4.8 对 `BuildPricingSettingsViewFromSources` 的描述。
 >
 > **核实情况（2026-10-09，Batch 3 合入后）**：Batch 3 合入的代码与本计划 Task 3.1–3.8 的代码块逐字一致。在 feat/pricing-b3（478be61）的 `git archive` 副本里，不加任何桩，按本批原文逐字落地 Task 4.1–4.11 的全部 Go 改动（Task 4.4 的上游原表用 `claude-opus-5-5`、`gpt-6-sol` 两条加 70 条合成的 openai chat 条目代替，不联网，`go run ./scripts/litellm-subset` 输出 `kept=72`；Task 4.10 改了 Go 与 `usageApi.js`、两个前端测试文件，没有生成绑定、没有跑前端；Task 4.12 只核对了它引用的原文都在）。每处「改成 / 之后加」的原文都恰好命中一次；`gofmt -w` 后 `go vet ./internal/usage/... ./internal/app/ ./internal/bridge/ ./scripts/...`、`go build ./...`、`go test ./...` 通过（副本里 `internal/usage/collector/claude` 的两条测试在未改动的副本上同样失败、在 worktree 里通过，与本批无关）；Task 4.3、4.5、4.8、4.9、4.11 的变异命令原样执行，`grep -c` 依次输出 `1`；`1`、`1`、`0`；`1`、`4`；`1`；`0`、`0`、`0`，`go test` 全部按各步写明的信息变红；`go test -race ./internal/app -run 'PricingMaintenance|CatalogCheckReprice|CommunityUpdateError' -count=20` 通过；本批 verification 里的 linux / windows 跨编译通过。代码块一字未改，只把 Task 4.11 对 `usage_agent.go` 行号的说明改成 Batch 3 合入后的实际行号。落地顺序上注意一点：Task 4.4 Step 7 第 1 步的 `go run ./scripts/litellm-subset` 要在写 `community_bundled.go`（以及 Task 4.5 的文件）之前跑，否则 `pricing` 包因 `go:embed` 找不到副本或缺 `bundledCommunityTable` 而编译不过；照本计划的顺序执行就是这样。
+>
+> **核实情况（2026-10-09，Batch 3 的 eda2240 之后，只涉及 Task 4.9 的 store 部分）**：eda2240 去掉了 `cost_source` 索引，Task 4.9 的 `CommunityPricedModels` 改为经快照索引定位，Step 1 的 store 测试、Step 3 的 `store/read_api.go` 代码块与 Step 5 的变异命令随之重写（见该 Task 开头的说明）；上一段里 Task 4.9 的 `grep -c` 输出 `1` 指的是旧的 perl 变异，已不适用。在 eda2240 的 `git archive` 副本里，只补 Task 4.8 `settings_community.go` 里的 `CommunityModelUsage` 类型（store 部分唯一的依赖），再从本计划逐字取出 Task 4.9 的 `community_models_test.go` 与 `read_api.go` 代码块落地：Step 2 报 `db.CommunityPricedModels undefined`、`undefined: communityPricedModelsSQL`、`undefined: communityPricedModelsArgs`；落地实现后 `gofmt -l` 无输出，`go vet ./internal/usage/store/ ./internal/usage/pricing/` 通过，`go test ./internal/usage/store ./internal/usage/pricing` 通过，两条新测试 `-count=20` 通过，`GOOS=linux go build ./internal/usage/...` 与 `GOOS=windows go build ./internal/usage/store/` 通过；Step 5 的四条变异原样执行全部输出「变异被杀死」，失败信息与各条写明的一致；把查询整段退回原文的 `WHERE cost_source=?` 也被计划断言杀死（`SCAN network_attempts`）。Task 4.9 的 runtime、service 部分没有改动，这次没有重新落地，以上一段的核对为准。副本已删除。
 
 ---
 
@@ -10247,8 +10135,10 @@ go test -overlay "$MUT/o.json" ./internal/usage/pricing -run TestSettingsViewLis
 
 ### Task 4.9: 投影接线（store 统计社区价模型、runtime 带出状态、service 带出开关）
 
+**社区价模型统计的查询形态（2026-10-09，Batch 3 的 eda2240 之后改）**：`network_attempts.cost_source` 没有索引（Task 3.1：迁移里建要多阻塞 6~7 秒，开库后后台建又会在 6~8 秒里挡住不走 `usageMutationMu` 的写入者），原文的 `WHERE cost_source=? GROUP BY provider,model` 要扫 `network_attempts` 全表。现在经已有索引定位：社区价行引用的快照 version 都是 `litellm:<sha12>:<hash>`（`snapshotIDFor` 的 catalogVersion 前缀 `pricing.CommunityVersionPrefix`；df3fc3b 之后社区价行保留的旧快照同样是这个前缀），先在 `pricing_snapshots.version` 的唯一索引上取 `[litellm:, litellm;)` 区间，再经 `network_attempts_pricing_snapshot_idx` 取行，另判 `cost_covered=1 AND cost_source=?`（与 `approximateAttemptCondition` 口径一致）。区间上下界由 `pricing.CommunityVersionPrefix` 拼出（`prefixUpperBound` 把末字节加一，即把 `:` 换成 `;`），不写字面量。真机副本上的计划是 `SEARCH a USING INDEX network_attempts_pricing_snapshot_idx (pricing_snapshot_id=?)` + `SEARCH pricing_snapshots USING INDEX sqlite_autoindex_pricing_snapshots_2 (version>? AND version<?)`。所以测试夹具必须让社区价行真的引用 `litellm:` 前缀的快照（照摄入定价落库的形态，连同快照一起 `Ingest`）；原文那种只改 `cost_source` 列造的行，`pricing_snapshot_id` 为空，新查询根本看不到它。查询计划另有一条 EXPLAIN QUERY PLAN 断言：必须出现 `network_attempts_pricing_snapshot_idx`，不得出现任何 `SCAN` 行（SQLite 在计划里写表别名，`network_attempts` 的全表扫描显示为 `SCAN a`，只查 `SCAN network_attempts` 会漏掉）。
+
 **Files**
-- Modify: `internal/usage/store/read_api.go`（在 `UnknownPricingModels` 之后新增方法）
+- Modify: `internal/usage/store/read_api.go`（在 `UnknownPricingModels` 之后新增方法、查询常量与区间上界）
 - Create: `internal/usage/store/community_models_test.go`
 - Modify: `internal/usage/runtime/repository.go:13-25`（`StoreRepository`）、`:88-93` 之后
 - Modify: `internal/usage/runtime/repository_test.go`（`repositoryStub` 补方法）
@@ -10270,45 +10160,101 @@ go test -overlay "$MUT/o.json" ./internal/usage/pricing -run TestSettingsViewLis
 
 - [ ] **Step 1: 写失败测试**
 
-`internal/usage/store/community_models_test.go`（直接改 `cost_source` 列造现场：这里只测统计查询本身，不经补价流程；`ingest_merge_test.go` 的 `mergeEvidenceBatch` 落一条 `attempt-merge`）
+`internal/usage/store/community_models_test.go`（`ingest_merge_test.go` 的 `mergeEvidenceBatch` 落一条 `attempt-merge`，按社区价定价并引用 `litellm:` 前缀的快照；快照由 `ingest_pricing_test.go` 的 `pricingSnapshotFact` 换成社区价版本后按内容 sha256 重算 ID 与 version，过得了 `Ingest` 的快照校验；`explainQueryPlan` 在 `reprice_paging_test.go`）
 
 ```go
 package store
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/json"
+	"fmt"
+	"strings"
 	"testing"
 	"time"
 
+	"cursor/internal/usage"
 	"cursor/internal/usage/pricing"
 )
 
-// 「按社区价估算的模型」只数 cost_source='litellm' 的调用;未定价与精选价的行不算。
+// 「按社区价估算的模型」只数已定价、cost_source='litellm' 的调用;未定价与精选价的行不算。
+// 查询经社区价快照定位,所以夹具照真实摄入那样让调用引用 version 以 litellm: 开头的快照;
+// 只改 cost_source 列造的行没有这样的快照,查询根本看不到它。
 func TestCommunityPricedModelsCountsOnlyLitellmAttempts(t *testing.T) {
 	db := openTestStore(t)
 	ctx := context.Background()
-	if err := db.Ingest(ctx, mergeEvidenceBatch(time.Date(2026, 8, 16, 10, 0, 0, 0, time.UTC))); err != nil {
+	if err := db.Ingest(ctx, communityPricedBatch(t)); err != nil {
 		t.Fatal(err)
 	}
 	for _, step := range []struct {
-		source string
-		want   int
+		source  string
+		covered bool
+		want    int
 	}{
-		{"", 0}, {string(pricing.CostSourceCatalog), 0}, {string(pricing.CostSourceCommunity), 1},
+		{"", true, 0}, {string(pricing.CostSourceCatalog), true, 0},
+		{string(pricing.CostSourceCommunity), false, 0}, {string(pricing.CostSourceCommunity), true, 1},
 	} {
-		if _, err := db.db.ExecContext(ctx, `UPDATE network_attempts SET cost_source=? WHERE id=?`,
-			step.source, "attempt-merge"); err != nil {
+		if _, err := db.db.ExecContext(ctx, `UPDATE network_attempts SET cost_source=?, cost_covered=? WHERE id=?`,
+			step.source, step.covered, "attempt-merge"); err != nil {
 			t.Fatal(err)
 		}
 		models, err := db.CommunityPricedModels(ctx)
 		if err != nil || len(models) != step.want {
-			t.Fatalf("cost_source=%q: community models = %#v, %v", step.source, models, err)
+			t.Fatalf("cost_source=%q covered=%v: community models = %#v, %v", step.source, step.covered, models, err)
 		}
 	}
 	models, err := db.CommunityPricedModels(ctx)
 	if err != nil || models[0].Provider != "anthropic" || models[0].Model != "claude-opus" || models[0].Count != 1 {
 		t.Fatalf("community models = %#v, %v", models, err)
 	}
+}
+
+// cost_source 没有索引(迁移 015 不建),统计必须经快照索引定位,不能扫 network_attempts 全表。
+// SQLite 在计划里写表别名:全表扫描显示为 SCAN a,所以禁止任何 SCAN 行。
+func TestCommunityPricedModelsLocatesRowsThroughSnapshotIndex(t *testing.T) {
+	db := openTestStore(t)
+	plan := explainQueryPlan(t, db, communityPricedModelsSQL, communityPricedModelsArgs())
+	if !strings.Contains(plan, "SEARCH a USING INDEX network_attempts_pricing_snapshot_idx") ||
+		strings.Contains(plan, "SCAN ") {
+		t.Fatalf("community priced models plan:\n%s", plan)
+	}
+}
+
+// communityPricedBatch 是 mergeEvidenceBatch 的那条调用,按社区价定价:引用一份 catalogVersion
+// 以 pricing.CommunityVersionPrefix 开头的快照,与 runtime 摄入定价落库的形态一致。
+func communityPricedBatch(t *testing.T) usage.IngestBatch {
+	t.Helper()
+	snapshot := communitySnapshotFact(t)
+	batch := mergeEvidenceBatch(time.Date(2026, 8, 16, 10, 0, 0, 0, time.UTC))
+	attempt := &batch.Attempts[0]
+	attempt.CostMicroUSD, attempt.CostCovered, attempt.CostFormula = usage.Int64(30), true, "litellm+base"
+	attempt.PricingSnapshotID, attempt.CostSource = snapshot.ID, string(pricing.CostSourceCommunity)
+	batch.PricingSnapshots = []usage.PricingSnapshot{snapshot}
+	return batch
+}
+
+// communitySnapshotFact 把 pricingSnapshotFact 的条目换成社区价版本重新封装,ID 与 version 照
+// 快照校验的规则(内容 sha256)重算。
+func communitySnapshotFact(t *testing.T) usage.PricingSnapshot {
+	t.Helper()
+	snapshot := pricingSnapshotFact()
+	var document struct {
+		CatalogVersion string        `json:"catalogVersion"`
+		Entry          pricing.Entry `json:"entry"`
+	}
+	if err := json.Unmarshal([]byte(snapshot.CatalogJSON), &document); err != nil {
+		t.Fatal(err)
+	}
+	document.CatalogVersion = pricing.CommunityVersionPrefix + "0123456789ab"
+	payload, err := json.Marshal(document)
+	if err != nil {
+		t.Fatal(err)
+	}
+	digest := fmt.Sprintf("%x", sha256.Sum256(payload))
+	snapshot.ID, snapshot.Version = "sha256:"+digest, document.CatalogVersion+":"+digest
+	snapshot.CatalogJSON = string(payload)
+	return snapshot
 }
 ```
 
@@ -10370,17 +10316,27 @@ func TestGetSettingsCarriesCommunityModelsAndMirrorsAutoUpdate(t *testing.T) {
 
 - [ ] **Step 2: 运行**
   `go test ./internal/usage/store -run TestCommunityPricedModels -count=1 && go test ./internal/usage/runtime ./internal/usage/service -run 'Community' -count=1`
-  预期 FAIL：`db.CommunityPricedModels undefined` / `unknown field communityStatus` / `unknown field communityModels`。
+  预期 FAIL：`db.CommunityPricedModels undefined`、`undefined: communityPricedModelsSQL`、`undefined: communityPricedModelsArgs` / `unknown field communityStatus` / `unknown field communityModels`。
 
 - [ ] **Step 3: 实现**
-  - `store/read_api.go`：
+  - `store/read_api.go`：在 `UnknownPricingModels` 之后、`var _ sqlQueryer = (*sql.Tx)(nil)` 之前加（import 已有 `context`、`fmt`、`pricing`）：
 
 ```go
+// communityVersionCeiling 与 pricing.CommunityVersionPrefix 圈出社区价快照:它们的 version 是
+// 「litellm:<sha12>:<hash>」,按字节序恰好落在 [前缀, 前缀末字节加一) 之间。
+var communityVersionCeiling = prefixUpperBound(pricing.CommunityVersionPrefix)
+
+// communityPricedModelsSQL 不按 cost_source 扫全表(迁移 015 不给它建索引):先经 version 的
+// 唯一索引找出社区价快照,再经 network_attempts_pricing_snapshot_idx 取行。社区价行必然指向
+// 社区价快照;cost_covered 与 cost_source 照判,口径与近似统计(approximateAttemptCondition)一致。
+const communityPricedModelsSQL = `SELECT a.provider, a.model, COUNT(*) FROM network_attempts a
+	WHERE a.pricing_snapshot_id IN (SELECT id FROM pricing_snapshots WHERE version >= ? AND version < ?)
+		AND a.cost_covered=1 AND a.cost_source=?
+	GROUP BY a.provider, a.model ORDER BY COUNT(*) DESC, a.provider, a.model`
+
 // CommunityPricedModels 按调用次数列出按 LiteLLM 社区价估算过的模型;只读,不拿 mutation 锁。
 func (store *Store) CommunityPricedModels(ctx context.Context) ([]pricing.CommunityModelUsage, error) {
-	rows, err := store.db.QueryContext(ctx, `SELECT provider,model,COUNT(*) FROM network_attempts
-		WHERE cost_source=? GROUP BY provider,model ORDER BY COUNT(*) DESC,provider,model`,
-		string(pricing.CostSourceCommunity))
+	rows, err := store.db.QueryContext(ctx, communityPricedModelsSQL, communityPricedModelsArgs()...)
 	if err != nil {
 		return nil, fmt.Errorf("query community priced usage models: %w", err)
 	}
@@ -10394,6 +10350,16 @@ func (store *Store) CommunityPricedModels(ctx context.Context) ([]pricing.Commun
 		items = append(items, item)
 	}
 	return items, rows.Err()
+}
+
+func communityPricedModelsArgs() []any {
+	return []any{pricing.CommunityVersionPrefix, communityVersionCeiling, string(pricing.CostSourceCommunity)}
+}
+
+// prefixUpperBound 返回以 prefix 开头的所有字符串按字节序的上界(不含):末字节加一。
+func prefixUpperBound(prefix string) string {
+	last := len(prefix) - 1
+	return prefix[:last] + string(prefix[last]+1)
 }
 ```
   - `runtime/repository.go`：`StoreRepository` 在 `UnknownPricingModels` 之后加 `CommunityPricedModels(context.Context) ([]pricing.CommunityModelUsage, error)`，并在 `UnknownPricingModels` 方法之后加：
@@ -10467,16 +10433,19 @@ func (service *Service) applyPricing(ctx context.Context, settings *usage.Settin
 
 - [ ] **Step 4: 运行** `go test ./internal/usage/... -count=1 && go build ./internal/app/`。预期 PASS。
 
-- [ ] **Step 5: 变异检验（cost_source 筛选）**
+- [ ] **Step 5: 变异检验（来源筛选、口径、经快照定位、区间上界）**
 
 ```bash
-MUT=$(mktemp -d) && cp internal/usage/store/read_api.go "$MUT/read_api.go"
-perl -0pi -e 's/WHERE cost_source=\? GROUP BY/WHERE cost_source=? OR 1=1 GROUP BY/' "$MUT/read_api.go"
-grep -c 'OR 1=1' "$MUT/read_api.go"
-printf '{"Replace":{"%s":"%s"}}' "$PWD/internal/usage/store/read_api.go" "$MUT/read_api.go" > "$MUT/o.json"
-go test -overlay "$MUT/o.json" ./internal/usage/store -run TestCommunityPricedModelsCountsOnlyLitellmAttempts -count=1
+/tmp/vibeone-mutate.sh internal/usage/store/read_api.go 's/AND a.cost_covered=1 AND a.cost_source=?/AND a.cost_covered=1 AND (a.cost_source=? OR 1=1)/' ./internal/usage/store/ '^TestCommunityPricedModels'
+/tmp/vibeone-mutate.sh internal/usage/store/read_api.go 's/AND a.cost_covered=1 AND a.cost_source=?/AND a.cost_source=?/' ./internal/usage/store/ '^TestCommunityPricedModels'
+/tmp/vibeone-mutate.sh internal/usage/store/read_api.go 's/WHERE a.pricing_snapshot_id IN (SELECT/WHERE +a.pricing_snapshot_id IN (SELECT/' ./internal/usage/store/ '^TestCommunityPricedModels'
+/tmp/vibeone-mutate.sh internal/usage/store/read_api.go 's/string(prefix\[last\]+1)/string(prefix[last])/' ./internal/usage/store/ '^TestCommunityPricedModels'
 ```
-  `grep -c` 预期 `1`；`go test` 预期 FAIL，报 `cost_source="": community models = [{...Count:1}]`。
+  四条都预期输出「变异被杀死」（sed 没改到内容时脚本退出码 2，说明原文对不上，先停下核对）。对应的失败信息（加 `-v` 重跑可见）：
+  1. 不按来源筛：`cost_source="" covered=true: community models = []pricing.CommunityModelUsage{pricing.CommunityModelUsage{Provider:"anthropic", Model:"claude-opus", Count:1}}, <nil>`。
+  2. 不判 `cost_covered`：`cost_source="litellm" covered=false: community models = [...Count:1}], <nil>`。
+  3. 一元 `+` 让 SQLite 不能用 `pricing_snapshot_id` 上的索引，结果不变、只有计划变：`TestCommunityPricedModelsLocatesRowsThroughSnapshotIndex` 报 `community priced models plan:` 后跟 `SCAN a`。把查询退回原文的 `WHERE cost_source=?` 同样落在这一条上。
+  4. 区间上界等于前缀（空区间）：`cost_source="litellm" covered=true: community models = []pricing.CommunityModelUsage{}, <nil>`。
 
 - [ ] **Step 6: 提交**
   `git add internal/usage/store internal/usage/runtime internal/usage/service && git commit -m "feat(usage): 设置页带出社区价模型、社区价表状态与自动更新开关"`
@@ -13667,7 +13636,7 @@ func openProbeTarget(ctx context.Context, t *testing.T, path string) probeTarget
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = db.Close() })
-	// 启动对账与价格来源索引补建在后台跑,读数前必须等它们结束(common-mistakes「启动维护」)。
+	// 启动对账在后台跑,读数前必须等它结束(common-mistakes「启动维护」)。
 	db.AwaitStartupMaintenance()
 	dsn := (&url.URL{Scheme: "file", Path: filepath.ToSlash(path), RawQuery: probeReaderQuery}).String()
 	reader, err := sql.Open("sqlite", dsn)

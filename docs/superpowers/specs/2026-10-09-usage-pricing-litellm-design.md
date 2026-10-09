@@ -114,7 +114,7 @@
 **迁移 015**：`network_attempts` 新增 `cost_source TEXT NOT NULL DEFAULT ''`(取值 `catalog` / `litellm` / 空)。迁移每次开库都会重放,`ADD COLUMN` 必须做成幂等(Go 侧先查 `pragma table_info`,遵循 common-mistakes「迁移里写死当时的版本号」「FTS5 大规模清空的三个坑·坑 1」)。SQLite 的 `ADD COLUMN` 只改元数据,与行数无关;迁移里只做这一件事。
 
 - **不回填**(实现时改,2026-10-09)：迁移前已定价的行保持空来源。所以空来源有两种含义:未定价,或 015 之前按精选表定的价;要区分看 `cost_covered`,不能用 `cost_source=''` 数未定价,也不能用 `cost_source='catalog'` 数精选价。读侧只认 `cost_source='litellm'`(近似统计、按来源选行、社区价模型清单),空来源与 `catalog` 对所有查询等价。回填要改写全部已定价行:真机副本(54 万 attempt、43 万已定价)上让 `store.Open` 从约 9 s 涨到 32~58 s,首个查询必超时。015 的 SQL 只剩 `DROP TABLE IF EXISTS cost_source_backfill_done`,清掉早期开发版建过的一次性回填标记表。旧行在被精选价修正或别名改官方价选中重算时(这两类按快照 ID 选行,不看来源),随写回从空来源改成 `catalog`,只改这一次。
-- **索引开库后后台补建**(实现时改,2026-10-09)：`network_attempts_cost_source_idx ON network_attempts(cost_source, id)` 只加速按来源统计(设置页「按社区价估算的模型」清单);补价选行以 `logical_requests` 为外层,不用它;查询没有它照样正确。放进迁移会让升级后首次开库多阻塞 6~7 s,所以改由开库后的后台维护(`store/cost_source_index.go`)在启动对账之后补建:持 `usageMutationMu`,被取消就直接返回、下次开库再建,其余失败写 app.log。真机副本实测:Open 回到 8.9~10.1 s,后台建索引 6~8 s。
+- **不建索引,统计经快照索引定位**(实现时改,2026-10-09)：需要按来源快速统计的只有设置页「按社区价估算的模型」清单一处;补价选行以 `logical_requests` 为外层,用不到来源索引。给 `cost_source` 建全表索引的两种做法都试过,都不可取:放进迁移,升级后首次开库多阻塞 6~7 s(真机副本 54 万 attempt);挪到开库后的后台维护,`CREATE INDEX` 是一个自动提交的写事务,建索引的 6~8 s 里一直占着 SQLite 的写锁,比 busy_timeout(5 s)长,不走 `usageMutationMu` 的写入者(`RecordCollectorOutcome`、`RecordScanProgress`、`RecordDiagnosticGap`)恰在这段时间开写事务就会报 `database is locked`。所以迁移 015 只加列,不建索引。社区价统计改经快照定位:社区价行引用的快照 version 都是 `litellm:<sha12>:<hash>`(catalogVersion 前缀是 `pricing.CommunityVersionPrefix`;社区价行写回不看快照 ID,保留下来的旧快照同样是这个前缀),查询先在 `pricing_snapshots.version` 的唯一索引上取 `[litellm:, litellm;)` 区间,再经 `network_attempts_pricing_snapshot_idx` 取行,另判 `cost_covered=1 AND cost_source='litellm'`。区间上下界由 `pricing.CommunityVersionPrefix` 拼出(上界把末字符 `:` 换成 `;`),不写字面量。真机副本的查询计划是 `SEARCH a USING INDEX network_attempts_pricing_snapshot_idx` 加 `SEARCH pricing_snapshots USING INDEX sqlite_autoindex_pricing_snapshots_2`,不扫全表。
 
 **写入**：`freezeAttemptPrice` 同时写 `cost_source`;Confidence 仍不单独落库,来源列加 Rule 前缀足以区分。
 
@@ -203,7 +203,7 @@
 - 查找顺序：精选优先(含外推与价格空档两种情况)、别名、社区兜底、归一化前缀、provider 不匹配不兜底。
 - 精选表新条目逐条与官方价比对的守护测试(延续 `TestGPT5CachedInputIsTenPercentOfInput` 的写法),Haiku 5.5 的 100k 档。
 - 遮挡修复：已安装旧表 vs 内置新表、已安装表损坏。
-- 迁移 015：重复开库幂等、旧库升级不回填、迁移不建索引而由开库后的后台维护补建、取消时不建索引。
+- 迁移 015：重复开库幂等、旧库升级不回填、不给 `cost_source` 建全表索引;社区价模型统计的查询计划经快照索引定位、不扫 `network_attempts` 全表(EXPLAIN QUERY PLAN 断言),夹具里的社区价行要真的引用 `litellm:` 前缀的快照。
 - 重算：三种触发的筛选范围、社区表模型消失保留原价、精选正常调价不动历史、精选修正重算、增量桶重建结果与整库重建一致。
 - 拉取：httptest 覆盖 304、ETag、超限、非法 JSON 保留好副本、代理设置生效(仿 `TestDefaultClientCatalogCheckFollowsManualProxy`)、请求不带识别信息。
 - 生命周期：Stop 等待、PrepareShutdown 取消、手动与自动串行。
@@ -229,7 +229,7 @@
 
 - 社区表可能出错或被篡改(仅靠 TLS):只用于精选表不认识的模型、结果标「近似」、有骤减与数值校验、保留好副本、界面暴露「不一致」清单。
 - 社区表新模型可能晚到:内置副本 + 精选表按版本补。
-- 迁移改动 `network_attempts`:只加一列(幂等,只改元数据),不回填、不在迁移里建索引,首次开库耗时不随行数增长;旧二进制读新库时多一列不影响(SQLite 按列名读)。代价有两条:空来源同时表示「未定价」与「015 之前的精选价」,区分要看 `cost_covered`;后台建索引期间(真机 6~8 s)一直占着 SQLite 的写锁,比 busy_timeout(5 s)长,不经 `usageMutationMu` 的写入者(采集结果、扫描进度、诊断缺口的记录)若恰在这段时间开写事务,会在 5 s 后报 `database is locked` 失败。通常只在升级后首次开库发生一次(上次补建被取消时,下次开库再来一次)、概率低,处理方式另行决定(计划 Batch 3 Open items 7)。
+- 迁移改动 `network_attempts`:只加一列(幂等,只改元数据),不回填、不建索引,首次开库耗时不随行数增长,开库后也没有随行数增长的后台写;旧二进制读新库时多一列不影响(SQLite 按列名读)。代价有两条:空来源同时表示「未定价」与「015 之前的精选价」,区分要看 `cost_covered`;按来源统计没有专用索引,社区价模型清单靠「社区价行引用 version 以 `litellm:` 开头的快照」定位,这条不变式由 `snapshotIDFor` 与 runtime 的 `buildPricingSnapshot` 共同保证,改快照版本格式时要同步改这条查询。不建索引的理由:迁移里建要多阻塞 6~7 s;开库后后台建会在 6~8 s 里占着写锁,挡住不走 `usageMutationMu` 的写入者(超过 busy_timeout 5 s 就报 `database is locked`),见 §4.3。
 - 桶缓存版本升级:兼容读旧版本,首次重建走后台,不挂在查询预算下。
 - 新增自动出站请求:披露、可关闭、走代理、无识别信息。
 
@@ -238,4 +238,4 @@
 - 各新模型的官方上线日(`effectiveFrom`)与 `gpt-5.6-sol` 促销起始日。
 - `requestInputTotal` 是否计入缓存读写(Haiku 5.5 的 100k 档口径)。
 - 内置社区副本的体积(过滤后)与二进制增量。
-- 迁移 015 的幂等写法与回填耗时(真机 41 万行级)。已核实(2026-10-09,真机副本 54 万 attempt、43 万已定价):回填让 Open 从约 9 s 涨到 32~58 s,迁移内建索引多 6~7 s;已改为不回填、索引开库后后台补建,见 §4.3。
+- 迁移 015 的幂等写法与回填耗时(真机 41 万行级)。已核实(2026-10-09,真机副本 54 万 attempt、43 万已定价):回填让 Open 从约 9 s 涨到 32~58 s,迁移内建索引多 6~7 s,改到开库后后台建又会在 6~8 s 里挡住不走 `usageMutationMu` 的写入者;已改为不回填、不建索引,社区价统计经快照索引定位,见 §4.3。
