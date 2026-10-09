@@ -733,6 +733,15 @@
 - **规则**:条件请求(ETag / If-Modified-Since)的前提是「本地副本就是那个 ETag 对应的内容」,发之前先核对本地内容与元数据记的 sha,对不上就发无条件请求。「读失败」这类负面缓存必须有过期时间,并在拿到核对过的好副本时清掉,否则一次瞬时故障会变成永久降级。
 - **回归入口**:`internal/usage/pricing/community_repair_test.go`(`TestRefreshRepairsCorruptCopyWhenUpstreamIsUnchanged`、`TestRefreshClearsReadFailureOnceCopyIsVerified`、`TestCurrentRereadsFailedCopyAfterReloadInterval`)。
 
+### 严格解码 + 持久化读时投影 = 降级即整个用量功能不可用(2026-10-10 已修)
+
+- **现象**:本分支构建写过一次用量设置之后,切回 main 构建,用量页整片不可用。main 的 `initializeUsageSettings` 把设置解码失败当致命错误,`unknown JSON field "count"` 一出现,agent 就起不来。
+- **根因**:两个各自合理的设计叠在一起。①`Settings.UnmarshalJSON` 在每一层用白名单 + `DisallowUnknownFields` 严格解码,本意是防 IPC 边界上的脏输入,却也用在了读库上。②写设置时把整个 `usage.Settings` 原样 `json.Marshal` 进 settings 表,其中定价投影(未定价队列的 count / reason、社区表状态、价格不一致清单)每次读取都会由 `applyPricing` 重算,存下来没有任何读者,只是给旧版本解码器埋雷。新版本给投影加字段,旧版本读库就整份拒绝。
+- **修法**:key="usage" 那一行只写用户自己的状态,键全在 main 的白名单内(`store/settings_persist.go`);本分支新增的 `communityPriceAutoUpdate` 放进 settings 表的独立行,同事务写、以 usage 行的 revision 判冲突;读取仍兼容旧版本写出的整份投影。
+- **规则**:①读时会重算的派生数据不落库,只存用户输入。②会被别的版本读到的持久数据(用户来回切换构建、降级安装),写出的形态必须是旧版本解码器能接受的子集;新字段放独立的行或键,不往旧解码器会严格检查的对象里加键。③严格解码只放在 IPC 边界上;读库时一个解不开的字段不能让整个功能起不来,能降级就降级(独立开关行解不开时沿用旧值并记 app.log)。
+- **为何漏检**:往返测试只在同一个版本里写、读,永远对得上;没有测试拿「另一个版本的解码器」核对写出的形态。
+- **回归入口**:`internal/usage/store/settings_persist_test.go`(`mainSettingsWhitelist` 是 main 白名单的副本,`TestPersistedUsageSettingsRowIsReadableByMain` 递归核对写出的 JSON;main 改白名单要同步改这份副本)、`settings_legacy_rows_test.go`(main 与早期开发版写出的旧行能读、写回一次后变成 main 可读)、`settings_community_flag_test.go`(独立行的优先级、冲突时两行都不写)。跨版本还要真机核对一次:用 main 的 `internal/usage` 包解码本分支写出的设置行。
+
 ## 诊断信息
 
 ### 截断与脱敏不在同一层,秘密跨过截断边界只剩前缀;形态规则只认自己写出的写法(2026-10-08 已修)

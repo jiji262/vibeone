@@ -159,7 +159,7 @@
 - 实现 `agent.ShutdownPreparer`,关停一开始就取消;Shutdown 取消并在关停预算内等待退出(仿 `bucketWarmHook`)。
 - 手动「立即更新」与自动拉取共用同一段逻辑,经同一个 owner 串行执行,不与启动补价并发。
 
-**设置**：usage settings 新增 `communityPriceAutoUpdate`(bool,默认 true),同步扩 settings JSON 的严格白名单。
+**设置**：usage settings 新增 `communityPriceAutoUpdate`(bool,默认 true),同步扩 RPC 方向 settings JSON 的严格白名单。落库时它不进 key="usage" 那一行,存在 settings 表的独立行 `usage.communityPriceAutoUpdate`,理由见 §8「设置行保持 main 可读」。
 
 **联网披露**(同一次改动里改完)：
 
@@ -235,6 +235,7 @@
 - 迁移改动 `network_attempts`:只加一列(幂等,只改元数据),不回填、不建索引,首次开库耗时不随行数增长,开库后也没有随行数增长的后台写;旧二进制读新库时多一列不影响(SQLite 按列名读)。代价有两条:空来源同时表示「未定价」与「015 之前的精选价」,区分要看 `cost_covered`;按来源统计没有专用索引,社区价模型清单靠「社区价行引用 version 以 `litellm:` 开头的快照」定位,这条不变式由 `snapshotIDFor` 与 runtime 的 `buildPricingSnapshot` 共同保证,改快照版本格式时要同步改这条查询。不建索引的理由:迁移里建要多阻塞 6~7 s;开库后后台建会在 6~8 s 里占着写锁,挡住不走 `usageMutationMu` 的写入者(超过 busy_timeout 5 s 就报 `database is locked`),见 §4.3。
 - 桶缓存版本升级:兼容读旧版本,首次重建走后台,不挂在查询预算下。
 - 新增自动出站请求:披露、可关闭、走代理、无识别信息。
+- 设置行保持 main 可读:用户会在 main 构建与本分支构建之间来回切换,两者共用同一个 usage.db。main 的 `Settings.UnmarshalJSON` 逐层严格解码 key="usage" 那一行(顶层只认 sources / otelEnabled / scanIntervalMinutes / backfillDays / updatedAt / pricing,pricing 只认 catalogVersion / effectiveAt / officialModels / currentPrices / modelAliases / unknownModels,unknownModels 元素只认 provider / model),多一个键就整份拒绝,`initializeUsageSettings` 随之失败,整个用量功能起不来。做法:①这一行只写用户自己的状态,即 sources 的 enabled / roots、otelEnabled、两个间隔、updatedAt 与 `pricing.modelAliases`(`store/settings_persist.go` 的 `persistedSettings`);定价投影(精选表版本、官方模型、当前价、未定价队列、社区表状态与清单、价格不一致)一律不存,读时由 `service.applyPricing` 重算,前端与 RPC 拿到的 Settings 不变;`autoRoots` 没有任何写入方,也不存。②`communityPriceAutoUpdate` 存在独立行(value_json 为 JSON 布尔),与 usage 行同事务写入,CAS 仍以 usage 行的 revision 判冲突,冲突时两行都不写;读取时独立行优先,其次是早期开发版留在 usage 行里的同名字段,都没有按默认打开;下一次写入后 usage 行里不再有它。③读取仍用本分支较宽的解码器,main 与早期开发版写出的整份投影都读得出来。代价:新增任何要落库的设置字段,都得先确认 main 认不认,不认就放独立行。回归入口:`internal/usage/store/settings_persist_test.go`(`mainSettingsWhitelist` 是 main 白名单的副本,main 改白名单要同步改)、`settings_legacy_rows_test.go`、`settings_community_flag_test.go`、`internal/usage/runtime/settings_persist_integration_test.go`。
 
 ## 9. 实现时要核实的事项
 
