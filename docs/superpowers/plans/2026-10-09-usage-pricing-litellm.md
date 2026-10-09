@@ -4,7 +4,7 @@
 
 **Goal:** 用量页的预估费用不再大片空白:精选表补齐新模型并修正过时价,精选表不认识的模型用 LiteLLM 社区价兜底并标为「近似」,界面如实展示未定价、近似与价格不一致。
 
-**Architecture:** 定价按「精选表 → 用户别名 → 社区价表」顺序查找(`pricing.ResolveWithSources`),精选表认识的模型永远不走社区价。每条调用的价格来源落进 `network_attempts.cost_source`(迁移 015),社区表内容变化或精选价被修正时只重算受影响的行并增量重建桶缓存。社区价表由新的定价维护 hook 每天最多拉取一次(netproxy、ETag、校验后原子替换),拉不到时用内置副本。
+**Architecture:** 定价按「精选表 → 用户别名 → 社区价表」顺序查找(`pricing.ResolveWithSources`),精选表认识的模型永远不走社区价。每条调用的价格来源落进 `network_attempts.cost_source`(迁移 015),社区表内容变化或精选价被修正时只重算受影响的行并增量重建桶缓存。社区价表由新的定价维护 hook 每天最多拉取一次、失败后每小时最多重试一次(netproxy、ETag、校验后原子替换),拉不到时用内置副本。
 
 **Tech Stack:** Go 1.x(modernc sqlite、Wails v3)、Vue 3 + Tailwind、node:test、Python 3(过滤脚本只在发版时运行)。
 
@@ -16,7 +16,7 @@
 - 历史费用不因正常调价改变:只重算 `cost_source='litellm'` 的行与「调用时刻适用的精选条目被修正」的行;重算出不了已定价结果的行保留原价。
 - 社区表地址写死 `https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json`;重定向只允许 githubusercontent 域;走 netproxy;通用 User-Agent,不带版本、设备信息、查询参数;带 ETag;超时 30 秒;响应上限 16 MiB(`MaxCommunityTableBytes = 16<<20`)。
 - 校验:过滤后可用条目 ≥ 50(`MinCommunityEntries`),且不少于上次好副本的一半;任一不过就保留上次的好副本。下载失败绝不用内置副本覆盖已下载的好副本。
-- 自动拉取每天最多一次;设置 `communityPriceAutoUpdate` 默认 true,界面开关名「自动更新社区价格」、按钮名「立即更新」;三句公开失败文案:「无法连接社区价格表」「社区价格表未通过校验，已保留上次的副本」「社区价格表正在更新」。
+- 自动拉取每天最多一次,失败后每小时最多重试一次(失败不记成功时间,定价维护 hook 每小时检查一次就会再拉;对外文案一律写「每天最多一次，失败后每小时最多重试一次」,与联网清单同一说法);设置 `communityPriceAutoUpdate` 默认 true,界面开关名「自动更新社区价格」、按钮名「立即更新」;三句公开失败文案:「无法连接社区价格表」「社区价格表未通过校验，已保留上次的副本」「社区价格表正在更新」。
 - 无遥测;`internal/updater` 仍只允许用户手动触发,不得因本功能恢复启动自检或轮询。
 - 联网披露同一次改完:README「联网清单」、`NetworkList.vue`、`PROXY_SCOPE` 三处与 `netProxy.test.mjs` 的 `PROXY_SCOPE_BY_ROW`。
 - 迁移文件每次 Open 都重放:清理类语句写成幂等(`IF EXISTS`,或用标记表钉成一次性),并有「重复开库」测试。迁移里不做随行数增长的工作(回填、给大表建索引),也不把这类工作挪到开库后的后台:后台的长写事务会占着 SQLite 写锁超过 busy_timeout(5 s),让不走 `usageMutationMu` 的写入者报 `database is locked`。迁移 015 因此只加列,不回填、不给 `cost_source` 建索引;按来源统计经已有索引定位(社区价模型清单走 `pricing_snapshot_id`,见 Task 3.1、Task 4.9)。
@@ -11784,6 +11784,7 @@ go test -overlay "$MUT/manual.json" ./internal/app -run TestCatalogCheckRepriceO
 - Modify: `docs/release/usage-price-catalog.md:3`、`:30`，末尾追加一节
 
 **Interfaces**
+- 拉取频率的对外说法（19984a5 起）：一律写「每天最多一次，失败后每小时最多重试一次」——失败（连不上或没通过校验）不记成功时间，定价维护 hook 每小时检查一次就会再拉，只写「每天最多一次」与代码不符。`netProxy.test.mjs` 的 `COMMUNITY_FETCH_FREQUENCY` 是这句短语的唯一出处，并从 Go 源码核对 `communityRefreshInterval`、`communityRetryInterval` 与 `pricingCheckInterval`；第 5 批设置页说明的测试从这里取短语。本 Task 的代码块、id 与译文都已同步为合入后的版本。
 - 设置页文案契约（第 5 批照写）：开关「自动更新社区价格」（en `Auto-update community prices`、ja `コミュニティ価格を自動更新`、ru `Автообновление цен сообщества`），按钮「立即更新」（en `Update now`、ja `今すぐ更新`、ru `Обновить сейчас`）。开关文案 id `d7996ed4aeb78910` 的译文由第 5 批加（它引入这个文案）。
 
 - [ ] **Step 1: 写失败测试**
@@ -11793,11 +11794,21 @@ go test -overlay "$MUT/manual.json" ./internal/app -run TestCatalogCheckRepriceO
   - 文件末尾追加：
 
 ```js
+// 拉取频率按 Go 代码核实:成功后 24 小时内不再拉(communityRefreshInterval);失败不记成功时间,
+// 距上次尝试满 1 小时(communityRetryInterval)、定价维护 hook 每小时检查一次(pricingCheckInterval)就再拉,
+// 所以失败期间最多每小时一次,不能只写「每天最多一次」。
+const COMMUNITY_FETCH_FREQUENCY = "每天最多一次，失败后每小时最多重试一次";
+
 test("社区价格表一行:README 与指南写同一个 host、频率与关闭方式", () => {
+  const refresh = source("../internal/usage/pricing/community_refresh.go");
+  assert.match(refresh, /communityRefreshInterval\s*=\s*24 \* time\.Hour/, "成功后的拉取间隔变了,改联网清单的频率");
+  assert.match(refresh, /communityRetryInterval\s*=\s*time\.Hour/, "失败后的重试间隔变了,改联网清单的频率");
+  const hook = source("../internal/app/usage_pricing_maintenance.go");
+  assert.match(hook, /const pricingCheckInterval = time\.Hour/, "定价维护 hook 的检查周期变了,改联网清单的频率");
   const readme = readFileSync(new URL("../../README.md", import.meta.url), "utf8");
   for (const [name, text] of [["README", readme], ["NetworkList", source("src/components/guide/NetworkList.vue")]]) {
     assert.ok(text.includes("raw.githubusercontent.com"), `${name} 缺社区价格表的 host`);
-    assert.ok(text.includes("每天最多一次"), `${name} 缺拉取频率`);
+    assert.ok(text.includes(COMMUNITY_FETCH_FREQUENCY), `${name} 的拉取频率没写失败后的重试`);
     assert.ok(text.includes("关闭「自动更新社区价格」"), `${name} 缺社区价格表的关闭方式`);
   }
 });
@@ -11814,20 +11825,20 @@ test("社区价格表一行:README 与指南写同一个 host、频率与关闭�
     key: "community-prices",
     dest: "GitHub",
     host: "raw.githubusercontent.com",
-    when: "自动更新社区价格打开时（默认打开）每天最多一次；你点「立即更新」时",
+    when: "自动更新社区价格打开时（默认打开）每天最多一次，失败后每小时最多重试一次；你点「立即更新」时",
     sends: "下载 LiteLLM 社区价格表的普通请求，不带应用版本与设备信息",
     off: "可以：在「设置 › 用量」关闭「自动更新社区价格」",
   },
 ```
-    文件头注释在「所以 GitHub 行写…」那一行之后加一行：`// 社区价格表(internal/usage/pricing/community_fetch.go)由定价维护 hook 每天最多拉一次,地址写死、走 netproxy、只带通用 UA。`
+    文件头注释在「所以 GitHub 行写…」那一行之后加两行：`// 社区价格表(internal/usage/pricing/community_fetch.go)由定价维护 hook 拉取,地址写死、走 netproxy、只带通用 UA;` 与 `// 成功后每天最多一次,失败(连不上或没通过校验)不记成功时间,每小时检查时会再拉,所以写明失败后每小时最多重试一次(community_refresh.go)。`。
     第 134 行和 `NetworkProxySection.vue` 第 96 行，都把 `检查更新与检查价格表，以及` 改成 `检查更新与检查价格表、拉取社区价格表，以及`。
   - `README.md` 在 GitHub 行（第 35 行）之后插入：
 
 ```
-| GitHub（`raw.githubusercontent.com`） | 自动更新社区价格打开时（默认打开）每天最多一次；你点「立即更新」时 | 下载 LiteLLM 社区价格表的普通请求，不带应用版本与设备信息 | 可以：在「设置 › 用量」关闭「自动更新社区价格」 |
+| GitHub（`raw.githubusercontent.com`） | 自动更新社区价格打开时（默认打开）每天最多一次，失败后每小时最多重试一次；你点「立即更新」时 | 下载 LiteLLM 社区价格表的普通请求，不带应用版本与设备信息 | 可以：在「设置 › 用量」关闭「自动更新社区价格」 |
 ```
     第 39 行做同样的 `检查更新与检查价格表、拉取社区价格表，以及` 替换。
-  - 重新生成 catalog：`cd frontend && npm run build`。2026-10-09 按 `plugins/static-i18n-plugin.js` 的 `sha256(源串).slice(0, 16)` 算过：会新增 `c2380b37a970e532`（设置页代理说明）、`d3d32668a7a40339`（指南代理说明）、`a08b3bec682a90ac`（when）、`51ea353aaf17d84f`（sends）、`5ca70c3215c39833`（off），并移除 `01753a518749d924`、`6a550311223fbb80`。
+  - 重新生成 catalog：`cd frontend && npm run build`。2026-10-09 按 `plugins/static-i18n-plugin.js` 的 `sha256(源串).slice(0, 16)` 算过：会新增 `c2380b37a970e532`（设置页代理说明）、`d3d32668a7a40339`（指南代理说明）、`950c936548cdf39c`（when）、`51ea353aaf17d84f`（sends）、`5ca70c3215c39833`（off），并移除 `01753a518749d924`、`6a550311223fbb80`。
   - 在 `en-US.json`、`ja-JP.json`、`ru-RU.json` 里删掉 `01753a518749d924` 和 `6a550311223fbb80` 两条，按键序加入以下五条（完整译文；前两条只在旧译文的「检查价格表」之后插入「拉取社区价格表」一项，其余逐字不变）：
     - `c2380b37a970e532`
       - en-US：`Applies to requests VibeOne itself sends: provider requests (including the Local Codex account), model lists and speed tests, web search and page fetching, requests forwarded to Cursor's official servers, Cursor account requests, license checks, update checks and pricing catalog checks, community price table downloads, and forwarding to the OTel export endpoint you originally configured. With "Manual" they go through the proxy you entered; with "Direct" they always connect directly, ignoring proxies from environment variables and the system. Local addresses always connect directly; Cursor connections that are not taken over locally and are passed straight through are not affected by this setting. Proxy addresses with a username and password are not supported yet.`
@@ -11837,10 +11848,10 @@ test("社区价格表一行:README 与指南写同一个 host、频率与关闭�
       - en-US：`The outbound proxy under Settings > Network applies to requests VibeOne itself sends: provider requests (including the Local Codex account), model lists and speed tests, web search and page fetching, requests forwarded to Cursor's official servers, Cursor account requests, license checks, update checks and pricing catalog checks, community price table downloads, and forwarding to the OTel export endpoint you originally configured. With "Manual" they go through the proxy you entered; with "Direct" they always connect directly, ignoring proxies from environment variables and the system. Local addresses always connect directly; Cursor connections that are not taken over locally and are passed straight through are not affected by this setting.`
       - ja-JP：`設定の「ネットワーク」にある送信プロキシは、VibeOne 自身が送るリクエストに適用されます：チャネルへのリクエスト（ローカル Codex アカウントを含む）、モデル一覧と速度テスト、Web 検索とページ取得、Cursor 公式へ転送するリクエスト、Cursor アカウントのリクエスト、ライセンス確認、アップデート確認と価格カタログ確認、コミュニティ価格表の取得、元々自分で設定していた OTel エクスポート先への転送。「手動」では入力したプロキシを経由し、「直接接続」では常に直接接続して、環境変数やシステムのプロキシも使いません。ローカルアドレスは常に直接接続します。ローカルで引き継がれずそのまま通過する Cursor の接続は、この設定の影響を受けません。`
       - ru-RU：`Исходящий прокси в разделе «Настройки › Сеть» действует на запросы, которые отправляет сам VibeOne: запросы к каналам (включая локальный аккаунт Codex), списки моделей и тесты скорости, веб-поиск и загрузка страниц, запросы, пересылаемые на официальные серверы Cursor, запросы аккаунта Cursor, проверка лицензии, проверка обновлений и каталога цен, загрузка таблицы цен сообщества, а также пересылка на адрес экспорта OTel, который вы настроили ранее. В режиме «Вручную» они идут через указанный вами прокси, в режиме «Напрямую» всегда подключаются напрямую, без прокси из переменных окружения и системы. Локальные адреса всегда подключаются напрямую; на соединения Cursor, которые не перехватываются локально и пропускаются напрямую, эта настройка не влияет.`
-    - `a08b3bec682a90ac`
-      - en-US：`At most once a day while “Auto-update community prices” is on (on by default); when you click “Update now”`
-      - ja-JP：`「コミュニティ価格を自動更新」がオンのとき（既定でオン）1 日に最大 1 回。「今すぐ更新」をクリックしたとき`
-      - ru-RU：`Не чаще раза в день, пока включено «Автообновление цен сообщества» (по умолчанию включено); когда вы нажимаете «Обновить сейчас»`
+    - `950c936548cdf39c`
+      - en-US：`At most once a day while “Auto-update community prices” is on (on by default), retried at most once an hour after a failure; when you click “Update now”`
+      - ja-JP：`「コミュニティ価格を自動更新」がオンのとき（既定でオン）1 日に最大 1 回、失敗した場合は 1 時間に最大 1 回再試行。「今すぐ更新」をクリックしたとき`
+      - ru-RU：`Не чаще раза в день, пока включено «Автообновление цен сообщества» (по умолчанию включено), после сбоя — повтор не чаще раза в час; когда вы нажимаете «Обновить сейчас»`
     - `51ea353aaf17d84f`
       - en-US：`A regular download request for the LiteLLM community price table, without the app version or device information`
       - ja-JP：`LiteLLM コミュニティ価格表をダウンロードする通常のリクエスト。アプリのバージョンや端末情報は含みません`
@@ -11854,7 +11865,7 @@ test("社区价格表一行:README 与指南写同一个 host、频率与关闭�
     `node -e 'for (const l of ["en-US","ja-JP","ru-RU"]) { const m=require("./src/i18n/locales/"+l+".json"); const c=require("./src/i18n/generated/catalog.json").entries; const a=Object.keys(m).sort(), b=Object.keys(c).sort(); console.log(l, JSON.stringify(a)===JSON.stringify(b)) }'`
     预期三行都是 `true`。
   - `docs/release/usage-price-catalog.md`：
-    - 第 3 行改成：`精选价格目录只随**已有 VibeOne 应用 release** 手动发布。应用启动与后台 agent 不检查精选目录的更新；用户只有点击“检查价格表更新”时才访问固定的 `jiji262/vibeone` latest-release API；装上新目录后，后台按新目录重算被修正的历史费用；计价纯函数不联网。LiteLLM 社区价格表是另一条通道，后台每天最多拉取一次（设置 › 用量可关闭），见文末「LiteLLM 社区价格表」。`
+    - 第 3 行改成：`精选价格目录只随**已有 VibeOne 应用 release** 手动发布。应用启动与后台 agent 不检查精选目录的更新；用户只有点击“检查价格表更新”时才访问固定的 `jiji262/vibeone` latest-release API；装上新目录后，后台按新目录重算被修正的历史费用；计价纯函数不联网。LiteLLM 社区价格表是另一条通道，后台每天最多拉取一次、失败后每小时最多重试一次（设置 › 用量可关闭），见文末「LiteLLM 社区价格表」。`
     - 第 30 行末句 `不要把该 workflow 改成定时任务，也不要在应用启动时调用更新检查。` 改成：`不要把该 workflow 改成定时任务，也不要在应用启动时调用精选目录的更新检查（社区价格表的每日拉取不经过这条签名通道）。`
     - 文末追加：
 
@@ -11925,6 +11936,7 @@ git diff --check
 - `usage.PricingSettingsView` 新增 `communityTable {sha256, fetchedAt?, entries, autoUpdate}`(用内置副本时没有 `fetchedAt`)、`communityModels`、`priceMismatches`。`usage.UnknownModel` 新增 `count`(不带 omitempty)和 `reason`(带 omitempty)。见 Batch 4 Task 4.8。
 - bridge 方法 `UpdateUsageCommunityPrices() (usage.CommunityPriceUpdateResult, error)`。前端 `usageApi.updateCommunityPrices()`、`usageApi.test.mjs` 与 `usageBinding.test.mjs` 的方法清单都由 Batch 4 Task 4.10 改好,本批不再重复改。
 - pricing 常量 `CommunityTableURL`(Batch 2),以及 `UnknownReasonNoPublicPrice = "no_public_price"` / `UnknownReasonOther = "other"`、`communityRefreshInterval`、`communityUserAgent`(Batch 4)。
+- `frontend/tests/netProxy.test.mjs` 的 `const COMMUNITY_FETCH_FREQUENCY = "每天最多一次，失败后每小时最多重试一次";`(Batch 4 Task 4.12、19984a5):联网清单拉取频率的唯一出处,设置页说明必须原样包含这句。
 - 「立即更新」失败时,publicError 会原样放行三种对外文案:「无法连接社区价格表」「社区价格表未通过校验，已保留上次的副本」「社区价格表正在更新」(Batch 4)。
 - `RepriceStored(ctx, repo RepriceStore, scope RepriceScope) (int, error)`,其中 `RepriceScope{Corrections, Community}`(Batch 1 + Batch 3)。
 - **核实情况(2026-10-09,Batch 2 合入后)**:在先后逐字落地了 Batch 3 与 Batch 4 Go 部分的 `git archive` 副本里,Task 5.1 Step 1 的 Go 侧 grep(第 1–6、9–11 条)全部按预期命中;Task 5.8 的两个测试文件按原文落地后 `go vet` 通过,`TestProbeSourceDirRejectsVibeOneDirectories` 通过,探针本体默认 `--- SKIP`。前端各 Task 只改前端,Batch 2 没有动前端,原文未变。所有命令都在本批 worktree 的根目录下执行(`cd "$(git rev-parse --show-toplevel)"`),不要切到主仓库。
@@ -12463,7 +12475,7 @@ git commit -m "feat(usage-ui): 用量页按费用状态渲染明细与完成文�
 - Create: `frontend/tests/usagePricingView.test.mjs`
 
 **Interfaces:**
-- Consumes: `settings.pricing.communityTable {sha256, fetchedAt?, entries}`(在用内置副本时没有 `fetchedAt`);`unknownModels [{provider, model, count, reason}]`,其中 reason 取 `no_public_price` | `other`;`communityModels [{provider, model, count}]`;`priceMismatches [{provider, model, catalogRates, communityRates}]`,rates 为 `usage.PriceRates` 形状;`usage.CommunityPriceUpdateResult` 只读 `updated`。会读 Go 源码的 `CommunityTableURL`、`UnknownReasonNoPublicPrice`、`UnknownReasonOther`、`communityRefreshInterval`、`communityUserAgent`、`netproxy.NewHTTPClient(`。
+- Consumes: `settings.pricing.communityTable {sha256, fetchedAt?, entries}`(在用内置副本时没有 `fetchedAt`);`unknownModels [{provider, model, count, reason}]`,其中 reason 取 `no_public_price` | `other`;`communityModels [{provider, model, count}]`;`priceMismatches [{provider, model, catalogRates, communityRates}]`,rates 为 `usage.PriceRates` 形状;`usage.CommunityPriceUpdateResult` 只读 `updated`。会读 Go 源码的 `CommunityTableURL`、`UnknownReasonNoPublicPrice`、`UnknownReasonOther`、`communityRefreshInterval`、`communityUserAgent`、`netproxy.NewHTTPClient(`,以及 `tests/netProxy.test.mjs` 的 `COMMUNITY_FETCH_FREQUENCY`。
 - Produces:
   - `export const COMMUNITY_AUTO_UPDATE_NOTE, UNKNOWN_MODELS_NOTE, COMMUNITY_MODELS_NOTE, PRICE_MISMATCH_NOTE`
   - `export function communityTableText(table): string`
@@ -12576,12 +12588,16 @@ test("自动更新说明的域名与 Go 侧社区表地址一致,并写明频率
   assert.match(COMMUNITY_MODELS_NOTE, /近似/);
 });
 
-test("自动更新说明的三条事实与 Go 侧拉取器一致:每天一次、通用 UA、走出站代理", () => {
+// 拉取频率与联网清单同一说法:短语取自 netProxy.test.mjs,那里已按 Go 源码核对成功间隔、失败重试间隔与检查周期。
+const COMMUNITY_FETCH_FREQUENCY = read("./netProxy.test.mjs").match(/const COMMUNITY_FETCH_FREQUENCY = "([^"]+)";/)?.[1];
+
+test("自动更新说明的三条事实与 Go 侧拉取器一致:频率同联网清单、通用 UA、走出站代理", () => {
   const source = goPricingSource();
   assert.match(source, /communityRefreshInterval\s*=\s*24 \* time\.Hour/);
   assert.match(source, /communityUserAgent\s*=\s*"Go-http-client\/1\.1"/);
   assert.match(source, /netproxy\.NewHTTPClient\(/);
-  assert.match(COMMUNITY_AUTO_UPDATE_NOTE, /每天最多一次/);
+  assert.ok(COMMUNITY_FETCH_FREQUENCY, "netProxy.test.mjs 里找不到 COMMUNITY_FETCH_FREQUENCY");
+  assert.ok(COMMUNITY_AUTO_UPDATE_NOTE.includes(COMMUNITY_FETCH_FREQUENCY), "设置页的拉取频率与联网清单不一致");
   assert.match(COMMUNITY_AUTO_UPDATE_NOTE, /不带应用版本与设备信息/);
   assert.match(COMMUNITY_AUTO_UPDATE_NOTE, /遵循出站代理设置/);
 });
@@ -12636,7 +12652,7 @@ const RATE_FIELDS = [
 ];
 
 export const COMMUNITY_AUTO_UPDATE_NOTE =
-  "每天最多一次从 raw.githubusercontent.com 下载 LiteLLM 社区价格表，是不带应用版本与设备信息的普通下载请求，遵循出站代理设置；关闭后只用已下载或随应用附带的副本。「立即更新」不受这个开关限制。";
+  "每天最多一次，失败后每小时最多重试一次，从 raw.githubusercontent.com 下载 LiteLLM 社区价格表，是不带应用版本与设备信息的普通下载请求，遵循出站代理设置；关闭后只用已下载或随应用附带的副本。「立即更新」不受这个开关限制。";
 export const UNKNOWN_MODELS_NOTE = "这些模型在内置价格表和社区价格表里都查不到价格，不计入费用合计，合计显示为下限。";
 export const COMMUNITY_MODELS_NOTE = "这些模型不在内置价格表里，费用按 LiteLLM 社区价格表估算，标为近似。";
 export const PRICE_MISMATCH_NOTE = "只用来发现内置价格表是否过时，不影响计价。单位：美元 / 百万 token。";
@@ -12762,7 +12778,7 @@ git add frontend/src/state/usagePricingView.js frontend/src/state/usageSettingsV
 git commit -m "feat(usage-ui): 社区价表状态与三张模型清单的展示文案"
 ```
 
-- [ ] **Step 6: 变异检验(提交后进行,确认域名守护和原因码映射都会红)**
+- [ ] **Step 6: 变异检验(提交后进行,确认域名守护、原因码映射与拉取频率守护都会红)**
 
 ```bash
 cd "$(git rev-parse --show-toplevel)/frontend"
@@ -12772,9 +12788,12 @@ git checkout -- src/state/usagePricingView.js
 sed -i '' 's/if (code === REASON_OTHER) return "其他";//' src/state/usagePricingView.js
 node --test tests/usagePricingView.test.mjs; echo "exit=$?"
 git checkout -- src/state/usagePricingView.js
+sed -i '' 's/每天最多一次，失败后每小时最多重试一次，从/每天最多一次从/' src/state/usagePricingView.js
+node --test tests/usagePricingView.test.mjs; echo "exit=$?"
+git checkout -- src/state/usagePricingView.js
 ```
 
-Expected: 第一次运行时「自动更新说明的域名…」FAIL,第二次运行时「未定价清单…原因码与 Go 侧一致…」FAIL,两次都输出 `exit=1`。还原后工作区干净。
+Expected: 第一次运行时「自动更新说明的域名…」FAIL,第二次运行时「未定价清单…原因码与 Go 侧一致…」FAIL,第三次运行时「自动更新说明的三条事实…」FAIL(`设置页的拉取频率与联网清单不一致`),三次都输出 `exit=1`。还原后工作区干净。
 
 ---
 
@@ -13490,7 +13509,7 @@ cat > /tmp/vibeone-batch5-i18n/translations.json <<'EOF'
   "{0} 个模型": { "en-US": "{0} models", "ja-JP": "{0} モデル", "ru-RU": "моделей: {0}" },
   "上次成功更新 {0}": { "en-US": "Last updated {0}", "ja-JP": "最終更新 {0}", "ru-RU": "Последнее обновление {0}" },
   "尚未下载，使用随应用附带的副本": { "en-US": "Not downloaded yet; using the copy bundled with the app", "ja-JP": "まだダウンロードしていません。アプリ同梱のコピーを使用中", "ru-RU": "Ещё не загружена; используется копия, поставляемая с приложением" },
-  "每天最多一次从 raw.githubusercontent.com 下载 LiteLLM 社区价格表，是不带应用版本与设备信息的普通下载请求，遵循出站代理设置；关闭后只用已下载或随应用附带的副本。「立即更新」不受这个开关限制。": { "en-US": "Downloads the LiteLLM community pricing table from raw.githubusercontent.com at most once a day — a plain download request with no app version or device information that follows the outbound proxy setting. When off, only the downloaded or bundled copy is used. “Update now” works regardless of this switch.", "ja-JP": "1 日に最大 1 回、raw.githubusercontent.com から LiteLLM コミュニティ価格表をダウンロードします。アプリのバージョンやデバイス情報を含まない通常のダウンロード要求で、送信プロキシの設定に従います。オフにすると、ダウンロード済みまたはアプリ同梱のコピーだけを使います。「今すぐ更新」はこのスイッチに関係なく使えます。", "ru-RU": "Не чаще раза в день загружает таблицу цен сообщества LiteLLM с raw.githubusercontent.com — обычный запрос на загрузку без версии приложения и сведений об устройстве, с учётом настройки исходящего прокси. Если выключено, используется только загруженная или поставляемая с приложением копия. «Обновить сейчас» работает независимо от этого переключателя." },
+  "每天最多一次，失败后每小时最多重试一次，从 raw.githubusercontent.com 下载 LiteLLM 社区价格表，是不带应用版本与设备信息的普通下载请求，遵循出站代理设置；关闭后只用已下载或随应用附带的副本。「立即更新」不受这个开关限制。": { "en-US": "Downloads the LiteLLM community pricing table from raw.githubusercontent.com at most once a day, retrying at most once an hour after a failure — a plain download request with no app version or device information that follows the outbound proxy setting. When off, only the downloaded or bundled copy is used. “Update now” works regardless of this switch.", "ja-JP": "1 日に最大 1 回（失敗した場合は 1 時間に最大 1 回再試行）、raw.githubusercontent.com から LiteLLM コミュニティ価格表をダウンロードします。アプリのバージョンやデバイス情報を含まない通常のダウンロード要求で、送信プロキシの設定に従います。オフにすると、ダウンロード済みまたはアプリ同梱のコピーだけを使います。「今すぐ更新」はこのスイッチに関係なく使えます。", "ru-RU": "Не чаще раза в день (после сбоя — повтор не чаще раза в час) загружает таблицу цен сообщества LiteLLM с raw.githubusercontent.com — обычный запрос на загрузку без версии приложения и сведений об устройстве, с учётом настройки исходящего прокси. Если выключено, используется только загруженная или поставляемая с приложением копия. «Обновить сейчас» работает независимо от этого переключателя." },
   "这些模型在内置价格表和社区价格表里都查不到价格，不计入费用合计，合计显示为下限。": { "en-US": "Neither the built-in catalog nor the community table has a price for these models; they are left out of the cost total, which is then shown as a lower bound.", "ja-JP": "これらのモデルは内蔵カタログにもコミュニティ価格表にも価格がありません。費用の合計には含まれず、合計は下限として表示されます。", "ru-RU": "Для этих моделей нет цены ни во встроенном каталоге, ни в таблице сообщества; они не входят в итоговую стоимость, которая поэтому показана как нижняя граница." },
   "这些模型不在内置价格表里，费用按 LiteLLM 社区价格表估算，标为近似。": { "en-US": "These models are not in the built-in catalog; their cost is estimated from the LiteLLM community pricing table and marked approximate.", "ja-JP": "これらのモデルは内蔵カタログにないため、費用は LiteLLM コミュニティ価格表で推定し、概算として表示します。", "ru-RU": "Этих моделей нет во встроенном каталоге; их стоимость оценивается по таблице цен сообщества LiteLLM и помечается как приблизительная." },
   "只用来发现内置价格表是否过时，不影响计价。单位：美元 / 百万 token。": { "en-US": "Only used to spot an outdated built-in catalog; it does not affect pricing. Unit: USD per million tokens.", "ja-JP": "内蔵カタログが古くなっていないかを確認するためだけのもので、費用計算には影響しません。単位：米ドル / 100 万 token。", "ru-RU": "Нужно только чтобы заметить устаревший встроенный каталог; на расчёт стоимости не влияет. Единица: доллары США за миллион токенов." },
