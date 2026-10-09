@@ -166,9 +166,9 @@ func composeUsageAgent(input usageAgentCompositionInput) (agent.RunnerConfig, er
 		Scheduler: scheduler, Hooks: hooks}, nil
 }
 
-// repriceHook 在 agent 启动后后台给历史上未定价的 attempts 补价。
-// 摄入冻结价策略让引擎/目录升级只作用于新数据,存量 canonical_usage_unknown
-// 行靠这条启动自愈路径追平;没有可补的行时只花一次分页只读扫描。
+// repriceHook 在 agent 启动后后台补价:历史上未定价的 attempts,以及冻结时引用的
+// 精选条目已被当前精选表修正的已定价 attempts。摄入冻结价策略让引擎和目录升级只作用于
+// 新数据,存量行靠这条启动自愈路径追平;没有可补的行时只花一次分页只读扫描。
 type repriceHook struct {
 	pricing *usageruntime.Pricing
 	store   *store.Store
@@ -179,7 +179,7 @@ func (hook *repriceHook) Start(context.Context) error {
 	ctx, cancel := context.WithCancel(context.Background())
 	hook.cancel = cancel
 	go func() {
-		count, err := hook.pricing.RepriceStored(ctx, hook.store)
+		count, err := hook.pricing.RepriceStored(ctx, hook.store, usageruntime.RepriceScope{Corrections: true})
 		if err != nil && ctx.Err() == nil {
 			logger.Errorf("历史用量补价失败: %v", err)
 			return

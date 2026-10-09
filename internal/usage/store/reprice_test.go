@@ -27,7 +27,7 @@ func TestRepriceRoundTripUpdatesAttemptAndBuckets(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	unpriced, err := db.ListUnpricedAttempts(context.Background(), "", 10)
+	unpriced, err := db.ListRepriceCandidates(context.Background(), usage.RepriceSelector{Unpriced: true}, "", 10)
 	if err != nil || len(unpriced) != 1 || unpriced[0].ID != "attempt-merge" {
 		t.Fatalf("unpriced = %#v, %v", unpriced, err)
 	}
@@ -47,7 +47,7 @@ func TestRepriceRoundTripUpdatesAttemptAndBuckets(t *testing.T) {
 	}
 
 	// attempt 冻结价已更新,不再出现在未定价列表里。
-	remaining, err := db.ListUnpricedAttempts(context.Background(), "", 10)
+	remaining, err := db.ListRepriceCandidates(context.Background(), usage.RepriceSelector{Unpriced: true}, "", 10)
 	if err != nil || len(remaining) != 0 {
 		t.Fatalf("remaining unpriced = %#v, %v", remaining, err)
 	}

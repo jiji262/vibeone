@@ -2,6 +2,8 @@ package runtime
 
 import (
 	"context"
+	"fmt"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -11,15 +13,22 @@ import (
 )
 
 type repriceStoreStub struct {
-	unpriced  []usage.NetworkAttempt
-	applied   []usage.NetworkAttempt
-	snapshots []usage.PricingSnapshot
+	attempts   []usage.NetworkAttempt
+	referenced []usage.PricingSnapshot
+	selectors  []usage.RepriceSelector
+	applied    []usage.NetworkAttempt
+	snapshots  []usage.PricingSnapshot
+	applyCalls int
 }
 
-func (stub *repriceStoreStub) ListUnpricedAttempts(_ context.Context, afterID string, limit int) ([]usage.NetworkAttempt, error) {
+func (stub *repriceStoreStub) ListRepriceCandidates(_ context.Context, selector usage.RepriceSelector,
+	afterID string, limit int) ([]usage.NetworkAttempt, error) {
+	if afterID == "" {
+		stub.selectors = append(stub.selectors, selector)
+	}
 	page := make([]usage.NetworkAttempt, 0, limit)
-	for _, attempt := range stub.unpriced {
-		if attempt.ID > afterID {
+	for _, attempt := range stub.attempts {
+		if attempt.ID > afterID && stubSelects(selector, attempt) {
 			page = append(page, attempt)
 		}
 		if len(page) == limit {
@@ -29,9 +38,19 @@ func (stub *repriceStoreStub) ListUnpricedAttempts(_ context.Context, afterID st
 	return page, nil
 }
 
+func stubSelects(selector usage.RepriceSelector, attempt usage.NetworkAttempt) bool {
+	unpriced := !attempt.CostCovered && attempt.CostMicroUSD == nil
+	return selector.Unpriced && unpriced || slices.Contains(selector.SnapshotIDs, attempt.PricingSnapshotID)
+}
+
+func (stub *repriceStoreStub) ListReferencedPricingSnapshots(context.Context) ([]usage.PricingSnapshot, error) {
+	return stub.referenced, nil
+}
+
 func (stub *repriceStoreStub) ApplyRepricedAttempts(_ context.Context, attempts []usage.NetworkAttempt, snapshots []usage.PricingSnapshot) (int, error) {
-	stub.applied = attempts
-	stub.snapshots = snapshots
+	stub.applyCalls++
+	stub.applied = append(stub.applied, attempts...)
+	stub.snapshots = append(stub.snapshots, snapshots...)
 	return len(attempts), nil
 }
 
@@ -39,28 +58,15 @@ func (stub *repriceStoreStub) ApplyRepricedAttempts(_ context.Context, attempts 
 // 被判 canonical_usage_unknown。引擎修复后,启动补价必须能把它们追成精确价;
 // 仍算不出价的(目录没有的模型)保持原状不写回。
 func TestRepriceStoredBackfillsClaudeShapedHistory(t *testing.T) {
-	catalog := fableCatalogFrom(time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC))
-	adapter, err := NewPricing(&catalogRuntimeStub{catalog: catalog})
-	if err != nil {
-		t.Fatal(err)
-	}
+	adapter := mustRepricePricing(t, fableCatalogFrom(time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)))
 	at := time.Date(2026, 8, 16, 10, 0, 0, 0, time.UTC)
-	claudeShaped := usage.NetworkAttempt{
-		ID: "attempt-1", Provider: "anthropic", BillingSurface: "api", Model: "claude-fable-5",
-		StartedAt: at, EndedAt: at, TokenUsage: usage.TokenUsage{
-			InputNonCached: usage.Int64(1_000_000), InputCacheRead: usage.Int64(0),
-			InputCacheWrite5m: usage.Int64(0), InputCacheWrite1h: usage.Int64(0),
-			OutputNonReasoning: usage.Int64(100_000),
-		},
-		CostUnknownReason: "canonical_usage_unknown",
-	}
-	unknownModel := usage.NetworkAttempt{
-		ID: "attempt-2", Provider: "anthropic", BillingSurface: "api", Model: "claude-mystery",
-		StartedAt: at, EndedAt: at, TokenUsage: claudeShaped.TokenUsage,
-	}
-	store := &repriceStoreStub{unpriced: []usage.NetworkAttempt{claudeShaped, unknownModel}}
+	claudeShaped := fableAttempt("attempt-1", at)
+	claudeShaped.CostUnknownReason = "canonical_usage_unknown"
+	unknownModel := fableAttempt("attempt-2", at)
+	unknownModel.Model = "claude-mystery"
+	store := &repriceStoreStub{attempts: []usage.NetworkAttempt{claudeShaped, unknownModel}}
 
-	count, err := adapter.RepriceStored(context.Background(), store)
+	count, err := adapter.RepriceStored(context.Background(), store, RepriceScope{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -82,41 +88,28 @@ func TestRepriceStoredBackfillsClaudeShapedHistory(t *testing.T) {
 
 // 一页都定不出价时不应发起任何写入。
 func TestRepriceStoredSkipsApplyWhenNothingPrices(t *testing.T) {
-	adapter, err := NewPricing(&catalogRuntimeStub{catalog: pricing.Catalog{Version: "empty"}})
-	if err != nil {
-		t.Fatal(err)
-	}
+	adapter := mustRepricePricing(t, pricing.Catalog{Version: "empty"})
 	at := time.Date(2026, 8, 16, 10, 0, 0, 0, time.UTC)
-	store := &repriceStoreStub{unpriced: []usage.NetworkAttempt{{
+	store := &repriceStoreStub{attempts: []usage.NetworkAttempt{{
 		ID: "attempt-1", Provider: "anthropic", BillingSurface: "api", Model: "claude-fable-5",
 		StartedAt: at, EndedAt: at,
 	}}}
-	count, err := adapter.RepriceStored(context.Background(), store)
+	count, err := adapter.RepriceStored(context.Background(), store, RepriceScope{})
 	if err != nil || count != 0 || store.applied != nil {
 		t.Fatalf("empty catalog reprice = %d/%v applied=%#v", count, err, store.applied)
 	}
 }
 
 // 早于目录起始日的历史调用按最早已知价外推后,ResolveModel(建快照)与 Estimate
-// (写 pricing_snapshot_id)必须落在同一条目上——两边不一致会写出指向空快照的
+// (写 pricing_snapshot_id)必须落在同一条目上。两边不一致会写出指向空快照的
 // 外键(network_attempts.pricing_snapshot_id REFERENCES pricing_snapshots(id))。
 func TestRepriceStoredExtrapolatesBeforeCatalogStartWithMatchingSnapshot(t *testing.T) {
-	adapter, err := NewPricing(&catalogRuntimeStub{catalog: fableCatalogFrom(time.Date(2026, 6, 1, 0, 0, 0, 0, time.UTC))})
-	if err != nil {
-		t.Fatal(err)
-	}
-	at := time.Date(2026, 5, 1, 10, 0, 0, 0, time.UTC)
-	store := &repriceStoreStub{unpriced: []usage.NetworkAttempt{{
-		ID: "attempt-1", Provider: "anthropic", BillingSurface: "api", Model: "claude-fable-5",
-		StartedAt: at, EndedAt: at, TokenUsage: usage.TokenUsage{
-			InputNonCached: usage.Int64(1_000_000), InputCacheRead: usage.Int64(0),
-			InputCacheWrite5m: usage.Int64(0), InputCacheWrite1h: usage.Int64(0),
-			OutputNonReasoning: usage.Int64(100_000),
-		},
-		CostUnknownReason: "model_unpriced",
-	}}}
+	adapter := mustRepricePricing(t, fableCatalogFrom(time.Date(2026, 6, 1, 0, 0, 0, 0, time.UTC)))
+	attempt := fableAttempt("attempt-1", time.Date(2026, 5, 1, 10, 0, 0, 0, time.UTC))
+	attempt.CostUnknownReason = "model_unpriced"
+	store := &repriceStoreStub{attempts: []usage.NetworkAttempt{attempt}}
 
-	count, err := adapter.RepriceStored(context.Background(), store)
+	count, err := adapter.RepriceStored(context.Background(), store, RepriceScope{})
 	if err != nil || count != 1 {
 		t.Fatalf("reprice = %d/%v", count, err)
 	}
@@ -130,6 +123,40 @@ func TestRepriceStoredExtrapolatesBeforeCatalogStartWithMatchingSnapshot(t *test
 	}
 	if len(store.snapshots) != 1 || store.snapshots[0].ID != repriced.PricingSnapshotID {
 		t.Fatalf("snapshot %#v does not back attempt %q", store.snapshots, repriced.PricingSnapshotID)
+	}
+}
+
+// 补价逐页提交:跨页时每页各写一次,不把全部结果攒到内存里最后一次写。
+func TestRepriceStoredAppliesEachPageSeparately(t *testing.T) {
+	adapter := mustRepricePricing(t, fableCatalogFrom(time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)))
+	at := time.Date(2026, 8, 16, 10, 0, 0, 0, time.UTC)
+	store := &repriceStoreStub{}
+	for index := 0; index <= repriceListPageSize; index++ {
+		store.attempts = append(store.attempts, fableAttempt(fmt.Sprintf("attempt-%05d", index), at))
+	}
+	count, err := adapter.RepriceStored(context.Background(), store, RepriceScope{})
+	if err != nil || count != repriceListPageSize+1 || store.applyCalls != 2 {
+		t.Fatalf("reprice = %d/%v, apply calls = %d", count, err, store.applyCalls)
+	}
+}
+
+func mustRepricePricing(t *testing.T, catalog pricing.Catalog) *Pricing {
+	t.Helper()
+	adapter, err := NewPricing(&catalogRuntimeStub{catalog: catalog})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return adapter
+}
+
+func fableAttempt(id string, at time.Time) usage.NetworkAttempt {
+	return usage.NetworkAttempt{
+		ID: id, Provider: "anthropic", BillingSurface: "api", Model: "claude-fable-5",
+		StartedAt: at, EndedAt: at, TokenUsage: usage.TokenUsage{
+			InputNonCached: usage.Int64(1_000_000), InputCacheRead: usage.Int64(0),
+			InputCacheWrite5m: usage.Int64(0), InputCacheWrite1h: usage.Int64(0),
+			OutputNonReasoning: usage.Int64(100_000),
+		},
 	}
 }
 
