@@ -123,6 +123,7 @@ type Result struct {
 	Family            string     `json:"family,omitempty"`
 	Rule              string     `json:"rule"`
 	SourceURL         string     `json:"sourceUrl,omitempty"`
+	Source            CostSource `json:"source,omitempty"`
 }
 
 func knownInt64(value int64) *int64 {

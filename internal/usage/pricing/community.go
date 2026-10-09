@@ -30,10 +30,11 @@ type communityKey struct {
 
 // CommunityTable 是解析后常驻内存的 LiteLLM 社区价表,按 provider + 归一化模型名索引。
 type CommunityTable struct {
-	Version   string
-	SourceURL string
-	SHA256    string
-	entries   map[communityKey]Entry
+	Version     string
+	SourceURL   string
+	SHA256      string
+	entries     map[communityKey]Entry
+	snapshotIDs map[communityKey]string
 }
 
 // CommunityReport 只统计在范围内(Anthropic / OpenAI 的 chat、responses)的条目去向。
@@ -76,24 +77,33 @@ func newCommunityTable(raw []byte) CommunityTable {
 	return CommunityTable{
 		Version:   CommunityVersionPrefix + digest[:communityVersionDigestChars],
 		SourceURL: CommunityTableURL, SHA256: digest,
-		entries: make(map[communityKey]Entry),
+		entries: make(map[communityKey]Entry), snapshotIDs: make(map[communityKey]string),
 	}
 }
 
+// add 在建索引时就算好快照 ID:社区表常驻内存,逐次摄入不再重复序列化与哈希。
 func (table *CommunityTable) add(entry Entry) {
-	table.entries[communityKey{provider: entry.Provider, model: entry.CanonicalModel}] = entry
+	key := communityKey{provider: entry.Provider, model: entry.CanonicalModel}
+	table.entries[key] = entry
+	table.snapshotIDs[key] = snapshotIDFor(table.Version, entry)
 }
 
 // Lookup 按 provider + 归一化模型名精确匹配;nil 表视为空表。
 func (table *CommunityTable) Lookup(provider, model string) (Entry, bool) {
+	entry, _, found := table.lookup(provider, model)
+	return entry, found
+}
+
+func (table *CommunityTable) lookup(provider, model string) (Entry, string, bool) {
 	if table == nil {
-		return Entry{}, false
+		return Entry{}, "", false
 	}
-	entry, found := table.entries[communityKey{provider: provider, model: NormalizeModelID(model)}]
+	key := communityKey{provider: provider, model: NormalizeModelID(model)}
+	entry, found := table.entries[key]
 	if !found {
-		return Entry{}, false
+		return Entry{}, "", false
 	}
-	return cloneEntry(entry), true
+	return cloneEntry(entry), table.snapshotIDs[key], true
 }
 
 // Len 返回可用条目数;nil 表为 0。

@@ -111,26 +111,12 @@ func withoutSupersededAliases(catalog Catalog, at time.Time, aliases map[string]
 	return kept
 }
 
-// ResolveModel checks official IDs/aliases first, then user alias targets.
-// 必须与 Estimate 共用 LookupEffective:早于目录起始日时两边要落在同一条目上,
-// 否则冻结进 attempt 的 pricing_snapshot_id 会指向一条没被写入的快照,外键拒绝插入。
+// ResolveModel 只查精选表(官方 ID / 别名 / 用户别名)。必须与 Estimate 共用
+// ResolveWithSources:早于目录起始日时两边要落在同一条目上,否则冻结进 attempt 的
+// pricing_snapshot_id 会指向一条没被写入的快照,外键拒绝插入。
 func ResolveModel(catalog Catalog, input ResolveInput) (Entry, bool) {
-	match, found := catalog.LookupEffective(LookupInput{
-		Provider: input.Provider, BillingSurface: input.BillingSurface, Model: input.Model,
-		Region: input.Region, Tier: input.Tier, At: input.At,
-	})
-	if found {
-		return match.Entry, true
-	}
-	target, found := aliasTarget(input.Aliases, input.Model)
-	if !found {
-		return Entry{}, false
-	}
-	match, found = catalog.LookupEffective(LookupInput{
-		Provider: input.Provider, BillingSurface: input.BillingSurface, Model: target,
-		Region: input.Region, Tier: input.Tier, At: input.At,
-	})
-	return match.Entry, found
+	resolution, found := ResolveWithSources(Sources{Catalog: catalog}, input)
+	return resolution.Entry, found
 }
 
 // aliasTarget 先按原名查用户别名,再按归一化后的模型名查:用户可能照库里看到的
