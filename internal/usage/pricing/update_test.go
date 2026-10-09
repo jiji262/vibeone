@@ -59,7 +59,7 @@ func TestUpdaterVerifiesDigestsSignatureAndAtomicallyInstalls(t *testing.T) {
 		t.Fatalf("check price update: %v", err)
 	}
 	installed, _ := os.ReadFile(path)
-	if string(installed) != string(payload) || result.CatalogVersion != "2026-08-17" {
+	if string(installed) != string(payload) || result.CatalogVersion != "2026-10-09" {
 		t.Fatalf("installed result = %#v", result)
 	}
 	if !result.Updated {
