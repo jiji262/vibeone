@@ -128,6 +128,7 @@ async function handleUpdateCommunity() {
       :ready="store.ready"
       :busy="store.saving"
       :result="store.communityResult"
+      :notice="store.communityNotice"
       @toggle-auto-update="handleCommunityAutoUpdate"
       @update-now="handleUpdateCommunity"
     />

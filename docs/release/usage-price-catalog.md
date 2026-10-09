@@ -35,7 +35,7 @@ gh api "repos/jiji262/vibeone/releases/tags/$TAG" \
 - 自动拉取每天最多一次，失败后至少隔一小时再试；设置 › 用量的「自动更新社区价格」可关闭，「立即更新」随时手动拉取。两者经定价维护 hook 串行执行，不与补价并发；后台工作正在跑时「立即更新」直接提示「社区价格表正在更新」，不排队。
 - 「立即更新」失败时界面只显示三句之一：「无法连接社区价格表」（网络或 HTTP 失败）、「社区价格表未通过校验，已保留上次的副本」、「社区价格表正在更新」；真实原因写进 app.log。
 - 副本存放在 `~/.vibeone/data/usage/community-prices.json`，元数据 `community-prices.meta.json`，锁 `community-prices.lock`。可用条目少于 50 条，或少于上次好副本（没有时用内置副本）的一半，就不替换，只记 app.log。
-- 内置副本 `internal/usage/pricing/community/litellm-subset.json` 随二进制发布，附 BerriAI 的 MIT 声明 `internal/usage/pricing/community/NOTICE`（上游 `enterprise/` 目录另行授权，原表不在其中）。下载的好副本优先于内置副本，内置副本永远不会写回磁盘。发版前刷新：
+- 内置副本 `internal/usage/pricing/community/litellm-subset.json` 随二进制发布，附 BerriAI 的 MIT 声明 `internal/usage/pricing/community/NOTICE`（上游 `enterprise/` 目录另行授权，原表不在其中）。NOTICE 同样嵌进二进制，显示在「设置 › 用量」价格部分底部的「查看许可声明」里；改 NOTICE 不用另做同步，`TestBundledCommunityNoticeIsEmbeddedVerbatim` 钉住嵌入内容与文件逐字节一致。下载的好副本优先于内置副本，内置副本永远不会写回磁盘。发版前刷新：
 
 ```bash
 SUBSET_DIR=$(mktemp -d)

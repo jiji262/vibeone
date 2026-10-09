@@ -97,13 +97,12 @@ test("分区不接已退役的后台采集器开关,也不用 v-html", () => {
   }
 });
 
-test("挂载时读设置与健康,显示开关、价格表版本与采集状态", async () => {
-  const { root, calls } = await mountSection({});
-  assert.deepEqual(calls.map((call) => call.name).sort(), ["GetUsageHealth", "GetUsageSettings"]);
+// 许可声明用 Go 侧嵌进二进制的 NOTICE 原文,证明内置社区价副本的 MIT 声明能在界面上看到。
+test("挂载时读设置、健康与社区价许可声明,显示开关、价格表版本、采集状态与声明", async () => {
+  const { root, calls } = await mountSection({ GetUsageCommunityPriceNotice: read("../../internal/usage/pricing/community/NOTICE") });
+  assert.deepEqual(calls.map((call) => call.name).sort(), ["GetUsageCommunityPriceNotice", "GetUsageHealth", "GetUsageSettings"]);
   const text = textOf(root);
-  assert.match(text, /2026\.10\.1/);
-  assert.match(text, /已算出的费用不变/);
-  assert.match(text, /上次成功/);
+  for (const pattern of [/2026\.10\.1/, /已算出的费用不变/, /上次成功/, /Copyright \(c\) 2023 Berri AI/]) assert.match(text, pattern);
   for (const label of ["扫描 Claude Code 历史", "扫描 Codex 历史", "实时用量统计"]) {
     assert.equal(findSwitch(root, label)?.props["aria-checked"], true, `${label} 应显示为开启`);
   }

@@ -127,7 +127,7 @@ func newBridgeForTest(t *testing.T, client UsageAgentClient, control UsageAgentC
 	return service
 }
 
-func TestUsageServiceExportsExactlyTwentyOneMethods(t *testing.T) {
+func TestUsageServiceExportsExactlyTwentyTwoMethods(t *testing.T) {
 	typeOf := reflect.TypeOf((*UsageService)(nil))
 	methods := make([]string, 0, typeOf.NumMethod())
 	for index := 0; index < typeOf.NumMethod(); index++ {
@@ -136,7 +136,7 @@ func TestUsageServiceExportsExactlyTwentyOneMethods(t *testing.T) {
 	sort.Strings(methods)
 	want := []string{
 		"CheckUsagePriceCatalogUpdate", "DeleteUsage", "ExportUsage", "GetUsageArtifact",
-		"GetUsageDashboard", "GetUsageHealth", "GetUsageRequest", "GetUsageScanStatus", "GetUsageSession",
+		"GetUsageCommunityPriceNotice", "GetUsageDashboard", "GetUsageHealth", "GetUsageRequest", "GetUsageScanStatus", "GetUsageSession",
 		"GetUsageSettings", "ListUsageDailyRecords", "ListUsageRequests", "ListUsageSessions", "RunUsageScan",
 		"SaveUsageExport", "SearchUsage", "SetUsageAgentEnabled", "StopUsageScan", "SetUsageOTelEnabled",
 		"UpdateUsageCommunityPrices", "UpdateUsageSettings",

@@ -12,6 +12,17 @@ import (
 //go:embed community/litellm-subset.json
 var bundledCommunityJSON []byte
 
+// bundledCommunityNotice 是内置副本的 MIT 版权与许可声明。MIT 要求它随每份副本一起分发,
+// 所以同样嵌进二进制,由设置 › 用量经 bridge 显示给用户。
+//
+//go:embed community/NOTICE
+var bundledCommunityNotice string
+
+// CommunityNotice 返回内置社区价副本的版权与许可声明原文。
+func CommunityNotice() string {
+	return bundledCommunityNotice
+}
+
 var bundledCommunity = sync.OnceValues(func() (*CommunityTable, error) {
 	table, report, err := ParseCommunityTable(bundledCommunityJSON)
 	if err != nil {

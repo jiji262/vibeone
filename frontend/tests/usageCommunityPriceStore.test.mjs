@@ -80,3 +80,15 @@ test("更新成功但重读设置失败时说明仍显示旧数据", async () =>
   assert.match(store.error, /设置重载失败/);
   assert.equal(store.communityResult, null);
 });
+
+test("加载时一并读社区价许可声明;读不到只是不显示,不算设置错误", async () => {
+  const notice = "MIT License\n\nCopyright (c) 2023 Berri AI\n";
+  const { store } = await loadedStore({ communityPriceNotice: async () => notice });
+  assert.equal(store.communityNotice, notice);
+  for (const communityPriceNotice of [async () => { throw new Error("bindings unavailable"); }, async () => null]) {
+    const failed = await loadedStore({ communityPriceNotice });
+    assert.equal(failed.store.communityNotice, "");
+    assert.equal(failed.store.error, "");
+    assert.equal(failed.store.ready, true);
+  }
+});

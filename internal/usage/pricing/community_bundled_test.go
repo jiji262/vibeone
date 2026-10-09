@@ -46,3 +46,15 @@ func TestBundledCommunityNoticeCarriesMITCopyright(t *testing.T) {
 		}
 	}
 }
+
+// 内置副本随二进制分发,MIT 要求版权与许可声明随每份副本一起分发:NOTICE 也要嵌进二进制,
+// 且与仓库里的文件逐字节一致(设置 › 用量经 bridge 的 GetUsageCommunityPriceNotice 显示它)。
+func TestBundledCommunityNoticeIsEmbeddedVerbatim(t *testing.T) {
+	notice, err := os.ReadFile(filepath.Join("community", "NOTICE"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := CommunityNotice(); got != string(notice) {
+		t.Fatalf("CommunityNotice() = %d bytes, community/NOTICE = %d bytes; they must be identical", len(got), len(notice))
+	}
+}

@@ -14,7 +14,7 @@ import {
 } from "@/state/usagePricingView";
 import { computed } from "vue";
 
-// 设置 › 用量 › 价格的社区价部分:表状态、立即更新、自动更新开关与三张模型清单。
+// 设置 › 用量 › 价格的社区价部分:表状态、立即更新、自动更新开关、三张模型清单与内置副本的许可声明。
 // 只展示与转发事件,读写都在 UsageSettingsSection 的 store 里。开关与按钮的名字是联网披露的契约:
 // README、指南 NetworkList 都写着「自动更新社区价格」「立即更新」,改名要同步那两处。
 const props = defineProps({
@@ -23,6 +23,8 @@ const props = defineProps({
   ready: { type: Boolean, default: false },
   busy: { type: Boolean, default: false },
   result: { type: Object, default: null },
+  // 内置社区价副本的 MIT 声明原文(Go 侧嵌进二进制的 community/NOTICE),与设置读没读到无关。
+  notice: { type: String, default: "" },
 });
 const emit = defineEmits(["toggle-auto-update", "update-now"]);
 
@@ -97,4 +99,8 @@ const listsKnown = computed(() => props.ready && Boolean(props.pricing));
       <p v-else class="mt-1 text-[12.5px] text-ink-3">目前没有不一致的条目</p>
     </div>
   </template>
+  <details v-if="notice" class="border-t border-hairline px-6 py-3 text-[12.5px] leading-[1.6] text-ink-2">
+    <summary class="cursor-pointer">随应用附带的社区价格副本取自 BerriAI/litellm，按 MIT 许可分发 · 查看许可声明</summary>
+    <pre class="mt-2 whitespace-pre-wrap break-words font-num text-[12px] text-ink-2">{{ notice }}</pre>
+  </details>
 </template>

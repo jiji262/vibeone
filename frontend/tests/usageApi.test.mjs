@@ -27,6 +27,7 @@ const methodCases = [
   ["setOTelEnabled", "SetUsageOTelEnabled", [false]],
   ["checkPriceCatalogUpdate", "CheckUsagePriceCatalogUpdate", []],
   ["updateCommunityPrices", "UpdateUsageCommunityPrices", []],
+  ["communityPriceNotice", "GetUsageCommunityPriceNotice", []],
 ];
 
 test("Wails test setup 固定浏览器 origin", () => {
@@ -46,7 +47,7 @@ test("生产模块顶层静态导入 generated UsageService binding", () => {
   assert.doesNotMatch(source, /import\(/);
 });
 
-test("UsageService 的 19 个方法逐字映射且透传参数", async () => {
+test("UsageService 的 20 个方法逐字映射且透传参数", async () => {
   const calls = [];
   const api = createUsageApi(Object.fromEntries(methodCases.map(([, method]) => [method, (...args) => {
     calls.push([method, args]);

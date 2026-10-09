@@ -78,3 +78,18 @@ test("「立即更新」的 catalog 条目只属于价格面板,英文为 Update
   assert.deepEqual([...new Set(entry.refs.map((ref) => ref.file))], ["src/components/settings/UsagePricingPanel.vue"]);
   assert.equal(JSON.parse(read("../src/i18n/locales/en-US.json"))[id], "Update now");
 });
+
+// 内置社区价副本按 MIT 随应用分发,声明要随副本一起给到用户:面板底部可展开看原文。
+// 声明是静态文本,与设置读没读到无关。
+test("面板底部可展开查看内置社区价副本的 MIT 声明原文,设置没读到时也在", async () => {
+  const notice = read("../../internal/usage/pricing/community/NOTICE");
+  for (const props of [{ ready: true, pricing: { unknownModels: [], communityModels: [], priceMismatches: [] } }, {}]) {
+    const html = await render({ ...props, notice });
+    assert.match(html, /<details[\s>]/);
+    for (const fragment of ["BerriAI/litellm", "MIT License", "Copyright (c) 2023 Berri AI", "Permission is hereby granted",
+      "THE SOFTWARE IS PROVIDED"]) {
+      assert.ok(html.includes(fragment), `缺「${fragment}」`);
+    }
+  }
+  assert.doesNotMatch(await render({ ready: true }), /<details[\s>]/, "没拿到声明时不渲染空的展开块");
+});

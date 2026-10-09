@@ -130,6 +130,7 @@ export function createUsageApi(bindings = generatedUsageBindings) {
     setOTelEnabled: (enabled) => invoke("SetUsageOTelEnabled", enabled),
     checkPriceCatalogUpdate: () => invoke("CheckUsagePriceCatalogUpdate"),
     updateCommunityPrices: () => invoke("UpdateUsageCommunityPrices"),
+    communityPriceNotice: () => invoke("GetUsageCommunityPriceNotice"),
   };
 }
 

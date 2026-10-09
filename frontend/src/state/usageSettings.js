@@ -36,7 +36,7 @@ function normalizedSettings(settings) {
 }
 
 function createStoreState() {
-  return reactive({ settings: { otelEnabled: true }, health: null, priceResult: null, communityResult: null, ready: false, loading: false, saving: false, error: "", lastAction: "", revision: 0 });
+  return reactive({ settings: { otelEnabled: true }, health: null, priceResult: null, communityResult: null, communityNotice: "", ready: false, loading: false, saving: false, error: "", lastAction: "", revision: 0 });
 }
 
 function healthTime(health) { const value = Date.parse(health?.generatedAt); return Number.isFinite(value) ? value : Number.NEGATIVE_INFINITY; }
@@ -95,7 +95,7 @@ function createLoader(store, context, api) {
   return async () => {
     store.loading = true;
     store.error = "";
-    const [settingsResult, healthResult] = await Promise.allSettled([api.settings?.(), api.health?.()]);
+    const [settingsResult, healthResult, noticeResult] = await Promise.allSettled([api.settings?.(), api.health?.(), api.communityPriceNotice?.()]);
     if (settingsResult.status === "fulfilled" && validSettings(settingsResult.value)) {
       context.confirmed = normalizedSettings(settingsResult.value);
       context.pending = [];
@@ -107,6 +107,8 @@ function createLoader(store, context, api) {
     }
     if (healthResult.status === "fulfilled" && healthResult.value) store.health = healthResult.value;
     else if (!store.error && healthResult.status === "rejected") store.error = actionError(healthResult.reason);
+    // 社区价许可声明是静态文本,与设置无关;读不到只是不显示,不占用设置的错误行。
+    if (noticeResult.status === "fulfilled" && typeof noticeResult.value === "string") store.communityNotice = noticeResult.value;
     store.loading = false;
     return store.ready ? store.settings : null;
   };
