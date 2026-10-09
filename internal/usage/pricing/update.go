@@ -184,7 +184,8 @@ func validateInstallableCatalog(catalog Catalog, at time.Time, aliases map[strin
 	if !hasEffectiveEntry(catalog, at) {
 		return fmt.Errorf("price catalog has no official entries effective at %s", at.UTC().Format(time.RFC3339))
 	}
-	return ValidateAliasesAgainstCatalog(catalog, at, aliases)
+	// 与设置页投影同一规则:键已是新表官方模型名的别名查价时不起作用,不因它拒装。
+	return ValidateAliasesAgainstCatalog(catalog, at, withoutSupersededAliases(catalog, at, aliases))
 }
 
 func hasEffectiveEntry(catalog Catalog, at time.Time) bool {
