@@ -109,9 +109,10 @@ test("设置页挂载「网络」小节,Settings.vue 只加 import 与一行挂�
 
 // 出站代理的作用范围按 Go 代码核实:渠道、模型列表、搜索抓取、Cursor 转发与账号、授权、更新都用 netproxy 的 client;
 // 价格表检查用 http.DefaultClient、OTel 转发克隆 http.DefaultTransport,启动时被 netproxy.InstallDefaultTransport 接管。
+// 社区价格表拉取用 netproxy.NewHTTPClient(internal/usage/pricing/community_fetch.go)。
 // Cursor 直接放行的 CONNECT 走 goproxy 的 ConnectDial(只认启动时的 HTTPS_PROXY 环境变量),三种模式都管不到它。
 const PROXY_SCOPE =
-  "VibeOne 自己发出的请求：渠道请求（含本机 Codex 账号）、模型列表与测速、联网搜索与网页抓取、转发给 Cursor 官方的请求、Cursor 账号的请求、授权校验、检查更新与检查价格表，以及转发到你原来配置的 OTel 导出地址。选「手动」时经由你填写的代理，选「直连」时一律直连，环境变量与系统里的代理都不用。本机地址始终直连；Cursor 未被本机接管、直接放行的连接不受这项设置影响。";
+  "VibeOne 自己发出的请求：渠道请求（含本机 Codex 账号）、模型列表与测速、联网搜索与网页抓取、转发给 Cursor 官方的请求、Cursor 账号的请求、授权校验、检查更新与检查价格表、拉取社区价格表，以及转发到你原来配置的 OTel 导出地址。选「手动」时经由你填写的代理，选「直连」时一律直连，环境变量与系统里的代理都不用。本机地址始终直连；Cursor 未被本机接管、直接放行的连接不受这项设置影响。";
 
 // 联网清单每一行在作用范围句里的对应说法;null 表示不是 VibeOne 的出站请求。
 // 新增一行时必须在这里表态,免得清单多了出站目的地,代理说明却没跟上。
@@ -124,6 +125,7 @@ const PROXY_SCOPE_BY_ROW = {
   chatgpt: ["本机 Codex 账号"],
   license: ["授权校验"],
   github: ["检查更新", "检查价格表"],
+  "community-prices": ["拉取社区价格表"],
   otel: null, // Claude Code / Codex 发到本机 18082,不是出站
   "otel-forward": ["OTel 导出地址"],
 };
@@ -148,5 +150,14 @@ test("联网清单的每个出站目的地都写进了代理作用范围", () =>
     for (const phrase of phrases ?? []) {
       assert.ok(PROXY_SCOPE.includes(phrase), `${key} 行没写进作用范围:${phrase}`);
     }
+  }
+});
+
+test("社区价格表一行:README 与指南写同一个 host、频率与关闭方式", () => {
+  const readme = readFileSync(new URL("../../README.md", import.meta.url), "utf8");
+  for (const [name, text] of [["README", readme], ["NetworkList", source("src/components/guide/NetworkList.vue")]]) {
+    assert.ok(text.includes("raw.githubusercontent.com"), `${name} 缺社区价格表的 host`);
+    assert.ok(text.includes("每天最多一次"), `${name} 缺拉取频率`);
+    assert.ok(text.includes("关闭「自动更新社区价格」"), `${name} 缺社区价格表的关闭方式`);
   }
 });

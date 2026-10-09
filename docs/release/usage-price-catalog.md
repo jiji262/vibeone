@@ -1,6 +1,6 @@
 # 用量价格目录发布
 
-价格目录只随**已有 VibeOne 应用 release** 手动发布。应用启动、后台 agent 和计价纯函数均不联网；用户只有点击“检查价格表更新”时才访问固定的 `jiji262/vibeone` latest-release API。
+精选价格目录只随**已有 VibeOne 应用 release** 手动发布。应用启动与后台 agent 不检查精选目录的更新；用户只有点击“检查价格表更新”时才访问固定的 `jiji262/vibeone` latest-release API；装上新目录后，后台按新目录重算被修正的历史费用；计价纯函数不联网。LiteLLM 社区价格表是另一条通道，后台每天最多拉取一次（设置 › 用量可关闭），见文末「LiteLLM 社区价格表」。
 
 ## 发布步骤
 
@@ -27,4 +27,20 @@ gh api "repos/jiji262/vibeone/releases/tags/$TAG" \
 
 两个 asset 都必须存在，GitHub API 的 digest 都必须是 `sha256:<64 lowercase hex>`。下载后再次计算 SHA-256，并用内嵌 current/next Ed25519 public key 验证 `.sig` envelope；key ID 只能是受信任轮换表中的值。
 
-目录更新失败、签名不匹配、digest 不匹配、schema/有效期/alias 不兼容或版本回退时，保留本地旧目录。不要把该 workflow 改成定时任务，也不要在应用启动时调用更新检查。
+目录更新失败、签名不匹配、digest 不匹配、schema/有效期/alias 不兼容或版本回退时，保留本地旧目录。不要把该 workflow 改成定时任务，也不要在应用启动时调用精选目录的更新检查（社区价格表的每日拉取不经过这条签名通道）。
+
+## LiteLLM 社区价格表
+
+- 地址写死为 `https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json`；重定向只允许 https 的 githubusercontent 域；走应用内出站代理；请求只带通用 User-Agent 与 If-None-Match，超时 30 秒，响应上限 16 MiB。
+- 自动拉取每天最多一次，失败后至少隔一小时再试；设置 › 用量的「自动更新社区价格」可关闭，「立即更新」随时手动拉取。两者经定价维护 hook 串行执行，不与补价并发；后台工作正在跑时「立即更新」直接提示「社区价格表正在更新」，不排队。
+- 「立即更新」失败时界面只显示三句之一：「无法连接社区价格表」（网络或 HTTP 失败）、「社区价格表未通过校验，已保留上次的副本」、「社区价格表正在更新」；真实原因写进 app.log。
+- 副本存放在 `~/.vibeone/data/usage/community-prices.json`，元数据 `community-prices.meta.json`，锁 `community-prices.lock`。可用条目少于 50 条，或少于上次好副本（没有时用内置副本）的一半，就不替换，只记 app.log。
+- 内置副本 `internal/usage/pricing/community/litellm-subset.json` 随二进制发布，附 BerriAI 的 MIT 声明 `internal/usage/pricing/community/NOTICE`（上游 `enterprise/` 目录另行授权，原表不在其中）。下载的好副本优先于内置副本，内置副本永远不会写回磁盘。发版前刷新：
+
+```bash
+SUBSET_DIR=$(mktemp -d)
+curl -fsSL https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json -o "$SUBSET_DIR/full.json"
+go run ./scripts/litellm-subset -in "$SUBSET_DIR/full.json" -out internal/usage/pricing/community/litellm-subset.json
+go test ./internal/usage/pricing -run 'TestBundledCommunity' -count=1
+rm -r "$SUBSET_DIR"
+```

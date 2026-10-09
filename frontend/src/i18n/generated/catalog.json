@@ -96,18 +96,6 @@
         }
       ]
     },
-    "01753a518749d924": {
-      "source": "作用于 VibeOne 自己发出的请求：渠道请求（含本机 Codex 账号）、模型列表与测速、联网搜索与网页抓取、转发给 Cursor 官方的请求、Cursor 账号的请求、授权校验、检查更新与检查价格表，以及转发到你原来配置的 OTel 导出地址。选「手动」时经由你填写的代理，选「直连」时一律直连，环境变量与系统里的代理都不用。本机地址始终直连；Cursor 未被本机接管、直接放行的连接不受这项设置影响。暂不支持带账号密码的代理地址。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/settings/NetworkProxySection.vue",
-          "line": 96,
-          "column": 1
-        }
-      ]
-    },
     "017d64dcc0156507": {
       "source": "已恢复跟随主渠道",
       "kind": "text",
@@ -269,7 +257,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 83,
+          "line": 92,
           "column": 11
         }
       ]
@@ -906,7 +894,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 41,
+          "line": 42,
           "column": 11
         }
       ]
@@ -1074,7 +1062,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 42,
+          "line": 43,
           "column": 12
         }
       ]
@@ -1387,7 +1375,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 55,
+          "line": 56,
           "column": 11
         }
       ]
@@ -1729,7 +1717,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 111,
+          "line": 120,
           "column": 58
         }
       ]
@@ -1973,7 +1961,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 61,
+          "line": 62,
           "column": 11
         }
       ]
@@ -3094,7 +3082,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 78,
+          "line": 87,
           "column": 12
         }
       ]
@@ -3159,7 +3147,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 84,
+          "line": 93,
           "column": 11
         }
       ]
@@ -3258,7 +3246,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 32,
+          "line": 33,
           "column": 11
         }
       ]
@@ -3431,7 +3419,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 108,
+          "line": 117,
           "column": 68
         }
       ]
@@ -3443,7 +3431,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 63,
+          "line": 64,
           "column": 12
         }
       ]
@@ -3467,7 +3455,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 43,
+          "line": 44,
           "column": 10
         }
       ]
@@ -3985,7 +3973,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 96,
+          "line": 105,
           "column": 62
         }
       ]
@@ -3997,7 +3985,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 50,
+          "line": 51,
           "column": 10
         }
       ]
@@ -4231,7 +4219,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 109,
+          "line": 118,
           "column": 68
         }
       ]
@@ -4935,6 +4923,18 @@
         }
       ]
     },
+    "51ea353aaf17d84f": {
+      "source": "下载 LiteLLM 社区价格表的普通请求，不带应用版本与设备信息",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/guide/NetworkList.vue",
+          "line": 79,
+          "column": 12
+        }
+      ]
+    },
     "51ebfc7a2e3ced77": {
       "source": "我已了解，继续安装",
       "kind": "text",
@@ -5180,7 +5180,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 77,
+          "line": 86,
           "column": 11
         }
       ]
@@ -5399,7 +5399,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 26,
+          "line": 27,
           "column": 11
         }
       ]
@@ -5534,6 +5534,18 @@
           "file": "src/views/UsageLocal.vue",
           "line": 215,
           "column": 21
+        }
+      ]
+    },
+    "5ca70c3215c39833": {
+      "source": "可以：在「设置 › 用量」关闭「自动更新社区价格」",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/guide/NetworkList.vue",
+          "line": 80,
+          "column": 10
         }
       ]
     },
@@ -6232,18 +6244,6 @@
         }
       ]
     },
-    "6a550311223fbb80": {
-      "source": "设置页「网络」里的出站代理作用于 VibeOne 自己发出的请求：渠道请求（含本机 Codex 账号）、模型列表与测速、联网搜索与网页抓取、转发给 Cursor 官方的请求、Cursor 账号的请求、授权校验、检查更新与检查价格表，以及转发到你原来配置的 OTel 导出地址。选「手动」时经由你填写的代理，选「直连」时一律直连，环境变量与系统里的代理都不用。本机地址始终直连；Cursor 未被本机接管、直接放行的连接不受这项设置影响。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/guide/NetworkList.vue",
-          "line": 134,
-          "column": 1
-        }
-      ]
-    },
     "6ae23d6d7cb18592": {
       "source": "服务错误",
       "kind": "text",
@@ -6924,7 +6924,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 62,
+          "line": 63,
           "column": 11
         }
       ]
@@ -6984,7 +6984,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 20,
+          "line": 21,
           "column": 12
         }
       ]
@@ -7514,7 +7514,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 21,
+          "line": 22,
           "column": 10
         }
       ]
@@ -7598,7 +7598,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 49,
+          "line": 50,
           "column": 12
         }
       ]
@@ -7687,7 +7687,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 69,
+          "line": 70,
           "column": 11
         }
       ]
@@ -7882,7 +7882,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 39,
+          "line": 40,
           "column": 11
         }
       ]
@@ -7894,7 +7894,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 71,
+          "line": 72,
           "column": 10
         }
       ]
@@ -8019,7 +8019,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 75,
+          "line": 84,
           "column": 11
         }
       ]
@@ -8077,7 +8077,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 18,
+          "line": 19,
           "column": 11
         }
       ]
@@ -8551,7 +8551,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 27,
+          "line": 28,
           "column": 12
         }
       ]
@@ -8683,7 +8683,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 70,
+          "line": 71,
           "column": 12
         }
       ]
@@ -9296,6 +9296,18 @@
         }
       ]
     },
+    "a08b3bec682a90ac": {
+      "source": "自动更新社区价格打开时（默认打开）每天最多一次；你点「立即更新」时",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/guide/NetworkList.vue",
+          "line": 78,
+          "column": 11
+        }
+      ]
+    },
     "a0d36236c523667c": {
       "source": "{0} 的 Anthropic 思考强度仅支持 low、medium、high、xhigh、max",
       "kind": "template",
@@ -9315,7 +9327,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 56,
+          "line": 57,
           "column": 12
         }
       ]
@@ -9469,7 +9481,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 85,
+          "line": 94,
           "column": 12
         }
       ]
@@ -9558,7 +9570,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 64,
+          "line": 65,
           "column": 10
         }
       ]
@@ -9833,7 +9845,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 48,
+          "line": 49,
           "column": 11
         }
       ]
@@ -11069,6 +11081,18 @@
         }
       ]
     },
+    "c2380b37a970e532": {
+      "source": "作用于 VibeOne 自己发出的请求：渠道请求（含本机 Codex 账号）、模型列表与测速、联网搜索与网页抓取、转发给 Cursor 官方的请求、Cursor 账号的请求、授权校验、检查更新与检查价格表、拉取社区价格表，以及转发到你原来配置的 OTel 导出地址。选「手动」时经由你填写的代理，选「直连」时一律直连，环境变量与系统里的代理都不用。本机地址始终直连；Cursor 未被本机接管、直接放行的连接不受这项设置影响。暂不支持带账号密码的代理地址。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/NetworkProxySection.vue",
+          "line": 96,
+          "column": 1
+        }
+      ]
+    },
     "c26e3306c1373574": {
       "source": "输出 TOKEN",
       "kind": "text",
@@ -11281,7 +11305,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 110,
+          "line": 119,
           "column": 68
         }
       ]
@@ -11746,7 +11770,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 25,
+          "line": 26,
           "column": 11
         }
       ]
@@ -11818,12 +11842,12 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 79,
+          "line": 88,
           "column": 10
         },
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 86,
+          "line": 95,
           "column": 10
         }
       ]
@@ -12324,6 +12348,18 @@
         }
       ]
     },
+    "d3d32668a7a40339": {
+      "source": "设置页「网络」里的出站代理作用于 VibeOne 自己发出的请求：渠道请求（含本机 Codex 账号）、模型列表与测速、联网搜索与网页抓取、转发给 Cursor 官方的请求、Cursor 账号的请求、授权校验、检查更新与检查价格表、拉取社区价格表，以及转发到你原来配置的 OTel 导出地址。选「手动」时经由你填写的代理，选「直连」时一律直连，环境变量与系统里的代理都不用。本机地址始终直连；Cursor 未被本机接管、直接放行的连接不受这项设置影响。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/guide/NetworkList.vue",
+          "line": 143,
+          "column": 1
+        }
+      ]
+    },
     "d40e843a27eb6b64": {
       "source": "每周趋势",
       "kind": "text",
@@ -12801,7 +12837,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 57,
+          "line": 58,
           "column": 10
         }
       ]
@@ -12861,7 +12897,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 19,
+          "line": 20,
           "column": 11
         }
       ]
@@ -12955,12 +12991,12 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 28,
+          "line": 29,
           "column": 10
         },
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 35,
+          "line": 36,
           "column": 10
         }
       ]
@@ -13225,7 +13261,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 95,
+          "line": 104,
           "column": 62
         }
       ]
@@ -13357,7 +13393,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 33,
+          "line": 34,
           "column": 11
         }
       ]
@@ -13936,7 +13972,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 34,
+          "line": 35,
           "column": 12
         }
       ]
