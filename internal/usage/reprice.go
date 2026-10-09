@@ -9,6 +9,8 @@ type RepriceSelector struct {
 	// SnapshotModels 只选中「引用该快照且原始模型名为该值」的行,用于经用户别名定价、
 	// 后来被精选表收录为官方模型的调用;同一快照下按其它模型名定价的行不动。
 	SnapshotModels []SnapshotModel `json:"snapshotModels,omitempty"`
+	// Sources 选中冻结价来源(cost_source)在列表里的行,如社区表更新后重算 litellm 行。
+	Sources []string `json:"sources,omitempty"`
 }
 
 // SnapshotModel 是已定价行引用的一个定价快照,与按它定价的一个原始模型名。
