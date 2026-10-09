@@ -258,6 +258,14 @@
 
 ## 前端组件
 
+### 把系统字体拷进仓库打包分发(2026-10-10 已修)
+
+- **现象**:`frontend/src/style/fonts/PingFang-Medium.ttf`(约 11 MB)从初始提交起就被 `@font-face` 引用、随 macOS 与 Windows 包一起分发。字体自己的 name 表写着版权 `Apple Inc.`、许可说明 `Apple Inc internal use only. Do not distribute.`。
+- **根因**:为了让中文在各平台字重一致,直接从 macOS 系统字体目录拷了一份。界面规范只写了 Source Sans 3 + IBM Plex Mono,没人回头核对这个中文回退字体的许可。
+- **规则**:`fonts/` 只放许可明确允许再分发的字体(当前两款都是 SIL OFL 1.1);中文回退到各平台自带字体(PingFang SC / Microsoft YaHei UI / Noto Sans CJK SC),不打包。引入任何第三方字体、图标、数据文件前,先读它自带的许可字段(字体看 name 表的 0、13、14 号记录),再决定能不能进安装包。
+- **回归入口**:`frontend/tests/fontLicenses.test.mjs`(目录白名单、`@font-face` 引用、正文与 tailwind 字体栈)。
+- **说明**:git 历史里仍有这份文件;仓库是私有的、也没有发布过安装包,所以只从当前树删除,不改写历史。
+
 ### 在 `<Select>` 上写 class,Vue 静默丢掉,布局悄悄变了
 
 - **现象**(2026-10-08 审查):渠道抽屉的预设下拉挪进横排后写了 `class="min-w-0 flex-1"`,实际缩成文字宽度(520px → 约 210px),宽度还随选项变化。静态断言只查文案,全绿。
