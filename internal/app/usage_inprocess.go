@@ -153,6 +153,12 @@ func (client *inProcessUsageClient) CheckPriceCatalogUpdate(ctx context.Context)
 	})
 }
 
+func (client *inProcessUsageClient) UpdateCommunityPrices(ctx context.Context) (usage.CommunityPriceUpdateResult, error) {
+	return inProcessCall(client, ctx, func(service agent.Service) (usage.CommunityPriceUpdateResult, error) {
+		return service.UpdateCommunityPrices(ctx)
+	})
+}
+
 func (client *inProcessUsageClient) WatchUsageEvents(ctx context.Context, after string, wait time.Duration) (agent.EventBatch, error) {
 	_, runtime, err := client.await(ctx)
 	if err != nil {

@@ -129,6 +129,7 @@ export function createUsageApi(bindings = generatedUsageBindings) {
     setAgentEnabled: (enabled) => invoke("SetUsageAgentEnabled", enabled),
     setOTelEnabled: (enabled) => invoke("SetUsageOTelEnabled", enabled),
     checkPriceCatalogUpdate: () => invoke("CheckUsagePriceCatalogUpdate"),
+    updateCommunityPrices: () => invoke("UpdateUsageCommunityPrices"),
   };
 }
 

@@ -166,3 +166,23 @@ func newIdentityDeleteTestClient(t *testing.T) (*identityDeleteService, *Client)
 	}
 	return service, client
 }
+
+func TestClientUpdatesCommunityPricesAcrossRPC(t *testing.T) {
+	token := strings.Repeat("f", 43)
+	stub := &serviceStub{community: usage.CommunityPriceUpdateResult{Updated: true, Entries: 321}}
+	server, err := NewServer(ServerConfig{Service: stub, Token: token})
+	if err != nil {
+		t.Fatal(err)
+	}
+	httpServer := httptest.NewServer(server.Handler())
+	defer httpServer.Close()
+	client, err := NewClient(ClientConfig{Paths: IPCPaths{Endpoint: "injected"}, Token: token,
+		HTTPClient: rewriteClient(httpServer.Client(), httpServer.URL)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	result, err := client.UpdateCommunityPrices(context.Background())
+	if err != nil || !result.Updated || result.Entries != 321 {
+		t.Fatalf("community update = %#v, %v", result, err)
+	}
+}

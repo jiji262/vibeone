@@ -48,6 +48,7 @@ const (
 	methodSetAgent         = "SetUsageAgentEnabled"
 	methodSetOTel          = "SetUsageOTelEnabled"
 	methodCheckPrice       = "CheckUsagePriceCatalogUpdate"
+	methodUpdateCommunity  = "UpdateUsageCommunityPrices"
 )
 
 type Service interface {
@@ -70,6 +71,7 @@ type Service interface {
 	SetAgentEnabled(context.Context, bool) (usage.AgentControlResult, error)
 	SetOTelEnabled(context.Context, bool) (usage.AgentControlResult, error)
 	CheckPriceCatalogUpdate(context.Context) (usage.CatalogUpdateResult, error)
+	UpdateCommunityPrices(context.Context) (usage.CommunityPriceUpdateResult, error)
 }
 
 type ServerConfig struct {
@@ -196,7 +198,7 @@ func rpcMethods(service Service, eventConnected func() bool, now func() time.Tim
 		methodGetScanStatus: invokeID(service.GetScanStatus),
 		methodExport:        invoke(service.Export), methodDelete: invokeScope(service.Delete),
 		methodSetAgent: invokeEnabled(service.SetAgentEnabled), methodSetOTel: invokeEnabled(service.SetOTelEnabled),
-		methodCheckPrice: invokeEmpty(service.CheckPriceCatalogUpdate),
+		methodCheckPrice: invokeEmpty(service.CheckPriceCatalogUpdate), methodUpdateCommunity: invokeEmpty(service.UpdateCommunityPrices),
 	}
 	methods[methodGetHealth] = invokeHealth(service.GetHealth, eventConnected, now)
 	return methods

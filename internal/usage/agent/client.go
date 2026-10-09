@@ -182,6 +182,10 @@ func (client *Client) CheckPriceCatalogUpdate(ctx context.Context) (usage.Catalo
 	return callRPC[usage.CatalogUpdateResult](client, ctx, methodCheckPrice, struct{}{})
 }
 
+func (client *Client) UpdateCommunityPrices(ctx context.Context) (usage.CommunityPriceUpdateResult, error) {
+	return callRPC[usage.CommunityPriceUpdateResult](client, ctx, methodUpdateCommunity, struct{}{})
+}
+
 func (client *Client) WatchUsageEvents(ctx context.Context, after string, wait time.Duration) (EventBatch, error) {
 	if _, err := parseEventCursor(after); err != nil || wait < 0 || wait > MaxEventWait {
 		return EventBatch{}, fmt.Errorf("invalid usage event watch request")

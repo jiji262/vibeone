@@ -43,6 +43,7 @@ type UsageAgentClient interface {
 	GetHealth(context.Context) (usage.Health, error)
 	SetOTelEnabled(context.Context, bool) (usage.AgentControlResult, error)
 	CheckPriceCatalogUpdate(context.Context) (usage.CatalogUpdateResult, error)
+	UpdateCommunityPrices(context.Context) (usage.CommunityPriceUpdateResult, error)
 	WatchUsageEvents(context.Context, string, time.Duration) (agent.EventBatch, error)
 }
 
