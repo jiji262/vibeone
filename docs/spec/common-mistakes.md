@@ -737,10 +737,10 @@
 
 - **现象**:本分支构建写过一次用量设置之后,切回 main 构建,用量页整片不可用。main 的 `initializeUsageSettings` 把设置解码失败当致命错误,`unknown JSON field "count"` 一出现,agent 就起不来。
 - **根因**:两个各自合理的设计叠在一起。①`Settings.UnmarshalJSON` 在每一层用白名单 + `DisallowUnknownFields` 严格解码,本意是防 IPC 边界上的脏输入,却也用在了读库上。②写设置时把整个 `usage.Settings` 原样 `json.Marshal` 进 settings 表,其中定价投影(未定价队列的 count / reason、社区表状态、价格不一致清单)每次读取都会由 `applyPricing` 重算,存下来没有任何读者,只是给旧版本解码器埋雷。新版本给投影加字段,旧版本读库就整份拒绝。
-- **修法**:key="usage" 那一行只写用户自己的状态,键全在 main 的白名单内(`store/settings_persist.go`);本分支新增的 `communityPriceAutoUpdate` 放进 settings 表的独立行,同事务写、以 usage 行的 revision 判冲突;读取仍兼容旧版本写出的整份投影。
-- **规则**:①读时会重算的派生数据不落库,只存用户输入。②会被别的版本读到的持久数据(用户来回切换构建、降级安装),写出的形态必须是旧版本解码器能接受的子集;新字段放独立的行或键,不往旧解码器会严格检查的对象里加键。③严格解码只放在 IPC 边界上;读库时一个解不开的字段不能让整个功能起不来,能降级就降级(独立开关行解不开时沿用旧值并记 app.log)。
-- **为何漏检**:往返测试只在同一个版本里写、读,永远对得上;没有测试拿「另一个版本的解码器」核对写出的形态。
-- **回归入口**:`internal/usage/store/settings_persist_test.go`(`mainSettingsWhitelist` 是 main 白名单的副本,`TestPersistedUsageSettingsRowIsReadableByMain` 递归核对写出的 JSON;main 改白名单要同步改这份副本)、`settings_legacy_rows_test.go`(main 与早期开发版写出的旧行能读、写回一次后变成 main 可读)、`settings_community_flag_test.go`(独立行的优先级、冲突时两行都不写)。跨版本还要真机核对一次:用 main 的 `internal/usage` 包解码本分支写出的设置行。
+- **修法**:key="usage" 那一行只写用户自己的状态,键全在 main 的白名单内(`store/settings_persist.go`);本分支新增的 `communityPriceAutoUpdate` 放进 settings 表的独立行,同事务写、以 usage 行的 revision 判冲突;读取仍兼容旧版本写出的整份投影。存量旧行在启动时改写(`store.RewriteLegacySettingsRow`,接在 `buildUsageCollection` 读设置之前):行的原文与按当前形态重新编码的结果不是逐字节相同就改写一次,幂等,不发 usage:updated,失败只记日志、下次启动再试。
+- **规则**:①读时会重算的派生数据不落库,只存用户输入。②会被别的版本读到的持久数据(用户来回切换构建、降级安装),写出的形态必须是旧版本解码器能接受的子集;新字段放独立的行或键,不往旧解码器会严格检查的对象里加键。③严格解码只放在 IPC 边界上;读库时一个解不开的字段不能让整个功能起不来,能降级就降级(独立开关行解不开时沿用旧值并记 app.log)。④改了持久化形态,存量数据要在启动时迁到新形态,不能等下一次写入:用户切换构建之前不一定写过。
+- **为何漏检**:往返测试只在同一个版本里写、读,永远对得上;没有测试拿「另一个版本的解码器」核对写出的形态。第一版修复只改了写入形态,旧行要等用户下一次保存才改写,而设置只在用户操作时写入——装上新版本、不动设置就切回 main,照样起不来,「已修」在当时并不成立;测试都是「读旧行 → 手动写回 → 核对」,写回这一步恰好替代码做了它没做的事。
+- **回归入口**:`internal/usage/store/settings_persist_test.go`(`mainSettingsWhitelist` 是 main 白名单的副本,`TestPersistedUsageSettingsRowIsReadableByMain` 递归核对写出的 JSON;main 改白名单要同步改这份副本)、`settings_legacy_rows_test.go`(main 与早期开发版写出的旧行能读、写回一次后变成 main 可读)、`settings_community_flag_test.go`(独立行的优先级、冲突时两行都不写)、`settings_rewrite_test.go`(启动改写:早期开发版与 main 的行改写一次、当前形态与解不开的行不动)、`internal/app/usage_settings_rewrite_test.go`(启动路径本身就把旧行改成 main 认得的形态,不经任何用户写入)。跨版本还要真机核对一次:用 main 的 `internal/usage` 包解码本分支写出的设置行。
 
 ## 诊断信息
 

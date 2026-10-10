@@ -27,24 +27,42 @@ func (store *Store) LoadSettings(ctx context.Context) (SettingsSnapshot, error) 
 		return SettingsSnapshot{}, fmt.Errorf("load usage settings: %w", err)
 	}
 	defer tx.Rollback()
-	var encoded string
-	var revision uint64
-	err = tx.QueryRowContext(ctx, `SELECT value_json,revision FROM settings WHERE key=?`,
-		usageSettingsKey).Scan(&encoded, &revision)
-	if errors.Is(err, sql.ErrNoRows) {
-		return SettingsSnapshot{Settings: usage.DefaultSettings()}, nil
-	}
+	row, err := loadSettingsRowTx(ctx, tx)
 	if err != nil {
-		return SettingsSnapshot{}, fmt.Errorf("load usage settings: %w", err)
-	}
-	var settings usage.Settings
-	if err := json.Unmarshal([]byte(encoded), &settings); err != nil {
-		return SettingsSnapshot{}, fmt.Errorf("decode usage settings: %w", err)
-	}
-	if err := loadCommunityAutoUpdateTx(ctx, tx, &settings); err != nil {
 		return SettingsSnapshot{}, err
 	}
-	return SettingsSnapshot{Settings: settings, Revision: revision, Exists: true}, nil
+	if !row.exists {
+		return SettingsSnapshot{Settings: usage.DefaultSettings()}, nil
+	}
+	return SettingsSnapshot{Settings: row.settings, Revision: row.revision, Exists: true}, nil
+}
+
+// storedSettingsRow 是 key="usage" 那一行的原文与解码结果(已并入独立行)。
+type storedSettingsRow struct {
+	encoded  string
+	revision uint64
+	exists   bool
+	settings usage.Settings
+}
+
+func loadSettingsRowTx(ctx context.Context, tx *sql.Tx) (storedSettingsRow, error) {
+	var row storedSettingsRow
+	err := tx.QueryRowContext(ctx, `SELECT value_json,revision FROM settings WHERE key=?`,
+		usageSettingsKey).Scan(&row.encoded, &row.revision)
+	if errors.Is(err, sql.ErrNoRows) {
+		return row, nil
+	}
+	if err != nil {
+		return row, fmt.Errorf("load usage settings: %w", err)
+	}
+	if err := json.Unmarshal([]byte(row.encoded), &row.settings); err != nil {
+		return row, fmt.Errorf("decode usage settings: %w", err)
+	}
+	if err := loadCommunityAutoUpdateTx(ctx, tx, &row.settings); err != nil {
+		return row, err
+	}
+	row.exists = true
+	return row, nil
 }
 
 func (store *Store) CompareAndSwapSettings(ctx context.Context, revision uint64, settings usage.Settings) error {
@@ -64,20 +82,25 @@ func (store *Store) CompareAndSwapSettings(ctx context.Context, revision uint64,
 		return err
 	}
 	defer tx.Rollback()
-	changed, err := compareAndSwapSettingsTx(ctx, tx, revision, string(encoded), settings)
-	if err != nil {
-		return err
-	}
-	if !changed {
-		return ErrSettingsConflict
-	}
-	if err := writeCommunityAutoUpdateTx(ctx, tx, settings); err != nil {
+	if err := writeSettingsTx(ctx, tx, revision, string(encoded), settings); err != nil {
 		return err
 	}
 	if _, err := AppendEventTx(ctx, tx, "usage:updated", map[string]string{"reason": "settings"}); err != nil {
 		return err
 	}
 	return tx.Commit()
+}
+
+// writeSettingsTx 以 usage 行的 revision 做 CAS,成功后同事务写独立行;冲突时什么都不写。
+func writeSettingsTx(ctx context.Context, tx *sql.Tx, revision uint64, encoded string, settings usage.Settings) error {
+	changed, err := compareAndSwapSettingsTx(ctx, tx, revision, encoded, settings)
+	if err != nil {
+		return err
+	}
+	if !changed {
+		return ErrSettingsConflict
+	}
+	return writeCommunityAutoUpdateTx(ctx, tx, settings)
 }
 
 func compareAndSwapSettingsTx(ctx context.Context, tx *sql.Tx, revision uint64,
