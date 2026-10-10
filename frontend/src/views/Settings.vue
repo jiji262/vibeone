@@ -230,7 +230,7 @@ async function handleCheckForUpdates() {
           </span>
           <span class="ml-auto text-[14px] text-ink-3">→</span>
         </button>
-        <FontLicenses />
+        <FontLicenses class="border-t border-hairline px-6 py-3" />
         <p class="border-t border-hairline px-6 py-4 text-[12.5px] leading-[1.6] text-ink-2">
           VibeOne 是独立产品，与 Cursor（Anysphere）、Anthropic、OpenAI 均无关联，也未获得它们的认可；相关名称与商标归各自所有者。
         </p>

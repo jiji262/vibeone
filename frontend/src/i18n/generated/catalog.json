@@ -204,7 +204,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 108,
+          "line": 109,
           "column": 15
         }
       ]
@@ -228,12 +228,12 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 157,
+          "line": 158,
           "column": 22
         },
         {
           "file": "src/views/Activation.vue",
-          "line": 203,
+          "line": 204,
           "column": 116
         }
       ]
@@ -394,7 +394,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 91,
+          "line": 92,
           "column": 61
         }
       ]
@@ -548,7 +548,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 213,
+          "line": 214,
           "column": 12
         }
       ]
@@ -630,7 +630,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 101,
+          "line": 102,
           "column": 10
         }
       ]
@@ -642,7 +642,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 292,
+          "line": 294,
           "column": 59
         }
       ]
@@ -738,7 +738,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 100,
+          "line": 101,
           "column": 26
         }
       ]
@@ -846,7 +846,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 57,
+          "line": 58,
           "column": 29
         }
       ]
@@ -966,7 +966,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 257,
+          "line": 258,
           "column": 14
         }
       ]
@@ -1002,7 +1002,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 51,
+          "line": 52,
           "column": 91
         }
       ]
@@ -1604,7 +1604,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 246,
+          "line": 247,
           "column": 43
         }
       ]
@@ -1681,7 +1681,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 92,
+          "line": 93,
           "column": 63
         }
       ]
@@ -1985,7 +1985,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 257,
+          "line": 258,
           "column": 14
         }
       ]
@@ -2534,7 +2534,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 225,
+          "line": 226,
           "column": 49
         },
         {
@@ -2623,7 +2623,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 50,
+          "line": 51,
           "column": 21
         }
       ]
@@ -3005,7 +3005,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 201,
+          "line": 202,
           "column": 14
         },
         {
@@ -3585,7 +3585,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 86,
+          "line": 87,
           "column": 27
         }
       ]
@@ -3638,7 +3638,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 250,
+          "line": 251,
           "column": 18
         }
       ]
@@ -3732,7 +3732,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 250,
+          "line": 251,
           "column": 18
         },
         {
@@ -4421,7 +4421,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 72,
+          "line": 73,
           "column": 9
         }
       ]
@@ -4582,7 +4582,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 201,
+          "line": 202,
           "column": 14
         }
       ]
@@ -4723,7 +4723,7 @@
         },
         {
           "file": "src/views/Activation.vue",
-          "line": 97,
+          "line": 98,
           "column": 26
         }
       ]
@@ -4824,7 +4824,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 74,
+          "line": 75,
           "column": 78
         }
       ]
@@ -5156,7 +5156,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 317,
+          "line": 319,
           "column": 64
         }
       ]
@@ -5471,7 +5471,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 46,
+          "line": 47,
           "column": 19
         }
       ]
@@ -5556,7 +5556,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 86,
+          "line": 87,
           "column": 33
         }
       ]
@@ -5813,7 +5813,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 213,
+          "line": 214,
           "column": 12
         }
       ]
@@ -5859,7 +5859,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 51,
+          "line": 52,
           "column": 21
         }
       ]
@@ -6376,7 +6376,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 75,
+          "line": 76,
           "column": 51
         }
       ]
@@ -6460,7 +6460,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 259,
+          "line": 260,
           "column": 77
         }
       ]
@@ -7056,7 +7056,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 266,
+          "line": 267,
           "column": 1
         },
         {
@@ -7097,7 +7097,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 313,
+          "line": 315,
           "column": 100
         }
       ]
@@ -7562,7 +7562,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 87,
+          "line": 88,
           "column": 22
         }
       ]
@@ -7834,7 +7834,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 191,
+          "line": 192,
           "column": 1
         }
       ]
@@ -8101,7 +8101,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 246,
+          "line": 247,
           "column": 20
         }
       ]
@@ -8166,7 +8166,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 108,
+          "line": 109,
           "column": 40
         }
       ]
@@ -8250,7 +8250,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 307,
+          "line": 309,
           "column": 99
         }
       ]
@@ -8486,7 +8486,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 71,
+          "line": 72,
           "column": 9
         }
       ]
@@ -9106,7 +9106,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 52,
+          "line": 53,
           "column": 20
         }
       ]
@@ -9154,7 +9154,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 294,
+          "line": 296,
           "column": 91
         }
       ]
@@ -9681,7 +9681,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 75,
+          "line": 76,
           "column": 67
         },
         {
@@ -9809,7 +9809,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 239,
+          "line": 240,
           "column": 52
         }
       ]
@@ -10313,7 +10313,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 290,
+          "line": 292,
           "column": 37
         },
         {
@@ -10366,7 +10366,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 232,
+          "line": 233,
           "column": 81
         }
       ]
@@ -10508,7 +10508,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 201,
+          "line": 202,
           "column": 14
         }
       ]
@@ -10893,7 +10893,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 240,
+          "line": 241,
           "column": 56
         }
       ]
@@ -11221,7 +11221,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 69,
+          "line": 70,
           "column": 12
         }
       ]
@@ -11358,7 +11358,7 @@
       "refs": [
         {
           "file": "src/components/settings/FontLicenses.vue",
-          "line": 15,
+          "line": 17,
           "column": 37
         }
       ]
@@ -11404,7 +11404,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 74,
+          "line": 75,
           "column": 46
         }
       ]
@@ -11445,7 +11445,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 221,
+          "line": 222,
           "column": 52
         }
       ]
@@ -11782,7 +11782,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 50,
+          "line": 51,
           "column": 82
         }
       ]
@@ -11907,7 +11907,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 311,
+          "line": 313,
           "column": 70
         }
       ]
@@ -12138,7 +12138,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 81,
+          "line": 82,
           "column": 10
         }
       ]
@@ -12403,7 +12403,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 170,
+          "line": 171,
           "column": 66
         },
         {
@@ -12430,7 +12430,7 @@
         },
         {
           "file": "src/views/Activation.vue",
-          "line": 99,
+          "line": 100,
           "column": 25
         }
       ]
@@ -12849,7 +12849,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 257,
+          "line": 258,
           "column": 14
         }
       ]
@@ -14605,7 +14605,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 156,
+          "line": 157,
           "column": 19
         }
       ]
