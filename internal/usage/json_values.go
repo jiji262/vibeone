@@ -92,7 +92,7 @@ func walkJSONObject(decoder *json.Decoder) error {
 }
 
 func validatePricingJSON(data json.RawMessage) error {
-	fields, err := strictJSONObject(data, "catalogVersion", "effectiveAt", "officialModels", "currentPrices", "modelAliases", "unknownModels")
+	fields, err := strictJSONObject(data, "catalogVersion", "effectiveAt", "officialModels", "currentPrices", "modelAliases", "unknownModels", "communityTable", "communityModels", "priceMismatches")
 	if err != nil {
 		return err
 	}
@@ -105,7 +105,10 @@ func validatePricingJSON(data json.RawMessage) error {
 	if err := validatePricingArray(fields["currentPrices"], validatePriceEntryJSON); err != nil {
 		return err
 	}
-	return validatePricingArray(fields["unknownModels"], validateUnknownModelJSON)
+	if err := validatePricingArray(fields["unknownModels"], validateUnknownModelJSON); err != nil {
+		return err
+	}
+	return validateCommunityPricingJSON(fields)
 }
 
 func validatePricingArray(data json.RawMessage, validate func(json.RawMessage) error) error {
@@ -135,12 +138,12 @@ func validatePriceEntryJSON(data json.RawMessage) error {
 		return err
 	}
 	if rates, ok := fields["rates"]; ok {
-		_, err = strictJSONObject(rates, "input", "cacheRead", "cacheWrite", "cacheWrite5m", "cacheWrite1h", "output", "tool")
+		_, err = strictJSONObject(rates, priceRateJSONFields...)
 	}
 	return err
 }
 
 func validateUnknownModelJSON(data json.RawMessage) error {
-	_, err := strictJSONObject(data, "provider", "model")
+	_, err := strictJSONObject(data, "provider", "model", "count", "reason")
 	return err
 }

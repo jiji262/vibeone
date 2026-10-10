@@ -7,6 +7,7 @@ const expectedUsageServiceMethods = [
   "DeleteUsage",
   "ExportUsage",
   "GetUsageArtifact",
+  "GetUsageCommunityPriceNotice",
   "GetUsageDashboard",
   "GetUsageHealth",
   "GetUsageRequest",
@@ -22,10 +23,11 @@ const expectedUsageServiceMethods = [
   "SetUsageAgentEnabled",
   "SetUsageOTelEnabled",
   "StopUsageScan",
+  "UpdateUsageCommunityPrices",
   "UpdateUsageSettings",
 ];
 
-test("生成的 UsageService binding 可导入且只暴露 20 个服务方法", async () => {
+test("生成的 UsageService binding 可导入且只暴露 22 个服务方法", async () => {
   const bindings = await import("../bindings/cursor/internal/bridge/usageservice.js");
   assert.deepEqual(Object.keys(bindings).sort(), expectedUsageServiceMethods);
   for (const method of expectedUsageServiceMethods) assert.equal(typeof bindings[method], "function");
@@ -48,4 +50,21 @@ test("生成的 Health model 保留 StorageHealth.approximate", async () => {
   const health = Health.createFrom({ storage: { approximate: true } });
   assert.equal(health.storage instanceof StorageHealth, true);
   assert.equal(health.storage.approximate, true);
+});
+
+test("生成的 PriceCoverage model 带社区价近似的次数与金额", async () => {
+  const { PriceCoverage } = await import("../bindings/cursor/internal/usage/models.js");
+  const coverage = PriceCoverage.createFrom({});
+  assert.equal(coverage.approximateAttempts, 0);
+  assert.equal(coverage.approximateCostMicroUsd, 0);
+});
+
+test("生成的设置 model 带社区价自动更新开关,价格视图带社区表与三张清单,未定价条目带次数", async () => {
+  const { PricingSettingsView, Settings, UnknownModel } = await import("../bindings/cursor/internal/usage/models.js");
+  assert.equal("communityPriceAutoUpdate" in Settings.createFrom({}), true);
+  const view = PricingSettingsView.createFrom({});
+  for (const field of ["communityTable", "communityModels", "priceMismatches", "unknownModels"]) {
+    assert.equal(field in view, true, `PricingSettingsView 缺 ${field}`);
+  }
+  assert.equal(UnknownModel.createFrom({ model: "m" }).count, 0);
 });

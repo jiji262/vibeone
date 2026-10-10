@@ -187,6 +187,12 @@ func (store *Store) migrate(ctx context.Context) error {
 			_ = tx.Rollback()
 			return fmt.Errorf("apply usage migration %s: %w", path, execErr)
 		}
+		if followUp := migrationFollowUps[path]; followUp != nil {
+			if err := followUp(ctx, tx); err != nil {
+				_ = tx.Rollback()
+				return fmt.Errorf("apply usage migration %s: %w", path, err)
+			}
+		}
 	}
 	if err := tx.Commit(); err != nil {
 		return fmt.Errorf("commit usage migration: %w", err)

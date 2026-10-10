@@ -8,10 +8,11 @@ import (
 
 // SettingsUpdate is the only user-writable subset of Settings.
 type SettingsUpdate struct {
-	Sources             ToolSources       `json:"sources"`
-	ScanIntervalMinutes int               `json:"scanIntervalMinutes"`
-	BackfillDays        int               `json:"backfillDays"`
-	ModelAliases        map[string]string `json:"modelAliases,omitempty"`
+	Sources                  ToolSources       `json:"sources"`
+	ScanIntervalMinutes      int               `json:"scanIntervalMinutes"`
+	BackfillDays             int               `json:"backfillDays"`
+	ModelAliases             map[string]string `json:"modelAliases,omitempty"`
+	CommunityPriceAutoUpdate *bool             `json:"communityPriceAutoUpdate,omitempty"`
 }
 
 // ValidateSettingsUpdate rejects invalid user-writable collection values.
@@ -27,7 +28,7 @@ func ValidateSettingsUpdate(update SettingsUpdate) error {
 
 // UnmarshalJSON rejects null, omitted, Relay, and every unknown update field.
 func (update *SettingsUpdate) UnmarshalJSON(data []byte) error {
-	fields, err := strictJSONObject(data, "sources", "scanIntervalMinutes", "backfillDays", "modelAliases")
+	fields, err := strictJSONObject(data, "sources", "scanIntervalMinutes", "backfillDays", "modelAliases", "communityPriceAutoUpdate")
 	if err != nil {
 		return err
 	}
@@ -38,6 +39,9 @@ func (update *SettingsUpdate) UnmarshalJSON(data []byte) error {
 		if err := validateUpdateSourceFields(sourceFields); err != nil {
 			return err
 		}
+	}
+	if err := rejectNullJSONFields(fields, "communityPriceAutoUpdate"); err != nil {
+		return err
 	}
 	if aliases, ok := fields["modelAliases"]; ok {
 		if isJSONNull(aliases) {
@@ -50,10 +54,11 @@ func (update *SettingsUpdate) UnmarshalJSON(data []byte) error {
 	decoder := json.NewDecoder(bytes.NewReader(data))
 	decoder.DisallowUnknownFields()
 	var wire struct {
-		Sources             *ToolSources      `json:"sources"`
-		ScanIntervalMinutes *int              `json:"scanIntervalMinutes"`
-		BackfillDays        *int              `json:"backfillDays"`
-		ModelAliases        map[string]string `json:"modelAliases"`
+		Sources                  *ToolSources      `json:"sources"`
+		ScanIntervalMinutes      *int              `json:"scanIntervalMinutes"`
+		BackfillDays             *int              `json:"backfillDays"`
+		ModelAliases             map[string]string `json:"modelAliases"`
+		CommunityPriceAutoUpdate *bool             `json:"communityPriceAutoUpdate"`
 	}
 	if err := decoder.Decode(&wire); err != nil {
 		return err
@@ -64,7 +69,7 @@ func (update *SettingsUpdate) UnmarshalJSON(data []byte) error {
 	if wire.Sources == nil || wire.ScanIntervalMinutes == nil || wire.BackfillDays == nil {
 		return fmt.Errorf("settings update requires sources, scanIntervalMinutes, and backfillDays")
 	}
-	result := SettingsUpdate{Sources: *wire.Sources, ScanIntervalMinutes: *wire.ScanIntervalMinutes, BackfillDays: *wire.BackfillDays, ModelAliases: wire.ModelAliases}
+	result := SettingsUpdate{Sources: *wire.Sources, ScanIntervalMinutes: *wire.ScanIntervalMinutes, BackfillDays: *wire.BackfillDays, ModelAliases: wire.ModelAliases, CommunityPriceAutoUpdate: wire.CommunityPriceAutoUpdate}
 	if err := ValidateSettingsUpdate(result); err != nil {
 		return err
 	}

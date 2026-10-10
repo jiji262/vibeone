@@ -10,12 +10,15 @@ import (
 func ToUsagePricingSettingsView(view PricingSettingsView) usagecontract.PricingSettingsView {
 	effectiveAt := view.EffectiveAt.UTC()
 	return usagecontract.PricingSettingsView{
-		CatalogVersion: view.CatalogVersion,
-		EffectiveAt:    effectiveAt,
-		OfficialModels: rootModelOptions(view.OfficialModels),
-		CurrentPrices:  rootPriceEntries(view.OfficialModels, effectiveAt),
-		ModelAliases:   aliasMap(view.Aliases),
-		UnknownModels:  rootUnknownModels(view.UnknownQueue),
+		CatalogVersion:  view.CatalogVersion,
+		EffectiveAt:     effectiveAt,
+		OfficialModels:  rootModelOptions(view.OfficialModels),
+		CurrentPrices:   rootPriceEntries(view.OfficialModels, effectiveAt),
+		ModelAliases:    aliasMap(view.Aliases),
+		UnknownModels:   rootUnknownModels(view.UnknownQueue),
+		CommunityTable:  rootCommunityTable(view.Community),
+		CommunityModels: rootCommunityModels(view.CommunityModels),
+		PriceMismatches: rootPriceMismatches(view.PriceMismatches),
 	}
 }
 
@@ -66,7 +69,7 @@ func aliasMap(mappings []AliasMapping) map[string]string {
 func rootUnknownModels(models []UnknownModel) []usagecontract.UnknownModel {
 	result := make([]usagecontract.UnknownModel, 0, len(models))
 	for _, model := range models {
-		result = append(result, usagecontract.UnknownModel{Provider: model.Provider, Model: model.Model})
+		result = append(result, usagecontract.UnknownModel{Provider: model.Provider, Model: model.Model, Count: model.Count, Reason: model.Reason})
 	}
 	return result
 }

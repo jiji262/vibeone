@@ -198,10 +198,10 @@ func assertUsageAgentRunnerGraph(t *testing.T, runnerConfig agent.RunnerConfig) 
 		t.Fatal("runner graph is incomplete")
 	}
 	if len(runnerConfig.Hooks) != 7 {
-		t.Fatalf("runner hooks = %d, want store/index/orphan/realtime/otel/reprice/bucket-warm", len(runnerConfig.Hooks))
+		t.Fatalf("runner hooks = %d, want store/index/orphan/realtime/otel/pricing-maintenance/bucket-warm", len(runnerConfig.Hooks))
 	}
-	if _, ok := runnerConfig.Hooks[len(runnerConfig.Hooks)-2].(*repriceHook); !ok {
-		t.Fatalf("hook = %T, want reprice backfill", runnerConfig.Hooks[len(runnerConfig.Hooks)-2])
+	if _, ok := runnerConfig.Hooks[len(runnerConfig.Hooks)-2].(*pricingMaintenanceHook); !ok {
+		t.Fatalf("hook = %T, want pricing maintenance", runnerConfig.Hooks[len(runnerConfig.Hooks)-2])
 	}
 	if _, ok := runnerConfig.Hooks[len(runnerConfig.Hooks)-1].(*bucketWarmHook); !ok {
 		t.Fatalf("last hook = %T, want bucket cache warm-up", runnerConfig.Hooks[len(runnerConfig.Hooks)-1])

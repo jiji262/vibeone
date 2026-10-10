@@ -14,8 +14,8 @@ const attemptUpsert = `INSERT INTO network_attempts
 	 attempt_number, tool_calls, status, http_status, error, capture_level, started_at, ended_at,
 	 input_non_cached, input_cache_read, input_cache_write, input_cache_write_5m, input_cache_write_1h,
 	 input_cache_write_unknown, output_non_reasoning, output_reasoning, cost_micro_usd, cost_covered,
-	 cost_formula, cost_unknown_reason, pricing_snapshot_id)
-	VALUES (` + placeholders37 + `)
+	 cost_formula, cost_unknown_reason, pricing_snapshot_id, cost_source)
+	VALUES (` + placeholders38 + `)
 	ON CONFLICT(id) DO UPDATE SET
 	canonical_id=excluded.canonical_id, request_id=excluded.request_id, source_tool=excluded.source_tool,
 	provider=excluded.provider, model=excluded.model,
@@ -35,7 +35,7 @@ const attemptUpsert = `INSERT INTO network_attempts
 	output_reasoning=excluded.output_reasoning, cost_micro_usd=excluded.cost_micro_usd,
 	cost_covered=excluded.cost_covered, cost_formula=excluded.cost_formula,
 	cost_unknown_reason=excluded.cost_unknown_reason,
-	pricing_snapshot_id=excluded.pricing_snapshot_id`
+	pricing_snapshot_id=excluded.pricing_snapshot_id, cost_source=excluded.cost_source`
 
 func ingestAttempts(ctx context.Context, tx *sql.Tx, items []usage.NetworkAttempt) error {
 	for _, item := range items {
@@ -59,7 +59,8 @@ func upsertAttempt(ctx context.Context, tx *sql.Tx, item usage.NetworkAttempt) e
 	args = append(args, item.AttemptNumber, item.ToolCalls, item.Status, item.HTTPStatus, item.Error, item.CaptureLevel)
 	args = append(args, timestamp(item.StartedAt), timestamp(item.EndedAt))
 	args = append(args, tokenArgs(item.TokenUsage)...)
-	args = append(args, nullableInt(item.CostMicroUSD), boolInt(item.CostCovered), item.CostFormula, item.CostUnknownReason, nullableText(item.PricingSnapshotID))
+	args = append(args, nullableInt(item.CostMicroUSD), boolInt(item.CostCovered), item.CostFormula,
+		item.CostUnknownReason, nullableText(item.PricingSnapshotID), item.CostSource)
 	if _, err = tx.ExecContext(ctx, attemptUpsert, args...); err != nil {
 		return fmt.Errorf("upsert network attempt %s: %w", item.ID, err)
 	}

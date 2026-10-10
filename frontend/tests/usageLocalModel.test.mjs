@@ -133,7 +133,7 @@ test("KPI 折成 2×5,按一色一义取色,未知值显示 —", () => {
   assert.equal(rows[1][2].value, "—"); // sessions 缺失
 });
 
-test("部分定价时显示已知费用下限与覆盖率，不伪装成完整总价", () => {
+test("部分定价时显示已知费用下限与未定价次数，不伪装成完整总价", () => {
   const rows = localKpiRows([
     { key: "estimated_cost_micro_usd", value: 16_931_440_000, known: false },
   ], {
@@ -141,23 +141,23 @@ test("部分定价时显示已知费用下限与覆盖率，不伪装成完整�
     priceCoverage: { pricedAttempts: 105_796, totalAttempts: 106_187 },
   });
   const cost = rows[0][0];
-  assert.equal(cost.partial, true);
+  assert.equal(cost.costState, "partial");
   assert.match(cost.value, /^≥\$16,?931\.44$/);
-  assert.equal(cost.detail, "已定价 105,796 / 106,187 次调用");
+  assert.deepEqual(cost.details, ["未定价 391 次"]);
   assert.match(cost.note, /完整费用的下限/);
 });
 
-test("空区间或完全未定价时保持费用未知，不显示虚假的零元下限", () => {
-  for (const priceCoverage of [
-    { pricedAttempts: 0, totalAttempts: 0 },
-    { pricedAttempts: 0, totalAttempts: 12 },
+test("空区间或完全未定价时保持费用未知，不显示虚假的零元下限；空区间不标成未定价", () => {
+  for (const [priceCoverage, costState] of [
+    [{ pricedAttempts: 0, totalAttempts: 0 }, ""],
+    [{ pricedAttempts: 0, totalAttempts: 12 }, "unpriced"],
   ]) {
     const cost = localKpiRows([
       { key: "estimated_cost_micro_usd", value: 0, known: false },
     ], { knownCostMicroUsd: 0, priceCoverage })[0][0];
     assert.equal(cost.value, "—");
-    assert.equal(cost.partial, false);
-    assert.equal(cost.detail, "");
+    assert.equal(cost.costState, costState);
+    assert.deepEqual(cost.details, []);
   }
 });
 

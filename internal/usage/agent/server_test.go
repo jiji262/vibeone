@@ -20,6 +20,7 @@ type serviceStub struct {
 	delete        usage.DeleteResult
 	artifactQuery usage.ArtifactQuery
 	scanToken     string
+	community     usage.CommunityPriceUpdateResult
 }
 
 func (stub *serviceStub) GetDashboard(context.Context, usage.DashboardFilter) (usage.Dashboard, error) {
@@ -114,6 +115,9 @@ func (stub *serviceStub) SetOTelEnabled(context.Context, bool) (usage.AgentContr
 func (stub *serviceStub) CheckPriceCatalogUpdate(context.Context) (usage.CatalogUpdateResult, error) {
 	return usage.CatalogUpdateResult{}, nil
 }
+func (stub *serviceStub) UpdateCommunityPrices(context.Context) (usage.CommunityPriceUpdateResult, error) {
+	return stub.community, nil
+}
 
 func TestServerAuthenticatesAndStrictlyDecodes(t *testing.T) {
 	server, err := NewServer(ServerConfig{Service: &serviceStub{}, Token: strings.Repeat("a", 43)})
@@ -190,10 +194,10 @@ func TestServerSerializesCommittedDeleteWithPendingMaintenance(t *testing.T) {
 	}
 }
 
-func TestServerRegistersExactlyNineteenOperationsAndLimitsBodies(t *testing.T) {
+func TestServerRegistersExactlyTwentyOperationsAndLimitsBodies(t *testing.T) {
 	stub := &serviceStub{}
-	if got := len(rpcMethods(stub, func() bool { return false }, func() time.Time { return time.Unix(1, 0) })); got != 19 {
-		t.Fatalf("RPC method count = %d, want 19", got)
+	if got := len(rpcMethods(stub, func() bool { return false }, func() time.Time { return time.Unix(1, 0) })); got != 20 {
+		t.Fatalf("RPC method count = %d, want 20", got)
 	}
 	server, err := NewServer(ServerConfig{Service: stub, Token: strings.Repeat("d", 43)})
 	if err != nil {

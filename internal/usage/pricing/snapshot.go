@@ -12,7 +12,9 @@ type snapshotDocument struct {
 	Entry          Entry  `json:"entry"`
 }
 
-func (catalog Catalog) snapshotID(entry Entry) string {
+// snapshotIDFor 按「版本 + 规范化条目」算快照 ID;社区价的版本是 litellm:<sha 前 12 位>。
+// runtime 的 buildPricingSnapshot 用同一份文档重算并校验,两边必须逐字节一致。
+func snapshotIDFor(version string, entry Entry) string {
 	normalized := cloneEntry(entry)
 	normalized.Region = normalizedRegion(normalized.Region)
 	normalized.Tier = normalizedTier(normalized.Tier)
@@ -23,7 +25,7 @@ func (catalog Catalog) snapshotID(entry Entry) string {
 	}
 	sort.Strings(normalized.Aliases)
 	sort.Strings(normalized.SourceURLs)
-	payload, err := json.Marshal(snapshotDocument{CatalogVersion: catalog.Version, Entry: normalized})
+	payload, err := json.Marshal(snapshotDocument{CatalogVersion: version, Entry: normalized})
 	if err != nil {
 		return ""
 	}

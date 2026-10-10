@@ -10,6 +10,8 @@
 // 引用的界面名以代码为准:本机 Codex 渠道叫「本机 Codex 账号」(LocalAccountCard);
 // 价格表检查(CheckUsagePriceCatalogUpdate)在设置页「用量」手动触发,访问 api.github.com 与 GitHub release 资源,
 // 所以 GitHub 行写「检查更新」与「检查价格表」两个入口。
+// 社区价格表(internal/usage/pricing/community_fetch.go)由定价维护 hook 拉取,地址写死、走 netproxy、只带通用 UA;
+// 成功后每天最多一次,失败(连不上或没通过校验)不记成功时间,每小时检查时会再拉,所以写明失败后每小时最多重试一次(community_refresh.go)。
 // host 单独一行等宽显示;没有中文名的目的地(域名本身就是名字)只填 host。
 // 出站代理设置(手动 / 直连)只作用于经 internal/netproxy 的出站;Cursor 非白名单的 CONNECT 直通走 goproxy 的 ConnectDial,三种模式都管不到它。
 const ROWS = [
@@ -69,6 +71,14 @@ const ROWS = [
     when: "你点「检查更新」或「检查价格表」时",
     sends: "普通下载请求",
     off: "不点就不会发",
+  },
+  {
+    key: "community-prices",
+    dest: "GitHub",
+    host: "raw.githubusercontent.com",
+    when: "自动更新社区价格打开时（默认打开）每天最多一次，失败后每小时最多重试一次；你点「立即更新」时",
+    sends: "下载 LiteLLM 社区价格表的普通请求，不带应用版本与设备信息",
+    off: "可以：在「设置 › 用量」关闭「自动更新社区价格」",
   },
   {
     key: "otel",
@@ -131,7 +141,7 @@ const CELL = "py-[13px] pr-[18px] align-top";
       </table>
     </div>
     <p class="mt-3 text-[13px] leading-[1.6] text-ink-2">
-      设置页「网络」里的出站代理作用于 VibeOne 自己发出的请求：渠道请求（含本机 Codex 账号）、模型列表与测速、联网搜索与网页抓取、转发给 Cursor 官方的请求、Cursor 账号的请求、授权校验、检查更新与检查价格表，以及转发到你原来配置的 OTel 导出地址。选「手动」时经由你填写的代理，选「直连」时一律直连，环境变量与系统里的代理都不用。本机地址始终直连；Cursor 未被本机接管、直接放行的连接不受这项设置影响。
+      设置页「网络」里的出站代理作用于 VibeOne 自己发出的请求：渠道请求（含本机 Codex 账号）、模型列表与测速、联网搜索与网页抓取、转发给 Cursor 官方的请求、Cursor 账号的请求、授权校验、检查更新与检查价格表、拉取社区价格表，以及转发到你原来配置的 OTel 导出地址。选「手动」时经由你填写的代理，选「直连」时一律直连，环境变量与系统里的代理都不用。本机地址始终直连；Cursor 未被本机接管、直接放行的连接不受这项设置影响。
     </p>
   </section>
 </template>

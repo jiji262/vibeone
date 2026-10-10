@@ -40,7 +40,7 @@ func TestProbeIncrementalSecondPass(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, pricedIngest, _, err := buildUsagePricingAdapters(database, indexedIngest)
+	_, pricedIngest, _, err := buildUsagePricingAdapters(database, indexedIngest, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

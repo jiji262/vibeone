@@ -3,6 +3,7 @@
 // 相对路径而非 @ 别名:本模块被 node --test 直接加载,别名只在 vite 里解析。
 import { donutArcs } from "./usageChartHover.js";
 import { formatDuration, formatMoney, formatTokens } from "./usageFormat.js";
+import { costCardView, kpiCostFields } from "./usageCostView.js";
 // 与 usageMetrics.MODEL_SEGMENT_COLORS 同值;不 import 它——那个模块经 "@/utils"
 // 别名引依赖,node --test 解析不了。两处都是 CSS 变量名,漂移会被样式审查发现。
 // 用 series-* 序数梯度而不是角色色:角色色一色一义,紫已经表示「输出 token」,
@@ -90,36 +91,19 @@ function kpiText(key, kpi) {
   return new Intl.NumberFormat("en-US").format(Math.round(value));
 }
 
-function partialCostView(kpi, pricing) {
-  if (!kpi || kpi.known !== false) return null;
-  const known = Number(pricing?.knownCostMicroUsd);
-  const priced = Number(pricing?.priceCoverage?.pricedAttempts);
-  const total = Number(pricing?.priceCoverage?.totalAttempts);
-  if (![known, priced, total].every(Number.isFinite) || known < 0 || priced <= 0 || priced >= total) return null;
-  const number = new Intl.NumberFormat("en-US");
-  return {
-    value: `≥${formatMoney(known / 1e6)}`,
-    partial: true,
-    detail: `已定价 ${number.format(priced)} / ${number.format(total)} 次调用`,
-    note: "部分自定义或未知模型尚未配置价格；当前金额只统计已定价调用，是完整费用的下限。",
-  };
-}
-
 export function localKpiRows(kpis, pricing = {}) {
   const byKey = Object.create(null);
   for (const kpi of Array.isArray(kpis) ? kpis : []) {
     if (kpi && typeof kpi.key === "string") byKey[kpi.key] = kpi;
   }
   return KPI_ROWS.map((row) => row.map((key) => {
-    const partial = key === "estimated_cost_micro_usd" ? partialCostView(byKey[key], pricing) : null;
+    const cost = key === "estimated_cost_micro_usd" ? costCardView(byKey[key], pricing) : null;
     return {
       key,
       label: KPI_LABELS[key],
-      value: partial?.value || kpiText(key, byKey[key]),
+      value: cost?.value || kpiText(key, byKey[key]),
       tone: KPI_TONES[key] || "text-ink",
-      partial: partial?.partial || false,
-      detail: partial?.detail || "",
-      note: partial?.note || "",
+      ...kpiCostFields(cost),
     };
   }));
 }

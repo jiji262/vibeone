@@ -59,7 +59,7 @@ func TestUpdaterVerifiesDigestsSignatureAndAtomicallyInstalls(t *testing.T) {
 		t.Fatalf("check price update: %v", err)
 	}
 	installed, _ := os.ReadFile(path)
-	if string(installed) != string(payload) || result.CatalogVersion != "2026-08-17" {
+	if string(installed) != string(payload) || result.CatalogVersion != "2026-10-09" {
 		t.Fatalf("installed result = %#v", result)
 	}
 	if !result.Updated {
@@ -175,6 +175,23 @@ func TestUpdaterRejectsAliasTargetsRemovedByCatalog(t *testing.T) {
 		t.Fatalf("alias compatibility error = %#v / %v", compatibility, err)
 	}
 	assertOldCatalog(t, path)
+}
+
+// 新表收录的官方模型名吞掉同名用户别名:设置页投影已经把这类别名去掉,检查价格表必须按同一规则放行。
+// 否则用户在设置页看不到挡住更新的别名,新表永远装不上。
+func TestUpdaterInstallsCatalogThatSupersedesUserAlias(t *testing.T) {
+	server, _ := updateFixtureServer(t, signedFixture(mustCatalogJSON(t, mustEmbeddedCatalog(t))))
+	defer server.Close()
+	path := filepath.Join(t.TempDir(), "price-catalog.json")
+	aliases := map[string]string{"claude-opus-5-5": "claude-opus-5"}
+	result, err := testUpdater(t, testUpdaterInput{server: server, path: path}).Check(
+		context.Background(), CheckInput{Aliases: aliases, At: testCatalogDate})
+	if err != nil || !result.Updated {
+		t.Fatalf("superseded alias blocked the catalog update: %#v, %v", result, err)
+	}
+	if len(aliases) != 1 {
+		t.Fatalf("check mutated the caller's aliases: %v", aliases)
+	}
 }
 
 func TestUpdaterRejectsCatalogWithoutCurrentOfficialEntries(t *testing.T) {

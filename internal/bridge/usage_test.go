@@ -94,6 +94,9 @@ func (*bridgeClientStub) SetOTelEnabled(_ context.Context, enabled bool) (usage.
 func (*bridgeClientStub) CheckPriceCatalogUpdate(context.Context) (usage.CatalogUpdateResult, error) {
 	return usage.CatalogUpdateResult{}, nil
 }
+func (*bridgeClientStub) UpdateCommunityPrices(context.Context) (usage.CommunityPriceUpdateResult, error) {
+	return usage.CommunityPriceUpdateResult{Updated: true}, nil
+}
 func (stub *bridgeClientStub) WatchUsageEvents(ctx context.Context, after string, wait time.Duration) (agent.EventBatch, error) {
 	if stub.watch != nil {
 		return stub.watch(ctx, after, wait)
@@ -124,7 +127,7 @@ func newBridgeForTest(t *testing.T, client UsageAgentClient, control UsageAgentC
 	return service
 }
 
-func TestUsageServiceExportsExactlyTwentyMethods(t *testing.T) {
+func TestUsageServiceExportsExactlyTwentyTwoMethods(t *testing.T) {
 	typeOf := reflect.TypeOf((*UsageService)(nil))
 	methods := make([]string, 0, typeOf.NumMethod())
 	for index := 0; index < typeOf.NumMethod(); index++ {
@@ -133,10 +136,10 @@ func TestUsageServiceExportsExactlyTwentyMethods(t *testing.T) {
 	sort.Strings(methods)
 	want := []string{
 		"CheckUsagePriceCatalogUpdate", "DeleteUsage", "ExportUsage", "GetUsageArtifact",
-		"GetUsageDashboard", "GetUsageHealth", "GetUsageRequest", "GetUsageScanStatus", "GetUsageSession",
+		"GetUsageCommunityPriceNotice", "GetUsageDashboard", "GetUsageHealth", "GetUsageRequest", "GetUsageScanStatus", "GetUsageSession",
 		"GetUsageSettings", "ListUsageDailyRecords", "ListUsageRequests", "ListUsageSessions", "RunUsageScan",
 		"SaveUsageExport", "SearchUsage", "SetUsageAgentEnabled", "StopUsageScan", "SetUsageOTelEnabled",
-		"UpdateUsageSettings",
+		"UpdateUsageCommunityPrices", "UpdateUsageSettings",
 	}
 	sort.Strings(want)
 	if !reflect.DeepEqual(methods, want) {
@@ -234,5 +237,13 @@ func TestUsageBridgeKeepsGenericHealthErrorWithoutCause(t *testing.T) {
 	}
 	if health.Agent.LastError != agent.ErrUnavailable.Error() {
 		t.Fatalf("无病因时不应改写文案: %q", health.Agent.LastError)
+	}
+}
+
+func TestUpdateUsageCommunityPricesForwardsToAgent(t *testing.T) {
+	service := newBridgeForTest(t, &bridgeClientStub{}, &agentControlStub{}, UsageServiceConfig{})
+	result, err := service.UpdateUsageCommunityPrices()
+	if err != nil || !result.Updated {
+		t.Fatalf("bridge community update = %#v, %v", result, err)
 	}
 }

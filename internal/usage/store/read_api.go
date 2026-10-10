@@ -78,4 +78,44 @@ func (store *Store) UnknownPricingModels(ctx context.Context) ([]pricing.Unknown
 	return items, rows.Err()
 }
 
+// communityVersionCeiling 与 pricing.CommunityVersionPrefix 圈出社区价快照:它们的 version 是
+// 「litellm:<sha12>:<hash>」,按字节序恰好落在 [前缀, 前缀末字节加一) 之间。
+var communityVersionCeiling = prefixUpperBound(pricing.CommunityVersionPrefix)
+
+// communityPricedModelsSQL 不按 cost_source 扫全表(迁移 015 不给它建索引):先经 version 的
+// 唯一索引找出社区价快照,再经 network_attempts_pricing_snapshot_idx 取行。社区价行必然指向
+// 社区价快照;cost_covered 与 cost_source 照判,口径与近似统计(approximateAttemptCondition)一致。
+const communityPricedModelsSQL = `SELECT a.provider, a.model, COUNT(*) FROM network_attempts a
+	WHERE a.pricing_snapshot_id IN (SELECT id FROM pricing_snapshots WHERE version >= ? AND version < ?)
+		AND a.cost_covered=1 AND a.cost_source=?
+	GROUP BY a.provider, a.model ORDER BY COUNT(*) DESC, a.provider, a.model`
+
+// CommunityPricedModels 按调用次数列出按 LiteLLM 社区价估算过的模型;只读,不拿 mutation 锁。
+func (store *Store) CommunityPricedModels(ctx context.Context) ([]pricing.CommunityModelUsage, error) {
+	rows, err := store.db.QueryContext(ctx, communityPricedModelsSQL, communityPricedModelsArgs()...)
+	if err != nil {
+		return nil, fmt.Errorf("query community priced usage models: %w", err)
+	}
+	defer rows.Close()
+	items := make([]pricing.CommunityModelUsage, 0)
+	for rows.Next() {
+		var item pricing.CommunityModelUsage
+		if err := rows.Scan(&item.Provider, &item.Model, &item.Count); err != nil {
+			return nil, err
+		}
+		items = append(items, item)
+	}
+	return items, rows.Err()
+}
+
+func communityPricedModelsArgs() []any {
+	return []any{pricing.CommunityVersionPrefix, communityVersionCeiling, string(pricing.CostSourceCommunity)}
+}
+
+// prefixUpperBound 返回以 prefix 开头的所有字符串按字节序的上界(不含):末字节加一。
+func prefixUpperBound(prefix string) string {
+	last := len(prefix) - 1
+	return prefix[:last] + string(prefix[last]+1)
+}
+
 var _ sqlQueryer = (*sql.Tx)(nil)

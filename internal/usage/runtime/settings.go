@@ -99,6 +99,7 @@ func cloneRuntimeSettings(settings usage.Settings) usage.Settings {
 	settings.Pricing.CurrentPrices = cloneRuntimePrices(settings.Pricing.CurrentPrices)
 	settings.Pricing.ModelAliases = copyAliases(settings.Pricing.ModelAliases)
 	settings.Pricing.UnknownModels = append([]usage.UnknownModel(nil), settings.Pricing.UnknownModels...)
+	usage.CloneCommunityPricing(&settings.Pricing)
 	return settings
 }
 

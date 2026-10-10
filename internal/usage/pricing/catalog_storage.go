@@ -16,6 +16,8 @@ const secureCatalogTempDir = "tmp"
 type catalogStorage interface {
 	Read(limit int64) ([]byte, bool, error)
 	Install(ctx context.Context, candidate catalogCandidate) (bool, error)
+	// open 打开已安装表供 fstat 与读取;不存在时返回 (nil, false, nil)。调用方负责关闭。
+	open() (*os.File, bool, error)
 }
 
 type secureCatalogStorage struct{}
@@ -31,7 +33,7 @@ func newCatalogStorage(path string, allowPlain bool) (catalogStorage, error) {
 	return nil, fmt.Errorf("catalog path must use appdata UsagePriceCatalogPath")
 }
 
-func (secureCatalogStorage) Read(limit int64) ([]byte, bool, error) {
+func (secureCatalogStorage) open() (*os.File, bool, error) {
 	file, err := appdata.SecureOpenFile(secureCatalogRelative, os.O_RDONLY, appdata.UsageFileMode())
 	if os.IsNotExist(err) {
 		return nil, false, nil
@@ -39,8 +41,28 @@ func (secureCatalogStorage) Read(limit int64) ([]byte, bool, error) {
 	if err != nil {
 		return nil, false, fmt.Errorf("securely open installed price catalog: %w", err)
 	}
+	return file, true, nil
+}
+
+func (storage secureCatalogStorage) Read(limit int64) ([]byte, bool, error) {
+	file, exists, err := storage.open()
+	if err != nil || !exists {
+		return nil, exists, err
+	}
 	payload, err := readLimitedFile(file, limit)
 	return payload, true, err
+}
+
+// ReadInstalledCatalog 读已安装的精选表(appdata.UsagePriceCatalogPath),文件不存在时 exists 为 false。
+// 与 CurrentCatalog 不同,它不回退、不比版本:旧版本构建只要这个文件存在就拿它校验设置里的别名,
+// 兼容判定要的正是这个文件本身。
+func ReadInstalledCatalog() (catalog Catalog, exists bool, err error) {
+	payload, exists, err := secureCatalogStorage{}.Read(maxCatalogBytes)
+	if err != nil || !exists {
+		return Catalog{}, exists, err
+	}
+	catalog, err = ParseCatalog(payload)
+	return catalog, true, err
 }
 
 func (secureCatalogStorage) publish(payload []byte, replace bool) error {
@@ -62,13 +84,21 @@ func (secureCatalogStorage) publish(payload []byte, replace bool) error {
 	return nil
 }
 
-func (storage plainCatalogStorage) Read(limit int64) ([]byte, bool, error) {
+func (storage plainCatalogStorage) open() (*os.File, bool, error) {
 	file, err := os.Open(storage.path)
 	if os.IsNotExist(err) {
 		return nil, false, nil
 	}
 	if err != nil {
 		return nil, false, fmt.Errorf("open installed price catalog: %w", err)
+	}
+	return file, true, nil
+}
+
+func (storage plainCatalogStorage) Read(limit int64) ([]byte, bool, error) {
+	file, exists, err := storage.open()
+	if err != nil || !exists {
+		return nil, exists, err
 	}
 	payload, err := readLimitedFile(file, limit)
 	return payload, true, err

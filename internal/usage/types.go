@@ -18,6 +18,8 @@ const (
 	DefaultScanIntervalMinutes = 30
 	DefaultBackfillDays        = 90
 	RelayCaptureEnabled        = true
+	// DefaultCommunityPriceAutoUpdate:LiteLLM 社区价格表默认每天自动拉取一次。
+	DefaultCommunityPriceAutoUpdate = true
 )
 
 // RetainRawEvidence 控制是否落盘原文证据(blobs CAS 段、transport 级完整 body、
@@ -68,12 +70,13 @@ type ToolSources struct {
 // Settings controls local collection. Relay is intentionally absent from
 // Sources: it is always captured when VibeOne relays traffic.
 type Settings struct {
-	Sources             ToolSources         `json:"sources"`
-	OTelEnabled         bool                `json:"otelEnabled"`
-	ScanIntervalMinutes int                 `json:"scanIntervalMinutes"`
-	BackfillDays        int                 `json:"backfillDays"`
-	UpdatedAt           time.Time           `json:"updatedAt"` // UTC
-	Pricing             PricingSettingsView `json:"pricing"`
+	Sources                  ToolSources         `json:"sources"`
+	OTelEnabled              bool                `json:"otelEnabled"`
+	ScanIntervalMinutes      int                 `json:"scanIntervalMinutes"`
+	BackfillDays             int                 `json:"backfillDays"`
+	CommunityPriceAutoUpdate bool                `json:"communityPriceAutoUpdate"`
+	UpdatedAt                time.Time           `json:"updatedAt"` // UTC
+	Pricing                  PricingSettingsView `json:"pricing"`
 }
 
 // NormalizeSettings converts persisted settings timestamps to UTC.
@@ -82,6 +85,10 @@ func NormalizeSettings(settings *Settings) error {
 	settings.Pricing.EffectiveAt = settings.Pricing.EffectiveAt.UTC()
 	for i := range settings.Pricing.CurrentPrices {
 		settings.Pricing.CurrentPrices[i].EffectiveAt = settings.Pricing.CurrentPrices[i].EffectiveAt.UTC()
+	}
+	if at := settings.Pricing.CommunityTable.FetchedAt; at != nil {
+		utc := at.UTC()
+		settings.Pricing.CommunityTable.FetchedAt = &utc
 	}
 	return ValidateSettings(*settings)
 }
@@ -96,14 +103,14 @@ func ValidateSettings(settings Settings) error {
 
 // UnmarshalJSON rejects unknown settings and source keys at the IPC/API boundary.
 func (settings *Settings) UnmarshalJSON(data []byte) error {
-	fields, err := strictJSONObject(data, "sources", "otelEnabled", "scanIntervalMinutes", "backfillDays", "updatedAt", "pricing")
+	fields, err := strictJSONObject(data, "sources", "otelEnabled", "scanIntervalMinutes", "backfillDays", "updatedAt", "pricing", "communityPriceAutoUpdate")
 	if err != nil {
 		return err
 	}
 	if len(fields) == 0 {
 		return fmt.Errorf("settings must not be empty")
 	}
-	if err := rejectNullJSONFields(fields, "sources", "otelEnabled", "scanIntervalMinutes", "backfillDays", "updatedAt", "pricing"); err != nil {
+	if err := rejectNullJSONFields(fields, "sources", "otelEnabled", "scanIntervalMinutes", "backfillDays", "updatedAt", "pricing", "communityPriceAutoUpdate"); err != nil {
 		return err
 	}
 	if pricing, ok := fields["pricing"]; ok {
@@ -122,7 +129,8 @@ func (settings *Settings) UnmarshalJSON(data []byte) error {
 	decoder := json.NewDecoder(bytes.NewReader(data))
 	decoder.DisallowUnknownFields()
 	type plain Settings
-	var decoded plain
+	// 旧版设置没有这个字段:先填默认值,Decode 只覆盖出现的字段。
+	decoded := plain{CommunityPriceAutoUpdate: DefaultCommunityPriceAutoUpdate}
 	if err := decoder.Decode(&decoded); err != nil {
 		return err
 	}
@@ -174,9 +182,10 @@ func DefaultSettings() Settings {
 			ClaudeCode: SourceSettings{Enabled: true},
 			Codex:      SourceSettings{Enabled: true},
 		},
-		OTelEnabled:         true,
-		ScanIntervalMinutes: DefaultScanIntervalMinutes,
-		BackfillDays:        DefaultBackfillDays,
+		OTelEnabled:              true,
+		ScanIntervalMinutes:      DefaultScanIntervalMinutes,
+		BackfillDays:             DefaultBackfillDays,
+		CommunityPriceAutoUpdate: DefaultCommunityPriceAutoUpdate,
 	}
 }
 

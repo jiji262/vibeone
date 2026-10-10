@@ -26,48 +26,14 @@ type pricedComponent struct {
 }
 
 // Estimate computes one attempt without mutating the catalog or older results.
+// 只查精选表、不看别名;与 ResolveModel 共用 ResolveWithSources,保证落在同一条目上。
 func Estimate(catalog Catalog, attempt Attempt) Result {
-	result := Result{CatalogVersion: catalog.Version, Confidence: ConfidenceUnknown, Rule: "model_unpriced"}
-	match, found := catalog.LookupEffective(LookupInput{
-		Provider: attempt.Provider, BillingSurface: attempt.BillingSurface, Model: attempt.Model,
-		Region: attempt.Region, Tier: attempt.Tier, At: attempt.At,
+	sources := Sources{Catalog: catalog}
+	resolution, _ := ResolveWithSources(sources, ResolveInput{
+		Provider: attempt.Provider, BillingSurface: attempt.BillingSurface, Region: attempt.Region,
+		Tier: attempt.Tier, Model: attempt.Model, At: attempt.At,
 	})
-	if !found {
-		return result
-	}
-	entry := match.Entry
-	setProvenance(&result, catalog, entry)
-	if !hasOfficialRate(entry.Rates) {
-		result.Rule = "rate_unavailable"
-		return result
-	}
-	attempt = canonicalizeUsageShape(entry, attempt)
-	if !validUsage(attempt) {
-		result.Rule = "invalid_token_usage"
-		return result
-	}
-	if !validLongContextDimensions(attempt.Context) {
-		result.Rule = "invalid_long_context_dimension"
-		return result
-	}
-	if !requiredUsageKnown(entry, attempt) {
-		result.Rule = "canonical_usage_unknown"
-		return result
-	}
-	if !toolUsagePriced(entry.Rates.Tool, attempt.ToolCalls) {
-		result.Rule = "rate_unavailable"
-		return result
-	}
-	factors, rule, known := multipliers(entry, attempt.Context)
-	result.Rule = rule
-	if !known {
-		return result
-	}
-	priced := priceKnownAttempt(pricedAttempt{result: result, entry: entry, attempt: attempt, factors: factors})
-	return estimateAssumptions{
-		extrapolatedPrice:  match.Extrapolated,
-		assumedBaseContext: rule == ruleLongContextAssumedBase,
-	}.apply(priced)
+	return EstimateResolved(sources, resolution, attempt)
 }
 
 func priceKnownAttempt(input pricedAttempt) Result {
@@ -93,14 +59,6 @@ func priceKnownAttempt(input pricedAttempt) Result {
 	input.result.Coverage = true
 	input.result.Confidence = ConfidenceExact
 	return input.result
-}
-
-func setProvenance(result *Result, catalog Catalog, entry Entry) {
-	result.PricingSnapshotID = catalog.snapshotID(entry)
-	result.CanonicalModel = entry.CanonicalModel
-	result.Family = entry.Family
-	result.SourceURL = entry.SourceURL
-	result.Rule = "base"
 }
 
 func hasOfficialRate(rates Rates) bool {

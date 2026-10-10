@@ -146,7 +146,7 @@ func loadCatalog(t *testing.T) pricing.Catalog {
 	if err != nil {
 		t.Fatalf("load embedded catalog: %v", err)
 	}
-	if catalog.Version != "2026-08-17" {
+	if catalog.Version != "2026-10-09" {
 		t.Fatalf("catalog version = %q", catalog.Version)
 	}
 	return catalog

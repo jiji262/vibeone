@@ -12,6 +12,7 @@ import RecordsTable from "@/components/usage/local/RecordsTable.vue";
 import TrendCard from "@/components/usage/local/TrendCard.vue";
 import UsageExportButton from "@/components/usage/local/UsageExportButton.vue";
 import { usageApi } from "@/services/usageApi.js";
+import { kpiCostState, scanCompletionMessage } from "@/state/usageCostView.js";
 import { scanRequest, transportFilter } from "@/state/usageDashboard.js";
 import { LOCAL_DIMENSIONS, localKpiRows } from "@/state/usageLocalModel.js";
 import {
@@ -34,9 +35,8 @@ const kpiRows = computed(() => localKpiRows(dashboard.value.kpis, {
   knownCostMicroUsd: dashboard.value.knownCostMicroUsd,
   priceCoverage: dashboard.value.priceCoverage,
 }));
-const scanCompletionText = computed(() => kpiRows.value.some((row) => row.some((kpi) => kpi.partial))
-  ? "扫描结果已刷新；未定价模型继续以费用下限标注。"
-  : "统计完成，数字已是精确值；之后每次启动只增量扫描变化的文件。");
+// 完成横幅按费用卡片的状态码选文案:含社区价近似时不能再说「已是精确值」。
+const scanCompletionText = computed(() => scanCompletionMessage(kpiCostState(kpiRows.value)));
 const timezone = computed(() => store.query.timezone);
 const scanBusy = ref(false);
 const scanError = ref("");
@@ -247,7 +247,9 @@ onBeforeUnmount(() => {
         <div class="text-[13px] text-ink-2">{{ kpi.label }}</div>
         <span v-if="showSkeleton && kpi.value === '—'" class="h-6 w-24 animate-pulse rounded bg-track-2"></span>
         <span v-else class="font-num text-[24px] font-medium leading-none tracking-[-0.02em]" :class="kpi.tone">{{ kpi.value }}</span>
-        <span v-if="kpi.partial" class="font-num text-[11px] text-warn-ink">{{ kpi.detail }}</span>
+        <span v-if="kpi.details.length" class="font-num text-[11px]" :class="kpi.detailTone">
+          <template v-for="(part, index) in kpi.details" :key="index"><span v-if="index"> · </span>{{ part }}</template>
+        </span>
       </div>
     </div>
 

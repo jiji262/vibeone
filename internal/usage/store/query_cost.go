@@ -142,6 +142,9 @@ func summarizeProjectedCost(ctx context.Context, attempts []usage.NetworkAttempt
 		result.coverage.PricedAttempts++
 		result.coverage.PricedTokens = saturatingAdd(result.coverage.PricedTokens, tokenTotal(attempt.TokenUsage))
 		result.known = saturatingAdd(result.known, *cost)
+		if mode == usage.PricingModeSnapshot {
+			addApproximateCoverage(&result.coverage, attempt, *cost)
+		}
 	}
 	if allCovered {
 		result.complete = usage.Int64(result.known)

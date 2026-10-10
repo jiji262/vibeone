@@ -34,6 +34,7 @@ type Service struct {
 	pricing         PricingUpdater
 	agent           AgentControl
 	otel            OTelControl
+	community       CommunityPriceUpdater
 	queryTimeout    time.Duration
 	mutationTimeout time.Duration
 	artifactLimit   int64
@@ -58,7 +59,7 @@ func New(config Config) (*Service, error) {
 	service := &Service{
 		repository: config.Repository, artifacts: config.ArtifactReader, settings: config.SettingsStore,
 		scans: config.ScanController, pricing: config.PricingUpdater, agent: config.AgentControl,
-		otel: config.OTelControl, queryTimeout: config.QueryTimeout, mutationTimeout: config.MutationTimeout,
+		otel: config.OTelControl, community: config.CommunityPrices, queryTimeout: config.QueryTimeout, mutationTimeout: config.MutationTimeout,
 		artifactLimit: config.ArtifactReadLimit, querySlots: make(chan struct{}, config.MaxConcurrentQueries),
 		maxExportBytes: config.MaxExportBytes, exportSlot: make(chan struct{}, 1),
 		settingsLock: make(chan struct{}, 1), now: config.Now, onError: config.OnError,
@@ -148,6 +149,9 @@ func publicError(operation string, err error) error {
 	}
 	if errors.Is(err, ErrOTelRollback) {
 		return ErrOTelRollback
+	}
+	if public := communityPricePublicError(err); public != nil {
+		return public
 	}
 	return fmt.Errorf("%s failed", operation)
 }

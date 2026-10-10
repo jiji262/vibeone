@@ -30,6 +30,8 @@ type UpdateConfig struct {
 	Timeout             time.Duration
 	Now                 func() time.Time
 	AllowTestHTTP       bool
+	Community           *CommunityFetcher                    // 可选:LiteLLM 社区价格表;为空时只用精选表
+	BeforeInstall       func(context.Context, Catalog) error // 可选:见 prepareInstall
 	allowTestFilesystem bool
 }
 
@@ -41,16 +43,20 @@ type CheckInput struct {
 
 // Updater performs network and disk work only when Check is explicitly called.
 type Updater struct {
-	client         *http.Client
-	manifestClient *http.Client
-	manifestURL    string
-	catalogPath    string
-	aliases        map[string]string
-	timeout        time.Duration
-	now            func() time.Time
-	allowTestHTTP  bool
-	trustedKeys    map[string]ed25519.PublicKey
-	storage        catalogStorage
+	client           *http.Client
+	manifestClient   *http.Client
+	manifestURL      string
+	catalogPath      string
+	aliases          map[string]string
+	timeout          time.Duration
+	now              func() time.Time
+	allowTestHTTP    bool
+	trustedKeys      map[string]ed25519.PublicKey
+	storage          catalogStorage
+	community        *CommunityFetcher
+	beforeInstall    func(context.Context, Catalog) error
+	installedWarning installedCatalogWarning // 已安装表不可用时只记一次 app.log
+	catalogCache     currentCatalogCache     // CurrentCatalog 按文件指纹缓存,Check 安装后作废
 }
 
 // UpdateResult identifies the catalog installed by one successful check.
@@ -106,7 +112,7 @@ func newUpdater(config UpdateConfig, trustedKeys map[string]ed25519.PublicKey) (
 		client: client, manifestClient: manifestClient, manifestURL: manifestURL, catalogPath: config.CatalogPath,
 		aliases: cloneAliases(config.Aliases), timeout: timeout, now: now,
 		allowTestHTTP: config.AllowTestHTTP, trustedKeys: cloneTrustedKeys(trustedKeys),
-		storage: storage,
+		storage: storage, community: config.Community, beforeInstall: config.BeforeInstall,
 	}, nil
 }
 
@@ -133,7 +139,12 @@ func (updater *Updater) Check(ctx context.Context, input CheckInput) (UpdateResu
 	if err := validateInstallableCatalog(update.catalog, at, updater.checkAliases(input)); err != nil {
 		return UpdateResult{}, err
 	}
+	if err := updater.prepareInstall(checkContext, update.catalog); err != nil {
+		return UpdateResult{}, err
+	}
 	install, err := updater.storage.Install(checkContext, catalogCandidate{payload: update.payload, catalog: update.catalog})
+	// 装没装成都作废:安装失败也可能已经替换了文件。
+	updater.catalogCache.invalidate()
 	if err != nil {
 		return UpdateResult{}, err
 	}
@@ -169,6 +180,18 @@ func (updater *Updater) fetchCatalogUpdate(ctx context.Context, manifest release
 	return verifiedCatalogUpdate{payload: payload, catalog: catalog, asset: catalogAsset}, err
 }
 
+// prepareInstall 在候选表通过校验、安装之前调用 BeforeInstall,返回错误则不安装。已安装表与 main 构建共用,
+// 设置借它先把候选表下 main 会校验不过的别名挪出 main 读的那一行。
+func (updater *Updater) prepareInstall(ctx context.Context, candidate Catalog) error {
+	if updater.beforeInstall == nil {
+		return nil
+	}
+	if err := updater.beforeInstall(ctx, cloneCatalog(candidate)); err != nil {
+		return fmt.Errorf("prepare price catalog install: %w", err)
+	}
+	return nil
+}
+
 func (updater *Updater) checkAliases(input CheckInput) map[string]string {
 	if input.Aliases != nil {
 		return cloneAliases(input.Aliases)
@@ -180,7 +203,8 @@ func validateInstallableCatalog(catalog Catalog, at time.Time, aliases map[strin
 	if !hasEffectiveEntry(catalog, at) {
 		return fmt.Errorf("price catalog has no official entries effective at %s", at.UTC().Format(time.RFC3339))
 	}
-	return ValidateAliasesAgainstCatalog(catalog, at, aliases)
+	// 与设置页投影同一规则:键已是新表官方模型名的别名查价时不起作用,不因它拒装。
+	return ValidateAliasesAgainstCatalog(catalog, at, withoutSupersededAliases(catalog, at, aliases))
 }
 
 func hasEffectiveEntry(catalog Catalog, at time.Time) bool {

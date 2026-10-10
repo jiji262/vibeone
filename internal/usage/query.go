@@ -42,6 +42,10 @@ type PriceCoverage struct {
 	TotalAttempts  int64 `json:"totalAttempts"`
 	PricedTokens   int64 `json:"pricedTokens"`
 	TotalTokens    int64 `json:"totalTokens"`
+	// ApproximateAttempts / ApproximateCostMicroUSD 是已定价部分里按社区价估算的调用数与金额,
+	// 已含在 PricedAttempts 与已知费用里;界面据此写「其中 $Y 按社区价估算」。
+	ApproximateAttempts     int64 `json:"approximateAttempts"`
+	ApproximateCostMicroUSD int64 `json:"approximateCostMicroUsd"`
 }
 
 // UsageBucket is a versioned aggregate over a UTC range displayed in Timezone.

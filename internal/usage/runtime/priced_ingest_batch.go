@@ -26,7 +26,7 @@ func (adapter *Pricing) priceIngestBatch(ctx context.Context, input usage.Ingest
 	if len(batch.Attempts) == 0 {
 		return batch, nil
 	}
-	catalog, err := adapter.runtime.CurrentCatalog(ctx)
+	sources, err := adapter.currentSources(ctx)
 	if err != nil {
 		return usage.IngestBatch{}, err
 	}
@@ -36,7 +36,7 @@ func (adapter *Pricing) priceIngestBatch(ctx context.Context, input usage.Ingest
 		if err := ctx.Err(); err != nil {
 			return usage.IngestBatch{}, err
 		}
-		snapshot, found, err := priceAttempt(catalog, aliases, &batch.Attempts[index])
+		snapshot, found, err := priceAttempt(sources, aliases, &batch.Attempts[index])
 		if err != nil {
 			return usage.IngestBatch{}, err
 		}
@@ -49,24 +49,19 @@ func (adapter *Pricing) priceIngestBatch(ctx context.Context, input usage.Ingest
 }
 
 func priceAttempt(
-	catalog pricing.Catalog,
+	sources pricing.Sources,
 	aliases map[string]string,
 	attempt *usage.NetworkAttempt,
 ) (usage.PricingSnapshot, bool, error) {
 	input := pricingAttempt(*attempt)
-	entry, found := pricing.ResolveModel(catalog, pricing.ResolveInput{
-		Provider: input.Provider, BillingSurface: input.BillingSurface, Region: input.Region,
-		Tier: input.Tier, Model: input.Model, At: input.At, Aliases: aliases,
-	})
-	if found {
-		input.Model = entry.CanonicalModel
-	}
-	result := pricing.Estimate(catalog, input)
+	resolution, found := pricing.ResolveWithSources(sources, pricingResolveInput(input, aliases))
+	result := pricing.EstimateResolved(sources, resolution, input)
 	freezeAttemptPrice(attempt, result)
 	if !found || result.PricingSnapshotID == "" {
 		return usage.PricingSnapshot{}, false, nil
 	}
-	snapshot, err := buildPricingSnapshot(catalog.Version, entry, result.PricingSnapshotID)
+	// 快照版本必须取 resolution.Version:社区价是 litellm:<sha>,与精选表版本不同。
+	snapshot, err := buildPricingSnapshot(resolution.Version, resolution.Entry, result.PricingSnapshotID)
 	return snapshot, err == nil, err
 }
 
@@ -76,7 +71,11 @@ func freezeAttemptPrice(attempt *usage.NetworkAttempt, result pricing.Result) {
 	attempt.CostFormula = result.Rule
 	attempt.CostUnknownReason = ""
 	attempt.PricingSnapshotID = result.PricingSnapshotID
-	if !result.Coverage {
+	// 来源只跟着定出的价走:没定出价的行来源为空,重算时才会被「未定价」范围选中。
+	attempt.CostSource = ""
+	if result.Coverage {
+		attempt.CostSource = string(result.Source)
+	} else {
 		attempt.CostUnknownReason = result.Rule
 	}
 }

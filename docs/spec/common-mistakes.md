@@ -669,6 +669,117 @@
 - **修法**:`save_dialog.go` 分成两层。`showSaveDialog` 是测试替换点,原样返回 Wails 的结果;`promptSavePath` 在所有平台上把取消统一成 `("", nil)`。`cfd` 是 Wails 的 internal 包,只能按原文比对,所以由 `TestWindowsSaveDialogCancelTextMatchesWails` 对着 go.mod 钉住的 Wails 源码核对这段原文。
 - **规则**:包装跨平台依赖时,先在依赖源码里逐个平台查清取消、失败分别怎么返回,假实现要把每个平台的形态都模拟一遍,不能只写开发机那一种。替换点要放在平台差异之下,让统一逻辑也在测试路径上。按原文认依赖的错误时,要加一条对着依赖源码核对原文的守卫,否则升级依赖后会悄悄失效。
 
+## 用量定价
+
+### 已安装价格表不比版本,把随应用发布的新精选表永远挡在外面
+
+- **现象**(2026-10-09):`claude-opus-5-5` 等新模型全部 `model_unpriced`;即使内置表补齐了,装过旧表的用户照样看不到。
+- **根因**:`CurrentCatalog` 只要已安装表存在就用它,不比版本;已安装表一旦损坏,所有定价直接报错。
+- **规则**:多来源的同类数据(已安装 / 内置)取版本较新者;读不出的来源回退并记一次 app.log,不能让整个功能失败。
+- **缓存**:`CurrentCatalog` 每批摄入、每次查询、每页补价都会调用,按 (内置表版本, 已安装文件大小, 修改时间) 缓存,指纹不变不重读;写入入口(`Check` 安装)显式作废,不依赖指纹恰好变化。缓存命中也返回深拷贝,调用方改返回值不能污染缓存。
+
+### 新收录的官方模型名让用户已有的同名别名把设置页弄报错
+
+- **根因**:别名键等于官方 ID 时,`ValidateAliasesAgainstCatalog` 报错,而 `GetSettings`、`UpdateSettings`、`persistOTel` 都要走 `BuildPricingSettingsView`。用户此前正是为未定价的新模型配的别名。
+- **规则**:随数据升级而失效的用户配置要降级(去掉并让官方条目优先),不让整页报错。读写路径同一结论:`persistOTel` 这类写路径会带上存量别名,只在读路径降级的话,用户连开关 OTel 都会失败。界面只允许给未知队列里的模型配别名,写路径收不到这类新输入。改精选表时先想「哪些用户配置会因为这个新名字而变非法」。
+
+### 精选价修正按快照整体判定
+
+- 冻结的快照条目在新表里被「同路由、同费率、区间完整覆盖」的条目原样承接,才算不受影响;否则引用它的已定价行全部重算。重算出不了精确价的行保留原价;金额没变的行只换成新版快照,下一轮就不会再被选中。
+
+### 第三方数据嵌进二进制,许可声明只留在仓库里(2026-10-10 已修)
+
+- **现象**(最终审查):LiteLLM 社区价子集 `go:embed` 进二进制,MIT 声明 `community/NOTICE` 却只在仓库里;安装包、.app、界面都没有它,发布版二进制里搜不到「Berri AI」。发布文档却写着「附 MIT 声明随二进制发布」。
+- **根因**:仓库是私有的,对外分发的只有二进制;「声明放在数据旁边」在开源仓库里成立,在这里不成立。测试只校验 NOTICE 文件的内容,没有校验它进了交付物。
+- **修法**:NOTICE 同样 `go:embed`(`pricing.CommunityNotice()`),经 bridge 的 `GetUsageCommunityPriceNotice` 显示在 设置 › 用量 价格部分底部;它是静态文本,不经用量 agent,设置读不到时照样显示。
+- **规则**:随二进制分发第三方数据或代码时,许可声明必须进同一个交付物,并且用户看得到;测试要钉住「交付物里有它」(嵌入内容与文件逐字节一致 + 界面渲染出原文),不能只钉住「仓库里有这个文件」。确认手法:`go build -tags production` 后 `grep -a -c -F 'Copyright (c) 2023 Berri AI'` 二进制,修前 0、修后 1。
+- **回归入口**:`internal/usage/pricing/community_bundled_test.go`(`TestBundledCommunityNoticeIsEmbeddedVerbatim`)、`internal/bridge/usage_community_test.go`(`TestGetUsageCommunityPriceNoticeReturnsBundledNotice`)、`frontend/tests/usagePricingPanel.test.mjs`(设置没读到时声明也在)。
+
+### 迁移里做随行数增长的工作,升级后首次开库从约 9 秒涨到 32~58 秒;挪到后台又挡住不走全局锁的写入者(2026-10-09 已修)
+
+- **现象**:迁移 015 初版给 `network_attempts` 加 `cost_source` 列,同时把已定价行一次性回填成 `catalog`。真机副本(54 万 attempt、43 万已定价)上 `store.Open` 从约 9 s 涨到 32~58 s,首个查询必超时。去掉回填后,迁移里给 `(cost_source, id)` 建索引还要多阻塞 6~7 s。
+- **根因**:迁移在 Open 里同步执行,随行数增长的步骤(改写全部已定价行,还逐行触发表上的触发器;给大表建索引)全部算进首次开库。开发库只有几十行,测不出来。
+- **挪到后台同样不行**:把建索引挪到开库后的后台维护、持 `usageMutationMu` 执行,Open 是不慢了,可 `CREATE INDEX` 是一个自动提交的写事务,6~8 s 里一直占着 SQLite 写锁,比 busy_timeout(`sqliteBusyTimeoutMS = 5000`)长。`usageMutationMu` 只挡得住同样拿这把锁的写入者,`RecordCollectorOutcome`、`RecordScanProgress`、`RecordDiagnosticGap` 不拿它,恰在这段时间开写事务就报 `database is locked (5)`。
+- **修法**:迁移只做 O(1) 的元数据改动(`ADD COLUMN`,Go 侧先判列在不在,保证重放幂等),不回填、不建索引。不回填是因为读侧只认 `cost_source='litellm'`,空来源与 `catalog` 对所有查询等价;代价是空来源同时表示「未定价」与「015 之前的精选价」,区分要看 `cost_covered`。要按来源统计的只有社区价模型清单一处,改借现有索引:先在 `pricing_snapshots.version` 的唯一索引上取 `pricing.CommunityVersionPrefix` 的前缀区间,再经 `network_attempts_pricing_snapshot_idx` 取行。这条查询依赖「社区价行引用的快照 version 都以该前缀开头」,改快照版本格式要同步改它。
+- **规则**:①迁移里不做随行数增长的工作(回填、全表 UPDATE、给大表建索引)。②也不要把这类工作原样挪到开库后的后台:一个长写事务占写锁超过 busy_timeout,所有不走 `usageMutationMu` 的写入者都会失败(与「busy_timeout 救不了 517」「启动维护同步挡在 store.Open」同一族)。确实要改写存量行,走补价那样逐页提交的短事务。③要新的统计口径,先找能借的现有索引,并用 `EXPLAIN QUERY PLAN` 钉住不出现 `SCAN`。
+- **验证手法**(真机副本上量 Open 耗时):按 live 库探测协议拷出三件套作源;每次测量前用 `cp -c`(APFS clonefile,秒级、不占双倍空间)克隆一份新的再开——迁移只在第一次开库时跑,同一份副本开第二次量到的是稳态,不是「升级后首次开库」。计时测试用 `go test -overlay` 挂进去,不提交;同一份计时测试在 main 上也挂一次,对同一个源克隆出来的副本对照,才能说多出来的秒数来自本次改动(本例回填版 32~58 s,最终版 9.7~9.9 s,与 main 一致)。`cost_source_probe_test.go` 直接打开传入的路径,不自己再拷一份,所以每次都要传新克隆。
+- **回归入口**:`internal/usage/store/migration_cost_source_test.go`(三次重复开库幂等、不回填、断言没有以 `cost_source` 开头的索引)、`community_models_test.go`(`TestCommunityPricedModelsLocatesRowsThroughSnapshotIndex` 断言查询计划经快照索引、没有 `SCAN`)、env-gated 探针 `cost_source_probe_test.go`(打印 open+migrate 耗时)。
+
+### 拿「整份外部文件的指纹」派生的快照 ID 判断价格变没变,上游每天改无关条目就改写全部社区价行(2026-10-09 已修)
+
+- **根因**:补价写回判定 `sameFrozenPrice` 要求金额、口径、来源、快照 ID 全都不变才跳过。社区价快照的 version 是 `litellm:<sha12>:<hash>`,sha 取自整份上游原表;LiteLLM 上游几乎每天都改与本机无关的条目,每拉到一份新表,全部社区价行都因「换了快照」被写回,随之重建桶、堆积新快照,算出来的价其实一分没变。
+- **修法**:社区价行只比金额、口径与来源,不比快照 ID;精选价行仍比快照(精选条目被拆段、金额不变时换一次快照,之后不再被修正判定选中)。保留旧快照 ID 的社区价行引用的快照仍以 `litellm:` 开头,上一条的社区价统计依赖这一点。
+- **规则**:由「整份外部文件指纹」派生的标识(快照 ID、内容 sha、ETag)只说明「文件变了」,不说明「我用到的那部分变了」,不能用来判断要不要写回或重算;要比实际用到的那部分内容(这里是算出来的金额与口径)。
+- **回归入口**:`internal/usage/runtime/reprice_community_stable_test.go`(`TestRepriceStoredKeepsCommunityRowsWhenOnlyUnrelatedEntriesChange`)、`reprice_scope_test.go`(`TestRepriceKeepsOnlyChangedPricedResults`:只换社区表不写;金额、口径或来源任一变化照写)。
+
+### 补价按 attempt id 分页,每页都摊到全部历史,增量建桶变成「页数 × 全量」(2026-10-09 已修)
+
+- **根因**:补价逐页提交,并增量重建这一页涉及的桶。attempt id 是 sha256 散列,按 id 分页时每页的调用均匀散在整个历史上,每页都碰到几乎全部的桶,增量重建退化成每页一次全量,整轮成本是页数 × 全量,还长时间占着写锁。
+- **修法**:候选按 (请求时间, 请求 id, attempt id) 分页,`CROSS JOIN` 固定以 `logical_requests` 为外层,顺着 `logical_requests_time_id_idx` 走,不对全部候选排序;游标仍是上一页最后一条的 attempt id,续跑时反查它的位置,那条已被删掉就本轮停下、下次启动再补,不从头重来也不跳过。真机副本写回 188,557 行约 2 分钟。
+- **规则**:增量重建的收益取决于每批数据的局部性,分页键要与重建的分区键(这里是按时间分的桶)同序。散列键(内容哈希、UUID)分页只适合每页互相独立、没有下游重建的工作。测试要直接断言「每个桶在整轮里只重建常数次」与「增量结果等于全量重建」,只断言候选不重不漏抓不到这类退化。
+- **回归入口**:`internal/usage/store/reprice_paging_test.go`(`TestRepricePagesRebuildEachBucketBoundedTimes` 数桶的重建次数并与全量重建比对、`TestRepriceCandidateQueryWalksRequestTimeIndex` 钉查询计划、`TestListRepriceCandidatesPagesByCallTime`、`TestListRepriceCandidatesPagesWithinOneRequest`)。
+
+### 真机探针在空库上假通过、把跨厂商调用算成失败(2026-10-09 已修)
+
+- **假通过**:补价探针的环境变量指向副本目录,目录里没有 `usage.db` 时 `store.Open` 会新建一个空库,探针在空库上「补价后没有未定价调用」,照样通过。
+- **假失败**:探针按模型名统计未定价调用,把 provider=anthropic 的 `chatgpt/gpt-5.6-sol`(Claude Code 经本机中继转到 OpenAI 模型的调用,设计里明确不定价)与 openai 自己的同名调用混在一起,补价行为正确却报失败。
+- **守卫漏洞**:拒绝 live 目录的守卫按大小写敏感比对 `.vibeone` 段;macOS 默认的 APFS 不区分大小写,`.VIBEONE`、`.VibeOne` 就是 live 目录,`EvalSymlinks` 也不会把大小写规范化,于是会放行并直接连上 live 库(外部连接打开 live 库会让应用 SIGBUS)。
+- **规则**:①真机探针先确认输入文件存在且非空再打开;任何「打开时不存在就新建」的入口(SQLite、配置文件)都会把「输入缺失」变成「空输入」。现有探针只判了存在(`os.Stat`),0 字节的文件同样会被当成空库,新写探针时把大小一起判上。②按 (provider, model) 计数,只对模型所属厂商自己的调用断言,跨厂商的行只打印。③路径守卫按整段、不区分大小写比对,并对解开符号链接前后的两个路径都判一次。④探针的断言本身也要有单测(下面的守卫与计数测试),否则它的「通过」与「失败」都不可信。
+- **回归入口**:`internal/usage/runtime/reprice_probe_test.go`(`TestRepriceProbeGuardMatchesLiveDataCaseInsensitively`、`TestRepriceProbeAssertsOnlyOwnVendorCalls`)、`pricing_probe_source_test.go`(`TestProbeSourceDirRejectsVibeOneDirectories`)、`internal/usage/store/cost_source_probe_test.go`(`TestCostSourceProbeGuardMatchesLiveDataCaseInsensitively`)。
+
+### 别名价与回退表:历史调用该重算的没重算,不该改写的被改写(2026-10-09 已修)
+
+- **别名改官方价**:旧表没有 `claude-opus-5-5` 时,用户配别名指向 `claude-opus-5`,调用按 opus-5 冻结。新表收录 opus-5-5 后,新调用按官方价(查价时官方条目优先于别名);历史行冻结的 opus-5 条目在新表里原样适用,修正判定永远不选它,同一个模型历史一个价、新调用一个价。修法:补价按 (快照, 原始模型名) 判定,当前表已在同一路由上把这个模型名收录为另一条官方条目,就只重算这些行(`supersededAliasModels`、`pricing.SnapshotModelSuperseded`);同一快照下按其它模型名定价的行不动。
+- **回退表改写新价**:已安装的更新表读不了时,`CurrentCatalog` 回退到较旧的内置表;更新表冻结的快照在旧表里对不上,会被当成「精选价被修正」改回旧价,文件恢复后又改回来,历史费用随文件能不能读来回摆。修法:`judgeableSnapshot` 只放行冻结它的表严格早于当前表的快照(精选表版本是 YYYY-MM-DD,按字符串比较即按日期比较)。同版本也不判:同一版本的表冻结时已按同一规则查过价,判了只会每次启动原样重写。
+- **规则**:①查价规则变了(如官方优先于别名),存量行的重算判定要覆盖「按新规则这行会落到另一条目」的情形,不能只判「当初那条目的费率变没变」。②拿当前数据改写历史前,先确认当前数据不比写下历史的那一份旧;回退态(新文件读不了、改用内置副本)只能用来算新数据,不能拿来改写旧数据。
+- **回归入口**:`internal/usage/runtime/reprice_alias_supersede_test.go`(`TestRepriceStoredRepricesAliasPricedCallsOnceModelIsOfficial`、`TestSupersededAliasModelsSkipsSnapshotsFrozenByCurrentCatalog`)、`reprice_corrections_version_test.go`(`TestRepriceStoredKeepsPricesFrozenByNewerCatalog`)、`internal/usage/pricing/snapshot_supersede_test.go`、`internal/usage/store/reprice_snapshot_models_test.go`。
+
+### 社区价格表本地副本坏了而上游没变,条件请求的 304 让它永远修不好(2026-10-09 已修)
+
+- **现象**:副本损坏或一时读不出后,自动拉取与「立即更新」都报成功,计价却一直用内置副本。
+- **根因**:三处叠在一起。①`conditionalETag` 只看副本文件在不在,上游没变时带 `If-None-Match` 换来 304,坏副本没有机会被重写;②上游回同内容的 200 时也只改元数据;③`Current` 读失败一次就把该 sha 永久记成坏副本,副本修好了也不再读。
+- **修法**:带 `If-None-Match` 前与同内容分支都按元数据里的 sha256 核对副本内容(`payloadMatches`),对不上就不带条件、重写副本(changed 为真,触发补价);核对一致的 304 与同内容 200 清掉读失败标记;读失败标记只在一小时内有效(`communityReloadInterval`)。八条变异(不核对内容、不清标记、标记永不过期等)全部被新测试杀死。
+- **规则**:条件请求(ETag / If-Modified-Since)的前提是「本地副本就是那个 ETag 对应的内容」,发之前先核对本地内容与元数据记的 sha,对不上就发无条件请求。「读失败」这类负面缓存必须有过期时间,并在拿到核对过的好副本时清掉,否则一次瞬时故障会变成永久降级。
+- **回归入口**:`internal/usage/pricing/community_repair_test.go`(`TestRefreshRepairsCorruptCopyWhenUpstreamIsUnchanged`、`TestRefreshClearsReadFailureOnceCopyIsVerified`、`TestCurrentRereadsFailedCopyAfterReloadInterval`)。
+
+### 严格解码 + 持久化读时投影 = 降级即整个用量功能不可用(2026-10-10 已修)
+
+- **现象**:本分支构建写过一次用量设置之后,切回 main 构建,用量页整片不可用。main 的 `initializeUsageSettings` 把设置解码失败当致命错误,`unknown JSON field "count"` 一出现,agent 就起不来。
+- **根因**:两个各自合理的设计叠在一起。①`Settings.UnmarshalJSON` 在每一层用白名单 + `DisallowUnknownFields` 严格解码,本意是防 IPC 边界上的脏输入,却也用在了读库上。②写设置时把整个 `usage.Settings` 原样 `json.Marshal` 进 settings 表,其中定价投影(未定价队列的 count / reason、社区表状态、价格不一致清单)每次读取都会由 `applyPricing` 重算,存下来没有任何读者,只是给旧版本解码器埋雷。新版本给投影加字段,旧版本读库就整份拒绝。
+- **修法**:key="usage" 那一行只写用户自己的状态,键全在 main 的白名单内(`store/settings_persist.go`);本分支新增的 `communityPriceAutoUpdate` 放进 settings 表的独立行,同事务写、以 usage 行的 revision 判冲突;读取仍兼容旧版本写出的整份投影。存量旧行在启动时改写(`store.RewriteLegacySettingsRow`,接在 `buildUsageCollection` 读设置之前):行的原文与按当前形态重新编码的结果不是逐字节相同就改写一次,幂等,不发 usage:updated,失败只记日志、下次启动再试。
+- **规则**:①读时会重算的派生数据不落库,只存用户输入。②会被别的版本读到的持久数据(用户来回切换构建、降级安装),写出的形态必须是旧版本解码器能接受的子集;新字段放独立的行或键,不往旧解码器会严格检查的对象里加键。③严格解码只放在 IPC 边界上;读库时一个解不开的字段不能让整个功能起不来,能降级就降级(独立开关行解不开时沿用旧值并记 app.log)。④改了持久化形态,存量数据要在启动时迁到新形态,不能等下一次写入:用户切换构建之前不一定写过。
+- **为何漏检**:往返测试只在同一个版本里写、读,永远对得上;没有测试拿「另一个版本的解码器」核对写出的形态。第一版修复只改了写入形态,旧行要等用户下一次保存才改写,而设置只在用户操作时写入——装上新版本、不动设置就切回 main,照样起不来,「已修」在当时并不成立;测试都是「读旧行 → 手动写回 → 核对」,写回这一步恰好替代码做了它没做的事。
+- **回归入口**:`internal/usage/store/settings_persist_test.go`(`mainSettingsWhitelist` 是 main 白名单的副本,`TestPersistedUsageSettingsRowIsReadableByMain` 递归核对写出的 JSON;main 改白名单要同步改这份副本)、`settings_legacy_rows_test.go`(main 与早期开发版写出的旧行能读、写回一次后变成 main 可读)、`settings_community_flag_test.go`(独立行的优先级、冲突时两行都不写)、`settings_rewrite_test.go`(启动改写:早期开发版与 main 的行改写一次、当前形态与解不开的行不动)、`internal/app/usage_settings_rewrite_test.go`(启动路径本身就把旧行改成 main 认得的形态,不经任何用户写入)。跨版本还要真机核对一次:用 main 的 `internal/usage` 包解码本分支写出的设置行。
+
+### 只核对旧版本解码得过,没核对它用得了:别名指向新精选表里的模型,main 的设置页整个不可用(2026-10-10 已修)
+
+- **现象**:在本分支上给未定价模型配别名 `mine → claude-opus-5-5`(本分支的新精选表收录了它),切回 main:设置行解码没问题,但设置页打不开、OTel 开关报错、保存设置也报错,`catalog update is incompatible with aliases: [mine]`。用户在 main 上连删掉这条别名都做不到,因为 main 的 UpdateSettings 也先跑同一步校验。
+- **根因**:main 的 `GetSettings`、`UpdateSettings`、`SetOTelEnabled` 都先 `applyPricing`,拿 main 的当前精选表(没有已安装表时是它内置的 2026-08-17 表,装了表见下下条)跑 `ValidateAliasesAgainstCatalog`:目标必须是那张表里生效的官方模型,键不能是那张表里的官方模型名或其别名。上一条修复只按 main 的 JSON 白名单收键,`pricing.modelAliases` 的取值是「main 解码得过」的,却不一定是「main 校验得过」的。
+- **修法**:写入时用 main 内置表的原样副本(`store/compat/main-catalog-2026-08-17.json`,测试按 SHA-256 钉住)和 main 同一个校验函数把别名分成两份:main 校验得过的留在 usage 行,其余放 settings 表的独立行 `usage.modelAliases.rejectedByMain`,与 usage 行同事务写、冲突时都不写;读取时并回,同一个键以 usage 行为准(那是用户切回 main 后在 main 上配的)。启动改写同样会把旧行里 main 校验不过的别名挪出去。(当时只按 main 内置表判定、按「全部条目都已生效」的时刻判定,两点后来都改了,见下下条。)
+- **规则**:「旧版本能读」要核对到旧版本真正会用这份数据做的每一步——解码只是第一步,之后的校验(这里是拿旧版本自己的价格表校验别名)同样会让整个功能不可用。旧版本的校验依赖它自带的数据(内置表)时,把那份数据原样拷进来、按哈希钉住,用它判定,不要拿当前版本的数据代替。
+- **为何漏检**:跨版本检查只做了 JSON 白名单,测试夹具里的别名目标恰好写的是 main 表里没有的 `gpt-6`,白名单检查照样通过——没有人拿 main 的价格表去校验写出的别名。
+- **回归入口**:`internal/usage/store/settings_main_aliases_test.go`(逐条别名在 main 表下的结论是手工核对的、独立行的读写与优先级、启动改写挪出旧行里的别名、表用不了时全部另存);`settings_persist_test.go` 的 `checkMainReadable` 在白名单之外再用 main 的表跑一遍 `ValidateAliasesAgainstCatalog`。
+
+### 「只存用户输入」存的却是投影后的别名:被新精选表吞掉的别名一保存就从库里消失(2026-10-10 已修)
+
+- **现象**:用户在 main 上配了 `claude-opus-5-5 → claude-opus-4-8`(main 的精选表里没有这个模型)。装上本分支后只切了一下 OTel,或在设置页改了扫描间隔,这条别名就从库里没了;切回 main,这个模型的调用重新变成未定价,别名找不回来,也没有任何提示。
+- **根因**:`applyPricing` 用投影结果整个替换 `settings.Pricing`,而投影的别名经过 `withoutSupersededAliases`,键已是本分支精选表官方模型名的别名被去掉了(设置页本来就不该显示它们)。persistOTel 与 UpdateSettings 随后把这份投影后的别名交给 CAS 落盘。前端又让问题更普遍:每次保存都带上设置页里看到的整份别名,看不到的那些它没法带。
+- **修法**:投影另外报出库里那些被隐藏的别名(`SettingsProjectionInput.StoredAliases` → `PricingSettingsView.HiddenAliases`);`applyPricing` 返回该落盘的别名 = 设置页可见的别名 ∪ 被隐藏的别名,落盘用它,返回给前端的仍是可见的那份。被隐藏的别名在本版本只读:前端看不到、改不了,保存其它设置不会删掉它们;它们能不能留在 usage 行由上一条的 main 判定决定。
+- **规则**:同一个字段既是「用户输入」又会被投影改写时,落盘必须取投影之前的值;界面只拿到投影后的子集时,写回要把界面看不到的那部分原样保留,不能用「界面发来的整份」覆盖。
+- **为何漏检**:service 测试用假的 Project,原样回一份固定视图,从来不会隐藏任何别名;只有接上真实精选表、库里存着被新表收录的别名时才出现。
+- **回归入口**:`internal/usage/runtime/settings_hidden_alias_integration_test.go`(真实内置精选表 + 真实 store:切 OTel、照设置页的样子保存,都要保留被隐藏的别名,返回给前端的仍不含它)、`internal/usage/pricing/alias_hidden_test.go`。
+
+### 按旧版本「内置」的价格表做兼容判定,没想到它也加载两个版本共用的已安装表(2026-10-10 已修)
+
+- **现象**(复核):用户在 main 上配了 `claude-opus-5-5 → claude-opus-4-8`,到本分支点「检查价格表」装上 2026-10-09 表,再切回 main:设置页、OTel 开关、保存设置全部报 `catalog update is incompatible with aliases: [claude-opus-5-5]`,两个版本上都删不掉这条别名(本分支隐藏它;main 的 UpdateSettings 先跑同一步校验)。
+- **根因**:上一条兼容修复按 main 内置表判定别名,而 main 的 `CurrentCatalog`(main:`internal/usage/pricing/catalog_current.go`)只要 `appdata.UsagePriceCatalogPath` 存在就用它,不比版本。本分支的 `Check` 装到同一个文件,校验时又先去掉了被新表收录的别名(`withoutSupersededAliases`),于是装上了一份 main 自己的 Check 会拒装的表;被隐藏的别名照样落盘(上一条),按内置表判定还留在 usage 行。
+- **修法**:①判定照 main 的选表规则取表:已安装文件(`pricing.ReadInstalledCatalog`)在且解析得了就只按它判定,不在才用内置副本;读不出、解析不了全部另存。时刻取现在与之后每个条目的截止时刻:已安装的表不保证没有截止日期,生效时刻只会多放行,不用核对。②`Check` 安装前经 `UpdateConfig.BeforeInstall` 调 `store.PrepareSettingsForCatalogInstall`,按「main 现在加载的表与候选表都放行」先改写设置行,改写失败就不装;装上之后在同一把设置锁里立刻按新装的表再改写一次(`app.catalogCheckReprice`),新表认得、旧表不认的别名当场挪回 usage 行,失败只记 app.log、不让检查报失败。没选「拒装」:被隐藏的别名在本分支看不到也删不掉,拒装会卡住以后所有精选表更新。③启动改写走同一套判定,已经落进这种状态的用户启动一次本分支就恢复。
+- **第一版修法自己又造了一个反方向的丢失**:文件在时要求内置副本与已安装表**都**放行,理由是「文件被删 main 就回到内置表」。可两个版本都没有删这个文件的代码(`git grep` 找不到任何删除调用),只有用户手工删才会发生;代价却是每次都会发生的:用户在装着 2026-10-09 表的 main 上配 `mine → claude-opus-5-5`(main 放行),本分支每启动一次,启动改写就把它挪进独立行,切回 main 别名没了、`mine` 的调用不再定价;在 main 上重配,下次启动本分支又挪走。现在只按 main 实际加载的那一张判定,上一版挪进独立行的这类别名在下次启动时挪回 usage 行。
+- **规则**:①兼容判定以旧版本**实际加载**的数据为准:先读它的加载逻辑,列出它可能读到的全部来源,不要只看它内置了什么。②两个版本共用的文件(已安装表、配置、缓存)是新版本改写旧版本输入的通道;写这类文件之前,先让旧版本会拿它校验的其它数据(这里是设置行)对新内容兼容,顺序是「先改设置、再装文件」,反过来中途失败就留下旧版本读不了的组合。③为一个假想状态多加的保守判定,先 grep 有没有代码路径会进入那个状态;没有就不加。保守判定挪走的是用户自己的数据,「多判一张表」不是免费的,要拿它每次都会造成的丢失去比。
+- **为何漏检**:兼容测试的判定器 `checkMainAcceptsAliases` 也只拿内置表校验,与被测代码犯的是同一个假设。判定器要照旧版本的加载规则写(`mainLoadedCatalog`),并有一条自测(`TestMainOracleUsesInstalledCatalogLikeMain`)。
+- **回归入口**:`internal/usage/store/settings_main_installed_catalog_test.go`(装了新表时 usage 行按已安装表判定、启动改写、已安装表坏了全部另存、截止时刻、安装前改写)、`settings_main_installed_only_test.go`(目标只在已安装表里的别名留在 usage 行、上一版挪进独立行的挪回来、装着表时安装前按已安装表与候选表判定)、`internal/usage/pricing/update_before_install_test.go`(回调在安装前、失败不装)、`internal/usage/runtime/settings_installed_catalog_integration_test.go`(真实 service + store:切 OTel 后 usage 行过得了已安装表的校验,被隐藏的别名仍保留)、`internal/app/usage_price_update_config_test.go`(回调接到了 store)、`usage_catalog_install_aliases_test.go`(装上后不重启就挪回 usage 行、重排失败不让检查报失败)。`settings_main_installed_only_test.go` 的 `TestPrepareWithoutInstalledCatalogAlsoJudgesAgainstEmbedded` 钉住「安装前也看 main 现在加载的表」:只看候选表的变异会让它变红。跨版本真机核对:把本分支写出的行交给 main 的 `usage.Settings` 解码、`Updater.CurrentCatalog` 选表、`BuildPricingSettingsView` 校验,装与不装已安装表都要通过;修复前写出的行在装了表时复现 `incompatible with aliases`。
+- **已知限制**(未修,写在 design spec §8):跨构建删除可能让独立行里的旧值复活(main 看不到独立行,记不下删除);安装前改写要拿 `usageMutationMu`,冷缓存重建桶缓存占锁 30~40 秒时点「检查价格表」可能超时失败,重试即可。
+
 ## 诊断信息
 
 ### 截断与脱敏不在同一层,秘密跨过截断边界只剩前缀;形态规则只认自己写出的写法(2026-10-08 已修)

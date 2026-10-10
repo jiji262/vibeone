@@ -38,6 +38,7 @@ type usageAgentServiceInput struct {
 	sourceTokens   map[overlay.Source]string
 	catalog        *runtime.ExporterSnapshotCatalog
 	fanoutAppender *runtime.CurrentFanoutAppender
+	maintenance    *pricingMaintenanceHook
 }
 
 type usageAgentSelfControl struct{}

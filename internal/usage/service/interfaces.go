@@ -32,6 +32,7 @@ type RequestRepository interface {
 type SearchRepository interface {
 	Search(context.Context, usage.SearchQuery) (usage.SearchResults, error)
 	UnknownPricingModels(context.Context) ([]pricing.UnknownModel, error)
+	CommunityPricedModels(context.Context) ([]pricing.CommunityModelUsage, error)
 }
 
 type MutationRepository interface {
@@ -100,6 +101,11 @@ type OTelControl interface {
 	SetEnabled(context.Context, bool) error
 }
 
+// CommunityPriceUpdater 是社区价格表「立即更新」的属主,与自动拉取、补价串行。
+type CommunityPriceUpdater interface {
+	UpdateCommunityPrices(context.Context) (usage.CommunityPriceUpdateResult, error)
+}
+
 type Config struct {
 	// OnError 记录被 publicError 脱敏掉的真实原因；不设置则无诊断通道。
 	OnError              ErrorObserver
@@ -110,6 +116,7 @@ type Config struct {
 	PricingUpdater       PricingUpdater
 	AgentControl         AgentControl
 	OTelControl          OTelControl
+	CommunityPrices      CommunityPriceUpdater // 可选;为空时「立即更新」报不可用
 	QueryTimeout         time.Duration
 	MutationTimeout      time.Duration
 	MaxConcurrentQueries int

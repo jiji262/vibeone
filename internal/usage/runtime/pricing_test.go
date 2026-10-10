@@ -3,6 +3,7 @@ package runtime
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -256,12 +257,14 @@ func queryScopedPricingResult(adapter *Pricing, ctx context.Context) (store.Pric
 }
 
 type catalogRuntimeStub struct {
-	catalog  pricing.Catalog
-	loadErr  error
-	checkErr error
-	checked  pricing.CheckInput
-	loads    int
-	onLoad   func()
+	catalog         pricing.Catalog
+	community       *pricing.CommunityTable
+	communityStatus pricing.CommunityStatus
+	loadErr         error
+	checkErr        error
+	checked         pricing.CheckInput
+	loads           int
+	onLoad          func()
 }
 
 func (runtime *catalogRuntimeStub) CurrentCatalog(context.Context) (pricing.Catalog, error) {
@@ -270,6 +273,14 @@ func (runtime *catalogRuntimeStub) CurrentCatalog(context.Context) (pricing.Cata
 		runtime.onLoad()
 	}
 	return runtime.catalog, runtime.loadErr
+}
+
+func (runtime *catalogRuntimeStub) CurrentCommunity(ctx context.Context) (*pricing.CommunityTable, error) {
+	return runtime.community, ctx.Err()
+}
+
+func (runtime *catalogRuntimeStub) CommunityStatus(context.Context) (pricing.CommunityStatus, error) {
+	return runtime.communityStatus, nil
 }
 
 func (runtime *catalogRuntimeStub) Check(_ context.Context, input pricing.CheckInput) (pricing.UpdateResult, error) {
@@ -284,4 +295,27 @@ func testCatalog(t *testing.T) pricing.Catalog {
 		t.Fatal(err)
 	}
 	return catalog
+}
+
+func TestPricingProjectionCarriesCommunityStatus(t *testing.T) {
+	fetched := time.Date(2026, 10, 9, 6, 0, 0, 0, time.UTC)
+	runtime := &catalogRuntimeStub{catalog: testCatalog(t), communityStatus: pricing.CommunityStatus{
+		Version: "litellm:0123456789ab", SHA256: strings.Repeat("a", 64), Entries: 321, FetchedAt: fetched}}
+	adapter, err := NewPricing(runtime)
+	if err != nil {
+		t.Fatal(err)
+	}
+	models := []pricing.CommunityModelUsage{{Provider: "openai", Model: "gpt-6-sol", Count: 4}}
+	view, err := adapter.ProjectRoot(context.Background(), pricing.SettingsProjectionInput{At: fetched, CommunityModels: models})
+	if err != nil {
+		t.Fatal(err)
+	}
+	table := view.CommunityTable
+	if table.Entries != 321 || table.FetchedAt == nil || !table.FetchedAt.Equal(fetched) {
+		t.Fatalf("community table = %#v", table)
+	}
+	models[0].Count = 99
+	if len(view.CommunityModels) != 1 || view.CommunityModels[0].Count != 4 {
+		t.Fatalf("community models = %#v", view.CommunityModels)
+	}
 }

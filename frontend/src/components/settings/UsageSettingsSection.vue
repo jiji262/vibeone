@@ -1,4 +1,5 @@
 <script setup>
+import UsagePricingPanel from "@/components/settings/UsagePricingPanel.vue";
 import Button from "@/components/ui/Button.vue";
 import Switch from "@/components/ui/Switch.vue";
 import { useMessage } from "@/composables/useMessage";
@@ -27,6 +28,8 @@ const otelEnabled = computed(() => store.settings?.otelEnabled === true);
 const errorText = computed(() => otelError.value || store.error);
 const priceText = computed(() => priceCatalogText(store.settings?.pricing));
 const priceResultText = computed(() => priceCheckResultText(store.priceResult));
+// 后端没给开关时按开启显示,与写回时的缺省一致(usageSettings.settingsUpdatePayload)。
+const communityAutoUpdate = computed(() => store.settings?.communityPriceAutoUpdate !== false);
 const healthTexts = computed(() =>
   Object.fromEntries(USAGE_SOURCE_ROWS.map((row) => [row.id, sourceHealthText(store.health, row.healthID)])),
 );
@@ -59,6 +62,16 @@ async function handleOTelChange(next) {
 async function handleCheckPrice() {
   otelError.value = "";
   await store.checkPriceCatalogUpdate();
+}
+
+async function handleCommunityAutoUpdate(next) {
+  otelError.value = "";
+  await store.setCommunityAutoUpdate(next);
+}
+
+async function handleUpdateCommunity() {
+  otelError.value = "";
+  await store.updateCommunityPrices();
 }
 </script>
 
@@ -109,6 +122,16 @@ async function handleCheckPrice() {
     <p v-if="priceResultText" class="border-t border-hairline px-6 py-3 text-[12.5px] leading-[1.6] text-ink-1">
       {{ priceResultText }}
     </p>
+    <UsagePricingPanel
+      :pricing="store.settings?.pricing"
+      :auto-update="communityAutoUpdate"
+      :ready="store.ready"
+      :busy="store.saving"
+      :result="store.communityResult"
+      :notice="store.communityNotice"
+      @toggle-auto-update="handleCommunityAutoUpdate"
+      @update-now="handleUpdateCommunity"
+    />
     <p v-if="errorText" class="border-t border-hairline px-6 py-3 text-[12.5px] leading-[1.6] text-danger-ink">
       {{ errorText }}
     </p>
