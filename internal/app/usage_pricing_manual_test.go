@@ -102,7 +102,7 @@ func TestCatalogCheckRepriceOnlyAfterInstall(t *testing.T) {
 		"failed":          {catalogCheckStub{result: pricing.UpdateResult{Updated: true}, err: errors.New("bad signature")}, 0},
 	} {
 		calls := 0
-		checker := catalogCheckReprice{PricingUpdater: tc.stub, onInstalled: func() { calls++ }}
+		checker := catalogCheckReprice{PricingUpdater: tc.stub, onInstalled: func() { calls++ }, rewriteSettings: noSettingsRewrite}
 		_, _ = checker.Check(context.Background(), pricing.CheckInput{})
 		if calls != tc.calls {
 			t.Errorf("%s: onInstalled calls = %d, want %d", name, calls, tc.calls)
@@ -118,7 +118,7 @@ func TestPricingMaintenanceRepricesCorrectionsAfterCatalogInstall(t *testing.T) 
 	receive(t, fixture.repriced, "启动补价")
 	receive(t, fixture.afterCalls, "首次定时检查")
 	checker := catalogCheckReprice{PricingUpdater: catalogCheckStub{result: pricing.UpdateResult{Updated: true}},
-		onInstalled: hook.catalogInstalled}
+		onInstalled: hook.catalogInstalled, rewriteSettings: noSettingsRewrite}
 	if _, err := checker.Check(context.Background(), pricing.CheckInput{}); err != nil {
 		t.Fatal(err)
 	}
@@ -129,3 +129,5 @@ func TestPricingMaintenanceRepricesCorrectionsAfterCatalogInstall(t *testing.T) 
 		t.Fatalf("steps = %q overlap=%v", got, fixture.overlap.Load())
 	}
 }
+
+func noSettingsRewrite(context.Context) (bool, error) { return false, nil }

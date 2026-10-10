@@ -19,7 +19,8 @@ func (store *Store) RewriteLegacySettingsRow(ctx context.Context) (bool, error) 
 
 // PrepareSettingsForCatalogInstall 在「检查价格表」安装候选表之前调用。已安装表与 main 构建共用,
 // 装上后 main 就拿它校验 usage 行里的别名;所以先按「main 现在加载的表(已安装文件,没有才是内置表)与
-// 候选表都放行」重新分一次别名,再安装。安装失败只是多挪了几条到独立行,下一次写入会按实际装着的表挪回来。
+// 候选表都放行」重新分一次别名,再安装。安装成功后调用方立刻按新装的表 RewriteLegacySettingsRow 一次,
+// 把新表认得、旧表不认的别名挪回 usage 行;安装失败只是多挪了几条到独立行,下一次写入会按实际装着的表挪回来。
 // 没有设置行时什么都不写。
 func (store *Store) PrepareSettingsForCatalogInstall(ctx context.Context, candidate pricing.Catalog) error {
 	_, err := store.rewriteSettingsRow(ctx, candidate)

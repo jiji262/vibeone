@@ -8,6 +8,7 @@ import (
 	"cursor/internal/usage"
 	"cursor/internal/usage/pricing"
 	usageService "cursor/internal/usage/service"
+	"cursor/internal/usage/store"
 )
 
 // UpdateCommunityPrices 是「立即更新」:与自动拉取共用 Refresh 和令牌;内容变了就请后台补价,
@@ -68,16 +69,33 @@ func communityUpdateError(err error) error {
 }
 
 // catalogCheckReprice 包住设置服务用的 PricingUpdater:手动「检查价格表」装上新精选表后,
-// 请定价维护 hook 在后台补价(与其他定价工作串行),不在用户的请求里等它跑完。
+// 先按新装的表重排别名,再请定价维护 hook 在后台补价(与其他定价工作串行),不在用户的请求里等它跑完。
 type catalogCheckReprice struct {
 	usageService.PricingUpdater
-	onInstalled func()
+	onInstalled     func()
+	rewriteSettings func(context.Context) (bool, error)
+}
+
+func newCatalogCheckReprice(updater usageService.PricingUpdater, database *store.Store,
+	onInstalled func()) catalogCheckReprice {
+	return catalogCheckReprice{PricingUpdater: updater, onInstalled: onInstalled,
+		rewriteSettings: database.RewriteLegacySettingsRow}
 }
 
 func (checker catalogCheckReprice) Check(ctx context.Context, input pricing.CheckInput) (pricing.UpdateResult, error) {
 	result, err := checker.PricingUpdater.Check(ctx, input)
 	if err == nil && result.Updated {
+		checker.realignAliases(ctx)
 		checker.onInstalled()
 	}
 	return result, err
+}
+
+// realignAliases 在设置服务的设置锁里执行(Check 由 CheckPriceCatalogUpdate 持锁调用)。安装前改写要求
+// 「main 现在加载的表与候选表都放行」,新表认得、旧表不认的别名留在独立行;装上之后 main 只加载新表,
+// 这里按它挪回 usage 行,不等下次启动——否则这期间切回 main 看不到它们。表已经装上,失败只记日志。
+func (checker catalogCheckReprice) realignAliases(ctx context.Context) {
+	if _, err := checker.rewriteSettings(ctx); err != nil {
+		logger.Errorf("装上新价格表后按它重排模型别名失败,下次启动再试: %v", err)
+	}
 }

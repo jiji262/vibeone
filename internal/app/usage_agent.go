@@ -282,8 +282,8 @@ func buildUsageAgentService(input usageAgentServiceInput) (*service.Service, []a
 	}
 	instance, err := service.New(service.Config{Repository: input.adapters.repository,
 		ArtifactReader: input.adapters.artifacts, SettingsStore: input.settings, ScanController: input.scans,
-		PricingUpdater: catalogCheckReprice{PricingUpdater: input.adapters.pricing,
-			onInstalled: input.maintenance.catalogInstalled},
+		PricingUpdater: newCatalogCheckReprice(input.adapters.pricing, input.database,
+			input.maintenance.catalogInstalled),
 		AgentControl: usageAgentSelfControl{}, OTelControl: otelControl, CommunityPrices: input.maintenance,
 		OnError: func(operation string, cause error) {
 			logger.Errorf("用量服务 %s 失败: %v", operation, cause)
