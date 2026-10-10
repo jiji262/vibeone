@@ -263,7 +263,8 @@
 - **现象**:`frontend/src/style/fonts/PingFang-Medium.ttf`(约 11 MB)从初始提交起就被 `@font-face` 引用、随 macOS 与 Windows 包一起分发。字体自己的 name 表写着版权 `Apple Inc.`、许可说明 `Apple Inc internal use only. Do not distribute.`。
 - **根因**:为了让中文在各平台字重一致,直接从 macOS 系统字体目录拷了一份。界面规范只写了 Source Sans 3 + IBM Plex Mono,没人回头核对这个中文回退字体的许可。
 - **规则**:`fonts/` 只放许可明确允许再分发的字体(当前两款都是 SIL OFL 1.1);中文回退到各平台自带字体(PingFang SC / Microsoft YaHei UI / Noto Sans CJK SC),不打包。引入任何第三方字体、图标、数据文件前,先读它自带的许可字段(字体看 name 表的 0、13、14 号记录),再决定能不能进安装包。
-- **回归入口**:`frontend/tests/fontLicenses.test.mjs`(目录白名单、`@font-face` 引用、正文与 tailwind 字体栈)。
+- **许可要随包可见**:允许再分发不等于可以光秃秃地分发。OFL 1.1 条款 2 要求每份副本带版权声明与许可正文,且用户能方便地看到;打包的 woff2 只在 name 表里留了 OFL 链接。现在每款字体在 `fonts/` 配一份 `OFL-<Family>.txt`(取自官方仓库,只统一换行、去行尾空格),经 `?raw` 打进前端包,在设置 › 关于里展开查看。
+- **回归入口**:`frontend/tests/fontLicenses.test.mjs`(目录白名单、`@font-face` 引用、正文与 tailwind 字体栈)、`frontend/tests/fontNotices.test.mjs`(每款字体都有带版权方的 OFL 全文、设置 › 关于展示)。
 - **说明**:git 历史里仍有这份文件;仓库是私有的、也没有发布过安装包,所以只从当前树删除,不改写历史。
 
 ### 在 `<Select>` 上写 class,Vue 静默丢掉,布局悄悄变了

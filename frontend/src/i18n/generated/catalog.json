@@ -2312,12 +2312,12 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 90,
+          "line": 91,
           "column": 27
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 98,
+          "line": 99,
           "column": 27
         }
       ]
@@ -2539,7 +2539,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 129,
+          "line": 130,
           "column": 50
         }
       ]
@@ -3010,7 +3010,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 137,
+          "line": 138,
           "column": 137
         }
       ]
@@ -3366,7 +3366,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 33,
+          "line": 34,
           "column": 64
         }
       ]
@@ -3737,7 +3737,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 55,
+          "line": 56,
           "column": 18
         }
       ]
@@ -4103,7 +4103,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 162,
+          "line": 163,
           "column": 76
         }
       ]
@@ -4385,7 +4385,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 178,
+          "line": 179,
           "column": 109
         }
       ]
@@ -4457,7 +4457,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 133,
+          "line": 134,
           "column": 50
         }
       ]
@@ -4978,7 +4978,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 206,
+          "line": 207,
           "column": 62
         }
       ]
@@ -5652,7 +5652,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 217,
+          "line": 218,
           "column": 48
         }
       ]
@@ -5777,7 +5777,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 61,
+          "line": 62,
           "column": 27
         }
       ]
@@ -5871,7 +5871,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 125,
+          "line": 126,
           "column": 50
         }
       ]
@@ -6306,12 +6306,12 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 46,
+          "line": 47,
           "column": 30
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 46,
+          "line": 47,
           "column": 48
         }
       ]
@@ -6448,7 +6448,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 123,
+          "line": 124,
           "column": 64
         }
       ]
@@ -6530,7 +6530,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 227,
+          "line": 228,
           "column": 45
         }
       ]
@@ -6864,7 +6864,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 154,
+          "line": 155,
           "column": 76
         }
       ]
@@ -7061,7 +7061,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 146,
+          "line": 147,
           "column": 50
         }
       ]
@@ -7174,12 +7174,12 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 53,
+          "line": 54,
           "column": 12
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 138,
+          "line": 139,
           "column": 77
         }
       ]
@@ -7439,7 +7439,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 219,
+          "line": 220,
           "column": 119
         }
       ]
@@ -7858,7 +7858,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 144,
+          "line": 145,
           "column": 64
         }
       ]
@@ -8262,7 +8262,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 35,
+          "line": 36,
           "column": 35
         }
       ]
@@ -8659,7 +8659,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 104,
+          "line": 105,
           "column": 37
         }
       ]
@@ -8700,7 +8700,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 177,
+          "line": 178,
           "column": 47
         }
       ]
@@ -8902,7 +8902,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 54,
+          "line": 55,
           "column": 14
         }
       ]
@@ -9214,7 +9214,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 167,
+          "line": 168,
           "column": 50
         }
       ]
@@ -9517,7 +9517,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 209,
+          "line": 210,
           "column": 19
         }
       ]
@@ -10751,7 +10751,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 31,
+          "line": 32,
           "column": 63
         }
       ]
@@ -11351,6 +11351,18 @@
         }
       ]
     },
+    "c551ce2f37f413cb": {
+      "source": "界面字体 Source Sans 3 与 IBM Plex Mono 按 SIL Open Font License 1.1 分发 · 查看许可",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/FontLicenses.vue",
+          "line": 15,
+          "column": 37
+        }
+      ]
+    },
     "c58140e6cf837851": {
       "source": "估算",
       "kind": "text",
@@ -11469,12 +11481,12 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 181,
+          "line": 182,
           "column": 1
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 190,
+          "line": 191,
           "column": 1
         }
       ]
@@ -11503,7 +11515,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 174,
+          "line": 175,
           "column": 64
         }
       ]
@@ -11806,7 +11818,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 228,
+          "line": 229,
           "column": 58
         }
       ]
@@ -12396,7 +12408,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 79,
+          "line": 80,
           "column": 60
         }
       ]
@@ -12902,7 +12914,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 233,
+          "line": 235,
           "column": 1
         }
       ]
@@ -12943,7 +12955,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 116,
+          "line": 117,
           "column": 64
         }
       ]
@@ -13662,7 +13674,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 186,
+          "line": 187,
           "column": 47
         }
       ]
@@ -13770,7 +13782,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 76,
+          "line": 77,
           "column": 23
         }
       ]
@@ -14516,7 +14528,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 32,
+          "line": 33,
           "column": 74
         }
       ]

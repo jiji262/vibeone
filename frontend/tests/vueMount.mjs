@@ -26,8 +26,14 @@ function withSuffix(path) {
   return IMPLICIT_SUFFIXES.map((suffix) => path + suffix).find(isFile) || path;
 }
 
+const RAW_QUERY = "?raw";
+
 registerHooks({
   resolve(specifier, context, nextResolve) {
+    // Vite 的 ?raw 导入:保留查询串,由 load 钩子把文件原文导出成字符串。
+    if (specifier.endsWith(RAW_QUERY) && specifier.startsWith(".") && context.parentURL) {
+      return { url: new URL(specifier, context.parentURL).href, shortCircuit: true };
+    }
     const alias = SRC_ALIASES.find(([prefix]) => specifier.startsWith(prefix));
     if (alias) {
       const target = withSuffix(alias[1] + specifier.slice(alias[0].length));
@@ -40,6 +46,10 @@ registerHooks({
     return nextResolve(specifier, context);
   },
   load(url, context, nextLoad) {
+    if (new URL(url).search === RAW_QUERY) {
+      const text = readFileSync(fileURLToPath(new URL(url).href.split("?")[0]), "utf8");
+      return { format: "module", source: `export default ${JSON.stringify(text)};`, shortCircuit: true };
+    }
     if (!url.endsWith(".vue")) return nextLoad(url, context);
     const filename = fileURLToPath(url);
     const { descriptor } = parse(readFileSync(filename, "utf8"), { filename });
