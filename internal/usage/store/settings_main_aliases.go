@@ -59,24 +59,30 @@ func mainBuildRefusedAliases(aliases map[string]string, extra []pricing.Catalog)
 	return refusedByCatalogs(catalogs, time.Now().UTC(), aliases)
 }
 
-// mainBuildAliasCatalogs 返回 main 读设置时可能拿来校验别名的全部精选表,外加 extra。
-// main 的 CurrentCatalog 只要已安装文件存在就用它(不比版本、解析不了直接报错),文件不在才用内置表;
-// 文件在时两张都算——文件被删,main 就回到内置表。已安装文件在却读不出、解析不了时判定不了。
+// mainBuildAliasCatalogs 返回 main 读设置时拿来校验别名的精选表,外加 extra。
 func mainBuildAliasCatalogs(extra []pricing.Catalog) ([]pricing.Catalog, bool) {
-	embedded, err := loadMainBuildCatalog()
-	if err != nil {
+	loaded, ok := mainBuildLoadedCatalog()
+	if !ok {
 		return nil, false
 	}
+	return append([]pricing.Catalog{loaded}, extra...), true
+}
+
+// mainBuildLoadedCatalog 照 main 的 CurrentCatalog 选表:已安装文件存在就只用它(不比版本、解析不了直接报错),
+// 不存在才用内置表。两个版本都没有删这个文件的代码,装上之后 main 不会再回到内置表,所以内置表不参与判定;
+// 否则目标只在已安装表里的别名会被挪出 usage 行,用户在 main 上配的别名本分支每启动一次就丢一次。
+// 已安装文件在却读不出、解析不了时判定不了。
+func mainBuildLoadedCatalog() (pricing.Catalog, bool) {
 	installed, exists, err := pricing.ReadInstalledCatalog()
 	if err != nil {
 		logger.Errorf("已安装的价格表读不出,模型别名全部另存,旧版本构建看不到它们: %v", err)
-		return nil, false
+		return pricing.Catalog{}, false
 	}
-	catalogs := append([]pricing.Catalog{embedded}, extra...)
 	if exists {
-		catalogs = append(catalogs, installed)
+		return installed, true
 	}
-	return catalogs, true
+	embedded, err := loadMainBuildCatalog()
+	return embedded, err == nil
 }
 
 // refusedByCatalogs 汇总每张表在 now、以及 now 之后每个截止时刻上校验不过的别名。生效的模型集合只在

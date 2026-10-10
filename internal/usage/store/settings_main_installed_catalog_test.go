@@ -15,10 +15,10 @@ import (
 // main 读设置时用的不一定是它的内置表:main 的 CurrentCatalog 只要已安装文件存在就用它(不比版本),
 // 而本分支「检查价格表」装的正是同一个文件。别名能不能留在 usage 行,要按 main 实际会加载的表判定。
 
-// 三条别名在两张表下的结论都对着表手工核对过,不经被测代码。
+// 三条别名在两张表下的结论都对着表手工核对过,不经被测代码。装着新表时 main 只用新表,内置表不参与。
 var aliasesAcrossCatalogs = map[string]string{
 	"claude-opus-5-5": "claude-opus-4-8", // 内置表放行;新表里键是官方模型名 → 独立行
-	"mine":            "claude-opus-5-5", // 新表放行;内置表里没有这个目标 → 独立行
+	"mine":            "claude-opus-5-5", // 新表放行;内置表里没有这个目标 → usage 行
 	"keep":            "claude-opus-4-8", // 两张表都放行 → usage 行
 }
 
@@ -86,8 +86,9 @@ func TestMainOracleUsesInstalledCatalogLikeMain(t *testing.T) {
 	}
 }
 
-// 用户在 main 上配了 claude-opus-5-5 → claude-opus-4-8,在本分支装上新表:usage 行只能留两张表都放行的别名。
-func TestUsageRowKeepsOnlyAliasesEveryMainCatalogAccepts(t *testing.T) {
+// 用户在 main 上配了 claude-opus-5-5 → claude-opus-4-8,在本分支装上新表:usage 行按已安装表判定,
+// 新表不认的挪走,只有新表认得的(mine)留下——装着这张表的 main 用得上它。
+func TestUsageRowKeepsAliasesTheInstalledCatalogAccepts(t *testing.T) {
 	payload := publishedCatalogPayload(t)
 	requireOfficialModel(t, mustParseCatalog(t, payload), "claude-opus-5-5")
 	installCatalogForMain(t, payload)
@@ -97,11 +98,10 @@ func TestUsageRowKeepsOnlyAliasesEveryMainCatalogAccepts(t *testing.T) {
 		t.Fatalf("main with the installed catalog must accept the usage row: %v\n%s", err, encoded)
 	}
 	row := aliasesInRow(t, string(encoded))
-	assertAliasesAccepted(t, "embedded", mainBuildCatalogJSON, row)
-	if want := map[string]string{"keep": "claude-opus-4-8"}; !reflect.DeepEqual(row, want) {
+	if want := map[string]string{"keep": "claude-opus-4-8", "mine": "claude-opus-5-5"}; !reflect.DeepEqual(row, want) {
 		t.Fatalf("usage row aliases = %v, want %v", row, want)
 	}
-	wantOwn := map[string]string{"claude-opus-5-5": "claude-opus-4-8", "mine": "claude-opus-5-5"}
+	wantOwn := map[string]string{"claude-opus-5-5": "claude-opus-4-8"}
 	if got := readOwnAliasRow(t, db); !reflect.DeepEqual(got, wantOwn) {
 		t.Fatalf("own alias row = %v, want %v", got, wantOwn)
 	}
