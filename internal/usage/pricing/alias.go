@@ -49,6 +49,9 @@ type PricingSettingsView struct {
 	Community       CommunityStatus       `json:"community"`
 	CommunityModels []CommunityModelUsage `json:"communityModels"`
 	PriceMismatches []PriceMismatch       `json:"priceMismatches"`
+	// HiddenAliases 是 StoredAliases 里键已是官方模型名的别名:查价时官方条目优先、设置页不显示,
+	// 但精选表里还没有这个模型的旧版本仍要用。只给保存设置时保留,不展示。
+	HiddenAliases map[string]string `json:"-"`
 }
 
 // SettingsProjectionInput supplies user-owned aliases and observed unknowns.
@@ -58,6 +61,7 @@ type SettingsProjectionInput struct {
 	UnknownModels   []UnknownModel
 	CommunityStatus CommunityStatus       // 设置页展示用;社区表本身经 Sources.Community 传入
 	CommunityModels []CommunityModelUsage // 按社区价估算过的模型与次数(store 统计)
+	StoredAliases   map[string]string     // 库里已存的别名;只用来挑出 HiddenAliases,不校验
 }
 
 // AliasCompatibilityError lists aliases incompatible with a candidate catalog.
@@ -110,6 +114,7 @@ func BuildPricingSettingsViewFromSources(sources Sources, input SettingsProjecti
 		Community:       input.CommunityStatus,
 		CommunityModels: append([]CommunityModelUsage{}, input.CommunityModels...),
 		PriceMismatches: priceMismatches(sources.Catalog, sources.Community, input.At),
+		HiddenAliases:   supersededAliases(catalog, input.At, input.StoredAliases),
 	}
 	return view, nil
 }
@@ -117,14 +122,27 @@ func BuildPricingSettingsViewFromSources(sources Sources, input SettingsProjecti
 // withoutSupersededAliases 去掉键已是官方模型名(按查价归一化后比较)的用户别名,返回新 map。
 // 查价时官方条目总是优先,这类别名不起作用;拿它去校验只会让设置页整体报错。
 func withoutSupersededAliases(catalog Catalog, at time.Time, aliases map[string]string) map[string]string {
+	kept, _ := partitionSupersededAliases(catalog, at, aliases)
+	return kept
+}
+
+// supersededAliases 是 withoutSupersededAliases 去掉的那部分,返回新 map。
+func supersededAliases(catalog Catalog, at time.Time, aliases map[string]string) map[string]string {
+	_, superseded := partitionSupersededAliases(catalog, at, aliases)
+	return superseded
+}
+
+func partitionSupersededAliases(catalog Catalog, at time.Time, aliases map[string]string) (kept, superseded map[string]string) {
 	official := buildAliasCatalogIndex(catalog, at).officialIDs
-	kept := make(map[string]string, len(aliases))
+	kept, superseded = make(map[string]string, len(aliases)), make(map[string]string)
 	for alias, target := range aliases {
-		if _, superseded := official[NormalizeModelID(alias)]; !superseded {
+		if _, found := official[NormalizeModelID(alias)]; found {
+			superseded[alias] = target
+		} else {
 			kept[alias] = target
 		}
 	}
-	return kept
+	return kept, superseded
 }
 
 // ResolveModel 只查精选表(官方 ID / 别名 / 用户别名)。必须与 Estimate 共用

@@ -751,6 +751,15 @@
 - **为何漏检**:跨版本检查只做了 JSON 白名单,测试夹具里的别名目标恰好写的是 main 表里没有的 `gpt-6`,白名单检查照样通过——没有人拿 main 的价格表去校验写出的别名。
 - **回归入口**:`internal/usage/store/settings_main_aliases_test.go`(逐条别名在 main 表下的结论是手工核对的、独立行的读写与优先级、启动改写挪出旧行里的别名、表用不了时全部另存);`settings_persist_test.go` 的 `checkMainReadable` 在白名单之外再用 main 的表跑一遍 `ValidateAliasesAgainstCatalog`。
 
+### 「只存用户输入」存的却是投影后的别名:被新精选表吞掉的别名一保存就从库里消失(2026-10-10 已修)
+
+- **现象**:用户在 main 上配了 `claude-opus-5-5 → claude-opus-4-8`(main 的精选表里没有这个模型)。装上本分支后只切了一下 OTel,或在设置页改了扫描间隔,这条别名就从库里没了;切回 main,这个模型的调用重新变成未定价,别名找不回来,也没有任何提示。
+- **根因**:`applyPricing` 用投影结果整个替换 `settings.Pricing`,而投影的别名经过 `withoutSupersededAliases`,键已是本分支精选表官方模型名的别名被去掉了(设置页本来就不该显示它们)。persistOTel 与 UpdateSettings 随后把这份投影后的别名交给 CAS 落盘。前端又让问题更普遍:每次保存都带上设置页里看到的整份别名,看不到的那些它没法带。
+- **修法**:投影另外报出库里那些被隐藏的别名(`SettingsProjectionInput.StoredAliases` → `PricingSettingsView.HiddenAliases`);`applyPricing` 返回该落盘的别名 = 设置页可见的别名 ∪ 被隐藏的别名,落盘用它,返回给前端的仍是可见的那份。被隐藏的别名在本版本只读:前端看不到、改不了,保存其它设置不会删掉它们;它们能不能留在 usage 行由上一条的 main 判定决定。
+- **规则**:同一个字段既是「用户输入」又会被投影改写时,落盘必须取投影之前的值;界面只拿到投影后的子集时,写回要把界面看不到的那部分原样保留,不能用「界面发来的整份」覆盖。
+- **为何漏检**:service 测试用假的 Project,原样回一份固定视图,从来不会隐藏任何别名;只有接上真实精选表、库里存着被新表收录的别名时才出现。
+- **回归入口**:`internal/usage/runtime/settings_hidden_alias_integration_test.go`(真实内置精选表 + 真实 store:切 OTel、照设置页的样子保存,都要保留被隐藏的别名,返回给前端的仍不含它)、`internal/usage/pricing/alias_hidden_test.go`。
+
 ## 诊断信息
 
 ### 截断与脱敏不在同一层,秘密跨过截断边界只剩前缀;形态规则只认自己写出的写法(2026-10-08 已修)

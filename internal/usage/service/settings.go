@@ -15,7 +15,7 @@ func (service *Service) GetSettings(ctx context.Context) (usage.Settings, error)
 			return usage.Settings{}, err
 		}
 		settings := service.settingsFromSnapshot(snapshot)
-		if err := service.applyPricing(queryContext, &settings); err != nil {
+		if _, err := service.applyPricing(queryContext, &settings, nil); err != nil {
 			return usage.Settings{}, err
 		}
 		return cloneSettings(settings), nil
@@ -42,10 +42,11 @@ func (service *Service) updateSettingsLocked(ctx context.Context, update usage.S
 			return usage.Settings{}, err
 		}
 		settings := service.rebaseSettings(snapshot, update)
-		if err := service.applyPricing(ctx, &settings); err != nil {
+		aliases, err := service.applyPricing(ctx, &settings, snapshot.Settings.Pricing.ModelAliases)
+		if err != nil {
 			return usage.Settings{}, err
 		}
-		err = service.settings.CompareAndSwap(ctx, snapshot.Revision, settings)
+		err = service.settings.CompareAndSwap(ctx, snapshot.Revision, withAliases(settings, aliases))
 		if err == nil {
 			return cloneSettings(settings), nil
 		}
@@ -83,24 +84,42 @@ func (service *Service) settingsFromSnapshot(snapshot SettingsSnapshot) usage.Se
 	return cloneSettings(snapshot.Settings)
 }
 
-func (service *Service) applyPricing(ctx context.Context, settings *usage.Settings) error {
+// applyPricing 补齐读时投影,返回该落盘的别名:设置页可见的别名,加上 stored(库里已存的别名)中
+// 键已是当前精选表官方模型名、因而不显示的那些。后者在本版本不起作用,但精选表里还没有这个模型的
+// 旧版本仍要用;设置页看不到也改不了它们,保存其它设置时不能因此删掉。
+func (service *Service) applyPricing(ctx context.Context, settings *usage.Settings, stored map[string]string) (map[string]string, error) {
 	unknown, err := service.repository.UnknownPricingModels(ctx)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	community, err := service.repository.CommunityPricedModels(ctx)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	input := pricing.SettingsProjectionInput{At: service.now().UTC(), Aliases: cloneAliases(settings.Pricing.ModelAliases),
-		UnknownModels: unknown, CommunityModels: community}
+		StoredAliases: cloneAliases(stored), UnknownModels: unknown, CommunityModels: community}
 	view, err := service.pricing.Project(ctx, input)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	settings.Pricing = mapPricingView(view)
 	settings.Pricing.CommunityTable.AutoUpdate = settings.CommunityPriceAutoUpdate
-	return validateProjectedPricing(settings.Pricing)
+	if err := validateProjectedPricing(settings.Pricing); err != nil {
+		return nil, err
+	}
+	aliases := cloneAliases(settings.Pricing.ModelAliases)
+	for alias, target := range view.HiddenAliases {
+		if _, visible := aliases[alias]; !visible {
+			aliases[alias] = target
+		}
+	}
+	return aliases, nil
+}
+
+// withAliases 返回落盘用的设置:别名换成 applyPricing 给出的落盘别名,其余与返回给前端的相同。
+func withAliases(settings usage.Settings, aliases map[string]string) usage.Settings {
+	settings.Pricing.ModelAliases = aliases
+	return settings
 }
 
 func cloneSettings(settings usage.Settings) usage.Settings {

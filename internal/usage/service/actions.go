@@ -142,10 +142,11 @@ func (service *Service) persistOTel(ctx context.Context, enabled bool) error {
 		}
 		settings := service.settingsFromSnapshot(snapshot)
 		settings.OTelEnabled, settings.UpdatedAt = enabled, service.now().UTC()
-		if err := service.applyPricing(ctx, &settings); err != nil {
+		aliases, err := service.applyPricing(ctx, &settings, snapshot.Settings.Pricing.ModelAliases)
+		if err != nil {
 			return err
 		}
-		err = service.settings.CompareAndSwap(ctx, snapshot.Revision, settings)
+		err = service.settings.CompareAndSwap(ctx, snapshot.Revision, withAliases(settings, aliases))
 		if err == nil {
 			return nil
 		}

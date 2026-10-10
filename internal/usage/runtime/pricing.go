@@ -53,7 +53,7 @@ func (adapter *Pricing) Project(ctx context.Context, input pricing.SettingsProje
 	if input.CommunityStatus, err = adapter.runtime.CommunityStatus(ctx); err != nil {
 		return pricing.PricingSettingsView{}, err
 	}
-	input.Aliases = copyAliases(input.Aliases)
+	input.Aliases, input.StoredAliases = copyAliases(input.Aliases), copyAliases(input.StoredAliases)
 	input.UnknownModels = append([]pricing.UnknownModel(nil), input.UnknownModels...)
 	input.CommunityModels = append([]pricing.CommunityModelUsage(nil), input.CommunityModels...)
 	view, err := pricing.BuildPricingSettingsViewFromSources(sources, input)
