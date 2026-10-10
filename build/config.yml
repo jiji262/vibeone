@@ -8,7 +8,7 @@ info:
   description: "VibeOne"
   copyright: "© 2026, VibeOne"
   comments: "VibeOne"
-  version: "0.0.45"
+  version: "0.1.0"
 
 dev_mode:
   root_path: .
