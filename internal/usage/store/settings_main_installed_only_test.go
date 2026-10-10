@@ -103,3 +103,26 @@ func TestPrepareJudgesAgainstInstalledAndCandidateCatalogs(t *testing.T) {
 		}
 	}
 }
+
+// 没装已安装表时 main 用内置表:即将安装的候选表认得 mine,也要内置表放行才能留在 usage 行。
+// 安装可能失败,失败后 main 仍用内置表,它校验不过 mine 就整个设置页不可用。
+func TestPrepareWithoutInstalledCatalogAlsoJudgesAgainstEmbedded(t *testing.T) {
+	payload := publishedCatalogPayload(t)
+	requireInstalledOnlyAlias(t, payload)
+	t.Setenv("HOME", t.TempDir())
+	db := openTestStore(t)
+	ctx := context.Background()
+	if err := db.CompareAndSwapSettings(ctx, 0, settingsWithAliases(installedOnlyAlias)); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.PrepareSettingsForCatalogInstall(ctx, mustParseCatalog(t, payload)); err != nil {
+		t.Fatal(err)
+	}
+	encoded, _, _ := readSettingsRow(t, db, usageSettingsKey)
+	if row := aliasesInRow(t, encoded); len(row) != 0 {
+		t.Fatalf("usage row aliases = %v, want none\n%s", row, encoded)
+	}
+	if own := readOwnAliasRow(t, db); !reflect.DeepEqual(own, installedOnlyAlias) {
+		t.Fatalf("own alias row = %v, want %v", own, installedOnlyAlias)
+	}
+}
