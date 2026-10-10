@@ -183,7 +183,8 @@ module.exports = {
         DEFAULT: "cubic-bezier(0.16, 0.84, 0.44, 1)",
       },
       fontFamily: {
-        sans: ["\"Source Sans 3\"", "\"PingFang-Medium\"", "\"PingFang SC\"", "system-ui", "-apple-system", "sans-serif"],
+        // 中文回退到各平台自带字体,与 global.css 的正文字体栈一致(fontLicenses.test.mjs 钉住)
+        sans: ["\"Source Sans 3\"", "\"PingFang SC\"", "\"Microsoft YaHei UI\"", "\"Microsoft YaHei\"", "\"Noto Sans CJK SC\"", "system-ui", "-apple-system", "sans-serif"],
         // 数字 / model id / URL / 端口 / SECTION 小标题一律等宽
         num: ["\"IBM Plex Mono\"", "ui-monospace", "SFMono-Regular", "Menlo", "Consolas", "monospace"],
         mono: ["\"IBM Plex Mono\"", "ui-monospace", "SFMono-Regular", "Menlo", "Consolas", "monospace"],

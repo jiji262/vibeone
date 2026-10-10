@@ -29,7 +29,7 @@ VibeOne 是本地中继桌面应用（Go + Wails v3 + Vue 3 + Tailwind），把�
    - **彩色底上的字一律近黑**（`--atr-on-*`），两个主题同一条规则 —— 晨光基色明度高，压白字会掉到 2 点几比一。
    - 禁止渐变。三处例外，都是硬边色标、无色彩过渡：信号路径虚线（`global.css` 的 `linear-gradient` + `background-size`/`repeat` 拼出的短划）、命中率环与模型分布环（两处 `conic-gradient`）。
    - **一色一义**：角色色不能兼职。模型分布环走独立的 `series-1..6` 序数梯度，不借角色色 —— 同一屏里紫已经表示「输出 token」，不能再表示「第三个模型」。
-   - 字体：Source Sans 3（UI）+ IBM Plex Mono（数值 / model id / 端口 / SECTION 小标题），已 vendor 到 `frontend/src/style/fonts/`，不接 CDN。
+   - 字体：Source Sans 3（UI）+ IBM Plex Mono（数值 / model id / 端口 / SECTION 小标题），已 vendor 到 `frontend/src/style/fonts/`，不接 CDN。中文回退各平台自带字体（PingFang SC / Microsoft YaHei UI / Noto Sans CJK SC），不打包：PingFang 等系统字体不允许再分发，`fonts/` 只放 OFL 这类可再分发的字体（`fontLicenses.test.mjs` 钉住）；每款字体配一份 `OFL-<Family>.txt`（版权声明 + 许可全文），在设置 › 关于与激活页底部可展开查看（`fontNotices.test.mjs` 钉住）。
    - 单窗口控制台：侧栏导航 + 状态条，无自绘标题栏；编辑器经路由 `/model-editor?index=N` 进入。
    - 保留 `SegmentedControl.vue` 及其在 Provider 界面的使用。
 

@@ -3,6 +3,7 @@ import Button from "@/components/ui/Button.vue";
 import Input from "@/components/ui/Input.vue";
 import BrandMark from "@/components/BrandMark.vue";
 import FootprintActivationLink from "@/components/footprint/FootprintActivationLink.vue";
+import FontLicenses from "@/components/settings/FontLicenses.vue";
 import LocaleSelect from "@/components/LocaleSelect.vue";
 import relayToolsArt from "@/assets/illustrations/relay-tools.png";
 import { showModal } from "@/composables/useModal";
@@ -276,6 +277,7 @@ async function handleRetryOnline() {
           </span>
         </span>
         <FootprintActivationLink />
+        <FontLicenses class="basis-full" />
       </div>
     </div>
 
