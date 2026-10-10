@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"time"
 
 	"cursor/internal/logger"
 	"cursor/internal/usage"
@@ -42,10 +43,22 @@ func writeCommunityAutoUpdateTx(ctx context.Context, tx *sql.Tx, settings usage.
 	if err != nil {
 		return fmt.Errorf("encode community price auto-update: %w", err)
 	}
+	return upsertSettingsRowTx(ctx, tx, auxSettingsRow{key: communityAutoUpdateSettingsKey,
+		encoded: string(encoded), updatedAt: settings.UpdatedAt})
+}
+
+// auxSettingsRow 是 key="usage" 之外、随它一起写的独立行。
+type auxSettingsRow struct {
+	key       string
+	encoded   string
+	updatedAt time.Time
+}
+
+func upsertSettingsRowTx(ctx context.Context, tx *sql.Tx, row auxSettingsRow) error {
 	if _, err := tx.ExecContext(ctx, `INSERT INTO settings(key,value_json,revision,updated_at) VALUES (?,?,1,?)
 		ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json,revision=revision+1,updated_at=excluded.updated_at`,
-		communityAutoUpdateSettingsKey, string(encoded), timestamp(settings.UpdatedAt)); err != nil {
-		return fmt.Errorf("write community price auto-update: %w", err)
+		row.key, row.encoded, timestamp(row.updatedAt)); err != nil {
+		return fmt.Errorf("write settings row %s: %w", row.key, err)
 	}
 	return nil
 }

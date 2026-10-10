@@ -2,6 +2,7 @@ package store
 
 import (
 	"encoding/json"
+	"fmt"
 	"time"
 
 	"cursor/internal/usage"
@@ -12,7 +13,8 @@ import (
 // 用户会在 main 构建与本分支构建之间来回切换,而 main 的 Settings.UnmarshalJSON 逐层严格解码,
 // 多一个键就整份拒绝、用量功能起不来。所以这里的键必须都在 main 的白名单里
 // (settings_persist_test.go 的 mainSettingsWhitelist)。定价投影读时由 service.applyPricing 重算,
-// 不落盘;sources 的 autoRoots 是派生值,也不落盘;社区价开关存在独立行(settings_community_flag.go)。
+// 不落盘;sources 的 autoRoots 是派生值,也不落盘;社区价开关存在独立行(settings_community_flag.go);
+// main 校验不过的模型别名也存在独立行(settings_main_aliases.go)。
 type persistedSettings struct {
 	Sources             persistedSources `json:"sources"`
 	OTelEnabled         bool             `json:"otelEnabled"`
@@ -36,7 +38,29 @@ type persistedPricing struct {
 	ModelAliases map[string]string `json:"modelAliases,omitempty"`
 }
 
-func encodePersistedSettings(settings usage.Settings) ([]byte, error) {
+// settingsWrite 是一次设置写入要落的全部内容:usage 行本身,加上随它同事务写的独立行。
+type settingsWrite struct {
+	revision        uint64         // CAS 期望的 usage 行 revision;0 表示新建
+	settings        usage.Settings // 已归一化
+	usageRow        string         // key="usage" 的落盘 JSON
+	rejectedAliases map[string]string
+}
+
+// newSettingsWrite 归一化后编码;main 校验不过的别名不进 usage 行,另存(settings_main_aliases.go)。
+func newSettingsWrite(revision uint64, settings usage.Settings) (settingsWrite, error) {
+	if err := usage.NormalizeSettings(&settings); err != nil {
+		return settingsWrite{}, err
+	}
+	accepted, rejected := splitAliasesForMainBuild(settings.Pricing.ModelAliases)
+	encoded, err := encodePersistedSettings(settings, accepted)
+	if err != nil {
+		return settingsWrite{}, fmt.Errorf("encode usage settings: %w", err)
+	}
+	return settingsWrite{revision: revision, settings: settings, usageRow: string(encoded),
+		rejectedAliases: rejected}, nil
+}
+
+func encodePersistedSettings(settings usage.Settings, aliases map[string]string) ([]byte, error) {
 	return json.Marshal(persistedSettings{
 		Sources: persistedSources{
 			ClaudeCode: persistedSourceOf(settings.Sources.ClaudeCode),
@@ -46,7 +70,7 @@ func encodePersistedSettings(settings usage.Settings) ([]byte, error) {
 		ScanIntervalMinutes: settings.ScanIntervalMinutes,
 		BackfillDays:        settings.BackfillDays,
 		UpdatedAt:           settings.UpdatedAt.UTC(),
-		Pricing:             persistedPricing{ModelAliases: settings.Pricing.ModelAliases},
+		Pricing:             persistedPricing{ModelAliases: aliases},
 	})
 }
 

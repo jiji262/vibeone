@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"cursor/internal/usage"
+	"cursor/internal/usage/pricing"
 )
 
 // mainSettingsWhitelist 是 main 分支 usage.Settings.UnmarshalJSON 认得的键,逐层抄自 main 的:
@@ -57,7 +58,31 @@ func checkMainReadable(encoded []byte) error {
 			return fmt.Errorf("top-level %q must not be null", key)
 		}
 	}
-	return checkShape("$", encoded, mainSettingsWhitelist)
+	if err := checkShape("$", encoded, mainSettingsWhitelist); err != nil {
+		return err
+	}
+	return checkMainAcceptsAliases(encoded)
+}
+
+// checkMainAcceptsAliases 按 main 的做法校验 pricing.modelAliases:main 的 GetSettings、UpdateSettings、
+// SetOTelEnabled 都先拿内置精选表跑 ValidateAliasesAgainstCatalog,校验不过设置页整个不可用。
+// 表用 main 内置表的副本(TestMainBuildCatalogCopyMatchesMain 按 SHA-256 钉住);校验函数与 main 的
+// internal/usage/pricing/alias.go(ValidateAliasesAgainstCatalog、buildAliasCatalogIndex、compatibleAlias)
+// 逐行相同,main 改这几个函数时这里同步改。
+func checkMainAcceptsAliases(encoded []byte) error {
+	var row struct {
+		Pricing struct {
+			ModelAliases map[string]string `json:"modelAliases"`
+		} `json:"pricing"`
+	}
+	if err := json.Unmarshal(encoded, &row); err != nil {
+		return err
+	}
+	catalog, err := pricing.ParseCatalog(mainBuildCatalogJSON)
+	if err != nil {
+		return err
+	}
+	return pricing.ValidateAliasesAgainstCatalog(catalog, time.Now().UTC(), row.Pricing.ModelAliases)
 }
 
 func checkShape(path string, encoded []byte, shape any) error {
@@ -110,7 +135,7 @@ func fullyProjectedSettings() usage.Settings {
 		CatalogVersion: "2026-10-01", EffectiveAt: fetched,
 		OfficialModels:  []usage.CatalogModelOption{{Provider: "openai", Model: "gpt-6"}},
 		CurrentPrices:   []usage.PriceEntrySummary{{Provider: "openai", Model: "gpt-6", Rates: usage.PriceRates{Input: &rate}}},
-		ModelAliases:    map[string]string{"my-model": "gpt-6"},
+		ModelAliases:    map[string]string{"my-model": "gpt-6", "my-opus": "claude-opus-4-8"},
 		UnknownModels:   []usage.UnknownModel{{Provider: "x", Model: "y", Count: 3, Reason: "no_public_price"}},
 		CommunityTable:  usage.CommunityTableStatus{SHA256: "abc", FetchedAt: &fetched, Entries: 9, AutoUpdate: false},
 		CommunityModels: []usage.CommunityModelUsage{{Provider: "x", Model: "z", Count: 2}},
@@ -151,12 +176,14 @@ func TestMainWhitelistCheckerRejectsBranchOnlyKeys(t *testing.T) {
 		`{"sources":{"claudeCode":{"enabled":true,"discovered":[]}}}`,
 		`{"sources":{"codex":{"enabled":true,"roots":null}}}`, `{"sources":{"codex":null}}`,
 		`{"pricing":{"currentPrices":[{"rates":{"input":"1","batch":"2"}}]}}`,
+		// main 的内置表里没有这个目标;键是 main 的官方模型名。两种 main 都校验不过。
+		`{"pricing":{"modelAliases":{"mine":"claude-opus-5-5"}}}`, `{"pricing":{"modelAliases":{"gpt-5":"gpt-5.4"}}}`,
 	} {
 		if checkMainReadable([]byte(encoded)) == nil {
 			t.Fatalf("checker must reject %s", encoded)
 		}
 	}
-	if err := checkMainReadable([]byte(`{"pricing":{"modelAliases":{"any-key":"m"},"unknownModels":[{"model":"m"}]}}`)); err != nil {
+	if err := checkMainReadable([]byte(`{"pricing":{"modelAliases":{"any-key":"claude-opus-4-8"},"unknownModels":[{"model":"m"}]}}`)); err != nil {
 		t.Fatalf("checker must accept main keys: %v", err)
 	}
 }
@@ -201,7 +228,7 @@ func TestPersistedUsageSettingsRoundTripUserState(t *testing.T) {
 	got := snapshot.Settings
 	if !reflect.DeepEqual(got.Sources.ClaudeCode.Roots, []string{"/custom/claude"}) || got.Sources.Codex.Enabled ||
 		got.ScanIntervalMinutes != 45 || got.BackfillDays != 21 || got.OTelEnabled || got.CommunityPriceAutoUpdate ||
-		!got.UpdatedAt.Equal(settings.UpdatedAt) || got.Pricing.ModelAliases["my-model"] != "gpt-6" {
+		!got.UpdatedAt.Equal(settings.UpdatedAt) || !reflect.DeepEqual(got.Pricing.ModelAliases, settings.Pricing.ModelAliases) {
 		t.Fatalf("user state lost in round trip: %#v", got)
 	}
 	if got.Pricing.CatalogVersion != "" || len(got.Pricing.UnknownModels) != 0 || len(got.Pricing.OfficialModels) != 0 {

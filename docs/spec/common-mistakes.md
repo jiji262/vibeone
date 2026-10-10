@@ -742,6 +742,15 @@
 - **为何漏检**:往返测试只在同一个版本里写、读,永远对得上;没有测试拿「另一个版本的解码器」核对写出的形态。第一版修复只改了写入形态,旧行要等用户下一次保存才改写,而设置只在用户操作时写入——装上新版本、不动设置就切回 main,照样起不来,「已修」在当时并不成立;测试都是「读旧行 → 手动写回 → 核对」,写回这一步恰好替代码做了它没做的事。
 - **回归入口**:`internal/usage/store/settings_persist_test.go`(`mainSettingsWhitelist` 是 main 白名单的副本,`TestPersistedUsageSettingsRowIsReadableByMain` 递归核对写出的 JSON;main 改白名单要同步改这份副本)、`settings_legacy_rows_test.go`(main 与早期开发版写出的旧行能读、写回一次后变成 main 可读)、`settings_community_flag_test.go`(独立行的优先级、冲突时两行都不写)、`settings_rewrite_test.go`(启动改写:早期开发版与 main 的行改写一次、当前形态与解不开的行不动)、`internal/app/usage_settings_rewrite_test.go`(启动路径本身就把旧行改成 main 认得的形态,不经任何用户写入)。跨版本还要真机核对一次:用 main 的 `internal/usage` 包解码本分支写出的设置行。
 
+### 只核对旧版本解码得过,没核对它用得了:别名指向新精选表里的模型,main 的设置页整个不可用(2026-10-10 已修)
+
+- **现象**:在本分支上给未定价模型配别名 `mine → claude-opus-5-5`(本分支的新精选表收录了它),切回 main:设置行解码没问题,但设置页打不开、OTel 开关报错、保存设置也报错,`catalog update is incompatible with aliases: [mine]`。用户在 main 上连删掉这条别名都做不到,因为 main 的 UpdateSettings 也先跑同一步校验。
+- **根因**:main 的 `GetSettings`、`UpdateSettings`、`SetOTelEnabled` 都先 `applyPricing`,拿 main 内置的精选表(2026-08-17)跑 `ValidateAliasesAgainstCatalog`:目标必须是 main 表里生效的官方模型,键不能是 main 表里的官方模型名或其别名。上一条修复只按 main 的 JSON 白名单收键,`pricing.modelAliases` 的取值是「main 解码得过」的,却不一定是「main 校验得过」的。
+- **修法**:写入时用 main 内置表的原样副本(`store/compat/main-catalog-2026-08-17.json`,测试按 SHA-256 钉住)和 main 同一个校验函数把别名分成两份:main 校验得过的留在 usage 行,其余放 settings 表的独立行 `usage.modelAliases.rejectedByMain`,与 usage 行同事务写、冲突时都不写;读取时并回,同一个键以 usage 行为准(那是用户切回 main 后在 main 上配的)。启动改写同样会把旧行里 main 校验不过的别名挪出去。main 表里没有截止日期,判定按「全部条目都已生效」的时刻做,与 main 任何时候的结论相同,不随本机时钟变。
+- **规则**:「旧版本能读」要核对到旧版本真正会用这份数据做的每一步——解码只是第一步,之后的校验(这里是拿旧版本自己的价格表校验别名)同样会让整个功能不可用。旧版本的校验依赖它自带的数据(内置表)时,把那份数据原样拷进来、按哈希钉住,用它判定,不要拿当前版本的数据代替。
+- **为何漏检**:跨版本检查只做了 JSON 白名单,测试夹具里的别名目标恰好写的是 main 表里没有的 `gpt-6`,白名单检查照样通过——没有人拿 main 的价格表去校验写出的别名。
+- **回归入口**:`internal/usage/store/settings_main_aliases_test.go`(逐条别名在 main 表下的结论是手工核对的、独立行的读写与优先级、启动改写挪出旧行里的别名、表用不了时全部另存);`settings_persist_test.go` 的 `checkMainReadable` 在白名单之外再用 main 的表跑一遍 `ValidateAliasesAgainstCatalog`。
+
 ## 诊断信息
 
 ### 截断与脱敏不在同一层,秘密跨过截断边界只剩前缀;形态规则只认自己写出的写法(2026-10-08 已修)

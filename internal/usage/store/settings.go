@@ -21,7 +21,7 @@ type SettingsSnapshot struct {
 }
 
 func (store *Store) LoadSettings(ctx context.Context) (SettingsSnapshot, error) {
-	// 两行在同一个读事务里取,看到的是同一次写入的结果。
+	// usage 行与各独立行在同一个读事务里取,看到的是同一次写入的结果。
 	tx, err := store.db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
 	if err != nil {
 		return SettingsSnapshot{}, fmt.Errorf("load usage settings: %w", err)
@@ -61,17 +61,17 @@ func loadSettingsRowTx(ctx context.Context, tx *sql.Tx) (storedSettingsRow, erro
 	if err := loadCommunityAutoUpdateTx(ctx, tx, &row.settings); err != nil {
 		return row, err
 	}
+	if err := loadMainRejectedAliasesTx(ctx, tx, &row.settings); err != nil {
+		return row, err
+	}
 	row.exists = true
 	return row, nil
 }
 
 func (store *Store) CompareAndSwapSettings(ctx context.Context, revision uint64, settings usage.Settings) error {
-	if err := usage.NormalizeSettings(&settings); err != nil {
-		return err
-	}
-	encoded, err := encodePersistedSettings(settings)
+	write, err := newSettingsWrite(revision, settings)
 	if err != nil {
-		return fmt.Errorf("encode usage settings: %w", err)
+		return err
 	}
 	if err := usageMutationMu.LockContext(ctx); err != nil {
 		return err
@@ -82,7 +82,7 @@ func (store *Store) CompareAndSwapSettings(ctx context.Context, revision uint64,
 		return err
 	}
 	defer tx.Rollback()
-	if err := writeSettingsTx(ctx, tx, revision, string(encoded), settings); err != nil {
+	if err := writeSettingsTx(ctx, tx, write); err != nil {
 		return err
 	}
 	if _, err := AppendEventTx(ctx, tx, "usage:updated", map[string]string{"reason": "settings"}); err != nil {
@@ -91,23 +91,26 @@ func (store *Store) CompareAndSwapSettings(ctx context.Context, revision uint64,
 	return tx.Commit()
 }
 
-// writeSettingsTx 以 usage 行的 revision 做 CAS,成功后同事务写独立行;冲突时什么都不写。
-func writeSettingsTx(ctx context.Context, tx *sql.Tx, revision uint64, encoded string, settings usage.Settings) error {
-	changed, err := compareAndSwapSettingsTx(ctx, tx, revision, encoded, settings)
+// writeSettingsTx 以 usage 行的 revision 做 CAS,成功后同事务写各独立行;冲突时什么都不写。
+func writeSettingsTx(ctx context.Context, tx *sql.Tx, write settingsWrite) error {
+	changed, err := compareAndSwapSettingsTx(ctx, tx, write)
 	if err != nil {
 		return err
 	}
 	if !changed {
 		return ErrSettingsConflict
 	}
-	return writeCommunityAutoUpdateTx(ctx, tx, settings)
+	if err := writeCommunityAutoUpdateTx(ctx, tx, write.settings); err != nil {
+		return err
+	}
+	return writeMainRejectedAliasesTx(ctx, tx, write)
 }
 
-func compareAndSwapSettingsTx(ctx context.Context, tx *sql.Tx, revision uint64,
-	encoded string, settings usage.Settings) (bool, error) {
-	if revision == 0 {
+func compareAndSwapSettingsTx(ctx context.Context, tx *sql.Tx, write settingsWrite) (bool, error) {
+	updatedAt := timestamp(write.settings.UpdatedAt)
+	if write.revision == 0 {
 		result, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO settings
-			(key,value_json,revision,updated_at) VALUES (?,?,1,?)`, usageSettingsKey, encoded, timestamp(settings.UpdatedAt))
+			(key,value_json,revision,updated_at) VALUES (?,?,1,?)`, usageSettingsKey, write.usageRow, updatedAt)
 		if err != nil {
 			return false, fmt.Errorf("create usage settings: %w", err)
 		}
@@ -115,7 +118,7 @@ func compareAndSwapSettingsTx(ctx context.Context, tx *sql.Tx, revision uint64,
 		return count == 1, nil
 	}
 	result, err := tx.ExecContext(ctx, `UPDATE settings SET value_json=?,revision=revision+1,updated_at=?
-		WHERE key=? AND revision=?`, encoded, timestamp(settings.UpdatedAt), usageSettingsKey, revision)
+		WHERE key=? AND revision=?`, write.usageRow, updatedAt, usageSettingsKey, write.revision)
 	if err != nil {
 		return false, fmt.Errorf("update usage settings: %w", err)
 	}
