@@ -20,7 +20,12 @@ const hiddenAliasKey = "claude-opus-5-5"
 
 func newRealCatalogSettingsService(t *testing.T) (*usageService.Service, *store.Store) {
 	t.Helper()
-	db, err := store.Open(context.Background(), filepath.Join(t.TempDir(), "usage.db"))
+	return newRealCatalogSettingsServiceAt(t, filepath.Join(t.TempDir(), "usage.db"))
+}
+
+func newRealCatalogSettingsServiceAt(t *testing.T, path string) (*usageService.Service, *store.Store) {
+	t.Helper()
+	db, err := store.Open(context.Background(), path)
 	if err != nil {
 		t.Fatal(err)
 	}

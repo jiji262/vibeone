@@ -3,12 +3,16 @@ package store
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io/fs"
+	"os"
 	"reflect"
 	"sort"
 	"testing"
 	"time"
 
+	"cursor/internal/appdata"
 	"cursor/internal/usage"
 	"cursor/internal/usage/pricing"
 )
@@ -65,10 +69,9 @@ func checkMainReadable(encoded []byte) error {
 }
 
 // checkMainAcceptsAliases 按 main 的做法校验 pricing.modelAliases:main 的 GetSettings、UpdateSettings、
-// SetOTelEnabled 都先拿内置精选表跑 ValidateAliasesAgainstCatalog,校验不过设置页整个不可用。
-// 表用 main 内置表的副本(TestMainBuildCatalogCopyMatchesMain 按 SHA-256 钉住);校验函数与 main 的
-// internal/usage/pricing/alias.go(ValidateAliasesAgainstCatalog、buildAliasCatalogIndex、compatibleAlias)
-// 逐行相同,main 改这几个函数时这里同步改。
+// SetOTelEnabled 都先拿当前精选表跑 ValidateAliasesAgainstCatalog,校验不过设置页整个不可用。
+// 表按 mainLoadedCatalog 选;校验函数与 main 的 internal/usage/pricing/alias.go(ValidateAliasesAgainstCatalog、
+// buildAliasCatalogIndex、compatibleAlias)逐行相同,main 改这几个函数时这里同步改。
 func checkMainAcceptsAliases(encoded []byte) error {
 	var row struct {
 		Pricing struct {
@@ -78,11 +81,25 @@ func checkMainAcceptsAliases(encoded []byte) error {
 	if err := json.Unmarshal(encoded, &row); err != nil {
 		return err
 	}
-	catalog, err := pricing.ParseCatalog(mainBuildCatalogJSON)
+	catalog, err := mainLoadedCatalog()
 	if err != nil {
 		return err
 	}
 	return pricing.ValidateAliasesAgainstCatalog(catalog, time.Now().UTC(), row.Pricing.ModelAliases)
+}
+
+// mainLoadedCatalog 照 main 的 Updater.CurrentCatalog(main:internal/usage/pricing/catalog_current.go)选表:
+// 已安装文件(appdata.UsagePriceCatalogPath)存在就用它,不比版本、解析失败直接报错;不存在才用内置表
+// (副本由 TestMainBuildCatalogCopyMatchesMain 按 SHA-256 钉住)。main 改选表规则时这里同步改。
+func mainLoadedCatalog() (pricing.Catalog, error) {
+	payload, err := os.ReadFile(appdata.UsagePriceCatalogPath())
+	if errors.Is(err, fs.ErrNotExist) {
+		return pricing.ParseCatalog(mainBuildCatalogJSON)
+	}
+	if err != nil {
+		return pricing.Catalog{}, err
+	}
+	return pricing.ParseCatalog(payload)
 }
 
 func checkShape(path string, encoded []byte, shape any) error {

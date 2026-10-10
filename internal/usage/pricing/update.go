@@ -30,7 +30,8 @@ type UpdateConfig struct {
 	Timeout             time.Duration
 	Now                 func() time.Time
 	AllowTestHTTP       bool
-	Community           *CommunityFetcher // 可选:LiteLLM 社区价格表;为空时只用精选表
+	Community           *CommunityFetcher                    // 可选:LiteLLM 社区价格表;为空时只用精选表
+	BeforeInstall       func(context.Context, Catalog) error // 可选:见 prepareInstall
 	allowTestFilesystem bool
 }
 
@@ -53,6 +54,7 @@ type Updater struct {
 	trustedKeys      map[string]ed25519.PublicKey
 	storage          catalogStorage
 	community        *CommunityFetcher
+	beforeInstall    func(context.Context, Catalog) error
 	installedWarning installedCatalogWarning // 已安装表不可用时只记一次 app.log
 	catalogCache     currentCatalogCache     // CurrentCatalog 按文件指纹缓存,Check 安装后作废
 }
@@ -110,7 +112,7 @@ func newUpdater(config UpdateConfig, trustedKeys map[string]ed25519.PublicKey) (
 		client: client, manifestClient: manifestClient, manifestURL: manifestURL, catalogPath: config.CatalogPath,
 		aliases: cloneAliases(config.Aliases), timeout: timeout, now: now,
 		allowTestHTTP: config.AllowTestHTTP, trustedKeys: cloneTrustedKeys(trustedKeys),
-		storage: storage, community: config.Community,
+		storage: storage, community: config.Community, beforeInstall: config.BeforeInstall,
 	}, nil
 }
 
@@ -135,6 +137,9 @@ func (updater *Updater) Check(ctx context.Context, input CheckInput) (UpdateResu
 		at = updater.now()
 	}
 	if err := validateInstallableCatalog(update.catalog, at, updater.checkAliases(input)); err != nil {
+		return UpdateResult{}, err
+	}
+	if err := updater.prepareInstall(checkContext, update.catalog); err != nil {
 		return UpdateResult{}, err
 	}
 	install, err := updater.storage.Install(checkContext, catalogCandidate{payload: update.payload, catalog: update.catalog})
@@ -173,6 +178,18 @@ func (updater *Updater) fetchCatalogUpdate(ctx context.Context, manifest release
 	}
 	catalog, err := ParseCatalog(payload)
 	return verifiedCatalogUpdate{payload: payload, catalog: catalog, asset: catalogAsset}, err
+}
+
+// prepareInstall 在候选表通过校验、安装之前调用 BeforeInstall,返回错误则不安装。已安装表与 main 构建共用,
+// 设置借它先把候选表下 main 会校验不过的别名挪出 main 读的那一行。
+func (updater *Updater) prepareInstall(ctx context.Context, candidate Catalog) error {
+	if updater.beforeInstall == nil {
+		return nil
+	}
+	if err := updater.beforeInstall(ctx, cloneCatalog(candidate)); err != nil {
+		return fmt.Errorf("prepare price catalog install: %w", err)
+	}
+	return nil
 }
 
 func (updater *Updater) checkAliases(input CheckInput) map[string]string {

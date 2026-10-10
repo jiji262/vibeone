@@ -16,8 +16,8 @@ import (
 )
 
 // mainBuildCatalogJSON 是 main 构建内置的精选价格表,原样拷贝自 main 的
-// internal/usage/pricing/catalog/2026-08-17.json(测试按 SHA-256 钉住)。main 读设置时用它校验
-// pricing.modelAliases:目标不是它认得的官方模型、或键本身是它的官方模型名,设置页、OTel 开关、
+// internal/usage/pricing/catalog/2026-08-17.json(测试按 SHA-256 钉住)。没有已安装表时 main 读设置就拿它
+// 校验 pricing.modelAliases:目标不是它认得的官方模型、或键本身是它的官方模型名,设置页、OTel 开关、
 // 保存设置全部报错,用户在 main 上也删不掉这条别名。
 //
 //go:embed compat/main-catalog-2026-08-17.json
@@ -27,33 +27,17 @@ var mainBuildCatalogJSON []byte
 // 这些别名只在本分支的新精选表下有意义,放进 key="usage" 那一行会让 main 的设置页整个不可用。
 const mainRejectedAliasesSettingsKey = "usage.modelAliases.rejectedByMain"
 
-type mainBuildAliasCatalog struct {
-	catalog pricing.Catalog
-	// settledAt 是全部条目都已生效的时刻。表里没有截止日期(测试守着),此后 main 看到的模型集合
-	// 不再变,按这个时刻判定就等于 main 任何时候的判定,不随本机时钟变化。
-	settledAt time.Time
-}
-
-var loadMainBuildAliasCatalog = sync.OnceValues(func() (mainBuildAliasCatalog, error) {
-	catalog, err := pricing.ParseCatalog(mainBuildCatalogJSON)
-	if err != nil {
-		return mainBuildAliasCatalog{}, err
-	}
-	result := mainBuildAliasCatalog{catalog: catalog}
-	for _, entry := range catalog.Entries {
-		if entry.EffectiveFrom.After(result.settledAt) {
-			result.settledAt = entry.EffectiveFrom
-		}
-	}
-	return result, nil
+var loadMainBuildCatalog = sync.OnceValues(func() (pricing.Catalog, error) {
+	return pricing.ParseCatalog(mainBuildCatalogJSON)
 })
 
 // splitAliasesForMainBuild 把别名分成 main 校验得过的(留在 usage 行)与校验不过的(放独立行),两份都非 nil。
-func splitAliasesForMainBuild(aliases map[string]string) (accepted, rejected map[string]string) {
+// extra 是 main 之后也会加载的表(即将安装的候选表)。
+func splitAliasesForMainBuild(aliases map[string]string, extra ...pricing.Catalog) (accepted, rejected map[string]string) {
 	accepted, rejected = make(map[string]string), make(map[string]string)
-	refuses := mainBuildRefuses(aliases)
+	refused, judged := mainBuildRefusedAliases(aliases, extra)
 	for alias, target := range aliases {
-		if refuses(alias) {
+		if _, no := refused[alias]; no || !judged {
 			rejected[alias] = target
 		} else {
 			accepted[alias] = target
@@ -62,36 +46,79 @@ func splitAliasesForMainBuild(aliases map[string]string) (accepted, rejected map
 	return accepted, rejected
 }
 
-// mainBuildRefuses 判定哪些别名 main 不接受。内置表用不了时一律算不接受:
+// mainBuildRefusedAliases 判定 main 不接受哪些别名。判定不了时 judged 为 false,调用方一律算不接受:
 // main 看不到别名只是少几条映射,看到校验不过的别名就整个设置页不可用。
-func mainBuildRefuses(aliases map[string]string) func(string) bool {
-	compat, err := loadMainBuildAliasCatalog()
-	if err != nil {
-		return refuseAllAliases
+func mainBuildRefusedAliases(aliases map[string]string, extra []pricing.Catalog) (refused map[string]struct{}, judged bool) {
+	if len(aliases) == 0 {
+		return nil, true
 	}
-	return compat.refuses(aliases)
+	catalogs, ok := mainBuildAliasCatalogs(extra)
+	if !ok {
+		return nil, false
+	}
+	return refusedByCatalogs(catalogs, time.Now().UTC(), aliases)
 }
 
-func refuseAllAliases(string) bool { return true }
+// mainBuildAliasCatalogs 返回 main 读设置时可能拿来校验别名的全部精选表,外加 extra。
+// main 的 CurrentCatalog 只要已安装文件存在就用它(不比版本、解析不了直接报错),文件不在才用内置表;
+// 文件在时两张都算——文件被删,main 就回到内置表。已安装文件在却读不出、解析不了时判定不了。
+func mainBuildAliasCatalogs(extra []pricing.Catalog) ([]pricing.Catalog, bool) {
+	embedded, err := loadMainBuildCatalog()
+	if err != nil {
+		return nil, false
+	}
+	installed, exists, err := pricing.ReadInstalledCatalog()
+	if err != nil {
+		logger.Errorf("已安装的价格表读不出,模型别名全部另存,旧版本构建看不到它们: %v", err)
+		return nil, false
+	}
+	catalogs := append([]pricing.Catalog{embedded}, extra...)
+	if exists {
+		catalogs = append(catalogs, installed)
+	}
+	return catalogs, true
+}
 
-// refuses 用 main 同一套校验(ValidateAliasesAgainstCatalog)判定;校验出的不是逐条结论时一律算不接受。
-func (compat mainBuildAliasCatalog) refuses(aliases map[string]string) func(string) bool {
-	err := pricing.ValidateAliasesAgainstCatalog(compat.catalog, compat.settledAt, aliases)
+// refusedByCatalogs 汇总每张表在 now、以及 now 之后每个截止时刻上校验不过的别名。生效的模型集合只在
+// 截止时刻缩小(生效时刻只会让它变大,只可能多放行),逐个核对就覆盖了 main 今后任何时刻的结论。
+// 校验出的不是逐条结论时 judged 为 false。
+func refusedByCatalogs(catalogs []pricing.Catalog, now time.Time, aliases map[string]string) (refused map[string]struct{}, judged bool) {
+	refused = make(map[string]struct{})
+	for _, catalog := range catalogs {
+		for _, at := range aliasCheckInstants(catalog, now) {
+			affected, ok := refusedAt(catalog, at, aliases)
+			if !ok {
+				return nil, false
+			}
+			for _, alias := range affected {
+				refused[alias] = struct{}{}
+			}
+		}
+	}
+	return refused, true
+}
+
+func aliasCheckInstants(catalog pricing.Catalog, now time.Time) []time.Time {
+	instants := []time.Time{now}
+	for _, entry := range catalog.Entries {
+		if entry.EffectiveTo != nil && entry.EffectiveTo.After(now) {
+			instants = append(instants, *entry.EffectiveTo)
+		}
+	}
+	return instants
+}
+
+// refusedAt 用 main 同一个校验函数(ValidateAliasesAgainstCatalog)判定一个时刻。
+func refusedAt(catalog pricing.Catalog, at time.Time, aliases map[string]string) ([]string, bool) {
+	err := pricing.ValidateAliasesAgainstCatalog(catalog, at, aliases)
 	if err == nil {
-		return func(string) bool { return false }
+		return nil, true
 	}
 	var incompatible *pricing.AliasCompatibilityError
 	if !errors.As(err, &incompatible) {
-		return refuseAllAliases
+		return nil, false
 	}
-	refused := make(map[string]struct{}, len(incompatible.AffectedAliases))
-	for _, alias := range incompatible.AffectedAliases {
-		refused[alias] = struct{}{}
-	}
-	return func(alias string) bool {
-		_, ok := refused[alias]
-		return ok
-	}
+	return incompatible.AffectedAliases, true
 }
 
 // loadMainRejectedAliasesTx 把独立行里的别名并回设置。usage 行里已有同一个键时以 usage 行为准:

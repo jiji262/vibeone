@@ -14,7 +14,8 @@ import (
 	"cursor/internal/usage/pricing"
 )
 
-// main 构建读设置时拿自己内置的精选表(2026-08-17)校验 pricing.modelAliases,校验不过整个设置页不可用。
+// main 构建读设置时拿当前精选表校验 pricing.modelAliases,校验不过整个设置页不可用;没有已安装表时
+// 当前表就是它内置的 2026-08-17 表(装了表的情形见 settings_main_installed_catalog_test.go)。
 // usage 行只留 main 校验得过的别名,其余放独立行,读取时合并回来。
 
 // mainCatalogSHA256 是 main:internal/usage/pricing/catalog/2026-08-17.json 的 SHA-256(git show 核对)。
@@ -40,22 +41,8 @@ func TestMainBuildCatalogCopyMatchesMain(t *testing.T) {
 	if got := hex.EncodeToString(sum[:]); got != mainCatalogSHA256 {
 		t.Fatalf("main catalog copy drifted: sha256=%s", got)
 	}
-	catalog, err := pricing.ParseCatalog(mainBuildCatalogJSON)
-	if err != nil {
+	if _, err := pricing.ParseCatalog(mainBuildCatalogJSON); err != nil {
 		t.Fatal(err)
-	}
-	// 判定不带时间维度的前提:表里没有截止日期,全部条目生效之后 main 看到的模型集合不再变。
-	for _, entry := range catalog.Entries {
-		if entry.EffectiveTo != nil {
-			t.Fatalf("main catalog entry %s has effectiveTo; the split must take time into account", entry.CanonicalModel)
-		}
-	}
-}
-
-// 判定不了(这里是表不可用、没有生效时刻)时宁可全部另存,也不让 main 看到它可能校验不过的别名。
-func TestMainBuildRefusesEverythingWhenItCannotJudge(t *testing.T) {
-	if refuses := (mainBuildAliasCatalog{}).refuses(map[string]string{"keep": "claude-opus-4-8"}); !refuses("keep") {
-		t.Fatal("an unusable main catalog must refuse every alias")
 	}
 }
 

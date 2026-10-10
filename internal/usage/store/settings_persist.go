@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"cursor/internal/usage"
+	"cursor/internal/usage/pricing"
 )
 
 // persistedSettings 是 key="usage" 那一行的落盘形态,只放用户自己的状态。
@@ -47,11 +48,12 @@ type settingsWrite struct {
 }
 
 // newSettingsWrite 归一化后编码;main 校验不过的别名不进 usage 行,另存(settings_main_aliases.go)。
-func newSettingsWrite(revision uint64, settings usage.Settings) (settingsWrite, error) {
+// extra 是 main 之后也会加载的精选表(即将安装的候选表),别名同样要它放行才留在 usage 行。
+func newSettingsWrite(revision uint64, settings usage.Settings, extra ...pricing.Catalog) (settingsWrite, error) {
 	if err := usage.NormalizeSettings(&settings); err != nil {
 		return settingsWrite{}, err
 	}
-	accepted, rejected := splitAliasesForMainBuild(settings.Pricing.ModelAliases)
+	accepted, rejected := splitAliasesForMainBuild(settings.Pricing.ModelAliases, extra...)
 	encoded, err := encodePersistedSettings(settings, accepted)
 	if err != nil {
 		return settingsWrite{}, fmt.Errorf("encode usage settings: %w", err)

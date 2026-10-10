@@ -53,6 +53,18 @@ func (storage secureCatalogStorage) Read(limit int64) ([]byte, bool, error) {
 	return payload, true, err
 }
 
+// ReadInstalledCatalog 读已安装的精选表(appdata.UsagePriceCatalogPath),文件不存在时 exists 为 false。
+// 与 CurrentCatalog 不同,它不回退、不比版本:旧版本构建只要这个文件存在就拿它校验设置里的别名,
+// 兼容判定要的正是这个文件本身。
+func ReadInstalledCatalog() (catalog Catalog, exists bool, err error) {
+	payload, exists, err := secureCatalogStorage{}.Read(maxCatalogBytes)
+	if err != nil || !exists {
+		return Catalog{}, exists, err
+	}
+	catalog, err = ParseCatalog(payload)
+	return catalog, true, err
+}
+
 func (secureCatalogStorage) publish(payload []byte, replace bool) error {
 	file, temporary, err := appdata.SecureCreateTemp(secureCatalogTempDir, "price-catalog")
 	if err != nil {

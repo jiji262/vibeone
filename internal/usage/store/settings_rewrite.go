@@ -1,6 +1,10 @@
 package store
 
-import "context"
+import (
+	"context"
+
+	"cursor/internal/usage/pricing"
+)
 
 // RewriteLegacySettingsRow 把 key="usage" 那一行改写成当前的落盘形态,返回是否改写。
 //
@@ -10,6 +14,18 @@ import "context"
 // 已是当前形态(按当前编码逐字节相同)时不写;改写只换存放方式、不改内容,所以 revision 照常加一,
 // 但不发 usage:updated。解不开的行原样保留并返回错误。
 func (store *Store) RewriteLegacySettingsRow(ctx context.Context) (bool, error) {
+	return store.rewriteSettingsRow(ctx)
+}
+
+// PrepareSettingsForCatalogInstall 在「检查价格表」安装候选表之前调用。已安装表与 main 构建共用,
+// 装上后 main 就拿它校验 usage 行里的别名;所以先按「内置表、现有已安装表、候选表都放行」重新分一次别名,
+// 再安装。安装失败只是多挪了几条到独立行,下一次写入会按实际装着的表挪回来。没有设置行时什么都不写。
+func (store *Store) PrepareSettingsForCatalogInstall(ctx context.Context, candidate pricing.Catalog) error {
+	_, err := store.rewriteSettingsRow(ctx, candidate)
+	return err
+}
+
+func (store *Store) rewriteSettingsRow(ctx context.Context, extra ...pricing.Catalog) (bool, error) {
 	if err := usageMutationMu.LockContext(ctx); err != nil {
 		return false, err
 	}
@@ -23,7 +39,7 @@ func (store *Store) RewriteLegacySettingsRow(ctx context.Context) (bool, error) 
 	if err != nil || !row.exists {
 		return false, err
 	}
-	write, err := newSettingsWrite(row.revision, row.settings)
+	write, err := newSettingsWrite(row.revision, row.settings, extra...)
 	if err != nil {
 		return false, err
 	}

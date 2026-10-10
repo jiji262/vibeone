@@ -745,8 +745,8 @@
 ### 只核对旧版本解码得过,没核对它用得了:别名指向新精选表里的模型,main 的设置页整个不可用(2026-10-10 已修)
 
 - **现象**:在本分支上给未定价模型配别名 `mine → claude-opus-5-5`(本分支的新精选表收录了它),切回 main:设置行解码没问题,但设置页打不开、OTel 开关报错、保存设置也报错,`catalog update is incompatible with aliases: [mine]`。用户在 main 上连删掉这条别名都做不到,因为 main 的 UpdateSettings 也先跑同一步校验。
-- **根因**:main 的 `GetSettings`、`UpdateSettings`、`SetOTelEnabled` 都先 `applyPricing`,拿 main 内置的精选表(2026-08-17)跑 `ValidateAliasesAgainstCatalog`:目标必须是 main 表里生效的官方模型,键不能是 main 表里的官方模型名或其别名。上一条修复只按 main 的 JSON 白名单收键,`pricing.modelAliases` 的取值是「main 解码得过」的,却不一定是「main 校验得过」的。
-- **修法**:写入时用 main 内置表的原样副本(`store/compat/main-catalog-2026-08-17.json`,测试按 SHA-256 钉住)和 main 同一个校验函数把别名分成两份:main 校验得过的留在 usage 行,其余放 settings 表的独立行 `usage.modelAliases.rejectedByMain`,与 usage 行同事务写、冲突时都不写;读取时并回,同一个键以 usage 行为准(那是用户切回 main 后在 main 上配的)。启动改写同样会把旧行里 main 校验不过的别名挪出去。main 表里没有截止日期,判定按「全部条目都已生效」的时刻做,与 main 任何时候的结论相同,不随本机时钟变。
+- **根因**:main 的 `GetSettings`、`UpdateSettings`、`SetOTelEnabled` 都先 `applyPricing`,拿 main 的当前精选表(没有已安装表时是它内置的 2026-08-17 表,装了表见下下条)跑 `ValidateAliasesAgainstCatalog`:目标必须是那张表里生效的官方模型,键不能是那张表里的官方模型名或其别名。上一条修复只按 main 的 JSON 白名单收键,`pricing.modelAliases` 的取值是「main 解码得过」的,却不一定是「main 校验得过」的。
+- **修法**:写入时用 main 内置表的原样副本(`store/compat/main-catalog-2026-08-17.json`,测试按 SHA-256 钉住)和 main 同一个校验函数把别名分成两份:main 校验得过的留在 usage 行,其余放 settings 表的独立行 `usage.modelAliases.rejectedByMain`,与 usage 行同事务写、冲突时都不写;读取时并回,同一个键以 usage 行为准(那是用户切回 main 后在 main 上配的)。启动改写同样会把旧行里 main 校验不过的别名挪出去。(当时只按 main 内置表判定、按「全部条目都已生效」的时刻判定,两点后来都改了,见下下条。)
 - **规则**:「旧版本能读」要核对到旧版本真正会用这份数据做的每一步——解码只是第一步,之后的校验(这里是拿旧版本自己的价格表校验别名)同样会让整个功能不可用。旧版本的校验依赖它自带的数据(内置表)时,把那份数据原样拷进来、按哈希钉住,用它判定,不要拿当前版本的数据代替。
 - **为何漏检**:跨版本检查只做了 JSON 白名单,测试夹具里的别名目标恰好写的是 main 表里没有的 `gpt-6`,白名单检查照样通过——没有人拿 main 的价格表去校验写出的别名。
 - **回归入口**:`internal/usage/store/settings_main_aliases_test.go`(逐条别名在 main 表下的结论是手工核对的、独立行的读写与优先级、启动改写挪出旧行里的别名、表用不了时全部另存);`settings_persist_test.go` 的 `checkMainReadable` 在白名单之外再用 main 的表跑一遍 `ValidateAliasesAgainstCatalog`。
@@ -759,6 +759,15 @@
 - **规则**:同一个字段既是「用户输入」又会被投影改写时,落盘必须取投影之前的值;界面只拿到投影后的子集时,写回要把界面看不到的那部分原样保留,不能用「界面发来的整份」覆盖。
 - **为何漏检**:service 测试用假的 Project,原样回一份固定视图,从来不会隐藏任何别名;只有接上真实精选表、库里存着被新表收录的别名时才出现。
 - **回归入口**:`internal/usage/runtime/settings_hidden_alias_integration_test.go`(真实内置精选表 + 真实 store:切 OTel、照设置页的样子保存,都要保留被隐藏的别名,返回给前端的仍不含它)、`internal/usage/pricing/alias_hidden_test.go`。
+
+### 按旧版本「内置」的价格表做兼容判定,没想到它也加载两个版本共用的已安装表(2026-10-10 已修)
+
+- **现象**(复核):用户在 main 上配了 `claude-opus-5-5 → claude-opus-4-8`,到本分支点「检查价格表」装上 2026-10-09 表,再切回 main:设置页、OTel 开关、保存设置全部报 `catalog update is incompatible with aliases: [claude-opus-5-5]`,两个版本上都删不掉这条别名(本分支隐藏它;main 的 UpdateSettings 先跑同一步校验)。
+- **根因**:上一条兼容修复按 main 内置表判定别名,而 main 的 `CurrentCatalog`(main:`internal/usage/pricing/catalog_current.go`)只要 `appdata.UsagePriceCatalogPath` 存在就用它,不比版本。本分支的 `Check` 装到同一个文件,校验时又先去掉了被新表收录的别名(`withoutSupersededAliases`),于是装上了一份 main 自己的 Check 会拒装的表;被隐藏的别名照样落盘(上一条),按内置表判定还留在 usage 行。
+- **修法**:①判定时除了内置副本,再读已安装文件(`pricing.ReadInstalledCatalog`),文件在时两张都放行才留在 usage 行;读不出、解析不了全部另存。时刻取现在与之后每个条目的截止时刻:已安装的表不保证没有截止日期,生效时刻只会多放行,不用核对。②`Check` 安装前经 `UpdateConfig.BeforeInstall` 调 `store.PrepareSettingsForCatalogInstall`,先按候选表改写设置行,改写失败就不装。没选「拒装」:被隐藏的别名在本分支看不到也删不掉,拒装会卡住以后所有精选表更新。③启动改写走同一套判定,已经落进这种状态的用户启动一次本分支就恢复。代价:目标只在已安装表里的别名也放独立行,装着这张表的 main 看不到它们。
+- **规则**:①兼容判定以旧版本**实际加载**的数据为准:先读它的加载逻辑,列出它可能读到的全部来源,不要只看它内置了什么。②两个版本共用的文件(已安装表、配置、缓存)是新版本改写旧版本输入的通道;写这类文件之前,先让旧版本会拿它校验的其它数据(这里是设置行)对新内容兼容,顺序是「先改设置、再装文件」,反过来中途失败就留下旧版本读不了的组合。
+- **为何漏检**:兼容测试的判定器 `checkMainAcceptsAliases` 也只拿内置表校验,与被测代码犯的是同一个假设。判定器要照旧版本的加载规则写(`mainLoadedCatalog`),并有一条自测(`TestMainOracleUsesInstalledCatalogLikeMain`)。
+- **回归入口**:`internal/usage/store/settings_main_installed_catalog_test.go`(装了新表时 usage 行只留两张表都放行的别名、启动改写、已安装表坏了全部另存、截止时刻、安装前改写)、`internal/usage/pricing/update_before_install_test.go`(回调在安装前、失败不装)、`internal/usage/runtime/settings_installed_catalog_integration_test.go`(真实 service + store:切 OTel 后 usage 行过得了已安装表的校验,被隐藏的别名仍保留)、`internal/app/usage_price_update_config_test.go`(回调接到了 store)。跨版本真机核对:把本分支写出的行交给 main 的 `usage.Settings` 解码、`Updater.CurrentCatalog` 选表、`BuildPricingSettingsView` 校验,装与不装已安装表都要通过;修复前写出的行在装了表时复现 `incompatible with aliases`。
 
 ## 诊断信息
 

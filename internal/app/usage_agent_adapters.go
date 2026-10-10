@@ -116,7 +116,7 @@ func buildUsageIndexAdapters(
 func buildUsagePricingAdapters(
 	database *store.Store, ingest collector.IngestStore, community *pricing.CommunityFetcher,
 ) (*usageruntime.Pricing, *usageruntime.PricedIngest, *usageruntime.Repository, error) {
-	updater, err := pricing.NewUpdater(pricing.UpdateConfig{CatalogPath: appdata.UsagePriceCatalogPath(), Community: community})
+	updater, err := pricing.NewUpdater(usagePriceUpdateConfig(database, community))
 	if err != nil {
 		return nil, nil, nil, fmt.Errorf("create usage pricing updater: %w", err)
 	}
@@ -130,4 +130,11 @@ func buildUsagePricingAdapters(
 	}
 	repository, err := usageruntime.NewRepository(database, pricingAdapter)
 	return pricingAdapter, pricedIngest, repository, err
+}
+
+// usagePriceUpdateConfig 让「检查价格表」装新表之前先改写设置行:已安装表与 main 构建共用,
+// 装上之后 main 就拿它校验设置里的别名。
+func usagePriceUpdateConfig(database *store.Store, community *pricing.CommunityFetcher) pricing.UpdateConfig {
+	return pricing.UpdateConfig{CatalogPath: appdata.UsagePriceCatalogPath(), Community: community,
+		BeforeInstall: database.PrepareSettingsForCatalogInstall}
 }
