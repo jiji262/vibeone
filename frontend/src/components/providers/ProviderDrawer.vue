@@ -35,13 +35,14 @@ import {
   validateProviders,
 } from "@/state/appState";
 import { computeDiscoveryDiff, DISCOVERY_ALL, discoveryMark, filterByDiscovery, mergeDiscoveredModels } from "@/state/providerDraft";
-import { computed, reactive, ref, watch } from "vue";
+import { computed, onBeforeUnmount, reactive, ref, watch } from "vue";
 
 // Provider 编辑抽屉：两步（① 连接 ② 模型），保存即刻生效，列表始终可见。
 const props = defineProps({
   visible: { type: Boolean, default: false },
   index: { type: Number, default: -1 },
   defaultType: { type: String, default: "openai" },
+  discoverOnOpen: { type: Boolean, default: false },
   // 复制模式：源渠道下标。草稿是它的深拷贝（不带 ID 与 Key），保存时按新增追加，不沿用 index。
   cloneFrom: { type: Number, default: -1 },
 });
@@ -70,6 +71,8 @@ const localAccount = ref(null);
 // 最近一次成功拉取与草稿的差异（{ added, missing } 或 null），只在抽屉内存里。
 const discoveryDiff = ref(null);
 const discoveryFilter = ref(DISCOVERY_ALL);
+// 每次关闭或换草稿都会使旧请求作废，迟到结果不能并进下一次编辑。
+let discoveryGeneration = 0;
 
 const isNew = computed(() => props.index < 0);
 const isClone = computed(() => props.cloneFrom >= 0);
@@ -101,12 +104,23 @@ const { limitsFor } = useModelCapabilities(() =>
   (props.visible ? draft.models.map((model) => ({ type: draft.type, modelID: model.modelID })) : []));
 
 watch(
-  () => [props.visible, props.index, props.cloneFrom],
+  () => [props.visible, props.index, props.cloneFrom, props.discoverOnOpen],
   ([visible]) => {
+    invalidateDiscovery();
     if (!visible) return;
     resetDraft();
+    if (props.discoverOnOpen) handleDiscoverModels();
   },
   { immediate: true },
+);
+
+onBeforeUnmount(invalidateDiscovery);
+
+watch(
+  () => [draft.type, draft.baseURL, draft.modelsURL, draft.apiKey, draft.credentialSource,
+    draft.customHeadersEnabled, draft.customHeadersJSON],
+  invalidateDiscovery,
+  { flush: "sync" },
 );
 
 watch(isLocalAccount, async (isLocal) => {
@@ -135,6 +149,11 @@ function resetDraft() {
   discoveredEndpoint.value = "";
   saveError.value = "";
   resetDiscoveryDiff();
+}
+
+function invalidateDiscovery() {
+  discoveryGeneration += 1;
+  discoveryLoading.value = false;
 }
 
 function resetDiscoveryDiff() {
@@ -182,12 +201,16 @@ function handleProviderTypeChange(type) {
 }
 
 async function handleDiscoverModels() {
+  if (!props.visible || discoveryLoading.value) return;
+  const generation = ++discoveryGeneration;
+  const isCurrent = () => props.visible && generation === discoveryGeneration;
   discoveryError.value = "";
   saveError.value = "";
   resetDiscoveryDiff();
   discoveryLoading.value = true;
   try {
     const result = await discoverProviderModels(draft);
+    if (!isCurrent()) return;
     const options = Array.isArray(result?.models) ? result.models : [];
     const diff = computeDiscoveryDiff(draft.models, options);
     draft.models = mergeDiscoveredModels(draft.models, options, createEmptyProviderModel);
@@ -197,9 +220,9 @@ async function handleDiscoverModels() {
       discoveryError.value = "接口返回成功，但没有发现可用模型；可以手工添加模型标识。";
     }
   } catch (error) {
-    discoveryError.value = toUserError(error);
+    if (isCurrent()) discoveryError.value = toUserError(error);
   } finally {
-    discoveryLoading.value = false;
+    if (isCurrent()) discoveryLoading.value = false;
   }
 }
 
@@ -335,7 +358,7 @@ async function handleSave() {
           </label>
         </template>
 
-        <label class="flex flex-col gap-2">
+        <label v-if="!isLocalAccount" class="flex flex-col gap-2">
           <span class="text-[14px] font-medium">模型列表地址 <span class="font-normal text-ink-3">可选</span></span>
           <Input v-model="draft.modelsURL" mono placeholder="留空自动使用 /v1/models" />
         </label>
@@ -437,7 +460,7 @@ async function handleSave() {
     <template #footer>
       <span class="text-[13.5px] text-ink-2">保存即刻生效</span>
       <Button class="ml-auto" variant="ghost" size="lg" @click="emit('close')">取消</Button>
-      <Button variant="primary" size="lg" :disabled="appState.configSaving" @click="handleSave">
+      <Button variant="primary" size="lg" :disabled="appState.configSaving || discoveryLoading" @click="handleSave">
         {{ appState.configSaving ? "保存中..." : `保存 ${selectedModels.length} 个模型` }}
       </Button>
     </template>

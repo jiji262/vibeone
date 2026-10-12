@@ -40,6 +40,8 @@ type localCodexModelEntry struct {
 }
 
 func discoverLocalCodexModels() (ProviderModelDiscoveryResult, error) {
+	// Explicit discovery must observe CLI re-login or credential removal, not cached tokens.
+	codexauth.Load()
 	token := codexauth.Token()
 	if strings.TrimSpace(token) == "" {
 		return ProviderModelDiscoveryResult{}, errors.New("未检测到本机 Codex 登录，请先运行 codex login")

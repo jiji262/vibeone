@@ -143,7 +143,7 @@ test("复制不调用会立即落盘的 duplicateProviderAt", () => {
 
 test("抽屉复制模式：初始草稿编辑优先，保存前跨渠道校验，并以 -1 追加", () => {
   const source = readFileSync(drawerPath, "utf8");
-  assert.match(source, /\(\) => \[props\.visible, props\.index, props\.cloneFrom\]/);
+  assert.match(source, /\(\) => \[props\.visible, props\.index, props\.cloneFrom, props\.discoverOnOpen\]/);
   const initial = functionBlock(source, "function initialDraft(");
   const editAt = initial.indexOf("if (source) return normalizeProvider(source);");
   const cloneAt = initial.indexOf("buildProviderCloneDraft(cloneSource, appState.providers)");

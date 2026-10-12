@@ -1,6 +1,7 @@
 package client
 
 import (
+	"bytes"
 	"encoding/base64"
 	"encoding/json"
 	"net/http"
@@ -11,6 +12,8 @@ import (
 	"testing"
 	"time"
 
+	"cursor/internal/appdata"
+	serverconfig "cursor/internal/backend/server/config"
 	"cursor/internal/codexauth"
 )
 
@@ -120,6 +123,89 @@ func TestDiscoverLocalCodexFetchesPrivateEndpoint(t *testing.T) {
 		if ids[index] != want[index] {
 			t.Fatalf("模型解析/排序不对: %v", ids)
 		}
+	}
+}
+
+func TestDiscoverLocalCodexReloadsCredentials(t *testing.T) {
+	for _, source := range []string{"live", "snapshot"} {
+		t.Run(source, func(t *testing.T) {
+			home := t.TempDir()
+			t.Setenv("HOME", home)
+			livePath := filepath.Join(home, ".codex", "auth.json")
+			authPath := livePath
+			if source == "snapshot" {
+				authPath = filepath.Join(appdata.UsageClientOriginalRootPath(), "codex-auth.json")
+				if err := os.MkdirAll(filepath.Dir(authPath), 0o700); err != nil {
+					t.Fatal(err)
+				}
+			}
+			writeLogin := func(token string) {
+				writeCodexAuthFixture(t, home, token)
+				if source == "snapshot" {
+					if err := os.Rename(livePath, authPath); err != nil {
+						t.Fatal(err)
+					}
+					placeholder := []byte(`{"OPENAI_API_KEY":"` + serverconfig.RelayPlaceholderKey + `"}`)
+					if err := os.WriteFile(livePath, placeholder, 0o600); err != nil {
+						t.Fatal(err)
+					}
+				}
+			}
+			readFile := func(path string) []byte {
+				data, err := os.ReadFile(path)
+				if err != nil {
+					t.Fatal(err)
+				}
+				return data
+			}
+			oldToken := fakeCodexJWT(t, time.Now().Add(time.Hour).Unix(), "pro")
+			newToken := fakeCodexJWT(t, time.Now().Add(24*time.Hour).Unix(), "plus")
+			writeLogin(oldToken)
+			if state := codexauth.Load(); state.Source != source || codexauth.Token() != oldToken {
+				t.Fatalf("initial credentials not cached from %s: %+v", source, state)
+			}
+			codexauth.MarkInvalid()
+			writeLogin(newToken)
+			beforeAuth, beforeLive := readFile(authPath), readFile(livePath)
+			var gotAuth []string
+			upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				gotAuth = append(gotAuth, r.Header.Get("Authorization"))
+				w.Header().Set("Content-Type", "application/json")
+				_, _ = w.Write([]byte(`{"models":["gpt-5.4"]}`))
+			}))
+			defer upstream.Close()
+			localCodexModelsURLOverride = upstream.URL
+			defer func() { localCodexModelsURLOverride = "" }()
+			service := &ProxyService{}
+			request := ProviderModelDiscoveryRequest{Type: "openai", CredentialSource: "local-codex"}
+			if _, err := service.DiscoverProviderModels(request); err != nil {
+				t.Fatalf("discover after re-login: %v", err)
+			}
+			if len(gotAuth) != 1 || gotAuth[0] != "Bearer "+newToken {
+				t.Fatal("discovery did not use the new login token")
+			}
+			if state := codexauth.Status(); state.Status != codexauth.StatusOK || state.Source != source {
+				t.Fatalf("re-login did not clear invalidation: %+v", state)
+			}
+			if !bytes.Equal(readFile(authPath), beforeAuth) || !bytes.Equal(readFile(livePath), beforeLive) {
+				t.Fatal("discovery modified credential files")
+			}
+			if err := os.Remove(authPath); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := service.DiscoverProviderModels(request); err == nil || !strings.Contains(err.Error(), "codex login") {
+				t.Fatalf("removed credentials should guide login: %v", err)
+			}
+			if len(gotAuth) != 1 || codexauth.Token() != "" {
+				t.Fatal("removed credentials still used a cached token")
+			}
+			if _, err := os.Stat(authPath); !os.IsNotExist(err) {
+				t.Fatalf("discovery recreated removed credentials: %v", err)
+			}
+			if source == "snapshot" && !bytes.Equal(readFile(livePath), beforeLive) {
+				t.Fatal("discovery modified the managed live placeholder")
+			}
+		})
 	}
 }
 

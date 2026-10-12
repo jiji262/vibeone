@@ -263,6 +263,7 @@
   "369d831dc65e6885": "Pricing catalog updated, but settings reload failed; old data is still shown.",
   "36bf072bb9ce35aa": "Fetching models...",
   "36d4c61cf3ec4f17": "{0} has no model with {1} in its name, so the {2} tier fell back to {3}",
+  "370174b64fed3436": "Fetch model list",
   "372c251e3b246343": "Destination",
   "37305ff55a34c607": "Your license key or license credentials, device ID, device name, OS and architecture, and app version; the server can see your IP address. The server can push announcements, require an update, and revoke your license.",
   "37a0c127fc25b972": "Completed turns",

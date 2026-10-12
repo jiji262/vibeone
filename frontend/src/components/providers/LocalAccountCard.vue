@@ -6,7 +6,7 @@ import { appState, discoverProviderModels, saveProviderAt, toUserError } from "@
 import dayjs from "dayjs";
 import { computed, onMounted, ref, watch } from "vue";
 
-const emit = defineEmits(["state", "edit"]);
+const emit = defineEmits(["state", "edit", "discover"]);
 
 // account 是本机 Codex 账号状态契约，不含任何 token 原文。
 const account = ref(null);
@@ -104,6 +104,11 @@ function openEditor() {
   emit("edit", localProviderIndex.value);
 }
 
+function discoverModels() {
+  if (localProviderIndex.value < 0) return;
+  emit("discover", localProviderIndex.value);
+}
+
 onMounted(refresh);
 </script>
 
@@ -124,11 +129,17 @@ onMounted(refresh);
           {{ codex?.planType || "unknown" }}<template v-if="expiresText"> · 令牌至 {{ expiresText }}</template>
         </div>
       </div>
-      <div class="ml-auto flex shrink-0 items-center gap-2">
+      <div class="ml-auto flex max-w-full flex-wrap items-center gap-2">
         <Button v-if="cardState === 'ok'" variant="primary" size="sm" :disabled="enabling" @click="handleEnable">
           {{ enabling ? "正在拉取模型..." : "添加为渠道（实验）" }}
         </Button>
-        <Button v-else-if="cardState === 'enabled' || cardState === 'enabled-invalid'" variant="secondary" size="sm" @click="openEditor">编辑</Button>
+        <template v-else-if="cardState === 'enabled' || cardState === 'enabled-invalid'">
+          <Button variant="secondary" size="sm" @click="discoverModels">
+            <span class="icon-[mdi--refresh] text-[14px]"></span>
+            获取模型列表
+          </Button>
+          <Button variant="secondary" size="sm" @click="openEditor">编辑</Button>
+        </template>
         <Button v-if="cardState !== 'enabled'" variant="secondary" size="sm" :disabled="checking" @click="refresh">重新检测</Button>
       </div>
     </div>

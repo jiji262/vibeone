@@ -51,6 +51,8 @@ const expandedErrorKeys = ref({});
 // 批量测速前的费用确认框（C20）；未达阈值或已选「不再提示」时不弹、也不多出 await。
 const costConfirm = ref(null);
 const drawerVisible = ref(false);
+// 从账号卡片打开时，在草稿初始化后获取一次；普通编辑不自动联网。
+const drawerDiscoverOnOpen = ref(false);
 const drawerIndex = ref(-1);
 // 复制渠道时的源下标，只在这一次打开期间生效；抽屉保存时按新增追加。
 const drawerCloneFrom = ref(-1);
@@ -268,9 +270,10 @@ function toggleProvider(provider) {
   expandedProviderKey.value = expandedProviderKey.value === key ? "" : key;
 }
 
-function openDrawer(index) {
+function openDrawer(index, discoverOnOpen = false) {
   drawerIndex.value = index;
   drawerCloneFrom.value = -1;
+  drawerDiscoverOnOpen.value = discoverOnOpen;
   drawerVisible.value = true;
 }
 
@@ -278,11 +281,13 @@ function openDrawer(index) {
 function openCloneDrawer(provider) {
   drawerIndex.value = -1;
   drawerCloneFrom.value = appState.providers.indexOf(provider);
+  drawerDiscoverOnOpen.value = false;
   drawerVisible.value = true;
 }
 
 function closeDrawer() {
   drawerVisible.value = false;
+  drawerDiscoverOnOpen.value = false;
   drawerTypeOverride.value = "";
   if (route.query.edit !== undefined) {
     router.replace({ path: "/models" });
@@ -418,6 +423,7 @@ onMounted(async () => {
       <LocalAccountCard
         @state="(state) => (localAccountState = state)"
         @edit="openDrawer"
+        @discover="(index) => openDrawer(index, true)"
       />
 
       <!-- 空态：还没有渠道 -->
@@ -673,6 +679,7 @@ onMounted(async () => {
       :visible="drawerVisible"
       :index="drawerIndex"
       :clone-from="drawerCloneFrom"
+      :discover-on-open="drawerDiscoverOnOpen"
       :default-type="drawerDefaultType"
       @close="closeDrawer"
       @saved="() => refreshModelAdapterTestResults().catch(() => {})"
