@@ -60,7 +60,13 @@ func (s *ProxyService) collectCursorCAStatus(ctx context.Context) CursorCAStatus
 		return status.withDerivedState()
 	}
 
-	installed, err := trustOps.ListOurCACerts(ctx)
+	commonName, err := certs.SubjectCommonName(s.caCertPEM)
+	if err != nil {
+		status.ProbeFailed = true
+		status.LastError = fmt.Sprintf("读取当前 CA 名称失败: %v", err)
+		return status.withDerivedState()
+	}
+	installed, err := trustOps.ListOurCACerts(ctx, commonName)
 	if err != nil {
 		status.ProbeFailed = true
 		status.LastError = fmt.Sprintf("枚举信任库失败: %v", err)
@@ -177,8 +183,15 @@ func (s *ProxyService) EnsureCursorCATrust(ctx context.Context) (CursorCAStatus,
 	if err := trustOps.ApplyTrustChanges(ctx, change); err != nil {
 		return s.collectCursorCAStatus(ctx), err
 	}
+	status := s.collectCursorCAStatus(ctx)
+	if status.ProbeFailed {
+		return status, fmt.Errorf("安装后验证证书状态失败: %s", status.LastError)
+	}
+	if !status.Trusted {
+		return status, fmt.Errorf("安装后未检测到当前证书，请重新安装。")
+	}
 	s.applyProxySettingsAfterInstall()
-	return s.collectCursorCAStatus(ctx), nil
+	return status, nil
 }
 
 // applyProxySettingsAfterInstall 在安装成功后补写 Cursor 代理设置。

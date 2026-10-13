@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"cursor/internal/certs"
 	"cursor/internal/cursor"
 )
 
@@ -21,6 +22,7 @@ func swapTrustBackend(t *testing.T, fake trustBackend) {
 
 // recordingBackend 记录调用顺序。顺序是这两个函数唯一的正确性来源。
 type recordingBackend struct {
+	commonNames  [][]string
 	calls        []string
 	changes      []cursor.TrustChangeSet
 	installed    []cursor.InstalledCACert
@@ -37,7 +39,8 @@ type recordingBackend struct {
 func (r *recordingBackend) backend() trustBackend {
 	return trustBackend{
 		PlatformSupportsCAInstall: func() bool { return true },
-		ListOurCACerts: func(context.Context) ([]cursor.InstalledCACert, error) {
+		ListOurCACerts: func(_ context.Context, names ...string) ([]cursor.InstalledCACert, error) {
+			r.commonNames = append(r.commonNames, append([]string(nil), names...))
 			r.calls = append(r.calls, "list")
 			return r.installed, r.listErr
 		},
@@ -58,6 +61,13 @@ func (r *recordingBackend) backend() trustBackend {
 			}
 			if change.InstallCertPath != "" {
 				r.calls = append(r.calls, "install")
+				if r.installErr == nil {
+					fingerprint, err := certs.FingerprintSHA1(change.InstallCertPEM)
+					if err != nil {
+						return err
+					}
+					r.installed = []cursor.InstalledCACert{{FingerprintSHA1: fingerprint}}
+				}
 			}
 			return r.installErr
 		},
@@ -453,6 +463,45 @@ func TestCollectCursorCAStatusSkipsProbeOnUnsupportedPlatform(t *testing.T) {
 	}
 	if !shouldApplyProxySettings(status) {
 		t.Fatal("不支持的平台门禁必须放行，否则是行为回归")
+	}
+}
+
+func TestCollectCursorCAStatusUsesPersistedCNAfterRestart(t *testing.T) {
+	certPEM := loadTestCertPEM(t)
+	commonName, err := certs.SubjectCommonName(certPEM)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if commonName == certs.CASubjectCommonName {
+		t.Fatal("fixture must retain a pre-rename CN")
+	}
+	rec := &recordingBackend{installed: []cursor.InstalledCACert{{FingerprintSHA1: testCertSHA1}}}
+	swapTrustBackend(t, rec.backend())
+	for i := 0; i < 2; i++ {
+		service := &ProxyService{caCertPEM: certPEM}
+		status := service.GetCursorCAStatus()
+		if !status.Trusted || status.State != CursorCAStateOK {
+			t.Fatalf("instance %d failed to detect persisted CA: %#v", i, status)
+		}
+		if names := rec.commonNames[i]; len(names) != 1 || names[0] != commonName {
+			t.Fatalf("must query actual CA CN %q, got %v", commonName, names)
+		}
+	}
+}
+
+func TestEnsureCursorCATrustInvalidatesUntrustedCache(t *testing.T) {
+	rec := &recordingBackend{}
+	swapTrustBackend(t, rec.backend())
+	service := &ProxyService{caCertPEM: loadTestCertPEM(t)}
+	if status := service.GetCursorCAStatus(); status.Trusted {
+		t.Fatal("fixture must begin untrusted")
+	}
+	status, err := service.EnsureCursorCATrust(context.Background())
+	if err != nil || !status.Trusted {
+		t.Fatalf("install result = %#v, %v", status, err)
+	}
+	if refreshed := service.GetCursorCAStatus(); !refreshed.Trusted {
+		t.Fatalf("old untrusted cache survived installation: %#v", refreshed)
 	}
 }
 

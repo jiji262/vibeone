@@ -1,6 +1,32 @@
 package cursor
 
-import "errors"
+import (
+	"errors"
+	"strings"
+
+	"cursor/internal/certs"
+)
+
+// caSubjectCommonNames 同时查询新名称与当前 CA 的实际名称，不维护历史品牌名表。
+func caSubjectCommonNames(currentCommonNames []string) []string {
+	names := []string{certs.CASubjectCommonName}
+	for _, name := range currentCommonNames {
+		if name == "" {
+			continue
+		}
+		duplicate := false
+		for _, existing := range names {
+			if strings.EqualFold(name, existing) {
+				duplicate = true
+				break
+			}
+		}
+		if !duplicate {
+			names = append(names, name)
+		}
+	}
+	return names
+}
 
 // InstalledCACert 是信任库里一张属于我们的 CA。
 //

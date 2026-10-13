@@ -79,7 +79,7 @@
       "refs": [
         {
           "file": "src/state/cursorCaSelectors.js",
-          "line": 46,
+          "line": 44,
           "column": 37
         }
       ]
@@ -192,7 +192,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1572,
+          "line": 1576,
           "column": 14
         }
       ]
@@ -454,7 +454,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 147,
+          "line": 160,
           "column": 29
         },
         {
@@ -786,7 +786,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 128,
+          "line": 141,
           "column": 40
         }
       ]
@@ -930,7 +930,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 184,
+          "line": 197,
           "column": 64
         }
       ]
@@ -1288,7 +1288,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1916,
+          "line": 1920,
           "column": 46
         }
       ]
@@ -1512,7 +1512,7 @@
         },
         {
           "file": "src/state/appState.js",
-          "line": 1549,
+          "line": 1553,
           "column": 47
         },
         {
@@ -2517,7 +2517,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1533,
+          "line": 1537,
           "column": 12
         },
         {
@@ -2570,7 +2570,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 147,
+          "line": 160,
           "column": 38
         }
       ]
@@ -3029,7 +3029,7 @@
         },
         {
           "file": "src/state/appState.js",
-          "line": 1622,
+          "line": 1626,
           "column": 12
         },
         {
@@ -3580,7 +3580,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1614,
+          "line": 1618,
           "column": 14
         }
       ]
@@ -4028,7 +4028,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1570,
+          "line": 1574,
           "column": 5
         }
       ]
@@ -5091,7 +5091,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 125,
+          "line": 138,
           "column": 18
         }
       ]
@@ -5245,7 +5245,7 @@
       "refs": [
         {
           "file": "src/state/cursorCaSelectors.js",
-          "line": 49,
+          "line": 47,
           "column": 12
         }
       ]
@@ -5305,7 +5305,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1790,
+          "line": 1794,
           "column": 32
         }
       ]
@@ -5957,7 +5957,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 143,
+          "line": 156,
           "column": 18
         },
         {
@@ -6306,7 +6306,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1531,
+          "line": 1535,
           "column": 14
         }
       ]
@@ -6936,7 +6936,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 118,
+          "line": 131,
           "column": 40
         }
       ]
@@ -7330,7 +7330,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 118,
+          "line": 131,
           "column": 49
         }
       ]
@@ -7691,7 +7691,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1591,
+          "line": 1595,
           "column": 16
         },
         {
@@ -8127,7 +8127,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1528,
+          "line": 1532,
           "column": 14
         }
       ]
@@ -8981,7 +8981,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 2245,
+          "line": 2249,
           "column": 32
         }
       ]
@@ -9094,12 +9094,12 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 2007,
+          "line": 2011,
           "column": 32
         },
         {
           "file": "src/state/appState.js",
-          "line": 2036,
+          "line": 2040,
           "column": 32
         }
       ]
@@ -9207,7 +9207,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 130,
+          "line": 143,
           "column": 12
         }
       ]
@@ -9375,7 +9375,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1620,
+          "line": 1624,
           "column": 14
         }
       ]
@@ -9649,12 +9649,12 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1558,
+          "line": 1562,
           "column": 12
         },
         {
           "file": "src/state/appState.js",
-          "line": 1609,
+          "line": 1613,
           "column": 87
         }
       ]
@@ -9750,7 +9750,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1950,
+          "line": 1954,
           "column": 14
         }
       ]
@@ -10051,12 +10051,12 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 123,
+          "line": 136,
           "column": 13
         },
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 141,
+          "line": 154,
           "column": 13
         },
         {
@@ -10072,8 +10072,13 @@
       "placeholders": 0,
       "refs": [
         {
+          "file": "src/components/cursor/CursorCertificateCard.vue",
+          "line": 113,
+          "column": 60
+        },
+        {
           "file": "src/state/cursorCaSelectors.js",
-          "line": 45,
+          "line": 43,
           "column": 48
         }
       ]
@@ -10254,7 +10259,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 158,
+          "line": 171,
           "column": 45
         },
         {
@@ -10288,7 +10293,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1587,
+          "line": 1591,
           "column": 16
         }
       ]
@@ -10618,7 +10623,7 @@
       "refs": [
         {
           "file": "src/state/cursorCaSelectors.js",
-          "line": 44,
+          "line": 42,
           "column": 39
         }
       ]
@@ -10748,7 +10753,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 122,
+          "line": 135,
           "column": 12
         },
         {
@@ -10837,7 +10842,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 179,
+          "line": 192,
           "column": 56
         },
         {
@@ -11371,7 +11376,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 168,
+          "line": 181,
           "column": 13
         },
         {
@@ -11494,7 +11499,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 140,
+          "line": 153,
           "column": 12
         },
         {
@@ -11598,7 +11603,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1773,
+          "line": 1777,
           "column": 32
         }
       ]
@@ -11958,32 +11963,32 @@
         },
         {
           "file": "src/state/appState.js",
-          "line": 1797,
+          "line": 1801,
           "column": 94
         },
         {
           "file": "src/state/appState.js",
-          "line": 1797,
+          "line": 1801,
           "column": 100
         },
         {
           "file": "src/state/appState.js",
-          "line": 1835,
+          "line": 1839,
           "column": 95
         },
         {
           "file": "src/state/appState.js",
-          "line": 1938,
+          "line": 1942,
           "column": 19
         },
         {
           "file": "src/state/appState.js",
-          "line": 1939,
+          "line": 1943,
           "column": 5
         },
         {
           "file": "src/state/appState.js",
-          "line": 1958,
+          "line": 1962,
           "column": 93
         },
         {
@@ -12039,7 +12044,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1547,
+          "line": 1551,
           "column": 51
         }
       ]
@@ -12655,7 +12660,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1886,
+          "line": 1890,
           "column": 14
         }
       ]
@@ -12853,7 +12858,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 169,
+          "line": 182,
           "column": 104
         },
         {
@@ -13241,7 +13246,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1569,
+          "line": 1573,
           "column": 5
         }
       ]
@@ -13337,7 +13342,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 133,
+          "line": 146,
           "column": 18
         }
       ]
@@ -13691,6 +13696,18 @@
           "file": "src/state/onboarding.js",
           "line": 60,
           "column": 14
+        }
+      ]
+    },
+    "e45034f7fa08fc27": {
+      "source": "安装后未检测到当前证书，请重新安装。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/cursor/CursorCertificateCard.vue",
+          "line": 116,
+          "column": 23
         }
       ]
     },
@@ -14090,7 +14107,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1589,
+          "line": 1593,
           "column": 16
         }
       ]
@@ -14424,7 +14441,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1549,
+          "line": 1553,
           "column": 38
         }
       ]
@@ -14796,7 +14813,7 @@
         },
         {
           "file": "src/state/appState.js",
-          "line": 1616,
+          "line": 1620,
           "column": 12
         }
       ]
@@ -14896,7 +14913,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1547,
+          "line": 1551,
           "column": 40
         }
       ]
@@ -15045,7 +15062,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 131,
+          "line": 144,
           "column": 13
         }
       ]

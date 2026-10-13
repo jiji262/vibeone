@@ -70,7 +70,7 @@ func forbidCertificateOps(t *testing.T, service *ProxyService) {
 	original := trustOps
 	t.Cleanup(func() { trustOps = original })
 	trustOps.PlatformSupportsCAInstall = func() bool { return true }
-	trustOps.ListOurCACerts = func(context.Context) ([]cursor.InstalledCACert, error) {
+	trustOps.ListOurCACerts = func(context.Context, ...string) ([]cursor.InstalledCACert, error) {
 		t.Error("不应触发证书探针")
 		return nil, nil
 	}

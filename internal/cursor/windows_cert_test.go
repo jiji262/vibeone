@@ -44,6 +44,34 @@ func TestListOurCACertsFiltersBySubject(t *testing.T) {
 	}
 }
 
+func TestListOurCACertsIncludesPersistedCN(t *testing.T) {
+	const persistedCN = "Previous [Relay] CA's *?`"
+	var scripts []string
+	swapCommandRunner(t, func(_ context.Context, _ string, args ...string) ([]byte, error) {
+		script := args[len(args)-1]
+		scripts = append(scripts, script)
+		if strings.Contains(script, powerShellContainsPattern(persistedCN)) {
+			return []byte(fakeThumbprintOutput), nil
+		}
+		return nil, nil
+	})
+	got, err := ListOurCACerts(context.Background(), persistedCN, persistedCN, "")
+	if err != nil || len(got) != 2 || len(scripts) != 2 {
+		t.Fatalf("persisted CN must be queried once with escaped pattern: %#v, %v, %v", got, err, scripts)
+	}
+	if !strings.Contains(scripts[0], certs.CASubjectCommonName) {
+		t.Fatalf("new CN must remain in the query set: %v", scripts)
+	}
+}
+
+func TestListOurCACertsDedupesOverlappingCNResults(t *testing.T) {
+	recordArgs(t, []byte(fakeThumbprintOutput), nil)
+	got, err := ListOurCACerts(context.Background(), "Previous Installation CA")
+	if err != nil || len(got) != 2 {
+		t.Fatalf("overlapping queries must not duplicate fingerprints: %#v, %v", got, err)
+	}
+}
+
 // I4 的核心回归：探测绝不能依赖 certutil 的本地化文本。
 // 认死 "Subject:" / "Cert Hash(sha1):" 会在中文/日文 Windows 上恒返回空集，
 // 于是「点安装 → 装成功 → 仍说未安装 → 再点」的 UAC 死循环。

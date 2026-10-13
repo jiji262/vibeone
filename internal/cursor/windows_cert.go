@@ -14,7 +14,6 @@ import (
 	"strings"
 	"syscall"
 
-	"cursor/internal/certs"
 	"cursor/internal/logger"
 )
 
@@ -202,16 +201,20 @@ func PlatformSupportsCAInstall() bool { return true }
 //
 // 不能用 certutil -verifystore <thumbprint>：它只回答「这个指纹在不在」，
 // 给不出 CN 维度，因而检不出 CA 轮换留下的同名孤儿。
-func ListOurCACerts(ctx context.Context) ([]InstalledCACert, error) {
-	thumbprints, err := listRootStoreThumbprints(ctx, powerShellContainsPattern(certs.CASubjectCommonName))
-	if err != nil {
-		// 枚举失败一律冒泡，没有「空集」这一支：把它当成空集会让上层判成
-		// Trusted=false 并静默关闭 Cursor 接管，而 ProbeFailed 分支正为此设计。
-		return nil, err
-	}
+func ListOurCACerts(ctx context.Context, currentCommonNames ...string) ([]InstalledCACert, error) {
 	var found []InstalledCACert
-	for _, thumbprint := range thumbprints {
-		found = append(found, InstalledCACert{FingerprintSHA1: thumbprint, Keychain: windowsRootStoreName})
+	seen := make(map[string]bool)
+	for _, name := range caSubjectCommonNames(currentCommonNames) {
+		thumbprints, err := listRootStoreThumbprints(ctx, powerShellContainsPattern(name))
+		if err != nil {
+			return nil, err
+		}
+		for _, thumbprint := range thumbprints {
+			if !seen[thumbprint] {
+				seen[thumbprint] = true
+				found = append(found, InstalledCACert{FingerprintSHA1: thumbprint, Keychain: windowsRootStoreName})
+			}
+		}
 	}
 	return found, nil
 }

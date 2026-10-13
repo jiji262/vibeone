@@ -67,6 +67,10 @@ func TestProbeRealKeychainRoundTrip(t *testing.T) {
 	if err != nil || !installed {
 		t.Fatalf("安装后应能查到: installed=%v err=%v", installed, err)
 	}
+	listed, err := ListOurCACerts(ctx, probeCertCommonName)
+	if err != nil || !probeFingerprintListed(listed, fingerprint) {
+		t.Fatalf("生产探测路径应能识别不同 CN 的当前 CA: certs=%#v err=%v", listed, err)
+	}
 
 	if err := RemoveCACertByFingerprint(ctx, fingerprint); err != nil {
 		t.Fatalf("RemoveCACertByFingerprint: %v", err)
@@ -78,9 +82,22 @@ func TestProbeRealKeychainRoundTrip(t *testing.T) {
 	if installed {
 		t.Fatal("移除后仍能查到证书")
 	}
+	listed, err = ListOurCACerts(ctx, probeCertCommonName)
+	if err != nil || probeFingerprintListed(listed, fingerprint) {
+		t.Fatalf("生产探测路径移除后不应再识别探针 CA: certs=%#v err=%v", listed, err)
+	}
 	// 信任设置也必须清干净：只做 delete-certificate 会在 admin 域留孤儿。
 	out, err := exec.Command("security", "dump-trust-settings", "-d").CombinedOutput()
 	if err == nil && strings.Contains(string(out), probeCertCommonName) {
 		t.Fatal("admin 域仍留有探针证书的信任设置 —— remove-trusted-cert 未生效")
 	}
+}
+
+func probeFingerprintListed(certs []InstalledCACert, fingerprint string) bool {
+	for _, cert := range certs {
+		if strings.EqualFold(cert.FingerprintSHA1, fingerprint) {
+			return true
+		}
+	}
+	return false
 }

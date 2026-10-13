@@ -1036,6 +1036,7 @@
   "e3c6f733bb51b6e1": "Hit rate method: {0}",
   "e3ca04a9cb133d2f": "Cache",
   "e426ec2f47cb3756": "Add a provider",
+  "e45034f7fa08fc27": "The current certificate was not detected after installation. Please reinstall it.",
   "e4b6c96ad3da6450": "Network activity",
   "e52db1e6b59b7d9a": "Last request {0} sec ago",
   "e52fe3050cbd69e8": "{0}\nYou can retry with “Detect and repair” above.",

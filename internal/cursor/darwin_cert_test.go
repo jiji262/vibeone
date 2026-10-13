@@ -48,6 +48,52 @@ func TestListOurCACertsParsesAllFingerprints(t *testing.T) {
 	}
 }
 
+func TestListOurCACertsIncludesPersistedCN(t *testing.T) {
+	const persistedCN = "Previous Installation CA"
+	var names []string
+	swapCommandRunner(t, func(_ context.Context, _ string, args ...string) ([]byte, error) {
+		if len(args) != 6 || args[0] != "find-certificate" || args[1] != "-a" || args[2] != "-Z" || args[3] != "-c" || args[5] != darwinLoginKeychainName {
+			t.Fatalf("unexpected enumeration arguments: %v", args)
+		}
+		names = append(names, args[4])
+		if args[4] == persistedCN {
+			return []byte(fakeFindCertificateOutput), nil
+		}
+		return nil, &fakeExitError{code: darwinSecurityItemNotFound}
+	})
+	got, err := ListOurCACerts(context.Background(), persistedCN, persistedCN, "")
+	if err != nil || len(got) != 2 {
+		t.Fatalf("persisted CN must be detectable even when new CN is absent: %#v, %v", got, err)
+	}
+	if len(names) != 2 || names[1] != persistedCN {
+		t.Fatalf("expected new and persisted CN once each, got %v", names)
+	}
+}
+
+func TestListOurCACertsDedupesOverlappingCNResults(t *testing.T) {
+	calls := 0
+	swapCommandRunner(t, func(context.Context, string, ...string) ([]byte, error) {
+		calls++
+		return []byte(fakeFindCertificateOutput), nil
+	})
+	got, err := ListOurCACerts(context.Background(), "Previous Installation CA")
+	if err != nil || calls != 2 || len(got) != 2 {
+		t.Fatalf("overlapping CN matches must not duplicate fingerprints: %#v, %v (calls=%d)", got, err, calls)
+	}
+}
+
+func TestListOurCACertsPropagatesPersistedCNQueryFailure(t *testing.T) {
+	swapCommandRunner(t, func(_ context.Context, _ string, args ...string) ([]byte, error) {
+		if args[4] == "Previous Installation CA" {
+			return nil, &fakeExitError{code: 1}
+		}
+		return []byte(fakeFindCertificateOutput), nil
+	})
+	if _, err := ListOurCACerts(context.Background(), "Previous Installation CA"); err == nil {
+		t.Fatal("failure reading persisted CN must propagate even if new CN query succeeds")
+	}
+}
+
 // 一张都没有时 security 退出码非零，这不是错误，是「空集」。
 func TestListOurCACertsTreatsNotFoundAsEmpty(t *testing.T) {
 	swapCommandRunner(t, func(context.Context, string, ...string) ([]byte, error) {

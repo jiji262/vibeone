@@ -3,8 +3,55 @@ package client
 import (
 	"context"
 	"errors"
+	"fmt"
 	"testing"
+
+	"cursor/internal/cursor"
 )
+
+func TestEnsureCursorCATrustRequiresVerifiedInstallation(t *testing.T) {
+	for _, probeErr := range []error{nil, errors.New("keychain is locked")} {
+		t.Run(fmt.Sprint(probeErr), func(t *testing.T) {
+			rec := &recordingBackend{proxyRunning: true}
+			backend := rec.backend()
+			// The installer exits successfully without making the current CA detectable.
+			backend.ApplyTrustChanges = func(context.Context, cursor.TrustChangeSet) error {
+				rec.listErr = probeErr
+				return nil
+			}
+			swapTrustBackend(t, backend)
+			service := &ProxyService{caCertPEM: loadTestCertPEM(t)}
+			status, err := service.EnsureCursorCATrust(context.Background())
+			if err == nil || status.Trusted {
+				t.Fatalf("unverified install must fail: %#v, %v", status, err)
+			}
+			if contains(rec.calls, "applysettings") || contains(rec.calls, "injectaccount") {
+				t.Fatalf("unverified install must not take over Cursor: %v", rec.calls)
+			}
+		})
+	}
+}
+
+func TestEnsureCursorCATrustAllowsVerifiedCAWithResidue(t *testing.T) {
+	rec := &recordingBackend{proxyRunning: true}
+	backend := rec.backend()
+	backend.ApplyTrustChanges = func(context.Context, cursor.TrustChangeSet) error {
+		rec.installed = []cursor.InstalledCACert{
+			{FingerprintSHA1: testCertSHA1},
+			{FingerprintSHA1: "OLD"},
+		}
+		return nil
+	}
+	swapTrustBackend(t, backend)
+	service := &ProxyService{caCertPEM: loadTestCertPEM(t)}
+	status, err := service.EnsureCursorCATrust(context.Background())
+	if err != nil || !status.Trusted || status.State != CursorCAStateNeedsAttention {
+		t.Fatalf("verified CA with residue remains usable: %#v, %v", status, err)
+	}
+	if !contains(rec.calls, "applysettings") {
+		t.Fatal("verified CA must still apply proxy settings")
+	}
+}
 
 // 首次使用的主路径：启动时门禁判未信任而跳过写代理设置，用户随后点「安装证书」成功。
 // 若安装后不补写，Cursor 的 settings.json 里没有 http.proxy、NODE_EXTRA_CA_CERTS 也没设，

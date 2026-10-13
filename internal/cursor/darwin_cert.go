@@ -12,7 +12,6 @@ import (
 	"fmt"
 	"strings"
 
-	"cursor/internal/certs"
 	"cursor/internal/logger"
 )
 
@@ -124,21 +123,28 @@ func PlatformSupportsCAInstall() bool { return true }
 // 这是判定 Trusted 与孤儿残留的唯一原语。不要用 security verify-cert 代替：
 // 实测它对「未安装但与已安装证书同 Subject」的证书返回成功（链构建按名字找锚点），
 // 而 CA 轮换恰恰产生一串同 Subject 的证书 —— 那正是我们要检出的失败模式。
-func ListOurCACerts(ctx context.Context) ([]InstalledCACert, error) {
-	out, err := runCommand(ctx, darwinSecurityExe,
-		"find-certificate", "-a", "-Z", "-c", certs.CASubjectCommonName, darwinLoginKeychainName)
-	if err != nil {
-		// security 找不到匹配条目时以 44（errSecItemNotFound）退出，那是空集不是故障。
-		// 其余非零退出码（权限不足、登录钥匙串被锁、MDM 限制）必须冒泡：
-		// 把它们一律当成空集，会让上层判成 Trusted=false 并静默关闭 Cursor 接管，
-		// 而 spec §2.2 的 ProbeFailed 分支正是为这种情况设计的——吞掉错误等于让那一支永远走不到。
-		var exitErr interface{ ExitCode() int }
-		if errors.As(err, &exitErr) && exitErr.ExitCode() == darwinSecurityItemNotFound {
-			return nil, nil
+func ListOurCACerts(ctx context.Context, currentCommonNames ...string) ([]InstalledCACert, error) {
+	var found []InstalledCACert
+	seen := make(map[string]bool)
+	for _, name := range caSubjectCommonNames(currentCommonNames) {
+		out, err := runCommand(ctx, darwinSecurityExe,
+			"find-certificate", "-a", "-Z", "-c", name, darwinLoginKeychainName)
+		if err != nil {
+			// 只有 errSecItemNotFound 是空集，权限等故障不能伪装成未安装。
+			var exitErr interface{ ExitCode() int }
+			if errors.As(err, &exitErr) && exitErr.ExitCode() == darwinSecurityItemNotFound {
+				continue
+			}
+			return nil, fmt.Errorf("枚举 macOS 登录钥匙串失败: %w: %s", err, strings.TrimSpace(string(out)))
 		}
-		return nil, fmt.Errorf("枚举 macOS 登录钥匙串失败: %w: %s", err, strings.TrimSpace(string(out)))
+		for _, item := range parseSecurityFingerprints(string(out)) {
+			if !seen[item.FingerprintSHA1] {
+				seen[item.FingerprintSHA1] = true
+				found = append(found, item)
+			}
+		}
 	}
-	return parseSecurityFingerprints(string(out)), nil
+	return found, nil
 }
 
 // parseSecurityFingerprints 解析 `security find-certificate -a -Z` 的文本输出。

@@ -69,3 +69,26 @@ func TestCASubjectCommonNameMatchesGeneratedCA(t *testing.T) {
 		t.Fatalf("生成的 CA CN = %q，与常量 %q 不一致", cert.Subject.CommonName, CASubjectCommonName)
 	}
 }
+
+func TestSubjectCommonNameReadsPersistedCertificate(t *testing.T) {
+	certPEM, err := os.ReadFile(filepath.Join("testdata", legacySharedRelayCAFixture))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := parseCertificatePEM(t, certPEM).Subject.CommonName
+	if want == CASubjectCommonName {
+		t.Fatal("fixture must have a different CN from newly generated CAs")
+	}
+	got, err := SubjectCommonName(certPEM)
+	if err != nil || got != want {
+		t.Fatalf("SubjectCommonName = %q, %v; want actual persisted CN %q", got, err, want)
+	}
+}
+
+func TestSubjectCommonNameRejectsInvalidCertificate(t *testing.T) {
+	for _, input := range []string{"not a pem", "-----BEGIN CERTIFICATE-----\nYWJj\n-----END CERTIFICATE-----"} {
+		if _, err := SubjectCommonName([]byte(input)); err == nil {
+			t.Fatal("invalid certificate must fail")
+		}
+	}
+}

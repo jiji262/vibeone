@@ -12,11 +12,25 @@ import (
 	"time"
 )
 
-// CASubjectCommonName 是本机 CA 的 Subject CN。
-//
-// 它同时是信任库按主题枚举的查询键（见 internal/cursor 的 ListOurCACerts），
-// 所以生成端与探测端必须共用这一个来源，不能各写一份字面量。
+// CASubjectCommonName 是新生成本机 CA 的 Subject CN。
+// 存量 CA 可能保留旧名称，探测时还必须读取实际证书的 SubjectCommonName。
 const CASubjectCommonName = "VibeOne Local Relay CA"
+
+// SubjectCommonName 返回当前证书的实际 CN，不随产品名称变化而改写存量 CA。
+func SubjectCommonName(certPEM []byte) (string, error) {
+	block, _ := pem.Decode(certPEM)
+	if block == nil {
+		return "", errors.New("无法解析证书 PEM")
+	}
+	cert, err := x509.ParseCertificate(block.Bytes)
+	if err != nil {
+		return "", fmt.Errorf("解析证书失败: %w", err)
+	}
+	if cert.Subject.CommonName == "" {
+		return "", errors.New("证书 Subject CN 为空")
+	}
+	return cert.Subject.CommonName, nil
+}
 
 // FingerprintSHA256 返回证书 DER（cert.Raw）的 SHA-256，大写、无分隔符。
 //

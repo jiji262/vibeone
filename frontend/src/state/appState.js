@@ -1143,9 +1143,13 @@ function normalizeCursorCAStatus(source) {
 // cursorCAState,但历史上只有进过 Cursor 页才会触发探测。服务自启动后用户若先看
 // 中继页,cursorCAStatus 会停在默认值、派生成 unsupported,侧栏与中继页却把它当
 // "转发中"展示——界面宣称接管、实际状态未知。
+export function applyCursorCAStatus(status) {
+  appState.cursorCAStatus = normalizeCursorCAStatus(status);
+}
+
 export async function syncCursorCAStatus() {
   try {
-    appState.cursorCAStatus = normalizeCursorCAStatus(await getCursorCAStatusApi());
+    applyCursorCAStatus(await getCursorCAStatusApi());
     return { ok: true, error: "" };
   } catch (error) {
     return { ok: false, error: toUserError(error) };

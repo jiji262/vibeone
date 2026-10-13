@@ -3,7 +3,7 @@ import Badge from "@/components/ui/Badge.vue";
 import Button from "@/components/ui/Button.vue";
 import { useMessage } from "@/composables/useMessage";
 import { showModal } from "@/composables/useModal";
-import { appState, syncCursorCAStatus, toUserError } from "@/state/appState";
+import { appState, applyCursorCAStatus, syncCursorCAStatus, toUserError } from "@/state/appState";
 import { cursorCaCardModel, residueFingerprints } from "@/state/cursorCaSelectors";
 import { installCursorCA, removeCursorCA } from "@/services/clientApi";
 import { computed, ref } from "vue";
@@ -98,14 +98,27 @@ function removeConfirmFor(status) {
 
 // 返回是否成功：安装分支要在成功后接一个弹窗，失败时不能弹。
 // successText 为空表示收尾交给调用方，不再补 toast。
-async function run(action, successText, failTitle) {
+async function run(action, successText, failTitle, requiresTrust = false) {
   busy.value = true;
   try {
-    await action();
-    await syncCursorCAStatus();
+    const status = await action();
+    if (status) {
+      // 安装/移除已在后端重新探测，直接使用返回值，不再丢弃它另查一次旧状态。
+      applyCursorCAStatus(status);
+    } else {
+      const result = await syncCursorCAStatus();
+      if (!result.ok) throw new Error(result.error);
+    }
+    if (appState.cursorCAStatus.probeFailed) {
+      throw new Error(appState.cursorCAStatus.lastError || "证书状态探测失败。");
+    }
+    if (requiresTrust && !appState.cursorCAStatus.trusted) {
+      throw new Error("安装后未检测到当前证书，请重新安装。");
+    }
     if (successText) message.success(successText);
     return true;
   } catch (error) {
+    await syncCursorCAStatus();
     await showModal({ title: failTitle, content: toUserError(error), showCancel: false });
     return false;
   } finally {
@@ -125,7 +138,7 @@ async function handlePrimary() {
     confirmText: "我已了解，继续安装",
   });
   if (!confirmed) return;
-  if (!(await run(installCursorCA, "", "安装证书失败"))) return;
+  if (!(await run(installCursorCA, "", "安装证书失败", true))) return;
   await showModal({
     title: "证书已安装，还差最后一步",
     kicker: "重开 Cursor",

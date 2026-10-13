@@ -22,7 +22,7 @@ import (
 // 及 EnsureLegacySharedCACertRemoved 使用），只是不再需要经这层注入 seam 替换。
 type trustBackend struct {
 	PlatformSupportsCAInstall func() bool
-	ListOurCACerts            func(context.Context) ([]cursor.InstalledCACert, error)
+	ListOurCACerts            func(context.Context, ...string) ([]cursor.InstalledCACert, error)
 	InstalledLegacySharedCAs  func(context.Context) []string
 	EnsureCACertFile          func(certPEM []byte, currentPath string) (string, error)
 	ApplyTrustChanges         func(context.Context, cursor.TrustChangeSet) error

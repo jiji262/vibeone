@@ -14,7 +14,7 @@ import (
 func PlatformSupportsCAInstall() bool { return false }
 
 // ListOurCACerts 在不支持的平台上恒返回空集。
-func ListOurCACerts(context.Context) ([]InstalledCACert, error) { return nil, nil }
+func ListOurCACerts(context.Context, ...string) ([]InstalledCACert, error) { return nil, nil }
 
 // RemoveCACertByFingerprint 在不支持的平台上是 no-op。
 func RemoveCACertByFingerprint(context.Context, string) error { return nil }
