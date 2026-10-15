@@ -2,8 +2,24 @@
 
 VibeOne 是本地中继桌面应用（Go + Wails v3 + Vue 3 + Tailwind），把用户自己的 API Key 和模型渠道接入 Cursor。
 
-@docs/spec/common-mistakes.md
-@docs/spec/conventions.md
+@docs/spec/top-rules.md
+
+## 按需检索
+`docs/spec/` 下的大文件不常驻。改下列路径前,先读对应 `##` 段(CM = common-mistakes.md,CV = conventions.md):
+- `internal/usage/store/`(含 migrations)、`internal/usage/quicktally/` → CM「Artifact 分段读取」「持久索引代际」「用量定价」
+- `internal/usage/collector/`、`internal/usage/realtime/` → CM「Usage 历史采集」「Artifact 分段读取」「测试设计」
+- `internal/usage/otel/`、`internal/usage/runtime/`、`internal/usage/pricing/` → CM「OTel 恢复」「用量定价」
+- `internal/usage/overlay/` → CM「OTel overlay 接管字段」
+- `internal/usage/agent/`、`internal/cursor/`、`internal/appdata/`、`internal/app/` → CM「用量 agent 注册（macOS）」
+- `internal/backend/forwarder/`、`internal/mitm/` → CM「Bidi 上行通道」「会话历史持久化」「启动路径」;CV「Cursor prompt-cache 请求稳定性」
+- `internal/backend/agent/model/`、`internal/promptcache/` → CV「Cursor prompt-cache 请求稳定性」
+- `internal/backend/relay/`、`internal/reqdiag/`、`frontend/src/state/requestDiagnostics.js` → CV「relay 与 forwarder 的错误/诊断契约」;CM「relay 直通流与诊断」
+- `internal/backend/host*.go`、`internal/client/lifecycle*.go`、`internal/bridge/` → CM「启动路径」,以及「Artifact 分段读取」里的退出钩子条
+- `internal/backend/server/config/`、`frontend/src/state/appState.js` 的保存 / 启动流程 → CM「配置加载与热重载」
+- `internal/clients/`、`internal/client/restore_all.go`、`frontend/src/state/restoreChoice.js` → CM「客户端接管还原」;`internal/client/diagnostics_*.go`、`frontend/src/components/diagnostics/` → CM「诊断信息」
+- `frontend/src/components/`、`frontend/src/composables/` → CM「前端组件」;`frontend/tests/`、`frontend/src/i18n/` → CM「前端测试」;界面文案、`frontend/src/state/onboarding.js`、`frontend/src/components/guide/`、README → CM「界面文案与状态口径」
+- 新增或修改任何测试(`*_test.go`、`internal/testhome/`) → CM「测试设计」
+- 没有命中:先 `grep -n '^## \|^### ' docs/spec/common-mistakes.md docs/spec/conventions.md` 列目录,再 `sed -n '起,止p'` 只读命中的那一段。
 
 ## 架构约定（必须保持）
 
