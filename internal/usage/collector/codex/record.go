@@ -7,10 +7,14 @@ import (
 	"cursor/internal/usage"
 )
 
-func applyRecord(state *scanState, snapshot snapshot, record rolloutRecord) *usage.LogicalRequest {
+func applyRecord(state *scanState, snapshot snapshot, rawRecord rolloutRecord) *usage.LogicalRequest {
 	state.ParsedRecords++
 	inReplay := (snapshot.boundary.RecordIndex > 0 && state.ParsedRecords < snapshot.boundary.RecordIndex) ||
 		state.RawTokenSeen < snapshot.boundary.RawTokenCount
+	if rawRecord.Type == "session_meta" || rawRecord.Type == "turn_context" || rawRecord.Type == "token_usage_record" {
+		state.PendingUsageMirror = nil
+	}
+	record := normalizeRolloutRecord(rawRecord)
 	at, validTime := parseTimestamp(record.Timestamp)
 	switch record.Type {
 	case "session_meta":
@@ -40,16 +44,46 @@ func applyRecord(state *scanState, snapshot snapshot, record rolloutRecord) *usa
 func (state *scanState) applyEvent(header sessionHeader, record rolloutRecord, replay bool, at time.Time, validTime bool) *usage.LogicalRequest {
 	payload, token := decodeTokenPayload(record.Payload)
 	if !token {
+		state.applyNonTokenEvent(record.Payload)
 		if !replay {
 			state.noteRecord(at, validTime, false)
 		}
 		return nil
 	}
 	state.RawTokenSeen++
-	counts, duplicate := selectCounts(payload.Info, state.PrevTotal)
+	isUsageRecord := payload.UsageRecord
+	isMirror := !isUsageRecord && state.PendingUsageMirror != nil && sameRequestUsage(state.PendingUsageMirror, payload.Info.Last)
+	if isUsageRecord {
+		state.PendingUsageMirror = copyCounts(payload.Info.Last)
+	} else {
+		state.PendingUsageMirror = nil
+	}
+
+	var seriesDuplicate bool
+	if isUsageRecord {
+		seriesDuplicate = samePositiveTotal(payload.Info.Total, state.PrevRecordTotal)
+		if payload.Info.Total != nil {
+			state.PrevRecordTotal = copyCounts(payload.Info.Total)
+		}
+	} else {
+		seriesDuplicate = samePositiveTotal(payload.Info.Total, state.PrevUITotal)
+		if payload.Info.Total != nil {
+			state.PrevUITotal = copyCounts(payload.Info.Total)
+		}
+	}
+
+	var counts *tokenCounts
+	var deltaDuplicate bool
+	if payload.Info.Last != nil {
+		counts = copyCounts(payload.Info.Last)
+	} else {
+		counts, deltaDuplicate = selectCounts(payload.Info, state.PrevTotal)
+	}
 	if payload.Info.Total != nil {
 		state.PrevTotal = copyCounts(payload.Info.Total)
 	}
+
+	duplicate := isMirror || seriesDuplicate || deltaDuplicate
 	if duplicate {
 		state.DuplicateCount++
 	}
@@ -70,6 +104,24 @@ func (state *scanState) applyEvent(header sessionHeader, record rolloutRecord, r
 		return nil
 	}
 	return inferredRequest(header, state, at, model, normalized)
+}
+
+func (state *scanState) applyNonTokenEvent(raw json.RawMessage) {
+	var event struct {
+		Type           string `json:"type"`
+		ThreadSettings struct {
+			Model string `json:"model"`
+		} `json:"thread_settings"`
+	}
+	if json.Unmarshal(raw, &event) != nil {
+		return
+	}
+	if event.Type == "task_started" || event.Type == "turn_started" {
+		state.PendingUsageMirror = nil
+	}
+	if event.Type == "thread_settings_applied" && event.ThreadSettings.Model != "" {
+		state.CurrentModel = event.ThreadSettings.Model
+	}
 }
 
 func inferredRequest(header sessionHeader, state *scanState, at time.Time, model string, tokens tokenTotals) *usage.LogicalRequest {

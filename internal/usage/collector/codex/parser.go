@@ -13,17 +13,20 @@ import (
 	base "cursor/internal/usage/collector"
 )
 
-const cursorVersion = 2
+const cursorVersion = 3
 
 type scanState struct {
-	Version           int          `json:"version"`
-	NativeID          string       `json:"nativeId"`
-	HeadSHA256        string       `json:"headSha256"`
-	ParsedRecords     int          `json:"parsedRecords"`
-	RawTokenSeen      int          `json:"rawTokenSeen"`
-	FirstMetaSeen     bool         `json:"firstMetaSeen"`
-	PrevTotal         *tokenCounts `json:"prevTotal,omitempty"`
-	Totals            tokenTotals  `json:"totals"`
+	Version            int          `json:"version"`
+	NativeID           string       `json:"nativeId"`
+	HeadSHA256         string       `json:"headSha256"`
+	ParsedRecords      int          `json:"parsedRecords"`
+	RawTokenSeen       int          `json:"rawTokenSeen"`
+	FirstMetaSeen      bool         `json:"firstMetaSeen"`
+	PrevTotal          *tokenCounts `json:"prevTotal,omitempty"`
+	PrevUITotal        *tokenCounts `json:"prevUiTotal,omitempty"`
+	PrevRecordTotal    *tokenCounts `json:"prevRecordTotal,omitempty"`
+	PendingUsageMirror *tokenCounts `json:"pendingUsageMirror,omitempty"`
+	Totals             tokenTotals  `json:"totals"`
 	UsageRecords      int          `json:"usageRecords"`
 	StartedAtMS       int64        `json:"startedAtMs"`
 	EndedAtMS         int64        `json:"endedAtMs"`

@@ -63,6 +63,58 @@ func TestCurrentDiscoveryIndexRowsSurviveRepeatedOpens(t *testing.T) {
 	}
 }
 
+func TestCodexDurableUsageMigrationReclaimsLegacyRowsOnceAndPreservesTimezones(t *testing.T) {
+	databasePath := filepath.Join(t.TempDir(), "usage.db")
+	first, err := Open(context.Background(), databasePath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	insertDiscoveryIndexRow(t, first.db, "claude-code", "claude-discovery-v3", "/claude.jsonl")
+	insertDiscoveryIndexRow(t, first.db, "codex", "codex-discovery-v1", "/codex-v1.jsonl")
+	if _, err := first.db.Exec(`INSERT INTO bucket_cache_timezones(timezone, aggregation_version, created_at) VALUES ('UTC', 'v1', 1)`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := first.db.Exec(`INSERT INTO collector_cursors(collector_id, scope, source_tool, cursor, updated_at) VALUES
+		('codex', 'codex:s1', 'codex', '{}', 1), ('claude-code', 'claude:s1', 'claude-code', '{}', 1)`); err != nil {
+		t.Fatal(err)
+	}
+	// 模拟尚未跑过 016 的存量库。
+	if _, err := first.db.Exec(`DELETE FROM codex_durable_usage_done`); err != nil {
+		t.Fatal(err)
+	}
+	if err := first.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	second, err := Open(context.Background(), databasePath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := discoveryIndexVersions(t, second.db); got != "claude-discovery-v3" {
+		t.Fatalf("versions after 016 upgrade = %q, want claude-discovery-v3", got)
+	}
+	var codexCursors, claudeCursors, tzCount int
+	_ = second.db.QueryRow(`SELECT COUNT(*) FROM collector_cursors WHERE collector_id='codex'`).Scan(&codexCursors)
+	_ = second.db.QueryRow(`SELECT COUNT(*) FROM collector_cursors WHERE collector_id='claude-code'`).Scan(&claudeCursors)
+	_ = second.db.QueryRow(`SELECT COUNT(*) FROM bucket_cache_timezones`).Scan(&tzCount)
+	if codexCursors != 0 || claudeCursors != 1 || tzCount != 1 {
+		t.Fatalf("post-016 counts codexCursors=%d claudeCursors=%d tzCount=%d", codexCursors, claudeCursors, tzCount)
+	}
+	insertDiscoveryIndexRow(t, second.db, "codex", "codex-discovery-v2", "/codex-v2.jsonl")
+	if err := second.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	third, err := Open(context.Background(), databasePath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer third.Close()
+	if got := discoveryIndexVersions(t, third.db); got != "claude-discovery-v3,codex-discovery-v2" {
+		t.Fatalf("codex-discovery-v2 must survive reopen, got %q", got)
+	}
+}
+
 func insertDiscoveryIndexRow(t *testing.T, database *sql.DB, sourceID, indexVersion, path string) {
 	t.Helper()
 	const query = `INSERT INTO discovery_index(source_id,index_version,parser_version,path,file_id,

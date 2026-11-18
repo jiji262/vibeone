@@ -8,7 +8,6 @@ import (
 	"errors"
 	"math"
 	"os"
-	"path/filepath"
 	"runtime"
 	"strings"
 	"time"
@@ -111,7 +110,7 @@ func indexSessionFile(path string, size int64) (fileIndex, error) {
 			}
 			index.PendingTokenTimes = nil
 		}
-		indexRecord(&index, record, logicalTimestamp)
+		indexRecord(&index, normalizeRolloutRecord(record), logicalTimestamp)
 		return nil
 	})
 	if err != nil && !errors.Is(err, errCorruptRecord) {
@@ -258,11 +257,22 @@ func projectName(repositoryURL, cwd string) string {
 			return parts[len(parts)-2] + "/" + parts[len(parts)-1]
 		}
 	}
-	normalized := strings.ReplaceAll(strings.TrimRight(cwd, "/\\"), "\\", "/")
-	if base := filepath.Base(normalized); base != "." && base != "/" {
-		return base
+	normalized := strings.ReplaceAll(strings.TrimRight(strings.TrimSpace(cwd), "/\\"), "\\", "/")
+	if idx := strings.LastIndexByte(normalized, '/'); idx >= 0 {
+		normalized = normalized[idx+1:]
+	}
+	if normalized != "" && normalized != "." && !isWindowsDriveRoot(normalized) {
+		return normalized
 	}
 	return "unknown"
+}
+
+func isWindowsDriveRoot(segment string) bool {
+	if len(segment) != 2 || segment[1] != ':' {
+		return false
+	}
+	drive := segment[0]
+	return (drive >= 'a' && drive <= 'z') || (drive >= 'A' && drive <= 'Z')
 }
 
 func deviceIdentity(raw identityPayload) usage.DeviceIdentity {

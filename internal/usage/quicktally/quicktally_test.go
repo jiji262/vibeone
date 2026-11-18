@@ -64,3 +64,41 @@ func TestQuickParseSurvivesGarbageAndEmptyFiles(t *testing.T) {
 		t.Fatalf("garbage rows = %d", len(rows))
 	}
 }
+
+func TestClaudeQuickParseDeduplicatesContentBlocksAndReadsTTLCacheSplit(t *testing.T) {
+	lines := strings.Join([]string{
+		`{"type":"user","cwd":"C:\\work\\vibeone\\","timestamp":"2026-08-15T10:00:00.000Z"}`,
+		// 同一次调用 (msg_1, req_1) 拆成两行，取最完整的最终快照，不能双计。
+		`{"type":"assistant","uuid":"u1","requestId":"req_1","timestamp":"2026-08-15T10:05:00.000Z","message":{"id":"msg_1","model":"claude-sonnet-4-6","usage":{"input_tokens":10,"cache_read_input_tokens":300,"output_tokens":5,"cache_creation":{"ephemeral_5m_input_tokens":200,"ephemeral_1h_input_tokens":100}}}}`,
+		`{"type":"assistant","uuid":"u2","requestId":"req_1","timestamp":"2026-08-15T10:05:02.000Z","message":{"id":"msg_1","model":"claude-sonnet-4-6","usage":{"input_tokens":10,"cache_read_input_tokens":300,"output_tokens":45,"cache_creation":{"ephemeral_5m_input_tokens":200,"ephemeral_1h_input_tokens":100}}}}`,
+	}, "\n")
+	rows := parseClaudeFile("/tmp/claude-dedup.jsonl", strings.NewReader(lines))
+	if len(rows) != 1 {
+		t.Fatalf("rows = %d, want 1", len(rows))
+	}
+	row := rows[0]
+	if row.Project != "vibeone" || row.InputTokens != 10 || row.CacheReadTokens != 300 || row.CacheWriteTokens != 300 || row.OutputTokens != 45 {
+		t.Fatalf("unexpected row = %+v", row)
+	}
+}
+
+func TestCodexQuickParseHandlesTopLevelTypesAndDurableUsageMirrors(t *testing.T) {
+	lines := strings.Join([]string{
+		`{"timestamp":"2026-08-15T10:00:00.000Z","type":"session_meta","payload":{"id":"s1","cwd":"C:\\","git":{"repository_url":"https://github.com/acme/widget.git"}}}`,
+		`{"timestamp":"2026-08-15T10:00:05.000Z","type":"event_msg","payload":{"type":"thread_settings_applied","thread_settings":{"model":"gpt-5.6-codex"}}}`,
+		`{"timestamp":"2026-08-15T10:01:00.000Z","type":"turn_context","payload":{}}`,
+		`{"timestamp":"2026-08-15T10:02:00.000Z","type":"token_usage_record","payload":{"usage":{"input_tokens":500,"cached_input_tokens":200,"output_tokens":80,"reasoning_output_tokens":20},"thread_token_usage":{"total_tokens":580}}}`,
+		`{"timestamp":"2026-08-15T10:02:01.000Z","type":"event_msg","payload":{"type":"token_count","info":{"last_token_usage":{"input_tokens":500,"cached_input_tokens":200,"output_tokens":80,"reasoning_output_tokens":20},"total_token_usage":{"total_tokens":400}}}}`,
+	}, "\n")
+	rows := parseCodexFile("/tmp/codex-durable.jsonl", strings.NewReader(lines))
+	if len(rows) != 1 {
+		t.Fatalf("rows = %d, want 1", len(rows))
+	}
+	row := rows[0]
+	if row.Project != "acme/widget" || row.Model != "gpt-5.6-codex" {
+		t.Fatalf("unexpected identity = %+v", row)
+	}
+	if row.InputTokens != 300 || row.CacheReadTokens != 200 || row.OutputTokens != 60 || row.ReasoningTokens != 20 {
+		t.Fatalf("unexpected counts = %+v", row)
+	}
+}

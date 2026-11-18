@@ -23,9 +23,10 @@ type tokenInfo struct {
 }
 
 type tokenPayload struct {
-	Type  string    `json:"type"`
-	Info  tokenInfo `json:"info"`
-	Model string    `json:"model"`
+	Type        string    `json:"type"`
+	UsageRecord bool      `json:"usage_record"`
+	Info        tokenInfo `json:"info"`
+	Model       string    `json:"model"`
 }
 
 type tokenTotals struct {
@@ -59,6 +60,17 @@ func selectCounts(info tokenInfo, previous *tokenCounts) (*tokenCounts, bool) {
 		return nil, true
 	}
 	return delta, duplicate
+}
+
+func samePositiveTotal(current, previous *tokenCounts) bool {
+	return samePositiveCounts(current, previous)
+}
+
+func sameRequestUsage(left, right *tokenCounts) bool {
+	if left == nil || right == nil {
+		return false
+	}
+	return normalizeCounts(left) == normalizeCounts(right)
 }
 
 func samePositiveCounts(current, previous *tokenCounts) bool {

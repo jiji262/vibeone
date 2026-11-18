@@ -15,9 +15,12 @@ import (
 )
 
 // cursorAuthBackup 是「首次覆盖前」的 Cursor 登录缓存快照。
-// Values 里没有的 key 表示原本就不存在，还原时必须删掉而不是留着我们注入的值。
+// Values 与 Blobs 里都没有的 key 表示原本就不存在，还原时必须删掉而不是留着我们注入的值；
+// 部分新版 Cursor 以二进制 BLOB（含 UTF-16LE NUL 字节或 safeStorage 密文）存 token，
+// 拆进 Blobs 做 base64 序列化可避免 JSON 字符串把非 UTF-8 字节替换成 \ufffd，并在写回时保留 BLOB 类型。
 type cursorAuthBackup struct {
 	Values map[string]string `json:"values"`
+	Blobs  map[string][]byte `json:"blobs,omitempty"`
 }
 
 // cursorAuthStateKeys 从 buildCursorAuthStateValues 推导，保证备份/还原覆盖的
@@ -51,11 +54,11 @@ func backupCursorAuthStateAt(dbPath, backupPath string) error {
 	case !errors.Is(err, fs.ErrNotExist):
 		return fmt.Errorf("检查 Cursor 登录缓存备份失败 path=%s: %w", backupPath, err)
 	}
-	values, err := readCursorAuthValues(dbPath)
+	snapshot, err := readCursorAuthSnapshot(dbPath)
 	if err != nil {
 		return err
 	}
-	encoded, err := json.Marshal(cursorAuthBackup{Values: values})
+	encoded, err := json.Marshal(snapshot)
 	if err != nil {
 		return fmt.Errorf("编码 Cursor 登录缓存备份失败: %w", err)
 	}
@@ -87,7 +90,7 @@ func restoreCursorAuthStateAt(dbPath, backupPath string) error {
 	if err := json.Unmarshal(data, &backup); err != nil {
 		return fmt.Errorf("解析 Cursor 登录缓存备份失败 path=%s: %w", backupPath, err)
 	}
-	if err := writeCursorAuthValues(dbPath, backup.Values); err != nil {
+	if err := writeCursorAuthSnapshot(dbPath, backup); err != nil {
 		return err
 	}
 	if err := os.Remove(backupPath); err != nil && !errors.Is(err, fs.ErrNotExist) {
@@ -96,40 +99,67 @@ func restoreCursorAuthStateAt(dbPath, backupPath string) error {
 	return nil
 }
 
-// readCursorAuthValues 只读地取出当前登录缓存。状态库不存在时返回空集合——
+// readCursorAuthSnapshot 只读地取出当前登录缓存。状态库不存在时返回空集合——
 // 那代表「原本什么都没有」，还原时应当把我们写进去的 key 全部删掉。
-func readCursorAuthValues(dbPath string) (map[string]string, error) {
+func readCursorAuthSnapshot(dbPath string) (cursorAuthBackup, error) {
 	if _, err := os.Stat(dbPath); errors.Is(err, fs.ErrNotExist) {
-		return map[string]string{}, nil
+		return cursorAuthBackup{Values: map[string]string{}}, nil
 	} else if err != nil {
-		return nil, fmt.Errorf("检查 Cursor 状态库失败 path=%s: %w", dbPath, err)
+		return cursorAuthBackup{}, fmt.Errorf("检查 Cursor 状态库失败 path=%s: %w", dbPath, err)
 	}
 	db, err := openCursorStateDB(dbPath)
 	if err != nil {
-		return nil, err
+		return cursorAuthBackup{}, err
 	}
 	defer db.Close()
 
 	ctx := context.Background()
-	values := make(map[string]string, len(cursorAuthStateKeys()))
-	for _, key := range cursorAuthStateKeys() {
-		var value sql.NullString
-		err := db.QueryRowContext(ctx, "SELECT value FROM ItemTable WHERE key = ?", key).Scan(&value)
+	keys := cursorAuthStateKeys()
+	values := make(map[string]string, len(keys))
+	var blobs map[string][]byte
+	for _, key := range keys {
+		var valueType string
+		var raw any
+		err := db.QueryRowContext(ctx, "SELECT typeof(value), value FROM ItemTable WHERE key = ?", key).Scan(&valueType, &raw)
 		if errors.Is(err, sql.ErrNoRows) {
 			continue
 		}
 		if err != nil {
-			return nil, fmt.Errorf("读取 Cursor 登录缓存失败 key=%s: %w", key, err)
+			return cursorAuthBackup{}, fmt.Errorf("读取 Cursor 登录缓存失败 key=%s: %w", key, err)
 		}
-		if value.Valid {
-			values[key] = value.String
+		switch valueType {
+		case "null":
+			continue
+		case "blob":
+			if blobs == nil {
+				blobs = make(map[string][]byte)
+			}
+			switch typed := raw.(type) {
+			case []byte:
+				copied := make([]byte, len(typed))
+				copy(copied, typed)
+				blobs[key] = copied
+			case string:
+				blobs[key] = []byte(typed)
+			default:
+				blobs[key] = []byte{}
+			}
+		default:
+			switch typed := raw.(type) {
+			case string:
+				values[key] = typed
+			case []byte:
+				values[key] = string(typed)
+			default:
+				values[key] = fmt.Sprint(typed)
+			}
 		}
 	}
-	return values, nil
+	return cursorAuthBackup{Values: values, Blobs: blobs}, nil
 }
 
-// writeCursorAuthValues 把备份里的值写回去；备份里没有的 key 一律删除。
-func writeCursorAuthValues(dbPath string, values map[string]string) error {
+// writeCursorAuthSnapshot 把备份里的值写回去；备份里没有的 key 一律删除。
+func writeCursorAuthSnapshot(dbPath string, backup cursorAuthBackup) error {
 	if _, err := os.Stat(dbPath); errors.Is(err, fs.ErrNotExist) {
 		return nil
 	} else if err != nil {
@@ -153,7 +183,7 @@ func writeCursorAuthValues(dbPath string, values map[string]string) error {
 		}
 	}()
 	for _, key := range cursorAuthStateKeys() {
-		if err := restoreCursorAuthKey(ctx, tx, key, values); err != nil {
+		if err := restoreCursorAuthKey(ctx, tx, key, backup); err != nil {
 			return err
 		}
 	}
@@ -164,8 +194,17 @@ func writeCursorAuthValues(dbPath string, values map[string]string) error {
 	return nil
 }
 
-func restoreCursorAuthKey(ctx context.Context, tx *sql.Tx, key string, values map[string]string) error {
-	value, ok := values[key]
+func restoreCursorAuthKey(ctx context.Context, tx *sql.Tx, key string, backup cursorAuthBackup) error {
+	if blob, ok := backup.Blobs[key]; ok {
+		if blob == nil {
+			blob = []byte{}
+		}
+		if _, err := tx.ExecContext(ctx, "INSERT OR REPLACE INTO ItemTable(key, value) VALUES(?, ?)", key, blob); err != nil {
+			return fmt.Errorf("还原 Cursor 登录缓存二进制键失败 key=%s: %w", key, err)
+		}
+		return nil
+	}
+	value, ok := backup.Values[key]
 	if !ok {
 		if _, err := tx.ExecContext(ctx, "DELETE FROM ItemTable WHERE key = ?", key); err != nil {
 			return fmt.Errorf("删除 Cursor 登录缓存键失败 key=%s: %w", key, err)

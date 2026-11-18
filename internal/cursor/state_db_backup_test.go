@@ -135,3 +135,49 @@ func TestCursorAuthRestoreWithoutBackupIsNoop(t *testing.T) {
 		t.Fatalf("无备份时不得改动登录缓存，得到 %q", value)
 	}
 }
+
+func TestCursorAuthBackupPreservesRawBlobsAndSafeStoragePrefix(t *testing.T) {
+	dbPath := filepath.Join(t.TempDir(), "state.vscdb")
+	db, err := openCursorStateDB(dbPath)
+	if err != nil {
+		t.Fatalf("open state db: %v", err)
+	}
+	// 模拟新版 Cursor 将 token 存成 UTF-16LE / 非 UTF-8 二进制 BLOB 以及 safeStorage 前缀串。
+	rawBlob := []byte{0xff, 0xfe, 'e', 0x00, 'y', 0x00, 'J', 0x00, 0x80, 0x00}
+	safeStorageText := "cursor-safe-storage:v1:Z3dvcmxk"
+	if _, err := db.Exec("INSERT INTO ItemTable(key, value) VALUES(?, ?)", "cursorAuth/accessToken", rawBlob); err != nil {
+		t.Fatalf("seed blob: %v", err)
+	}
+	if _, err := db.Exec("INSERT INTO ItemTable(key, value) VALUES(?, ?)", "cursorAuth/refreshToken", safeStorageText); err != nil {
+		t.Fatalf("seed safeStorage text: %v", err)
+	}
+	_ = db.Close()
+
+	backupPath := filepath.Join(t.TempDir(), "cursor-auth-backup.json")
+	if err := backupCursorAuthStateAt(dbPath, backupPath); err != nil {
+		t.Fatalf("backup: %v", err)
+	}
+	if err := syncCursorAuthStateDB(dbPath, buildCursorAuthStateValues("cursor@ai.com", "forged-token")); err != nil {
+		t.Fatalf("inject: %v", err)
+	}
+	if err := restoreCursorAuthStateAt(dbPath, backupPath); err != nil {
+		t.Fatalf("restore: %v", err)
+	}
+
+	reopened, err := openCursorStateDB(dbPath)
+	if err != nil {
+		t.Fatalf("reopen state db: %v", err)
+	}
+	defer reopened.Close()
+	var gotType string
+	var gotBlob []byte
+	if err := reopened.QueryRow("SELECT typeof(value), value FROM ItemTable WHERE key = 'cursorAuth/accessToken'").Scan(&gotType, &gotBlob); err != nil {
+		t.Fatalf("query restored blob: %v", err)
+	}
+	if gotType != "blob" || string(gotBlob) != string(rawBlob) {
+		t.Fatalf("restored blob = (%s, %x), want (blob, %x)", gotType, gotBlob, rawBlob)
+	}
+	if gotRefresh, ok := readAuthValue(t, dbPath, "cursorAuth/refreshToken"); !ok || gotRefresh != safeStorageText {
+		t.Fatalf("restored safeStorage text = %q (ok=%t), want %q", gotRefresh, ok, safeStorageText)
+	}
+}

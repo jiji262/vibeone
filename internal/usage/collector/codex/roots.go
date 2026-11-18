@@ -15,8 +15,8 @@ import (
 	base "cursor/internal/usage/collector"
 )
 
-const parserVersion = "codex-v1"
-const discoveryIndexVersion = "codex-discovery-v1"
+const parserVersion = "codex-v2"
+const discoveryIndexVersion = "codex-discovery-v2"
 
 // Collector discovers both live and archived Codex rollouts.
 type Collector struct {
