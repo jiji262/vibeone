@@ -222,15 +222,15 @@ tasks:
       BG_DIR: '{{.BIN_DIR}}/.dmgbg-{{.ARCH | default ARCH}}'
       FIX_SCRIPT: 提示损坏？点我.command
       # 窗口与图标坐标须与 build/dmg-extras/make_background.py 里的常量一致
-      WIN_W: 640
-      WIN_H: 500          # 窗口外框高；背景图按 500-28 出
-      ICON_SIZE: 120
-      APP_X: 170
-      APP_Y: 214
-      DROP_X: 470
-      DROP_Y: 214
-      FIX_X: 150
-      FIX_Y: 374
+      WIN_W: 660
+      WIN_H: 570          # 窗口外框高；背景图按 570-34=536 出
+      ICON_SIZE: 104
+      APP_X: 164
+      APP_Y: 222
+      DROP_X: 496
+      DROP_Y: 222
+      FIX_X: 128
+      FIX_Y: 418
     cmds:
       - rm -rf "{{.STAGING_DIR}}" "{{.BG_DIR}}"
       - mkdir -p "{{.STAGING_DIR}}"
@@ -249,9 +249,10 @@ tasks:
         fi
       - |
         if command -v create-dmg >/dev/null 2>&1; then
+          hdiutil detach "/Volumes/{{.APP_NAME}}" -quiet 2>/dev/null || true
           rm -f "{{.BIN_DIR}}/{{.DMG_NAME}}"
           set -- --volname "{{.APP_NAME}}" \
-                 --window-pos 320 160 \
+                 --window-pos 320 150 \
                  --window-size {{.WIN_W}} {{.WIN_H}} \
                  --icon-size {{.ICON_SIZE}} \
                  --text-size 12 \
@@ -266,7 +267,7 @@ tasks:
             set -- "$@" --background "{{.BG_DIR}}/background.tiff"
           fi
           if [ -f "{{.STAGING_DIR}}/{{.FIX_SCRIPT}}" ]; then
-            set -- "$@" --icon "{{.FIX_SCRIPT}}" {{.FIX_X}} {{.FIX_Y}}
+            set -- "$@" --icon "{{.FIX_SCRIPT}}" {{.FIX_X}} {{.FIX_Y}} --hide-extension "{{.FIX_SCRIPT}}"
           fi
           create-dmg "$@" "{{.BIN_DIR}}/{{.DMG_NAME}}" "{{.STAGING_DIR}}"
         else
