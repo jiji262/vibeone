@@ -7,7 +7,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorAccessCard.vue",
-          "line": 55,
+          "line": 60,
           "column": 66
         }
       ]
@@ -55,20 +55,8 @@
       "refs": [
         {
           "file": "src/views/Guide.vue",
-          "line": 93,
+          "line": 99,
           "column": 11
-        }
-      ]
-    },
-    "0099d557483afd67": {
-      "source": "渠道（Provider）与模型，按协议分给各个工具。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Models.vue",
-          "line": 392,
-          "column": 52
         }
       ]
     },
@@ -91,7 +79,7 @@
       "refs": [
         {
           "file": "src/components/onboarding/StartChecklist.vue",
-          "line": 120,
+          "line": 124,
           "column": 12
         }
       ]
@@ -216,7 +204,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 109,
+          "line": 110,
           "column": 15
         }
       ]
@@ -240,7 +228,7 @@
       "refs": [
         {
           "file": "src/views/Guide.vue",
-          "line": 107,
+          "line": 113,
           "column": 12
         }
       ]
@@ -252,12 +240,12 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 158,
+          "line": 159,
           "column": 22
         },
         {
           "file": "src/views/Activation.vue",
-          "line": 204,
+          "line": 223,
           "column": 116
         }
       ]
@@ -269,7 +257,7 @@
       "refs": [
         {
           "file": "src/components/usage/UsageCacheCard.vue",
-          "line": 96,
+          "line": 123,
           "column": 50
         }
       ]
@@ -305,7 +293,7 @@
       "refs": [
         {
           "file": "src/views/Guide.vue",
-          "line": 191,
+          "line": 233,
           "column": 17
         }
       ]
@@ -389,13 +377,13 @@
       "refs": [
         {
           "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 141,
+          "line": 143,
           "column": 69
         },
         {
           "file": "src/views/Models.vue",
-          "line": 491,
-          "column": 14
+          "line": 501,
+          "column": 16
         }
       ]
     },
@@ -430,7 +418,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 92,
+          "line": 93,
           "column": 61
         }
       ]
@@ -495,8 +483,8 @@
       "refs": [
         {
           "file": "src/components/diagnostics/RecentFailures.vue",
-          "line": 61,
-          "column": 49
+          "line": 65,
+          "column": 53
         },
         {
           "file": "src/state/diagnosticsView.js",
@@ -548,8 +536,8 @@
       "refs": [
         {
           "file": "src/components/settings/ConfigBackupSection.vue",
-          "line": 85,
-          "column": 39
+          "line": 88,
+          "column": 48
         }
       ]
     },
@@ -584,7 +572,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 214,
+          "line": 233,
           "column": 12
         }
       ]
@@ -608,7 +596,7 @@
       "refs": [
         {
           "file": "src/views/Guide.vue",
-          "line": 91,
+          "line": 97,
           "column": 10
         }
       ]
@@ -620,8 +608,8 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 238,
-          "column": 29
+          "line": 254,
+          "column": 33
         }
       ]
     },
@@ -632,7 +620,7 @@
       "refs": [
         {
           "file": "src/components/onboarding/StartChecklist.vue",
-          "line": 150,
+          "line": 155,
           "column": 18
         },
         {
@@ -666,7 +654,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 102,
+          "line": 103,
           "column": 10
         }
       ]
@@ -678,8 +666,8 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 294,
-          "column": 59
+          "line": 306,
+          "column": 69
         }
       ]
     },
@@ -692,6 +680,18 @@
           "file": "src/state/diagnosticsView.js",
           "line": 13,
           "column": 12
+        }
+      ]
+    },
+    "0a840cc287a8a7c1": {
+      "source": "信号转发拓扑",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Relay.vue",
+          "line": 184,
+          "column": 64
         }
       ]
     },
@@ -774,7 +774,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 101,
+          "line": 102,
           "column": 26
         }
       ]
@@ -846,8 +846,8 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 239,
-          "column": 70
+          "line": 255,
+          "column": 84
         }
       ]
     },
@@ -858,8 +858,8 @@
       "refs": [
         {
           "file": "src/components/usage/UsageCacheCard.vue",
-          "line": 118,
-          "column": 17
+          "line": 145,
+          "column": 19
         }
       ]
     },
@@ -894,7 +894,7 @@
       "refs": [
         {
           "file": "src/components/usage/UsageCacheCard.vue",
-          "line": 68,
+          "line": 75,
           "column": 3
         }
       ]
@@ -930,8 +930,8 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 197,
-          "column": 64
+          "line": 199,
+          "column": 98
         }
       ]
     },
@@ -966,8 +966,8 @@
       "refs": [
         {
           "file": "src/components/settings/ConfigBackupSection.vue",
-          "line": 95,
-          "column": 113
+          "line": 98,
+          "column": 124
         }
       ]
     },
@@ -978,7 +978,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 241,
+          "line": 257,
           "column": 1
         }
       ]
@@ -1002,8 +1002,8 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 258,
-          "column": 14
+          "line": 283,
+          "column": 16
         }
       ]
     },
@@ -1039,7 +1039,7 @@
         {
           "file": "src/views/Activation.vue",
           "line": 52,
-          "column": 91
+          "column": 102
         }
       ]
     },
@@ -1110,7 +1110,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorStatCards.vue",
-          "line": 86,
+          "line": 91,
           "column": 1
         }
       ]
@@ -1158,8 +1158,8 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorStatCards.vue",
-          "line": 91,
-          "column": 45
+          "line": 98,
+          "column": 1
         }
       ]
     },
@@ -1230,12 +1230,12 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorStatCards.vue",
-          "line": 66,
+          "line": 67,
           "column": 28
         },
         {
           "file": "src/components/usage/UsageCacheCard.vue",
-          "line": 74,
+          "line": 81,
           "column": 1
         },
         {
@@ -1301,7 +1301,7 @@
         {
           "file": "src/components/usage/local/RecordsTable.vue",
           "line": 77,
-          "column": 58
+          "column": 60
         }
       ]
     },
@@ -1361,7 +1361,7 @@
         {
           "file": "src/components/usage/local/HeatmapCard.vue",
           "line": 51,
-          "column": 52
+          "column": 54
         }
       ]
     },
@@ -1372,23 +1372,23 @@
       "refs": [
         {
           "file": "src/components/usage/ModelBreakdown.vue",
-          "line": 132,
+          "line": 147,
           "column": 33
         },
         {
           "file": "src/components/usage/UsageCacheCard.vue",
-          "line": 113,
-          "column": 84
-        },
-        {
-          "file": "src/components/usage/UsageCacheCard.vue",
-          "line": 122,
+          "line": 140,
           "column": 86
         },
         {
           "file": "src/components/usage/UsageCacheCard.vue",
-          "line": 140,
-          "column": 87
+          "line": 149,
+          "column": 88
+        },
+        {
+          "file": "src/components/usage/UsageCacheCard.vue",
+          "line": 167,
+          "column": 89
         }
       ]
     },
@@ -1411,7 +1411,7 @@
       "refs": [
         {
           "file": "src/components/clients/ClientSecondarySettings.vue",
-          "line": 20,
+          "line": 22,
           "column": 78
         }
       ]
@@ -1423,7 +1423,7 @@
       "refs": [
         {
           "file": "src/components/settings/NetworkProxySection.vue",
-          "line": 99,
+          "line": 102,
           "column": 1
         }
       ]
@@ -1517,8 +1517,8 @@
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 154,
-          "column": 14
+          "line": 167,
+          "column": 16
         }
       ]
     },
@@ -1529,8 +1529,8 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 654,
-          "column": 26
+          "line": 665,
+          "column": 30
         }
       ]
     },
@@ -1553,7 +1553,7 @@
       "refs": [
         {
           "file": "src/components/usage/local/HeatmapCard.vue",
-          "line": 102,
+          "line": 101,
           "column": 1
         }
       ]
@@ -1611,8 +1611,8 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 654,
-          "column": 26
+          "line": 665,
+          "column": 30
         }
       ]
     },
@@ -1664,7 +1664,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 247,
+          "line": 271,
           "column": 43
         }
       ]
@@ -1712,7 +1712,7 @@
       "refs": [
         {
           "file": "src/components/clients/ClientSecondarySettings.vue",
-          "line": 19,
+          "line": 21,
           "column": 73
         },
         {
@@ -1741,7 +1741,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 93,
+          "line": 94,
           "column": 63
         }
       ]
@@ -1789,8 +1789,8 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 121,
-          "column": 58
+          "line": 126,
+          "column": 74
         }
       ]
     },
@@ -1801,7 +1801,7 @@
       "refs": [
         {
           "file": "src/views/Guide.vue",
-          "line": 106,
+          "line": 112,
           "column": 10
         }
       ]
@@ -1813,7 +1813,7 @@
       "refs": [
         {
           "file": "src/components/usage/ModelBreakdown.vue",
-          "line": 61,
+          "line": 63,
           "column": 14
         }
       ]
@@ -1842,8 +1842,8 @@
         },
         {
           "file": "src/components/diagnostics/RecentFailures.vue",
-          "line": 52,
-          "column": 45
+          "line": 54,
+          "column": 49
         }
       ]
     },
@@ -1854,7 +1854,7 @@
       "refs": [
         {
           "file": "src/components/clients/ClientSummaryBar.vue",
-          "line": 33,
+          "line": 39,
           "column": 37
         }
       ]
@@ -1918,7 +1918,7 @@
         {
           "file": "src/components/usage/UsageBarChart.vue",
           "line": 81,
-          "column": 57
+          "column": 70
         },
         {
           "file": "src/components/usage/UsageDailyTable.vue",
@@ -1928,12 +1928,24 @@
         {
           "file": "src/components/usage/UsagePanel.vue",
           "line": 83,
-          "column": 92
+          "column": 105
         },
         {
           "file": "src/composables/useUsageData.js",
           "line": 183,
           "column": 29
+        }
+      ]
+    },
+    "1e0cbef2d375a3bd": {
+      "source": "设置分区导航",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Settings.vue",
+          "line": 141,
+          "column": 12
         }
       ]
     },
@@ -1944,8 +1956,8 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorAccountCard.vue",
-          "line": 28,
-          "column": 12
+          "line": 33,
+          "column": 14
         }
       ]
     },
@@ -1968,8 +1980,8 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 562,
-          "column": 140
+          "line": 574,
+          "column": 144
         }
       ]
     },
@@ -1992,7 +2004,7 @@
       "refs": [
         {
           "file": "src/components/usage/FilterMenu.vue",
-          "line": 85,
+          "line": 87,
           "column": 1
         }
       ]
@@ -2021,8 +2033,8 @@
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 207,
-          "column": 60
+          "line": 258,
+          "column": 86
         }
       ]
     },
@@ -2045,8 +2057,8 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 258,
-          "column": 14
+          "line": 283,
+          "column": 16
         }
       ]
     },
@@ -2070,7 +2082,7 @@
         {
           "file": "src/components/usage/local/TrendCard.vue",
           "line": 33,
-          "column": 81
+          "column": 94
         },
         {
           "file": "src/components/usage/RecentEvents.vue",
@@ -2080,7 +2092,7 @@
         {
           "file": "src/components/usage/UsageBarChart.vue",
           "line": 85,
-          "column": 54
+          "column": 67
         },
         {
           "file": "src/components/usage/UsageDailyTable.vue",
@@ -2090,7 +2102,7 @@
         {
           "file": "src/components/usage/UsagePanel.vue",
           "line": 84,
-          "column": 89
+          "column": 102
         },
         {
           "file": "src/composables/useUsageData.js",
@@ -2150,8 +2162,8 @@
         },
         {
           "file": "src/views/Models.vue",
-          "line": 564,
-          "column": 181
+          "line": 576,
+          "column": 185
         }
       ]
     },
@@ -2240,6 +2252,18 @@
         }
       ]
     },
+    "2188700f12242e3d": {
+      "source": "01 · 工具里的名字",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/AliasTranslatorStrip.vue",
+          "line": 53,
+          "column": 84
+        }
+      ]
+    },
     "21df084bcfff1f0b": {
       "source": "最近失败的请求，以及可以先预览再复制或另存的诊断信息；只在本机生成",
       "kind": "text",
@@ -2273,6 +2297,18 @@
           "file": "src/state/usageSettingsView.js",
           "line": 73,
           "column": 44
+        }
+      ]
+    },
+    "224836aaaa4c345d": {
+      "source": "接入工具",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Guide.vue",
+          "line": 158,
+          "column": 1
         }
       ]
     },
@@ -2332,7 +2368,7 @@
         {
           "file": "src/components/onboarding/StartChecklist.vue",
           "line": 84,
-          "column": 10
+          "column": 37
         }
       ]
     },
@@ -2343,8 +2379,8 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorAccessCard.vue",
-          "line": 29,
-          "column": 43
+          "line": 31,
+          "column": 47
         }
       ]
     },
@@ -2384,6 +2420,18 @@
           "file": "src/views/Settings.vue",
           "line": 99,
           "column": 27
+        }
+      ]
+    },
+    "243ef75af491ce95": {
+      "source": "本机用量",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/UsageLocal.vue",
+          "line": 196,
+          "column": 89
         }
       ]
     },
@@ -2448,7 +2496,7 @@
         {
           "file": "src/components/clients/TakeoverControls.vue",
           "line": 141,
-          "column": 58
+          "column": 60
         },
         {
           "file": "src/state/clientUiSelectors.js",
@@ -2488,8 +2536,20 @@
       "refs": [
         {
           "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 134,
+          "line": 136,
           "column": 14
+        }
+      ]
+    },
+    "26681a2b201e7299": {
+      "source": "中继控制台",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Relay.vue",
+          "line": 138,
+          "column": 83
         }
       ]
     },
@@ -2599,8 +2659,8 @@
         },
         {
           "file": "src/views/Models.vue",
-          "line": 563,
-          "column": 194
+          "line": 575,
+          "column": 198
         }
       ]
     },
@@ -2611,13 +2671,13 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 226,
-          "column": 49
+          "line": 248,
+          "column": 1
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 130,
-          "column": 50
+          "line": 171,
+          "column": 52
         }
       ]
     },
@@ -2676,7 +2736,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorStatCards.vue",
-          "line": 86,
+          "line": 91,
           "column": 69
         }
       ]
@@ -2753,6 +2813,18 @@
         }
       ]
     },
+    "2995a96e6e54bd84": {
+      "source": "中继运行中",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/layouts/MainLayout.vue",
+          "line": 242,
+          "column": 16
+        }
+      ]
+    },
     "2a0244f7d6384e0a": {
       "source": "用哪个模型",
       "kind": "text",
@@ -2772,8 +2844,8 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorStatCards.vue",
-          "line": 101,
-          "column": 54
+          "line": 112,
+          "column": 61
         }
       ]
     },
@@ -2837,7 +2909,7 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 437,
+          "line": 448,
           "column": 1
         }
       ]
@@ -2861,7 +2933,7 @@
       "refs": [
         {
           "file": "src/components/usage/UsageCacheCard.vue",
-          "line": 52,
+          "line": 59,
           "column": 15
         }
       ]
@@ -2914,7 +2986,7 @@
         },
         {
           "file": "src/components/clients/ClientSummaryBar.vue",
-          "line": 31,
+          "line": 37,
           "column": 5
         },
         {
@@ -2931,7 +3003,7 @@
       "refs": [
         {
           "file": "src/components/usage/ModelBreakdown.vue",
-          "line": 103,
+          "line": 91,
           "column": 1
         }
       ]
@@ -3046,8 +3118,8 @@
       "refs": [
         {
           "file": "src/views/TakeoverClient.vue",
-          "line": 85,
-          "column": 47
+          "line": 94,
+          "column": 62
         }
       ]
     },
@@ -3060,6 +3132,18 @@
           "file": "src/state/usageCostView.js",
           "line": 26,
           "column": 26
+        }
+      ]
+    },
+    "2d9ab5b6a4a8ac18": {
+      "source": "点击任意客户端或渠道卡片即可进入对应详情页调整",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Relay.vue",
+          "line": 185,
+          "column": 51
         }
       ]
     },
@@ -3087,6 +3171,18 @@
         }
       ]
     },
+    "2e05b86e6631cb57": {
+      "source": "主题色系",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Settings.vue",
+          "line": 192,
+          "column": 64
+        }
+      ]
+    },
     "2e05fc15867af451": {
       "source": "我已续期，立即校验",
       "kind": "text",
@@ -3094,12 +3190,12 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 202,
+          "line": 221,
           "column": 14
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 138,
+          "line": 179,
           "column": 137
         }
       ]
@@ -3124,7 +3220,7 @@
         {
           "file": "src/components/usage/local/RecordsTable.vue",
           "line": 62,
-          "column": 52
+          "column": 54
         }
       ]
     },
@@ -3135,8 +3231,8 @@
       "refs": [
         {
           "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 125,
-          "column": 95
+          "line": 127,
+          "column": 91
         }
       ]
     },
@@ -3159,7 +3255,7 @@
       "refs": [
         {
           "file": "src/components/settings/UsageSettingsSection.vue",
-          "line": 101,
+          "line": 104,
           "column": 1
         }
       ]
@@ -3236,7 +3332,7 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 671,
+          "line": 682,
           "column": 1
         }
       ]
@@ -3272,7 +3368,7 @@
       "refs": [
         {
           "file": "src/views/Guide.vue",
-          "line": 125,
+          "line": 131,
           "column": 11
         }
       ]
@@ -3371,8 +3467,8 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorStatCards.vue",
-          "line": 103,
-          "column": 111
+          "line": 114,
+          "column": 113
         }
       ]
     },
@@ -3496,7 +3592,7 @@
         },
         {
           "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 134,
+          "line": 136,
           "column": 14
         }
       ]
@@ -3520,7 +3616,7 @@
       "refs": [
         {
           "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 139,
+          "line": 141,
           "column": 1
         }
       ]
@@ -3532,8 +3628,8 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 118,
-          "column": 68
+          "line": 123,
+          "column": 74
         }
       ]
     },
@@ -3621,18 +3717,6 @@
         }
       ]
     },
-    "3915439ca857bddc": {
-      "source": "本机中继的开关与连通情况",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Relay.vue",
-          "line": 132,
-          "column": 52
-        }
-      ]
-    },
     "392d0dceb45998d3": {
       "source": "极高",
       "kind": "text",
@@ -3686,7 +3770,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 87,
+          "line": 88,
           "column": 27
         }
       ]
@@ -3698,7 +3782,7 @@
       "refs": [
         {
           "file": "src/components/usage/ModelBreakdown.vue",
-          "line": 97,
+          "line": 85,
           "column": 47
         },
         {
@@ -3739,7 +3823,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 251,
+          "line": 275,
           "column": 18
         }
       ]
@@ -3751,8 +3835,8 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorAccountCard.vue",
-          "line": 28,
-          "column": 12
+          "line": 33,
+          "column": 14
         },
         {
           "file": "src/composables/useCursorAccount.js",
@@ -3798,7 +3882,7 @@
         {
           "file": "src/components/clients/TakeoverControls.vue",
           "line": 149,
-          "column": 75
+          "column": 85
         }
       ]
     },
@@ -3833,7 +3917,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 251,
+          "line": 275,
           "column": 18
         },
         {
@@ -3874,7 +3958,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 210,
+          "line": 274,
           "column": 38
         }
       ]
@@ -3915,7 +3999,7 @@
       "refs": [
         {
           "file": "src/components/clients/ClientSecondarySettings.vue",
-          "line": 21,
+          "line": 23,
           "column": 92
         }
       ]
@@ -4052,8 +4136,8 @@
       "refs": [
         {
           "file": "src/components/usage/UsageCacheCard.vue",
-          "line": 109,
-          "column": 17
+          "line": 136,
+          "column": 19
         }
       ]
     },
@@ -4087,7 +4171,7 @@
         {
           "file": "src/components/clients/TakeoverControls.vue",
           "line": 150,
-          "column": 75
+          "column": 85
         }
       ]
     },
@@ -4098,8 +4182,8 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 106,
-          "column": 62
+          "line": 110,
+          "column": 55
         }
       ]
     },
@@ -4215,9 +4299,19 @@
       "placeholders": 0,
       "refs": [
         {
+          "file": "src/layouts/MainLayout.vue",
+          "line": 340,
+          "column": 19
+        },
+        {
+          "file": "src/views/Activation.vue",
+          "line": 94,
+          "column": 83
+        },
+        {
           "file": "src/views/Settings.vue",
-          "line": 163,
-          "column": 76
+          "line": 261,
+          "column": 68
         }
       ]
     },
@@ -4257,18 +4351,6 @@
         }
       ]
     },
-    "426b5a16860692c0": {
-      "source": "实际发往",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/clients/AliasTranslatorStrip.vue",
-          "line": 100,
-          "column": 84
-        }
-      ]
-    },
     "42723e8b498c601c": {
       "source": "用量",
       "kind": "text",
@@ -4276,12 +4358,12 @@
       "refs": [
         {
           "file": "src/components/settings/UsageSettingsSection.vue",
-          "line": 80,
-          "column": 58
+          "line": 82,
+          "column": 54
         },
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 85,
+          "line": 93,
           "column": 16
         },
         {
@@ -4291,13 +4373,13 @@
         },
         {
           "file": "src/views/Guide.vue",
-          "line": 117,
+          "line": 123,
           "column": 12
         },
         {
-          "file": "src/views/UsageLocal.vue",
-          "line": 181,
-          "column": 66
+          "file": "src/views/Settings.vue",
+          "line": 110,
+          "column": 40
         }
       ]
     },
@@ -4308,8 +4390,8 @@
       "refs": [
         {
           "file": "src/components/settings/ConfigBackupSection.vue",
-          "line": 79,
-          "column": 41
+          "line": 82,
+          "column": 62
         }
       ]
     },
@@ -4344,8 +4426,8 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 119,
-          "column": 68
+          "line": 124,
+          "column": 61
         }
       ]
     },
@@ -4385,7 +4467,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorStatCards.vue",
-          "line": 76,
+          "line": 81,
           "column": 55
         }
       ]
@@ -4409,8 +4491,8 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 434,
-          "column": 31
+          "line": 445,
+          "column": 33
         }
       ]
     },
@@ -4498,7 +4580,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 179,
+          "line": 288,
           "column": 109
         }
       ]
@@ -4522,8 +4604,8 @@
       "refs": [
         {
           "file": "src/components/cursor/RelayModeCard.vue",
-          "line": 38,
-          "column": 85
+          "line": 41,
+          "column": 143
         }
       ]
     },
@@ -4534,7 +4616,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 73,
+          "line": 74,
           "column": 9
         }
       ]
@@ -4558,8 +4640,25 @@
       "refs": [
         {
           "file": "src/components/settings/ConfigBackupSection.vue",
-          "line": 76,
-          "column": 58
+          "line": 78,
+          "column": 54
+        },
+        {
+          "file": "src/views/Settings.vue",
+          "line": 108,
+          "column": 41
+        }
+      ]
+    },
+    "485f2271de7f7704": {
+      "source": "接入与信任配置",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/CursorClient.vue",
+          "line": 87,
+          "column": 89
         }
       ]
     },
@@ -4570,8 +4669,8 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 134,
-          "column": 50
+          "line": 175,
+          "column": 52
         }
       ]
     },
@@ -4618,7 +4717,7 @@
       "refs": [
         {
           "file": "src/components/clients/ClientSummaryBar.vue",
-          "line": 45,
+          "line": 51,
           "column": 28
         }
       ]
@@ -4655,7 +4754,7 @@
         {
           "file": "src/components/usage/UsagePanel.vue",
           "line": 81,
-          "column": 110
+          "column": 117
         }
       ]
     },
@@ -4671,7 +4770,7 @@
         },
         {
           "file": "src/components/usage/UsagePanel.vue",
-          "line": 90,
+          "line": 91,
           "column": 1
         }
       ]
@@ -4688,6 +4787,18 @@
         }
       ]
     },
+    "4a56192930252a1a": {
+      "source": "清透冷瓷浅色主题，适合日间与明亮工作环境",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Settings.vue",
+          "line": 231,
+          "column": 65
+        }
+      ]
+    },
     "4aa20cee96186fd8": {
       "source": "模型维度从这一版才开始记，之前的请求只进总量与按天",
       "kind": "text",
@@ -4695,7 +4806,7 @@
       "refs": [
         {
           "file": "src/components/usage/ModelBreakdown.vue",
-          "line": 104,
+          "line": 92,
           "column": 1
         }
       ]
@@ -4707,7 +4818,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 202,
+          "line": 221,
           "column": 14
         }
       ]
@@ -4743,13 +4854,13 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorStatCards.vue",
-          "line": 99,
-          "column": 45
+          "line": 109,
+          "column": 1
         },
         {
           "file": "src/components/usage/local/RecordsTable.vue",
           "line": 80,
-          "column": 53
+          "column": 60
         },
         {
           "file": "src/state/usageLocalModel.js",
@@ -4826,7 +4937,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 272,
+          "line": 346,
           "column": 1
         }
       ]
@@ -4848,7 +4959,7 @@
         },
         {
           "file": "src/views/Activation.vue",
-          "line": 98,
+          "line": 99,
           "column": 26
         }
       ]
@@ -4860,7 +4971,7 @@
       "refs": [
         {
           "file": "src/views/Guide.vue",
-          "line": 154,
+          "line": 193,
           "column": 1
         }
       ]
@@ -4872,12 +4983,12 @@
       "refs": [
         {
           "file": "src/components/settings/UsageSettingsSection.vue",
-          "line": 99,
-          "column": 41
+          "line": 102,
+          "column": 50
         },
         {
           "file": "src/components/settings/UsageSettingsSection.vue",
-          "line": 107,
+          "line": 110,
           "column": 9
         }
       ]
@@ -4925,8 +5036,8 @@
       "refs": [
         {
           "file": "src/views/Guide.vue",
-          "line": 142,
-          "column": 50
+          "line": 150,
+          "column": 48
         }
       ]
     },
@@ -4949,8 +5060,8 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 75,
-          "column": 78
+          "line": 76,
+          "column": 89
         }
       ]
     },
@@ -4961,8 +5072,8 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorAccountCard.vue",
-          "line": 10,
-          "column": 43
+          "line": 12,
+          "column": 47
         }
       ]
     },
@@ -4985,7 +5096,7 @@
       "refs": [
         {
           "file": "src/components/onboarding/StartChecklist.vue",
-          "line": 150,
+          "line": 155,
           "column": 18
         },
         {
@@ -5002,8 +5113,8 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 557,
-          "column": 20
+          "line": 569,
+          "column": 24
         }
       ]
     },
@@ -5014,8 +5125,8 @@
       "refs": [
         {
           "file": "src/components/diagnostics/RecentFailures.vue",
-          "line": 62,
-          "column": 49
+          "line": 66,
+          "column": 53
         },
         {
           "file": "src/state/diagnosticsView.js",
@@ -5031,7 +5142,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 291,
+          "line": 369,
           "column": 1
         }
       ]
@@ -5067,7 +5178,7 @@
       "refs": [
         {
           "file": "src/components/cursor/RelayModeCard.vue",
-          "line": 41,
+          "line": 44,
           "column": 1
         }
       ]
@@ -5103,7 +5214,7 @@
       "refs": [
         {
           "file": "src/components/settings/ConfigBackupSection.vue",
-          "line": 87,
+          "line": 90,
           "column": 1
         }
       ]
@@ -5127,8 +5238,25 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 207,
-          "column": 62
+          "line": 111,
+          "column": 40
+        },
+        {
+          "file": "src/views/Settings.vue",
+          "line": 323,
+          "column": 60
+        }
+      ]
+    },
+    "52d9c61a24b9fb64": {
+      "source": "即时切换日光浅色与夜幕深色界面",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Settings.vue",
+          "line": 193,
+          "column": 52
         }
       ]
     },
@@ -5188,7 +5316,7 @@
         {
           "file": "src/components/providers/ProviderDrawer.vue",
           "line": 362,
-          "column": 93
+          "column": 104
         },
         {
           "file": "src/components/providers/ProviderPresetPicker.vue",
@@ -5221,7 +5349,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 270,
+          "line": 344,
           "column": 17
         }
       ]
@@ -5233,7 +5361,7 @@
       "refs": [
         {
           "file": "src/views/Guide.vue",
-          "line": 100,
+          "line": 106,
           "column": 9
         }
       ]
@@ -5259,6 +5387,18 @@
           "file": "src/components/onboarding/ToolPathSteps.vue",
           "line": 42,
           "column": 39
+        }
+      ]
+    },
+    "54b742b0ce787b75": {
+      "source": "02 · 本机翻译成",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/AliasTranslatorStrip.vue",
+          "line": 80,
+          "column": 1
         }
       ]
     },
@@ -5317,8 +5457,8 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 319,
-          "column": 64
+          "line": 347,
+          "column": 63
         }
       ]
     },
@@ -5365,8 +5505,8 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 435,
-          "column": 72
+          "line": 446,
+          "column": 84
         }
       ]
     },
@@ -5443,7 +5583,7 @@
         {
           "file": "src/components/providers/LocalAccountCard.vue",
           "line": 123,
-          "column": 59
+          "column": 69
         }
       ]
     },
@@ -5526,7 +5666,7 @@
       "refs": [
         {
           "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 129,
+          "line": 131,
           "column": 75
         }
       ]
@@ -5550,13 +5690,13 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 96,
+          "line": 105,
           "column": 12
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 174,
-          "column": 91
+          "line": 198,
+          "column": 68
         }
       ]
     },
@@ -5620,8 +5760,8 @@
       "refs": [
         {
           "file": "src/components/clients/TakeoverControls.vue",
-          "line": 157,
-          "column": 74
+          "line": 158,
+          "column": 76
         }
       ]
     },
@@ -5644,7 +5784,7 @@
       "refs": [
         {
           "file": "src/components/clients/ClientSummaryBar.vue",
-          "line": 39,
+          "line": 45,
           "column": 28
         }
       ]
@@ -5695,8 +5835,8 @@
       "refs": [
         {
           "file": "src/components/settings/UsageSettingsSection.vue",
-          "line": 116,
-          "column": 41
+          "line": 119,
+          "column": 50
         }
       ]
     },
@@ -5708,7 +5848,7 @@
         {
           "file": "src/components/usage/local/RecordsTable.vue",
           "line": 74,
-          "column": 47
+          "column": 49
         },
         {
           "file": "src/state/diagnosticsView.js",
@@ -5717,8 +5857,8 @@
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 215,
-          "column": 21
+          "line": 230,
+          "column": 27
         }
       ]
     },
@@ -5753,7 +5893,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 87,
+          "line": 88,
           "column": 33
         }
       ]
@@ -5765,8 +5905,8 @@
       "refs": [
         {
           "file": "src/views/Guide.vue",
-          "line": 187,
-          "column": 55
+          "line": 229,
+          "column": 64
         }
       ]
     },
@@ -5777,7 +5917,7 @@
       "refs": [
         {
           "file": "src/views/TakeoverClient.vue",
-          "line": 110,
+          "line": 126,
           "column": 1
         }
       ]
@@ -5790,7 +5930,7 @@
         {
           "file": "src/components/usage/RecentEvents.vue",
           "line": 39,
-          "column": 66
+          "column": 47
         }
       ]
     },
@@ -5815,6 +5955,18 @@
           "file": "src/state/usageSettingsView.js",
           "line": 72,
           "column": 40
+        }
+      ]
+    },
+    "5e4c378e2e6cb1a5": {
+      "source": "界面外观主题",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/layouts/MainLayout.vue",
+          "line": 315,
+          "column": 11
         }
       ]
     },
@@ -5861,8 +6013,8 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 218,
-          "column": 48
+          "line": 335,
+          "column": 52
         }
       ]
     },
@@ -5890,6 +6042,18 @@
         }
       ]
     },
+    "601db18ce005d0f1": {
+      "source": "指南章节跳转",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Guide.vue",
+          "line": 152,
+          "column": 12
+        }
+      ]
+    },
     "603426dc25cd3d23": {
       "source": "支持 OpenAI 兼容与 Anthropic 两种协议，官方 API、OpenRouter、中转站、自建网关都能接。Cursor 两种都能用；Claude Code 只用 Anthropic 协议渠道，Codex 只用 OpenAI 兼容渠道。",
       "kind": "text",
@@ -5897,7 +6061,7 @@
       "refs": [
         {
           "file": "src/views/Guide.vue",
-          "line": 108,
+          "line": 114,
           "column": 11
         }
       ]
@@ -6034,7 +6198,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 214,
+          "line": 233,
           "column": 12
         }
       ]
@@ -6046,7 +6210,7 @@
       "refs": [
         {
           "file": "src/components/usage/local/HeatmapCard.vue",
-          "line": 95,
+          "line": 94,
           "column": 1
         }
       ]
@@ -6092,8 +6256,8 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 126,
-          "column": 50
+          "line": 167,
+          "column": 52
         }
       ]
     },
@@ -6104,8 +6268,8 @@
       "refs": [
         {
           "file": "src/components/guide/GuideFooter.vue",
-          "line": 58,
-          "column": 65
+          "line": 60,
+          "column": 59
         }
       ]
     },
@@ -6128,8 +6292,8 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 502,
-          "column": 15
+          "line": 512,
+          "column": 17
         }
       ]
     },
@@ -6140,7 +6304,7 @@
       "refs": [
         {
           "file": "src/components/usage/ModelBreakdown.vue",
-          "line": 22,
+          "line": 23,
           "column": 12
         }
       ]
@@ -6152,7 +6316,7 @@
       "refs": [
         {
           "file": "src/components/usage/local/RangePills.vue",
-          "line": 105,
+          "line": 107,
           "column": 8
         }
       ]
@@ -6164,8 +6328,8 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 497,
-          "column": 14
+          "line": 507,
+          "column": 16
         }
       ]
     },
@@ -6188,7 +6352,7 @@
       "refs": [
         {
           "file": "src/components/settings/ConfigBackupSection.vue",
-          "line": 82,
+          "line": 85,
           "column": 100
         },
         {
@@ -6230,7 +6394,7 @@
         {
           "file": "src/components/providers/ProviderDrawer.vue",
           "line": 362,
-          "column": 49
+          "column": 60
         }
       ]
     },
@@ -6241,8 +6405,8 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 192,
-          "column": 71
+          "line": 207,
+          "column": 77
         }
       ]
     },
@@ -6294,8 +6458,8 @@
         },
         {
           "file": "src/views/Models.vue",
-          "line": 404,
-          "column": 103
+          "line": 413,
+          "column": 1
         }
       ]
     },
@@ -6347,7 +6511,7 @@
       "refs": [
         {
           "file": "src/components/usage/UsageCacheCard.vue",
-          "line": 54,
+          "line": 61,
           "column": 15
         }
       ]
@@ -6544,12 +6708,12 @@
       "refs": [
         {
           "file": "src/components/usage/UsageCacheCard.vue",
-          "line": 151,
-          "column": 28
+          "line": 178,
+          "column": 30
         },
         {
           "file": "src/components/usage/UsageCacheCard.vue",
-          "line": 153,
+          "line": 180,
           "column": 1
         }
       ]
@@ -6597,8 +6761,8 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 76,
-          "column": 51
+          "line": 77,
+          "column": 62
         }
       ]
     },
@@ -6645,7 +6809,7 @@
       "refs": [
         {
           "file": "src/views/Guide.vue",
-          "line": 101,
+          "line": 107,
           "column": 9
         }
       ]
@@ -6669,8 +6833,13 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 124,
-          "column": 64
+          "line": 105,
+          "column": 42
+        },
+        {
+          "file": "src/views/Settings.vue",
+          "line": 164,
+          "column": 60
         }
       ]
     },
@@ -6681,7 +6850,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 260,
+          "line": 285,
           "column": 77
         }
       ]
@@ -6705,8 +6874,20 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorAccountCard.vue",
-          "line": 24,
-          "column": 14
+          "line": 29,
+          "column": 16
+        }
+      ]
+    },
+    "6e359b4949ed9397": {
+      "source": "本机授权、明暗双色系外观、数据目录、网络代理与用量采集",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Settings.vue",
+          "line": 136,
+          "column": 50
         }
       ]
     },
@@ -6741,18 +6922,18 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 125,
+          "line": 136,
           "column": 12
         },
         {
           "file": "src/views/Guide.vue",
-          "line": 141,
-          "column": 64
+          "line": 149,
+          "column": 83
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 228,
-          "column": 45
+          "line": 345,
+          "column": 68
         }
       ]
     },
@@ -6763,8 +6944,8 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 646,
-          "column": 22
+          "line": 657,
+          "column": 26
         }
       ]
     },
@@ -6811,8 +6992,8 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 511,
-          "column": 28
+          "line": 523,
+          "column": 30
         }
       ]
     },
@@ -6847,7 +7028,7 @@
       "refs": [
         {
           "file": "src/components/usage/UsageCacheCard.vue",
-          "line": 92,
+          "line": 119,
           "column": 50
         }
       ]
@@ -6919,13 +7100,13 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorStatCards.vue",
-          "line": 76,
+          "line": 81,
           "column": 1
         },
         {
           "file": "src/components/usage/UsageCacheCard.vue",
-          "line": 137,
-          "column": 96
+          "line": 164,
+          "column": 98
         }
       ]
     },
@@ -6996,13 +7177,8 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 70,
+          "line": 76,
           "column": 16
-        },
-        {
-          "file": "src/views/Relay.vue",
-          "line": 131,
-          "column": 66
         }
       ]
     },
@@ -7013,8 +7189,8 @@
       "refs": [
         {
           "file": "src/components/onboarding/StartChecklist.vue",
-          "line": 112,
-          "column": 72
+          "line": 116,
+          "column": 83
         }
       ]
     },
@@ -7085,7 +7261,7 @@
       "refs": [
         {
           "file": "src/components/clients/TakeoverControls.vue",
-          "line": 158,
+          "line": 159,
           "column": 100
         }
       ]
@@ -7108,9 +7284,19 @@
       "placeholders": 0,
       "refs": [
         {
+          "file": "src/layouts/MainLayout.vue",
+          "line": 328,
+          "column": 19
+        },
+        {
+          "file": "src/views/Activation.vue",
+          "line": 93,
+          "column": 81
+        },
+        {
           "file": "src/views/Settings.vue",
-          "line": 155,
-          "column": 76
+          "line": 223,
+          "column": 68
         }
       ]
     },
@@ -7133,8 +7319,8 @@
       "refs": [
         {
           "file": "src/components/usage/UsageCacheCard.vue",
-          "line": 154,
-          "column": 34
+          "line": 181,
+          "column": 45
         }
       ]
     },
@@ -7145,8 +7331,8 @@
       "refs": [
         {
           "file": "src/components/usage/local/RangePills.vue",
-          "line": 82,
-          "column": 46
+          "line": 84,
+          "column": 58
         }
       ]
     },
@@ -7157,7 +7343,7 @@
       "refs": [
         {
           "file": "src/components/settings/NetworkProxySection.vue",
-          "line": 89,
+          "line": 92,
           "column": 11
         }
       ]
@@ -7193,8 +7379,8 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorAccessCard.vue",
-          "line": 61,
-          "column": 10
+          "line": 66,
+          "column": 12
         }
       ]
     },
@@ -7294,23 +7480,6 @@
         }
       ]
     },
-    "788db1cfec2a3db5": {
-      "source": "主题",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Activation.vue",
-          "line": 267,
-          "column": 1
-        },
-        {
-          "file": "src/views/Settings.vue",
-          "line": 147,
-          "column": 50
-        }
-      ]
-    },
     "78a635fb904e47b8": {
       "source": "标准窗口",
       "kind": "text",
@@ -7318,8 +7487,8 @@
       "refs": [
         {
           "file": "src/components/usage/UsageCacheCard.vue",
-          "line": 129,
-          "column": 15
+          "line": 156,
+          "column": 17
         }
       ]
     },
@@ -7342,8 +7511,8 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 315,
-          "column": 100
+          "line": 345,
+          "column": 84
         }
       ]
     },
@@ -7366,8 +7535,8 @@
       "refs": [
         {
           "file": "src/components/usage/local/TrendCard.vue",
-          "line": 87,
-          "column": 56
+          "line": 78,
+          "column": 58
         }
       ]
     },
@@ -7415,12 +7584,12 @@
         {
           "file": "src/components/usage/local/RecordsTable.vue",
           "line": 76,
-          "column": 47
+          "column": 49
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 217,
-          "column": 21
+          "line": 232,
+          "column": 27
         }
       ]
     },
@@ -7436,7 +7605,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 139,
+          "line": 180,
           "column": 77
         }
       ]
@@ -7501,8 +7670,8 @@
       "refs": [
         {
           "file": "src/components/usage/ModelBreakdown.vue",
-          "line": 98,
-          "column": 90
+          "line": 86,
+          "column": 92
         }
       ]
     },
@@ -7513,7 +7682,7 @@
       "refs": [
         {
           "file": "src/components/clients/ClientSecondarySettings.vue",
-          "line": 21,
+          "line": 23,
           "column": 77
         }
       ]
@@ -7560,7 +7729,7 @@
         {
           "file": "src/components/usage/local/RecordsTable.vue",
           "line": 102,
-          "column": 77
+          "column": 80
         }
       ]
     },
@@ -7619,7 +7788,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorAccountCard.vue",
-          "line": 13,
+          "line": 18,
           "column": 1
         }
       ]
@@ -7668,7 +7837,7 @@
         {
           "file": "src/components/usage/local/DonutCard.vue",
           "line": 82,
-          "column": 51
+          "column": 56
         }
       ]
     },
@@ -7696,8 +7865,8 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 220,
-          "column": 119
+          "line": 337,
+          "column": 121
         }
       ]
     },
@@ -7783,8 +7952,8 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorAccountCard.vue",
-          "line": 28,
-          "column": 12
+          "line": 33,
+          "column": 14
         }
       ]
     },
@@ -7819,7 +7988,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 88,
+          "line": 89,
           "column": 22
         }
       ]
@@ -7879,8 +8048,8 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 188,
-          "column": 12
+          "line": 203,
+          "column": 18
         }
       ]
     },
@@ -8016,7 +8185,7 @@
       "refs": [
         {
           "file": "src/components/clients/ClientSummaryBar.vue",
-          "line": 45,
+          "line": 51,
           "column": 41
         }
       ]
@@ -8091,7 +8260,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 192,
+          "line": 211,
           "column": 1
         }
       ]
@@ -8115,8 +8284,13 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 145,
-          "column": 64
+          "line": 106,
+          "column": 45
+        },
+        {
+          "file": "src/views/Settings.vue",
+          "line": 188,
+          "column": 60
         }
       ]
     },
@@ -8168,7 +8342,7 @@
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 283,
+          "line": 357,
           "column": 21
         }
       ]
@@ -8192,8 +8366,8 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorAccessCard.vue",
-          "line": 41,
-          "column": 11
+          "line": 46,
+          "column": 13
         }
       ]
     },
@@ -8216,8 +8390,8 @@
       "refs": [
         {
           "file": "src/components/usage/local/RangePills.vue",
-          "line": 92,
-          "column": 46
+          "line": 94,
+          "column": 58
         }
       ]
     },
@@ -8300,8 +8474,8 @@
       "refs": [
         {
           "file": "src/components/diagnostics/RecentFailures.vue",
-          "line": 60,
-          "column": 49
+          "line": 64,
+          "column": 53
         },
         {
           "file": "src/components/usage/RecentEvents.vue",
@@ -8358,7 +8532,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 247,
+          "line": 271,
           "column": 20
         }
       ]
@@ -8370,8 +8544,8 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 511,
-          "column": 28
+          "line": 523,
+          "column": 30
         }
       ]
     },
@@ -8382,7 +8556,7 @@
       "refs": [
         {
           "file": "src/components/usage/local/HeatmapCard.vue",
-          "line": 83,
+          "line": 82,
           "column": 40
         }
       ]
@@ -8423,7 +8597,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 109,
+          "line": 110,
           "column": 40
         }
       ]
@@ -8447,7 +8621,7 @@
       "refs": [
         {
           "file": "src/components/usage/local/ScanBanner.vue",
-          "line": 49,
+          "line": 53,
           "column": 12
         }
       ]
@@ -8473,6 +8647,18 @@
           "file": "src/components/settings/UsageSettingsSection.vue",
           "line": 48,
           "column": 104
+        }
+      ]
+    },
+    "8dd147ee1bf1de57": {
+      "source": "管理本机 AI 流量网关的运行状态，查看各编程工具与上游模型渠道的实时连通拓扑。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Relay.vue",
+          "line": 139,
+          "column": 52
         }
       ]
     },
@@ -8519,8 +8705,8 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 309,
-          "column": 99
+          "line": 334,
+          "column": 89
         }
       ]
     },
@@ -8597,7 +8783,7 @@
         {
           "file": "src/components/providers/ProviderDrawer.vue",
           "line": 367,
-          "column": 49
+          "column": 60
         }
       ]
     },
@@ -8620,8 +8806,8 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorAccountCard.vue",
-          "line": 24,
-          "column": 14
+          "line": 29,
+          "column": 16
         }
       ]
     },
@@ -8661,7 +8847,7 @@
         },
         {
           "file": "src/components/usage/UsageCacheCard.vue",
-          "line": 49,
+          "line": 56,
           "column": 7
         }
       ]
@@ -8707,7 +8893,7 @@
         },
         {
           "file": "src/components/settings/NetworkProxySection.vue",
-          "line": 106,
+          "line": 109,
           "column": 12
         }
       ]
@@ -8719,8 +8905,8 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 402,
-          "column": 14
+          "line": 409,
+          "column": 20
         }
       ]
     },
@@ -8755,7 +8941,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 72,
+          "line": 73,
           "column": 9
         }
       ]
@@ -8808,8 +8994,8 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 441,
-          "column": 80
+          "line": 452,
+          "column": 82
         }
       ]
     },
@@ -8844,8 +9030,8 @@
       "refs": [
         {
           "file": "src/components/usage/UsageCacheCard.vue",
-          "line": 100,
-          "column": 17
+          "line": 127,
+          "column": 19
         }
       ]
     },
@@ -8868,7 +9054,7 @@
       "refs": [
         {
           "file": "src/views/Guide.vue",
-          "line": 92,
+          "line": 98,
           "column": 12
         }
       ]
@@ -8880,8 +9066,8 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 230,
-          "column": 63
+          "line": 246,
+          "column": 69
         }
       ]
     },
@@ -8916,7 +9102,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 105,
+          "line": 121,
           "column": 37
         }
       ]
@@ -8969,8 +9155,8 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 178,
-          "column": 47
+          "line": 287,
+          "column": 68
         }
       ]
     },
@@ -9039,15 +9225,15 @@
         }
       ]
     },
-    "97318d87ed41798e": {
-      "source": "Claude Code、Codex 的本机历史",
+    "965bb815649fec16": {
+      "source": "管理 API Key、拉取模型与连通性测速",
       "kind": "text",
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/UsageLocal.vue",
-          "line": 183,
-          "column": 17
+          "file": "src/views/Relay.vue",
+          "line": 301,
+          "column": 61
         }
       ]
     },
@@ -9058,8 +9244,13 @@
       "refs": [
         {
           "file": "src/components/settings/NetworkProxySection.vue",
-          "line": 71,
-          "column": 58
+          "line": 73,
+          "column": 54
+        },
+        {
+          "file": "src/views/Settings.vue",
+          "line": 109,
+          "column": 42
         }
       ]
     },
@@ -9123,7 +9314,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorAccessCard.vue",
-          "line": 32,
+          "line": 37,
           "column": 1
         }
       ]
@@ -9159,8 +9350,8 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorAccountCard.vue",
-          "line": 24,
-          "column": 14
+          "line": 29,
+          "column": 16
         }
       ]
     },
@@ -9219,7 +9410,7 @@
       "refs": [
         {
           "file": "src/views/CursorClient.vue",
-          "line": 74,
+          "line": 80,
           "column": 75
         }
       ]
@@ -9231,8 +9422,8 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 212,
-          "column": 131
+          "line": 276,
+          "column": 132
         }
       ]
     },
@@ -9280,7 +9471,7 @@
         {
           "file": "src/components/clients/TakeoverControls.vue",
           "line": 142,
-          "column": 65
+          "column": 67
         }
       ]
     },
@@ -9435,8 +9626,8 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 296,
-          "column": 91
+          "line": 309,
+          "column": 89
         }
       ]
     },
@@ -9471,7 +9662,7 @@
       "refs": [
         {
           "file": "src/views/Guide.vue",
-          "line": 157,
+          "line": 196,
           "column": 43
         }
       ]
@@ -9483,8 +9674,13 @@
       "refs": [
         {
           "file": "src/components/guide/GuideFooter.vue",
-          "line": 62,
-          "column": 65
+          "line": 65,
+          "column": 59
+        },
+        {
+          "file": "src/views/Guide.vue",
+          "line": 179,
+          "column": 1
         }
       ]
     },
@@ -9495,8 +9691,8 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 168,
-          "column": 50
+          "line": 274,
+          "column": 52
         }
       ]
     },
@@ -9568,7 +9764,7 @@
         {
           "file": "src/components/clients/TakeoverControls.vue",
           "line": 145,
-          "column": 56
+          "column": 58
         },
         {
           "file": "src/state/clientUiSelectors.js",
@@ -9625,7 +9821,7 @@
         },
         {
           "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 143,
+          "line": 145,
           "column": 116
         }
       ]
@@ -9668,18 +9864,6 @@
           "file": "src/state/modelCapabilities.js",
           "line": 59,
           "column": 10
-        }
-      ]
-    },
-    "a21426376555a05f": {
-      "source": "本机翻译成",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/clients/AliasTranslatorStrip.vue",
-          "line": 80,
-          "column": 1
         }
       ]
     },
@@ -9738,7 +9922,7 @@
       "refs": [
         {
           "file": "src/components/settings/NetworkProxySection.vue",
-          "line": 106,
+          "line": 109,
           "column": 12
         }
       ]
@@ -9810,8 +9994,8 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 210,
-          "column": 19
+          "line": 327,
+          "column": 21
         }
       ]
     },
@@ -9822,8 +10006,8 @@
       "refs": [
         {
           "file": "src/components/diagnostics/RecentFailures.vue",
-          "line": 63,
-          "column": 49
+          "line": 67,
+          "column": 53
         },
         {
           "file": "src/state/diagnosticsView.js",
@@ -9889,6 +10073,18 @@
           "file": "src/components/providers/ModelTestCostConfirm.vue",
           "line": 27,
           "column": 1
+        }
+      ]
+    },
+    "a54d717b965b435c": {
+      "source": "集中管理上游 API 渠道（Provider）与模型列表，按协议分发给各个编程工具。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Models.vue",
+          "line": 399,
+          "column": 56
         }
       ]
     },
@@ -9962,8 +10158,8 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 415,
-          "column": 11
+          "line": 425,
+          "column": 17
         }
       ]
     },
@@ -9974,12 +10170,12 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 76,
-          "column": 67
+          "line": 77,
+          "column": 78
         },
         {
           "file": "src/views/Guide.vue",
-          "line": 118,
+          "line": 124,
           "column": 11
         }
       ]
@@ -9991,8 +10187,8 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 555,
-          "column": 92
+          "line": 567,
+          "column": 96
         }
       ]
     },
@@ -10015,7 +10211,7 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 541,
+          "line": 553,
           "column": 1
         }
       ]
@@ -10027,7 +10223,7 @@
       "refs": [
         {
           "file": "src/components/clients/ClientSecondarySettings.vue",
-          "line": 19,
+          "line": 21,
           "column": 95
         }
       ]
@@ -10107,8 +10303,8 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 240,
-          "column": 52
+          "line": 264,
+          "column": 63
         }
       ]
     },
@@ -10149,7 +10345,7 @@
         {
           "file": "src/components/providers/ProviderDrawer.vue",
           "line": 331,
-          "column": 49
+          "column": 60
         }
       ]
     },
@@ -10223,6 +10419,18 @@
         }
       ]
     },
+    "aaae5bc17123f052": {
+      "source": "中继未启动",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/layouts/MainLayout.vue",
+          "line": 242,
+          "column": 16
+        }
+      ]
+    },
     "ab127fee8e42a895": {
       "source": "由 VibeOne 写入",
       "kind": "text",
@@ -10247,7 +10455,7 @@
       "refs": [
         {
           "file": "src/components/usage/UsageCacheCard.vue",
-          "line": 51,
+          "line": 58,
           "column": 15
         }
       ]
@@ -10259,8 +10467,8 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 171,
-          "column": 45
+          "line": 172,
+          "column": 47
         },
         {
           "file": "src/components/footprint/FootprintDrawer.vue",
@@ -10517,7 +10725,7 @@
         },
         {
           "file": "src/components/onboarding/StartChecklist.vue",
-          "line": 120,
+          "line": 124,
           "column": 12
         }
       ]
@@ -10553,7 +10761,7 @@
       "refs": [
         {
           "file": "src/views/TakeoverClient.vue",
-          "line": 77,
+          "line": 80,
           "column": 1
         }
       ]
@@ -10628,6 +10836,18 @@
         }
       ]
     },
+    "b2229dc854105e4f": {
+      "source": "模型与渠道",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Models.vue",
+          "line": 398,
+          "column": 89
+        }
+      ]
+    },
     "b396f8c082d01c0b": {
       "source": "三个编程工具经本机中继连到多个渠道的示意图",
       "kind": "text",
@@ -10635,12 +10855,12 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 292,
+          "line": 304,
           "column": 37
         },
         {
           "file": "src/views/Guide.vue",
-          "line": 171,
+          "line": 210,
           "column": 13
         }
       ]
@@ -10688,8 +10908,8 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 233,
-          "column": 81
+          "line": 257,
+          "column": 85
         }
       ]
     },
@@ -10712,7 +10932,7 @@
       "refs": [
         {
           "file": "src/components/usage/UsageCacheCard.vue",
-          "line": 76,
+          "line": 83,
           "column": 16
         }
       ]
@@ -10729,7 +10949,7 @@
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 258,
+          "line": 332,
           "column": 1
         }
       ]
@@ -10819,7 +11039,7 @@
         {
           "file": "src/components/clients/TakeoverControls.vue",
           "line": 147,
-          "column": 80
+          "column": 84
         }
       ]
     },
@@ -10830,7 +11050,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 202,
+          "line": 221,
           "column": 14
         }
       ]
@@ -10842,8 +11062,8 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 192,
-          "column": 56
+          "line": 194,
+          "column": 64
         },
         {
           "file": "src/state/uiClients.js",
@@ -10871,8 +11091,8 @@
       "refs": [
         {
           "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 126,
-          "column": 103
+          "line": 128,
+          "column": 99
         }
       ]
     },
@@ -10907,13 +11127,13 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorAccessCard.vue",
-          "line": 50,
-          "column": 61
+          "line": 55,
+          "column": 79
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 145,
-          "column": 61
+          "line": 153,
+          "column": 79
         }
       ]
     },
@@ -10924,7 +11144,7 @@
       "refs": [
         {
           "file": "src/views/Guide.vue",
-          "line": 131,
+          "line": 137,
           "column": 12
         }
       ]
@@ -10948,8 +11168,8 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 610,
-          "column": 114
+          "line": 622,
+          "column": 131
         }
       ]
     },
@@ -11056,13 +11276,13 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorAccessCard.vue",
-          "line": 37,
+          "line": 42,
           "column": 66
         },
         {
           "file": "src/components/settings/NetworkProxySection.vue",
-          "line": 83,
-          "column": 53
+          "line": 86,
+          "column": 55
         }
       ]
     },
@@ -11085,13 +11305,13 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorAccessCard.vue",
-          "line": 47,
-          "column": 61
+          "line": 52,
+          "column": 79
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 139,
-          "column": 61
+          "line": 147,
+          "column": 79
         }
       ]
     },
@@ -11102,8 +11322,8 @@
       "refs": [
         {
           "file": "src/components/clients/ClientSecondarySettings.vue",
-          "line": 17,
-          "column": 43
+          "line": 18,
+          "column": 56
         }
       ]
     },
@@ -11150,8 +11370,8 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 635,
-          "column": 109
+          "line": 646,
+          "column": 113
         }
       ]
     },
@@ -11167,7 +11387,7 @@
         },
         {
           "file": "src/components/onboarding/StartChecklist.vue",
-          "line": 156,
+          "line": 161,
           "column": 15
         }
       ]
@@ -11192,7 +11412,7 @@
         {
           "file": "src/components/usage/local/RecordsTable.vue",
           "line": 72,
-          "column": 47
+          "column": 54
         }
       ]
     },
@@ -11215,8 +11435,8 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 241,
-          "column": 56
+          "line": 265,
+          "column": 58
         }
       ]
     },
@@ -11239,8 +11459,8 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorStatCards.vue",
-          "line": 81,
-          "column": 45
+          "line": 86,
+          "column": 57
         },
         {
           "file": "src/composables/useUsageData.js",
@@ -11376,7 +11596,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 181,
+          "line": 182,
           "column": 13
         },
         {
@@ -11386,8 +11606,8 @@
         },
         {
           "file": "src/views/Relay.vue",
-          "line": 154,
-          "column": 14
+          "line": 167,
+          "column": 16
         }
       ]
     },
@@ -11410,7 +11630,7 @@
       "refs": [
         {
           "file": "src/components/settings/NetworkProxySection.vue",
-          "line": 96,
+          "line": 99,
           "column": 1
         }
       ]
@@ -11423,7 +11643,7 @@
         {
           "file": "src/components/usage/local/RecordsTable.vue",
           "line": 78,
-          "column": 58
+          "column": 60
         }
       ]
     },
@@ -11434,8 +11654,8 @@
       "refs": [
         {
           "file": "src/components/diagnostics/RecentFailures.vue",
-          "line": 53,
-          "column": 46
+          "line": 56,
+          "column": 44
         }
       ]
     },
@@ -11475,6 +11695,18 @@
         }
       ]
     },
+    "c30759055dfe2a49": {
+      "source": "深海曜石深色主题，适合夜间与高对比度编码环境",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Settings.vue",
+          "line": 269,
+          "column": 65
+        }
+      ]
+    },
     "c30e1486407c757b": {
       "source": "计入缓存写入",
       "kind": "text",
@@ -11487,7 +11719,7 @@
         },
         {
           "file": "src/components/cursor/CursorStatCards.vue",
-          "line": 76,
+          "line": 81,
           "column": 55
         }
       ]
@@ -11528,8 +11760,8 @@
       "refs": [
         {
           "file": "src/components/diagnostics/RecentFailures.vue",
-          "line": 64,
-          "column": 44
+          "line": 68,
+          "column": 48
         },
         {
           "file": "src/components/usage/RecentEvents.vue",
@@ -11567,7 +11799,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 70,
+          "line": 71,
           "column": 12
         }
       ]
@@ -11639,8 +11871,8 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 120,
-          "column": 68
+          "line": 125,
+          "column": 61
         }
       ]
     },
@@ -11651,12 +11883,12 @@
       "refs": [
         {
           "file": "src/components/settings/NetworkProxySection.vue",
-          "line": 73,
-          "column": 44
+          "line": 76,
+          "column": 46
         },
         {
           "file": "src/components/settings/NetworkProxySection.vue",
-          "line": 79,
+          "line": 82,
           "column": 9
         }
       ]
@@ -11668,7 +11900,7 @@
       "refs": [
         {
           "file": "src/components/usage/local/ScanBanner.vue",
-          "line": 49,
+          "line": 53,
           "column": 12
         }
       ]
@@ -11728,8 +11960,8 @@
       "refs": [
         {
           "file": "src/components/usage/ModelBreakdown.vue",
-          "line": 115,
-          "column": 53
+          "line": 128,
+          "column": 16
         },
         {
           "file": "src/components/usage/RecentEvents.vue",
@@ -11774,8 +12006,8 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 75,
-          "column": 46
+          "line": 76,
+          "column": 57
         }
       ]
     },
@@ -11803,7 +12035,7 @@
         },
         {
           "file": "src/components/usage/UsageCacheCard.vue",
-          "line": 48,
+          "line": 55,
           "column": 7
         }
       ]
@@ -11815,7 +12047,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 222,
+          "line": 241,
           "column": 52
         }
       ]
@@ -11851,12 +12083,12 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 182,
+          "line": 291,
           "column": 1
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 191,
+          "line": 300,
           "column": 1
         }
       ]
@@ -11868,8 +12100,8 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 616,
-          "column": 21
+          "line": 628,
+          "column": 25
         }
       ]
     },
@@ -11885,8 +12117,13 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 175,
-          "column": 64
+          "line": 107,
+          "column": 40
+        },
+        {
+          "file": "src/views/Settings.vue",
+          "line": 283,
+          "column": 60
         }
       ]
     },
@@ -11914,8 +12151,8 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 418,
-          "column": 74
+          "line": 429,
+          "column": 1
         }
       ]
     },
@@ -11927,7 +12164,7 @@
         {
           "file": "src/components/usage/UsageDailyTable.vue",
           "line": 17,
-          "column": 44
+          "column": 46
         }
       ]
     },
@@ -11944,7 +12181,7 @@
         {
           "file": "src/components/usage/local/RecordsTable.vue",
           "line": 75,
-          "column": 47
+          "column": 49
         },
         {
           "file": "src/components/usage/RecentEvents.vue",
@@ -11958,7 +12195,7 @@
         },
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 78,
+          "line": 85,
           "column": 16
         },
         {
@@ -11998,18 +12235,13 @@
         },
         {
           "file": "src/views/Models.vue",
-          "line": 391,
-          "column": 66
-        },
-        {
-          "file": "src/views/Models.vue",
-          "line": 467,
-          "column": 103
+          "line": 478,
+          "column": 105
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 216,
-          "column": 21
+          "line": 231,
+          "column": 27
         }
       ]
     },
@@ -12080,8 +12312,8 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 409,
-          "column": 70
+          "line": 419,
+          "column": 76
         }
       ]
     },
@@ -12153,7 +12385,7 @@
         {
           "file": "src/views/Activation.vue",
           "line": 51,
-          "column": 82
+          "column": 93
         }
       ]
     },
@@ -12164,8 +12396,8 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 557,
-          "column": 20
+          "line": 569,
+          "column": 24
         }
       ]
     },
@@ -12176,7 +12408,7 @@
       "refs": [
         {
           "file": "src/components/settings/ConfigBackupSection.vue",
-          "line": 80,
+          "line": 83,
           "column": 54
         }
       ]
@@ -12188,8 +12420,8 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 229,
-          "column": 58
+          "line": 346,
+          "column": 60
         }
       ]
     },
@@ -12229,7 +12461,7 @@
       "refs": [
         {
           "file": "src/views/Guide.vue",
-          "line": 98,
+          "line": 104,
           "column": 12
         }
       ]
@@ -12282,7 +12514,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 313,
+          "line": 343,
           "column": 70
         }
       ]
@@ -12299,8 +12531,8 @@
         },
         {
           "file": "src/views/Models.vue",
-          "line": 628,
-          "column": 20
+          "line": 639,
+          "column": 24
         }
       ]
     },
@@ -12335,7 +12567,7 @@
       "refs": [
         {
           "file": "src/components/clients/ClientSummaryBar.vue",
-          "line": 37,
+          "line": 43,
           "column": 23
         }
       ]
@@ -12347,7 +12579,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 256,
+          "line": 330,
           "column": 17
         }
       ]
@@ -12420,6 +12652,18 @@
         {
           "file": "src/components/settings/ConfigBackupSection.vue",
           "line": 52,
+          "column": 12
+        }
+      ]
+    },
+    "d0d07d1531619036": {
+      "source": "控制台",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/layouts/MainLayout.vue",
+          "line": 73,
           "column": 12
         }
       ]
@@ -12501,7 +12745,7 @@
       "refs": [
         {
           "file": "src/views/Guide.vue",
-          "line": 181,
+          "line": 223,
           "column": 71
         }
       ]
@@ -12525,7 +12769,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 82,
+          "line": 83,
           "column": 10
         }
       ]
@@ -12578,8 +12822,8 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 205,
-          "column": 1
+          "line": 249,
+          "column": 18
         }
       ]
     },
@@ -12590,8 +12834,8 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 530,
-          "column": 82
+          "line": 542,
+          "column": 84
         }
       ]
     },
@@ -12747,7 +12991,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 144,
+          "line": 150,
           "column": 1
         }
       ]
@@ -12807,8 +13051,8 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 154,
-          "column": 14
+          "line": 167,
+          "column": 16
         }
       ]
     },
@@ -12819,7 +13063,7 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 171,
+          "line": 172,
           "column": 66
         },
         {
@@ -12846,7 +13090,7 @@
         },
         {
           "file": "src/views/Activation.vue",
-          "line": 100,
+          "line": 101,
           "column": 25
         }
       ]
@@ -12858,7 +13102,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 182,
+          "line": 183,
           "column": 104
         },
         {
@@ -12998,8 +13242,8 @@
       "refs": [
         {
           "file": "src/views/Guide.vue",
-          "line": 237,
-          "column": 66
+          "line": 289,
+          "column": 75
         }
       ]
     },
@@ -13022,7 +13266,7 @@
       "refs": [
         {
           "file": "src/components/onboarding/StartChecklist.vue",
-          "line": 175,
+          "line": 180,
           "column": 18
         }
       ]
@@ -13123,8 +13367,8 @@
       "refs": [
         {
           "file": "src/components/usage/UsageCacheCard.vue",
-          "line": 130,
-          "column": 36
+          "line": 157,
+          "column": 38
         }
       ]
     },
@@ -13222,7 +13466,7 @@
       "refs": [
         {
           "file": "src/components/usage/ModelBreakdown.vue",
-          "line": 99,
+          "line": 87,
           "column": 84
         }
       ]
@@ -13270,7 +13514,7 @@
       "refs": [
         {
           "file": "src/components/clients/ClientSecondarySettings.vue",
-          "line": 20,
+          "line": 22,
           "column": 97
         }
       ]
@@ -13294,8 +13538,8 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 258,
-          "column": 14
+          "line": 283,
+          "column": 16
         }
       ]
     },
@@ -13366,12 +13610,12 @@
       "refs": [
         {
           "file": "src/components/guide/GuideFooter.vue",
-          "line": 59,
+          "line": 61,
           "column": 23
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 235,
+          "line": 352,
           "column": 1
         }
       ]
@@ -13395,8 +13639,8 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 475,
-          "column": 23
+          "line": 486,
+          "column": 25
         }
       ]
     },
@@ -13407,13 +13651,13 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 126,
+          "line": 137,
           "column": 12
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 117,
-          "column": 64
+          "line": 135,
+          "column": 81
         }
       ]
     },
@@ -13442,7 +13686,7 @@
         {
           "file": "src/components/providers/ProviderDrawer.vue",
           "line": 301,
-          "column": 102
+          "column": 109
         }
       ]
     },
@@ -13471,7 +13715,7 @@
         {
           "file": "src/components/usage/UsageDailyTable.vue",
           "line": 18,
-          "column": 93
+          "column": 78
         }
       ]
     },
@@ -13499,7 +13743,7 @@
         },
         {
           "file": "src/components/settings/ConfigBackupSection.vue",
-          "line": 93,
+          "line": 96,
           "column": 127
         }
       ]
@@ -13524,7 +13768,7 @@
         {
           "file": "src/components/usage/UsageDailyTable.vue",
           "line": 16,
-          "column": 66
+          "column": 47
         }
       ]
     },
@@ -13549,6 +13793,18 @@
           "file": "src/components/cursor/RelayModeCard.vue",
           "line": 19,
           "column": 16
+        }
+      ]
+    },
+    "e249f6a569128cef": {
+      "source": "聚合 Claude Code、Codex 的本机会话历史与费用估算",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/UsageLocal.vue",
+          "line": 198,
+          "column": 23
         }
       ]
     },
@@ -13584,12 +13840,12 @@
         {
           "file": "src/components/usage/local/RecordsTable.vue",
           "line": 73,
-          "column": 47
+          "column": 49
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 218,
-          "column": 21
+          "line": 233,
+          "column": 27
         }
       ]
     },
@@ -13624,8 +13880,8 @@
       "refs": [
         {
           "file": "src/components/providers/LocalAccountCard.vue",
-          "line": 124,
-          "column": 91
+          "line": 126,
+          "column": 87
         }
       ]
     },
@@ -13673,7 +13929,7 @@
         {
           "file": "src/components/usage/local/TrendCard.vue",
           "line": 34,
-          "column": 84
+          "column": 97
         },
         {
           "file": "src/state/usageLocalModel.js",
@@ -13699,6 +13955,18 @@
         }
       ]
     },
+    "e4365c24c01f06db": {
+      "source": "信任边界",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Guide.vue",
+          "line": 165,
+          "column": 1
+        }
+      ]
+    },
     "e45034f7fa08fc27": {
       "source": "安装后未检测到当前证书，请重新安装。",
       "kind": "text",
@@ -13718,8 +13986,13 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 105,
-          "column": 62
+          "line": 108,
+          "column": 82
+        },
+        {
+          "file": "src/views/Guide.vue",
+          "line": 172,
+          "column": 1
         }
       ]
     },
@@ -13783,18 +14056,6 @@
         }
       ]
     },
-    "e6be8c0ac4bfce4d": {
-      "source": "工具里的名字",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/clients/AliasTranslatorStrip.vue",
-          "line": 53,
-          "column": 84
-        }
-      ]
-    },
     "e6f39ade81387a59": {
       "source": "还没有 {0}的渠道。可以用 AiHubMix、New API 等中转站，或自建网关。",
       "kind": "template",
@@ -13814,8 +14075,8 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 207,
-          "column": 60
+          "line": 258,
+          "column": 86
         }
       ]
     },
@@ -13838,7 +14099,7 @@
       "refs": [
         {
           "file": "src/components/clients/ClientSummaryBar.vue",
-          "line": 40,
+          "line": 46,
           "column": 10
         }
       ]
@@ -13886,8 +14147,8 @@
       "refs": [
         {
           "file": "src/views/Models.vue",
-          "line": 561,
-          "column": 143
+          "line": 573,
+          "column": 147
         }
       ]
     },
@@ -13994,8 +14255,8 @@
       "refs": [
         {
           "file": "src/components/diagnostics/RecentFailures.vue",
-          "line": 55,
-          "column": 71
+          "line": 59,
+          "column": 68
         }
       ]
     },
@@ -14006,7 +14267,7 @@
       "refs": [
         {
           "file": "src/components/clients/ClientSummaryBar.vue",
-          "line": 57,
+          "line": 66,
           "column": 61
         }
       ]
@@ -14018,7 +14279,7 @@
       "refs": [
         {
           "file": "src/views/Guide.vue",
-          "line": 132,
+          "line": 138,
           "column": 11
         }
       ]
@@ -14042,12 +14303,12 @@
       "refs": [
         {
           "file": "src/components/cursor/RelayModeCard.vue",
-          "line": 37,
-          "column": 1
+          "line": 40,
+          "column": 15
         },
         {
           "file": "src/components/cursor/RelayModeCard.vue",
-          "line": 47,
+          "line": 50,
           "column": 7
         }
       ]
@@ -14155,8 +14416,8 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 187,
-          "column": 47
+          "line": 296,
+          "column": 68
         }
       ]
     },
@@ -14179,8 +14440,8 @@
       "refs": [
         {
           "file": "src/views/Guide.vue",
-          "line": 180,
-          "column": 68
+          "line": 221,
+          "column": 86
         }
       ]
     },
@@ -14191,8 +14452,8 @@
       "refs": [
         {
           "file": "src/components/diagnostics/RecentFailures.vue",
-          "line": 90,
-          "column": 6
+          "line": 94,
+          "column": 8
         }
       ]
     },
@@ -14228,7 +14489,7 @@
         {
           "file": "src/components/usage/RecentEvents.vue",
           "line": 40,
-          "column": 62
+          "column": 73
         }
       ]
     },
@@ -14311,7 +14572,7 @@
       "refs": [
         {
           "file": "src/components/onboarding/StartChecklist.vue",
-          "line": 138,
+          "line": 143,
           "column": 35
         },
         {
@@ -14417,8 +14678,8 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 227,
-          "column": 93
+          "line": 295,
+          "column": 68
         }
       ]
     },
@@ -14453,7 +14714,7 @@
       "refs": [
         {
           "file": "src/views/Relay.vue",
-          "line": 283,
+          "line": 357,
           "column": 21
         }
       ]
@@ -14538,8 +14799,8 @@
       "refs": [
         {
           "file": "src/views/CursorClient.vue",
-          "line": 68,
-          "column": 52
+          "line": 69,
+          "column": 48
         }
       ]
     },
@@ -14676,7 +14937,7 @@
         {
           "file": "src/components/usage/local/RecordsTable.vue",
           "line": 79,
-          "column": 58
+          "column": 60
         }
       ]
     },
@@ -14741,7 +15002,7 @@
         {
           "file": "src/components/clients/TakeoverControls.vue",
           "line": 146,
-          "column": 63
+          "column": 65
         }
       ]
     },
@@ -14838,7 +15099,7 @@
         {
           "file": "src/components/usage/UsagePanel.vue",
           "line": 81,
-          "column": 84
+          "column": 91
         }
       ]
     },
@@ -14850,7 +15111,7 @@
         {
           "file": "src/components/usage/local/TrendCard.vue",
           "line": 32,
-          "column": 82
+          "column": 95
         },
         {
           "file": "src/components/usage/RecentEvents.vue",
@@ -14860,7 +15121,7 @@
         {
           "file": "src/components/usage/UsageBarChart.vue",
           "line": 89,
-          "column": 55
+          "column": 68
         },
         {
           "file": "src/components/usage/UsageDailyTable.vue",
@@ -14870,7 +15131,7 @@
         {
           "file": "src/components/usage/UsagePanel.vue",
           "line": 85,
-          "column": 90
+          "column": 103
         },
         {
           "file": "src/composables/useUsageData.js",
@@ -15009,13 +15270,13 @@
       "refs": [
         {
           "file": "src/views/Guide.vue",
-          "line": 158,
+          "line": 197,
           "column": 30
         },
         {
           "file": "src/views/Models.vue",
-          "line": 440,
-          "column": 71
+          "line": 451,
+          "column": 73
         }
       ]
     },
@@ -15026,7 +15287,7 @@
       "refs": [
         {
           "file": "src/components/settings/UsageSettingsSection.vue",
-          "line": 119,
+          "line": 122,
           "column": 112
         }
       ]
@@ -15079,8 +15340,8 @@
         },
         {
           "file": "src/views/Models.vue",
-          "line": 402,
-          "column": 14
+          "line": 409,
+          "column": 20
         }
       ]
     },
@@ -15104,7 +15365,7 @@
         {
           "file": "src/components/clients/AliasTranslatorStrip.vue",
           "line": 103,
-          "column": 94
+          "column": 96
         }
       ]
     },
@@ -15115,8 +15376,20 @@
       "refs": [
         {
           "file": "src/views/Activation.vue",
-          "line": 157,
+          "line": 158,
           "column": 19
+        }
+      ]
+    },
+    "ff1647e4c492d01b": {
+      "source": "03 · 实际发往",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/clients/AliasTranslatorStrip.vue",
+          "line": 100,
+          "column": 84
         }
       ]
     },
@@ -15139,7 +15412,7 @@
       "refs": [
         {
           "file": "src/views/Guide.vue",
-          "line": 124,
+          "line": 130,
           "column": 12
         }
       ]

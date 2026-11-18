@@ -20,6 +20,12 @@ const props = defineProps({
 const emit = defineEmits(["disable"]);
 
 const TONE_BADGE = { ok: "accent", warn: "warn", danger: "danger", idle: "neutral" };
+const TONE_EDGE = {
+  ok: "border-l-accent",
+  warn: "border-l-warn",
+  danger: "border-l-danger",
+  idle: "border-l-hairline-strong",
+};
 
 const meta = computed(() => CLIENT_META[props.clientId] || { name: "", icon: "" });
 // 接管开着但服务停了:配置已按停止流程恢复,CLI 并不走本机中继。与侧栏圆点、中继页同口径报「已暂停」,
@@ -47,17 +53,20 @@ const subText = computed(() => {
 </script>
 
 <template>
-  <section class="sticky top-0 z-10 rounded-2xl bg-card px-6 py-4 shadow-card">
+  <section
+    class="sticky top-0 z-10 rounded-2xl border border-hairline border-l-[3px] bg-card px-6 py-4 shadow-soft"
+    :class="TONE_EDGE[tone]"
+  >
     <div class="flex items-center gap-3">
-      <span :class="meta.icon" class="text-[18px]"></span>
-      <h2 class="min-w-0 flex-1 truncate text-[16px] font-semibold">{{ meta.name }}</h2>
+      <span :class="meta.icon" class="text-[19px] text-accent-ink"></span>
+      <h2 class="min-w-0 flex-1 truncate text-[15.5px] font-semibold text-ink">{{ meta.name }}</h2>
       <template v-if="binding.enabled">
         <Badge :tone="TONE_BADGE[tone]" size="sm">{{ statusText }}</Badge>
         <!-- 状态已由左侧徽标说出，开关不再重复「已接管」；label 只作 aria-label -->
         <Switch bare compact :enabled="true" :busy="saving" label="接管" @change="emit('disable')" />
       </template>
-      <span v-else class="font-num text-[12.5px] text-ink-3">{{ progressText }}</span>
+      <span v-else class="rounded-badge border border-hairline bg-well px-2.5 py-0.5 font-num text-[11.5px] text-ink-2">{{ progressText }}</span>
     </div>
-    <div class="mt-1.5 text-[13px]" :class="binding.enabled && !paused ? 'text-accent-ink' : 'text-ink-2'">{{ subText }}</div>
+    <div class="mt-1.5 font-num text-[12.5px]" :class="binding.enabled && !paused ? 'text-accent-ink' : 'text-ink-2'">{{ subText }}</div>
   </section>
 </template>

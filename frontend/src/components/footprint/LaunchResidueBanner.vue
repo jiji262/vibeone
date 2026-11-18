@@ -25,7 +25,7 @@ onMounted(() => {
 <template>
   <div
     v-if="banner"
-    class="flex flex-wrap items-center gap-x-3 gap-y-2 border px-5 py-3 text-[13.5px] leading-[1.6]"
+    class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border px-5 py-3.5 text-[13.5px] leading-[1.6] shadow-soft"
     :class="warn ? 'border-warn/40 bg-warn-tint text-warn-ink' : 'border-hairline bg-well text-ink-2'"
     :role="warn ? 'alert' : 'status'"
   >
@@ -35,7 +35,7 @@ onMounted(() => {
     <button
       v-if="!warn"
       type="button"
-      class="grid size-[26px] place-items-center text-ink-2 outline-none hover:text-ink focus-visible:shadow-ring"
+      class="grid size-[26px] place-items-center rounded-md text-ink-2 outline-none hover:bg-card/60 hover:text-ink focus-visible:shadow-ring"
       aria-label="关闭"
       @click="footprintStore.dismissResidue()"
     >

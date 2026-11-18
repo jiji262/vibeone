@@ -40,6 +40,16 @@ const iconSafelist = [
   "icon-[mdi--weather-night]",
   "icon-[mdi--weather-sunny]",
   "icon-[mdi--wifi]",
+  "icon-[mdi--transit-connection-variant]",
+  "icon-[mdi--cube-outline]",
+  "icon-[mdi--chart-box-outline]",
+  "icon-[mdi--book-open-outline]",
+  "icon-[mdi--cog-outline]",
+  "icon-[mdi--cursor-default-outline]",
+  "icon-[mdi--console-line]",
+  "icon-[mdi--shield-check-outline]",
+  "icon-[mdi--key-variant]",
+  "icon-[mdi--palette-outline]",
   "icon-[mingcute--loading-fill]",
 ];
 
@@ -52,7 +62,7 @@ module.exports = {
   safelist: [...iconSafelist, "z-999", "z-9999", "z-99999"],
   theme: {
     extend: {
-      // Atrium 设计 token。语义命名与设计稿一致；模板禁止裸 hex。
+      // Horizon 双主题设计 token。语义命名与设计稿一致；模板禁止裸 hex。
       colors: {
         canvas: atr("canvas"),
         sidebar: atr("sidebar"),
@@ -152,35 +162,35 @@ module.exports = {
           line: atr("inverse-line"),
         },
       },
-      // 晨光 = 印刷式直角：整表归零，含 full。
-      // 保留全部键名而不是删掉，是为了让既有的 rounded-* / rounded-full 调用点
-      // 原地失效，不必去 40 个 Vue 文件里删 200 多个 class。
+      // 现代桌面建筑感圆角阶梯：按钮/输入框 8–10px，内嵌组卡 12–14px，主面板 16–20px，徽标胶囊 full。
       borderRadius: {
-        none: "0",
-        badge: "0",
-        sm: "0",
-        DEFAULT: "0",
-        md: "0",
-        lg: "0",
-        xl: "0",
-        "2xl": "0",
-        "3xl": "0",
-        full: "0",
+        none: "0px",
+        badge: "9999px",
+        sm: "6px",
+        DEFAULT: "8px",
+        md: "10px",
+        lg: "12px",
+        xl: "14px",
+        "2xl": "16px",
+        "3xl": "20px",
+        full: "9999px",
       },
       boxShadow: {
+        soft: "var(--atr-shadow-soft)",
+        hero: "var(--atr-shadow-hero)",
         card: "var(--atr-shadow-card)",
         raise: "var(--atr-shadow-raise)",
         pop: "var(--atr-shadow-pop)",
         drawer: "var(--atr-shadow-drawer)",
         modal: "var(--atr-shadow-modal)",
-        ring: "0 0 0 3px rgb(var(--atr-accent) / 0.14)",
-        "ring-danger": "0 0 0 3px rgb(var(--atr-danger) / 0.14)",
+        ring: "0 0 0 3px rgb(var(--atr-accent) / 0.18)",
+        "ring-danger": "0 0 0 3px rgb(var(--atr-danger) / 0.18)",
       },
       transitionDuration: {
         DEFAULT: "180ms",
       },
       transitionTimingFunction: {
-        DEFAULT: "cubic-bezier(0.16, 0.84, 0.44, 1)",
+        DEFAULT: "cubic-bezier(0.16, 1, 0.3, 1)",
       },
       fontFamily: {
         // 中文回退到各平台自带字体,与 global.css 的正文字体栈一致(fontLicenses.test.mjs 钉住)

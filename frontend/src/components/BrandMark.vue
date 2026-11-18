@@ -10,15 +10,15 @@ defineProps({
 
 <template>
   <span
-    class="grid shrink-0 place-items-center bg-ink"
+    class="grid shrink-0 place-items-center rounded-md bg-ink shadow-soft"
     :style="{ width: `${size}px`, height: `${size}px` }"
   >
-    <svg :width="size * 0.78" :height="size * 0.78" viewBox="0 0 1024 1024" aria-hidden="true">
-      <rect x="168" y="564" width="200" height="56" fill="currentColor" class="text-canvas" />
-      <rect x="656" y="564" width="200" height="56" fill="currentColor" class="text-canvas" />
-      <rect x="368" y="364" width="56" height="256" fill="currentColor" class="text-accent" />
-      <rect x="368" y="364" width="288" height="56" fill="currentColor" class="text-accent" />
-      <rect x="600" y="364" width="56" height="256" fill="currentColor" class="text-accent" />
+    <svg :width="size * 0.76" :height="size * 0.76" viewBox="0 0 1024 1024" aria-hidden="true">
+      <rect x="168" y="564" width="200" height="56" rx="14" fill="currentColor" class="text-canvas" />
+      <rect x="656" y="564" width="200" height="56" rx="14" fill="currentColor" class="text-canvas" />
+      <rect x="368" y="364" width="56" height="256" rx="14" fill="currentColor" class="text-accent" />
+      <rect x="368" y="364" width="288" height="56" rx="14" fill="currentColor" class="text-accent" />
+      <rect x="600" y="364" width="56" height="256" rx="14" fill="currentColor" class="text-accent" />
     </svg>
   </span>
 </template>

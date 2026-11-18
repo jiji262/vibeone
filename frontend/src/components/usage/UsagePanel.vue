@@ -51,43 +51,45 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="flex flex-col gap-3.5 [&>*]:shrink-0">
-    <div class="flex flex-wrap items-center gap-2.5">
-      <span class="text-[13.5px] text-ink-2">{{ scopeText }}</span>
+  <div class="flex flex-col gap-5 [&>*]:shrink-0">
+    <div class="flex flex-wrap items-center gap-3 rounded-2xl border border-hairline bg-card px-5 py-3.5 shadow-soft">
+      <span class="text-[13px] text-ink-2">{{ scopeText }}</span>
       <div class="ml-auto flex flex-wrap items-center gap-2.5">
         <FilterMenu v-model="usage.modelFilter.value" label="模型" :options="usage.modelOptions.value" />
         <FilterMenu v-model="usage.providerFilter.value" label="渠道" :options="usage.providerOptions.value" />
         <SegmentedControl v-model="usage.activeRange.value" :options="RANGE_OPTIONS" aria-label="统计时间段" />
-        <Button variant="secondary" size="md" @click="handleCopyCSV">复制 CSV</Button>
-        <Button variant="secondary" size="md" :disabled="appState.homeMetricsLoading" @click="handleRefresh">
+        <Button variant="secondary" size="sm" @click="handleCopyCSV">复制 CSV</Button>
+        <Button variant="secondary" size="sm" :disabled="appState.homeMetricsLoading" @click="handleRefresh">
           <span class="icon-[mdi--refresh] text-[15px]" :class="{ 'atr-spin': appState.homeMetricsLoading }"></span>
         </Button>
       </div>
     </div>
 
-    <div v-if="appState.homeMetricsError" class="rounded-lg bg-danger-surface px-4 py-3 text-[13.5px] text-danger-ink">
+    <div v-if="appState.homeMetricsError" class="rounded-xl border border-danger-edge bg-danger-surface px-4 py-3 text-[13.5px] text-danger-ink">
       {{ appState.homeMetricsError }}
     </div>
-    <div v-if="usage.filtersActive.value" class="rounded-lg bg-well px-4 py-2.5 text-[13px] text-ink-2">
+    <div v-if="usage.filtersActive.value" class="rounded-xl border border-hairline bg-well px-4 py-3 text-[13px] text-ink-2">
       筛选只作用于带模型归属的记录，轮次无法按模型拆分
     </div>
 
     <UsageKpiGrid :kpis="usage.kpis.value" />
 
-    <div class="grid grid-cols-1 gap-3.5 lg:grid-cols-[1fr_330px]">
-      <div class="flex flex-col rounded-3xl bg-card px-[26px] pb-[18px] pt-5 shadow-card">
-        <div class="flex items-baseline gap-3.5">
+    <div class="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_356px]">
+      <div class="flex flex-col overflow-hidden rounded-2xl border border-hairline bg-card shadow-soft">
+        <div class="flex flex-wrap items-center gap-3 border-b border-hairline bg-well/40 px-6 py-4">
           <span class="text-[15px] font-semibold">Token 构成 · 每日</span>
-          <span v-if="usage.chartTruncated.value" class="text-[12.5px] text-ink-3">只画最近 {{ CHART_MAX_DAYS }} 天</span>
-          <span class="ml-auto flex gap-3.5 text-[13px] text-ink-2">
-            <span class="center-row gap-1.5"><span class="size-[9px] bg-chartCache"></span>缓存读取</span>
-            <span class="center-row gap-1.5"><span class="size-[9px] bg-chartIn"></span>输入</span>
-            <span class="center-row gap-1.5"><span class="size-[9px] bg-chartOut"></span>输出</span>
+          <span v-if="usage.chartTruncated.value" class="font-num text-[12px] text-ink-3">只画最近 {{ CHART_MAX_DAYS }} 天</span>
+          <span class="ml-auto flex gap-3.5 text-[12px] text-ink-2">
+            <span class="center-row gap-1.5"><span class="size-[8px] rounded-full bg-chartCache"></span>缓存读取</span>
+            <span class="center-row gap-1.5"><span class="size-[8px] rounded-full bg-chartIn"></span>输入</span>
+            <span class="center-row gap-1.5"><span class="size-[8px] rounded-full bg-chartOut"></span>输出</span>
           </span>
         </div>
-        <UsageBarChart v-if="usage.chartDays.value.length" :days="usage.chartDays.value" />
-        <div v-else class="flex flex-1 items-center justify-center py-12 text-[13.5px] text-ink-3">
-          这个时间段还没有记录
+        <div class="flex flex-1 flex-col px-6 pb-5 pt-4">
+          <UsageBarChart v-if="usage.chartDays.value.length" :days="usage.chartDays.value" />
+          <div v-else class="flex flex-1 items-center justify-center py-12 text-[13.5px] text-ink-3">
+            这个时间段还没有记录
+          </div>
         </div>
       </div>
 

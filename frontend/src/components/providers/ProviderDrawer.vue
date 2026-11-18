@@ -298,16 +298,16 @@ async function handleSave() {
       <Badge :tone="selectedModels.length ? 'accent' : 'neutral'" size="sm">
         {{ selectedModels.length ? "已选模型" : "尚未选模型" }}
       </Badge>
-      <span class="text-[13.5px] text-ink-3">{{ selectedModels.length }} / {{ draft.models.length }} 已启用</span>
+      <span class="font-num text-[13px] text-ink-3">{{ selectedModels.length }} / {{ draft.models.length }} 已启用</span>
     </template>
 
-    <div class="flex flex-col gap-[22px]">
+    <div class="flex flex-col gap-6">
       <!-- ① 连接 -->
       <section class="flex flex-col gap-3.5">
-        <div class="flex items-center gap-2.5">
-          <span class="grid size-5 place-items-center rounded-sm bg-accent font-num text-[11px] font-medium text-accent-on">1</span>
+        <div class="flex items-center gap-2.5 border-b border-hairline pb-2.5">
+          <span class="grid size-6 place-items-center rounded-md bg-accent font-num text-[11px] font-semibold text-accent-on">01</span>
           <span class="text-[15px] font-semibold">连接</span>
-          <span class="ml-auto text-[13px]" :class="connectionVerified ? 'text-accent-ink' : 'text-ink-3'">
+          <span class="ml-auto font-num text-[12px] font-medium" :class="connectionVerified ? 'text-accent-ink' : 'text-ink-3'">
             {{ connectionVerified ? "已填写" : "待填写" }}
           </span>
         </div>
@@ -328,11 +328,11 @@ async function handleSave() {
         />
 
         <label class="flex flex-col gap-2">
-          <span class="text-[14px] font-medium">显示名称</span>
+          <span class="text-[13.5px] font-medium text-ink">显示名称</span>
           <Input v-model="draft.displayName" placeholder="例如：OpenAI 官方" />
         </label>
 
-        <div v-if="isLocalAccount" class="flex flex-col gap-1.5 rounded-lg bg-well px-4 py-3.5">
+        <div v-if="isLocalAccount" class="flex flex-col gap-1.5 rounded-xl border border-hairline bg-well px-4 py-3.5">
           <div class="center-row gap-2 text-[14px] font-semibold">
             本机 Codex 账号（只读）
             <Badge v-if="localAccount" :tone="localAccount?.codex?.status === 'ok' ? 'accent' : 'danger'" size="sm">
@@ -346,11 +346,11 @@ async function handleSave() {
 
         <template v-else>
           <label class="flex flex-col gap-2">
-            <span class="text-[14px] font-medium">Base URL</span>
+            <span class="text-[13.5px] font-medium text-ink">Base URL</span>
             <Input v-model="draft.baseURL" mono :placeholder="baseURLPlaceholder" />
           </label>
           <label class="flex flex-col gap-2">
-            <span class="text-[14px] font-medium">API Key</span>
+            <span class="text-[13.5px] font-medium text-ink">API Key</span>
             <Input v-model="draft.apiKey" type="password" allow-visibility-toggle autocomplete="off" :placeholder="apiKeyPlaceholder" />
             <span v-if="isClone" class="text-[12.5px] leading-[1.55] text-ink-3">
               复制不会带上原渠道的 API Key，请填写新的 Key；模型显示名已加后缀，避免与原渠道重名。
@@ -359,12 +359,12 @@ async function handleSave() {
         </template>
 
         <label v-if="!isLocalAccount" class="flex flex-col gap-2">
-          <span class="text-[14px] font-medium">模型列表地址 <span class="font-normal text-ink-3">可选</span></span>
+          <span class="text-[13.5px] font-medium text-ink">模型列表地址 <span class="font-normal text-ink-3">可选</span></span>
           <Input v-model="draft.modelsURL" mono placeholder="留空自动使用 /v1/models" />
         </label>
 
         <label v-if="draft.type === 'anthropic'" class="flex flex-col gap-2">
-          <span class="text-[14px] font-medium">历史图片位置</span>
+          <span class="text-[13.5px] font-medium text-ink">历史图片位置</span>
           <Select v-model="draft.anthropicImagePlacement" :options="anthropicImagePlacementOptions" />
           <span class="text-[12.5px] leading-[1.55] text-ink-3">
             自动模式优先保持消息前缀稳定；仅在兼容端点确实丢失历史图片时选择搬移。
@@ -386,14 +386,14 @@ async function handleSave() {
           v-model="draft.customHeadersJSON"
           rows="4"
           spellcheck="false"
-          class="w-full resize-y rounded bg-field px-3 py-2 font-num text-[12.5px] leading-[1.6] outline-none transition focus:shadow-ring"
+          class="w-full resize-y rounded-md border border-hairline bg-field px-3 py-2 font-num text-[12.5px] leading-[1.6] outline-none transition-colors focus:border-accent focus:bg-card focus:shadow-ring"
         ></textarea>
       </section>
 
       <!-- ② 模型 -->
-      <section class="flex flex-col gap-3 border-t border-hairline pt-5">
-        <div class="flex items-center gap-2.5">
-          <span class="grid size-5 place-items-center rounded-sm bg-accent font-num text-[11px] font-medium text-accent-on">2</span>
+      <section class="flex flex-col gap-3">
+        <div class="flex items-center gap-2.5 border-b border-hairline pb-2.5">
+          <span class="grid size-6 place-items-center rounded-md bg-accent font-num text-[11px] font-semibold text-accent-on">02</span>
           <span class="text-[15px] font-semibold">模型</span>
           <Button class="ml-auto" variant="secondary" size="sm" :disabled="discoveryLoading" @click="handleDiscoverModels">
             <span class="icon-[mdi--refresh] text-[14px]" :class="{ 'atr-spin': discoveryLoading }"></span>
@@ -401,14 +401,14 @@ async function handleSave() {
           </Button>
         </div>
 
-        <div v-if="discoveredEndpoint" class="truncate font-num text-[12.5px] text-accent-ink" :title="discoveredEndpoint">
+        <div v-if="discoveredEndpoint" class="truncate rounded-lg border border-accent/30 bg-accent-tint px-3 py-2 font-num text-[12px] text-accent-ink" :title="discoveredEndpoint">
           {{ discoveredEndpoint }}
         </div>
-        <div v-if="discoveryError" class="rounded bg-danger-surface px-3 py-2 text-[13px] leading-[1.6] text-danger-ink">
+        <div v-if="discoveryError" class="rounded-lg border border-danger-edge bg-danger-surface px-3.5 py-2.5 text-[13px] leading-[1.6] text-danger-ink">
           {{ discoveryError }}
         </div>
 
-        <div class="center-row h-9 gap-2.5 rounded bg-field px-3.5 text-[14px]">
+        <div class="center-row h-9 gap-2.5 rounded-md border border-hairline bg-field px-3.5 text-[14px] transition-colors focus-within:border-accent focus-within:bg-card focus-within:shadow-ring">
           <span class="icon-[mdi--magnify] shrink-0 text-[15px] text-ink-3"></span>
           <input
             v-model="searchQuery"
@@ -436,7 +436,7 @@ async function handleSave() {
             @toggle="toggleModel(model)"
             @expand="toggleExpand(model)"
           />
-          <div v-if="visibleModels.length === 0" class="rounded-md bg-well px-4 py-8 text-center text-[13.5px] leading-[1.7] text-ink-3">
+          <div v-if="visibleModels.length === 0" class="rounded-xl border border-dashed border-dash bg-well px-4 py-8 text-center text-[13.5px] leading-[1.7] text-ink-3">
             {{ draft.models.length ? "没有匹配的模型" : "先拉取模型列表，或在下面手工添加 model ID" }}
           </div>
         </div>
@@ -444,14 +444,14 @@ async function handleSave() {
         <div class="flex gap-2">
           <input
             v-model="manualModelID"
-            class="h-9 min-w-0 flex-1 rounded bg-field px-3.5 font-num text-[13.5px] outline-none transition placeholder:text-ink-3 focus:shadow-ring"
+            class="h-9 min-w-0 flex-1 rounded-md border border-hairline bg-field px-3.5 font-num text-[13.5px] outline-none transition-colors placeholder:text-ink-3 focus:border-accent focus:bg-card focus:shadow-ring"
             placeholder="手工添加：输入真实 model ID"
             @keydown.enter.prevent="addManualModel"
           />
           <Button variant="secondary" size="sm" @click="addManualModel">添加</Button>
         </div>
 
-        <div v-if="saveError" class="rounded bg-danger-surface px-3 py-2 text-[13px] leading-[1.6] text-danger-ink">
+        <div v-if="saveError" class="rounded-lg border border-danger-edge bg-danger-surface px-3.5 py-2.5 text-[13px] leading-[1.6] text-danger-ink">
           {{ saveError }}
         </div>
       </section>

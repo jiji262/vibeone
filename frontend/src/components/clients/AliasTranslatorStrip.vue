@@ -46,64 +46,64 @@ function handleCopyAlias() {
 </script>
 
 <template>
-  <div v-if="row" class="rounded-2xl bg-well px-5 py-4">
+  <div v-if="row" class="rounded-2xl border border-hairline bg-well/55 px-6 py-5">
     <div class="flex flex-col items-stretch lg:flex-row lg:items-center">
       <!-- 格 1:客户端嘴里说的名字，永远不变 -->
-      <div class="min-w-0 flex-1 rounded-xl bg-card px-4 py-3">
-        <div class="font-num text-[11px] font-medium tracking-[0.14em] text-ink-2">工具里的名字</div>
+      <div class="min-w-0 flex-1 rounded-xl border border-hairline bg-card px-4 py-3.5 shadow-soft">
+        <div class="font-num text-[11px] font-medium tracking-[0.12em] text-ink-2">01 · 工具里的名字</div>
         <button
           type="button"
-          class="mt-2 flex max-w-full items-center gap-2 font-num text-[16px] font-semibold text-ink transition-colors hover:text-accent-ink"
+          class="mt-2 flex max-w-full items-center gap-2 font-num text-[15px] font-semibold text-ink transition-colors hover:text-accent-ink"
           title="点击复制"
           @click="handleCopyAlias"
         >
           <span class="truncate">{{ row.alias }}</span>
           <span class="icon-[mdi--content-copy] shrink-0 text-[12px] text-accent-ink"></span>
         </button>
-        <div class="mt-1 text-[12.5px] text-ink-3">{{ tierCaption }}</div>
-        <div class="mt-2 border-t border-hairline pt-2 text-[12px] leading-[1.5] text-ink-3">{{ configCaption }}</div>
+        <div class="mt-1 text-[12px] text-ink-3">{{ tierCaption }}</div>
+        <div class="mt-2 border-t border-hairline pt-2 text-[11.5px] leading-[1.5] text-ink-3">{{ configCaption }}</div>
       </div>
 
-      <div class="flex shrink-0 flex-col items-center gap-[6px] py-2 lg:w-[56px] lg:py-0">
+      <div class="flex shrink-0 flex-col items-center gap-[6px] py-2 lg:w-[44px] lg:py-0">
         <span class="atr-wire hidden w-full lg:block" :class="{ 'atr-wire-live': live && resolved }"></span>
-        <span class="atr-wire-v h-6 lg:hidden" :class="{ 'atr-wire-live': live && resolved }"></span>
+        <span class="atr-wire-v h-5 lg:hidden" :class="{ 'atr-wire-live': live && resolved }"></span>
       </div>
 
-      <!-- 格 2:全条唯一会变的一格，所以给它高亮 -->
+      <!-- 格 2:全条唯一会变的一格，用顶边语义色强调 -->
       <div
-        class="min-w-0 flex-[1.2] rounded-xl px-4 py-3 transition-all"
+        class="min-w-0 flex-[1.2] rounded-xl border border-t-[3px] px-4 py-3.5 shadow-soft transition-colors"
         :class="resolved
-          ? 'bg-accent-sel border-[1.5px] border-accent shadow-[0_0_0_5px_rgb(var(--atr-accent)/0.09)]'
-          : 'bg-card border-[1.5px] border-danger-edge'"
+          ? 'border-accent/45 border-t-accent bg-accent-sel'
+          : 'border-danger-edge border-t-danger bg-card'"
       >
-        <div class="font-num text-[11px] font-medium tracking-[0.14em]" :class="resolved ? 'text-accent-ink' : 'text-danger-ink'">
-          本机翻译成
+        <div class="font-num text-[11px] font-medium tracking-[0.12em]" :class="resolved ? 'text-accent-ink' : 'text-danger-ink'">
+          02 · 本机翻译成
         </div>
-        <div class="mt-2 truncate font-num text-[16px] font-semibold" :title="row.modelId">
+        <div class="mt-2 truncate font-num text-[15px] font-semibold" :title="row.modelId">
           {{ resolved ? row.modelId : "还没对上模型" }}
         </div>
-        <span class="mt-1.5 inline-block rounded border px-1.5 py-[1px] font-num text-[10.5px] font-medium" :class="BADGE_CLASS[tone]">
+        <span class="mt-1.5 inline-block rounded-badge border px-2 py-[1px] font-num text-[10.5px] font-medium" :class="BADGE_CLASS[tone]">
           {{ provenanceLabel(row.provenance, row.tier) }}
         </span>
-        <div class="mt-2 border-t border-hairline pt-2 text-[12px] leading-[1.5]" :class="resolved ? 'text-accent-ink' : 'text-danger-ink'">
+        <div class="mt-2 border-t border-hairline pt-2 text-[11.5px] leading-[1.5]" :class="resolved ? 'text-accent-ink' : 'text-danger-ink'">
           只有这一格会变
         </div>
       </div>
 
-      <div class="flex shrink-0 flex-col items-center gap-[6px] py-2 lg:w-[56px] lg:py-0">
+      <div class="flex shrink-0 flex-col items-center gap-[6px] py-2 lg:w-[44px] lg:py-0">
         <span class="atr-wire hidden w-full lg:block" :class="{ 'atr-wire-live': live && resolved }"></span>
-        <span class="atr-wire-v h-6 lg:hidden" :class="{ 'atr-wire-live': live && resolved }"></span>
+        <span class="atr-wire-v h-5 lg:hidden" :class="{ 'atr-wire-live': live && resolved }"></span>
       </div>
 
       <!-- 格 3:你自己的渠道 -->
-      <div class="min-w-0 flex-1 rounded-xl bg-card px-4 py-3">
-        <div class="font-num text-[11px] font-medium tracking-[0.14em] text-ink-3">实际发往</div>
-        <div class="mt-2 truncate text-[16px] font-semibold">{{ resolved ? row.providerName : "—" }}</div>
-        <div class="mt-1 truncate font-num text-[12.5px] text-ink-3">{{ row.providerHost }}</div>
-        <div class="mt-2 border-t border-hairline pt-2 text-[12px] leading-[1.5] text-ink-3">你的渠道，随时可换</div>
+      <div class="min-w-0 flex-1 rounded-xl border border-hairline bg-card px-4 py-3.5 shadow-soft">
+        <div class="font-num text-[11px] font-medium tracking-[0.12em] text-ink-3">03 · 实际发往</div>
+        <div class="mt-2 truncate text-[15px] font-semibold">{{ resolved ? row.providerName : "—" }}</div>
+        <div class="mt-1 truncate font-num text-[12px] text-ink-3">{{ row.providerHost }}</div>
+        <div class="mt-2 border-t border-hairline pt-2 text-[11.5px] leading-[1.5] text-ink-3">你的渠道，随时可换</div>
       </div>
     </div>
 
-    <p class="mt-3 text-[13px] leading-[1.65] text-ink-2">{{ bottomText }}</p>
+    <p class="mt-3.5 text-[12.5px] leading-[1.65] text-ink-2">{{ bottomText }}</p>
   </div>
 </template>

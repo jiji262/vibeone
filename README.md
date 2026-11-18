@@ -4,6 +4,18 @@ VibeOne 是装在你电脑上的模型中继（Local Relay）：用你自己的 
 
 API Key 和用量数据只保存在本机（`~/.vibeone`）；无广告、无返利链接。VibeOne 会联网的场景都列在下方「联网清单」一节。
 
+## 界面预览
+
+![中继控制台](docs/screenshots/relay.png)
+
+| 模型与渠道 | Cursor 接入 |
+| :---: | :---: |
+| ![模型与渠道](docs/screenshots/models.png) | ![Cursor 接入](docs/screenshots/cursor.png) |
+| **本机用量（日光）** | **本机用量（夜幕）** |
+| ![本机用量（日光）](docs/screenshots/usage-day.png) | ![本机用量（夜幕）](docs/screenshots/usage-night.png) |
+| **Claude Code 接管** | **设置与双主题** |
+| ![Claude Code 接管](docs/screenshots/claude-code.png) | ![设置与双主题](docs/screenshots/settings.png) |
+
 ## 功能
 
 - **渠道（Provider）/ 模型二层配置**：一份连接信息（Base URL + API Key）接入多个模型，支持从 `/v1/models` 拉取模型列表、逐模型调参（推理强度 / 上下文窗口 / 最大输出）

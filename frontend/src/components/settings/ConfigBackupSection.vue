@@ -72,28 +72,31 @@ async function handleRestore(point) {
 </script>
 
 <template>
-  <section class="overflow-hidden rounded-3xl bg-card shadow-card">
-    <h2 class="px-6 pb-3 pt-5 text-[15px] font-semibold">配置备份</h2>
-    <div class="flex min-h-[56px] items-center gap-4 border-t border-hairline px-6 py-2">
+  <section class="overflow-hidden rounded-2xl border border-hairline bg-card shadow-soft">
+    <div class="flex items-center gap-2.5 border-b border-hairline bg-well/40 px-6 py-3.5">
+      <span class="font-num text-[11px] font-semibold tracking-[0.14em] text-ink-3">04</span>
+      <h2 class="text-[15px] font-semibold text-ink">配置备份</h2>
+    </div>
+    <div class="flex min-h-[58px] items-center gap-4 px-6 py-3">
       <span class="min-w-0">
-        <span class="block text-[14px]">导出配置</span>
+        <span class="block text-[14px] font-medium text-ink">导出配置</span>
         <span class="block text-[12.5px] text-ink-2">只含渠道与模型；API Key、请求头的取值、地址里的账号密码与查询参数都会去掉</span>
       </span>
       <Button class="ml-auto" variant="secondary" size="sm" :disabled="busy" @click="handleExport">导出…</Button>
     </div>
     <div class="border-t border-hairline px-6 py-3">
-      <span class="block text-[14px]">恢复点</span>
-      <p class="text-[12.5px] leading-[1.6] text-ink-2">
+      <span class="block text-[14px] text-ink">恢复点</span>
+      <p class="mt-0.5 text-[12.5px] leading-[1.6] text-ink-2">
         保存时删除渠道，或改动渠道的 Key、接口地址、凭据来源、自定义请求头，会先自动留一份改动前的配置，最多 10 份。恢复只换回渠道与模型。恢复点和 config.yaml 一样含 Key 明文，只存放在本机 ~/.vibeone。
       </p>
     </div>
-    <div v-for="point in points" :key="point.id" class="flex h-[48px] items-center gap-4 border-t border-hairline px-6">
-      <span class="font-num text-[13.5px] text-ink-1">{{ formatTime(point) }}</span>
+    <div v-for="point in points" :key="point.id" class="flex h-[48px] items-center gap-4 border-t border-hairline px-6 transition-colors hover:bg-well/35">
+      <span class="font-num text-[13px] text-ink-1">{{ formatTime(point) }}</span>
       <span class="min-w-0 truncate text-[12.5px] text-ink-2">{{ restorePointDetail(point) }}</span>
       <Button class="ml-auto" variant="secondary" size="sm" :disabled="busy || !point.loadable" @click="handleRestore(point)">恢复</Button>
     </div>
-    <p v-if="loaded && points.length === 0" class="border-t border-hairline px-6 py-3 text-[12.5px] text-ink-3">还没有恢复点</p>
-    <p v-if="errorText" class="border-t border-hairline px-6 py-3 text-[12.5px] leading-[1.6] text-danger-ink">
+    <p v-if="loaded && points.length === 0" class="border-t border-hairline bg-well/35 px-6 py-3 text-[12.5px] text-ink-3">还没有恢复点</p>
+    <p v-if="errorText" class="border-t border-hairline bg-danger-surface px-6 py-3 text-[12.5px] leading-[1.6] text-danger-ink">
       {{ errorText }}
     </p>
   </section>

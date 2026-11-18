@@ -239,7 +239,8 @@ export function mergeScanSources(eventProgress, healthSnapshots) {
     if (progress && progress.total > 0)
       merged[sourceID] = { completed: progress.completed, total: progress.total, imported: progress.imported || 0 };
   }
-  for (const snapshot of healthSnapshots || []) {
+  for (const snapshot of Array.isArray(healthSnapshots) ? healthSnapshots : []) {
+    if (!snapshot?.sourceId) continue;
     const existing = merged[snapshot.sourceId];
     // Health 快照没有 imported 维度,合并时保留事件流侧的值。
     const candidate = {

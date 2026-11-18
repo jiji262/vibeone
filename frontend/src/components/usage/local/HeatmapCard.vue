@@ -27,7 +27,7 @@ function leave() {
 
 // 签名元素:Atrium accent 绿的透明度梯度,同 GitHub 贡献图语法。
 // 级别→透明度写死成表,不做插值——6 级肉眼可分即可。
-const LEVEL_ALPHA = [0, 0.14, 0.3, 0.48, 0.68, 0.9];
+const LEVEL_ALPHA = [0, 0.2, 0.36, 0.54, 0.74, 0.92];
 
 function cellStyle(level) {
   if (level <= 0) return {};
@@ -45,16 +45,16 @@ function cellTone(day, hour) {
 </script>
 
 <template>
-  <section class="flex flex-col rounded-3xl bg-card px-[26px] pb-[18px] pt-5 shadow-card">
-    <div class="flex items-center gap-3">
-      <span class="icon-[mdi--calendar-clock-outline] text-[17px] text-ink-2"></span>
-      <h2 class="text-[15px] font-medium text-ink">分时活跃</h2>
+  <section class="flex flex-col overflow-hidden rounded-2xl border border-hairline bg-card shadow-soft">
+    <div class="flex items-center gap-3 border-b border-hairline bg-well/55 px-5 py-3.5">
+      <span class="icon-[mdi--calendar-clock-outline] text-[17px] text-accent-ink"></span>
+      <h2 class="text-[15px] font-semibold text-ink">分时活跃</h2>
       <MetricToggle v-model="metric" class="ml-auto" />
     </div>
 
-    <div class="mt-4 flex flex-col gap-[5px]">
+    <div class="flex flex-col gap-[5px] px-5 pb-5 pt-4">
       <div v-for="(row, day) in model.rows" :key="row.label" class="flex items-center gap-[5px]">
-        <span class="w-8 shrink-0 font-num text-[11px] transition-colors" :class="hoverDay === day ? 'text-ink' : 'text-ink-3'">{{ row.label }}</span>
+        <span class="w-8 shrink-0 font-num text-[11px] transition-colors" :class="hoverDay === day ? 'font-semibold text-ink' : 'text-ink-3'">{{ row.label }}</span>
         <div
           v-for="cell in row.cells"
           :key="cell.hour"
@@ -65,27 +65,26 @@ function cellTone(day, hour) {
           <span
             role="img"
             :aria-label="`${cell.label} ${cell.valueText}`"
-            class="block size-full transition duration-150"
+            class="block size-full rounded-[3px] transition-[transform,opacity] duration-150"
             :class="[cell.level === 0 ? 'bg-track-2' : '', cellTone(day, cell.hour)]"
             :style="cellStyle(cell.level)"
           ></span>
-          <!-- 浮层必须 pointer-events-none:格子只有十几像素,浮层一挡住就会 hover 抖动 -->
           <div
             v-if="hoverDay === day && hoverHour === cell.hour"
             class="pointer-events-none absolute z-[3] whitespace-nowrap rounded-xl bg-inverse px-3 py-2 shadow-pop"
             :class="[tipVerticalClass(day), tipSideClass(cell.hour, row.cells.length)]"
           >
-            <p class="font-num text-[12px] font-semibold text-card">{{ cell.label }}</p>
-            <p class="mt-1 flex justify-between gap-4 font-num text-[11.5px] text-card">
+            <p class="font-num text-[12px] font-semibold text-inverse-ink">{{ cell.label }}</p>
+            <p class="mt-1 flex justify-between gap-4 font-num text-[11.5px] text-inverse-ink">
               <span class="opacity-70">{{ model.metricLabel }}:</span><span>{{ cell.valueText }}</span>
             </p>
-            <p class="mt-0.5 flex justify-between gap-4 font-num text-[11.5px] text-card">
+            <p class="mt-0.5 flex justify-between gap-4 font-num text-[11.5px] text-inverse-ink">
               <span class="opacity-70">占比:</span><span>{{ cell.shareText }}</span>
             </p>
           </div>
         </div>
       </div>
-      <div class="mt-1 flex items-center gap-[5px]">
+      <div class="mt-1.5 flex items-center gap-[5px]">
         <span class="w-8 shrink-0"></span>
         <div class="flex min-w-0 flex-1 justify-between font-num text-[11px] text-ink-3">
           <span>00</span><span>03</span><span>06</span><span>09</span><span>12</span><span>15</span><span>18</span><span>21</span>
@@ -96,7 +95,7 @@ function cellTone(day, hour) {
         <span
           v-for="level in [1, 2, 3, 4, 5]"
           :key="level"
-          class="size-[10px]"
+          class="size-[10px] rounded-[2px]"
           :style="cellStyle(level)"
         ></span>
         多

@@ -52,21 +52,24 @@ const stepRows = computed(() => uninstallSteps.value.map(stepParts));
 
 <template>
   <footer
-    class="grid grid-cols-1 gap-x-8 gap-y-2 border-t border-hairline pt-[22px] text-[13px] leading-[1.68] text-ink-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]"
+    id="uninstall"
+    class="scroll-mt-4 grid grid-cols-1 overflow-hidden rounded-2xl border border-hairline bg-card text-[13px] leading-[1.68] text-ink-2 shadow-soft lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.35fr)]"
   >
-    <div>
-      <h3 class="mb-[5px] text-[13.5px] font-semibold text-ink">独立产品</h3>
-      <p class="mb-4">VibeOne 是独立产品，与 Cursor（Anysphere）、Anthropic、OpenAI 均无关联，也未获得它们的认可；相关名称与商标归各自所有者。</p>
+    <div class="border-b border-hairline bg-well/25 p-6 lg:border-b-0 lg:border-r xl:p-7">
+      <div class="font-num text-[11px] font-semibold tracking-[0.14em] text-ink-3">INDEPENDENT PRODUCT</div>
+      <h3 class="mt-1 text-[15px] font-semibold text-ink">独立产品</h3>
+      <p class="mt-2">VibeOne 是独立产品，与 Cursor（Anysphere）、Anthropic、OpenAI 均无关联，也未获得它们的认可；相关名称与商标归各自所有者。</p>
     </div>
-    <div>
-      <h3 class="mb-[5px] text-[13.5px] font-semibold text-ink">完全卸载</h3>
-      <ol>
-        <li v-for="(row, index) in stepRows" :key="index" class="mb-1.5 grid grid-cols-[22px_minmax(0,1fr)]">
-          <span class="pt-px font-num text-[12px]">{{ index + 1 }}</span>
+    <div class="p-6 xl:p-7">
+      <div class="font-num text-[11px] font-semibold tracking-[0.14em] text-ink-3">CLEAN UNINSTALL</div>
+      <h3 class="mt-1 text-[15px] font-semibold text-ink">完全卸载</h3>
+      <ol class="mt-3 divide-y divide-hairline">
+        <li v-for="(row, index) in stepRows" :key="index" class="grid grid-cols-[32px_minmax(0,1fr)] items-baseline py-2.5 first:pt-0 last:pb-0">
+          <span class="font-num text-[11.5px] font-semibold text-accent-ink">{{ String(index + 1).padStart(2, "0") }}</span>
           <!-- 「含」与「Key」之间是 U+00A0 不折行空格,让「（含 Key）。」成为一个整体;keep-all 让中文只在标点与空格处折行,pretty 再把前一个分句一起带下去,末行不留孤字 -->
           <span class="break-words [text-wrap:pretty] [word-break:keep-all]">{{ row.before }}<code
             v-if="row.code"
-            class="whitespace-nowrap font-num text-[12px]"
+            class="whitespace-nowrap rounded-sm border border-hairline bg-well px-1.5 py-[1px] font-num text-[11.5px] text-ink"
           >{{ row.code }}</code>{{ row.after }}</span>
         </li>
       </ol>

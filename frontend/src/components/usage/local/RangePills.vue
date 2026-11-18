@@ -64,42 +64,44 @@ watch(() => props.modelValue, (value) => {
 
 <template>
   <div class="relative">
-    <div class="flex items-center gap-0.5 rounded-full bg-chip p-0.5">
+    <div class="inline-flex items-center gap-[3px] rounded-lg border border-hairline bg-well p-1">
       <button
         v-for="[key, label] in RANGES"
         :key="key"
         type="button"
-        class="rounded-full px-3.5 py-1.5 font-num text-[12.5px] transition-colors"
-        :class="modelValue === key ? 'bg-ink text-card' : 'text-ink-2 hover:text-ink'"
+        class="h-[28px] rounded-md border px-3 font-num text-[12.5px] transition-all focus-visible:shadow-ring"
+        :class="modelValue === key
+          ? 'border-hairline bg-card font-semibold text-ink shadow-soft'
+          : 'border-transparent font-medium text-ink-2 hover:text-ink'"
         @click="select(key)"
       >{{ label }}</button>
     </div>
     <div
       v-if="pickerOpen"
-      class="absolute left-0 top-full z-30 mt-2 flex w-max flex-nowrap items-end gap-3 rounded-2xl bg-card p-4 shadow-card"
+      class="absolute left-0 top-full z-30 mt-2 flex w-max flex-nowrap items-end gap-3 rounded-xl border border-hairline-strong bg-card p-4 shadow-pop"
     >
       <label class="flex flex-col gap-1.5">
-        <span class="text-[12px] text-ink-2">开始日期</span>
+        <span class="text-[12px] font-medium text-ink-2">开始日期</span>
         <input
           v-model="fromDate"
           type="date"
           :max="toDate || undefined"
-          class="h-8 rounded-lg bg-well px-2.5 font-num text-[12.5px] text-ink outline-none"
+          class="h-8 rounded-md border border-hairline bg-field px-2.5 font-num text-[12.5px] text-ink outline-none focus:border-accent focus:bg-card"
         />
       </label>
       <span class="pb-1.5 text-[12.5px] text-ink-3">–</span>
       <label class="flex flex-col gap-1.5">
-        <span class="text-[12px] text-ink-2">结束日期</span>
+        <span class="text-[12px] font-medium text-ink-2">结束日期</span>
         <input
           v-model="toDate"
           type="date"
           :min="fromDate || undefined"
-          class="h-8 rounded-lg bg-well px-2.5 font-num text-[12.5px] text-ink outline-none"
+          class="h-8 rounded-md border border-hairline bg-field px-2.5 font-num text-[12.5px] text-ink outline-none focus:border-accent focus:bg-card"
         />
       </label>
       <button
         type="button"
-        class="center-row h-8 shrink-0 whitespace-nowrap rounded-full bg-accent px-4 text-[12.5px] font-medium text-accent-on transition-opacity disabled:opacity-50"
+        class="center-row h-8 shrink-0 whitespace-nowrap rounded-md border border-accent bg-accent px-4 text-[12.5px] font-medium text-accent-on transition-opacity focus-visible:shadow-ring disabled:opacity-50"
         :disabled="!customBoundsFromDates(fromDate, toDate)"
         @click="apply"
       >应用</button>

@@ -73,11 +73,11 @@ watch(
     ref="trackRef"
     role="tablist"
     :aria-label="ariaLabel || undefined"
-    class="relative inline-flex items-center gap-[2px] rounded-lg bg-chip p-[3px]"
+    class="relative inline-flex items-center gap-[2px] rounded-lg border border-hairline bg-well p-[3px]"
     :class="{ 'opacity-60': disabled }"
   >
     <div
-      class="pointer-events-none absolute inset-y-[3px] left-[3px] rounded-sm border border-hairline-strong bg-card transition-all duration-200 ease-out"
+      class="pointer-events-none absolute inset-y-[3px] left-[3px] rounded border border-hairline/80 bg-card shadow-soft transition-all duration-200 ease-out"
       :style="indicatorStyle"
     ></div>
 
@@ -89,15 +89,16 @@ watch(
       role="tab"
       :aria-selected="option.value === modelValue"
       :disabled="disabled"
-      class="relative z-10 center-row h-[32px] shrink-0 justify-center gap-2 whitespace-nowrap rounded-sm px-[14px] text-[14px] outline-none transition-colors focus-visible:shadow-[inset_0_0_0_1.5px_rgb(var(--atr-accent))] disabled:cursor-not-allowed"
+      class="relative z-10 center-row h-[30px] shrink-0 cursor-pointer justify-center gap-2 whitespace-nowrap rounded px-3.5 text-[13.5px] outline-none transition-colors focus-visible:shadow-ring disabled:cursor-not-allowed"
       :class="option.value === modelValue ? 'font-semibold text-ink' : 'font-medium text-ink-2 hover:text-ink'"
       @click="selectOption(option)"
     >
-      <span v-if="option.icon" :class="[option.icon, 'text-[15px]']" aria-hidden="true"></span>
+      <span v-if="option.icon" :class="[option.icon, 'text-[14.5px]']" aria-hidden="true"></span>
       <span>{{ option.label }}</span>
       <span
         v-if="option.badge !== undefined && option.badge !== null && option.badge !== ''"
-        class="font-num text-[12.5px] font-medium leading-none text-ink-2"
+        class="rounded-badge border px-1.5 py-[1px] font-num text-[11px] font-medium leading-none"
+        :class="option.value === modelValue ? 'border-accent/30 bg-accent-tint text-accent-ink' : 'border-hairline bg-chip text-ink-2'"
       >
         {{ option.badge }}
       </span>

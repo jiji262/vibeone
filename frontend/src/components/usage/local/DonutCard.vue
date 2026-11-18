@@ -25,15 +25,15 @@ const center = computed(() => donutCenter(model.value.segments, active.value, {
 </script>
 
 <template>
-  <section class="flex flex-col rounded-3xl bg-card px-[26px] pb-5 pt-5 shadow-card">
-    <div class="flex items-center gap-3">
-      <span v-if="icon" :class="icon" class="text-[17px] text-ink-2"></span>
-      <h2 class="text-[15px] font-medium text-ink">{{ title }}</h2>
+  <section class="flex flex-col overflow-hidden rounded-2xl border border-hairline bg-card shadow-soft">
+    <div class="flex items-center gap-3 border-b border-hairline bg-well/40 px-6 py-4">
+      <span v-if="icon" :class="icon" class="text-[18px] text-accent-ink"></span>
+      <h2 class="text-[15px] font-semibold text-ink">{{ title }}</h2>
       <MetricToggle v-model="metric" class="ml-auto" :metrics="[['token', 'Token'], ['cost', '费用']]" />
     </div>
 
-    <div v-if="model.segments.length" class="mt-4 flex items-center gap-6" @mouseleave="active = -1">
-      <div class="relative size-[124px] shrink-0">
+    <div v-if="model.segments.length" class="flex items-center gap-6 px-6 pb-6 pt-5" @mouseleave="active = -1">
+      <div class="relative size-[128px] shrink-0">
         <!-- -rotate-90 把 0% 从三点钟转到十二点钟,与原先的 conic-gradient 起点一致 -->
         <svg class="size-full -rotate-90" :viewBox="`0 0 ${DONUT_GEOMETRY.box} ${DONUT_GEOMETRY.box}`" aria-hidden="true">
           <circle
@@ -56,29 +56,29 @@ const center = computed(() => donutCenter(model.value.segments, active.value, {
         <!-- 环心是圆的,方形文字框按 80%/92% 收窄,否则长模型名会压到环带上 -->
         <div class="pointer-events-none absolute inset-[21%] flex flex-col items-center justify-center">
           <span class="max-w-[80%] truncate font-num text-[10.5px] text-ink-3">{{ center.caption }}</span>
-          <span class="max-w-[92%] truncate font-num text-[14px] font-medium text-ink">{{ center.value }}</span>
+          <span class="max-w-[92%] truncate font-num text-[14.5px] font-semibold text-ink">{{ center.value }}</span>
           <span v-if="center.share" class="font-num text-[10.5px] text-ink-2">{{ center.share }}</span>
         </div>
       </div>
-      <ul class="-mx-1.5 min-w-0 flex-1 space-y-1">
+      <ul class="-mx-2 min-w-0 flex-1 space-y-0.5">
         <!-- tabindex 让键盘也能点亮扇区;数值本身已在文本里,读屏不依赖这层高亮 -->
         <li
           v-for="(segment, index) in model.segments"
           :key="segment.key"
           tabindex="0"
-          class="flex items-center gap-2.5 rounded px-1.5 py-0.5 outline-none transition-colors focus-visible:shadow-ring"
-          :class="active === index ? 'bg-chip' : active >= 0 ? 'opacity-40' : ''"
+          class="flex items-center gap-2.5 rounded-md px-2 py-1.5 outline-none transition-colors focus-visible:shadow-ring"
+          :class="active === index ? 'bg-well' : active >= 0 ? 'opacity-40' : 'hover:bg-well/60'"
           @mouseenter="active = index"
           @focus="active = index"
           @blur="active = -1"
         >
-          <span class="size-[10px] shrink-0" :style="{ background: segment.color }"></span>
-          <span class="min-w-0 flex-1 truncate font-num text-[12.5px] text-ink-1" :title="segment.key">{{ segment.key }}</span>
-          <span class="font-num text-[12px] text-ink-2">{{ segment.valueText }}</span>
+          <span class="size-[10px] shrink-0 rounded-full" :style="{ background: segment.color }"></span>
+          <span class="min-w-0 flex-1 truncate font-num text-[12.5px] text-ink" :title="segment.key">{{ segment.key }}</span>
+          <span class="font-num text-[12px] font-medium text-ink-2">{{ segment.valueText }}</span>
           <span class="w-12 text-right font-num text-[12px] text-ink-3">{{ segment.shareText }}</span>
         </li>
       </ul>
     </div>
-    <p v-else class="mt-4 text-[13px] text-ink-3">此范围内没有可分布的数据。</p>
+    <p v-else class="px-6 py-8 text-[13px] text-ink-3">此范围内没有可分布的数据。</p>
   </section>
 </template>

@@ -28,13 +28,19 @@ const HERO_TITLE = "你的渠道，接入 Cursor、Claude\u00a0Code 和 Codex";
 
 const hasProviders = computed(() => appState.providers.length > 0);
 const toolsRef = ref(null);
+const trustRef = ref(null);
+
+function scrollToSection(idOrEl) {
+  const el = typeof idOrEl === "string" ? document.getElementById(idOrEl) : idOrEl;
+  el?.scrollIntoView({ behavior: "smooth", block: "start" });
+}
 
 function handleHeroAction() {
   if (!hasProviders.value) {
     router.push("/models?edit=-1");
     return;
   }
-  toolsRef.value?.scrollIntoView({ behavior: "smooth", block: "start" });
+  scrollToSection(toolsRef.value);
 }
 
 // 页签经 ?tab= 深链;路由复用同一组件,query 变化不重跑 setup,外部导航靠 watch 同步。
@@ -136,21 +142,54 @@ const tiles = [
 </script>
 
 <template>
-  <div class="flex h-full min-h-0 flex-col overflow-y-auto px-6 xl:px-10 [&>*]:shrink-0">
-    <header class="pb-5 pt-[26px]">
-      <h1 class="text-[26px] font-semibold tracking-[-0.02em]">指南</h1>
-      <p class="mt-[5px] text-[14px] text-ink-2">怎么接入、会改动什么、联网去哪</p>
+  <div class="flex h-full min-h-0 flex-col">
+    <header class="flex flex-wrap items-center justify-between gap-4 border-b border-hairline bg-card/45 px-8 pb-6 pt-7 xl:px-11">
+      <div>
+        <div class="font-num text-[11px] font-semibold tracking-[0.16em] text-accent-ink">DOCUMENTATION &amp; TRUST</div>
+        <h1 class="mt-1.5 text-[28px] font-semibold tracking-[-0.025em] text-ink">指南</h1>
+        <p class="mt-1 text-[14px] text-ink-2">怎么接入、会改动什么、联网去哪</p>
+      </div>
+      <nav aria-label="指南章节跳转" class="flex flex-wrap items-center gap-1 rounded-xl border border-hairline bg-well p-1">
+        <button
+          type="button"
+          class="rounded-lg px-3.5 py-1.5 text-[12.5px] font-medium text-ink-2 transition-colors hover:bg-card hover:text-ink hover:shadow-soft focus-visible:shadow-ring"
+          @click="scrollToSection(toolsRef)"
+        >
+          接入工具
+        </button>
+        <button
+          type="button"
+          class="rounded-lg px-3.5 py-1.5 text-[12.5px] font-medium text-ink-2 transition-colors hover:bg-card hover:text-ink hover:shadow-soft focus-visible:shadow-ring"
+          @click="scrollToSection(trustRef)"
+        >
+          信任边界
+        </button>
+        <button
+          type="button"
+          class="rounded-lg px-3.5 py-1.5 text-[12.5px] font-medium text-ink-2 transition-colors hover:bg-card hover:text-ink hover:shadow-soft focus-visible:shadow-ring"
+          @click="scrollToSection('network')"
+        >
+          联网清单
+        </button>
+        <button
+          type="button"
+          class="rounded-lg px-3.5 py-1.5 text-[12.5px] font-medium text-ink-2 transition-colors hover:bg-card hover:text-ink hover:shadow-soft focus-visible:shadow-ring"
+          @click="scrollToSection('uninstall')"
+        >
+          完全卸载
+        </button>
+      </nav>
     </header>
 
-    <div class="flex flex-col gap-[18px] pb-9">
+    <div class="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-8 pb-10 pt-6 xl:px-11 [&>*]:shrink-0">
       <!-- hero:窄于 xl 时图落到文字下方,否则标题列会被挤到每行三四个字 -->
-      <section class="flex flex-col bg-card shadow-card xl:flex-row">
-        <div class="min-w-0 flex-1 px-10 pb-10 pt-[38px]">
-          <div class="font-num text-[11.5px] font-medium tracking-[0.16em] text-accent-ink">LOCAL RELAY</div>
-          <h2 class="mt-3.5 max-w-[440px] text-balance text-[30px] font-semibold leading-[1.25] tracking-[-0.02em]">
+      <section class="atr-surface-hero flex flex-col overflow-hidden rounded-2xl border border-hairline shadow-hero xl:flex-row">
+        <div class="min-w-0 flex-1 px-8 pb-9 pt-9 xl:px-10">
+          <div class="font-num text-[11px] font-semibold tracking-[0.16em] text-accent-ink">LOCAL RELAY ARCHITECTURE</div>
+          <h2 class="mt-3 max-w-[480px] text-balance text-[30px] font-semibold leading-[1.26] tracking-[-0.025em] text-ink">
             {{ HERO_TITLE }}
           </h2>
-          <p class="mt-4 max-w-[460px] text-[15px] leading-[1.75] text-ink-2 [text-wrap:pretty]">
+          <p class="mt-3.5 max-w-[500px] text-[14.5px] leading-[1.75] text-ink-2 [text-wrap:pretty]">
             在「模型」页添加渠道（Provider）。Cursor 通过本机代理和一张本机根证书接入；Claude Code 与 Codex 通过改写各自的配置文件接入，按协议选用渠道。模型请求从这台电脑直接发往你选的渠道，不经过 VibeOne 的服务器。
           </p>
           <Button :variant="hasProviders ? 'secondary' : 'primary'" size="lg" class="mt-6" @click="handleHeroAction">
@@ -164,46 +203,49 @@ const tiles = [
           </Button>
         </div>
         <div
-          class="flex items-center justify-center border-t border-hairline bg-well px-6 py-7 xl:w-[48%] xl:shrink-0 xl:border-l xl:border-t-0"
+          class="flex items-center justify-center border-t border-hairline bg-well/70 px-6 py-7 xl:w-[48%] xl:shrink-0 xl:border-l xl:border-t-0"
         >
           <img
             :src="relayToolsArt"
             alt="三个编程工具经本机中继连到多个渠道的示意图"
-            class="atr-art w-full min-w-[360px] max-w-[560px]"
+            class="atr-art w-full min-w-[340px] max-w-[540px]"
           />
         </div>
       </section>
 
       <!-- 分路区:三个工具走的路不同,按页签分开讲 -->
-      <section ref="toolsRef" class="scroll-mt-4 bg-card px-6 pb-7 pt-[26px] shadow-card xl:px-8">
-        <div class="flex flex-wrap items-end justify-between gap-x-7 gap-y-3.5">
-          <h2 class="text-[19px] font-semibold tracking-[-0.01em]">接入你的工具</h2>
+      <section ref="toolsRef" class="scroll-mt-4 overflow-hidden rounded-2xl border border-hairline bg-card shadow-soft">
+        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-hairline bg-well/40 px-6 py-4 xl:px-8">
+          <div>
+            <div class="font-num text-[11px] font-semibold tracking-[0.14em] text-ink-3">01 · TOOL INTEGRATION</div>
+            <h2 class="mt-0.5 text-[18px] font-semibold tracking-[-0.01em] text-ink">接入你的工具</h2>
+          </div>
           <SegmentedControl :model-value="tab" :options="toolOptions" aria-label="选择编程工具" @update:model-value="setTab" />
         </div>
-        <div class="mt-6 grid grid-cols-1 items-start gap-8 xl:grid-cols-[minmax(0,1.32fr)_minmax(0,1fr)]">
+        <div class="grid grid-cols-1 items-start gap-8 px-6 pb-7 pt-6 xl:grid-cols-[minmax(0,1.32fr)_minmax(0,1fr)] xl:px-8">
           <ToolPathSteps :tool="tab" :snapshot="snapshot" variant="full" :is-windows="isWindows" />
-          <aside class="bg-well px-[22px] pb-[22px] pt-5">
+          <aside class="rounded-xl border border-hairline bg-well px-5 pb-5 pt-4">
             <div class="flex items-start justify-between gap-4">
-              <h3 class="text-[15.5px] font-semibold">会改动什么</h3>
+              <h3 class="text-[14.5px] font-semibold text-ink">会改动什么</h3>
               <img
                 v-if="showBackupArt"
                 :src="configBackupArt"
                 alt="一份配置文件和它的备份副本"
-                class="atr-art -mt-1 w-[160px] shrink-0"
+                class="atr-art -mt-1 w-[148px] shrink-0"
               />
             </div>
-            <dl class="mt-3.5">
+            <dl class="mt-3">
               <div v-for="(change, index) in listedChanges" :key="index" class="border-t border-hairline-strong py-3">
-                <dt class="font-semibold" :class="isPathTitle(change.title) ? 'font-num text-[12.5px]' : 'text-[13.5px]'">
+                <dt class="font-semibold text-ink" :class="isPathTitle(change.title) ? 'font-num text-[12px]' : 'text-[13px]'">
                   {{ change.title }}
                 </dt>
-                <dd class="mt-1 text-[13px] leading-[1.6] text-ink-2 [text-wrap:pretty]">{{ change.body }}</dd>
+                <dd class="mt-1 text-[12.5px] leading-[1.65] text-ink-2 [text-wrap:pretty]">{{ change.body }}</dd>
               </div>
             </dl>
             <p
               v-for="(change, index) in closingChanges"
               :key="`closing-${index}`"
-              class="border-t border-hairline-strong pt-3 text-[13px] leading-[1.6] text-ink-2 [text-wrap:pretty]"
+              class="border-t border-hairline-strong pt-3 text-[12.5px] leading-[1.65] text-ink-2 [text-wrap:pretty]"
             >
               {{ change.body }}
             </p>
@@ -212,49 +254,62 @@ const tiles = [
       </section>
 
       <!-- 信任卡:插画放在 well 凹槽里;窄于 xl 时改成左图右文的单列,免得三列把图挤出卡片 -->
-      <div class="grid grid-cols-1 gap-4 xl:grid-cols-3">
-        <article
-          v-for="card in trustCards"
-          :key="card.key"
-          class="flex gap-6 bg-card px-[26px] pb-[26px] pt-6 shadow-card xl:flex-col xl:gap-[18px]"
-        >
-          <!-- 与分路区配图同一个 well 色;没有插画的卡放中性线性图标,well 照样同高 -->
-          <div class="grid h-[168px] w-[232px] shrink-0 place-items-center bg-well xl:w-auto">
-            <img v-if="card.art" :src="card.art" :alt="String(card.alt)" class="atr-art w-[200px]" />
-            <span v-else :class="card.icon" class="text-[48px] text-ink-2" aria-hidden="true"></span>
-          </div>
-          <div class="min-w-0">
-            <!-- 标题只在空格与标点处断行,避免「改 / 了」这种把词拆开的折行 -->
-            <h3 class="text-balance break-keep text-[16.5px] font-semibold leading-[1.4] [overflow-wrap:anywhere]">{{ card.title }}</h3>
-            <p class="mt-[7px] text-[13.5px] leading-[1.68] text-ink-2 [text-wrap:pretty]">{{ card.body }}</p>
-          </div>
-        </article>
-      </div>
+      <section ref="trustRef" class="scroll-mt-4">
+        <div class="mb-3.5 flex items-center gap-2.5">
+          <span class="font-num text-[11px] font-semibold tracking-[0.14em] text-ink-3">02 · TRUST BOUNDARIES</span>
+          <span class="h-px flex-1 bg-hairline"></span>
+        </div>
+        <div class="grid grid-cols-1 gap-5 xl:grid-cols-3">
+          <article
+            v-for="card in trustCards"
+            :key="card.key"
+            class="flex gap-6 rounded-2xl border border-hairline bg-card p-6 shadow-soft xl:flex-col xl:gap-4"
+          >
+            <!-- 与分路区配图同一个 well 色;没有插画的卡放中性线性图标,well 照样同高 -->
+            <div class="grid h-[160px] w-[224px] shrink-0 place-items-center rounded-xl border border-hairline bg-well xl:w-auto">
+              <img v-if="card.art" :src="card.art" :alt="String(card.alt)" class="atr-art w-[192px]" />
+              <span v-else :class="card.icon" class="text-[44px] text-accent-ink" aria-hidden="true"></span>
+            </div>
+            <div class="min-w-0">
+              <!-- 标题只在空格与标点处断行,避免「改 / 了」这种把词拆开的折行 -->
+              <h3 class="text-balance break-keep text-[15.5px] font-semibold leading-[1.4] text-ink [overflow-wrap:anywhere]">{{ card.title }}</h3>
+              <p class="mt-2 text-[13px] leading-[1.68] text-ink-2 [text-wrap:pretty]">{{ card.body }}</p>
+            </div>
+          </article>
+        </div>
+      </section>
 
       <NetworkList />
 
-      <section class="mt-1.5">
-        <h2 class="text-[19px] font-semibold tracking-[-0.01em]">接好之后</h2>
-        <div class="mt-3.5 grid grid-cols-1 gap-4 md:grid-cols-3">
+      <section>
+        <div class="mb-3.5 flex items-center gap-2.5">
+          <span class="font-num text-[11px] font-semibold tracking-[0.14em] text-ink-3">04 · WORKFLOW TOOLS</span>
+          <span class="h-px flex-1 bg-hairline"></span>
+        </div>
+        <h2 class="text-[18px] font-semibold tracking-[-0.01em] text-ink">接好之后</h2>
+        <div class="mt-3.5 grid grid-cols-1 gap-5 md:grid-cols-3">
           <component
             :is="tile.to ? 'button' : 'div'"
             v-for="tile in tiles"
             :key="tile.key"
             :type="tile.to ? 'button' : undefined"
-            class="flex flex-col gap-2.5 bg-card px-[22px] pb-[22px] pt-5 text-left shadow-card"
-            :class="tile.to ? 'outline-none transition-colors hover:bg-well-2 focus-visible:shadow-ring' : ''"
+            class="flex flex-col gap-2.5 rounded-2xl border border-hairline bg-card p-6 text-left shadow-soft"
+            :class="tile.to ? 'outline-none transition-all hover:-translate-y-[1px] hover:border-accent/45 hover:bg-well/40 focus-visible:shadow-ring' : ''"
             @click="tile.to && router.push(tile.to)"
           >
-            <span class="mb-1 grid size-10 place-items-center bg-well text-ink-1">
-              <span :class="tile.icon" class="text-[22px]" aria-hidden="true"></span>
-            </span>
-            <span class="text-[15.5px] font-semibold">{{ tile.title }}</span>
-            <span class="text-[13px] leading-[1.62] text-ink-2 [text-wrap:pretty]">{{ tile.body }}</span>
+            <div class="flex w-full items-center justify-between">
+              <span class="grid size-10 place-items-center rounded-xl border border-hairline bg-well text-accent-ink">
+                <span :class="tile.icon" class="text-[20px]" aria-hidden="true"></span>
+              </span>
+              <span v-if="tile.to" class="icon-[mdi--arrow-top-right] text-[16px] text-ink-3" aria-hidden="true"></span>
+            </div>
+            <span class="mt-1 text-[15.5px] font-semibold text-ink">{{ tile.title }}</span>
+            <span class="text-[13px] leading-[1.65] text-ink-2 [text-wrap:pretty]">{{ tile.body }}</span>
           </component>
         </div>
       </section>
 
-      <GuideFooter class="mt-2.5" />
+      <GuideFooter />
     </div>
   </div>
 </template>

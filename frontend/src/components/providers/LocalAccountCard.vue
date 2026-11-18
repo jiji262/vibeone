@@ -42,10 +42,10 @@ const lastCallText = computed(() => {
   if (seconds < 86400) return `最近调用:${Math.floor(seconds / 3600)} 小时前`;
   return `最近调用:${Math.floor(seconds / 86400)} 天前`;
 });
-const spineClass = computed(() => {
-  if (cardState.value === "enabled") return "bg-accent";
-  if (cardState.value === "invalid" || cardState.value === "enabled-invalid") return "bg-danger";
-  return "bg-hairline-strong";
+const spineBorderClass = computed(() => {
+  if (cardState.value === "enabled") return "border-accent/45";
+  if (cardState.value === "invalid" || cardState.value === "enabled-invalid") return "border-danger-edge";
+  return "border-hairline";
 });
 
 // 父组件(ModelConfig)用该状态决定空态块显隐,避免「卡片 + 空态」同屏。
@@ -113,19 +113,21 @@ onMounted(refresh);
 </script>
 
 <template>
-  <div class="relative overflow-hidden rounded-2xl bg-card px-[22px] py-[18px] shadow-card">
-    <div class="absolute inset-y-0 left-0 w-[3px]" :class="spineClass"></div>
+  <div class="rounded-2xl border bg-card px-6 py-4.5 shadow-soft" :class="spineBorderClass">
     <div class="flex flex-wrap items-center gap-4">
-      <div class="grid size-10 shrink-0 place-items-center rounded-xl bg-chip">
-        <span class="icon-[mdi--console] text-[18px] text-ink-2"></span>
+      <div class="grid size-11 shrink-0 place-items-center rounded-xl border border-hairline bg-well text-accent-ink">
+        <span class="icon-[mdi--console-line] text-[20px]"></span>
       </div>
       <div class="min-w-0 flex-1">
-        <div class="truncate text-[16.5px] font-semibold">本机 Codex 账号</div>
-        <div v-if="cardState === 'not-logged-in'" class="mt-[3px] text-[13px] text-ink-3">未检测到本机 Codex 登录；在终端执行 codex login 后点「重新检测」。</div>
-        <div v-else-if="cardState === 'invalid'" class="mt-[3px] text-[13px] text-danger-ink">登录态已失效；在终端重新执行 codex login 后点「重新检测」。</div>
-        <div v-else-if="cardState === 'enabled-invalid'" class="mt-[3px] text-[13px] text-danger-ink">该渠道已启用，但本机登录态已失效；失效期间的请求会返回 401。</div>
-        <div v-else-if="cardState === 'enabled'" class="mt-[3px] truncate font-num text-[13.5px] text-ink-3">{{ lastCallText }}</div>
-        <div v-else class="mt-[3px] truncate font-num text-[13.5px] text-ink-3">
+        <div class="center-row gap-2.5">
+          <span class="truncate text-[16px] font-semibold text-ink">本机 Codex 账号</span>
+          <span class="rounded-badge border border-hairline bg-well px-2.5 py-0.5 font-num text-[10.5px] font-semibold tracking-[0.08em] text-ink-3">LOCAL AUTH</span>
+        </div>
+        <div v-if="cardState === 'not-logged-in'" class="mt-1 text-[13px] text-ink-3">未检测到本机 Codex 登录；在终端执行 codex login 后点「重新检测」。</div>
+        <div v-else-if="cardState === 'invalid'" class="mt-1 text-[13px] text-danger-ink">登录态已失效；在终端重新执行 codex login 后点「重新检测」。</div>
+        <div v-else-if="cardState === 'enabled-invalid'" class="mt-1 text-[13px] text-danger-ink">该渠道已启用，但本机登录态已失效；失效期间的请求会返回 401。</div>
+        <div v-else-if="cardState === 'enabled'" class="mt-1 truncate font-num text-[13px] text-ink-2">{{ lastCallText }}</div>
+        <div v-else class="mt-1 truncate font-num text-[13px] text-ink-2">
           {{ codex?.planType || "unknown" }}<template v-if="expiresText"> · 令牌至 {{ expiresText }}</template>
         </div>
       </div>

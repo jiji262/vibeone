@@ -137,24 +137,25 @@ onUnmounted(() => {
 
 <template>
   <div class="flex flex-col gap-3">
-    <div v-if="snapshotBroken" class="rounded-lg border border-danger-edge bg-danger-surface px-3 py-2.5">
-      <div class="text-[12px] font-bold text-danger-ink">快照记录已损坏</div>
-      <div class="mt-0.5 text-[11px] leading-5 text-danger-ink">自动恢复不可用。请从 ~/.vibeone/data/usage/clients/backups/ 手工取回配置文件,删除 ~/.vibeone/data/usage/clients/original/manifest.json 后重新接管。</div>
+    <div v-if="snapshotBroken" class="rounded-xl border border-danger-edge border-l-[3px] bg-danger-surface px-5 py-4">
+      <div class="text-[12.5px] font-bold text-danger-ink">快照记录已损坏</div>
+      <div class="mt-1 text-[12px] leading-[1.6] text-danger-ink">自动恢复不可用。请从 ~/.vibeone/data/usage/clients/backups/ 手工取回配置文件,删除 ~/.vibeone/data/usage/clients/original/manifest.json 后重新接管。</div>
     </div>
-    <div v-if="drifted && !suspended" class="rounded-lg border border-warn bg-warn-tint px-3 py-2.5">
-      <div class="text-[12px] font-bold text-warn-ink">配置被外部修改</div>
-      <div class="mt-0.5 text-[11px] leading-5 text-warn-ink">配置文件与接管预期不一致(可能被外部配置管理工具或手工编辑改动)。</div>
-      <div v-if="driftText" class="mt-0.5 text-[11px] leading-5 text-warn-ink">被改动的项：<span class="font-num">{{ driftText }}</span></div>
-      <div class="mt-2 flex gap-2">
-        <Button variant="primary" :disabled="busy" @click="handleReapply">重新应用</Button>
-        <Button variant="default" :disabled="busy" @click="handleDisable">停用接管</Button>
+    <div v-if="drifted && !suspended" class="rounded-xl border border-warn border-l-[3px] bg-warn-tint px-5 py-4">
+      <div class="text-[12.5px] font-bold text-warn-ink">配置被外部修改</div>
+      <div class="mt-1 text-[12px] leading-[1.6] text-warn-ink">配置文件与接管预期不一致(可能被外部配置管理工具或手工编辑改动)。</div>
+      <div v-if="driftText" class="mt-0.5 text-[12px] leading-[1.6] text-warn-ink">被改动的项：<span class="font-num">{{ driftText }}</span></div>
+      <div class="mt-2.5 flex flex-wrap gap-2">
+        <Button variant="primary" size="sm" :disabled="busy" @click="handleReapply">重新应用</Button>
+        <Button variant="default" size="sm" :disabled="busy" @click="handleDisable">停用接管</Button>
       </div>
       <!-- 外部改动指向第三方地址时多一个选择:收录为渠道(读不出可收录的草稿时整条不渲染) -->
-      <AdoptExistingBar class="mt-2" :client-id="clientId" @adopted="handleAdopted" />
+      <AdoptExistingBar class="mt-2.5" :client-id="clientId" @adopted="handleAdopted" />
     </div>
     <!-- 未接管且没有快照时没有可修的东西，不占一条 -->
-    <div v-if="binding?.enabled || snapshotAtText" class="flex items-center gap-3 rounded-lg bg-well px-4 py-2.5">
-      <span v-if="snapshotAtText" class="min-w-0 text-[13px] text-ink-2">本次接管前快照 <span class="font-num">{{ snapshotAtText }}</span></span>
+    <div v-if="binding?.enabled || snapshotAtText" class="flex flex-wrap items-center gap-3 rounded-xl border border-hairline bg-card px-5 py-3 shadow-soft">
+      <span class="icon-[mdi--camera-outline] shrink-0 text-[16px] text-accent-ink"></span>
+      <span v-if="snapshotAtText" class="min-w-0 text-[12.5px] text-ink-2">本次接管前快照 <span class="font-num text-ink">{{ snapshotAtText }}</span></span>
       <Button class="ml-auto" variant="secondary" size="sm" :disabled="busy" @click="handleRepair">检测并修复</Button>
     </div>
   </div>

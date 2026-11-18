@@ -40,7 +40,7 @@ const bars = computed(() => {
     <span
       v-for="bar in bars"
       :key="bar.key"
-      class="w-[5px]"
+      class="w-[5px] rounded-t-[2px]"
       :class="bar.tone"
       :style="{ height: `${bar.height}px` }"
     ></span>

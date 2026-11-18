@@ -19,17 +19,17 @@ const props = defineProps({
 });
 
 const sizeClass = computed(() => ({
-  sm: "h-[30px] px-3 text-[13.5px]",
-  md: "h-[34px] px-[14px] text-[14px]",
-  lg: "h-[38px] px-[18px] text-[14.5px]",
+  sm: "h-[31px] rounded px-3 text-[13px]",
+  md: "h-[36px] rounded-md px-[15px] text-[13.5px]",
+  lg: "h-[40px] rounded-md px-5 text-[14px]",
 }[props.size]));
 
 const variantClass = computed(() => ({
-  default: "bg-card text-ink border border-hairline-strong hover:bg-well disabled:bg-track",
-  secondary: "bg-card text-ink border border-hairline-strong hover:bg-well disabled:bg-track",
-  primary: "bg-accent text-accent-on hover:brightness-[1.06] disabled:bg-track",
-  danger: "bg-danger text-danger-on hover:brightness-[1.06] disabled:bg-track",
-  ghost: "bg-transparent text-ink-2 hover:bg-chip hover:text-ink",
+  default: "bg-card text-ink border border-hairline-strong shadow-soft hover:border-ink-3 hover:bg-well-2 active:scale-[0.985] disabled:border-track disabled:bg-track disabled:shadow-none",
+  secondary: "bg-card text-ink border border-hairline-strong shadow-soft hover:border-ink-3 hover:bg-well-2 active:scale-[0.985] disabled:border-track disabled:bg-track disabled:shadow-none",
+  primary: "bg-accent text-accent-on border border-accent shadow-soft hover:brightness-[1.06] active:scale-[0.985] disabled:border-track disabled:bg-track disabled:shadow-none",
+  danger: "bg-danger text-danger-on border border-danger shadow-soft hover:brightness-[1.06] active:scale-[0.985] disabled:border-track disabled:bg-track disabled:shadow-none",
+  ghost: "bg-transparent text-ink-2 border border-transparent hover:bg-chip/80 hover:text-ink active:scale-[0.985]",
   text: "bg-transparent text-ink-2 hover:text-ink",
 }[props.variant]));
 </script>
@@ -37,7 +37,7 @@ const variantClass = computed(() => ({
 <template>
   <button
     type="button"
-    class="center-row shrink-0 cursor-pointer justify-center gap-2 whitespace-nowrap rounded font-semibold outline-none transition focus-visible:shadow-ring disabled:pointer-events-none disabled:text-ink-2"
+    class="center-row shrink-0 cursor-pointer justify-center gap-2 whitespace-nowrap font-semibold outline-none transition focus-visible:shadow-ring disabled:pointer-events-none disabled:text-ink-2"
     :class="[sizeClass, variantClass]"
   >
     <slot />

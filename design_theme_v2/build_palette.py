@@ -50,23 +50,22 @@ ROLES = ["relay", "input", "output", "cache", "cost", "warn", "danger", "idle"]
 # 日光压深到 1.15:1，仍比 track（禁用按钮底）浅一档；夜幕反向提亮到 1.23:1，
 # 暗底上只有「比画布亮」才拉得开差距。
 NEUTRAL_DAY = {
-    "bg": "#F7F7F3", "side": "#EFEFEA", "card": "#FFFFFF", "well": "#F2F2ED",
-    "foot": "#F9F9F5", "field": "#E8E8E1", "track": "#E2E2DA",
-    "line": "#E6E6DF", "frame": "#D6D6CD",
-    "ink": "#1D211C", "ink2": "#5A6058", "ink3": "#8C9189", "on": "#FFFFFF",
+    "bg": "#F5F7FA", "side": "#EDF0F6", "card": "#FFFFFF", "well": "#F1F4F9",
+    "foot": "#F8FAFC", "field": "#F2F5FA", "track": "#E2E8F0",
+    "line": "#E2E8F0", "frame": "#CBD5E1",
+    "ink": "#0F172A", "ink2": "#475569", "ink3": "#78859B", "on": "#FFFFFF",
 }
 NEUTRAL_NIGHT = {
-    "bg": "#131513", "side": "#0E100E", "card": "#1B1D1A", "well": "#171916",
-    "foot": "#161815", "field": "#252822", "track": "#303429",
-    "line": "#2A2D28", "frame": "#343830",
-    "ink": "#EAEDE7", "ink2": "#A1A69D", "ink3": "#70756D", "on": "#0C0E0B",
+    "bg": "#0B101B", "side": "#080C14", "card": "#131B2B", "well": "#0F1624",
+    "foot": "#101827", "field": "#1A2438", "track": "#24324B",
+    "line": "#223047", "frame": "#324463",
+    "ink": "#F1F5F9", "ink2": "#94A3B8", "ink3": "#64748B", "on": "#080C14",
 }
 
 PALETTES = {
-    # 草木：植物染中调，暖偏，饱和度适中 —— 主推
+    # 草木：植物染中调，暖偏，饱和度适中
     "botanical": {
         "name": "草木 Botanical",
-        # warn / idle 压深到 3:1 以上：状态点与图表段是唯一信息载体，不能只靠「好看」
         "day":   dict(zip(ROLES, ["#3F9A63", "#4886CE", "#7D64C4", "#2F9B93",
                                   "#C05C87", "#BE8730", "#CF5F51", "#8E948C"])),
         "night": dict(zip(ROLES, ["#6FC48D", "#7CADE8", "#A794E4", "#58C0B6",
@@ -80,13 +79,14 @@ PALETTES = {
         "night": dict(zip(ROLES, ["#7FBB93", "#86A9CE", "#A79ACB", "#6DB3AE",
                                   "#CE9BAF", "#D2B584", "#D69187", "#7E837E"])),
     },
-    # 晨光：明度更高更通透，色彩最跳
+    # 晨光 · 曜石（Horizon Dual-Theme）：清透冷瓷白日光面 + 深海曜石夜幕面，
+    # 8 角色语义色跨明暗恒定且经 AA 4.6:1 自动校准。
     "daybreak": {
-        "name": "晨光 Daybreak",
-        "day":   dict(zip(ROLES, ["#4CB177", "#5E9AE6", "#9078DE", "#3FB4A8",
-                                  "#DB7BA1", "#E5AC57", "#E67766", "#A6ABA2"])),
-        "night": dict(zip(ROLES, ["#6FD293", "#7FB4F5", "#A98FF0", "#55CDBF",
-                                  "#F294B8", "#F0BE71", "#F59280", "#868C82"])),
+        "name": "晨光 · 曜石 Horizon",
+        "day":   dict(zip(ROLES, ["#0E8759", "#2468DC", "#7554E0", "#0D827F",
+                                  "#C93E78", "#C67812", "#D43B39", "#7B899E"])),
+        "night": dict(zip(ROLES, ["#34D399", "#60A5FA", "#A78BFA", "#2DD4BF",
+                                  "#F472B6", "#FBBF24", "#F87171", "#7A899F"])),
     },
 }
 

@@ -97,16 +97,21 @@ const ROWS = [
   },
 ];
 
-const CELL = "py-[13px] pr-[18px] align-top";
+const CELL = "px-4 py-3 align-top";
 </script>
 
 <template>
-  <section id="network" class="scroll-mt-4 bg-card px-6 pb-3.5 pt-[26px] shadow-card xl:px-8">
-    <h2 class="text-[19px] font-semibold tracking-[-0.01em]">联网清单</h2>
-    <p class="mt-[5px] text-[14px] leading-[1.6] text-ink-2">下面列出 VibeOne 会联网的场景。</p>
+  <section id="network" class="scroll-mt-4 overflow-hidden rounded-2xl border border-hairline bg-card shadow-soft">
+    <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-hairline bg-well/40 px-6 py-4 xl:px-8">
+      <div>
+        <div class="font-num text-[11px] font-semibold tracking-[0.14em] text-ink-3">03 · NETWORK AUDIT</div>
+        <h2 class="mt-0.5 text-[18px] font-semibold tracking-[-0.01em] text-ink">联网清单</h2>
+      </div>
+      <p class="text-[13px] leading-[1.6] text-ink-2">下面列出 VibeOne 会联网的场景。</p>
+    </div>
     <!-- 窄窗口下四列挤不下时横向滚动,不把「什么时候」压成一字一行 -->
-    <div class="mt-[18px] overflow-x-auto">
-      <table class="w-full min-w-[560px] table-fixed border-collapse text-left text-[13.5px] leading-[1.58]">
+    <div class="overflow-x-auto">
+      <table class="w-full min-w-[620px] table-fixed border-collapse text-left text-[13px] leading-[1.6]">
         <colgroup>
           <col class="w-[21%]" />
           <col class="w-[22%]" />
@@ -114,34 +119,36 @@ const CELL = "py-[13px] pr-[18px] align-top";
           <col class="w-[22%]" />
         </colgroup>
         <thead>
-          <tr class="border-b border-hairline-strong text-[12.5px] text-ink-2">
-            <th scope="col" class="pb-2.5 pr-[18px] font-semibold">目的地</th>
-            <th scope="col" class="pb-2.5 pr-[18px] font-semibold">什么时候</th>
-            <th scope="col" class="pb-2.5 pr-[18px] font-semibold">发送什么</th>
-            <th scope="col" class="pb-2.5 font-semibold">能否关闭</th>
+          <tr class="border-b border-hairline bg-well/55 text-[12px] text-ink-2">
+            <th scope="col" class="px-4 py-3 pl-6 font-semibold xl:pl-8">目的地</th>
+            <th scope="col" class="px-4 py-3 font-semibold">什么时候</th>
+            <th scope="col" class="px-4 py-3 font-semibold">发送什么</th>
+            <th scope="col" class="px-4 py-3 pr-6 font-semibold xl:pr-8">能否关闭</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-hairline">
-          <tr v-for="row in ROWS" :key="row.key">
-            <th scope="row" :class="CELL" class="font-semibold">
+          <tr v-for="row in ROWS" :key="row.key" class="transition-colors hover:bg-well/40">
+            <th scope="row" :class="CELL" class="pl-6 font-semibold text-ink xl:pl-8">
               <div v-if="row.dest">{{ row.dest }}</div>
               <div
                 v-if="row.host"
-                class="break-all font-num text-[12px]"
-                :class="row.dest ? 'mt-0.5 font-normal text-ink-2' : 'font-medium'"
+                class="break-all font-num text-[11.5px]"
+                :class="row.dest ? 'mt-0.5 font-normal text-ink-2' : 'font-medium text-ink'"
               >
                 {{ row.host }}
               </div>
             </th>
-            <td :class="CELL">{{ row.when }}</td>
+            <td :class="CELL" class="text-ink">{{ row.when }}</td>
             <td :class="CELL" class="text-ink-2">{{ row.sends }}</td>
-            <td class="py-[13px] align-top">{{ row.off }}</td>
+            <td class="px-4 py-3 pr-6 align-top text-ink-2 xl:pr-8">{{ row.off }}</td>
           </tr>
         </tbody>
       </table>
     </div>
-    <p class="mt-3 text-[13px] leading-[1.6] text-ink-2">
-      设置页「网络」里的出站代理作用于 VibeOne 自己发出的请求：渠道请求（含本机 Codex 账号）、模型列表与测速、联网搜索与网页抓取、转发给 Cursor 官方的请求、Cursor 账号的请求、授权校验、检查更新与检查价格表、拉取社区价格表，以及转发到你原来配置的 OTel 导出地址。选「手动」时经由你填写的代理，选「直连」时一律直连，环境变量与系统里的代理都不用。本机地址始终直连；Cursor 未被本机接管、直接放行的连接不受这项设置影响。
-    </p>
+    <div class="border-t border-hairline bg-well/40 px-6 py-4 xl:px-8">
+      <p class="text-[12.5px] leading-[1.65] text-ink-2">
+        设置页「网络」里的出站代理作用于 VibeOne 自己发出的请求：渠道请求（含本机 Codex 账号）、模型列表与测速、联网搜索与网页抓取、转发给 Cursor 官方的请求、Cursor 账号的请求、授权校验、检查更新与检查价格表、拉取社区价格表，以及转发到你原来配置的 OTel 导出地址。选「手动」时经由你填写的代理，选「直连」时一律直连，环境变量与系统里的代理都不用。本机地址始终直连；Cursor 未被本机接管、直接放行的连接不受这项设置影响。
+      </p>
+    </div>
   </section>
 </template>

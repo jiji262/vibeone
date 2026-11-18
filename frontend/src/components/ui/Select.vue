@@ -146,6 +146,7 @@ function handleButtonKeydown(event) {
     case "Escape":
       if (isOpen.value) {
         event.preventDefault();
+        event.stopPropagation();
         closeMenu();
       }
       break;
@@ -173,6 +174,7 @@ function handleOptionKeydown(event, option, index) {
       break;
     case "Escape":
       event.preventDefault();
+      event.stopPropagation();
       closeMenu({ restoreFocus: true });
       break;
     case "Tab":
@@ -197,6 +199,7 @@ function updatePosition() {
   }
 
   computePosition(buttonRef.value, menuRef.value, {
+    strategy: "fixed",
     placement: "bottom-start",
     middleware: [
       offset(6),
@@ -307,11 +310,11 @@ onBeforeUnmount(() => {
       <div
         v-if="isOpen"
         ref="menuRef"
-        class="fixed z-[999] overflow-hidden rounded-xl bg-card p-[6px] shadow-pop"
+        class="fixed z-[10000] flex flex-col overflow-hidden rounded-xl bg-card p-[6px] shadow-pop"
         :class="menuClass"
         :style="menuStyle"
       >
-        <ul role="listbox" class="overflow-y-auto py-1">
+        <ul role="listbox" class="min-h-0 overflow-y-auto py-1">
           <li v-for="(option, index) in normalizedOptions" :key="option.value">
             <button
               :ref="(el) => setOptionRef(el, index)"

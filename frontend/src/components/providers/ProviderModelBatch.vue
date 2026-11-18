@@ -70,7 +70,7 @@ function disableModels(models) {
       <Button variant="secondary" size="sm" @click="disableAll">停用当前列表</Button>
       <span class="text-[12.5px] text-ink-3">{{ scopeText }}</span>
     </div>
-    <div v-if="pendingRefs.length" class="flex flex-col gap-1.5 bg-warn-tint px-3 py-2.5 text-[13px] leading-[1.6] text-warn-ink">
+    <div v-if="pendingRefs.length" class="flex flex-col gap-1.5 rounded-xl border border-warn/30 bg-warn-tint px-3.5 py-3 text-[13px] leading-[1.6] text-warn-ink">
       <span>这些模型正被工具的档位使用，停用后无法保存，需要先到对应工具页换掉档位：</span>
       <span v-for="item in pendingRefs" :key="`${item.clientID}-${item.tier}`" class="font-num text-[12.5px]">
         {{ tierReferenceLabel(item) }}

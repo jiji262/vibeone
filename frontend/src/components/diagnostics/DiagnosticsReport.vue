@@ -78,13 +78,13 @@ async function saveReport() {
     </div>
     <div
       v-if="notice"
-      class="mt-3 border px-4 py-3 text-[13px] leading-[1.6] [text-wrap:pretty]"
+      class="mt-3 rounded-xl border px-4 py-3 text-[13px] leading-[1.6] [text-wrap:pretty]"
       :class="notice.danger ? 'border-danger-edge bg-danger-surface text-danger-ink' : 'border-hairline bg-well text-ink-1'"
       :role="notice.danger ? 'alert' : 'status'"
     >{{ notice.text }}</div>
     <pre
       v-if="report"
-      class="mt-3 max-h-[360px] overflow-auto whitespace-pre-wrap break-all border border-hairline bg-well px-3 py-2.5 font-num text-[11.5px] leading-[1.55] text-ink-1"
+      class="mt-3 max-h-[360px] overflow-auto whitespace-pre-wrap break-all rounded-xl border border-hairline bg-well px-4 py-3 font-num text-[11.5px] leading-[1.55] text-ink-1"
       aria-label="诊断信息预览"
     >{{ report.text }}</pre>
   </section>

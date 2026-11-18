@@ -67,10 +67,13 @@ async function handleSave() {
 </script>
 
 <template>
-  <section class="overflow-hidden rounded-3xl bg-card shadow-card">
-    <h2 class="px-6 pb-3 pt-5 text-[15px] font-semibold">网络</h2>
-    <div class="flex h-[56px] items-center gap-4 border-t border-hairline px-6">
-      <span class="text-[14px] text-ink-2">出站代理</span>
+  <section class="overflow-hidden rounded-2xl border border-hairline bg-card shadow-soft">
+    <div class="flex items-center gap-2.5 border-b border-hairline bg-well/40 px-6 py-3.5">
+      <span class="font-num text-[11px] font-semibold tracking-[0.14em] text-ink-3">05</span>
+      <h2 class="text-[15px] font-semibold text-ink">网络</h2>
+    </div>
+    <div class="flex h-[56px] items-center gap-4 px-6">
+      <span class="text-[13.5px] text-ink-2">出站代理</span>
       <SegmentedControl
         v-model="draft.mode"
         class="ml-auto"
@@ -79,8 +82,8 @@ async function handleSave() {
         aria-label="出站代理"
       />
     </div>
-    <div v-if="draft.mode === NET_PROXY_MODE_MANUAL" class="flex h-[56px] items-center gap-4 border-t border-hairline px-6">
-      <span class="shrink-0 text-[14px] text-ink-2">代理地址</span>
+    <div v-if="draft.mode === NET_PROXY_MODE_MANUAL" class="flex h-[54px] items-center gap-4 border-t border-hairline px-6">
+      <span class="shrink-0 text-[13.5px] text-ink-2">代理地址</span>
       <div class="ml-auto w-[280px]">
         <Input
           v-model="draft.url"
@@ -95,13 +98,13 @@ async function handleSave() {
     <p class="border-t border-hairline px-6 py-3 text-[12.5px] leading-[1.6] text-ink-2">
       作用于 VibeOne 自己发出的请求：渠道请求（含本机 Codex 账号）、模型列表与测速、联网搜索与网页抓取、转发给 Cursor 官方的请求、Cursor 账号的请求、授权校验、检查更新与检查价格表、拉取社区价格表，以及转发到你原来配置的 OTel 导出地址。选「手动」时经由你填写的代理，选「直连」时一律直连，环境变量与系统里的代理都不用。本机地址始终直连；Cursor 未被本机接管、直接放行的连接不受这项设置影响。暂不支持带账号密码的代理地址。
     </p>
-    <p v-if="pacHint" class="border-t border-hairline px-6 py-3 text-[12.5px] leading-[1.6] text-warn-ink">
+    <p v-if="pacHint" class="border-t border-hairline bg-warn-tint px-6 py-3 text-[12.5px] leading-[1.6] text-warn-ink">
       系统设置了自动代理配置（PAC），VibeOne 不解析 PAC，目前按直连处理；需要走代理时请选「手动」。
     </p>
-    <p v-if="errorText" class="border-t border-hairline px-6 py-3 text-[12.5px] leading-[1.6] text-danger-ink">
+    <p v-if="errorText" class="border-t border-hairline bg-danger-surface px-6 py-3 text-[12.5px] leading-[1.6] text-danger-ink">
       {{ errorText }}
     </p>
-    <div class="flex items-center justify-end gap-3 border-t border-hairline bg-foot px-6 py-4">
+    <div class="flex items-center justify-end gap-3 border-t border-hairline bg-foot px-6 py-3.5">
       <Button variant="primary" size="sm" :disabled="!loaded || !dirty || saving" @click="handleSave">
         {{ saving ? "保存中..." : "保存" }}
       </Button>

@@ -9,13 +9,15 @@ defineEmits(["update:modelValue"]);
 </script>
 
 <template>
-  <div class="flex items-center gap-0.5 rounded-full bg-chip p-0.5">
+  <div class="inline-flex items-center gap-[2px] rounded-lg border border-hairline bg-well p-[3px]">
     <button
       v-for="[key, label] in metrics"
       :key="key"
       type="button"
-      class="rounded-full px-3 py-1 font-num text-[12px] transition-colors"
-      :class="modelValue === key ? 'bg-ink text-card' : 'text-ink-2 hover:text-ink'"
+      class="h-[24px] rounded-sm border px-2.5 font-num text-[11.5px] transition-all focus-visible:shadow-ring"
+      :class="modelValue === key
+        ? 'border-hairline bg-card font-semibold text-ink shadow-soft'
+        : 'border-transparent font-medium text-ink-2 hover:text-ink'"
       @click="$emit('update:modelValue', key)"
     >{{ label }}</button>
   </div>

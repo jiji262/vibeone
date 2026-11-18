@@ -72,6 +72,7 @@ test("Health 快照与事件流合并:无事件时快照立横幅,同 source 取
     [{ sourceId: "claude-code", discovered: 9000, completedCandidates: 1405 }],
   );
   assert.equal(merged["claude-code"].completed, 1500); // 事件流领先时不回退
+  assert.deepEqual(mergeScanSources({}, {}), {}); // 非数组输入安全忽略
 });
 
 test("imported 从事件流透传到展示行;快照合并保留事件侧 imported", () => {

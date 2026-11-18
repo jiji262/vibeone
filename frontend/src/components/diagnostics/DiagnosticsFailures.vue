@@ -60,11 +60,11 @@ watch([clientId, status], refresh, { immediate: true });
 
     <p v-if="error" class="mt-3 text-[13px] text-danger-ink" role="alert">{{ error }}</p>
     <p v-else-if="rows.length === 0" class="mt-3 text-[13px] text-ink-2">{{ loading ? "读取中..." : "没有符合条件的失败请求。" }}</p>
-    <ul v-else class="mt-3 max-h-[300px] overflow-y-auto border-y border-hairline">
+    <ul v-else class="mt-3 max-h-[300px] overflow-y-auto rounded-xl border border-hairline bg-well/20">
       <li v-for="(row, index) in rows" :key="`${row.at}-${row.requestId}-${index}`" class="border-t border-hairline first:border-t-0">
         <button
           type="button"
-          class="grid w-full grid-cols-[112px_44px_minmax(0,1fr)] items-baseline gap-x-3 px-1 py-2 text-left text-[13px] outline-none transition-colors hover:bg-well focus-visible:shadow-ring"
+          class="grid w-full grid-cols-[112px_44px_minmax(0,1fr)] items-baseline gap-x-3 px-3.5 py-2.5 text-left text-[13px] outline-none transition-colors hover:bg-well focus-visible:shadow-ring"
           :class="selected === row ? 'bg-well' : ''"
           :aria-expanded="selected === row"
           @click="toggle(row)"
@@ -79,7 +79,7 @@ watch([clientId, status], refresh, { immediate: true });
         </button>
         <dl
           v-if="selected === row"
-          class="grid grid-cols-[88px_minmax(0,1fr)] gap-x-3 gap-y-1.5 border-t border-hairline bg-well px-3 py-3 text-[12.5px] leading-[1.55]"
+          class="grid grid-cols-[88px_minmax(0,1fr)] gap-x-3 gap-y-1.5 border-t border-hairline bg-well px-3.5 py-3 text-[12.5px] leading-[1.55]"
         >
           <template v-for="item in detailRows" :key="item.key">
             <dt class="text-ink-2">{{ item.label }}</dt>

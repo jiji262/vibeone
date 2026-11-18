@@ -90,31 +90,43 @@ def build_tokens(pal, is_night):
 
     # ── 反相面（悬停气泡 / Toast）：日光深底浅字，夜幕反过来 ──
     day = result[PICK]["day"]
-    tok["inverse"] = "#262A24" if not is_night else "#EAEDE7"
-    tok["inverse-ink"] = "#F2F4F0" if not is_night else day["ink"]
-    tok["inverse-ink-2"] = "#A8ADA5" if not is_night else day["ink2"]
-    tok["inverse-line"] = "#3A3F38" if not is_night else day["frame"]
+    tok["inverse"] = "#0F172A" if not is_night else "#F1F5F9"
+    tok["inverse-ink"] = "#F8FAFC" if not is_night else day["ink"]
+    tok["inverse-ink-2"] = "#94A3B8" if not is_night else day["ink2"]
+    tok["inverse-line"] = "#1E293B" if not is_night else day["frame"]
     tok["shadow"] = pal["ink"] if not is_night else "#000000"
     return tok
 
 def emit(tok, is_night):
     lines = [f"  --atr-{k}: {channels(v)}; /* {v} */" for k, v in tok.items()]
-    # 阴影：内联面零阴影，用 1px 发丝线顶替；只有浮层保留最小投影
-    lines += [
-        "",
-        "  /* 直角面上打模糊柔影会糊成脏边：内联层级改由 1px 发丝线承担，",
-        "     只有真正浮在遮罩之上的抽屉 / 弹窗 / 气泡保留最小投影。 */",
-        "  --atr-shadow-card: 0 0 0 1px rgb(var(--atr-hairline));",
-        "  --atr-shadow-raise: 0 0 0 1px rgb(var(--atr-hairline-strong));",
-        "  --atr-shadow-pop: 0 0 0 1px rgb(var(--atr-hairline-strong)), "
-        f"0 8px 20px -14px rgb(var(--atr-shadow) / {0.65 if is_night else 0.22});",
-        "  --atr-shadow-drawer: -1px 0 0 0 rgb(var(--atr-hairline-strong)), "
-        f"-20px 0 44px -28px rgb(var(--atr-shadow) / {0.7 if is_night else 0.26});",
-        "  --atr-shadow-modal: 0 0 0 1px rgb(var(--atr-hairline-strong)), "
-        f"0 20px 48px -24px rgb(var(--atr-shadow) / {0.7 if is_night else 0.26});",
-        f"  --atr-scrim: rgb(var(--atr-shadow) / {0.62 if is_night else 0.2});",
-        f"  color-scheme: {'dark' if is_night else 'light'};",
-    ]
+    if not is_night:
+        lines += [
+            "",
+            "  /* 日光层级：清透微投影 + 1px 发丝线，带 border 的卡片使用 shadow-soft / shadow-hero 避免双描边 */",
+            "  --atr-shadow-soft: 0 1px 2px 0 rgb(var(--atr-shadow) / 0.04), 0 6px 16px -6px rgb(var(--atr-shadow) / 0.06);",
+            "  --atr-shadow-hero: 0 2px 6px -1px rgb(var(--atr-shadow) / 0.05), 0 14px 32px -12px rgb(var(--atr-shadow) / 0.09);",
+            "  --atr-shadow-card: 0 0 0 1px rgb(var(--atr-hairline)), 0 2px 8px -2px rgb(var(--atr-shadow) / 0.05);",
+            "  --atr-shadow-raise: 0 0 0 1px rgb(var(--atr-hairline-strong)), 0 6px 18px -6px rgb(var(--atr-shadow) / 0.09);",
+            "  --atr-shadow-pop: 0 0 0 1px rgb(var(--atr-hairline-strong)), 0 12px 28px -8px rgb(var(--atr-shadow) / 0.16);",
+            "  --atr-shadow-drawer: -1px 0 0 0 rgb(var(--atr-hairline)), -24px 0 56px -20px rgb(var(--atr-shadow) / 0.20);",
+            "  --atr-shadow-modal: 0 0 0 1px rgb(var(--atr-hairline)), 0 24px 64px -16px rgb(var(--atr-shadow) / 0.24);",
+            "  --atr-scrim: rgb(var(--atr-shadow) / 0.32);",
+            "  color-scheme: light;",
+        ]
+    else:
+        lines += [
+            "",
+            "  /* 夜幕层级（Hallmark Dark Discipline）：卡片靠明度抬升 + 顶缘微高光，避免暗色脏投影 */",
+            "  --atr-shadow-soft: inset 0 1px 0 0 rgb(255 255 255 / 0.035), 0 2px 10px -4px rgb(0 0 0 / 0.35);",
+            "  --atr-shadow-hero: inset 0 1px 0 0 rgb(255 255 255 / 0.055), 0 12px 32px -12px rgb(0 0 0 / 0.55);",
+            "  --atr-shadow-card: 0 0 0 1px rgb(var(--atr-hairline)), inset 0 1px 0 0 rgb(255 255 255 / 0.035);",
+            "  --atr-shadow-raise: 0 0 0 1px rgb(var(--atr-hairline-strong)), inset 0 1px 0 0 rgb(255 255 255 / 0.05);",
+            "  --atr-shadow-pop: 0 0 0 1px rgb(var(--atr-hairline-strong)), 0 14px 32px -8px rgb(0 0 0 / 0.72);",
+            "  --atr-shadow-drawer: -1px 0 0 0 rgb(var(--atr-hairline-strong)), -24px 0 56px -20px rgb(0 0 0 / 0.75);",
+            "  --atr-shadow-modal: 0 0 0 1px rgb(var(--atr-hairline-strong)), 0 24px 64px -16px rgb(0 0 0 / 0.78);",
+            "  --atr-scrim: rgb(0 0 0 / 0.66);",
+            "  color-scheme: dark;",
+        ]
     return "\n".join(lines)
 
 if __name__ == "__main__":

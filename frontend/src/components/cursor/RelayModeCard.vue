@@ -31,13 +31,16 @@ async function handleChange(enabled) {
 </script>
 
 <template>
-  <section class="flex items-center gap-4 rounded-2xl bg-card px-6 py-[18px] shadow-card">
+  <section
+    class="flex items-center gap-4 rounded-2xl border border-hairline border-l-[3px] bg-card px-6 py-5 shadow-soft"
+    :class="viaRelay ? 'border-l-accent' : 'border-l-warn bg-warn-tint/25'"
+  >
     <div class="min-w-0">
-      <div class="text-[15px] font-semibold">
-        经本机中继
-        <span v-if="!viaRelay" class="ml-2 text-[13.5px] font-medium text-warn-ink">已关闭 —— Cursor 不经过中继</span>
+      <div class="center-row flex-wrap gap-2 text-[15.5px] font-semibold">
+        <span>经本机中继</span>
+        <span v-if="!viaRelay" class="rounded-badge border border-warn/40 bg-warn-tint px-2.5 py-0.5 text-[12px] font-semibold text-warn-ink">已关闭 —— Cursor 不经过中继</span>
       </div>
-      <p class="mt-1 text-[13.5px] leading-[1.65] text-ink-2">
+      <p class="mt-1.5 text-[13.5px] leading-[1.65] text-ink-2">
         开启时 Cursor 的模型请求经本机中继发往你的渠道；关闭后不经过中继，你配置的模型会从 Cursor 里消失。仅影响 Cursor。
       </p>
     </div>

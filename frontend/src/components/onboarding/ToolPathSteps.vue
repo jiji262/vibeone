@@ -59,10 +59,10 @@ function go(step) {
       <!-- 状态格:待办是发丝线方格,完成后换成 ✓ 并描 accent 边。
            full 变体在格里编号;compact 嵌在清单第 3 行里,外层已有 1/2/3,内层再编号会撞成两套序号,只留 ✓ / 空方格 -->
       <span
-        class="grid shrink-0 place-items-center border font-num font-semibold"
+        class="grid shrink-0 place-items-center rounded-md border font-num font-semibold"
         :class="[
           compact ? 'size-6 text-[12px]' : 'size-7 text-[12.5px]',
-          isDone(step) ? 'border-accent text-accent-ink' : 'border-hairline-strong text-ink-2',
+          isDone(step) ? 'border-accent bg-accent-tint text-accent-ink' : 'border-hairline-strong bg-card text-ink-2',
         ]"
       >
         <template v-if="isDone(step)">
@@ -91,7 +91,7 @@ function go(step) {
           </div>
         </div>
         <!-- 与指南「会改动什么」面板同一个 well 色,同屏不出现两种凹槽底 -->
-        <div v-if="STEP_ART[step.key]" class="shrink-0 self-start bg-well p-2">
+        <div v-if="STEP_ART[step.key]" class="shrink-0 self-start rounded-xl border border-hairline bg-well p-2.5">
           <img :src="STEP_ART[step.key].src" :alt="String(STEP_ART[step.key].alt)" class="atr-art block w-[120px]" />
         </div>
       </div>

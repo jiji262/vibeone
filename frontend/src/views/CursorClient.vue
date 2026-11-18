@@ -62,23 +62,33 @@ onMounted(async () => {
 
 <template>
   <div class="flex h-full min-h-0 flex-col">
-    <header class="flex flex-wrap items-center gap-x-5 gap-y-3 px-6 pb-[18px] pt-[26px] xl:px-10">
+    <header class="flex flex-wrap items-center gap-x-5 gap-y-3 border-b border-hairline bg-card/45 px-8 pb-6 pt-7 xl:px-11">
       <div class="min-w-0">
-        <h1 class="text-[26px] font-semibold tracking-[-0.02em]">Cursor</h1>
-        <p class="mt-[5px] text-[14px] text-ink-2">代理接入 · 服务运行时生效：先安装本机根证书，再完全退出并重开 Cursor</p>
+        <div class="font-num text-[11px] font-semibold tracking-[0.16em] text-accent-ink">CLIENT PROXY · CURSOR</div>
+        <h1 class="mt-1.5 text-[28px] font-semibold tracking-[-0.025em] text-ink">Cursor</h1>
+        <p class="mt-1 text-[14px] text-ink-2">代理接入 · 服务运行时生效：先安装本机根证书，再完全退出并重开 Cursor</p>
       </div>
       <div class="ml-auto flex items-center gap-3">
-        <button type="button" :disabled="!bypassed && !certNeedsAction" @click="scrollToStatusSource">
+        <button
+          type="button"
+          class="rounded-badge focus-visible:shadow-ring disabled:cursor-default"
+          :disabled="!bypassed && !certNeedsAction"
+          @click="scrollToStatusSource"
+        >
           <Badge :tone="TONE_BADGE[tone]" :pulse="tone === 'ok'" size="sm">{{ statusText }}</Badge>
         </button>
         <SegmentedControl :model-value="activeTab" :options="TAB_OPTIONS" aria-label="Cursor 页签" @update:model-value="selectTab" />
       </div>
     </header>
 
-    <div class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 pb-8 xl:px-10 [&>*]:shrink-0">
+    <div class="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-8 pb-10 pt-6 xl:px-11 [&>*]:shrink-0">
       <template v-if="activeTab === 'overview'">
+        <div class="center-row gap-2.5">
+          <span class="font-num text-[11px] font-semibold tracking-[0.14em] text-ink-3">接入与信任配置</span>
+          <span class="h-px flex-1 bg-hairline"></span>
+        </div>
         <CursorCertificateCard v-if="certFirst" ref="certCardRef" emphasized />
-        <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
           <CursorAccessCard />
           <CursorAccountCard />
         </div>

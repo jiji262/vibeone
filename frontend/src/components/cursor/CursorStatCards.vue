@@ -54,53 +54,64 @@ async function handleToggleCacheScope() {
 </script>
 
 <template>
-  <div class="flex flex-col gap-3">
-    <div class="center-row gap-2">
-      <span class="font-num text-[11.5px] font-medium tracking-[0.14em] text-ink-2">本机统计 · 仅 Cursor 流量</span>
+  <div class="flex flex-col gap-3.5 pt-1">
+    <div class="center-row gap-2.5">
+      <span class="font-num text-[11px] font-semibold tracking-[0.14em] text-ink-3">本机统计 · 仅 Cursor 流量</span>
       <span class="h-px flex-1 bg-hairline"></span>
     </div>
 
     <div class="grid grid-cols-2 gap-4 lg:grid-cols-[1.2fr_1fr_1fr_1fr]">
-      <div class="rounded-2xl bg-card px-6 py-[22px] shadow-card">
-        <div class="center-row gap-1.5 text-[14px] text-ink-2">
+      <div class="rounded-xl border border-hairline border-t-[3px] border-t-cache bg-card px-5 py-4 shadow-soft">
+        <div class="center-row gap-1.5 text-[13px] font-medium text-ink-2">
+          <span class="size-[7px] shrink-0 rounded-full bg-cache"></span>
           {{ recentLabel }}缓存命中率<Tooltip :content="cacheTooltip" />
         </div>
         <!-- 缓存是 cache 青：accent 在这套界面里只表示中继 / 选中 -->
-        <div class="mt-2.5 font-num text-[42px] font-medium leading-none tracking-[-0.03em] text-cache-ink">
+        <div class="mt-2.5 font-num text-[38px] font-semibold leading-none tracking-[-0.03em] text-cache-ink">
           {{ percentText(cacheHitRate) }}
         </div>
-        <div class="mt-3 h-[5px] overflow-hidden rounded-full bg-track-2">
+        <div class="mt-3 h-[6px] overflow-hidden rounded-full bg-track-2">
           <span class="block h-full rounded-full bg-cache transition-[width] duration-300" :style="{ width: `${(cacheHitRate || 0) * 100}%` }"></span>
         </div>
-        <button type="button" class="mt-2 text-[13px] text-ink-2 transition-colors hover:text-ink" @click="handleToggleCacheScope">
+        <button
+          type="button"
+          class="mt-2.5 text-left text-[12.5px] text-ink-2 underline decoration-hairline-strong underline-offset-[3px] transition-colors hover:text-ink focus-visible:shadow-ring"
+          @click="handleToggleCacheScope"
+        >
           有缓存数据 {{ percentText(cacheCoverage) }} · {{ includeCacheWrite ? "计入缓存写入" : "默认算法" }}
         </button>
       </div>
 
-      <div class="rounded-2xl bg-card px-6 py-[22px] shadow-card">
-        <div class="text-[14px] text-ink-2">对话轮次</div>
-        <div class="mt-2.5 font-num text-[30px] font-medium leading-none tracking-[-0.02em]">
+      <div class="rounded-xl border border-hairline border-t-[3px] border-t-hairline-strong bg-card px-5 py-4 shadow-soft">
+        <div class="text-[13px] font-medium text-ink-2">对话轮次</div>
+        <div class="mt-2.5 font-num text-[30px] font-semibold leading-none tracking-[-0.02em]">
           {{ formatFull(appState.homeMetrics.turnsTotal) }}
         </div>
-        <div class="mt-2.5 text-[13.5px] text-ink-2">
+        <div class="mt-3 font-num text-[12.5px] text-ink-2">
           有效 {{ formatFull(appState.homeMetrics.validTurnsTotal) }} · 异常 {{ formatFull(appState.homeMetrics.invalidTurnsTotal) }}
         </div>
       </div>
 
-      <div class="rounded-2xl bg-card px-6 py-[22px] shadow-card">
-        <div class="text-[14px] text-ink-2">Token 消耗</div>
-        <div class="mt-2.5 font-num text-[30px] font-medium leading-none tracking-[-0.02em]">
-          {{ requestTokens.value }}<span class="text-[17px] text-ink-3">{{ requestTokens.unit }}</span>
+      <div class="rounded-xl border border-hairline border-t-[3px] border-t-info bg-card px-5 py-4 shadow-soft">
+        <div class="center-row gap-1.5 text-[13px] font-medium text-ink-2">
+          <span class="size-[7px] shrink-0 rounded-full bg-info"></span>
+          Token 消耗
         </div>
-        <div class="mt-2.5 text-[13.5px] text-ink-2">Prompt {{ splitCompact(tokens.prompt).value }}{{ splitCompact(tokens.prompt).unit }}</div>
+        <div class="mt-2.5 font-num text-[30px] font-semibold leading-none tracking-[-0.02em]">
+          {{ requestTokens.value }}<span class="ml-0.5 text-[16px] font-medium text-ink-3">{{ requestTokens.unit }}</span>
+        </div>
+        <div class="mt-3 font-num text-[12.5px] text-ink-2">Prompt {{ splitCompact(tokens.prompt).value }}{{ splitCompact(tokens.prompt).unit }}</div>
       </div>
 
-      <div class="rounded-2xl bg-card px-6 py-[22px] shadow-card">
-        <div class="text-[14px] text-ink-2">预估费用</div>
-        <div class="mt-2.5 font-num text-[30px] font-medium leading-none tracking-[-0.02em]">{{ formatUSD(cost.total) }}</div>
-        <div class="mt-2.5 text-[13.5px] text-ink-2">缓存省下 {{ formatUSD(cost.saved) }}</div>
+      <div class="rounded-xl border border-hairline border-t-[3px] border-t-cost bg-card px-5 py-4 shadow-soft">
+        <div class="center-row gap-1.5 text-[13px] font-medium text-ink-2">
+          <span class="size-[7px] shrink-0 rounded-full bg-cost"></span>
+          预估费用
+        </div>
+        <div class="mt-2.5 font-num text-[30px] font-semibold leading-none tracking-[-0.02em] text-cost-ink">{{ formatUSD(cost.total) }}</div>
+        <div class="mt-3 font-num text-[12.5px] text-ink-2">缓存省下 {{ formatUSD(cost.saved) }}</div>
         <!-- keep-all 让这句只在逗号处折行，不在窄卡里甩出单字；放不下时 anywhere 兜底 -->
-        <div class="mt-1 text-[12px] leading-[1.5] text-ink-2 [word-break:keep-all] [overflow-wrap:anywhere]">按 Opus 单价粗估，不区分实际模型</div>
+        <div class="mt-1 text-[11.5px] leading-[1.5] text-ink-3 [word-break:keep-all] [overflow-wrap:anywhere]">按 Opus 单价粗估，不区分实际模型</div>
       </div>
     </div>
   </div>

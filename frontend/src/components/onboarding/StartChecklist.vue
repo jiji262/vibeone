@@ -79,10 +79,9 @@ const rows = computed(() => [
   },
 ]);
 
-const progressText = computed(() => {
-  const done = rows.value.filter((row) => row.done).length;
-  return `已完成 ${done} / ${rows.value.length}`;
-});
+const doneCount = computed(() => rows.value.filter((row) => row.done).length);
+const progressPercent = computed(() => Math.round((doneCount.value / rows.value.length) * 100));
+const progressText = computed(() => `已完成 ${doneCount.value} / ${rows.value.length}`);
 
 // Codex 接管会暂时移走 config.toml 的部分设置、整份替换 auth.json,与指南、Codex 页一样标 Beta。
 const toolOptions = ONBOARDING_TOOLS.map((toolID) => ({
@@ -104,16 +103,21 @@ function showCursorConfirm(step, done) {
 </script>
 
 <template>
-  <section v-if="visible" class="bg-card shadow-raise" aria-labelledby="start-checklist-title">
+  <section v-if="visible" class="overflow-hidden rounded-2xl border border-hairline bg-card shadow-soft" aria-labelledby="start-checklist-title">
+    <div class="h-[3px] w-full bg-well">
+      <div class="h-full bg-accent transition-all duration-300" :style="{ width: `${progressPercent}%` }"></div>
+    </div>
+
     <header
-      class="flex flex-wrap items-center gap-x-3 gap-y-1 px-7 py-4"
+      class="flex flex-wrap items-center gap-x-3 gap-y-1 bg-well/55 px-6 py-4"
       :class="{ 'border-b border-hairline': !prefs.collapsed }"
     >
-      <h2 id="start-checklist-title" class="text-[16px] font-semibold">开始使用</h2>
-      <span class="font-num text-[12.5px] text-ink-2">{{ progressText }}</span>
+      <span class="rounded-badge border border-accent/25 bg-accent-tint px-2.5 py-0.5 font-num text-[11px] font-semibold tracking-[0.12em] text-accent-ink">ONBOARDING</span>
+      <h2 id="start-checklist-title" class="text-[15.5px] font-semibold text-ink">开始使用</h2>
+      <span class="rounded-badge border border-hairline bg-card px-2.5 py-0.5 font-num text-[12px] font-medium text-ink-2">{{ progressText }}</span>
       <button
         type="button"
-        class="center-row ml-auto gap-1 text-[13.5px] text-ink-2 transition-colors hover:text-ink"
+        class="center-row ml-auto cursor-pointer gap-1 rounded-md border border-transparent px-2.5 py-1 text-[13px] font-medium text-ink-2 outline-none transition hover:border-hairline hover:bg-card hover:text-ink focus-visible:shadow-ring"
         :aria-expanded="!prefs.collapsed"
         @click="updatePrefs({ collapsed: !prefs.collapsed })"
       >
@@ -127,24 +131,25 @@ function showCursorConfirm(step, done) {
     </header>
 
     <ol v-if="!prefs.collapsed" class="divide-y divide-hairline">
-      <li v-for="(row, index) in rows" :key="row.key" class="flex items-start gap-4 px-7 py-4">
-        <!-- 编号格与 ToolPathSteps 同一套:待办是发丝线方格,完成后换成 ✓ 并描 accent 边 -->
+      <li v-for="(row, index) in rows" :key="row.key" class="flex items-start gap-4 px-6 py-5">
         <span
-          class="grid size-7 shrink-0 place-items-center border font-num text-[12.5px] font-semibold"
-          :class="row.done ? 'border-accent text-accent-ink' : 'border-hairline-strong text-ink-2'"
+          class="grid size-8 shrink-0 place-items-center rounded-lg border font-num text-[12px] font-semibold"
+          :class="row.done
+            ? 'border-accent/40 bg-accent-tint text-accent-ink'
+            : 'border-hairline bg-well text-ink-2'"
         >
           <template v-if="row.done">
             <span class="icon-[mdi--check] text-[15px]" aria-hidden="true"></span>
             <span class="sr-only">已完成</span>
           </template>
-          <template v-else>{{ index + 1 }}</template>
+          <template v-else>0{{ index + 1 }}</template>
         </span>
 
         <div class="min-w-0 flex-1">
           <div class="flex flex-wrap items-center gap-x-5 gap-y-3">
             <div class="min-w-[220px] flex-1">
-              <h3 class="text-[15px] font-semibold leading-[1.45]">{{ row.title }}</h3>
-              <p v-if="row.note" class="mt-0.5 text-[13px] leading-[1.6] text-ink-2">{{ row.note }}</p>
+              <h3 class="text-[15px] font-semibold leading-[1.45] text-ink">{{ row.title }}</h3>
+              <p v-if="row.note" class="mt-1 text-[13.5px] leading-[1.65] text-ink-2">{{ row.note }}</p>
             </div>
             <Button v-if="row.key === 'provider'" variant="secondary" size="sm" @click="goProvider">
               {{ providerDone ? "查看渠道" : "添加渠道" }}
@@ -158,7 +163,7 @@ function showCursorConfirm(step, done) {
             />
           </div>
 
-          <div v-if="row.key === 'connect' && selectedTool" class="mt-3 bg-well px-4 py-3">
+          <div v-if="row.key === 'connect' && selectedTool" class="mt-4 rounded-xl border border-hairline bg-well/75 px-4 py-4">
             <ToolPathSteps
               :tool="selectedTool"
               :snapshot="snapshot"

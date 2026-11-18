@@ -76,11 +76,14 @@ async function handleUpdateCommunity() {
 </script>
 
 <template>
-  <section class="overflow-hidden rounded-3xl bg-card shadow-card">
-    <h2 class="px-6 pb-3 pt-5 text-[15px] font-semibold">用量</h2>
-    <div v-for="row in USAGE_SOURCE_ROWS" :key="row.id" class="flex min-h-[56px] items-center gap-4 border-t border-hairline px-6 py-2.5">
+  <section class="overflow-hidden rounded-2xl border border-hairline bg-card shadow-soft">
+    <div class="flex items-center gap-2.5 border-b border-hairline bg-well/40 px-6 py-3.5">
+      <span class="font-num text-[11px] font-semibold tracking-[0.14em] text-ink-3">06</span>
+      <h2 class="text-[15px] font-semibold text-ink">用量</h2>
+    </div>
+    <div v-for="(row, idx) in USAGE_SOURCE_ROWS" :key="row.id" class="flex min-h-[58px] items-center gap-4 px-6 py-3" :class="idx > 0 ? 'border-t border-hairline' : ''">
       <span class="min-w-0">
-        <span class="block text-[14px]">{{ row.label }}</span>
+        <span class="block text-[14px] font-medium text-ink">{{ row.label }}</span>
         <span class="block text-[12.5px] leading-[1.6] text-ink-2">{{ row.description }}</span>
         <span v-if="healthTexts[row.id]" class="block font-num text-[12px] text-ink-3">{{ healthTexts[row.id] }}</span>
       </span>
@@ -96,7 +99,7 @@ async function handleUpdateCommunity() {
     </div>
     <div class="flex min-h-[56px] items-center gap-4 border-t border-hairline px-6 py-2.5">
       <span class="min-w-0">
-        <span class="block text-[14px]">实时用量统计</span>
+        <span class="block text-[14px] text-ink">实时用量统计</span>
         <span class="block text-[12.5px] leading-[1.6] text-ink-2">
           让 Claude Code 与 Codex 把用量直接发到本机 127.0.0.1:18082，为此要在它们的配置里写入导出设置；关闭时撤下这段设置、恢复你原来的值，正在运行的 Claude Code / Codex 重启后生效。
         </span>
@@ -113,13 +116,13 @@ async function handleUpdateCommunity() {
     </div>
     <div class="flex min-h-[56px] items-center gap-4 border-t border-hairline px-6 py-2.5">
       <span class="min-w-0">
-        <span class="block text-[14px]">价格表</span>
+        <span class="block text-[14px] text-ink">价格表</span>
         <span class="block font-num text-[12.5px] text-ink-2">{{ priceText }}</span>
       </span>
       <Button class="ml-auto" variant="secondary" size="sm" :disabled="store.saving" @click="handleCheckPrice">检查价格表</Button>
     </div>
     <p class="border-t border-hairline px-6 py-3 text-[12.5px] leading-[1.6] text-ink-2">{{ PRICE_CATALOG_NOTE }}</p>
-    <p v-if="priceResultText" class="border-t border-hairline px-6 py-3 text-[12.5px] leading-[1.6] text-ink-1">
+    <p v-if="priceResultText" class="border-t border-hairline bg-well/35 px-6 py-3 text-[12.5px] leading-[1.6] text-ink-1">
       {{ priceResultText }}
     </p>
     <UsagePricingPanel
@@ -132,7 +135,7 @@ async function handleUpdateCommunity() {
       @toggle-auto-update="handleCommunityAutoUpdate"
       @update-now="handleUpdateCommunity"
     />
-    <p v-if="errorText" class="border-t border-hairline px-6 py-3 text-[12.5px] leading-[1.6] text-danger-ink">
+    <p v-if="errorText" class="border-t border-hairline bg-danger-surface px-6 py-3 text-[12.5px] leading-[1.6] text-danger-ink">
       {{ errorText }}
     </p>
   </section>

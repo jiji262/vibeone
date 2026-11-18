@@ -19,26 +19,37 @@ function handleClick() {
 </script>
 
 <template>
-  <section class="overflow-hidden rounded-2xl bg-card shadow-card" :class="{ 'opacity-55': locked }">
+  <section
+    class="overflow-hidden rounded-2xl border border-hairline bg-card shadow-soft transition-all"
+    :class="[
+      locked ? 'opacity-60' : '',
+      expanded && !locked ? 'border-l-[3px] border-l-accent' : '',
+    ]"
+  >
     <button
       type="button"
-      class="flex w-full items-center gap-3 px-6 py-4 text-left transition-colors"
-      :class="locked ? 'cursor-default' : 'hover:bg-well/60'"
+      class="flex w-full items-center gap-3.5 px-6 py-4 text-left transition-colors"
+      :class="[
+        locked ? 'cursor-default' : 'hover:bg-well/55',
+        expanded && !locked ? 'bg-well/40' : '',
+      ]"
       :disabled="locked"
       @click="handleClick"
     >
       <span
-        class="grid size-[24px] shrink-0 place-items-center rounded-full font-num text-[12px] font-semibold"
-        :class="done ? 'bg-accent text-accent-on' : (locked ? 'bg-chip text-ink-3' : 'border border-accent text-accent-ink')"
-      >{{ done ? "✓" : index }}</span>
+        class="grid h-[26px] min-w-[30px] shrink-0 place-items-center rounded-md border px-1.5 font-num text-[11.5px] font-semibold tracking-[0.04em]"
+        :class="done
+          ? 'border-accent bg-accent text-accent-on'
+          : (locked ? 'border-hairline bg-chip text-ink-3' : 'border-accent/40 bg-accent-tint text-accent-ink')"
+      >{{ done ? "✓" : String(index).padStart(2, "0") }}</span>
       <span class="min-w-0 flex-1">
-        <span class="block text-[15px] font-semibold">{{ title }}</span>
-        <span v-if="summary && !expanded" class="mt-0.5 block truncate font-num text-[12.5px] text-ink-3">{{ summary }}</span>
+        <span class="block text-[15px] font-semibold text-ink">{{ title }}</span>
+        <span v-if="summary && !expanded" class="mt-0.5 block truncate font-num text-[12.5px] text-ink-2">{{ summary }}</span>
       </span>
-      <span v-if="locked" class="shrink-0 text-[12.5px] text-ink-3">{{ lockedHint }}</span>
+      <span v-if="locked" class="shrink-0 rounded-badge border border-hairline bg-well px-2.5 py-0.5 text-[11.5px] text-ink-3">{{ lockedHint }}</span>
       <span v-else class="icon-[mdi--chevron-down] shrink-0 text-[18px] text-ink-3 transition-transform" :class="{ 'rotate-180': expanded }"></span>
     </button>
-    <div v-if="expanded && !locked" class="border-t border-hairline px-6 pb-5 pt-4">
+    <div v-if="expanded && !locked" class="border-t border-hairline px-6 pb-6 pt-5">
       <slot />
     </div>
   </section>

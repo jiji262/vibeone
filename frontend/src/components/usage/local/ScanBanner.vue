@@ -32,16 +32,20 @@ const description = computed(() => {
 </script>
 
 <template>
-  <section v-if="rows.length || paused || status" class="rounded-3xl px-[26px] py-5" :class="paused || refining ? 'bg-well' : 'bg-accent-tint'">
-    <div class="flex items-center gap-3">
+  <section
+    v-if="rows.length || paused || status"
+    class="rounded-2xl border px-6 py-4 shadow-soft"
+    :class="paused || refining ? 'border-hairline bg-well' : 'border-accent/35 bg-accent-tint'"
+  >
+    <div class="flex flex-wrap items-center gap-3">
       <span v-if="paused" class="icon-[mdi--pause] text-[18px] text-ink-2"></span>
       <span v-else class="icon-[mingcute--loading-fill] animate-spin text-[18px]" :class="refining ? 'text-ink-3' : 'text-accent-ink'"></span>
-      <h2 class="text-[15px] font-medium" :class="paused || refining ? 'text-ink-1' : 'text-accent-ink'">{{ title }}</h2>
+      <h2 class="text-[14.5px] font-semibold" :class="paused || refining ? 'text-ink' : 'text-accent-ink'">{{ title }}</h2>
       <span class="text-[12.5px]" :class="paused || refining ? 'text-ink-2' : 'text-accent-ink'">{{ description }}</span>
       <button
         type="button"
-        class="center-row ml-auto h-8 gap-1.5 rounded-full px-3.5 font-num text-[12.5px] transition-colors disabled:opacity-50"
-        :class="paused ? 'bg-accent text-accent-on' : 'bg-card text-ink-1 hover:text-ink'"
+        class="center-row ml-auto h-8 gap-1.5 rounded-md border px-3.5 font-num text-[12.5px] font-medium transition-colors focus-visible:shadow-ring disabled:opacity-50"
+        :class="paused ? 'border-accent bg-accent text-accent-on' : 'border-hairline bg-card text-ink shadow-soft hover:border-hairline-strong'"
         :disabled="busy"
         @click="$emit(paused ? 'resume' : 'pause')"
       >
@@ -49,17 +53,17 @@ const description = computed(() => {
         {{ paused ? "继续扫描" : "暂停" }}
       </button>
     </div>
-    <div class="mt-4 space-y-3">
+    <div v-if="rows.length" class="mt-3.5 space-y-3 border-t border-hairline pt-3.5">
       <div v-for="row in rows" :key="row.sourceID">
         <div class="flex items-baseline gap-3">
           <span class="w-28 shrink-0 text-[13px] font-medium text-accent-ink">{{ row.label }}</span>
           <span class="font-num text-[12.5px] text-accent-ink">{{ row.completed.toLocaleString() }} / {{ row.total.toLocaleString() }}</span>
-          <span class="font-num text-[12.5px] text-accent-ink">{{ row.percent }}%</span>
+          <span class="font-num text-[12.5px] font-semibold text-accent-ink">{{ row.percent }}%</span>
           <!-- 补全态不显示 ETA:数字已出,精确化时长不该占据焦点;速率在秒跳段与慢啃段
                之间摆动,这个外推也不可信。 -->
           <span v-if="row.etaText && !refining" class="ml-auto font-num text-[12px] text-accent-ink">{{ row.etaText }}</span>
         </div>
-        <div class="mt-1.5 h-2 overflow-hidden rounded-full bg-card">
+        <div class="mt-1.5 h-[7px] overflow-hidden rounded-full border border-hairline bg-card">
           <div class="h-full rounded-full bg-accent transition-[width] duration-700" :style="{ width: `${row.percent}%` }"></div>
         </div>
         <p v-if="row.lastError" class="mt-1 text-[12px] text-danger-softink">{{ row.lastError }}</p>

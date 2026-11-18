@@ -162,19 +162,20 @@ async function handleRemove() {
 </script>
 
 <template>
-  <!-- 强调态换成实线边框再加左竖线，不和 shadow-card 的发丝线叠成复合边 -->
+  <!-- 强调态加左竖线，统一走 1px 实线边框 -->
   <section
-    class="flex flex-col rounded-2xl bg-card px-6 py-[22px]"
-    :class="emphasized ? 'border border-hairline border-l-2 border-l-warn' : 'shadow-card'"
+    class="flex flex-col overflow-hidden rounded-2xl border border-hairline bg-card shadow-soft"
+    :class="emphasized ? 'border-l-[3px] border-l-warn' : ''"
   >
-    <div class="flex items-center gap-3">
-      <h3 class="text-[15px] font-semibold">本机根证书</h3>
+    <div class="flex flex-wrap items-center gap-3 border-b border-hairline bg-well/40 px-6 py-4">
+      <span class="icon-[mdi--shield-check-outline] text-[18px] text-accent-ink" aria-hidden="true"></span>
+      <h3 class="text-[15.5px] font-semibold">本机根证书</h3>
       <Badge v-if="isWindowsCard" :dot="false" size="sm">Beta</Badge>
       <Badge :tone="TONE_BADGE[model.tone]" size="sm">{{ model.title }}</Badge>
       <div class="ml-auto flex items-center gap-2">
         <Button
           v-if="model.primaryAction"
-          variant="secondary"
+          :variant="emphasized ? 'primary' : 'secondary'"
           size="sm"
           :disabled="busy"
           @click="handlePrimary"
@@ -183,19 +184,21 @@ async function handleRemove() {
       </div>
     </div>
 
-    <p v-if="model.detail" class="mt-1.5 text-[13.5px] leading-[1.65] text-ink-2">{{ model.detail }}</p>
+    <div class="flex flex-col gap-3.5 px-6 py-5">
+      <p v-if="model.detail" class="text-[13.5px] leading-[1.65] text-ink-2">{{ model.detail }}</p>
 
-    <div
-      v-if="model.state === 'needs_attention'"
-      class="mt-3 rounded-lg border border-warn bg-warn-tint px-3 py-2.5"
-    >
-      <div class="text-[12px] font-bold text-warn-ink">检测到残留证书</div>
-      <div class="mt-0.5 text-[11px] leading-5 text-warn-ink">{{ residueNoticeFor(appState.cursorCAStatus) }}</div>
-    </div>
+      <div
+        v-if="model.state === 'needs_attention'"
+        class="rounded-xl border border-warn/40 bg-warn-tint px-4 py-3"
+      >
+        <div class="text-[12.5px] font-semibold text-warn-ink">检测到残留证书</div>
+        <div class="mt-0.5 text-[12px] leading-5 text-warn-ink">{{ residueNoticeFor(appState.cursorCAStatus) }}</div>
+      </div>
 
-    <div v-if="appState.cursorCAStatus?.fingerprint" class="mt-3 flex items-center gap-3">
-      <span class="w-[76px] shrink-0 text-[13.5px] text-ink-2">指纹</span>
-      <span class="font-num text-[12.5px] text-ink-3">SHA-256 {{ appState.cursorCAStatus.fingerprint }}</span>
+      <div v-if="appState.cursorCAStatus?.fingerprint" class="flex flex-wrap items-center gap-3 rounded-xl border border-hairline bg-well px-4 py-2.5">
+        <span class="shrink-0 font-num text-[11.5px] font-semibold tracking-[0.08em] text-ink-3">指纹</span>
+        <span class="break-all font-num text-[12px] text-ink-2">SHA-256 {{ appState.cursorCAStatus.fingerprint }}</span>
+      </div>
     </div>
   </section>
 </template>

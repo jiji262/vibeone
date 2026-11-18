@@ -20,6 +20,6 @@ const staleLabel = computed(() => (settled.value
 <template>
   <span v-if="ageText" class="center-row shrink-0 gap-2 font-num text-[12.5px] text-ink-3">
     {{ ageText }}
-    <span v-if="staleLabel" class="bg-chip px-2 py-1 text-[11.5px] font-medium text-ink-3">{{ staleLabel }}</span>
+    <span v-if="staleLabel" class="rounded-badge bg-chip px-2 py-0.5 text-[11.5px] font-medium text-ink-3">{{ staleLabel }}</span>
   </span>
 </template>

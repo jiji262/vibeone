@@ -17,7 +17,7 @@ const props = defineProps({
   allowVisibilityToggle: { type: Boolean, default: false },
   // 未聚焦、未报错时的描边色。直接传 class 会输给这里的 border-transparent（tailwind 产物里它排在后面），
   // 所以单开一个口子；聚焦与报错仍由下方 tone 接管。
-  borderClass: { type: String, default: "border-transparent" },
+  borderClass: { type: String, default: "border-hairline" },
 });
 
 const emit = defineEmits(["update:modelValue"]);
@@ -33,15 +33,15 @@ const inputType = computed(() => {
 });
 
 const sizeClass = computed(() => ({
-  sm: "h-[34px] rounded-sm px-3 text-[14px]",
-  md: "h-[38px] rounded px-[14px] text-[14.5px]",
-  lg: "h-[52px] rounded-lg px-[18px] text-[18px] tracking-[0.06em]",
+  sm: "h-[34px] rounded px-3 text-[13.5px]",
+  md: "h-[38px] rounded-md px-[14px] text-[14px]",
+  lg: "h-[50px] rounded-lg px-4 text-[16.5px] tracking-[0.05em]",
 }[props.size]));
 
 const toneClass = computed(() =>
   props.invalid
-    ? "bg-card border-[1.5px] border-danger shadow-ring-danger"
-    : `border-[1.5px] ${props.borderClass} bg-field focus:border-accent focus:bg-card focus:shadow-ring`,
+    ? "bg-card border border-danger shadow-ring-danger"
+    : `border ${props.borderClass} bg-field hover:border-hairline-strong focus:border-accent focus:bg-card focus:shadow-ring`,
 );
 
 watch(

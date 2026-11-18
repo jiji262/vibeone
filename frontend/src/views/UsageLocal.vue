@@ -160,6 +160,17 @@ watch(scanRows, (entries) => {
   }
 });
 
+const PRIMARY_KPI_ACCENT = {
+  estimated_cost_micro_usd: { bar: "bg-cost", dot: "bg-cost", pill: "bg-cost-tint text-cost-ink" },
+  tokens: { bar: "bg-ink-2", dot: "bg-ink-2", pill: "bg-well text-ink-2" },
+  input_tokens: { bar: "bg-info", dot: "bg-info", pill: "bg-info-tint text-info-ink" },
+  output_tokens: { bar: "bg-output", dot: "bg-output", pill: "bg-output-tint text-output-ink" },
+  cache_tokens: { bar: "bg-cache", dot: "bg-cache", pill: "bg-cache-tint text-cache-ink" },
+};
+
+const primaryKpis = computed(() => kpiRows.value[0] || []);
+const secondaryKpis = computed(() => kpiRows.value[1] || []);
+
 onMounted(() => {
   void store.loadDashboard();
   void store.loadHealth();
@@ -174,101 +185,137 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto px-6 pb-8 xl:px-10 [&>*]:shrink-0">
-    <!-- 页头与其他页同规格(pt-[26px]、下距 20px):外层 gap-3.5 已占 14px,这里只补 pb-1.5 -->
-    <header class="flex flex-wrap items-center gap-x-5 gap-y-3 pb-1.5 pt-[26px]">
-      <div class="min-w-0">
-        <h1 class="text-[26px] font-semibold tracking-[-0.02em]">用量</h1>
-        <p class="mt-[5px] text-[14px] text-ink-2">
-          <span>Claude Code、Codex 的本机历史</span> ·
-          <button
-            type="button"
-            class="text-accent-ink transition-colors hover:brightness-110"
-            @click="router.push('/clients/cursor/usage')"
-          >Cursor 用量 →</button>
-        </p>
+  <div class="flex h-full min-h-0 flex-col">
+    <div class="min-h-0 flex-1 overflow-y-auto">
+      <div class="mx-auto flex w-full max-w-[1220px] flex-col gap-5 px-7 pb-10 pt-7 xl:px-10">
+        <!-- ── 页头与时间/多维筛选控制舱 ── -->
+        <header class="atr-surface-hero flex flex-col gap-5 rounded-2xl border border-hairline px-7 py-6 shadow-hero">
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <div class="min-w-0">
+              <span class="rounded-badge border border-hairline bg-well/80 px-2.5 py-0.5 font-num text-[10.5px] font-semibold tracking-[0.14em] text-ink-3">LOCAL USAGE TELEMETRY</span>
+              <h1 class="mt-2.5 text-[28px] font-semibold tracking-[-0.024em] text-ink">本机用量</h1>
+              <p class="mt-1 text-[14.5px] text-ink-2">
+                <span>聚合 Claude Code、Codex 的本机会话历史与费用估算</span> ·
+                <button
+                  type="button"
+                  class="cursor-pointer rounded px-1 font-semibold text-accent-ink outline-none transition hover:brightness-110 focus-visible:shadow-ring"
+                  @click="router.push('/clients/cursor/usage')"
+                >Cursor 用量 →</button>
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <SegmentedControl :model-value="view" :options="VIEW_OPTIONS" aria-label="用量视图" @update:model-value="setView" />
+              <UsageExportButton :query="store.query" />
+              <button
+                type="button"
+                class="center-row h-[36px] cursor-pointer gap-1.5 rounded-md border border-accent bg-accent px-4 text-[13.5px] font-semibold text-accent-on shadow-soft outline-none transition hover:brightness-[1.06] active:scale-[0.985] focus-visible:shadow-ring disabled:cursor-not-allowed disabled:opacity-60"
+                :disabled="scanBusy || scanActive"
+                @click="scanNow"
+              >
+                <span class="icon-[mdi--refresh] text-[16px]" :class="{ 'animate-spin': scanBusy || scanActive }"></span>
+                {{ scanLabel }}
+              </button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5 border-t border-hairline pt-4">
+            <RangePills
+              :model-value="store.query.range"
+              :fromUTC="store.query.fromUTC || ''"
+              :toUTC="store.query.toUTC || ''"
+              @update:model-value="setRange"
+              @apply-custom="setCustomRange"
+            />
+            <div class="ml-auto flex flex-wrap items-center gap-2">
+              <FilterMenu label="工具" :options="optionsFor('tool')" :model-value="store.query.tools" @update:model-value="setDimension('tools', $event)" />
+              <FilterMenu label="模型" :options="optionsFor('model')" :model-value="store.query.models" @update:model-value="setDimension('models', $event)" />
+              <FilterMenu label="项目" :options="optionsFor('project')" :model-value="store.query.projects" @update:model-value="setDimension('projects', $event)" />
+              <FilterMenu label="终端" :options="optionsFor('terminal')" :model-value="store.query.terminals" @update:model-value="setDimension('terminals', $event)" />
+            </div>
+          </div>
+        </header>
+
+        <div v-if="scanError || store.error" class="rounded-xl border border-danger-edge bg-danger-surface px-4 py-3 text-[13.5px] text-danger-deepink">
+          {{ scanError || store.error }}
+        </div>
+
+        <ScanBanner :rows="scanPaused ? [] : bannerRows" :paused="scanPaused" :busy="scanBusy" :refining="scanRefining" :status="scanStatus" @pause="pauseScan" @resume="scanNow" />
+
+        <div v-if="scanFinished" class="flex items-center gap-2.5 rounded-xl border border-accent/35 bg-accent-tint px-5 py-3.5 shadow-soft">
+          <span class="icon-[mdi--check] text-[17px] text-accent-ink"></span>
+          <span class="text-[13.5px] font-semibold text-accent-ink">本机历史扫描完成</span>
+          <span class="text-[12.5px] text-accent-ink">{{ scanCompletionText }}</span>
+          <button type="button" class="center-row ml-auto size-6 cursor-pointer rounded border border-transparent text-accent-ink outline-none hover:border-hairline hover:bg-card focus-visible:shadow-ring" @click="scanFinished = false">
+            <span class="icon-[ic--round-close] text-[15px]"></span>
+          </button>
+        </div>
+
+        <div v-if="view === 'overview' && usageEmpty" class="rounded-2xl border border-dashed border-dash bg-card px-8 py-14 text-center shadow-soft">
+          <img :src="ownKeyArt" alt="一把钥匙连着一只计量表的示意图" class="atr-art mx-auto w-[300px]" />
+          <div class="mt-5 text-[19px] font-semibold tracking-[-0.015em] text-ink">这段时间还没有用量</div>
+          <p class="mx-auto mt-2 max-w-[440px] text-[14px] leading-[1.7] text-ink-2">
+            用量来自 Claude Code、Codex 在这台电脑上的历史记录。点右上角「立即扫描」读取一次，或者调宽时间范围。
+          </p>
+        </div>
+
+        <template v-else-if="view === 'overview'">
+          <!-- 主指标带：费用与四类 Token，带圆润色标条与卡片浮层质感 -->
+          <div class="grid grid-cols-2 gap-3.5 lg:grid-cols-5">
+            <div
+              v-for="kpi in primaryKpis"
+              :key="kpi.key"
+              class="relative flex flex-col gap-2.5 overflow-hidden rounded-2xl border border-hairline bg-card px-5 pb-4 pt-4.5 shadow-soft"
+              :title="kpi.note || undefined"
+            >
+              <span class="absolute inset-x-0 top-0 h-[3px]" :class="PRIMARY_KPI_ACCENT[kpi.key]?.bar || 'bg-hairline-strong'"></span>
+              <div class="center-row gap-2 text-[12.5px] font-semibold text-ink-2">
+                <span class="size-2 shrink-0 rounded-full" :class="PRIMARY_KPI_ACCENT[kpi.key]?.dot || 'bg-dot'"></span>
+                <span>{{ kpi.label }}</span>
+              </div>
+              <span v-if="showSkeleton && kpi.value === '—'" class="h-7 w-24 animate-pulse rounded bg-track-2"></span>
+              <span v-else class="font-num text-[27px] font-semibold leading-none tracking-[-0.025em]" :class="kpi.tone">{{ kpi.value }}</span>
+              <span v-if="kpi.details.length" class="font-num text-[11.5px] leading-[1.45]" :class="kpi.detailTone">
+                <template v-for="(part, index) in kpi.details" :key="index"><span v-if="index"> · </span>{{ part }}</template>
+              </span>
+            </div>
+          </div>
+
+          <!-- 次级活动账本：时长、会话与消息密度合并为圆角单框表，拉开主次层级 -->
+          <div
+            v-if="secondaryKpis.length"
+            class="grid grid-cols-2 divide-x divide-y divide-hairline overflow-hidden rounded-2xl border border-hairline bg-card shadow-soft lg:grid-cols-5 lg:divide-y-0"
+          >
+            <div
+              v-for="kpi in secondaryKpis"
+              :key="kpi.key"
+              class="flex flex-col gap-1 bg-well/35 px-5 py-3.5"
+              :title="kpi.note || undefined"
+            >
+              <div class="text-[12px] font-medium text-ink-3">{{ kpi.label }}</div>
+              <span v-if="showSkeleton && kpi.value === '—'" class="h-5 w-16 animate-pulse rounded bg-track-2"></span>
+              <span v-else class="font-num text-[19px] font-semibold leading-snug tracking-[-0.015em]" :class="kpi.tone">{{ kpi.value }}</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 gap-4 xl:grid-cols-2">
+            <TrendCard :buckets="dashboard.dailyBuckets || []" :timezone="timezone" />
+            <HeatmapCard :cells="dashboard.heatmap || []" :timezone="timezone" />
+          </div>
+
+          <div class="grid grid-cols-1 gap-4 xl:grid-cols-2">
+            <DonutCard
+              v-for="item in LOCAL_DIMENSIONS"
+              :key="item.dimension"
+              :rankings="dashboard.rankings || []"
+              :dimension="item.dimension"
+              :title="item.title"
+              :icon="item.icon"
+            />
+          </div>
+        </template>
+
+        <RecordsTable v-else :api="usageApi" :filter="recordsFilter" />
       </div>
-      <div class="ml-auto flex items-center gap-2.5">
-        <SegmentedControl :model-value="view" :options="VIEW_OPTIONS" aria-label="用量视图" @update:model-value="setView" />
-        <UsageExportButton :query="store.query" />
-        <button
-          type="button"
-          class="center-row h-[36px] gap-1.5 rounded bg-accent px-4 text-[13.5px] font-medium text-accent-on transition-opacity disabled:opacity-60"
-          :disabled="scanBusy || scanActive"
-          @click="scanNow"
-        >
-          <span class="icon-[mdi--refresh] text-[16px]" :class="{ 'animate-spin': scanBusy || scanActive }"></span>
-          {{ scanLabel }}
-        </button>
-      </div>
-    </header>
-
-    <div class="flex flex-wrap items-center gap-2.5">
-      <RangePills
-        :model-value="store.query.range"
-        :fromUTC="store.query.fromUTC || ''"
-        :toUTC="store.query.toUTC || ''"
-        @update:model-value="setRange"
-        @apply-custom="setCustomRange"
-      />
-      <div class="ml-auto flex flex-wrap items-center gap-2.5">
-        <FilterMenu label="工具" :options="optionsFor('tool')" :model-value="store.query.tools" @update:model-value="setDimension('tools', $event)" />
-        <FilterMenu label="模型" :options="optionsFor('model')" :model-value="store.query.models" @update:model-value="setDimension('models', $event)" />
-        <FilterMenu label="项目" :options="optionsFor('project')" :model-value="store.query.projects" @update:model-value="setDimension('projects', $event)" />
-        <FilterMenu label="终端" :options="optionsFor('terminal')" :model-value="store.query.terminals" @update:model-value="setDimension('terminals', $event)" />
-      </div>
     </div>
-
-    <div v-if="scanError || store.error" class="rounded-xl bg-danger-tint px-3.5 py-2.5 text-[13px] text-danger-deepink">
-      {{ scanError || store.error }}
-    </div>
-
-    <ScanBanner :rows="scanPaused ? [] : bannerRows" :paused="scanPaused" :busy="scanBusy" :refining="scanRefining" :status="scanStatus" @pause="pauseScan" @resume="scanNow" />
-
-    <div v-if="scanFinished" class="flex items-center gap-2.5 rounded-3xl bg-accent-tint px-[26px] py-3.5">
-      <span class="icon-[mdi--check] text-[17px] text-accent-ink"></span>
-      <span class="text-[13.5px] font-medium text-accent-ink">本机历史扫描完成</span>
-      <span class="text-[12.5px] text-accent-ink">{{ scanCompletionText }}</span>
-      <button type="button" class="center-row ml-auto size-6 rounded-full text-accent-ink hover:bg-card" @click="scanFinished = false">
-        <span class="icon-[ic--round-close] text-[15px]"></span>
-      </button>
-    </div>
-
-    <div v-if="view === 'overview' && usageEmpty" class="border border-dashed border-dash bg-well px-8 py-12 text-center">
-      <img :src="ownKeyArt" alt="一把钥匙连着一只计量表的示意图" class="atr-art mx-auto w-[320px]" />
-      <div class="mt-5 text-[18px] font-semibold tracking-[-0.01em]">这段时间还没有用量</div>
-      <p class="mx-auto mt-2 max-w-[440px] text-[14px] leading-[1.7] text-ink-2">
-        用量来自 Claude Code、Codex 在这台电脑上的历史记录。点右上角「立即扫描」读取一次，或者调宽时间范围。
-      </p>
-    </div>
-    <template v-else-if="view === 'overview'">
-    <div v-for="(row, rowIndex) in kpiRows" :key="rowIndex" class="grid grid-cols-2 gap-3.5 lg:grid-cols-5">
-      <div v-for="kpi in row" :key="kpi.key" class="flex flex-col gap-2 rounded-2xl bg-card px-5 pb-3.5 pt-4 shadow-card" :title="kpi.note || undefined">
-        <div class="text-[13px] text-ink-2">{{ kpi.label }}</div>
-        <span v-if="showSkeleton && kpi.value === '—'" class="h-6 w-24 animate-pulse rounded bg-track-2"></span>
-        <span v-else class="font-num text-[24px] font-medium leading-none tracking-[-0.02em]" :class="kpi.tone">{{ kpi.value }}</span>
-        <span v-if="kpi.details.length" class="font-num text-[11px]" :class="kpi.detailTone">
-          <template v-for="(part, index) in kpi.details" :key="index"><span v-if="index"> · </span>{{ part }}</template>
-        </span>
-      </div>
-    </div>
-
-    <div class="grid grid-cols-1 gap-3.5 xl:grid-cols-2">
-      <TrendCard :buckets="dashboard.dailyBuckets || []" :timezone="timezone" />
-      <HeatmapCard :cells="dashboard.heatmap || []" :timezone="timezone" />
-    </div>
-
-    <div class="grid grid-cols-1 gap-3.5 xl:grid-cols-2">
-      <DonutCard
-        v-for="item in LOCAL_DIMENSIONS"
-        :key="item.dimension"
-        :rankings="dashboard.rankings || []"
-        :dimension="item.dimension"
-        :title="item.title"
-        :icon="item.icon"
-      />
-    </div>
-    </template>
-    <RecordsTable v-else :api="usageApi" :filter="recordsFilter" />
   </div>
 </template>

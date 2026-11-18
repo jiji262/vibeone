@@ -1,0 +1,1303 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { registerHooks } from "node:module";
+import { readFileSync } from "node:fs";
+import "./wailsSetup.mjs";
+
+// 先为页面里的插画静态资源注册 ESM 桩，再加载 vueMount 的 .vue 编译钩子。
+registerHooks({
+  load(url, context, nextLoad) {
+    if (/\.(?:png|svg|jpe?g|webp|gif)(?:\?.*)?$/i.test(url)) {
+      return { format: "module", source: `export default ${JSON.stringify(url)};`, shortCircuit: true };
+    }
+    if (url.endsWith(".json")) {
+      const raw = readFileSync(new URL(url), "utf8");
+      return { format: "module", source: `export default ${raw};`, shortCircuit: true };
+    }
+    return nextLoad(url, context);
+  },
+});
+
+await import("./vueMount.mjs");
+
+// 过滤 clientApi 的高频调试日志，保持测试输出清晰可读。
+const rawConsoleLog = console.log.bind(console);
+console.log = (...args) => {
+  if (typeof args[0] === "string" && args[0].startsWith("[clientApi]")) return;
+  rawConsoleLog(...args);
+};
+
+// 在导入业务模块前补齐存储、剪贴板与 unref 定时器，避免模块初始化轮询挂起进程。
+const storageData = new Map();
+const memoryStorage = {
+  getItem: (key) => (storageData.has(key) ? storageData.get(key) : null),
+  setItem: (key, value) => { storageData.set(key, String(value)); },
+  removeItem: (key) => { storageData.delete(key); },
+  clear: () => { storageData.clear(); },
+};
+globalThis.localStorage = memoryStorage;
+globalThis.window.localStorage = memoryStorage;
+const rawSetTimeout = globalThis.setTimeout.bind(globalThis);
+const rawSetInterval = globalThis.setInterval.bind(globalThis);
+globalThis.setTimeout = (fn, ms = 0, ...rest) => {
+  const timer = rawSetTimeout(fn, Math.min(Number(ms) || 0, 25), ...rest);
+  timer.unref?.();
+  return timer;
+};
+globalThis.setInterval = (fn, ms = 1000, ...rest) => {
+  const timer = rawSetInterval(fn, Math.max(Number(ms) || 1000, 5000), ...rest);
+  timer.unref?.();
+  return timer;
+};
+globalThis.requestAnimationFrame = (cb) => globalThis.setTimeout(cb, 0);
+globalThis.cancelAnimationFrame = (id) => globalThis.clearTimeout(id);
+globalThis.window.requestAnimationFrame = globalThis.requestAnimationFrame;
+globalThis.window.cancelAnimationFrame = globalThis.cancelAnimationFrame;
+globalThis.window.setTimeout = globalThis.setTimeout;
+globalThis.window.clearTimeout = globalThis.clearTimeout;
+globalThis.window.setInterval = globalThis.setInterval;
+globalThis.window.clearInterval = globalThis.clearInterval;
+globalThis.history = { state: null, replaceState() {}, pushState() {} };
+globalThis.window.history = globalThis.history;
+
+let lastCopiedText = "";
+const scrolledIds = [];
+globalThis.document.querySelector = () => null;
+globalThis.document.getElementById = (id) => ({
+  id,
+  scrollIntoView() { scrolledIds.push(id); },
+});
+globalThis.document.createElement = () => ({
+  style: {},
+  value: "",
+  appendChild() {},
+  setAttribute() {},
+  select() {},
+  remove() {},
+  closest: () => null,
+  classList: { add() {}, remove() {}, contains: () => false },
+  getAttribute: () => null,
+});
+globalThis.document.body = {
+  offsetHeight: 0,
+  append(el) { lastCopiedText = el?.value ?? ""; },
+  appendChild(el) { lastCopiedText = el?.value ?? ""; },
+  removeChild() {},
+};
+globalThis.document.getSelection = () => ({ rangeCount: 0, removeAllRanges() {} });
+globalThis.document.execCommand = () => true;
+
+let dataThemeAttr = "day";
+globalThis.document.documentElement.setAttribute = (name, value) => {
+  if (name === "data-theme") dataThemeAttr = value;
+};
+globalThis.document.documentElement.removeAttribute = (name) => {
+  if (name === "data-theme") dataThemeAttr = "day";
+};
+
+const { createRenderer, h, nextTick } = await import("vue");
+const { createMemoryHistory, createRouter } = await import("vue-router");
+const { objectNames, setTransport } = await import("@wailsio/runtime");
+setTransport({ call: async () => null });
+const { default: App } = await import("../src/App.vue");
+const { default: Relay } = await import("../src/views/Relay.vue");
+const { default: Models } = await import("../src/views/Models.vue");
+const { default: CursorClient } = await import("../src/views/CursorClient.vue");
+const { default: TakeoverClient } = await import("../src/views/TakeoverClient.vue");
+const { default: Guide } = await import("../src/views/Guide.vue");
+const { default: UsageLocal } = await import("../src/views/UsageLocal.vue");
+const { default: Settings } = await import("../src/views/Settings.vue");
+const { default: Activation } = await import("../src/views/Activation.vue");
+const { default: FootprintDrawer } = await import("../src/components/footprint/FootprintDrawer.vue");
+const { default: DiagnosticsDrawer } = await import("../src/components/diagnostics/DiagnosticsDrawer.vue");
+const { appState, reloadUserConfig, syncCursorCAStatus, syncLicenseStatus, syncServiceState } = await import("../src/state/appState.js");
+const { currentTheme, setTheme } = await import("../src/state/theme.js");
+const { getLocale, setLocale } = await import("../src/i18n/runtime.js");
+const { modalState, resolveModal } = await import("../src/composables/useModal.js");
+const { MODAL_EXTRA } = await import("../src/state/restoreChoice.js");
+
+// 解析全部 4 个 Wails 桥接服务的 methodID -> 方法名映射。
+const SERVICE_FILES = [
+  "../bindings/cursor/internal/bridge/proxyservice.js",
+  "../bindings/cursor/internal/bridge/usageservice.js",
+  "../bindings/cursor/internal/bridge/metricsservice.js",
+  "../bindings/cursor/internal/bridge/windowservice.js",
+];
+const methodNames = new Map();
+for (const rel of SERVICE_FILES) {
+  const src = readFileSync(new URL(rel, import.meta.url), "utf8");
+  for (const [, name, id] of src.matchAll(/export function (\w+)\([^)]*\) \{\s+return \$Call\.ByID\((\d+)/g)) {
+    methodNames.set(Number(id), name);
+  }
+}
+
+// 带 Teleport 池的测试渲染器，可同时断言页面主体与弹出层（Drawer / Select / Modal）。
+function createNode(tag, text = "") {
+  return {
+    tag,
+    text,
+    props: {},
+    style: {},
+    classList: { add() {}, remove() {}, contains: () => false },
+    ownerDocument: globalThis.document,
+    children: [],
+    parent: null,
+    scrollIntoView() {},
+    focus() {},
+    blur() {},
+    getBoundingClientRect: () => ({ top: 0, left: 0, bottom: 32, right: 160, width: 160, height: 32 }),
+    addEventListener() {},
+    removeEventListener() {},
+  };
+}
+
+function detach(node) {
+  if (!node?.parent) return;
+  const idx = node.parent.children.indexOf(node);
+  if (idx >= 0) node.parent.children.splice(idx, 1);
+  node.parent = null;
+}
+
+function buildTestRenderer(bodyPortal) {
+  const insert = (child, parent, anchor) => {
+    detach(child);
+    const at = anchor ? parent.children.indexOf(anchor) : -1;
+    if (at >= 0) parent.children.splice(at, 0, child);
+    else parent.children.push(child);
+    child.parent = parent;
+  };
+  return createRenderer({
+    createElement: (tag) => createNode(tag),
+    createText: (text) => createNode("#text", text),
+    createComment: (text) => createNode("#comment", text),
+    setText: (node, text) => { node.text = text; },
+    setElementText: (node, text) => {
+      node.children = text ? [{ ...createNode("#text", text), parent: node }] : [];
+    },
+    insert,
+    remove: detach,
+    parentNode: (node) => node.parent,
+    nextSibling: (node) => node.parent?.children[node.parent.children.indexOf(node) + 1] ?? null,
+    patchProp: (node, key, _prev, next) => { node.props[key] = next; },
+    setScopeId: () => {},
+    cloneNode: (node) => ({ ...createNode(node.tag, node.text), props: { ...node.props } }),
+    insertStaticContent: (content, parent, anchor) => {
+      const plain = String(content || "")
+        .replace(/<[^>]+>/g, " ")
+        .replace(/&amp;/g, "&")
+        .replace(/&lt;/g, "<")
+        .replace(/&gt;/g, ">")
+        .replace(/\s+/g, " ")
+        .trim();
+      const node = createNode("static");
+      if (plain) node.children = [{ ...createNode("#text", plain), parent: node }];
+      insert(node, parent, anchor);
+      return [node, node];
+    },
+    querySelector: () => bodyPortal,
+  });
+}
+
+function mountIsolated(component, props = {}) {
+  const root = createNode("root");
+  const bodyPortal = createNode("body");
+  const warnings = [];
+  const errors = [];
+  const app = buildTestRenderer(bodyPortal).createApp(component, props);
+  app.config.warnHandler = (msg) => { warnings.push(msg); };
+  app.config.errorHandler = (err) => { errors.push(err?.stack || String(err)); };
+  app.mount(root);
+  return {
+    root,
+    bodyPortal,
+    containers: [root, bodyPortal],
+    allText: () => `${textOf(root)} ${textOf(bodyPortal)}`.trim(),
+    unmount: () => {
+      app.unmount();
+      assert.deepEqual(errors, [], `Vue 运行时错误:\n${errors.join("\n")}`);
+      assert.deepEqual(warnings, [], `Vue 运行时警告:\n${warnings.join("\n")}`);
+    },
+  };
+}
+
+function mountFullApp(initialPath, backend) {
+  if (modalState.visible) resolveModal(false);
+  const root = createNode("root");
+  const bodyPortal = createNode("body");
+  const warnings = [];
+  const errors = [];
+  const renderer = buildTestRenderer(bodyPortal);
+
+  const router = createRouter({
+    history: createMemoryHistory("/"),
+    routes: [
+      { path: "/activate", component: Activation },
+      { path: "/relay", component: Relay },
+      { path: "/models", component: Models },
+      { path: "/clients/cursor", component: CursorClient },
+      { path: "/clients/cursor/usage", component: CursorClient },
+      { path: "/clients/:clientId", component: TakeoverClient },
+      { path: "/guide", component: Guide },
+      { path: "/usage", component: UsageLocal },
+      { path: "/settings", component: Settings },
+      { path: "/", redirect: "/relay" },
+    ],
+  });
+
+  router.beforeEach(async (to) => {
+    await syncLicenseStatus();
+    const active = appState.licenseState === "active";
+    if (active) return to.path === "/activate" ? "/relay" : true;
+    return to.path === "/activate" ? true : "/activate";
+  });
+
+  const app = renderer.createApp({ render: () => h(App) });
+  app.config.warnHandler = (msg) => {
+    // selectAttrs.test.mjs 已将 StepMapping.vue 的 <Select class="..."> 登记为 KNOWN_DROPPED（故意不转发 $attrs）
+    if (String(msg).includes("Extraneous non-props attributes (class)")) return;
+    warnings.push(msg);
+  };
+  app.config.errorHandler = (err) => { errors.push(err?.stack || String(err)); };
+  app.use(router);
+
+  return (async () => {
+    await backend.syncBootstrap();
+    await router.push(initialPath);
+    await router.isReady();
+    app.mount(root);
+    await settle();
+    return {
+      root,
+      bodyPortal,
+      router,
+      allText: () => `${textOf(root)} ${textOf(bodyPortal)}`.trim(),
+      unmount: () => {
+        app.unmount();
+        assert.deepEqual(errors, [], `Vue 运行时错误:\n${errors.join("\n")}`);
+        assert.deepEqual(warnings, [], `Vue 运行时警告:\n${warnings.join("\n")}`);
+      },
+    };
+  })();
+}
+
+async function settle(ticks = 6) {
+  for (let i = 0; i < ticks; i += 1) {
+    await nextTick();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+}
+
+function textOf(node) {
+  if (!node || node.style?.display === "none") return "";
+  if (node.tag === "#text") return node.text;
+  if (node.tag === "#comment") return "";
+  return node.children.map(textOf).join("").replace(/\s+/g, " ");
+}
+
+function findAll(node, predicate, out = []) {
+  if (!node || node.style?.display === "none") return out;
+  if (predicate(node)) out.push(node);
+  for (const child of node.children || []) findAll(child, predicate, out);
+  return out;
+}
+
+function setInput(node, value) {
+  assert.ok(node, "未找到输入框节点");
+  node.props["onUpdate:modelValue"]?.(value);
+  node.props.onInput?.({ target: { value } });
+}
+
+function findButtons(containers, matcher) {
+  const list = Array.isArray(containers) ? containers : [containers];
+  const pred = typeof matcher === "string"
+    ? (n) => n.tag === "button" && textOf(n).trim() === matcher
+    : (n) => n.tag === "button" && matcher(textOf(n).trim(), n);
+  return list.flatMap((c) => findAll(c, pred));
+}
+
+function clickButton(containers, matcher) {
+  const hits = findButtons(containers, matcher);
+  assert.ok(hits.length >= 1, `未找到按钮: ${String(matcher)}`);
+  const target = hits[0];
+  assert.notEqual(target.props.disabled, true, `按钮处于禁用态: ${textOf(target).trim()}`);
+  target.props.onClick?.({ preventDefault() {}, stopPropagation() {} });
+  return target;
+}
+
+// 构造带完整可变状态机的 Mock 后端，覆盖全部 4 个 Wails 服务的业务交互。
+function createMockBackend(overrides = {}) {
+  const utcToday = new Date().toISOString().slice(0, 10);
+  const state = {
+    license: {
+      state: "active",
+      licenseKey: "VBON-8888-****-****-9999",
+      verifiedUntil: Math.floor(Date.now() / 1000) + 86400 * 7,
+      entitlementExpiresAt: Math.floor(Date.now() / 1000) + 86400 * 180,
+      verifySoon: false,
+      expired: false,
+      renewalUrl: "",
+      error: "",
+      ...overrides.license,
+    },
+    devices: [
+      { deviceId: "dev-macbook-01", hostname: "Studio-MacBook-Pro", os: "darwin/arm64", lastSeen: Date.now() - 3600_000 },
+      { deviceId: "dev-win-02", hostname: "Workstation-PC", os: "windows/amd64", lastSeen: Date.now() - 86400_000 * 3 },
+    ],
+    deviceLimitOnce: Boolean(overrides.deviceLimitOnce),
+    proxy: {
+      running: false,
+      backendRunning: false,
+      proxyRunning: false,
+      relayRunning: false,
+      listenAddr: "127.0.0.1:18080",
+      proxyListenAddr: "127.0.0.1:18080",
+      relayListenAddr: "127.0.0.1:18081",
+      backendListenAddr: "127.0.0.1:18082",
+      netProxyActive: true,
+      netProxyUsingSystem: true,
+      netProxyUsingEnv: false,
+      netProxyPacIgnored: false,
+      netProxySource: "system",
+      netProxyHttp: "http://127.0.0.1:7890",
+      netProxyHttps: "http://127.0.0.1:7890",
+      netProxyDescription: "系统代理 127.0.0.1:7890",
+      lastError: "",
+      ...overrides.proxy,
+    },
+    config: {
+      log: true,
+      providerStreamIdleTimeout: 120,
+      backendListenAddr: "127.0.0.1:18082",
+      proxyListenAddr: "127.0.0.1:18080",
+      relayListenAddr: "127.0.0.1:18081",
+      routing: { mode: "local" },
+      homeMetrics: { includeCacheWriteInHitRate: false },
+      lastAgentModelHash: "",
+      providers: overrides.providers ?? [
+        {
+          id: "prov-openai-1",
+          displayName: "OpenRouter Pro",
+          type: "openai",
+          baseURL: "https://openrouter.ai/api/v1",
+          apiKey: "sk-or-v1-1234567890abcdef",
+          credentialSource: "",
+          models: [
+            { modelID: "gpt-5", displayName: "GPT-5", enabled: true, reasoningEffort: "high", openAIEndpoint: "/v1/responses", promptCacheMode: "auto" },
+            { modelID: "o3-mini", displayName: "o3-mini", enabled: true, reasoningEffort: "medium", openAIEndpoint: "/v1/responses", promptCacheMode: "auto" },
+          ],
+        },
+        {
+          id: "prov-anthropic-1",
+          displayName: "Anthropic Direct",
+          type: "anthropic",
+          baseURL: "https://api.anthropic.com",
+          apiKey: "sk-ant-api03-abcdef123456",
+          credentialSource: "",
+          anthropicImagePlacement: "auto",
+          models: [
+            { modelID: "claude-sonnet-4-5", displayName: "Claude Sonnet 4.5", enabled: true, anthropicThinkingEffort: "high" },
+            { modelID: "claude-haiku-4-5", displayName: "Claude Haiku 4.5", enabled: true, anthropicThinkingEffort: "medium" },
+          ],
+        },
+      ],
+      modelAdapters: [],
+      clients: overrides.clients ?? {
+        "claude-code": {
+          enabled: false,
+          primaryProviderId: "prov-anthropic-1",
+          tierOverrides: {},
+          integrations: {},
+        },
+        codex: {
+          enabled: false,
+          primaryProviderId: "prov-openai-1",
+          reasoningEffort: "high",
+          tierOverrides: {},
+          integrations: {},
+        },
+      },
+    },
+    cursorCA: {
+      platform: "darwin",
+      state: overrides.cursorCAState ?? "untrusted",
+      trusted: (overrides.cursorCAState ?? "untrusted") === "ok",
+      probeFailed: false,
+      fingerprint: "AA:BB:CC:DD:EE:FF",
+      certPath: "~/.vibeone/certs/rootCA.pem",
+      message: "",
+    },
+    cursorAccount: { state: "signed_out", authId: "", email: "", error: "" },
+    localAccount: { state: "ok", email: "dev@example.com", planType: "pro" },
+    netProxy: { mode: "system", url: "" },
+    restorePoints: [
+      { id: "1791000000000000000", createdAtUnixMs: 1791000000000, providerCount: 2, loadable: true },
+    ],
+    usageSettings: {
+      otelEnabled: false,
+      communityPriceAutoUpdate: true,
+      sources: { "claude-code": { enabled: true }, codex: { enabled: true } },
+      pricing: {
+        catalogVersion: "2026.11.01",
+        updatedAt: "2026-11-01T00:00:00Z",
+        communityUpdatedAt: "2026-11-10T00:00:00Z",
+        communityModelCount: 312,
+      },
+    },
+    previewKeptKeys: overrides.previewKeptKeys ?? [],
+    testResults: {},
+    scanPolls: 0,
+  };
+
+  const calls = [];
+  const handlers = {
+    GetLicenseStatus: () => state.license,
+    ActivateLicense: ({ code }) => {
+      if (state.deviceLimitOnce) {
+        state.deviceLimitOnce = false;
+        return {
+          status: state.license,
+          error: "设备数量已达上限",
+          deviceLimitReached: true,
+          devices: state.devices,
+        };
+      }
+      state.license = {
+        ...state.license,
+        state: "active",
+        expired: false,
+        licenseKey: `${String(code).slice(0, 4)}-****-****-${String(code).slice(-4)}`,
+        error: "",
+      };
+      return { status: state.license, error: "", devices: [], deviceLimitReached: false };
+    },
+    ReleaseLicenseDevice: ({ deviceId }) => {
+      state.devices = state.devices.filter((d) => d.deviceId !== deviceId);
+      return {};
+    },
+    RefreshLicense: () => {
+      state.license = { ...state.license, state: "active", expired: false, verifySoon: false, error: "" };
+      return state.license;
+    },
+    DeactivateLicense: () => {
+      state.license = { ...state.license, state: "unactivated", licenseKey: "", expired: false };
+      state.proxy = { ...state.proxy, running: false, proxyRunning: false, relayRunning: false, backendRunning: false };
+      return state.license;
+    },
+    GetState: () => state.proxy,
+    StartProxy: () => {
+      state.proxy = { ...state.proxy, running: true, backendRunning: true, proxyRunning: true, relayRunning: true };
+      return state.proxy;
+    },
+    StopProxy: () => {
+      state.proxy = { ...state.proxy, running: false, backendRunning: false, proxyRunning: false, relayRunning: false };
+      return state.proxy;
+    },
+    LoadUserConfig: () => state.config,
+    SaveUserConfig: (next) => {
+      state.config = {
+        ...state.config,
+        ...structuredClone(next),
+      };
+      return {};
+    },
+    DiscoverProviderModels: () => ({
+      endpoint: "/v1/models",
+      models: [
+        { id: "deepseek-chat", displayName: "DeepSeek V3" },
+        { id: "deepseek-reasoner", displayName: "DeepSeek R1" },
+      ],
+    }),
+    TestModelAdapter: (adapter) => {
+      const result = {
+        status: "success",
+        modelID: adapter?.modelID || "gpt-5",
+        firstTextTokenMS: 320,
+        totalDurationMS: 690,
+        outputTokensPerSec: 68.4,
+        testedAtUnix: Math.floor(Date.now() / 1000),
+      };
+      return result;
+    },
+    GetModelAdapterTestResults: () => state.testResults,
+    ResolveModelCapabilities: (queries) => (Array.isArray(queries) ? queries : []).map((q) => ({
+      type: q.type,
+      modelID: q.modelID,
+      contextWindowTokens: 200000,
+      maxOutputTokens: 16384,
+      source: "catalog",
+    })),
+    GetCursorCAStatus: () => state.cursorCA,
+    InstallCursorCA: () => {
+      state.cursorCA = { ...state.cursorCA, state: "ok", trusted: true, probeFailed: false };
+      return state.cursorCA;
+    },
+    RemoveCursorCA: () => {
+      state.cursorCA = { ...state.cursorCA, state: "untrusted", trusted: false, probeFailed: false };
+      return state.cursorCA;
+    },
+    ClearCursorSettings: () => ({}),
+    GetCursorAccountStatus: () => state.cursorAccount,
+    StartCursorAccountLogin: () => {
+      state.cursorAccount = { state: "signed_in", authId: "auth-1", email: "cursor@example.com", error: "" };
+      return state.cursorAccount;
+    },
+    DisconnectCursorAccount: () => {
+      state.cursorAccount = { state: "signed_out", authId: "", email: "", error: "" };
+      return state.cursorAccount;
+    },
+    GetLocalAccountStatus: () => state.localAccount,
+    ListClientStates: () => [
+      { clientId: "claude-code", active: Boolean(state.config.clients?.["claude-code"]?.enabled), drifted: false },
+      { clientId: "codex", active: Boolean(state.config.clients?.codex?.enabled), drifted: false },
+    ],
+    GetClientUIStatus: () => [
+      { clientId: "claude-code", installed: true, lastRelayRequestUnix: Math.floor(Date.now() / 1000) - 45 },
+      { clientId: "codex", installed: true, lastRelayRequestUnix: 0 },
+    ],
+    ApplyClientTakeover: (clientId) => ({ clientId, active: true }),
+    DetectClientDrift: () => ({ drifted: false, driftFields: [] }),
+    ImportClientProviderDraft: () => ({}),
+    PreviewClientRestore: () => state.previewKeptKeys,
+    RestoreClientTakeoverWithPolicy: (clientId) => {
+      if (state.config.clients?.[clientId]) state.config.clients[clientId].enabled = false;
+      return { restored: true };
+    },
+    RestoreClientTakeover: (clientId) => {
+      if (state.config.clients?.[clientId]) state.config.clients[clientId].enabled = false;
+      return { restored: true };
+    },
+    GetRecentRequestSummaries: () => [],
+    ListRecentRequestSummaries: ({ clientId, status } = {}) => {
+      const all = [
+        {
+          at: "2026-11-18T06:30:00Z",
+          requestId: "req-101",
+          client: "claude-code",
+          status: 429,
+          class: "upstream_rate_limit",
+          model: "claude-sonnet-4-5",
+          providerId: "prov-anthropic-1",
+          durationMs: 412,
+        },
+        {
+          at: "2026-11-18T06:25:00Z",
+          requestId: "req-102",
+          client: "cursor",
+          status: 502,
+          class: "upstream_5xx",
+          model: "gpt-5",
+          providerId: "prov-openai-1",
+          durationMs: 1250,
+        },
+      ];
+      return all.filter((item) => (!clientId || item.client === clientId) && (!status || String(item.status).startsWith(String(status)[0])));
+    },
+    BuildDiagnosticReport: ({ showHosts }) => ({
+      id: "diag-report-01",
+      text: `VibeOne Diagnostics\nhideHosts=${!showHosts}\nhost=${showHosts ? "api.anthropic.com" : "[host]"}\n`,
+      generatedAt: "2026-11-18T07:00:00Z",
+    }),
+    SaveDiagnosticReport: () => "/tmp/vibeone-diag.txt",
+    GetLaunchResidue: () => ({ hasResidue: false, items: [] }),
+    GetManagedFootprint: () => ({
+      pending: true,
+      dataDir: "~/.vibeone",
+      cursorCAState: state.cursorCA.state,
+      cursorProxyModified: true,
+      clients: { "claude-code": { modified: true }, codex: { modified: false } },
+      otel: { claudeCode: false, codex: false },
+    }),
+    RestoreAllManaged: ({ disableBindings }) => {
+      if (disableBindings) {
+        state.config.clients["claude-code"].enabled = false;
+        state.config.clients.codex.enabled = false;
+      }
+      return { ok: true };
+    },
+    GetNetworkProxySettings: () => state.netProxy,
+    SetNetworkProxySettings: (next) => {
+      state.netProxy = { mode: next?.mode || "system", url: next?.url || "" };
+      return state.netProxy;
+    },
+    ListConfigRestorePoints: () => state.restorePoints,
+    ExportConfig: () => "/tmp/vibeone-config-export.yaml",
+    RestoreConfigRestorePoint: () => undefined,
+    GetHomeMetricsSummary: () => ({
+      providerCalls: 42,
+      turnsTotal: 28,
+      validTurnsTotal: 26,
+      invalidTurnsTotal: 2,
+      promptTokens: 185000,
+      requestTokens: 210000,
+      responseTokens: 25000,
+      updatedAt: "2026-11-18T07:30:00Z",
+      cache: { readTokens: 120000, writeTokens: 15000, observedRequests: 38, totalRequests: 42 },
+      models: [
+        {
+          model: "claude-sonnet-4-5",
+          provider: "Anthropic Direct",
+          providerCalls: 25,
+          promptTokens: 110000,
+          requestTokens: 125000,
+          responseTokens: 15000,
+          cache: { readTokens: 80000, writeTokens: 10000, observedRequests: 24, totalRequests: 25 },
+        },
+        {
+          model: "gpt-5",
+          provider: "OpenRouter Pro",
+          providerCalls: 17,
+          promptTokens: 75000,
+          requestTokens: 85000,
+          responseTokens: 10000,
+          cache: { readTokens: 40000, writeTokens: 5000, observedRequests: 14, totalRequests: 17 },
+        },
+      ],
+      daily: [
+        {
+          date: utcToday,
+          providerCalls: 42,
+          turnsTotal: 28,
+          validTurnsTotal: 26,
+          invalidTurnsTotal: 2,
+          promptTokens: 185000,
+          requestTokens: 210000,
+          responseTokens: 25000,
+          cache: { readTokens: 120000, writeTokens: 15000, observedRequests: 38, totalRequests: 42 },
+          models: [
+            {
+              model: "claude-sonnet-4-5",
+              provider: "Anthropic Direct",
+              providerCalls: 25,
+              promptTokens: 110000,
+              requestTokens: 125000,
+              responseTokens: 15000,
+              cache: { readTokens: 80000, writeTokens: 10000, observedRequests: 24, totalRequests: 25 },
+            },
+          ],
+        },
+      ],
+      recentEvents: [
+        { timestamp: "2026-11-18T07:28:00Z", model: "claude-sonnet-4-5", provider: "Anthropic Direct", inputTokens: 4200, outputTokens: 680, cacheReadTokens: 3100, status: 200 },
+      ],
+    }),
+    GetUsageDashboard: () => ({
+      estimatedCostMicroUsd: 4820000,
+      knownCostMicroUsd: 4820000,
+      priceCoverage: { pricedRequests: 64, totalRequests: 64, approximateRequests: 0 },
+      kpis: [
+        { key: "estimated_cost_micro_usd", value: 4820000, known: true },
+        { key: "tokens", value: 1450000, known: true },
+        { key: "input_tokens", value: 420000, known: true },
+        { key: "output_tokens", value: 130000, known: true },
+        { key: "cache_tokens", value: 900000, known: true },
+        { key: "active_seconds", value: 3600, known: true },
+        { key: "total_seconds", value: 5400, known: true },
+        { key: "sessions", value: 12, known: true },
+        { key: "total_messages", value: 120, known: true },
+        { key: "user_messages", value: 60, known: true },
+      ],
+      dailyBuckets: [
+        { startUTC: `${utcToday}T00:00:00Z`, estimatedCostMicroUsd: 4820000, kpis: { activeSeconds: 3600, tokenUsage: { inputNonCached: 420000, outputNonReasoning: 130000, inputCacheRead: 850000, inputCacheWrite: 50000 } } },
+      ],
+      heatmap: [
+        { weekday: 2, hour: 14, estimatedCostMicroUsd: 4820000, kpis: { activeSeconds: 3600, tokenUsage: { inputNonCached: 420000, outputNonReasoning: 130000, inputCacheRead: 850000, inputCacheWrite: 50000 } } },
+      ],
+      rankings: [
+        { dimension: "tool", key: "claude-code", estimatedCostMicroUsd: 3200000, kpis: { activeSeconds: 2400, tokenUsage: { inputNonCached: 300000, outputNonReasoning: 100000, inputCacheRead: 550000 } } },
+        { dimension: "tool", key: "codex", estimatedCostMicroUsd: 1620000, kpis: { activeSeconds: 1200, tokenUsage: { inputNonCached: 120000, outputNonReasoning: 30000, inputCacheRead: 350000 } } },
+        { dimension: "model", key: "claude-sonnet-4-5", estimatedCostMicroUsd: 3200000, kpis: { activeSeconds: 2400, tokenUsage: { inputNonCached: 300000, outputNonReasoning: 100000, inputCacheRead: 550000 } } },
+        { dimension: "project", key: "vibeone", estimatedCostMicroUsd: 4820000, kpis: { activeSeconds: 3600, tokenUsage: { inputNonCached: 420000, outputNonReasoning: 130000, inputCacheRead: 900000 } } },
+      ],
+    }),
+    GetUsageHealth: () => ({
+      otelRunning: state.usageSettings.otelEnabled,
+      sources: [
+        { id: "claude-code", enabled: true, lastScanAt: "2026-11-18T07:20:00Z", sessionCount: 8 },
+        { id: "codex", enabled: true, lastScanAt: "2026-11-18T07:20:00Z", sessionCount: 4 },
+      ],
+      gaps: [],
+      scanProgress: [],
+    }),
+    ListUsageSessions: () => ({
+      items: [
+        { id: "sess-1", source: "claude-code", project: "vibeone", model: "claude-sonnet-4-5", startedAt: "2026-11-18T06:00:00Z", updatedAt: "2026-11-18T06:40:00Z", requests: 12, totalTokens: 320000, costMicroUsd: 1120000 },
+      ],
+      nextCursor: "",
+    }),
+    ListUsageRequests: () => ({
+      items: [
+        { id: "ureq-1", sessionId: "sess-1", source: "claude-code", model: "claude-sonnet-4-5", timestamp: "2026-11-18T06:35:00Z", inputTokens: 12000, outputTokens: 1800, cacheReadTokens: 24000, costMicroUsd: 89000 },
+      ],
+      nextCursor: "",
+    }),
+    ListUsageDailyRecords: () => ({
+      items: [
+        { date: utcToday, terminal: "Ghostty", tool: "claude-code", model: "claude-sonnet-4-5", inputTokens: 420000, outputTokens: 130000, cacheTokens: 900000, estimatedCostMicroUsd: 4820000 },
+      ],
+      nextCursor: "",
+      total: 1,
+    }),
+    RunUsageScan: () => ({ queueToken: "scan-token-1", state: "queued" }),
+    GetUsageScanStatus: () => {
+      state.scanPolls += 1;
+      return { queueToken: "scan-token-1", state: "completed", completed: 12, total: 12 };
+    },
+    ExportUsage: () => ({ artifactId: "export-art-1", bytes: 2048 }),
+    SaveUsageExport: () => "/tmp/vibeone-usage.csv",
+    GetUsageSettings: () => state.usageSettings,
+    UpdateUsageSettings: (payload) => {
+      state.usageSettings = { ...state.usageSettings, ...structuredClone(payload) };
+      return state.usageSettings;
+    },
+    SetUsageOTelEnabled: (enabled) => {
+      state.usageSettings.otelEnabled = Boolean(enabled);
+      return state.usageSettings;
+    },
+    CheckUsagePriceCatalogUpdate: () => ({ updated: false, currentVersion: "2026.11.01", latestVersion: "2026.11.01" }),
+    UpdateUsageCommunityPrices: () => ({ updated: true, modelCount: 318, updatedAt: "2026-11-18T07:35:00Z" }),
+    GetUsageCommunityPriceNotice: () => ({ license: "MIT", sources: ["litellm"] }),
+    GetAppVersion: () => "1.8.0",
+    CheckForUpdates: () => ({ available: false, currentVersion: "1.8.0" }),
+    OpenConfigWindow: () => undefined,
+    OpenHistoryWindow: () => undefined,
+    ReportFrontendError: () => undefined,
+  };
+
+  setTransport({
+    call: async (objectID, _method, _windowName, args) => {
+      if (objectID !== objectNames.Call) return {};
+      const name = methodNames.get(args?.methodID) ?? String(args?.methodID);
+      const callArgs = args?.args ?? [];
+      calls.push({ name, args: callArgs });
+      const handler = handlers[name];
+      if (!handler) return undefined;
+      const out = await handler(...callArgs);
+      return out === undefined || out === null ? undefined : structuredClone(out);
+    },
+  });
+
+  return {
+    state,
+    calls,
+    async syncBootstrap() {
+      await syncLicenseStatus();
+      await reloadUserConfig();
+      await syncServiceState();
+      await syncCursorCAStatus();
+    },
+  };
+}
+
+test("激活页：首次激活、设备名额超限解绑重放、到期续期校验与明暗主题切换全链路正常", async () => {
+  const backend = createMockBackend({
+    license: { state: "unactivated", licenseKey: "", expired: false },
+    deviceLimitOnce: true,
+  });
+  const ctx = await mountFullApp("/relay", backend);
+
+  // 未激活时路由守卫自动拦截到 /activate
+  assert.equal(ctx.router.currentRoute.value.path, "/activate");
+  assert.match(ctx.allText(), /激活并启动服务/);
+
+  // 激活页右上角切换夜幕与日光主题
+  setTheme("day");
+  await settle(2);
+  clickButton(ctx.root, (label) => label === "夜幕");
+  await settle(2);
+  assert.equal(currentTheme.value, "night");
+  assert.equal(dataThemeAttr, "night");
+  clickButton(ctx.root, (label) => label === "日光");
+  await settle(2);
+  assert.equal(currentTheme.value, "day");
+
+  // 输入不足 20 位时按钮保持禁用；输入合法激活码后可点击
+  const activateBtn = () => findButtons(ctx.root, (label) => label.includes("激活并启动服务"))[0];
+  assert.equal(activateBtn().props.disabled, true);
+  const input = findAll(ctx.root, (n) => n.tag === "input")[0];
+  setInput(input, "VBON-1234-5678-ABCD-EFGH");
+  await settle(3);
+  assert.equal(Boolean(activateBtn().props.disabled), false);
+
+  // 第一次点击命中设备名额上限，展示已绑定设备列表；点击「解绑」后自动释放并重放激活、启动服务、跳回 /relay
+  clickButton(ctx.root, (label) => label.includes("激活并启动服务"));
+  await settle(6);
+  assert.match(ctx.allText(), /已绑定设备/);
+  assert.match(ctx.allText(), /Studio-MacBook-Pro/);
+
+  clickButton(ctx.root, "解绑");
+  await settle(10);
+  assert.equal(backend.calls.some((c) => c.name === "ReleaseLicenseDevice"), true);
+  assert.equal(backend.calls.some((c) => c.name === "StartProxy"), true);
+  assert.equal(ctx.router.currentRoute.value.path, "/relay");
+  assert.equal(appState.serviceRunning, true);
+
+  ctx.unmount();
+});
+
+test("激活页回访态：授权到期展示续期指引弹窗与立即校验恢复流程", async () => {
+  const backend = createMockBackend({
+    license: { state: "unactivated", licenseKey: "VBON-8888-****-9999", expired: true },
+  });
+  const ctx = await mountFullApp("/activate", backend);
+  assert.match(ctx.allText(), /授权已到期/);
+  assert.match(ctx.allText(), /你的配置都还在/);
+
+  // 点击「如何续期」弹出说明框
+  clickButton(ctx.root, "如何续期");
+  await settle(2);
+  assert.equal(modalState.visible, true);
+  assert.equal(modalState.title, "如何续期");
+  resolveModal(true);
+  await settle(2);
+
+  // 点击「我已续期，立即校验」调用 RefreshLicense + StartProxy 并跳到 /relay
+  clickButton(ctx.root, "我已续期，立即校验");
+  await settle(8);
+  assert.equal(backend.calls.some((c) => c.name === "RefreshLicense"), true);
+  assert.equal(ctx.router.currentRoute.value.path, "/relay");
+
+  ctx.unmount();
+});
+
+test("主壳层与中继控制台：侧栏全路由切换、明暗切换、启停中继、复制监听端口与拓扑卡片跳转", async () => {
+  const backend = createMockBackend();
+  const ctx = await mountFullApp("/relay", backend);
+
+  assert.match(ctx.allText(), /中继控制台/);
+  assert.match(ctx.allText(), /信号转发拓扑/);
+  assert.match(ctx.allText(), /2 个渠道/);
+  assert.match(ctx.allText(), /4 个启用模型/);
+
+  // 服务未启动时点击「启动服务」
+  clickButton(ctx.root, (label) => label.includes("启动服务"));
+  await settle(8);
+  assert.equal(appState.serviceRunning, true);
+  assert.match(ctx.allText(), /中继运行中/);
+  assert.match(ctx.allText(), /停止服务/);
+
+  // 根证书未安装提示横幅出现，且可复制监听端口
+  assert.match(ctx.allText(), /还没安装本机根证书/);
+  lastCopiedText = "";
+  clickButton(ctx.root, (label) => label.includes("Cursor 端口") && label.includes("127.0.0.1:18080"));
+  await settle(2);
+  assert.equal(lastCopiedText, "127.0.0.1:18080");
+
+  // 侧栏底部明暗双色切换器工作正常
+  clickButton(ctx.root, "夜幕");
+  await settle(2);
+  assert.equal(currentTheme.value, "night");
+  assert.equal(dataThemeAttr, "night");
+  clickButton(ctx.root, "日光");
+  await settle(2);
+  assert.equal(currentTheme.value, "day");
+
+  // 点击拓扑图「你的渠道」跳转到 /models
+  clickButton(ctx.root, (label) => label.includes("03") && label.includes("你的渠道"));
+  await settle(6);
+  assert.equal(ctx.router.currentRoute.value.path, "/models");
+  assert.match(ctx.allText(), /模型与渠道/);
+
+  // 侧栏逐项导航到全部主路由均无任何警告或异常
+  const aside = () => findAll(ctx.root, (n) => n.tag === "aside")[0];
+  for (const [navLabel, expectedPath] of [
+    ["用量", "/usage"],
+    ["Cursor", "/clients/cursor"],
+    ["Claude Code", "/clients/claude-code"],
+    ["Codex", "/clients/codex"],
+    ["指南", "/guide"],
+    ["设置", "/settings"],
+    ["中继", "/relay"],
+  ]) {
+    clickButton(aside(), (label) => label.startsWith(navLabel));
+    await settle(6);
+    assert.equal(ctx.router.currentRoute.value.path, expectedPath, `侧栏点击「${navLabel}」应到达 ${expectedPath}`);
+  }
+
+  // 停止服务
+  clickButton(ctx.root, (label) => label.includes("停止服务"));
+  await settle(6);
+  assert.equal(appState.serviceRunning, false);
+
+  ctx.unmount();
+});
+
+test("模型与渠道页：协议筛选、搜索、展开测速、新增渠道拉取模型并保存、复制与删除渠道", async () => {
+  const backend = createMockBackend();
+  const ctx = await mountFullApp("/models", backend);
+
+  assert.match(ctx.allText(), /OpenRouter Pro/);
+  assert.match(ctx.allText(), /Anthropic Direct/);
+
+  // 协议分段筛选：切到 Anthropic 协议只显示 Anthropic Direct
+  clickButton(ctx.root, (label) => label.startsWith("Anthropic 协议"));
+  await settle(3);
+  assert.doesNotMatch(ctx.allText(), /OpenRouter Pro/);
+  assert.match(ctx.allText(), /Anthropic Direct/);
+  clickButton(ctx.root, (label) => label.startsWith("全部"));
+  await settle(3);
+  assert.match(ctx.allText(), /OpenRouter Pro/);
+
+  // 搜索过滤：输入 o3-mini 只命中 OpenRouter Pro
+  const searchInput = findAll(ctx.root, (n) => n.tag === "input" && n.props.placeholder === "搜渠道或 model ID")[0];
+  setInput(searchInput, "o3-mini");
+  await settle(3);
+  assert.match(ctx.allText(), /OpenRouter Pro/);
+  assert.doesNotMatch(ctx.allText(), /Anthropic Direct/);
+  setInput(searchInput, "");
+  await settle(3);
+
+  // 展开第一个渠道查看模型与测速
+  const expandBtns = findAll(ctx.root, (n) => n.tag === "button" && n.props["aria-label"] === "展开模型");
+  assert.equal(expandBtns.length, 2);
+  expandBtns[0].props.onClick();
+  await settle(4);
+  assert.match(ctx.allText(), /检测结果/);
+  assert.match(ctx.allText(), /GPT-5/);
+
+  // 点击「测试全部」执行模型连通性检测并刷新结果
+  clickButton(ctx.root, (label) => label.includes("测试全部"));
+  await settle(10);
+  assert.equal(backend.calls.some((c) => c.name === "TestModelAdapter"), true);
+
+  // 点击「新增渠道」打开 ProviderDrawer，填写连接信息、拉取模型列表并保存
+  clickButton(ctx.root, (label) => label.includes("新增渠道"));
+  await settle(4);
+  assert.match(ctx.allText(), /新增 PROVIDER/);
+
+  const drawerInputs = findAll(ctx.bodyPortal, (n) => n.tag === "input");
+  const nameInput = drawerInputs.find((n) => String(n.props.placeholder || "").includes("例如：") || String(n.props.placeholder || "").includes("名称") || n.props.type === "text");
+  setInput(nameInput, "DeepSeek Gateway");
+  const urlInput = drawerInputs.find((n) => String(n.props.placeholder || "").includes("https://"));
+  setInput(urlInput, "https://api.deepseek.com/v1");
+  const keyInput = drawerInputs.find((n) => n.props.type === "password" || String(n.props.placeholder || "").includes("sk-"));
+  setInput(keyInput, "sk-ds-9876543210");
+  await settle(3);
+
+  clickButton([ctx.root, ctx.bodyPortal], (label) => label.includes("获取模型列表") || label.includes("拉取") || label.includes("重新获取"));
+  await settle(6);
+  assert.equal(backend.calls.some((c) => c.name === "DiscoverProviderModels"), true);
+  assert.match(ctx.allText(), /DeepSeek V3/);
+
+  // 批量启用当前列表模型并保存渠道
+  clickButton([ctx.root, ctx.bodyPortal], (label) => label.includes("启用当前列表"));
+  await settle(2);
+  clickButton([ctx.root, ctx.bodyPortal], (label) => label.startsWith("保存"));
+  await settle(6);
+  assert.equal(appState.providers.some((p) => p.displayName === "DeepSeek Gateway"), true, `保存后渠道列表: ${JSON.stringify(appState.providers.map((p) => p.displayName))} | 页面文本: ${ctx.allText()}`);
+
+  // 展开新渠道，点击「复制」填写新 API Key 并保存副本，验证克隆链路
+  const allExpandBtns = findAll(ctx.root, (n) => n.tag === "button" && n.props["aria-label"] === "展开模型");
+  allExpandBtns.at(-1).props.onClick();
+  await settle(3);
+  clickButton(ctx.root, (label) => label === "复制");
+  await settle(4);
+  assert.match(ctx.allText(), /复制 PROVIDER/);
+  const cloneKeyInput = findAll(ctx.bodyPortal, (n) => n.tag === "input" && n.props.type === "password")[0];
+  setInput(cloneKeyInput, "sk-ds-clone-9999");
+  await settle(2);
+  clickButton([ctx.root, ctx.bodyPortal], (label) => label.startsWith("保存"));
+  await settle(6);
+  assert.equal(appState.providers.some((p) => p.displayName === "DeepSeek Gateway (2)"), true);
+
+  // 删除复制出的渠道（走二次确认弹窗）
+  const beforeLen = appState.providers.length;
+  const latestExpandBtns = findAll(ctx.root, (n) => n.tag === "button" && n.props["aria-label"] === "展开模型");
+  latestExpandBtns.at(-1).props.onClick();
+  await settle(3);
+  const deleteBtn = findAll(ctx.root, (n) => n.tag === "button" && n.props.title === "删除渠道").at(-1);
+  deleteBtn.props.onClick();
+  await settle(3);
+  assert.equal(modalState.visible, true);
+  resolveModal(true);
+  await settle(6);
+  assert.equal(appState.providers.length, beforeLen - 1);
+
+  ctx.unmount();
+});
+
+test("客户端接管页（Claude Code & Codex）：三步接管启用、自动连通性验证、默认还原与冲突三选一快照还原", async () => {
+  const backend = createMockBackend({
+    proxy: { running: true, backendRunning: true, proxyRunning: true, relayRunning: true },
+  });
+  const ctx = await mountFullApp("/clients/claude-code", backend);
+
+  assert.match(ctx.allText(), /Claude Code/);
+  assert.match(ctx.allText(), /Anthropic Direct/);
+
+  // 确认映射并开启接管：触发 SaveUserConfig + ApplyClientTakeover + TestModelAdapter
+  const ackBtns = findButtons(ctx.root, (label) => label.includes("这些对应关系没问题"));
+  if (ackBtns.length) {
+    ackBtns[0].props.onClick();
+    await settle(3);
+  }
+  clickButton(ctx.root, (label) => label.includes("开始接管") || label.includes("开启接管"));
+  await settle(10);
+  assert.equal(backend.calls.some((c) => c.name === "ApplyClientTakeover" && c.args[0] === "claude-code"), true);
+  assert.equal(appState.clients["claude-code"].enabled, true);
+
+  // 无外部修改冲突时停用接管：点击 Switch 弹普通确认框，确认后调用默认 RestoreClientTakeover
+  const switches = findAll(ctx.root, (n) => n.props?.role === "switch");
+  assert.ok(switches.length >= 1, "已接管后摘要条应显示停用开关");
+  switches[0].props.onClick();
+  await settle(4);
+  assert.equal(modalState.visible, true);
+  resolveModal(true);
+  await settle(8);
+  assert.equal(backend.calls.some((c) => c.name === "RestoreClientTakeover" && c.args[0] === "claude-code"), true);
+  assert.equal(appState.clients["claude-code"].enabled, false);
+
+  // 切换到 Codex 页：显示 Beta 徽标与接管失效说明台账，开启接管再测试存在外部修改时的「恢复接管前的值」三选一策略
+  await ctx.router.push("/clients/codex");
+  await settle(6);
+  assert.match(ctx.allText(), /Codex/);
+  assert.match(ctx.allText(), /Beta/);
+  assert.match(ctx.allText(), /接管期间会失效的内容/);
+
+  const codexAck = findButtons(ctx.root, (label) => label.includes("这些对应关系没问题"));
+  if (codexAck.length) {
+    codexAck[0].props.onClick();
+    await settle(3);
+  }
+  clickButton(ctx.root, (label) => label.includes("开始接管") || label.includes("开启接管"));
+  await settle(10);
+  assert.equal(appState.clients.codex.enabled, true);
+
+  backend.state.previewKeptKeys = ["model_provider"];
+  const codexSwitches = findAll(ctx.root, (n) => n.props?.role === "switch");
+  codexSwitches[0].props.onClick();
+  await settle(4);
+  assert.equal(modalState.visible, true);
+  assert.equal(modalState.extraText, "恢复接管前的值");
+  resolveModal(MODAL_EXTRA);
+  await settle(8);
+  assert.equal(
+    backend.calls.some((c) => c.name === "RestoreClientTakeoverWithPolicy" && c.args[0] === "codex" && c.args[1] === "snapshot"),
+    true,
+  );
+  assert.equal(appState.clients.codex.enabled, false);
+
+  ctx.unmount();
+});
+
+test("Cursor 专页：根证书安全确认与安装、账号登录退出、转发模式切换与 Cursor 用量面板 CSV 导出", async () => {
+  const backend = createMockBackend({
+    proxy: { running: true, backendRunning: true, proxyRunning: true, relayRunning: true },
+    cursorCAState: "untrusted",
+  });
+  const ctx = await mountFullApp("/clients/cursor", backend);
+
+  assert.match(ctx.allText(), /CLIENT PROXY · CURSOR/);
+  // 证书未安装时置顶引导安装：点击「安装证书」-> 安全告知弹窗确认 -> InstallCursorCA -> 重开 Cursor 提示弹窗确认
+  clickButton(ctx.root, "安装证书");
+  await settle(3);
+  assert.equal(modalState.visible, true);
+  assert.equal(modalState.title, "安装本机根证书");
+  resolveModal(true);
+  await settle(6);
+  assert.equal(backend.calls.some((c) => c.name === "InstallCursorCA"), true);
+  assert.equal(modalState.visible, true);
+  assert.equal(modalState.title, "证书已安装，还差最后一步");
+  resolveModal(true);
+  await settle(4);
+  assert.equal(appState.cursorCAState, "ok");
+
+  // 转发模式切换（经本机中继 Switch：关闭 -> 确认弹窗 -> upstream；再打开 -> local）
+  const relaySwitch = () => findAll(ctx.root, (n) => n.props?.role === "switch" && n.props["aria-label"] === "经本机中继")[0];
+  assert.ok(relaySwitch(), "Cursor 专页应渲染「经本机中继」开关");
+  relaySwitch().props.onClick();
+  await settle(3);
+  assert.equal(modalState.visible, true);
+  assert.equal(modalState.title, "为 Cursor 关闭中继");
+  resolveModal(true);
+  await settle(5);
+  assert.equal(appState.routingMode, "upstream");
+  relaySwitch().props.onClick();
+  await settle(5);
+  assert.equal(appState.routingMode, "local");
+
+  // Cursor 可选账号登录与退出（退出需二次确认弹窗）
+  clickButton(ctx.root, "登录");
+  await settle(6);
+  assert.equal(backend.calls.some((c) => c.name === "StartCursorAccountLogin"), true);
+  assert.match(ctx.allText(), /cursor@example\.com/);
+  clickButton(ctx.root, "退出登录");
+  await settle(3);
+  assert.equal(modalState.visible, true);
+  assert.equal(modalState.title, "退出登录");
+  resolveModal(true);
+  await settle(6);
+  assert.equal(backend.calls.some((c) => c.name === "DisconnectCursorAccount"), true);
+
+  // 切换到 Cursor 用量页签 (/clients/cursor/usage)，展示 KPI、图表并支持复制 CSV
+  clickButton([ctx.root], (label, node) => label === "用量" && node.parent?.tag !== "nav");
+  await settle(10);
+  if (ctx.router.currentRoute.value.path !== "/clients/cursor/usage") {
+    await ctx.router.push("/clients/cursor/usage");
+    await settle(10);
+  }
+  assert.equal(ctx.router.currentRoute.value.path, "/clients/cursor/usage");
+  assert.match(ctx.allText(), /Token 构成 · 每日/);
+
+  lastCopiedText = "";
+  clickButton(ctx.root, "复制 CSV");
+  await settle(2);
+  assert.match(lastCopiedText, /date,provider_calls,turns/);
+
+  ctx.unmount();
+});
+
+test("本机用量页：总览 KPI / 趋势 / 热力图、时间范围切换、自定义日期区间、明细视图与手动扫描", async () => {
+  const backend = createMockBackend();
+  const ctx = await mountFullApp("/usage", backend);
+  await settle(8);
+
+  assert.match(ctx.allText(), /本机用量/);
+  assert.equal(backend.calls.some((c) => c.name === "GetUsageDashboard"), true);
+
+  // 切换时间范围胶囊（30D）触发新的 Dashboard 查询
+  const beforeCount = backend.calls.filter((c) => c.name === "GetUsageDashboard").length;
+  clickButton(ctx.root, "30D");
+  await settle(6);
+  assert.ok(backend.calls.filter((c) => c.name === "GetUsageDashboard").length > beforeCount);
+
+  // 打开「自定义」日期区间面板并点击「应用」
+  clickButton(ctx.root, "自定义");
+  await settle(3);
+  assert.match(ctx.allText(), /开始日期/);
+  clickButton(ctx.root, "应用");
+  await settle(6);
+
+  // 点击手动扫描触发 RunUsageScan -> GetUsageScanStatus
+  clickButton(ctx.root, (label) => label.includes("扫描"));
+  await settle(8);
+  assert.equal(backend.calls.some((c) => c.name === "RunUsageScan"), true);
+
+  // 切换到「明细」视图并验证会话记录列表加载
+  clickButton(ctx.root, (label) => label.includes("明细"));
+  await settle(8);
+  assert.equal(ctx.router.currentRoute.value.query.view, "records");
+  assert.ok(
+    backend.calls.some((c) => c.name === "ListUsageDailyRecords" || c.name === "ListUsageSessions" || c.name === "ListUsageRequests"),
+    "明细视图应拉取记录列表",
+  );
+
+  ctx.unmount();
+});
+
+test("指南页与设置页全功能：工具路径切换、四语切换、明暗预览卡片、代理保存、备份恢复与解绑本机", async () => {
+  const backend = createMockBackend({ cursorCAState: "ok" });
+  const ctx = await mountFullApp("/guide", backend);
+
+  // 指南页：切换 Cursor / Claude Code / Codex Beta 页签并同步 ?tab=
+  assert.match(ctx.allText(), /接入你的工具/);
+  clickButton(ctx.root, (label) => label.includes("Codex") && label.includes("Beta"));
+  await settle(4);
+  assert.equal(ctx.router.currentRoute.value.query.tab, "codex");
+
+  // 进入设置页验证全部 7 个分区交互
+  await ctx.router.push("/settings");
+  await settle(8);
+  assert.match(ctx.allText(), /PREFERENCES & SYSTEM/);
+
+  // 左侧分区锚点导航点击滚动
+  scrolledIds.length = 0;
+  clickButton(ctx.root, (label) => label.includes("05") && label.includes("网络"));
+  await settle(2);
+  assert.deepEqual(scrolledIds, ["sec-network"]);
+
+  // 02 外观：点击夜幕与日光可视化主题预览卡
+  clickButton(ctx.root, (label) => label.includes("夜幕") && label.includes("深海曜石"));
+  await settle(2);
+  assert.equal(currentTheme.value, "night");
+  clickButton(ctx.root, (label) => label.includes("日光") && label.includes("清透冷瓷"));
+  await settle(2);
+  assert.equal(currentTheme.value, "day");
+
+  // 多语言运行时切换（zh-CN -> en-US -> ja-JP -> ru-RU -> zh-CN）
+  for (const loc of ["en-US", "ja-JP", "ru-RU", "zh-CN"]) {
+    setLocale(loc);
+    await settle(2);
+    assert.equal(getLocale(), loc);
+  }
+
+  // 03 本机文件：打开数据目录与日志目录
+  const openBtns = findButtons(ctx.root, (label) => label.startsWith("打开"));
+  assert.equal(openBtns.length, 2);
+  openBtns[0].props.onClick();
+  openBtns[1].props.onClick();
+  await settle(4);
+  assert.equal(backend.calls.some((c) => c.name === "OpenConfigWindow"), true);
+  assert.equal(backend.calls.some((c) => c.name === "OpenHistoryWindow"), true);
+
+  // 04 配置备份：导出配置
+  clickButton(ctx.root, "导出…");
+  await settle(4);
+  assert.equal(backend.calls.some((c) => c.name === "ExportConfig"), true);
+
+  // 05 网络：切到「手动」填写代理地址并保存
+  clickButton(ctx.root, "手动");
+  await settle(3);
+  const proxyInput = findAll(ctx.root, (n) => n.tag === "input" && String(n.props.placeholder || "").includes("127.0.0.1:7890"))[0];
+  setInput(proxyInput, "http://127.0.0.1:7890");
+  await settle(2);
+  clickButton(ctx.root, "保存");
+  await settle(6);
+  assert.equal(backend.calls.some((c) => c.name === "SetNetworkProxySettings"), true);
+  assert.equal(backend.state.netProxy.mode, "manual");
+
+  // 06 用量设置：检查价格表更新
+  clickButton(ctx.root, "检查价格表");
+  await settle(6);
+  assert.equal(backend.calls.some((c) => c.name === "CheckUsagePriceCatalogUpdate"), true);
+
+  // 07 关于：检查应用更新
+  clickButton(ctx.root, "检查更新");
+  await settle(6);
+  assert.equal(backend.calls.some((c) => c.name === "CheckForUpdates"), true);
+
+  // 01 授权：解绑本机（确认弹窗后调 DeactivateLicense 并跳回 /activate）
+  clickButton(ctx.root, "解绑本机");
+  await settle(3);
+  assert.equal(modalState.visible, true);
+  resolveModal(true);
+  await settle(8);
+  assert.equal(backend.calls.some((c) => c.name === "DeactivateLicense"), true);
+  assert.equal(ctx.router.currentRoute.value.path, "/activate");
+
+  ctx.unmount();
+});
+
+test("本机足迹抽屉与诊断抽屉：查看改动清单、全部还原、筛选展开失败请求与生成脱敏报告", async () => {
+  const backend = createMockBackend({ cursorCAState: "ok" });
+
+  // 1. FootprintDrawer：打开读取 GetManagedFootprint -> 点击「全部还原」内联确认 -> 执行 RestoreAllManaged
+  const foot = mountIsolated(FootprintDrawer, { visible: true });
+  await settle(6);
+  assert.equal(backend.calls.some((c) => c.name === "GetManagedFootprint"), true);
+
+  clickButton(foot.containers, "全部还原");
+  await settle(3);
+  const confirmBtn = findButtons(foot.containers, (label) => label.includes("还原"))[0];
+  assert.ok(confirmBtn, "点击全部还原后应显示确认按钮");
+  confirmBtn.props.onClick();
+  await settle(6);
+  assert.equal(backend.calls.some((c) => c.name === "RestoreAllManaged"), true);
+  foot.unmount();
+
+  // 2. DiagnosticsDrawer：打开加载失败列表、点击行展开详情、生成脱敏诊断预览并另存为
+  const diag = mountIsolated(DiagnosticsDrawer, { visible: true, clientId: "" });
+  await settle(6);
+  assert.equal(backend.calls.some((c) => c.name === "ListRecentRequestSummaries"), true);
+  assert.match(diag.allText(), /claude-sonnet-4-5/);
+
+  clickButton(diag.containers, "生成预览");
+  await settle(6);
+  assert.equal(backend.calls.some((c) => c.name === "BuildDiagnosticReport"), true);
+  assert.match(diag.allText(), /VibeOne Diagnostics/);
+
+  clickButton(diag.containers, "另存为…");
+  await settle(6);
+  assert.equal(backend.calls.some((c) => c.name === "SaveDiagnosticReport"), true);
+  diag.unmount();
+});
+

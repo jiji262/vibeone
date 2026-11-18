@@ -65,49 +65,67 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="h-full min-h-0 overflow-y-auto">
-    <div class="px-6 pb-8 pt-[26px] xl:px-10">
-      <div class="mb-5 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <div class="flex items-center gap-2.5">
-            <h1 class="text-[26px] font-semibold tracking-[-0.02em]">{{ meta.name }}</h1>
-            <Badge v-if="meta.beta" :dot="false" size="sm">Beta</Badge>
-          </div>
-          <p class="mt-[5px] text-[14px] text-ink-2">
-            配置接管 · 改写本机配置文件，命令行、桌面端与编辑器扩展同时生效
-          </p>
+  <div class="flex h-full min-h-0 flex-col">
+    <header class="flex flex-wrap items-center justify-between gap-4 border-b border-hairline bg-card/45 px-8 pb-6 pt-7 xl:px-11">
+      <div>
+        <div class="font-num text-[11px] font-semibold tracking-[0.16em] text-accent-ink">CONFIG TAKEOVER · CLIENT</div>
+        <div class="mt-1.5 flex items-center gap-3">
+          <span class="grid size-9 place-items-center rounded-xl border border-hairline bg-card shadow-soft">
+            <span :class="meta.icon" class="text-[20px] text-accent-ink"></span>
+          </span>
+          <h1 class="text-[28px] font-semibold tracking-[-0.025em] text-ink">{{ meta.name }}</h1>
+          <Badge v-if="meta.beta" tone="warn" :dot="false" size="sm">Beta</Badge>
         </div>
-        <div class="font-num text-[13px] text-ink-3">{{ activityText }}</div>
+        <p class="mt-1.5 text-[14px] text-ink-2">
+          配置接管 · 改写本机配置文件，命令行、桌面端与编辑器扩展同时生效
+        </p>
       </div>
-
-      <!-- Beta 的理由就是这几条失效项，不写一句泛泛的「实验性」 -->
-      <section v-if="meta.takeoverCaveats" class="mb-4 rounded-2xl bg-card px-6 py-4 shadow-card">
-        <h2 class="text-[14px] font-semibold">接管期间会失效的内容</h2>
-        <!-- 两列网格：文件名一列对齐，说明一列对齐，长说明在自己那一列里折行 -->
-        <dl class="mt-2 grid grid-cols-[auto_1fr] items-baseline gap-x-4 gap-y-1.5 text-[13.5px] leading-[1.65]">
-          <template v-for="item in meta.takeoverCaveats" :key="item.file">
-            <dt class="font-num text-[12.5px] text-ink">{{ item.file }}</dt>
-            <dd class="min-w-0 text-ink-2">{{ item.body }}</dd>
-          </template>
-        </dl>
-      </section>
-
-      <div v-if="relayDownNotice" class="mb-4 rounded-lg border border-warn bg-warn-tint px-4 py-3 text-[13.5px] font-semibold text-warn-ink">
-        {{ relayDownNotice }}
+      <div class="rounded-badge border border-hairline bg-card px-3.5 py-1.5 font-num text-[12px] text-ink-2 shadow-soft">
+        {{ activityText }}
       </div>
+    </header>
 
-      <ClientDetailPanel
-        :key="clientId"
-        :client-id="clientId"
-        :installed="installed"
-        :auto-open-wizard="autoOpenWizard"
-        @wizard-opened="handleWizardOpened"
-      />
+    <div class="min-h-0 flex-1 overflow-y-auto px-8 pb-10 pt-6 xl:px-11">
+      <div class="mx-auto flex max-w-[1160px] flex-col gap-5">
+        <!-- Beta 的理由就是这几条失效项，不写一句泛泛的「实验性」 -->
+        <section v-if="meta.takeoverCaveats" class="overflow-hidden rounded-2xl border border-hairline bg-card shadow-soft">
+          <div class="flex items-center gap-2 border-b border-hairline bg-well/40 px-6 py-3.5">
+            <span class="icon-[mdi--information-slab-box-outline] text-[16px] text-warn-ink"></span>
+            <h2 class="text-[13.5px] font-semibold text-ink">接管期间会失效的内容</h2>
+          </div>
+          <!-- 两列台账：文件名一列对齐，说明一列对齐，长说明在自己那一列里折行 -->
+          <dl class="divide-y divide-hairline text-[13px] leading-[1.65]">
+            <div
+              v-for="item in meta.takeoverCaveats"
+              :key="item.file"
+              class="grid grid-cols-1 gap-1 px-6 py-3 sm:grid-cols-[180px_1fr] sm:items-baseline sm:gap-4"
+            >
+              <dt class="font-num text-[12px] font-medium text-ink">{{ item.file }}</dt>
+              <dd class="min-w-0 text-ink-2">{{ item.body }}</dd>
+            </div>
+          </dl>
+        </section>
 
-      <RecentFailures :key="`failures-${clientId}`" class="mt-4" :client-id="clientId" />
+        <div v-if="relayDownNotice" class="rounded-xl border border-warn border-l-[3px] bg-warn-tint px-5 py-3.5 text-[13px] font-semibold text-warn-ink">
+          {{ relayDownNotice }}
+        </div>
 
-      <div class="mt-4 rounded-2xl bg-well px-6 py-4 text-[13.5px] leading-[1.7] text-ink-2">
-        停止服务、停用接管或退出时，配置会恢复成本次接管前的设置：Claude Code 的 settings.json 与 Codex 的 config.toml 只还原接管写入的几项，Codex 的 auth.json 整份恢复。
+        <ClientDetailPanel
+          :key="clientId"
+          :client-id="clientId"
+          :installed="installed"
+          :auto-open-wizard="autoOpenWizard"
+          @wizard-opened="handleWizardOpened"
+        />
+
+        <RecentFailures :key="`failures-${clientId}`" :client-id="clientId" />
+
+        <div class="flex items-start gap-3 rounded-2xl border border-hairline bg-well/60 px-6 py-4 text-[13px] leading-[1.7] text-ink-2">
+          <span class="icon-[mdi--restore] mt-[3px] shrink-0 text-[16px] text-accent-ink"></span>
+          <span>
+            停止服务、停用接管或退出时，配置会恢复成本次接管前的设置：Claude Code 的 settings.json 与 Codex 的 config.toml 只还原接管写入的几项，Codex 的 auth.json 整份恢复。
+          </span>
+        </div>
       </div>
     </div>
   </div>

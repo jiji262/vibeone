@@ -19,12 +19,12 @@ const props = defineProps({
 const emit = defineEmits(["change"]);
 
 const trackClass = computed(() =>
-  props.compact ? "h-[22px] w-[38px]" : "h-[26px] w-[44px]",
+  props.compact ? "h-[22px] w-[40px]" : "h-[26px] w-[46px]",
 );
 const knobClass = computed(() =>
   props.compact
-    ? ["h-[16px] w-[16px]", props.enabled ? "translate-x-[19px]" : "translate-x-[3px]"]
-    : ["h-[20px] w-[20px]", props.enabled ? "translate-x-[21px]" : "translate-x-[3px]"],
+    ? ["h-[16px] w-[16px]", props.enabled ? "translate-x-[20px]" : "translate-x-[2px]"]
+    : ["h-[20px] w-[20px]", props.enabled ? "translate-x-[22px]" : "translate-x-[2px]"],
 );
 
 function handleToggle() {
@@ -43,14 +43,14 @@ function handleToggle() {
     :aria-checked="enabled"
     :aria-label="label || undefined"
     :disabled="disabled || busy"
-    class="relative inline-flex shrink-0 cursor-pointer items-center rounded-full outline-none transition-colors focus-visible:shadow-ring disabled:cursor-not-allowed disabled:opacity-55"
-    :class="[trackClass, enabled ? 'bg-accent' : 'bg-track']"
+    class="relative inline-flex shrink-0 cursor-pointer items-center rounded-full border outline-none transition-colors focus-visible:shadow-ring disabled:cursor-not-allowed disabled:opacity-55"
+    :class="[trackClass, enabled ? 'border-accent bg-accent' : 'border-hairline-strong bg-track']"
     @click="handleToggle"
   >
     <span
-      class="absolute rounded-full border border-hairline-strong bg-card transition-transform duration-200 ease-out"
+      class="absolute rounded-full bg-white shadow-soft transition-transform duration-200 ease-out"
       :class="knobClass"
-    />
+    ></span>
   </button>
 
   <div v-else class="flex items-center justify-between gap-4" :class="compact ? 'py-0' : 'py-1'">
@@ -75,15 +75,16 @@ function handleToggle() {
       type="button"
       role="switch"
       :aria-checked="enabled"
+      :aria-label="label || undefined"
       :disabled="disabled || busy"
-      class="relative inline-flex shrink-0 cursor-pointer items-center rounded-full outline-none transition-colors focus-visible:shadow-ring disabled:cursor-not-allowed disabled:opacity-55"
-      :class="[trackClass, enabled ? 'bg-accent' : 'bg-track']"
+      class="relative inline-flex shrink-0 cursor-pointer items-center rounded-full border outline-none transition-colors focus-visible:shadow-ring disabled:cursor-not-allowed disabled:opacity-55"
+      :class="[trackClass, enabled ? 'border-accent bg-accent' : 'border-hairline-strong bg-track']"
       @click="handleToggle"
     >
       <span
-        class="absolute rounded-full border border-hairline-strong bg-card transition-transform duration-200 ease-out"
+        class="absolute rounded-full bg-white shadow-soft transition-transform duration-200 ease-out"
         :class="knobClass"
-      />
+      ></span>
     </button>
   </div>
 </template>

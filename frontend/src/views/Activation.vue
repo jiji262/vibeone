@@ -46,34 +46,35 @@ const canSubmit = computed(() => code.value.trim().replace(/-/g, "").length >= K
 // 整句是单个翻译单元：「Claude Code」之间用不换行空格，不拆 span、不用 <br />。
 const heroTitle = "用你自己的 Key，接入 Cursor、Claude\u00a0Code 和 Codex";
 
-// 回访态 H1 即状态句（报告 §8.2），正文进状态框。warn 还没有 -edge / -surface token，先用 warn/40 描边 + warn-tint 底顶替。
+// 回访态 H1 即状态句（报告 §8.2），正文进状态框。warn 还没有 -edge / -surface token，先用 warn 描边 + warn-tint 底顶替。
 const STATUS = {
-  expired: { title: "授权已到期", tone: "border-danger-edge bg-danger-surface", body: "续期后点「我已续期，立即校验」即可恢复，不用重新输入激活码；你的渠道和接管设置都还在。" },
-  blocked: { title: "这台电脑上的授权信息无法校验", tone: "border-danger-edge bg-danger-surface", body: "重新输入原激活码即可恢复，你的渠道和接管设置都还在。重新激活可能会占用一个设备名额，旧的记录可以在下方列表里解绑。" },
-  online: { title: "联网校验一次即可继续", tone: "border-warn/40 bg-warn-tint", body: "" },
+  expired: { title: "授权已到期", tone: "rounded-xl border-danger-edge bg-danger-surface", body: "续期后点「我已续期，立即校验」即可恢复，不用重新输入激活码；你的渠道和接管设置都还在。" },
+  blocked: { title: "这台电脑上的授权信息无法校验", tone: "rounded-xl border-danger-edge bg-danger-surface", body: "重新输入原激活码即可恢复，你的渠道和接管设置都还在。重新激活可能会占用一个设备名额，旧的记录可以在下方列表里解绑。" },
+  online: { title: "联网校验一次即可继续", tone: "rounded-xl border-warn/35 bg-warn-tint", body: "" },
 };
 // 首次态带后端错误 = 凭据刚被清空（设备停用 / 本机凭据读不出）；本页激活失败后同一句已在 errorText 里。
 const revokedNotice = computed(() => mode.value === "first" && appState.licenseError && !errorText.value && !devices.value.length);
 const statusBody = computed(() =>
   mode.value === "online" ? `当前激活码 ${appState.licenseMaskedKey} 仍在本机。` : STATUS[mode.value]?.body);
 
-// 主按钮保留 48px / 16px 原生尺寸（Button.vue lg 只有 38px）；禁用态与 Button.vue 同一套实底。
-const BIG_BUTTON = "center-row h-12 w-fit px-[26px] text-[16px] font-semibold outline-none transition focus-visible:shadow-ring disabled:pointer-events-none disabled:bg-track disabled:text-ink-2";
-const PRIMARY = "bg-accent text-accent-on shadow-card hover:brightness-105";
-const SECONDARY = "border border-hairline-strong bg-card text-ink hover:bg-well";
-const ERROR_BOX = "border border-danger-edge bg-danger-surface px-4 py-3 text-[13.5px] leading-[1.6] text-danger-ink";
+// 主按钮保留 44px / 15px 控制台尺寸；禁用态与 Button.vue 同一套实底（onboardingCopy.test.mjs 钉住 BIG_BUTTON + focus-visible:shadow-ring）。
+const BIG_BUTTON = "center-row h-11 w-fit cursor-pointer rounded-md border px-6 text-[15px] font-semibold shadow-soft outline-none transition active:scale-[0.985] focus-visible:shadow-ring disabled:pointer-events-none disabled:border-hairline disabled:bg-track disabled:text-ink-2 disabled:shadow-none";
+const PRIMARY = "border-accent bg-accent text-accent-on hover:brightness-[1.06]";
+const SECONDARY = "border-hairline-strong bg-card text-ink hover:border-ink-3 hover:bg-well-2";
+const ERROR_BOX = "rounded-xl border border-danger-edge bg-danger-surface px-4 py-3 text-[13px] leading-[1.6] text-danger-ink";
 
 // 激活后可以做的三件事：Cursor 排第一（独家能力），只写今天代码成立的事。
 const capabilities = computed(() => [
   {
+    num: "01",
     icon: "icon-[mdi--cursor-default-outline]",
     title: "接入 Cursor",
     body: isWindows.value
       ? "在 Cursor 页安装一张系统信任的本机根证书（需要管理员授权），再关掉 Cursor 的全部窗口重新打开，模型下拉里就是你自己的模型。"
       : "在 Cursor 页安装一张系统信任的本机根证书（需要管理员授权），再按 ⌘Q 完全退出并重开 Cursor，模型下拉里就是你自己的模型。",
   },
-  { icon: "icon-[mdi--console-line]", title: "接入 Claude Code 与 Codex", body: "选一个协议匹配的渠道，VibeOne 改写它们的配置，指向本机中继。之后在托盘菜单里就能换渠道。" },
-  { icon: "icon-[mdi--chart-box-outline]", title: "看清本机用量", body: "扫描 Claude Code、Codex 在这台电脑上的历史记录，按模型和项目估算 token 与费用。Cursor 的用量在 Cursor 页单独统计。" },
+  { num: "02", icon: "icon-[mdi--console-line]", title: "接入 Claude Code 与 Codex", body: "选一个协议匹配的渠道，VibeOne 改写它们的配置，指向本机中继。之后在托盘菜单里就能换渠道。" },
+  { num: "03", icon: "icon-[mdi--chart-box-outline]", title: "看清本机用量", body: "扫描 Claude Code、Codex 在这台电脑上的历史记录，按模型和项目估算 token 与费用。Cursor 的用量在 Cursor 页单独统计。" },
 ]);
 
 // 回访右栏只读配置（未激活时 bootstrapAppState 也会加载），不显示实时漂移。
@@ -89,8 +90,8 @@ const takeoverRows = computed(() => [["Claude Code", CLIENT_CLAUDE_CODE], ["Code
 }));
 
 const THEME_OPTIONS = [
-  { value: "day", icon: "icon-[mdi--weather-sunny]", label: "日光主题" },
-  { value: "night", icon: "icon-[mdi--weather-night]", label: "夜幕主题" },
+  { value: "day", icon: "icon-[mdi--weather-sunny]", label: "日光主题", shortLabel: "日光" },
+  { value: "night", icon: "icon-[mdi--weather-night]", label: "夜幕主题", shortLabel: "夜幕" },
 ];
 
 function formatLastSeen(timestamp) {
@@ -176,38 +177,56 @@ async function handleRetryOnline() {
 </script>
 
 <template>
-  <div class="grid h-screen w-screen grid-cols-1 overflow-y-auto bg-canvas text-ink lg:grid-cols-[1.05fr_0.95fr] lg:overflow-hidden" style="--wails-draggable: drag">
-    <!-- 左：状态与唯一的主动作。窄于 1024 时两栏上下排列，整页滚动 -->
-    <div class="flex flex-col px-10 pb-10 pt-12 lg:min-h-0 lg:overflow-y-auto lg:px-[72px] lg:pb-16 lg:pt-[88px] [&>*]:shrink-0" style="--wails-draggable: no-drag">
-      <div class="flex items-center gap-3">
-        <BrandMark :size="34" />
-        <span class="text-[17px] font-semibold tracking-[-0.01em]">VibeOne</span>
+  <div class="grid h-screen w-screen grid-cols-1 overflow-y-auto bg-canvas text-ink lg:grid-cols-[1.06fr_0.94fr] lg:overflow-hidden" style="--wails-draggable: drag">
+    <!-- 左：品牌栏 + 大标题 + 激活主卡。窄于 1024 时两栏上下排列，整页滚动 -->
+    <div class="flex flex-col px-8 pb-10 pt-11 lg:min-h-0 lg:overflow-y-auto lg:px-[64px] lg:pb-12 lg:pt-[64px] [&>*]:shrink-0" style="--wails-draggable: no-drag">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <BrandMark :size="36" />
+          <span class="text-[17px] font-semibold tracking-[-0.015em] text-ink">VibeOne</span>
+          <span class="rounded-badge border border-hairline bg-well px-2.5 py-0.5 font-num text-[10.5px] font-semibold tracking-[0.12em] text-ink-3">LOCAL AI GATEWAY</span>
+        </div>
+
+        <div class="inline-flex items-center gap-1 rounded-lg border border-hairline bg-well p-1">
+          <button
+            v-for="option in THEME_OPTIONS"
+            :key="option.value"
+            type="button"
+            :aria-label="option.label"
+            class="center-row h-7 cursor-pointer gap-1.5 rounded px-2.5 text-[12.5px] outline-none transition focus-visible:shadow-ring"
+            :class="currentTheme === option.value ? 'bg-card font-semibold text-ink shadow-soft' : 'font-medium text-ink-2 hover:text-ink'"
+            @click="setTheme(option.value)"
+          >
+            <span :class="[option.icon, currentTheme === option.value ? 'text-accent-ink' : 'text-ink-3']" class="text-[14px]"></span>
+            <span>{{ option.shortLabel }}</span>
+          </button>
+        </div>
       </div>
 
       <h1
-        class="mt-10 max-w-[590px] text-[30px] font-semibold leading-[1.16] tracking-[-0.022em] lg:mt-[52px] lg:text-[38px]"
+        class="mt-10 max-w-[580px] text-[29px] font-semibold leading-[1.2] tracking-[-0.025em] text-ink lg:mt-11 lg:text-[36px]"
         :class="mode === 'first' ? 'text-balance break-keep [overflow-wrap:anywhere]' : ''"
       >{{ mode === "first" ? heroTitle : STATUS[mode].title }}</h1>
-      <p v-if="mode === 'first'" class="mt-5 max-w-[540px] text-[16px] leading-[1.75] text-ink-2">
+      <p v-if="mode === 'first'" class="mt-4 max-w-[540px] text-[15.5px] leading-[1.72] text-ink-2">
         渠道（Provider）和模型在一处管理，按协议分给各个工具。Key 只存在这台电脑上，模型请求从这里直接发往你选的渠道。
       </p>
-      <div v-else class="mt-7 max-w-[440px] border px-5 py-4 text-[14px] leading-[1.65]" :class="STATUS[mode].tone" :role="mode === 'blocked' ? 'alert' : 'status'">
+      <div v-else class="mt-6 max-w-[480px] border px-5 py-4 text-[13.5px] leading-[1.65]" :class="STATUS[mode].tone" :role="mode === 'blocked' ? 'alert' : 'status'">
         <p class="text-ink-1 [text-wrap:pretty]">{{ statusBody }}</p>
         <p v-if="mode === 'blocked' && appState.licenseError" class="mt-2 text-[12.5px] leading-[1.6] text-ink-2 [text-wrap:pretty]">{{ appState.licenseError }}</p>
       </div>
 
       <!-- 到期 / 需联网：主动作是联网校验；到期多一个「如何续期」说明 -->
-      <div v-if="collapsible" class="mt-6 flex flex-wrap gap-2.5">
+      <div v-if="collapsible" class="mt-6 flex flex-wrap gap-3">
         <button type="button" :class="[BIG_BUTTON, PRIMARY]" :disabled="busy" @click="handleRetryOnline">
           {{ pending === "verify" ? "校验中..." : mode === "expired" ? "我已续期，立即校验" : "立即校验" }}
         </button>
         <button v-if="mode === 'expired'" type="button" :class="[BIG_BUTTON, SECONDARY]" @click="handleHowToRenew">如何续期</button>
       </div>
-      <div v-if="collapsible && verifyError" class="mt-4 max-w-[440px]" :class="ERROR_BOX">{{ verifyError }}</div>
+      <div v-if="collapsible && verifyError" class="mt-4 max-w-[480px]" :class="ERROR_BOX">{{ verifyError }}</div>
       <button
         v-if="collapsible"
         type="button"
-        class="center-row mt-4 w-fit gap-1.5 text-[14px] text-ink-1 underline decoration-hairline-strong underline-offset-[3px] outline-none hover:text-ink focus-visible:shadow-ring"
+        class="center-row mt-4 w-fit cursor-pointer gap-1.5 rounded px-1 py-0.5 text-[13.5px] font-medium text-ink-2 underline decoration-hairline-strong underline-offset-[3px] outline-none hover:text-ink focus-visible:shadow-ring"
         :aria-expanded="formOpen"
         @click="formOpen = !formOpen"
       >
@@ -215,35 +234,40 @@ async function handleRetryOnline() {
         <span class="icon-[mdi--chevron-down] text-[16px] transition-transform" :class="formOpen ? 'rotate-180' : ''"></span>
       </button>
 
-      <div v-if="formVisible" class="mt-8 flex w-full max-w-[440px] flex-col">
+      <div v-if="formVisible" class="atr-surface-hero mt-7 flex w-full max-w-[480px] flex-col rounded-2xl border border-hairline p-6 shadow-hero">
         <!-- 设备在服务端被停用时本机凭据已清空（license/manager.go applyHeartbeatFailure），落回首次态；
              把后端原因贴在输入框上方。本次页面里激活失败时原因已在下方错误框里，不重复 -->
-        <div v-if="revokedNotice" class="mb-6 border border-danger-edge bg-danger-surface px-5 py-4 text-[14px] leading-[1.65]" role="alert">
+        <div v-if="revokedNotice" class="mb-5 rounded-xl border border-danger-edge bg-danger-surface px-4 py-3.5 text-[13.5px] leading-[1.65]" role="alert">
           <p class="font-semibold text-danger-ink">授权没有通过校验</p>
           <p class="mt-1 text-ink-1 [text-wrap:pretty]">{{ appState.licenseError }}</p>
         </div>
         <label class="flex flex-col gap-2.5">
-          <span class="text-[14px] font-medium">激活码</span>
-          <!-- 画布上凹陷底色与禁用按钮的 track 底太近，补一道 hairline-strong 描边区分；宽度沿用 Input 自己的 1.5px -->
+          <span class="flex items-center justify-between">
+            <span class="center-row gap-2 text-[14px] font-semibold text-ink">
+              <span class="icon-[mdi--key-variant] text-[16px] text-accent-ink" aria-hidden="true"></span>
+              激活码
+            </span>
+            <span class="rounded-badge border border-hairline bg-well px-2 py-0.5 font-num text-[10.5px] font-semibold tracking-[0.1em] text-ink-3">LICENSE KEY</span>
+          </span>
           <Input
             v-model="code" size="lg" mono :invalid="Boolean(errorText) && !devices.length" placeholder="VBON-XXXX-XXXX-XXXX-XXXX"
             border-class="border-hairline-strong" spellcheck="false" autocomplete="off" @keydown.enter.prevent="handleActivate"
           />
         </label>
-        <p class="mt-2 text-[13px] leading-[1.6] text-ink-2 [text-wrap:pretty]">激活码在购买凭据里，形如 VBON-XXXX-XXXX-XXXX-XXXX；可以直接粘贴，大小写和短横线都不影响。</p>
+        <p class="mt-2.5 text-[12.5px] leading-[1.6] text-ink-2 [text-wrap:pretty]">激活码在购买凭据里，形如 VBON-XXXX-XXXX-XXXX-XXXX；可以直接粘贴，大小写和短横线都不影响。</p>
 
         <div v-if="errorText" class="mt-3.5" :class="ERROR_BOX">{{ errorText }}</div>
 
         <!-- 设备数超限：让用户直接解绑 -->
-        <div v-if="devices.length" class="mt-3.5 bg-card shadow-card">
-          <div class="border-b border-hairline px-4 py-3">
-            <div class="text-[14px] font-semibold">已绑定设备</div>
-            <div class="mt-0.5 text-[13px] text-ink-2">解绑其中一台即可在本机继续激活。</div>
+        <div v-if="devices.length" class="mt-4 overflow-hidden rounded-xl border border-hairline bg-well/45">
+          <div class="border-b border-hairline bg-well px-4 py-3">
+            <div class="text-[13.5px] font-semibold text-ink">已绑定设备</div>
+            <div class="mt-0.5 text-[12.5px] text-ink-2">解绑其中一台即可在本机继续激活。</div>
           </div>
-          <div v-for="device in devices" :key="device.deviceId" class="flex items-center justify-between gap-3 border-b border-hairline px-4 py-3 last:border-b-0">
+          <div v-for="device in devices" :key="device.deviceId" class="flex items-center justify-between gap-3 border-b border-hairline bg-card px-4 py-3 last:border-b-0">
             <div class="min-w-0">
-              <div class="truncate text-[14px] font-medium">{{ deviceLabel(device) }}</div>
-              <div class="mt-0.5 truncate font-num text-[12.5px] text-ink-2">
+              <div class="truncate text-[13.5px] font-medium text-ink">{{ deviceLabel(device) }}</div>
+              <div class="mt-0.5 truncate font-num text-[12px] text-ink-2">
                 {{ device.os || "未知系统" }} · 最后在线 {{ formatLastSeen(device.lastSeen) }}
               </div>
             </div>
@@ -254,51 +278,51 @@ async function handleRetryOnline() {
         </div>
 
         <!-- 回访态里主动作是校验，这里降为次按钮 -->
-        <button ref="activateButton" type="button" class="mt-5" :class="[BIG_BUTTON, collapsible ? SECONDARY : PRIMARY]" :disabled="!canSubmit" @click="handleActivate">
-          {{ pending === "activate" ? "激活中..." : mode === "blocked" ? "重新激活" : "激活并启动服务" }}
-        </button>
-        <p v-if="!canSubmit && !busy" class="mt-2 text-[12.5px] text-ink-2">输入完整的激活码后可以点击。</p>
+        <div class="mt-5 flex flex-wrap items-center gap-3">
+          <button ref="activateButton" type="button" :class="[BIG_BUTTON, collapsible ? SECONDARY : PRIMARY]" :disabled="!canSubmit" @click="handleActivate">
+            {{ pending === "activate" ? "激活中..." : mode === "blocked" ? "重新激活" : "激活并启动服务" }}
+          </button>
+          <span v-if="!canSubmit && !busy" class="text-[12.5px] text-ink-3">输入完整的激活码后可以点击。</span>
+        </div>
       </div>
 
-      <div class="mt-auto flex flex-wrap items-center gap-x-[18px] gap-y-2 pt-10 text-[13.5px] text-ink-2">
-        <span class="font-num">{{ updateViewState.footerVersionLabel }}</span>
-        <LocaleSelect :border="false" wrapper-class="w-auto" button-class="h-[26px] bg-transparent px-0 text-[13.5px] !text-ink-2" />
-        <span class="center-row gap-2">
-          主题
-          <span class="inline-flex gap-[2px] bg-track p-[2px]">
-            <button
-              v-for="option in THEME_OPTIONS" :key="option.value" type="button" :aria-label="option.label"
-              class="grid h-6 w-7 place-items-center text-[13px] outline-none transition-colors focus-visible:shadow-ring"
-              :class="currentTheme === option.value ? 'bg-card text-ink shadow-card' : 'text-ink-2'"
-              @click="setTheme(option.value)"
-            >
-              <span :class="option.icon"></span>
-            </button>
-          </span>
-        </span>
+      <div class="mt-auto flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-hairline pt-6 mt-10 text-[13px] text-ink-2">
+        <span class="font-num text-[12.5px]">{{ updateViewState.footerVersionLabel }}</span>
+        <LocaleSelect :border="false" wrapper-class="w-auto" button-class="h-[26px] bg-transparent px-0 text-[13px] !text-ink-2" />
         <FootprintActivationLink />
-        <FontLicenses class="basis-full" />
+        <FontLicenses class="basis-full pt-1" />
       </div>
     </div>
 
-    <!-- 右：首次打开讲激活后能做什么；回访讲配置都还在 -->
-    <!-- 窄窗首次态：插画带直接顶到栏首，由它的上边线充当分隔，避免上方露出一截灰带 -->
+    <!-- 右：大气极光展示舞台，首次打开讲激活后能做什么；回访讲配置都还在 -->
     <div
-      class="flex flex-col bg-sidebar px-10 pb-12 lg:min-h-0 lg:overflow-y-auto lg:border-t-0 lg:px-16 lg:pb-16 lg:pt-[88px] [&>*]:shrink-0"
-      :class="mode === 'first' ? 'pt-0' : 'border-t border-hairline pt-10'"
+      class="atr-surface-stage flex flex-col px-8 pb-12 lg:min-h-0 lg:overflow-y-auto lg:border-l lg:border-t-0 lg:border-hairline lg:px-14 lg:pb-14 lg:pt-[64px] [&>*]:shrink-0"
+      :class="mode === 'first' ? 'pt-8' : 'border-t border-hairline pt-10'"
     >
       <template v-if="mode === 'first'">
-        <figure class="-mx-10 border-y border-hairline-strong bg-card px-10 py-5 lg:-mx-16">
-          <img :src="relayToolsArt" alt="三个编程工具经本机中继连到多个渠道的示意图" class="atr-art mx-auto h-auto max-h-[150px] w-full max-w-[560px] object-contain" />
+        <figure class="overflow-hidden rounded-2xl border border-hairline bg-card px-8 py-6 shadow-soft">
+          <img :src="relayToolsArt" alt="三个编程工具经本机中继连到多个渠道的示意图" class="atr-art mx-auto h-auto max-h-[152px] w-full max-w-[540px] object-contain" />
         </figure>
-        <p class="mt-3 font-num text-[11.5px] text-ink-2">Cursor · Claude Code · Codex → 本机中继 → 你的渠道</p>
+        <p class="mt-3 text-center font-num text-[12px] text-ink-2">Cursor · Claude Code · Codex → 本机中继 → 你的渠道</p>
 
-        <div class="mt-9 font-num text-[11.5px] font-medium tracking-[0.14em] text-ink-2">激活后可以做的三件事</div>
-        <div class="mt-3 max-w-[720px] bg-card shadow-card">
-          <div v-for="item in capabilities" :key="item.icon" class="flex gap-3.5 border-t border-hairline px-5 py-[18px] first:border-t-0">
-            <span class="mt-px shrink-0 text-[20px] text-ink-2" :class="item.icon"></span>
-            <span>
-              <span class="block text-[15.5px] font-semibold leading-[1.45]">{{ item.title }}</span>
+        <div class="mt-8 flex items-center gap-2.5">
+          <span class="font-num text-[11px] font-semibold tracking-[0.14em] text-ink-3">激活后可以做的三件事</span>
+          <span class="h-px flex-1 bg-hairline"></span>
+        </div>
+        <div class="mt-3.5 flex max-w-[720px] flex-col gap-3">
+          <div
+            v-for="item in capabilities"
+            :key="item.icon"
+            class="flex gap-4 rounded-xl border border-hairline bg-card px-5 py-4 shadow-soft"
+          >
+            <span class="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg border border-accent/25 bg-accent-tint font-num text-[11.5px] font-semibold text-accent-ink">
+              {{ item.num }}
+            </span>
+            <span class="min-w-0">
+              <span class="flex items-center gap-2 text-[15px] font-semibold leading-[1.45] text-ink">
+                <span :class="item.icon" class="text-[17px] text-accent-ink"></span>
+                <span>{{ item.title }}</span>
+              </span>
               <span class="mt-1 block text-[13.5px] leading-[1.65] text-ink-2">{{ item.body }}</span>
             </span>
           </div>
@@ -306,17 +330,21 @@ async function handleRetryOnline() {
       </template>
 
       <template v-else>
-        <div class="font-num text-[11.5px] font-medium tracking-[0.14em] text-ink-2 lg:mt-[86px]">你的配置都还在</div>
-        <div class="mt-3 max-w-[560px] bg-card text-[14px] shadow-card">
-          <div class="px-5 py-3.5">{{ configSummary }}</div>
-          <div v-for="row in takeoverRows" :key="row.id" class="border-t border-hairline px-5 py-3.5">
+        <div class="flex items-center gap-2.5 lg:mt-[64px]">
+          <span class="font-num text-[11px] font-semibold tracking-[0.14em] text-ink-3">你的配置都还在</span>
+          <span class="h-px flex-1 bg-hairline"></span>
+        </div>
+        <div class="mt-3.5 max-w-[560px] overflow-hidden rounded-2xl border border-hairline bg-card text-[14px] shadow-soft divide-y divide-hairline">
+          <div class="flex items-center gap-2.5 bg-well/60 px-5 py-4 font-semibold text-ink">
+            <span class="icon-[mdi--cube-outline] text-[17px] text-accent-ink"></span>
+            <span>{{ configSummary }}</span>
+          </div>
+          <div v-for="row in takeoverRows" :key="row.id" class="px-5 py-3.5 text-ink">
             {{ row.text }}<span v-if="row.paused" class="text-ink-2">（服务未运行）</span>
           </div>
-          <div v-if="appState.cursorCAState === 'ok'" class="border-t border-hairline px-5 py-3.5">Cursor 本机根证书：已安装</div>
+          <div v-if="appState.cursorCAState === 'ok'" class="px-5 py-3.5 text-ink">Cursor 本机根证书：已安装</div>
         </div>
-        <!-- 已核实：StartProxy 在链路就绪后按开关重放接管（internal/client/lifecycle_start.go 的 applyEnabledClients），
-             本页校验 / 激活成功后都会立即 startService -->
-        <p class="mt-3.5 text-[13px] leading-[1.6] text-ink-2">恢复授权后服务自动启动，按原来的开关重新接管。</p>
+        <p class="mt-4 text-[13px] leading-[1.65] text-ink-2">恢复授权后服务自动启动，按原来的开关重新接管。</p>
       </template>
     </div>
   </div>

@@ -102,21 +102,21 @@ async function probeCert() {
   <Drawer :visible="visible" kicker="本机文件" title="VibeOne 改过的地方" @close="emit('close')">
     <p class="text-[13.5px] leading-[1.65] text-ink-2 [text-wrap:pretty]">下面是 VibeOne 在这台电脑上改过的地方，打开时实时读取，不读配置文件。</p>
 
-    <div v-if="confirming" class="mt-4 border border-hairline-strong px-4 py-3.5" role="alertdialog">
+    <div v-if="confirming" class="mt-4 rounded-xl border border-hairline-strong bg-well/45 px-4 py-3.5" role="alertdialog">
       <div class="text-[14px] font-semibold">{{ confirming.modal.title }}</div>
       <p class="mt-1.5 whitespace-pre-line text-[13px] leading-[1.65] text-ink-1 [text-wrap:pretty]">{{ confirming.modal.content }}</p>
     </div>
     <div
       v-else-if="notice"
-      class="mt-4 border px-4 py-3 text-[13px] leading-[1.6] [text-wrap:pretty]"
+      class="mt-4 rounded-xl border px-4 py-3 text-[13px] leading-[1.6] [text-wrap:pretty]"
       :class="notice.danger ? 'border-danger-edge bg-danger-surface text-danger-ink' : 'border-hairline bg-well text-ink-1'"
       :role="notice.danger ? 'alert' : 'status'"
     >{{ notice.text }}</div>
-    <div v-if="store.error" class="mt-4 border border-danger-edge bg-danger-surface px-4 py-3 text-[13px] text-danger-ink" role="alert">{{ store.error }}</div>
+    <div v-if="store.error" class="mt-4 rounded-xl border border-danger-edge bg-danger-surface px-4 py-3 text-[13px] text-danger-ink" role="alert">{{ store.error }}</div>
 
     <h3 class="mt-6" :class="SECTION_TITLE">全部还原会处理</h3>
     <p v-if="!store.footprint" class="mt-2 text-[13px] text-ink-2">{{ store.loading ? "读取中..." : "没有读到清单。" }}</p>
-    <ul v-else class="mt-2 border-y border-hairline">
+    <ul v-else class="mt-2.5 overflow-hidden rounded-xl border border-hairline bg-well/25 px-4">
       <li v-for="row in rows" :key="row.id" :class="ROW">
         <span class="mt-[7px] size-[6px] shrink-0 rounded-full" :class="TONE_DOT_CLASS[row.tone]"></span>
         <span class="w-[168px] shrink-0 text-[13.5px]">{{ row.label }}</span>
@@ -126,7 +126,7 @@ async function probeCert() {
     <p v-if="noPending" class="mt-2 text-[12.5px] text-ink-2">没有检测到需要还原的改动。</p>
 
     <h3 class="mt-6" :class="SECTION_TITLE">需要单独处理</h3>
-    <ul class="mt-2 border-y border-hairline">
+    <ul class="mt-2.5 overflow-hidden rounded-xl border border-hairline bg-well/25 px-4">
       <li :class="ROW">
         <span class="w-[168px] shrink-0 pt-[5px] text-[13.5px]">本机根证书</span>
         <span class="min-w-0 flex-1 pt-[5px] text-[13px] text-ink-2">{{ cert.text }}</span>

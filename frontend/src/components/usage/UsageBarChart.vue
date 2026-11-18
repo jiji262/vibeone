@@ -78,15 +78,15 @@ const bars = computed(() =>
               <span>{{ bar.date }}</span><span>{{ bar.turns }} 轮</span>
             </span>
             <span class="flex items-center gap-2 text-[13px] text-inverse-ink">
-              <span class="size-2 bg-chartCache"></span>缓存读取
+              <span class="size-2 rounded-full bg-chartCache"></span>缓存读取
               <span class="ml-auto font-num font-medium">{{ formatCompact(bar.raw.cacheRead) }}</span>
             </span>
             <span class="flex items-center gap-2 text-[13px] text-inverse-ink">
-              <span class="size-2 bg-chartIn"></span>输入
+              <span class="size-2 rounded-full bg-chartIn"></span>输入
               <span class="ml-auto font-num font-medium">{{ formatCompact(bar.raw.input) }}</span>
             </span>
             <span class="flex items-center gap-2 text-[13px] text-inverse-ink">
-              <span class="size-2 bg-chartOut"></span>输出
+              <span class="size-2 rounded-full bg-chartOut"></span>输出
               <span class="ml-auto font-num font-medium">{{ formatCompact(bar.raw.output) }}</span>
             </span>
             <span class="flex justify-between border-t border-inverse-line pt-[7px] text-[13px] text-inverse-ink2">
@@ -100,7 +100,7 @@ const bars = computed(() =>
           ></span>
 
           <span
-            class="flex w-full max-w-[52px] flex-col justify-end transition-shadow"
+            class="flex w-full max-w-[52px] flex-col justify-end overflow-hidden rounded-t-sm transition-shadow"
             :class="hoveredIndex === bar.index ? 'shadow-[0_0_0_2px_rgb(var(--atr-accent)/0.35)]' : ''"
           >
             <span class="bg-chartOut" :style="{ height: `${bar.output}px` }"></span>
