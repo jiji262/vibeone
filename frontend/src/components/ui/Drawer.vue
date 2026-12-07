@@ -13,7 +13,7 @@ const props = defineProps({
 const emit = defineEmits(["close"]);
 
 function handleKeydown(event) {
-  if (event.key === "Escape") {
+  if (event.key === "Escape" && !event.defaultPrevented) {
     emit("close");
   }
 }
