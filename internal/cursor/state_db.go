@@ -3,6 +3,7 @@ package cursor
 import (
 	"context"
 	"database/sql"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -24,26 +25,23 @@ const (
 	cursorStateDBRelativePath      = "Cursor/User/globalStorage/state.vscdb"
 	cursorStateDarwinRelativePath  = "Library/Application Support/Cursor/User/globalStorage/state.vscdb"
 	cursorStateLinuxRelativePath   = ".config/Cursor/User/globalStorage/state.vscdb"
+	cursorStateMembershipAuthIDKey = "cursorAuth/stripeMembershipAuthId"
 	cursorStateStatsigBootstrapKey = "workbench.experiments.statsigBootstrap"
 )
 
-var cursorStateDisabledStatsigGates = []string{
-	"decompose_always_local_ext_host",
-	"cursor_extensions_isolation_v2",
-	"disable_terminal_output_ui_streaming",
-}
-
-// cursorStateEnabledStatsigGates forces gates to true. Disabling the network
-// change monitor stops the always-local extension from probing
-// NetworkService/IsConnected and aborting slow in-flight requests (such as
-// commit message generation) with "Network disconnected".
-var cursorStateEnabledStatsigGates = []string{
-	"disable_network_change_monitor_local",
+// InjectedCursorState 是接管期间写进 Cursor 用户状态库的本地账号状态。
+type InjectedCursorState struct {
+	Email string
+	Token string
+	// StatsigBootstrap 是客户端启动时读取的功能开关缓存,必须与在线 BootstrapStatsig mock 同一份。
+	// 新版(3.33+,改名 Grok Build)在窗口启动瞬间就按它决定走 agent-host 还是后端链路,
+	// 早于任何网络请求;两边不一致还会让开关在启动后中途翻转。
+	StatsigBootstrap string
 }
 
 // InjectCursorUserInfo synchronizes the Cursor user-level auth cache used by the
 // Settings page. It does not modify the installed Cursor app bundle.
-func InjectCursorUserInfo(email, token string) error {
+func InjectCursorUserInfo(state InjectedCursorState) error {
 	stateDBPath, err := resolveCursorStateDBPath()
 	if err != nil {
 		return err
@@ -52,54 +50,67 @@ func InjectCursorUserInfo(email, token string) error {
 		return fmt.Errorf("创建 Cursor 状态目录失败: %w", err)
 	}
 
-	values := buildCursorAuthStateValues(email, token)
-	if err := syncCursorAuthStateDB(stateDBPath, values); err != nil {
+	values := buildInjectedCursorValues(state)
+	if err := writeInjectedCursorState(stateDBPath, values); err != nil {
 		return fmt.Errorf("同步 Cursor 状态库失败 path=%s: %w", stateDBPath, err)
 	}
 
 	logger.Infof(
-		"injectCursorUserInfo synced path=%s email=%s membership=%s subscription=%s disabled_statsig_gates=%s enabled_statsig_gates=%s",
+		"injectCursorUserInfo synced path=%s email=%s membership=%s subscription=%s statsig_bootstrap_bytes=%d",
 		stateDBPath,
 		values["cursorAuth/cachedEmail"],
 		values["cursorAuth/stripeMembershipType"],
 		values["cursorAuth/stripeSubscriptionStatus"],
-		strings.Join(cursorStateDisabledStatsigGates, ","),
-		strings.Join(cursorStateEnabledStatsigGates, ","),
+		len(values[cursorStateStatsigBootstrapKey]),
 	)
 	return nil
 }
 
-func buildCursorAuthStateValues(email, token string) map[string]string {
-	email = strings.TrimSpace(email)
-	token = strings.TrimSpace(token)
-
+func buildInjectedCursorValues(state InjectedCursorState) map[string]string {
+	token := strings.TrimSpace(state.Token)
 	return map[string]string{
 		"cursorAuth/accessToken":              token,
-		"cursorAuth/cachedEmail":              email,
+		"cursorAuth/cachedEmail":              strings.TrimSpace(state.Email),
 		"cursorAuth/cachedSignUpType":         cursorStateDefaultSignUpType,
 		"cursorAuth/refreshToken":             token,
+		cursorStateMembershipAuthIDKey:        extractCursorJWTSubject(token),
 		"cursorAuth/stripeMembershipType":     cursorStateMembershipType,
 		"cursorAuth/stripeSubscriptionStatus": cursorStateSubscriptionStatus,
+		cursorStateStatsigBootstrapKey:        state.StatsigBootstrap,
 	}
 }
 
-func syncCursorAuthStateDB(path string, values map[string]string) error {
-	db, err := sql.Open("sqlite", path)
+func extractCursorJWTSubject(token string) string {
+	parts := strings.Split(strings.TrimSpace(token), ".")
+	if len(parts) < 2 || strings.TrimSpace(parts[1]) == "" {
+		return ""
+	}
+	payload, err := base64.RawURLEncoding.DecodeString(parts[1])
+	if err != nil {
+		payload, err = base64.URLEncoding.DecodeString(parts[1])
+		if err != nil {
+			return ""
+		}
+	}
+	var claims struct {
+		Sub string `json:"sub"`
+	}
+	if err := json.Unmarshal(payload, &claims); err != nil {
+		return ""
+	}
+	return strings.TrimSpace(claims.Sub)
+}
+
+// writeInjectedCursorState 以 TEXT 写入全部键。值必须绑定成 string:绑定 []byte 会存成 BLOB,
+// 客户端按字符串读,解析失败后整行作废。
+func writeInjectedCursorState(path string, values map[string]string) error {
+	db, err := openCursorStateDB(path)
 	if err != nil {
 		return err
 	}
 	defer db.Close()
-	db.SetMaxOpenConns(1)
-	db.SetMaxIdleConns(1)
 
 	ctx := context.Background()
-	if _, err := db.ExecContext(ctx, fmt.Sprintf("PRAGMA busy_timeout = %d", cursorStateSQLiteBusyTimeoutMS)); err != nil {
-		return err
-	}
-	if _, err := db.ExecContext(ctx, "CREATE TABLE IF NOT EXISTS ItemTable (key TEXT UNIQUE ON CONFLICT REPLACE, value BLOB)"); err != nil {
-		return err
-	}
-
 	tx, err := db.BeginTx(ctx, &sql.TxOptions{})
 	if err != nil {
 		return err
@@ -116,98 +127,16 @@ func syncCursorAuthStateDB(path string, values map[string]string) error {
 		keys = append(keys, key)
 	}
 	sort.Strings(keys)
-
-	stmt, err := tx.PrepareContext(ctx, "INSERT OR REPLACE INTO ItemTable(key, value) VALUES(?, ?)")
-	if err != nil {
-		return err
-	}
-	defer stmt.Close()
-
 	for _, key := range keys {
-		if _, err := stmt.ExecContext(ctx, key, values[key]); err != nil {
+		if _, err := tx.ExecContext(ctx, "INSERT OR REPLACE INTO ItemTable(key, value) VALUES(?, ?)", key, values[key]); err != nil {
 			return err
 		}
 	}
-
-	if err := syncCursorStatsigGateOverrides(ctx, tx); err != nil {
-		return err
-	}
-
 	if err := tx.Commit(); err != nil {
 		return err
 	}
 	committed = true
 	return nil
-}
-
-func syncCursorStatsigGateOverrides(ctx context.Context, tx *sql.Tx) error {
-	var raw []byte
-	err := tx.QueryRowContext(ctx, "SELECT value FROM ItemTable WHERE key = ?", cursorStateStatsigBootstrapKey).Scan(&raw)
-	if err != nil {
-		if err == sql.ErrNoRows {
-			return nil
-		}
-		return err
-	}
-
-	var payload map[string]any
-	if err := json.Unmarshal(raw, &payload); err != nil {
-		return fmt.Errorf("解析 Cursor Statsig bootstrap 失败: %w", err)
-	}
-
-	featureGates, _ := payload["feature_gates"].(map[string]any)
-	if featureGates == nil {
-		featureGates = map[string]any{}
-		payload["feature_gates"] = featureGates
-	}
-
-	hashUsed, _ := payload["hash_used"].(string)
-	for _, gate := range cursorStateDisabledStatsigGates {
-		setCursorStatsigGate(featureGates, gate, false, "local_disabled")
-		if strings.EqualFold(hashUsed, "djb2") {
-			setCursorStatsigGate(featureGates, cursorStateDJB2Hash(gate), false, "local_disabled")
-		}
-	}
-	for _, gate := range cursorStateEnabledStatsigGates {
-		setCursorStatsigGate(featureGates, gate, true, "local_enabled")
-		if strings.EqualFold(hashUsed, "djb2") {
-			setCursorStatsigGate(featureGates, cursorStateDJB2Hash(gate), true, "local_enabled")
-		}
-	}
-
-	updated, err := json.Marshal(payload)
-	if err != nil {
-		return fmt.Errorf("编码 Cursor Statsig bootstrap 失败: %w", err)
-	}
-	if _, err := tx.ExecContext(ctx, "UPDATE ItemTable SET value = ? WHERE key = ?", updated, cursorStateStatsigBootstrapKey); err != nil {
-		return err
-	}
-	return nil
-}
-
-func setCursorStatsigGate(featureGates map[string]any, key string, value bool, rule string) {
-	gate, _ := featureGates[key].(map[string]any)
-	if gate == nil {
-		gate = map[string]any{
-			"name":       key,
-			"rule_id":    rule,
-			"ruleID":     rule,
-			"group_name": rule,
-			"groupName":  rule,
-			"id_type":    "userID",
-			"idType":     "userID",
-		}
-		featureGates[key] = gate
-	}
-	gate["value"] = value
-}
-
-func cursorStateDJB2Hash(value string) string {
-	var hash uint32
-	for _, b := range []byte(value) {
-		hash = hash*31 + uint32(b)
-	}
-	return fmt.Sprintf("%d", hash)
 }
 
 func resolveCursorStateDBPath() (string, error) {

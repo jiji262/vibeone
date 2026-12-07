@@ -38,6 +38,7 @@ const (
 	bootstrapStatsigOpenAgentWindowBottomGate        = "open_agent_window_bottom_convo"
 	bootstrapStatsigNALAgentRetriesGate              = "nal_agent_retries"
 	bootstrapStatsigNALFreshRetryIDsGate             = "nal_fresh_retry_ids"
+	bootstrapStatsigBidiAppendFixGate                = "bidi_append_fix"
 	bootstrapStatsigUseModelParametersGate           = "use_model_parameters"
 	bootstrapStatsigUseReactModelPickerGate          = "use_react_model_picker"
 	bootstrapStatsigIDECmdEnterSubmitGate            = "ide_cmd_enter_submit"
@@ -56,6 +57,15 @@ const (
 	bootstrapStatsigDecomposeAlwaysLocalExtHostGate  = "decompose_always_local_ext_host"
 	bootstrapStatsigCursorExtensionsIsolationV2Gate  = "cursor_extensions_isolation_v2"
 	bootstrapStatsigCursorAgentWorkerExtension       = "enable_cursor_agent_worker_extension"
+	bootstrapStatsigDisableNetworkChangeMonitorGate  = "disable_network_change_monitor_local"
+	bootstrapStatsigCursorAgentHostGate              = "cursor_agent_host"
+	bootstrapStatsigAgentHostLocalLoopGate           = "agent_host_local_loop"
+	bootstrapStatsigAgentHostDaemonLifecycleGate     = "agent_host_daemon_lifecycle"
+	bootstrapStatsigAgentHostUpdaterGate             = "agent_host_updater"
+	bootstrapStatsigNALWebSocketClientGate           = "nal_websocket_client"
+	bootstrapStatsigMoltenAgentsWindowGate           = "molten_agents_window"
+	bootstrapStatsigUnifiedSkuBillingUIGate          = "unified_sku_billing_ui"
+	bootstrapStatsigXaiCommerceWebviewGate           = "xai_commerce_webview"
 	bootstrapStatsigExperimentName                   = "free_user_model_picker"
 	bootstrapStatsigVariantParam                     = "variant"
 	bootstrapStatsigVariantControl                   = "control"
@@ -83,6 +93,7 @@ const (
 	bootstrapStatsigRetryInterceptorParams           = "retry_interceptor_params_config"
 	bootstrapStatsigSandboxNetworkAllowlist          = "sandbox_default_network_allowlist"
 	bootstrapStatsigUpdatePromptConfig               = "update_prompt_config"
+	bootstrapStatsigRequestContextTransport          = "nal_request_context_blob_transport_config"
 	bootstrapStatsigLocalDefaultRule                 = "local_default"
 )
 
@@ -126,13 +137,16 @@ type statsigBootstrapTemplate struct {
 
 var bootstrapStatsigTemplate = statsigBootstrapTemplate{
 	FeatureGates: map[string]map[string]any{
-		bootstrapStatsigGlassModeAvailableGate:           buildEnabledStatsigGate(bootstrapStatsigGlassModeAvailableGate),
-		bootstrapStatsigGlassOpenAgentInWindowGate:       buildEnabledStatsigGate(bootstrapStatsigGlassOpenAgentInWindowGate),
-		bootstrapStatsigOpenAgentsTitlebarGate:           buildEnabledStatsigGate(bootstrapStatsigOpenAgentsTitlebarGate),
-		bootstrapStatsigOpenAgentWindowTopGate:           buildEnabledStatsigGate(bootstrapStatsigOpenAgentWindowTopGate),
-		bootstrapStatsigOpenAgentWindowBottomGate:        buildEnabledStatsigGate(bootstrapStatsigOpenAgentWindowBottomGate),
-		bootstrapStatsigNALAgentRetriesGate:              buildEnabledStatsigGate(bootstrapStatsigNALAgentRetriesGate),
-		bootstrapStatsigNALFreshRetryIDsGate:             buildEnabledStatsigGate(bootstrapStatsigNALFreshRetryIDsGate),
+		bootstrapStatsigGlassModeAvailableGate:     buildEnabledStatsigGate(bootstrapStatsigGlassModeAvailableGate),
+		bootstrapStatsigGlassOpenAgentInWindowGate: buildEnabledStatsigGate(bootstrapStatsigGlassOpenAgentInWindowGate),
+		bootstrapStatsigOpenAgentsTitlebarGate:     buildEnabledStatsigGate(bootstrapStatsigOpenAgentsTitlebarGate),
+		bootstrapStatsigOpenAgentWindowTopGate:     buildEnabledStatsigGate(bootstrapStatsigOpenAgentWindowTopGate),
+		bootstrapStatsigOpenAgentWindowBottomGate:  buildEnabledStatsigGate(bootstrapStatsigOpenAgentWindowBottomGate),
+		bootstrapStatsigNALAgentRetriesGate:        buildEnabledStatsigGate(bootstrapStatsigNALAgentRetriesGate),
+		bootstrapStatsigNALFreshRetryIDsGate:       buildEnabledStatsigGate(bootstrapStatsigNALFreshRetryIDsGate),
+		// 上行拥塞时 forwarder 返回 Unavailable,等客户端重发同一 seqno;关着它,客户端收到任何一次
+		// 失败都会拆掉整条流重来,模型请求跟着再发一遍。引导数据里没有的 gate 客户端一律按 false 处理。
+		bootstrapStatsigBidiAppendFixGate:                buildEnabledStatsigGate(bootstrapStatsigBidiAppendFixGate),
 		bootstrapStatsigUseModelParametersGate:           buildEnabledStatsigGate(bootstrapStatsigUseModelParametersGate),
 		bootstrapStatsigUseReactModelPickerGate:          buildEnabledStatsigGate(bootstrapStatsigUseReactModelPickerGate),
 		bootstrapStatsigIDECmdEnterSubmitGate:            buildEnabledStatsigGate(bootstrapStatsigIDECmdEnterSubmitGate),
@@ -151,6 +165,20 @@ var bootstrapStatsigTemplate = statsigBootstrapTemplate{
 		bootstrapStatsigDecomposeAlwaysLocalExtHostGate:  buildDisabledStatsigGate(bootstrapStatsigDecomposeAlwaysLocalExtHostGate),
 		bootstrapStatsigCursorExtensionsIsolationV2Gate:  buildDisabledStatsigGate(bootstrapStatsigCursorExtensionsIsolationV2Gate),
 		bootstrapStatsigCursorAgentWorkerExtension:       buildDisabledStatsigGate(bootstrapStatsigCursorAgentWorkerExtension),
+		// 旧版 always-local 扩展会探测 NetworkService/IsConnected,并以「Network disconnected」
+		// 中断仍在进行的慢请求(如生成 commit message)。
+		bootstrapStatsigDisableNetworkChangeMonitorGate: buildEnabledStatsigGate(bootstrapStatsigDisableNetworkChangeMonitorGate),
+		// 新版(3.33+,改名 Grok Build):禁止切入独立 agent-host / local loop(InferenceService)、
+		// WebSocket 通道与 Molten 引擎,桌面与 Agents 窗口统一走 AgentService/RunSSE + BidiAppend;
+		// 另关掉 xAI 预付账单入口。
+		bootstrapStatsigCursorAgentHostGate:          buildDisabledStatsigGate(bootstrapStatsigCursorAgentHostGate),
+		bootstrapStatsigAgentHostLocalLoopGate:       buildDisabledStatsigGate(bootstrapStatsigAgentHostLocalLoopGate),
+		bootstrapStatsigAgentHostDaemonLifecycleGate: buildDisabledStatsigGate(bootstrapStatsigAgentHostDaemonLifecycleGate),
+		bootstrapStatsigAgentHostUpdaterGate:         buildDisabledStatsigGate(bootstrapStatsigAgentHostUpdaterGate),
+		bootstrapStatsigNALWebSocketClientGate:       buildDisabledStatsigGate(bootstrapStatsigNALWebSocketClientGate),
+		bootstrapStatsigMoltenAgentsWindowGate:       buildDisabledStatsigGate(bootstrapStatsigMoltenAgentsWindowGate),
+		bootstrapStatsigUnifiedSkuBillingUIGate:      buildDisabledStatsigGate(bootstrapStatsigUnifiedSkuBillingUIGate),
+		bootstrapStatsigXaiCommerceWebviewGate:       buildDisabledStatsigGate(bootstrapStatsigXaiCommerceWebviewGate),
 	},
 	DynamicConfigs: map[string]statsigDynamicConfigTemplate{
 		bootstrapStatsigExperimentName: buildStatsigDynamicConfig(
@@ -328,6 +356,17 @@ var bootstrapStatsigTemplate = statsigBootstrapTemplate{
 			bootstrapStatsigHTTP2AgentPoolConfig,
 			map[string]any{
 				"poolSize": 4,
+			},
+			bootstrapStatsigLocalDefaultRule,
+		),
+		// 官方给新版客户端下发 ref_only:第二轮起 request_context 置空,改发 blob 引用,
+		// forwarder 不解析引用,规则、环境与 MCP 工具会整段丢失。固定为内联。
+		bootstrapStatsigRequestContextTransport: buildStatsigDynamicConfig(
+			bootstrapStatsigRequestContextTransport,
+			map[string]any{
+				"mode":                     "legacy",
+				"max_blob_bytes":           15 * 1024 * 1024,
+				"max_inline_dynamic_bytes": 1024 * 1024,
 			},
 			bootstrapStatsigLocalDefaultRule,
 		),
@@ -934,6 +973,13 @@ func authIDFromJWT(token string) string {
 		return ""
 	}
 	return strings.TrimSpace(claims.Sub)
+}
+
+// LocalStatsigBootstrap 返回本地账号的 Statsig 引导数据,与 BootstrapStatsig mock 下发的是同一份。
+// 接管时预先写进客户端缓存:窗口一启动就按缓存里的开关决定走哪条对话链路,早于任何网络请求。
+func LocalStatsigBootstrap(authToken string, now time.Time) (string, error) {
+	encoded, err := buildBootstrapStatsigConfigJSON(now.UnixMilli(), authIDFromJWT(authToken))
+	return string(encoded), err
 }
 
 func buildBootstrapStatsigConfigJSON(nowMs int64, authID string) ([]byte, error) {

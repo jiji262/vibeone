@@ -148,6 +148,8 @@ type ActiveStream struct {
 	// TurnEpoch 是进程内单调递增的 turn 代际号，OpenStream 每次（新建或复用）盖章；
 	// superseded cancel 据此忽略「目标比取消发起方更新」的过期取消。
 	TurnEpoch uint64
+	// AcceptedAppends 是本 turn 已入队的首批上行消息的回执，用来识别客户端重发（见 append_replay.go）。
+	AcceptedAppends map[int64]*appendReceipt
 
 	CurrentModelCallID                          string
 	ProviderActive                              bool

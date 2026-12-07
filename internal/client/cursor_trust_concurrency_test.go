@@ -1,11 +1,18 @@
 package client
 
 import (
+	"context"
 	"os"
+	"path/filepath"
+	"runtime"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
+
+// hangGuardTimeout 只用于「必须完成」方向，不是性能预算。
+const hangGuardTimeout = 10 * time.Second
 
 // 证书操作必须用独立的 certMu，不能进 lifecycleMu：
 // ShutdownForQuit 是裸锁无超时且被 Wails OnShutdown 同步调用，
@@ -104,4 +111,73 @@ func TestGetCursorCAStatusDoesNotBlockWhileCertMuIsHeld(t *testing.T) {
 	case <-time.After(500 * time.Millisecond):
 		t.Fatal("GetCursorCAStatus 在 certMu 被占用期间阻塞了——应立即返回缓存或占位态，不能等锁")
 	}
+}
+
+// 装证书与停服不共用锁：写设置、注入登录缓存期间服务停了，停服那边的清理可能已经跑完，
+// 不自己撤掉就会留下指向死端口的代理设置和占位登录。
+func TestEnsureCursorCATrustUndoesTakeoverWhenServiceStopsMeanwhile(t *testing.T) {
+	rec := &recordingBackend{proxyRunning: true}
+	backend := rec.backend()
+	inject := backend.InjectCursorAccount
+	backend.InjectCursorAccount = func(service *ProxyService) error {
+		rec.proxyRunning = false
+		return inject(service)
+	}
+	swapTrustBackend(t, backend)
+	service := &ProxyService{caCertPEM: loadTestCertPEM(t)}
+
+	if _, err := service.EnsureCursorCATrust(context.Background()); err != nil {
+		t.Fatalf("EnsureCursorCATrust: %v", err)
+	}
+	rest := rec.calls[indexOf(rec.calls, "injectaccount")+1:]
+	if !contains(rest, "clearsettings") || !contains(rest, "restoreaccount") {
+		t.Fatalf("服务已停，必须撤掉刚写的代理设置与登录缓存，实际 %v", rec.calls)
+	}
+}
+
+// 「备份再覆盖」与「还原再删备份」必须互斥：还原插在中间会删掉备份，随后写进去的占位登录就再也还原不了。
+func TestCursorAccountInjectAndRestoreAreExclusive(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("XDG_CONFIG_HOME", "")
+	t.Setenv("APPDATA", filepath.Join(home, "AppData", "Roaming"))
+	service := &ProxyService{}
+	done := make(chan error, 2)
+	cursorAccountMu.Lock()
+	unlock := sync.OnceFunc(cursorAccountMu.Unlock) // 断言失败也要放开，别把包里其他用例一起卡死
+	defer unlock()
+	go func() { done <- service.injectCursorAccountState() }()
+	go func() { done <- service.restoreCursorAccountState() }()
+	waitForCursorAccountLock(t, "injectCursorAccountState", "restoreCursorAccountState")
+	if entries, err := os.ReadDir(home); err != nil || len(entries) != 0 {
+		t.Errorf("没拿到锁就动了文件: %v %v", entries, err)
+	}
+	unlock()
+	for range 2 {
+		if err := <-done; err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+// waitForCursorAccountLock 靠调用栈确认这些函数都停在取锁上，不靠 sleep。
+func waitForCursorAccountLock(t *testing.T, functions ...string) {
+	t.Helper()
+	deadline := time.Now().Add(hangGuardTimeout)
+	buffer := make([]byte, 1<<20)
+	for time.Now().Before(deadline) {
+		blocked := 0
+		for _, stack := range strings.Split(string(buffer[:runtime.Stack(buffer, true)]), "\n\n") {
+			for _, function := range functions {
+				if strings.Contains(stack, "(*ProxyService)."+function+"(") && strings.Contains(stack, "sync.(*Mutex).Lock") {
+					blocked++
+				}
+			}
+		}
+		if blocked == len(functions) {
+			return
+		}
+		runtime.Gosched()
+	}
+	t.Fatalf("%v 没有停在取锁上", functions)
 }

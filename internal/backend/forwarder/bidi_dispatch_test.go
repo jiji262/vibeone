@@ -378,3 +378,55 @@ func TestAsyncInboundIntentFailurePolicy(t *testing.T) {
 		t.Fatalf("run async failure status = %s, want failed", statusAfterRun)
 	}
 }
+
+func bidiAppendBinaryRequest(t *testing.T, requestID string, seqno int64, message *agentv1.AgentClientMessage) *connect.Request[aiserverv1.BidiAppendRequest] {
+	t.Helper()
+	payload, err := proto.Marshal(message)
+	if err != nil {
+		t.Fatalf("marshal client message: %v", err)
+	}
+	return connect.NewRequest(&aiserverv1.BidiAppendRequest{
+		DataBinary:  payload,
+		RequestId:   &aiserverv1.BidiRequestId{RequestId: requestID},
+		AppendSeqno: seqno,
+	})
+}
+
+func TestBidiAppendAcceptsGrokBuildBinaryAndLegacyHexInSameStream(t *testing.T) {
+	service := newBidiDispatchTestService(t)
+	stream, err := service.broker.OpenStream(
+		"req-dual", "conversation-dual", 1, "default", "default",
+		agentv1.AgentMode_AGENT_MODE_AGENT, "hello",
+	)
+	if err != nil {
+		t.Fatalf("OpenStream() error = %v", err)
+	}
+	mailbox, _ := wedgeStreamActor(stream, 128)
+
+	// seq 1 走 Grok Build (3.33+) 默认的 data_binary 载荷，seq 2 走旧版 Cursor 的 hex data 载荷。
+	if err := callBidiAppend(t, service, bidiAppendBinaryRequest(t, "req-dual", 1, execResultClientMessage())); err != nil {
+		t.Fatalf("binary seq 1 ack error = %v", err)
+	}
+	if err := callBidiAppend(t, service, bidiAppendRequest(t, "req-dual", 2, execResultClientMessage())); err != nil {
+		t.Fatalf("hex seq 2 ack error = %v", err)
+	}
+
+	if got := len(mailbox); got != 2 {
+		t.Fatalf("mailbox depth = %d, want 2 queued commands", got)
+	}
+	first := <-mailbox
+	second := <-mailbox
+	if first.command.Kind != streamCommandExecResult || second.command.Kind != streamCommandExecResult {
+		t.Fatalf("queued kinds = %s, %s; want exec_result for both binary and hex", first.command.Kind, second.command.Kind)
+	}
+
+	// 非法 data_binary 必须返回 InvalidArgument（不静默吞掉）。
+	badReq := connect.NewRequest(&aiserverv1.BidiAppendRequest{
+		DataBinary:  []byte{0xff, 0xff, 0xff},
+		RequestId:   &aiserverv1.BidiRequestId{RequestId: "req-dual"},
+		AppendSeqno: 3,
+	})
+	if err := callBidiAppend(t, service, badReq); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatalf("invalid binary payload error = %v, want CodeInvalidArgument", err)
+	}
+}

@@ -59,7 +59,7 @@ func TestCursorAuthBackupRestoresOriginalLoginCache(t *testing.T) {
 	if err := backupCursorAuthStateAt(dbPath, backupPath); err != nil {
 		t.Fatalf("backup: %v", err)
 	}
-	if err := syncCursorAuthStateDB(dbPath, buildCursorAuthStateValues("cursor@ai.com", "forged-token")); err != nil {
+	if err := writeInjectedCursorState(dbPath, buildInjectedCursorValues(InjectedCursorState{Email: "cursor@ai.com", Token: "forged-token"})); err != nil {
 		t.Fatalf("inject: %v", err)
 	}
 	if value, _ := readAuthValue(t, dbPath, "cursorAuth/accessToken"); value != "forged-token" {
@@ -92,7 +92,7 @@ func TestCursorAuthBackupNeverOverwritesFirstSnapshot(t *testing.T) {
 	if err := backupCursorAuthStateAt(dbPath, backupPath); err != nil {
 		t.Fatalf("first backup: %v", err)
 	}
-	if err := syncCursorAuthStateDB(dbPath, buildCursorAuthStateValues("cursor@ai.com", "forged-token")); err != nil {
+	if err := writeInjectedCursorState(dbPath, buildInjectedCursorValues(InjectedCursorState{Email: "cursor@ai.com", Token: "forged-token"})); err != nil {
 		t.Fatalf("inject: %v", err)
 	}
 	if err := backupCursorAuthStateAt(dbPath, backupPath); err != nil {
@@ -157,7 +157,7 @@ func TestCursorAuthBackupPreservesRawBlobsAndSafeStoragePrefix(t *testing.T) {
 	if err := backupCursorAuthStateAt(dbPath, backupPath); err != nil {
 		t.Fatalf("backup: %v", err)
 	}
-	if err := syncCursorAuthStateDB(dbPath, buildCursorAuthStateValues("cursor@ai.com", "forged-token")); err != nil {
+	if err := writeInjectedCursorState(dbPath, buildInjectedCursorValues(InjectedCursorState{Email: "cursor@ai.com", Token: "forged-token"})); err != nil {
 		t.Fatalf("inject: %v", err)
 	}
 	if err := restoreCursorAuthStateAt(dbPath, backupPath); err != nil {
@@ -179,5 +179,34 @@ func TestCursorAuthBackupPreservesRawBlobsAndSafeStoragePrefix(t *testing.T) {
 	}
 	if gotRefresh, ok := readAuthValue(t, dbPath, "cursorAuth/refreshToken"); !ok || gotRefresh != safeStorageText {
 		t.Fatalf("restored safeStorage text = %q (ok=%t), want %q", gotRefresh, ok, safeStorageText)
+	}
+}
+
+// 备份读不懂就什么都不做:那是用户登录态的唯一副本,接着注入就再也还原不了;按残缺内容还原则会把登录态当成
+// 「原本没有」删掉。
+func TestCursorAuthBackupRejectsUnreadableBackup(t *testing.T) {
+	for name, content := range map[string]string{
+		"语法损坏": "{broken", "空对象": "{}", "缺少取值": `{"values":null,"keys":["cursorAuth/accessToken"]}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			dbPath := seedCursorAuthState(t, map[string]string{"cursorAuth/accessToken": "real-access-token"})
+			backupPath := filepath.Join(t.TempDir(), "cursor-auth-backup.json")
+			if err := os.WriteFile(backupPath, []byte(content), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			for step, run := range map[string]func(dbPath, backupPath string) error{
+				"备份": backupCursorAuthStateAt, "还原": restoreCursorAuthStateAt,
+			} {
+				if err := run(dbPath, backupPath); err == nil {
+					t.Fatalf("%s必须报错", step)
+				}
+				if data, err := os.ReadFile(backupPath); err != nil || string(data) != content {
+					t.Fatalf("%s改动了读不懂的备份: %q %v", step, data, err)
+				}
+				if token, ok := readAuthValue(t, dbPath, "cursorAuth/accessToken"); !ok || token != "real-access-token" {
+					t.Fatalf("%s改动了登录态: %q (ok=%t)", step, token, ok)
+				}
+			}
+		})
 	}
 }

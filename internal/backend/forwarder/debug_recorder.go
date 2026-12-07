@@ -2,6 +2,7 @@ package forwarder
 
 import (
 	"context"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -14,6 +15,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	"cursor/gen/agentv1"
+	"cursor/gen/aiserverv1"
 )
 
 type debugLogConfig interface {
@@ -43,6 +45,30 @@ func (recorder *debugRecorder) enabled(ctx context.Context) bool {
 		ctx = context.Background()
 	}
 	return recorder.config.IsObservabilityLogEnabled(ctx)
+}
+
+func (recorder *debugRecorder) LogBidiAppendRaw(ctx context.Context, requestID string, conversationID string, appendSeqno int64, req *aiserverv1.BidiAppendRequest, status string, extra map[string]any) {
+	if !recorder.enabled(ctx) {
+		return
+	}
+	dataHex := ""
+	merged := make(map[string]any, len(extra)+2)
+	for key, value := range extra {
+		merged[key] = value
+	}
+	if req != nil {
+		if dataBinary := req.GetDataBinary(); len(dataBinary) > 0 {
+			dataHex = hex.EncodeToString(dataBinary)
+			merged["data_encoding"] = "binary"
+			merged["data_binary_len"] = len(dataBinary)
+		} else {
+			dataHex = req.GetData()
+			if strings.TrimSpace(dataHex) != "" {
+				merged["data_encoding"] = "hex"
+			}
+		}
+	}
+	recorder.LogBidiRaw(ctx, requestID, conversationID, appendSeqno, dataHex, status, merged)
 }
 
 func (recorder *debugRecorder) LogBidiRaw(ctx context.Context, requestID string, conversationID string, appendSeqno int64, dataHex string, status string, extra map[string]any) {

@@ -364,22 +364,24 @@ func (service *Service) BidiAppend(ctx context.Context, req *connect.Request[ais
 		return nil, connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("request_id is required"))
 	}
 	appendSeqno := req.Msg.GetAppendSeqno()
-	dataHex := req.Msg.GetData()
 	// 排队与入队共用一份预算，且远小于 mitm 内部转发的 60s ResponseHeaderTimeout：
 	// 拥塞时向 Cursor 返回明确的可重试错误，而不是挂到超时被翻译成 502。
 	dispatchCtx, cancelDispatch := context.WithTimeout(ctx, service.bidiDispatchBudget())
 	defer cancelDispatch()
-	appendTicket, staleAppend, err := service.appendSeq.Acquire(dispatchCtx, requestID, appendSeqno)
+	replay := service.newAppendReplayProbe(requestID, req.Msg)
+	appendTicket, staleAppend, err := service.appendSeq.AcquireUnlessReplayed(dispatchCtx, appendSequenceRequest{
+		requestID: requestID, seqno: appendSeqno, replayed: replay.replayed,
+	})
 	if err != nil {
 		if ctx.Err() == nil {
-			service.debug.LogBidiRaw(ctx, requestID, "", appendSeqno, dataHex, "sequence_wait_timeout", nil)
+			service.debug.LogBidiAppendRaw(ctx, requestID, "", appendSeqno, req.Msg, "sequence_wait_timeout", nil)
 			return nil, connect.NewError(connect.CodeUnavailable, fmt.Errorf("append sequence wait timed out: %w", err))
 		}
 		return nil, connect.NewError(connect.CodeCanceled, err)
 	}
 	if staleAppend {
 		log.Printf("forwarder ignored stale bidi append request_id=%s append_seqno=%d", requestID, appendSeqno)
-		service.debug.LogBidiRaw(ctx, requestID, "", appendSeqno, dataHex, "stale", nil)
+		service.debug.LogBidiAppendRaw(ctx, requestID, "", appendSeqno, req.Msg, "stale", nil)
 		return connect.NewResponse(&aiserverv1.BidiAppendResponse{}), nil
 	}
 	// 缺省推进序号（解码失败等毒消息不能永远堵住后续）；只有「消息没有真正
@@ -392,16 +394,16 @@ func (service *Service) BidiAppend(ctx context.Context, req *connect.Request[ais
 			appendTicket.Release()
 		}
 	}()
-	message, clientKind, err := protocol.DecodeAgentClientMessage(dataHex)
+	message, clientKind, err := protocol.DecodeBidiAppendRequest(req.Msg)
 	if err != nil {
-		service.debug.LogBidiRaw(ctx, requestID, "", appendSeqno, dataHex, "decode_error", map[string]any{
+		service.debug.LogBidiAppendRaw(ctx, requestID, "", appendSeqno, req.Msg, "decode_error", map[string]any{
 			"error": err.Error(),
 		})
 		return nil, connect.NewError(connect.CodeInvalidArgument, err)
 	}
 	intent, err := service.decodeInboundIntent(requestID, message, clientKind)
 	if err != nil {
-		service.debug.LogBidiRaw(ctx, requestID, "", appendSeqno, dataHex, "intent_error", map[string]any{
+		service.debug.LogBidiAppendRaw(ctx, requestID, "", appendSeqno, req.Msg, "intent_error", map[string]any{
 			"client_kind": strings.TrimSpace(clientKind),
 			"error":       err.Error(),
 		})
@@ -410,7 +412,7 @@ func (service *Service) BidiAppend(ctx context.Context, req *connect.Request[ais
 		})
 		return nil, connect.NewError(connect.CodeInvalidArgument, err)
 	}
-	service.debug.LogBidiRaw(ctx, requestID, intent.ConversationID, appendSeqno, dataHex, "accepted", map[string]any{
+	service.debug.LogBidiAppendRaw(ctx, requestID, intent.ConversationID, appendSeqno, req.Msg, "accepted", map[string]any{
 		"client_kind": strings.TrimSpace(clientKind),
 	})
 	service.debug.LogBidiDecoded(ctx, requestID, intent.ConversationID, appendSeqno, clientKind, message, intent, nil)
@@ -445,6 +447,7 @@ func (service *Service) BidiAppend(ctx context.Context, req *connect.Request[ais
 		}
 		return nil, connect.NewError(code, err)
 	}
+	replay.remember()
 	service.debug.LogRuntime(ctx, requestID, intent.ConversationID, "inbound_intent_dispatched", map[string]any{
 		"kind":            strings.TrimSpace(intent.Kind),
 		"thinking_effort": strings.TrimSpace(intent.ThinkingEffort),

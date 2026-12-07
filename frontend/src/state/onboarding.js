@@ -73,8 +73,8 @@ function cursorSteps(isWindows, hasProvider) {
       key: "restart",
       title: "完全退出并重开 Cursor",
       body: isWindows
-        ? "Cursor 只在启动时读取代理和证书。关掉 Cursor 的全部窗口，再重新打开。"
-        : "Cursor 只在启动时读取代理和证书。按 ⌘Q 退出，再重新打开；只关窗口不算。",
+        ? "Cursor（新版名为 Grok Build）只在启动时读取代理和证书。关掉它的全部窗口，再重新打开。"
+        : "Cursor（新版名为 Grok Build）只在启动时读取代理和证书。按 ⌘Q 退出，再重新打开；只关窗口不算。",
     },
     {
       key: "pick",
@@ -151,7 +151,7 @@ function cursorChanges(isWindows) {
     },
     {
       title: "Cursor 的登录缓存",
-      body: "中继期间 Cursor 设置页会显示本机占位账号和 Ultra 字样，这不代表你获得了 Cursor 的付费权益；停止服务后恢复原来的登录。",
+      body: "中继期间 Cursor 设置页会显示本机占位账号和 Ultra 字样，这不代表你获得了 Cursor 的付费权益；Cursor 的功能开关缓存也会换成本机的一份。停止服务后两者都恢复原样，完全退出并重开 Cursor 后生效。",
     },
   ];
   if (!isWindows) {

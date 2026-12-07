@@ -271,14 +271,20 @@ func handleMockProto(reqCtx *RequestContext, route *Route) error {
 	return nil
 }
 
+// handleMockOAuth 应答客户端的 token 续期。旧版会话的 refresh token 本身就是 JWT，原样返回即可；
+// 新版的设备绑定会话（session_rt_…）不是 JWT，当成 access token 发回去客户端解不开，改发本地占位 token。
 func handleMockOAuth(reqCtx *RequestContext, route *Route) error {
 	payload := struct {
 		RefreshToken string `json:"refresh_token"`
 	}{}
 	_ = json.Unmarshal(reqCtx.RequestBody, &payload)
+	accessToken := payload.RefreshToken
+	if authIDFromJWT(accessToken) == "" {
+		accessToken = legacyruntime.InjectAuthToken
+	}
 	responseBody, err := marshalJSONBody(map[string]any{
-		"access_token": payload.RefreshToken,
-		"id_token":     payload.RefreshToken,
+		"access_token": accessToken,
+		"id_token":     accessToken,
 		"shouldLogout": false,
 	})
 	if err != nil {

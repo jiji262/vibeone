@@ -161,18 +161,6 @@
         }
       ]
     },
-    "0207da5df2903113": {
-      "source": "Windows 上的证书安装还是 Beta。如需手动删除：运行 certlm.msc，在「受信任的根证书颁发机构 › 证书」里删除 VibeOne Local Relay CA。\n\nCursor 用私有加密协议与官方服务器通信。要让它改用你自己的模型渠道，VibeOne 必须在本机充当中间人 —— 这需要一张由本机签发、且被系统信任的证书。\n\n只解密哪些流量：仅 *.cursor.sh（任意子域）。Cursor 的其余请求以 CONNECT 隧道原样转发，不解密、不落盘 —— VibeOne 只能看到目标主机名和字节数，看不到内容。\n\n会改动什么：不修改操作系统的全局代理设置。Cursor 设置里的 5 个代理项会被写入并覆盖你原来的值；停止服务时删除这 5 项，包括你原来自己设置的值。Cursor 的登录缓存会被改写：中继期间 Cursor 设置页会显示本机占位账号和 Ultra 字样，这不代表你获得了 Cursor 的付费权益；停止服务后恢复原来的登录。停止服务不会移除证书，要移除请点「移除证书」。注意 Cursor 的全部 HTTP 流量都会经由 127.0.0.1:18080，只是非 *.cursor.sh 的部分不解密。\n\n这张证书：每台设备首次使用时独立生成，私钥只存在 %USERPROFILE%\\.vibeone\\data\\ca.key（文件权限 600），不随安装包分发、不上传。\n\n能力边界：扩展密钥用法只有服务器认证（serverAuth），且 pathlen:0 不能再签发下级 CA；证书装进本机 Root 证书存储 —— 影响这台电脑的所有用户，安装与移除都需要管理员授权（UAC）。\n\n撤销：随时点「移除证书」，或按开头的方法在 certlm.msc 里手动删除。移除后 Cursor 不再经过本机中继。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 46,
-          "column": 31
-        }
-      ]
-    },
     "02216368edc68816": {
       "source": "无更新说明",
       "kind": "text",
@@ -295,6 +283,18 @@
           "file": "src/views/Guide.vue",
           "line": 233,
           "column": 17
+        }
+      ]
+    },
+    "0423cd837d74b4b9": {
+      "source": "Windows 上的证书安装还是 Beta。如需手动删除：运行 certlm.msc，在「受信任的根证书颁发机构 › 证书」里删除 VibeOne Local Relay CA。\n\nCursor 用私有加密协议与官方服务器通信。要让它改用你自己的模型渠道，VibeOne 必须在本机充当中间人 —— 这需要一张由本机签发、且被系统信任的证书。\n\n只解密哪些流量：仅 *.cursor.sh（任意子域）。Cursor 的其余请求以 CONNECT 隧道原样转发，不解密、不落盘 —— VibeOne 只能看到目标主机名和字节数，看不到内容。\n\n会改动什么：不修改操作系统的全局代理设置。Cursor 设置里的 5 个代理项会被写入并覆盖你原来的值；停止服务时删除这 5 项，包括你原来自己设置的值。Cursor 的登录缓存会被改写：中继期间 Cursor 设置页会显示本机占位账号和 Ultra 字样，这不代表你获得了 Cursor 的付费权益；Cursor 的功能开关缓存也会换成本机的一份。停止服务后两者都恢复原样，完全退出并重开 Cursor 后生效。停止服务不会移除证书，要移除请点「移除证书」。注意 Cursor 的全部 HTTP 流量都会经由 127.0.0.1:18080，只是非 *.cursor.sh 的部分不解密。\n\n这张证书：每台设备首次使用时独立生成，私钥只存在 %USERPROFILE%\\.vibeone\\data\\ca.key（文件权限 600），不随安装包分发、不上传。\n\n能力边界：扩展密钥用法只有服务器认证（serverAuth），且 pathlen:0 不能再签发下级 CA；证书装进本机 Root 证书存储 —— 影响这台电脑的所有用户，安装与移除都需要管理员授权（UAC）。\n\n撤销：随时点「移除证书」，或按开头的方法在 certlm.msc 里手动删除。移除后 Cursor 不再经过本机中继。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/cursor/CursorCertificateCard.vue",
+          "line": 46,
+          "column": 31
         }
       ]
     },
@@ -704,18 +704,6 @@
           "file": "src/state/appState.js",
           "line": 712,
           "column": 14
-        }
-      ]
-    },
-    "0b2812ded2432167": {
-      "source": "Windows 上的证书安装还是 Beta。如需手动删除：运行 certlm.msc，在「受信任的根证书颁发机构 › 证书」里删除 VibeOne Local Relay CA。\n\nCursor 用私有加密协议与官方服务器通信。要让它改用你自己的模型渠道，VibeOne 必须在本机充当中间人 —— 这需要一张由本机签发、且被系统信任的证书。\n\n只解密哪些流量：仅 *.cursor.sh（任意子域）。Cursor 的其余请求以 CONNECT 隧道原样转发，不解密、不落盘 —— VibeOne 只能看到目标主机名和字节数，看不到内容。\n\n会改动什么：不修改操作系统的全局代理设置。Cursor 设置里的 5 个代理项会被写入并覆盖你原来的值；停止服务时删除这 5 项，包括你原来自己设置的值。Cursor 的登录缓存会被改写：中继期间 Cursor 设置页会显示本机占位账号和 Ultra 字样，这不代表你获得了 Cursor 的付费权益；停止服务后恢复原来的登录。停止服务不会移除证书，要移除请点「移除证书」。注意 Cursor 的全部 HTTP 流量都会经由 127.0.0.1:18080，只是非 *.cursor.sh 的部分不解密。\n\n这张证书：每台设备首次使用时独立生成，私钥只存在 %USERPROFILE%\\.vibeone\\data\\ca.key（文件权限 600），不随安装包分发、不上传。\n\n授权预告：检测到残留证书，本次会先清理再安装。Windows 上清理与安装合并成一次管理员授权（UAC）。\n\n能力边界：扩展密钥用法只有服务器认证（serverAuth），且 pathlen:0 不能再签发下级 CA；证书装进本机 Root 证书存储 —— 影响这台电脑的所有用户，安装与移除都需要管理员授权（UAC）。\n\n撤销：随时点「移除证书」，或按开头的方法在 certlm.msc 里手动删除。移除后 Cursor 不再经过本机中继。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 48,
-          "column": 44
         }
       ]
     },
@@ -2126,6 +2114,18 @@
         }
       ]
     },
+    "20b064b0cbde499d": {
+      "source": "Cursor 用私有加密协议与官方服务器通信。要让它改用你自己的模型渠道，VibeOne 必须在本机充当中间人 —— 这需要一张由本机签发、且被系统信任的证书。\n\n只解密哪些流量：仅 *.cursor.sh（任意子域）。Cursor 的其余请求以 CONNECT 隧道原样转发，不解密、不落盘 —— VibeOne 只能看到目标主机名和字节数，看不到内容。\n\n会改动什么：不修改操作系统的全局代理设置。Cursor 设置里的 5 个代理项会被写入并覆盖你原来的值；停止服务时删除这 5 项，包括你原来自己设置的值。Cursor 的登录缓存会被改写：中继期间 Cursor 设置页会显示本机占位账号和 Ultra 字样，这不代表你获得了 Cursor 的付费权益；Cursor 的功能开关缓存也会换成本机的一份。停止服务后两者都恢复原样，完全退出并重开 Cursor 后生效。macOS 上还会设置用户级环境变量 NODE_EXTRA_CA_CERTS，这次登录会话里的 Node 应用都会读到它；停止服务时清除，包括你原来自己设置的值。停止服务不会移除证书，要移除请点「移除证书」。注意 Cursor 的全部 HTTP 流量都会经由 127.0.0.1:18080，只是非 *.cursor.sh 的部分不解密。\n\n这张证书：每台设备首次使用时独立生成，私钥只存在 ~/.vibeone/data/ca.key（文件权限 600），不随安装包分发、不上传。\n\n授权预告：检测到残留证书，本次会先清理再安装。macOS 上清理与安装可能连续弹出多次系统授权确认（每张证书各一次，系统限制无法合并）。\n\n能力边界：扩展密钥用法只有服务器认证（serverAuth），且 pathlen:0 不能再签发下级 CA；macOS 上信任策略只勾选 SSL。\n\n撤销：随时点「移除证书」。要手动删除：先在终端执行 security remove-trusted-cert -d ~/.vibeone/data/ca.crt 撤掉信任设置（需要管理员授权），再打开「钥匙串访问」，在「登录」钥匙串里删除 VibeOne Local Relay CA。移除后 Cursor 不再经过本机中继。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/cursor/CursorCertificateCard.vue",
+          "line": 44,
+          "column": 43
+        }
+      ]
+    },
     "20b8e6e2936b991a": {
       "source": "测速会给每个模型发一次真实的生成请求，按渠道正常计费；开了思考的模型还会产生思考 token。",
       "kind": "text",
@@ -3005,6 +3005,18 @@
           "file": "src/components/usage/ModelBreakdown.vue",
           "line": 91,
           "column": 1
+        }
+      ]
+    },
+    "2bf0ff42997020ab": {
+      "source": "中继期间 Cursor 设置页会显示本机占位账号和 Ultra 字样，这不代表你获得了 Cursor 的付费权益；Cursor 的功能开关缓存也会换成本机的一份。停止服务后两者都恢复原样，完全退出并重开 Cursor 后生效。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/onboarding.js",
+          "line": 154,
+          "column": 13
         }
       ]
     },
@@ -4138,18 +4150,6 @@
           "file": "src/components/usage/UsageCacheCard.vue",
           "line": 136,
           "column": 19
-        }
-      ]
-    },
-    "3f7a96a5bd59889d": {
-      "source": "Cursor 用私有加密协议与官方服务器通信。要让它改用你自己的模型渠道，VibeOne 必须在本机充当中间人 —— 这需要一张由本机签发、且被系统信任的证书。\n\n只解密哪些流量：仅 *.cursor.sh（任意子域）。Cursor 的其余请求以 CONNECT 隧道原样转发，不解密、不落盘 —— VibeOne 只能看到目标主机名和字节数，看不到内容。\n\n会改动什么：不修改操作系统的全局代理设置。Cursor 设置里的 5 个代理项会被写入并覆盖你原来的值；停止服务时删除这 5 项，包括你原来自己设置的值。Cursor 的登录缓存会被改写：中继期间 Cursor 设置页会显示本机占位账号和 Ultra 字样，这不代表你获得了 Cursor 的付费权益；停止服务后恢复原来的登录。macOS 上还会设置用户级环境变量 NODE_EXTRA_CA_CERTS，这次登录会话里的 Node 应用都会读到它；停止服务时清除，包括你原来自己设置的值。停止服务不会移除证书，要移除请点「移除证书」。注意 Cursor 的全部 HTTP 流量都会经由 127.0.0.1:18080，只是非 *.cursor.sh 的部分不解密。\n\n这张证书：每台设备首次使用时独立生成，私钥只存在 ~/.vibeone/data/ca.key（文件权限 600），不随安装包分发、不上传。\n\n能力边界：扩展密钥用法只有服务器认证（serverAuth），且 pathlen:0 不能再签发下级 CA；macOS 上信任策略只勾选 SSL。\n\n撤销：随时点「移除证书」。要手动删除：先在终端执行 security remove-trusted-cert -d ~/.vibeone/data/ca.crt 撤掉信任设置（需要管理员授权），再打开「钥匙串访问」，在「登录」钥匙串里删除 VibeOne Local Relay CA。移除后 Cursor 不再经过本机中继。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 42,
-          "column": 30
         }
       ]
     },
@@ -6552,6 +6552,18 @@
         }
       ]
     },
+    "6831f1efeaaeb5c6": {
+      "source": "Windows 上的证书安装还是 Beta。如需手动删除：运行 certlm.msc，在「受信任的根证书颁发机构 › 证书」里删除 VibeOne Local Relay CA。\n\nCursor 用私有加密协议与官方服务器通信。要让它改用你自己的模型渠道，VibeOne 必须在本机充当中间人 —— 这需要一张由本机签发、且被系统信任的证书。\n\n只解密哪些流量：仅 *.cursor.sh（任意子域）。Cursor 的其余请求以 CONNECT 隧道原样转发，不解密、不落盘 —— VibeOne 只能看到目标主机名和字节数，看不到内容。\n\n会改动什么：不修改操作系统的全局代理设置。Cursor 设置里的 5 个代理项会被写入并覆盖你原来的值；停止服务时删除这 5 项，包括你原来自己设置的值。Cursor 的登录缓存会被改写：中继期间 Cursor 设置页会显示本机占位账号和 Ultra 字样，这不代表你获得了 Cursor 的付费权益；Cursor 的功能开关缓存也会换成本机的一份。停止服务后两者都恢复原样，完全退出并重开 Cursor 后生效。停止服务不会移除证书，要移除请点「移除证书」。注意 Cursor 的全部 HTTP 流量都会经由 127.0.0.1:18080，只是非 *.cursor.sh 的部分不解密。\n\n这张证书：每台设备首次使用时独立生成，私钥只存在 %USERPROFILE%\\.vibeone\\data\\ca.key（文件权限 600），不随安装包分发、不上传。\n\n授权预告：检测到残留证书，本次会先清理再安装。Windows 上清理与安装合并成一次管理员授权（UAC）。\n\n能力边界：扩展密钥用法只有服务器认证（serverAuth），且 pathlen:0 不能再签发下级 CA；证书装进本机 Root 证书存储 —— 影响这台电脑的所有用户，安装与移除都需要管理员授权（UAC）。\n\n撤销：随时点「移除证书」，或按开头的方法在 certlm.msc 里手动删除。移除后 Cursor 不再经过本机中继。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/cursor/CursorCertificateCard.vue",
+          "line": 48,
+          "column": 44
+        }
+      ]
+    },
     "684b43e229182c16": {
       "source": "统计时间段",
       "kind": "text",
@@ -6823,6 +6835,18 @@
           "file": "src/components/clients/TakeoverControls.vue",
           "line": 101,
           "column": 19
+        }
+      ]
+    },
+    "6ce0118d77b384f5": {
+      "source": "Cursor 用私有加密协议与官方服务器通信。要让它改用你自己的模型渠道，VibeOne 必须在本机充当中间人 —— 这需要一张由本机签发、且被系统信任的证书。\n\n只解密哪些流量：仅 *.cursor.sh（任意子域）。Cursor 的其余请求以 CONNECT 隧道原样转发，不解密、不落盘 —— VibeOne 只能看到目标主机名和字节数，看不到内容。\n\n会改动什么：不修改操作系统的全局代理设置。Cursor 设置里的 5 个代理项会被写入并覆盖你原来的值；停止服务时删除这 5 项，包括你原来自己设置的值。Cursor 的登录缓存会被改写：中继期间 Cursor 设置页会显示本机占位账号和 Ultra 字样，这不代表你获得了 Cursor 的付费权益；Cursor 的功能开关缓存也会换成本机的一份。停止服务后两者都恢复原样，完全退出并重开 Cursor 后生效。macOS 上还会设置用户级环境变量 NODE_EXTRA_CA_CERTS，这次登录会话里的 Node 应用都会读到它；停止服务时清除，包括你原来自己设置的值。停止服务不会移除证书，要移除请点「移除证书」。注意 Cursor 的全部 HTTP 流量都会经由 127.0.0.1:18080，只是非 *.cursor.sh 的部分不解密。\n\n这张证书：每台设备首次使用时独立生成，私钥只存在 ~/.vibeone/data/ca.key（文件权限 600），不随安装包分发、不上传。\n\n能力边界：扩展密钥用法只有服务器认证（serverAuth），且 pathlen:0 不能再签发下级 CA；macOS 上信任策略只勾选 SSL。\n\n撤销：随时点「移除证书」。要手动删除：先在终端执行 security remove-trusted-cert -d ~/.vibeone/data/ca.crt 撤掉信任设置（需要管理员授权），再打开「钥匙串访问」，在「登录」钥匙串里删除 VibeOne Local Relay CA。移除后 Cursor 不再经过本机中继。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/cursor/CursorCertificateCard.vue",
+          "line": 42,
+          "column": 30
         }
       ]
     },
@@ -7384,18 +7408,6 @@
         }
       ]
     },
-    "770a3d7a9ef55538": {
-      "source": "Cursor 用私有加密协议与官方服务器通信。要让它改用你自己的模型渠道，VibeOne 必须在本机充当中间人 —— 这需要一张由本机签发、且被系统信任的证书。\n\n只解密哪些流量：仅 *.cursor.sh（任意子域）。Cursor 的其余请求以 CONNECT 隧道原样转发，不解密、不落盘 —— VibeOne 只能看到目标主机名和字节数，看不到内容。\n\n会改动什么：不修改操作系统的全局代理设置。Cursor 设置里的 5 个代理项会被写入并覆盖你原来的值；停止服务时删除这 5 项，包括你原来自己设置的值。Cursor 的登录缓存会被改写：中继期间 Cursor 设置页会显示本机占位账号和 Ultra 字样，这不代表你获得了 Cursor 的付费权益；停止服务后恢复原来的登录。macOS 上还会设置用户级环境变量 NODE_EXTRA_CA_CERTS，这次登录会话里的 Node 应用都会读到它；停止服务时清除，包括你原来自己设置的值。停止服务不会移除证书，要移除请点「移除证书」。注意 Cursor 的全部 HTTP 流量都会经由 127.0.0.1:18080，只是非 *.cursor.sh 的部分不解密。\n\n这张证书：每台设备首次使用时独立生成，私钥只存在 ~/.vibeone/data/ca.key（文件权限 600），不随安装包分发、不上传。\n\n授权预告：检测到残留证书，本次会先清理再安装。macOS 上清理与安装可能连续弹出多次系统授权确认（每张证书各一次，系统限制无法合并）。\n\n能力边界：扩展密钥用法只有服务器认证（serverAuth），且 pathlen:0 不能再签发下级 CA；macOS 上信任策略只勾选 SSL。\n\n撤销：随时点「移除证书」。要手动删除：先在终端执行 security remove-trusted-cert -d ~/.vibeone/data/ca.crt 撤掉信任设置（需要管理员授权），再打开「钥匙串访问」，在「登录」钥匙串里删除 VibeOne Local Relay CA。移除后 Cursor 不再经过本机中继。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 44,
-          "column": 43
-        }
-      ]
-    },
     "7712439ae067b0a2": {
       "source": "估算成本",
       "kind": "text",
@@ -7417,18 +7429,6 @@
           "file": "src/components/guide/NetworkList.vue",
           "line": 22,
           "column": 12
-        }
-      ]
-    },
-    "772cf9cafde6f1ba": {
-      "source": "中继期间 Cursor 设置页会显示本机占位账号和 Ultra 字样，这不代表你获得了 Cursor 的付费权益；停止服务后恢复原来的登录。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/state/onboarding.js",
-          "line": 154,
-          "column": 13
         }
       ]
     },
@@ -10052,18 +10052,6 @@
         }
       ]
     },
-    "a532afa4801e3bee": {
-      "source": "Cursor 只在启动时读取代理和证书。关掉 Cursor 的全部窗口，再重新打开。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/state/onboarding.js",
-          "line": 76,
-          "column": 11
-        }
-      ]
-    },
     "a54a0add54472cb1": {
       "source": "不再提示",
       "kind": "text",
@@ -10552,6 +10540,18 @@
         }
       ]
     },
+    "ad6dfa8a9d1cdb06": {
+      "source": "Cursor（新版名为 Grok Build）只在启动时读取代理和证书。按 ⌘Q 退出，再重新打开；只关窗口不算。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/onboarding.js",
+          "line": 77,
+          "column": 11
+        }
+      ]
+    },
     "ada1226fd70d9d05": {
       "source": "版本 {0} · {1} 起生效",
       "kind": "template",
@@ -10845,6 +10845,18 @@
           "file": "src/views/Models.vue",
           "line": 398,
           "column": 89
+        }
+      ]
+    },
+    "b2613c07bb3585dc": {
+      "source": "Cursor（新版名为 Grok Build）只在启动时读取代理和证书。关掉它的全部窗口，再重新打开。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/onboarding.js",
+          "line": 76,
+          "column": 11
         }
       ]
     },
@@ -14979,18 +14991,6 @@
           "file": "src/state/usageLocalModel.js",
           "line": 28,
           "column": 61
-        }
-      ]
-    },
-    "f9cd07a9701e2172": {
-      "source": "Cursor 只在启动时读取代理和证书。按 ⌘Q 退出，再重新打开；只关窗口不算。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/state/onboarding.js",
-          "line": 77,
-          "column": 11
         }
       ]
     },

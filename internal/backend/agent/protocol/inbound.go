@@ -35,6 +35,31 @@ func NormalizeRequestID(requestID string) string {
 	return strings.TrimSpace(requestID)
 }
 
+// DecodeBidiAppendRequest 解析 BidiAppendRequest 中的 AgentClientMessage。
+// 新版 Grok Build (3.33+) 默认走 field 4 (data_binary) 原始二进制载荷，
+// 旧版 Cursor 走 field 1 (data) hex 文本；优先读取 data_binary，为空时回退 hex。
+func DecodeBidiAppendRequest(input *aiserverv1.BidiAppendRequest) (*agentv1.AgentClientMessage, string, error) {
+	if input == nil {
+		return nil, "", nil
+	}
+	if dataBinary := input.GetDataBinary(); len(dataBinary) > 0 {
+		return DecodeAgentClientMessageBytes(dataBinary)
+	}
+	return DecodeAgentClientMessage(input.GetData())
+}
+
+// DecodeAgentClientMessageBytes 解析原始 protobuf bytes 为 AgentClientMessage，并返回消息类型标签。
+func DecodeAgentClientMessageBytes(payload []byte) (*agentv1.AgentClientMessage, string, error) {
+	if len(payload) == 0 {
+		return nil, "", nil
+	}
+	clientMessage := &agentv1.AgentClientMessage{}
+	if err := proto.Unmarshal(payload, clientMessage); err != nil {
+		return nil, "", fmt.Errorf("decode agent client message failed: %w", err)
+	}
+	return clientMessage, detectClientMessageKind(clientMessage), nil
+}
+
 // DecodeAgentClientMessage 解析 hex 文本为 AgentClientMessage，并返回消息类型标签。
 func DecodeAgentClientMessage(hexData string) (*agentv1.AgentClientMessage, string, error) {
 	trimmed := strings.TrimSpace(hexData)
@@ -45,11 +70,7 @@ func DecodeAgentClientMessage(hexData string) (*agentv1.AgentClientMessage, stri
 	if err != nil {
 		return nil, "", fmt.Errorf("bidi append data is not valid hex: %w", err)
 	}
-	clientMessage := &agentv1.AgentClientMessage{}
-	if err := proto.Unmarshal(payload, clientMessage); err != nil {
-		return nil, "", fmt.Errorf("decode agent client message failed: %w", err)
-	}
-	return clientMessage, detectClientMessageKind(clientMessage), nil
+	return DecodeAgentClientMessageBytes(payload)
 }
 
 // MapClientMessageToCommandKind 将上行协议消息映射为运行时命令类型。

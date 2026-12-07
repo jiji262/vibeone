@@ -58,6 +58,8 @@ func (broker *StreamBroker) OpenStream(requestID string, conversationID string, 
 			existing.TimerTokens = make(map[string]uint64)
 			existing.PendingCheckpoint = nil
 			existing.PendingCheckpointBlobWrites = make(map[uint32]string)
+			// 新 turn 的首条消息可能与旧 turn 逐字节相同，不能被当成重发丢掉。
+			existing.AcceptedAppends = nil
 		}
 		// actor 已退出（done 已关闭）时摘除死通道，让 ensureStreamActor 为新 turn
 		// 重新拉起 actor；旧 mailbox 残留已由退出路径 drain 过。
@@ -174,6 +176,9 @@ func (broker *StreamBroker) Subscribe(requestID string) (string, <-chan struct{}
 
 	stream.mu.Lock()
 	broker.stopTerminalCleanupTimerLocked(stream)
+	if len(stream.Subscribers) > 0 {
+		stream.forgetRestartAppendLocked() // 新连接先到、旧连接还没收尾
+	}
 	stream.Subscribers[subscriberID] = subscriber
 	stream.UpdatedAt = time.Now().UTC()
 	stream.mu.Unlock()
@@ -202,6 +207,7 @@ func (broker *StreamBroker) Unsubscribe(requestID string, subscriberID string) i
 	stream.mu.Lock()
 	if _, ok := stream.Subscribers[strings.TrimSpace(subscriberID)]; ok {
 		delete(stream.Subscribers, strings.TrimSpace(subscriberID))
+		stream.forgetRestartAppendLocked()
 	}
 	remaining = len(stream.Subscribers)
 	stream.mu.Unlock()
@@ -393,6 +399,9 @@ func (broker *StreamBroker) Complete(requestID string, terminalCode string, term
 	}
 	broker.stopTerminalCleanupTimerLocked(stream)
 	stream.Status = StreamStatusCompleted
+	if start := stream.AcceptedAppends[0]; start != nil {
+		start.completed.Store(true)
+	}
 	subscriberCount := len(stream.Subscribers)
 	stream.UpdatedAt = time.Now().UTC()
 	stream.mu.Unlock()

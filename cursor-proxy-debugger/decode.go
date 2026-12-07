@@ -150,7 +150,7 @@ func decodeUnary(path string, payload []byte) (decodedJSON string, kind string, 
 		}
 		requestID := strings.TrimSpace(request.GetRequestId().GetRequestId())
 		outer := marshalProtoJSON(request)
-		clientMessage, clientKind, decodeErr := agentprotocol.DecodeAgentClientMessage(request.GetData())
+		clientMessage, clientKind, decodeErr := agentprotocol.DecodeBidiAppendRequest(request)
 		if decodeErr != nil || clientMessage == nil {
 			return outer, "bidi_append", requestID, decodeErr
 		}

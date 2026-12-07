@@ -3,8 +3,10 @@ package upstream
 import (
 	"context"
 	"encoding/json"
+	"net/http"
 	"reflect"
 	"testing"
+	"time"
 
 	"cursor/gen/agentv1"
 	legacyruntime "cursor/internal/runtime"
@@ -76,6 +78,62 @@ func TestBuildBootstrapStatsigConfigJSONDisablesAlwaysLocalDecompositionGate(t *
 	}
 	if ruleID, _ := gate["rule_id"].(string); ruleID != "local_disabled" {
 		t.Fatalf("unexpected rule_id: %q", ruleID)
+	}
+
+	disabledGates := []string{
+		bootstrapStatsigDecomposeAlwaysLocalExtHostGate,
+		bootstrapStatsigCursorExtensionsIsolationV2Gate,
+		bootstrapStatsigCursorAgentWorkerExtension,
+		bootstrapStatsigCursorAgentHostGate,
+		bootstrapStatsigAgentHostLocalLoopGate,
+		bootstrapStatsigAgentHostDaemonLifecycleGate,
+		bootstrapStatsigAgentHostUpdaterGate,
+		bootstrapStatsigNALWebSocketClientGate,
+		bootstrapStatsigMoltenAgentsWindowGate,
+		bootstrapStatsigUnifiedSkuBillingUIGate,
+		bootstrapStatsigXaiCommerceWebviewGate,
+	}
+	for _, name := range disabledGates {
+		entry, exists := decoded.FeatureGates[name]
+		if !exists {
+			t.Fatalf("missing disabled feature gate %q", name)
+		}
+		if val, _ := entry["value"].(bool); val {
+			t.Fatalf("expected feature gate %q to be disabled", name)
+		}
+		if ruleID, _ := entry["rule_id"].(string); ruleID != "local_disabled" {
+			t.Fatalf("feature gate %q rule_id = %q, want local_disabled", name, ruleID)
+		}
+	}
+	// 客户端对引导数据里没有的 gate 一律按 false 处理,要开的必须显式列出。
+	for _, name := range []string{
+		bootstrapStatsigNALAgentRetriesGate,
+		bootstrapStatsigBidiAppendFixGate,
+		bootstrapStatsigDisableNetworkChangeMonitorGate,
+	} {
+		if value, _ := decoded.FeatureGates[name]["value"].(bool); !value {
+			t.Fatalf("expected feature gate %q to be enabled", name)
+		}
+	}
+	if mode := decoded.DynamicConfigs[bootstrapStatsigRequestContextTransport].Value["mode"]; mode != "legacy" {
+		t.Fatalf("request context transport mode = %v, want legacy", mode)
+	}
+}
+
+// 接管时写进客户端缓存的与在线下发的必须是同一份,否则开关会在启动后中途翻转。
+func TestLocalStatsigBootstrapMatchesOnlinePayload(t *testing.T) {
+	now := time.UnixMilli(1796645888338)
+	offline, err := LocalStatsigBootstrap(legacyruntime.InjectAuthToken, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	headers := http.Header{"Authorization": {"Bearer " + legacyruntime.InjectAuthToken}}
+	online, err := buildBootstrapStatsigConfigJSON(now.UnixMilli(), resolveBootstrapStatsigAuthID(&RequestContext{Headers: headers}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if offline != string(online) {
+		t.Fatalf("offline bootstrap differs from online payload:\n%s\n%s", offline, online)
 	}
 }
 

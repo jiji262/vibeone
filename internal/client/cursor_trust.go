@@ -2,6 +2,7 @@ package client
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	goruntime "runtime"
 	"strings"
@@ -220,6 +221,15 @@ func (s *ProxyService) applyProxySettingsAfterInstall() {
 	// 与 syncCursorProxySettings 同一道门：设置写成功了才动登录缓存。
 	if err := trustOps.InjectCursorAccount(s); err != nil {
 		logger.Errorf("证书已安装，但注入 Cursor 本地账号失败: %v", err)
+	}
+	// 停服不等 certMu：写到一半服务停了，停服那边的清理可能已经跑完，这里要自己撤掉，
+	// 否则 Cursor 指着没人监听的端口、登录停在占位账号上。停服先停代理再清理，所以写完后查一次就够。
+	if trustOps.ProxyRunning(s) {
+		return
+	}
+	logger.Infof("证书已安装，但服务在此期间停止：撤掉刚写的 Cursor 代理设置与登录缓存")
+	if err := errors.Join(trustOps.ClearCursorSettings(s), trustOps.RestoreCursorAccount(s)); err != nil {
+		logger.Errorf("撤掉 Cursor 代理设置与登录缓存失败: %v", err)
 	}
 }
 

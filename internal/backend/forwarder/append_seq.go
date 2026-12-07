@@ -26,6 +26,8 @@ type appendSequenceState struct {
 	processing bool
 	ready      chan struct{}
 	updatedAt  time.Time
+	start      *appendReceipt // seqno 0 的回执，见 append_replay.go
+	unnumbered bool
 }
 
 type appendSequenceTicket struct {
@@ -39,19 +41,35 @@ func newAppendSequenceTracker() *appendSequenceTracker {
 	}
 }
 
+// appendSequenceRequest 是一次取号请求；replayed 在需要区分「重发」与「从头开始」时才会被调用。
+type appendSequenceRequest struct {
+	requestID string
+	seqno     int64
+	replayed  func() bool
+}
+
 func (tracker *appendSequenceTracker) Acquire(ctx context.Context, requestID string, appendSeq int64) (appendSequenceTicket, bool, error) {
-	if tracker == nil || strings.TrimSpace(requestID) == "" || appendSeq <= 0 {
+	return tracker.AcquireUnlessReplayed(ctx, appendSequenceRequest{requestID: requestID, seqno: appendSeq,
+		replayed: func() bool { return false }})
+}
+
+// AcquireUnlessReplayed 与 Acquire 相同，另把首批消息的重发判为 stale（已确认过、不再处理）。
+func (tracker *appendSequenceTracker) AcquireUnlessReplayed(ctx context.Context, request appendSequenceRequest) (appendSequenceTicket, bool, error) {
+	request.requestID = strings.TrimSpace(request.requestID)
+	if tracker == nil || request.requestID == "" {
 		return appendSequenceTicket{}, false, nil
 	}
-	requestID = strings.TrimSpace(requestID)
-	state := tracker.state(requestID)
-	stale, err := state.acquire(ctx, requestID, appendSeq)
+	if request.seqno <= 0 {
+		return appendSequenceTicket{}, request.replayed(), nil
+	}
+	state := tracker.state(request.requestID)
+	stale, err := state.acquire(ctx, request)
 	if err != nil || stale {
 		return appendSequenceTicket{}, stale, err
 	}
 	return appendSequenceTicket{
 		state: state,
-		seq:   appendSeq,
+		seq:   request.seqno,
 	}, false, nil
 }
 
@@ -82,7 +100,8 @@ func (tracker *appendSequenceTracker) state(requestID string) *appendSequenceSta
 	return state
 }
 
-func (state *appendSequenceState) acquire(ctx context.Context, requestID string, appendSeq int64) (bool, error) {
+func (state *appendSequenceState) acquire(ctx context.Context, request appendSequenceRequest) (bool, error) {
+	appendSeq := request.seqno
 	for {
 		state.mu.Lock()
 		now := time.Now().UTC()
@@ -108,11 +127,16 @@ func (state *appendSequenceState) acquire(ctx context.Context, requestID string,
 				}
 				continue
 			}
+			// 锁内判断：首发先登记、后放行，这里看到空闲就一定看得到它的登记。
+			if request.replayed() {
+				state.mu.Unlock()
+				return true, nil
+			}
 			prevNext := state.next
 			state.next = 1
 			state.processing = true
 			state.mu.Unlock()
-			log.Printf("forwarder reset append sequence request_id=%s previous_next=%d append_seqno=1", requestID, prevNext)
+			log.Printf("forwarder reset append sequence request_id=%s previous_next=%d append_seqno=1", request.requestID, prevNext)
 			return false, nil
 		}
 

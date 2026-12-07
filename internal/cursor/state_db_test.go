@@ -1,94 +1,91 @@
 package cursor
 
 import (
-	"context"
-	"database/sql"
-	"encoding/json"
 	"path/filepath"
 	"testing"
 )
 
-func TestSyncCursorAuthStateDBDisablesCachedTerminalOutputUIStreamingIdempotently(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "state.vscdb")
-	db, err := sql.Open("sqlite", path)
-	if err != nil {
-		t.Fatalf("open temporary state db: %v", err)
-	}
-	if _, err := db.Exec("CREATE TABLE ItemTable (key TEXT UNIQUE ON CONFLICT REPLACE, value BLOB)"); err != nil {
-		db.Close()
-		t.Fatalf("create ItemTable: %v", err)
-	}
-	bootstrap := map[string]any{
-		"feature_gates": map[string]any{
-			"disable_terminal_output_ui_streaming": map[string]any{
-				"value":     true,
-				"rule_id":   "local_enabled",
-				"groupName": "local_enabled",
-			},
-			"unrelated_gate": map[string]any{"value": true},
-		},
-		"hash_used": "none",
-	}
-	raw, err := json.Marshal(bootstrap)
-	if err != nil {
-		db.Close()
-		t.Fatalf("encode bootstrap: %v", err)
-	}
-	if _, err := db.Exec("INSERT INTO ItemTable(key, value) VALUES(?, ?)", cursorStateStatsigBootstrapKey, raw); err != nil {
-		db.Close()
-		t.Fatalf("insert bootstrap: %v", err)
-	}
-	if err := db.Close(); err != nil {
-		t.Fatalf("close setup db: %v", err)
-	}
+const (
+	testPlaceholderToken = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJmYWtlLWN1cnNvci1sb2NhbC11c2VyIn0.sig"
+	testPlaceholderSub   = "fake-cursor-local-user"
+	testLocalBootstrap   = `{"feature_gates":{"cursor_agent_host":{"value":false,"rule_id":"local_disabled"}},"hash_used":"none"}`
+	// 官方动态配置里真有 local_enabled 这样的参数名，不能因此被认成接管残留。
+	testOfficialBootstrap = `{"dynamic_configs":{"1":{"value":{"local_enabled":false,"local_disabled":true}}},"feature_gates":{"1000759055":{"value":true,"rule_id":"6xKq:100.00:3"}},"hash_used":"djb2","time":1796645888338}`
+)
 
-	values := map[string]string{"cursorAuth/cachedEmail": "local@example.com"}
-	if err := syncCursorAuthStateDB(path, values); err != nil {
-		t.Fatalf("first state sync: %v", err)
-	}
-	first := readCursorStatsigBootstrapForTest(t, path)
-	assertCursorStatsigGateValueForTest(t, first, "disable_terminal_output_ui_streaming", false)
-	assertCursorStatsigGateValueForTest(t, first, "unrelated_gate", true)
+func testInjectedState() InjectedCursorState {
+	return InjectedCursorState{Email: "cursor@ai.com", Token: testPlaceholderToken, StatsigBootstrap: testLocalBootstrap}
+}
 
-	if err := syncCursorAuthStateDB(path, values); err != nil {
-		t.Fatalf("second state sync: %v", err)
-	}
-	second := readCursorStatsigBootstrapForTest(t, path)
-	if string(second) != string(first) {
-		t.Fatalf("repeated sync changed bootstrap:\nfirst:  %s\nsecond: %s", first, second)
+// 客户端把这一行当字符串读:存成 BLOB 会在渲染进程里解析失败,整份开关缓存作废、退回包内默认值。
+// 真机(Grok Build 3.33.23)对照过:同一份数据存 TEXT 时生效,存 BLOB 时完全不生效。
+func TestInjectedStatsigBootstrapIsStoredAsText(t *testing.T) {
+	for name, existing := range map[string]any{
+		"没有缓存":       nil,
+		"官方缓存":       testOfficialBootstrap,
+		"旧版留下的 BLOB": []byte(testLocalBootstrap),
+	} {
+		t.Run(name, func(t *testing.T) {
+			path := seedCursorAuthState(t, nil)
+			if existing != nil {
+				putCursorStateValue(t, path, cursorStateStatsigBootstrapKey, existing)
+			}
+			for range 2 {
+				if err := writeInjectedCursorState(path, buildInjectedCursorValues(testInjectedState())); err != nil {
+					t.Fatalf("inject: %v", err)
+				}
+				valueType, value := readCursorStateValue(t, path, cursorStateStatsigBootstrapKey)
+				if valueType != "text" || value != testLocalBootstrap {
+					t.Fatalf("bootstrap = (%s, %s), want text %s", valueType, value, testLocalBootstrap)
+				}
+			}
+		})
 	}
 }
 
-func readCursorStatsigBootstrapForTest(t *testing.T, path string) []byte {
+// stripeMembershipOwnedByCurrentSession 拿这个键与 access token 的 sub 比较,不一致就忽略会员缓存。
+func TestInjectedMembershipAuthIDMatchesTokenSubject(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "state.vscdb")
+	if err := writeInjectedCursorState(path, buildInjectedCursorValues(testInjectedState())); err != nil {
+		t.Fatalf("inject: %v", err)
+	}
+	if got, ok := readAuthValue(t, path, cursorStateMembershipAuthIDKey); !ok || got != testPlaceholderSub {
+		t.Fatalf("membership auth id = %q (ok=%t), want %q", got, ok, testPlaceholderSub)
+	}
+}
+
+func putCursorStateValue(t *testing.T, dbPath, key string, value any) {
 	t.Helper()
-	db, err := sql.Open("sqlite", path)
+	db, err := openCursorStateDB(dbPath)
 	if err != nil {
 		t.Fatalf("open state db: %v", err)
 	}
 	defer db.Close()
-
-	var raw []byte
-	if err := db.QueryRowContext(context.Background(), "SELECT value FROM ItemTable WHERE key = ?", cursorStateStatsigBootstrapKey).Scan(&raw); err != nil {
-		t.Fatalf("read bootstrap: %v", err)
+	if _, err := db.Exec("INSERT OR REPLACE INTO ItemTable(key, value) VALUES(?, ?)", key, value); err != nil {
+		t.Fatalf("put %s: %v", key, err)
 	}
-	return raw
 }
 
-func assertCursorStatsigGateValueForTest(t *testing.T, raw []byte, name string, want bool) {
+// readCursorStateValue 返回存储类型与内容;键不存在时类型为空串。
+func readCursorStateValue(t *testing.T, dbPath, key string) (string, string) {
 	t.Helper()
-	var payload struct {
-		FeatureGates map[string]struct {
-			Value bool `json:"value"`
-		} `json:"feature_gates"`
+	db, err := openCursorStateDB(dbPath)
+	if err != nil {
+		t.Fatalf("open state db: %v", err)
 	}
-	if err := json.Unmarshal(raw, &payload); err != nil {
-		t.Fatalf("decode bootstrap: %v", err)
+	defer db.Close()
+	rows, err := db.Query("SELECT typeof(value), value FROM ItemTable WHERE key = ?", key)
+	if err != nil {
+		t.Fatalf("query %s: %v", key, err)
 	}
-	gate, ok := payload.FeatureGates[name]
-	if !ok {
-		t.Fatalf("missing gate %q", name)
+	defer rows.Close()
+	if !rows.Next() {
+		return "", ""
 	}
-	if gate.Value != want {
-		t.Fatalf("gate %q value=%t, want %t", name, gate.Value, want)
+	var valueType string
+	var value []byte
+	if err := rows.Scan(&valueType, &value); err != nil {
+		t.Fatalf("scan %s: %v", key, err)
 	}
+	return valueType, string(value)
 }
