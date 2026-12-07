@@ -54,3 +54,32 @@ func TestBridgeAcceptsLegacyCollectorSourceID(t *testing.T) {
 		t.Fatalf("bridge 拒绝了 legacy 采集器的 source id %q: %v", legacy.SourceID, err)
 	}
 }
+
+func TestBridgeForwardsPreparingPhaseAndPendingWorkAcrossStrictDecoder(t *testing.T) {
+	payload, err := json.Marshal(map[string]any{
+		"sourceId": usage.SourceCodex, "status": usage.CollectStatusPartial,
+		"discovered": 400, "completedCandidates": 0, "preparedCandidates": 120,
+		"imported": 0, "deduplicated": 0, "skipped": 0,
+		"pendingWork": true, "phase": "preparing",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	result, err := bridgeScanEvent(agent.UsageEvent{
+		Name: agent.EventScanProgress, Payload: payload, Cursor: "9"})
+	if err != nil {
+		t.Fatalf("bridge rejected preparing progress payload: %v", err)
+	}
+	if result.Phase != "preparing" || result.Prepared != 120 || !result.PendingWork || result.Completed != 0 || result.Total != 400 {
+		t.Fatalf("unexpected preparing payload: %+v", result)
+	}
+
+	badPayload, _ := json.Marshal(map[string]any{
+		"sourceId": usage.SourceCodex, "status": usage.CollectStatusPartial,
+		"discovered": 10, "completedCandidates": 0, "phase": "invalid-phase",
+	})
+	if _, err := bridgeScanEvent(agent.UsageEvent{
+		Name: agent.EventScanProgress, Payload: badPayload, Cursor: "10"}); err == nil {
+		t.Fatal("bridge accepted unknown scan progress phase")
+	}
+}

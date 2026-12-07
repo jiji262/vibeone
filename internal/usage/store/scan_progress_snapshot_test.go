@@ -18,7 +18,8 @@ func TestScanProgressSnapshotSurvivesInHealth(t *testing.T) {
 
 	if err := db.RecordScanProgress(ctx, usage.CollectReport{
 		SourceID: "claude-code", Status: usage.CollectStatusPartial,
-		Discovered: 9000, CompletedCandidates: 1405,
+		Discovered: 9000, CompletedCandidates: 1405, Imported: 87,
+		PendingWork: true, Phase: "preparing", PreparedCandidates: 320,
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -31,8 +32,39 @@ func TestScanProgressSnapshotSurvivesInHealth(t *testing.T) {
 		t.Fatalf("scan progress snapshots = %d, want 1", len(progress))
 	}
 	if progress[0].SourceID != "claude-code" || progress[0].Discovered != 9000 ||
-		progress[0].CompletedCandidates != 1405 {
+		progress[0].CompletedCandidates != 1405 || progress[0].Imported != 87 ||
+		!progress[0].PendingWork || progress[0].Phase != "preparing" || progress[0].PreparedCandidates != 320 {
 		t.Fatalf("snapshot = %+v", progress[0])
+	}
+}
+
+// 暂停或失败中止时 completed < discovered,终态 RecordCollectorOutcome 必须清掉进行中快照。
+func TestRecordCollectorOutcomeClearsInterruptedProgressSnapshot(t *testing.T) {
+	db := openTestStore(t)
+	ctx := context.Background()
+	if err := db.RecordScanProgress(ctx, usage.CollectReport{
+		SourceID: usage.SourceClaude, Status: usage.CollectStatusPartial,
+		Discovered: 5000, CompletedCandidates: 200, Imported: 10, PendingWork: true,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	outcome := usage.CollectReport{
+		ID: "scan-canceled", SourceID: usage.SourceClaude, ProducerID: "usage-agent",
+		Status: usage.CollectStatusFailed, Discovered: 5000, CompletedCandidates: 200, Imported: 10,
+	}
+	health := usage.SourceHealth{
+		ID: "claude-health", SourceID: usage.SourceClaude, ProducerID: "usage-agent",
+		Status: usage.CollectStatusFailed, LastError: "context canceled",
+	}
+	if err := db.RecordCollectorOutcome(ctx, outcome, health, nil); err != nil {
+		t.Fatal(err)
+	}
+	got, err := db.GetHealth(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got.ScanProgress) != 0 {
+		t.Fatalf("interrupted scan snapshot leaked into health: %+v", got.ScanProgress)
 	}
 }
 

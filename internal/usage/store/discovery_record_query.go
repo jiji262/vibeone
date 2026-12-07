@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"time"
 
 	"cursor/internal/usage/collector"
 )
@@ -34,6 +35,50 @@ func (repository *DiscoveryIndexRepository) HasActiveRecordGeneration(ctx contex
 		return false, fmt.Errorf("query active discovery record generation: %w", err)
 	}
 	return found, nil
+}
+
+// ListActiveGenerations 一次取回整个 scope 所有完整活跃代际的元数据,
+// 让预检在内存中直接判定可复用性,避免数千次逐文件 JOIN 点查。
+func (repository *DiscoveryIndexRepository) ListActiveGenerations(ctx context.Context,
+	scope collector.DiscoveryIndexScope,
+) (map[string]collector.DiscoveryIndexMetadata, error) {
+	if err := repository.ready(ctx); err != nil {
+		return nil, err
+	}
+	if err := collector.ValidateDiscoveryIndexScope(scope); err != nil {
+		return nil, err
+	}
+	const query = `SELECT active.path,generations.file_id,generations.size_bytes,
+		generations.modified_at,generations.change_token
+		FROM discovery_active_generations active
+		JOIN discovery_record_generations generations
+			ON generations.generation_id=active.generation_id
+		WHERE active.source_id=? AND active.index_version=? AND active.parser_version=?
+			AND generations.source_id=? AND generations.index_version=? AND generations.parser_version=?
+			AND generations.path=active.path AND generations.state='complete'`
+	rows, err := repository.store.db.QueryContext(ctx, query,
+		scope.SourceID, scope.IndexVersion, scope.ParserVersion,
+		scope.SourceID, scope.IndexVersion, scope.ParserVersion)
+	if err != nil {
+		return nil, fmt.Errorf("list active discovery record generations: %w", err)
+	}
+	defer rows.Close()
+	active := make(map[string]collector.DiscoveryIndexMetadata)
+	for rows.Next() {
+		meta := collector.DiscoveryIndexMetadata{
+			SourceID: scope.SourceID, IndexVersion: scope.IndexVersion, ParserVersion: scope.ParserVersion,
+		}
+		var modifiedAt int64
+		if err := rows.Scan(&meta.Path, &meta.FileID, &meta.Size, &modifiedAt, &meta.ChangeToken); err != nil {
+			return nil, fmt.Errorf("scan active discovery record generation: %w", err)
+		}
+		meta.ModifiedAt = time.Unix(0, modifiedAt).UTC()
+		active[meta.Path] = meta
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate active discovery record generations: %w", err)
+	}
+	return active, nil
 }
 
 func (repository *DiscoveryIndexRepository) LoadWinnerPage(ctx context.Context,

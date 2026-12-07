@@ -2,10 +2,16 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import "./wailsSetup.mjs";
 import {
+  clearLiveScanProgress,
+  getLiveScanProgress,
+  recordLiveScanProgress,
+} from "../src/state/usageScanCache.js";
+import {
   createManualScanController,
   createScanTracker,
   formatEta,
   mergeScanSources,
+  scanAborted,
   scanButtonText,
   scanSkeletonActive,
   scanStateActive,
@@ -61,41 +67,121 @@ test("骨架只在扫描中且 KPI 全为 — 时出现", () => {
   assert.equal(scanSkeletonActive([], emptyKpis), false);
 });
 
-test("Health 快照与事件流合并:无事件时快照立横幅,同 source 取更大的 completed", () => {
+test("Health 快照与事件流合并:无事件时快照立横幅并保留 imported/pendingWork/phase,同 source 取更大的 completed", () => {
   const fromSnapshotOnly = mergeScanSources({}, [
-    { sourceId: "claude-code", discovered: 9000, completedCandidates: 1405 },
+    { sourceId: "claude-code", discovered: 9000, completedCandidates: 1405, imported: 320, pendingWork: true },
   ]);
-  assert.deepEqual(fromSnapshotOnly, { "claude-code": { completed: 1405, total: 9000, imported: 0 } });
+  assert.deepEqual(fromSnapshotOnly, {
+    "claude-code": {
+      completed: 1405,
+      prepared: 0,
+      total: 9000,
+      imported: 320,
+      pendingWork: true,
+      phase: "",
+      lastError: "",
+    },
+  });
 
   const merged = mergeScanSources(
-    { "claude-code": { completed: 1500, total: 9000 } },
-    [{ sourceId: "claude-code", discovered: 9000, completedCandidates: 1405 }],
+    { "claude-code": { completed: 1500, total: 9000, imported: 100 } },
+    [{ sourceId: "claude-code", discovered: 9000, completedCandidates: 1405, imported: 320, pendingWork: true }],
   );
   assert.equal(merged["claude-code"].completed, 1500); // 事件流领先时不回退
+  assert.equal(merged["claude-code"].imported, 320); // 快照更大的 imported 仍保留
+  assert.equal(merged["claude-code"].pendingWork, true);
   assert.deepEqual(mergeScanSources({}, {}), {}); // 非数组输入安全忽略
 });
 
-test("imported 从事件流透传到展示行;快照合并保留事件侧 imported", () => {
+test("预检阶段(preparing)以 prepared 渲染进度且不误算 ETA;终态 phase 立即收口", () => {
+  let clock = 0;
+  const tracker = createScanTracker(() => clock);
+  const preparing = mergeScanSources({}, [
+    { sourceId: "codex", discovered: 1000, completedCandidates: 0, preparedCandidates: 250, pendingWork: true, phase: "preparing" },
+  ]);
+  const rows = tracker.update(preparing);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].preparing, true);
+  assert.equal(rows[0].prepared, 250);
+  assert.equal(rows[0].percent, 25);
+  assert.equal(rows[0].etaText, "");
+
+  // 暂停/失败等终态即使 completed < total 也要收口,不再挂着旧进度。
+  assert.deepEqual(
+    tracker.update({ codex: { completed: 120, total: 1000, phase: "failed", imported: 5 } }),
+    [],
+  );
+});
+
+test("imported 从事件流透传到展示行;快照合并保留两边更大的 imported", () => {
   const tracker = createScanTracker(() => 0);
   const merged = mergeScanSources(
     { "claude-code": { completed: 10, total: 100, imported: 7 } },
     [{ sourceId: "claude-code", discovered: 100, completedCandidates: 50 }],
   );
   assert.equal(merged["claude-code"].completed, 50); // 快照 completed 更大,采纳
-  assert.equal(merged["claude-code"].imported, 7); // 但 imported 只有事件流有,保留
+  assert.equal(merged["claude-code"].imported, 7); // 快照无 imported 时保留事件侧
   const rows = tracker.update(merged);
   assert.equal(rows[0].imported, 7);
 });
 
-test("手动扫描始终显示纯跳过进度;后台扫描仍保持静默", () => {
-  const pureSkip = [{ sourceID: "claude-code", imported: 0, lastError: "" }];
-  const importing = [{ sourceID: "claude-code", imported: 3, lastError: "" }];
-  const failing = [{ sourceID: "claude-code", imported: 0, lastError: "boom" }];
+test("手动扫描、有真实摄入、已确认待处理(pendingWork)与预检期显示横幅;纯跳过后台扫描保持静默", () => {
+  const pureSkip = [{ sourceID: "claude-code", imported: 0, pendingWork: false, phase: "", lastError: "" }];
+  const importing = [{ sourceID: "claude-code", imported: 3, pendingWork: false, phase: "", lastError: "" }];
+  const pending = [{ sourceID: "codex", imported: 0, pendingWork: true, phase: "partial", lastError: "" }];
+  const preparing = [{ sourceID: "codex", imported: 0, pendingWork: false, phase: "preparing", lastError: "" }];
+  const failing = [{ sourceID: "claude-code", imported: 0, pendingWork: false, phase: "", lastError: "boom" }];
   assert.deepEqual(visibleScanRows(pureSkip, false), []);
   assert.equal(visibleScanRows(importing, false).length, 1);
+  assert.equal(visibleScanRows(pending, false).length, 1);
+  assert.equal(visibleScanRows(preparing, false).length, 1);
   assert.equal(visibleScanRows(failing, false).length, 1);
   assert.equal(visibleScanRows(pureSkip, true).length, 1); // 骨架期(首扫)仍显示
   assert.equal(visibleScanRows(pureSkip, false, true).length, 1); // 用户主动点击后不能静默
+});
+
+test("跨页实时进度缓存按 cursor 单调更新,并在完成或终态时清理", () => {
+  clearLiveScanProgress();
+  recordLiveScanProgress({
+    sourceID: "codex", status: "partial", phase: "preparing",
+    completed: 0, prepared: 40, total: 200, imported: 0, pendingWork: true, eventCursor: "10",
+  });
+  recordLiveScanProgress({
+    sourceID: "codex", status: "partial", phase: "partial",
+    completed: 5, total: 200, imported: 1, pendingWork: true, eventCursor: "9", // 旧 cursor 丢弃
+  });
+  let cached = getLiveScanProgress();
+  assert.equal(cached.length, 1);
+  assert.equal(cached[0].prepared, 40);
+  assert.equal(cached[0].phase, "preparing");
+
+  recordLiveScanProgress({
+    sourceID: "codex", status: "partial", phase: "partial",
+    completed: 80, total: 200, imported: 12, pendingWork: true, eventCursor: "11",
+  });
+  cached = getLiveScanProgress();
+  assert.equal(cached[0].completed, 80);
+  assert.equal(cached[0].imported, 12);
+
+  // 暂停/失败终态清掉缓存,切回用量页不会复活旧进度。
+  recordLiveScanProgress({
+    sourceID: "codex", status: "failed", phase: "failed",
+    completed: 80, total: 200, imported: 12, eventCursor: "12",
+  });
+  assert.deepEqual(getLiveScanProgress(), []);
+  clearLiveScanProgress();
+});
+
+test("没扫完的来源不能算完成,个别文件出错不算没扫完", () => {
+  const done = { phase: "complete", completed: 5, total: 5 };
+  for (const [name, codex, aborted] of [
+    ["中途失败", { phase: "failed", completed: 3, total: 10 }, true],
+    ["文件都没列出来", { phase: "failed", completed: 0, total: 0 }, true],
+    ["过完了但有文件出错", { phase: "failed", completed: 10, total: 10 }, false],
+    ["正常完成", { phase: "complete", completed: 10, total: 10 }, false],
+    ["没有可扫的文件", { phase: "complete", completed: 0, total: 0 }, false],
+  ]) assert.equal(scanAborted({ "claude-code": done, codex }), aborted, name);
+  assert.equal(scanAborted(null), false);
 });
 
 test("扫描提交响应驱动明确的按钮状态", () => {

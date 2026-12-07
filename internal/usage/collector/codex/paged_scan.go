@@ -73,9 +73,13 @@ func (collector *Collector) scanPreparedPages(ctx context.Context, input codexPa
 		return err
 	}
 	if pageState.complete {
-		input.cursor.Path = input.candidate.Path
-		return input.emit(usage.IngestBatch{Status: usage.CollectStatusComplete, Checkpoint: &input.cursor},
-			usage.CollectReport{Status: usage.CollectStatusComplete, Deduplicated: 1})
+		batch := usage.IngestBatch{Status: usage.CollectStatusComplete}
+		// 仅在文件发生迁移(如移入 archived_sessions)时回写新路径;路径与内容皆未变则零写事务跳过。
+		if input.cursor.Path != input.candidate.Path {
+			input.cursor.Path = input.candidate.Path
+			batch.Checkpoint = &input.cursor
+		}
+		return input.emit(batch, usage.CollectReport{Status: usage.CollectStatusComplete, Deduplicated: 1})
 	}
 	writer := &codexPageWriter{emit: input.emit, candidate: input.candidate,
 		session: sessionFact(input.snapshot.index.Header, pageState.state, input.candidate.Path)}

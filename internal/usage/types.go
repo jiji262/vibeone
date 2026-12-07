@@ -230,15 +230,23 @@ type CollectReport struct {
 	// CompletedCandidates 与 Discovered 同为「候选文件」单位,专供进度显示。
 	// Imported/Deduplicated/Skipped 是事实条数(Claude 每页报 len(requests),
 	// Codex 每文件报 1),混用会让进度显示成 16610/7110 这种越界值。
-	CompletedCandidates int       `json:"completedCandidates"`
-	Imported            int       `json:"imported"`
-	Deduplicated        int       `json:"deduplicated"`
-	Skipped             int       `json:"skipped"`
-	Recoverable         bool      `json:"recoverable"`
-	Action              string    `json:"action,omitempty"`
-	Warnings            []string  `json:"warnings,omitempty"`
-	StartedAt           time.Time `json:"startedAt"`  // UTC
-	FinishedAt          time.Time `json:"finishedAt"` // UTC
+	CompletedCandidates int `json:"completedCandidates"`
+	// PreparedCandidates 记录预检阶段(Phase=="preparing")已完成预检的候选数,
+	// 与 CompletedCandidates 分开,避免进入扫描循环后进度倒退。
+	PreparedCandidates int `json:"preparedCandidates,omitempty"`
+	Imported           int `json:"imported"`
+	Deduplicated       int `json:"deduplicated"`
+	Skipped            int `json:"skipped"`
+	// PendingWork 标记本轮已确认存在新增或变化候选(非纯跳过扫描),
+	// 让前端在预检与跳过前段就能立刻展示进度,同时保持纯跳过扫描静默。
+	PendingWork bool `json:"pendingWork,omitempty"`
+	// Phase 标明扫描子阶段(如 "preparing"),空串表示常规扫描。
+	Phase       string    `json:"phase,omitempty"`
+	Recoverable bool      `json:"recoverable"`
+	Action      string    `json:"action,omitempty"`
+	Warnings    []string  `json:"warnings,omitempty"`
+	StartedAt   time.Time `json:"startedAt"`  // UTC
+	FinishedAt  time.Time `json:"finishedAt"` // UTC
 }
 
 // AgentHealth reports the single local usage agent. Times are UTC.
@@ -350,5 +358,9 @@ type ScanProgressSnapshot struct {
 	SourceID            string    `json:"sourceId"`
 	Discovered          int       `json:"discovered"`
 	CompletedCandidates int       `json:"completedCandidates"`
+	PreparedCandidates  int       `json:"preparedCandidates,omitempty"`
+	Imported            int       `json:"imported,omitempty"`
+	PendingWork         bool      `json:"pendingWork,omitempty"`
+	Phase               string    `json:"phase,omitempty"`
 	UpdatedAt           time.Time `json:"updatedAt"` // UTC
 }

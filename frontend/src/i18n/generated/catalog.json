@@ -24,6 +24,18 @@
         }
       ]
     },
+    "0040da970414f48a": {
+      "source": "正在预检本机历史文件，随后按文件补全精确明细。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/local/ScanBanner.vue",
+          "line": 31,
+          "column": 35
+        }
+      ]
+    },
     "006044b1cd19d754": {
       "source": "其他：{0}",
       "kind": "template",
@@ -608,7 +620,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 254,
+          "line": 295,
           "column": 33
         }
       ]
@@ -834,7 +846,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 255,
+          "line": 296,
           "column": 84
         }
       ]
@@ -966,7 +978,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 257,
+          "line": 298,
           "column": 1
         }
       ]
@@ -2057,7 +2069,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 63,
+          "line": 85,
           "column": 12
         }
       ]
@@ -2430,7 +2442,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 196,
+          "line": 237,
           "column": 89
         }
       ]
@@ -2700,7 +2712,7 @@
       "refs": [
         {
           "file": "src/state/usageScanModel.js",
-          "line": 229,
+          "line": 247,
           "column": 28
         }
       ]
@@ -2820,7 +2832,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 242,
+          "line": 245,
           "column": 16
         }
       ]
@@ -2846,6 +2858,18 @@
           "file": "src/components/cursor/CursorStatCards.vue",
           "line": 112,
           "column": 61
+        }
+      ]
+    },
+    "2a45c01fdaaab7e6": {
+      "source": "预检中",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/local/ScanBanner.vue",
+          "line": 63,
+          "column": 138
         }
       ]
     },
@@ -3039,7 +3063,7 @@
       "refs": [
         {
           "file": "src/state/usageScanModel.js",
-          "line": 231,
+          "line": 249,
           "column": 10
         }
       ]
@@ -3515,7 +3539,7 @@
       "refs": [
         {
           "file": "src/state/usageScanModel.js",
-          "line": 227,
+          "line": 245,
           "column": 28
         }
       ]
@@ -4300,7 +4324,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 340,
+          "line": 343,
           "column": 19
         },
         {
@@ -4363,7 +4387,7 @@
         },
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 93,
+          "line": 96,
           "column": 16
         },
         {
@@ -5606,7 +5630,7 @@
       "refs": [
         {
           "file": "src/components/usage/local/ScanBanner.vue",
-          "line": 29,
+          "line": 32,
           "column": 30
         }
       ]
@@ -5690,7 +5714,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 105,
+          "line": 108,
           "column": 12
         },
         {
@@ -5857,7 +5881,7 @@
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 230,
+          "line": 271,
           "column": 27
         }
       ]
@@ -5965,7 +5989,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 315,
+          "line": 318,
           "column": 11
         }
       ]
@@ -6405,7 +6429,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 207,
+          "line": 248,
           "column": 77
         }
       ]
@@ -6946,7 +6970,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 136,
+          "line": 139,
           "column": 12
         },
         {
@@ -7201,7 +7225,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 76,
+          "line": 79,
           "column": 16
         }
       ]
@@ -7309,7 +7333,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 328,
+          "line": 331,
           "column": 19
         },
         {
@@ -7588,7 +7612,7 @@
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 232,
+          "line": 273,
           "column": 27
         }
       ]
@@ -7764,7 +7788,7 @@
       "refs": [
         {
           "file": "src/components/usage/local/ScanBanner.vue",
-          "line": 28,
+          "line": 30,
           "column": 69
         }
       ]
@@ -7877,7 +7901,7 @@
       "refs": [
         {
           "file": "src/components/usage/local/ScanBanner.vue",
-          "line": 25,
+          "line": 27,
           "column": 28
         }
       ]
@@ -8048,7 +8072,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 203,
+          "line": 244,
           "column": 18
         }
       ]
@@ -8084,7 +8108,7 @@
       "refs": [
         {
           "file": "src/components/usage/local/ScanBanner.vue",
-          "line": 30,
+          "line": 33,
           "column": 10
         }
       ]
@@ -8272,7 +8296,7 @@
       "refs": [
         {
           "file": "src/components/usage/local/ScanBanner.vue",
-          "line": 26,
+          "line": 28,
           "column": 45
         }
       ]
@@ -8621,7 +8645,7 @@
       "refs": [
         {
           "file": "src/components/usage/local/ScanBanner.vue",
-          "line": 53,
+          "line": 56,
           "column": 12
         }
       ]
@@ -9066,7 +9090,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 246,
+          "line": 287,
           "column": 69
         }
       ]
@@ -9958,7 +9982,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 62,
+          "line": 84,
           "column": 12
         }
       ]
@@ -10414,7 +10438,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 242,
+          "line": 245,
           "column": 16
         }
       ]
@@ -11912,7 +11936,7 @@
       "refs": [
         {
           "file": "src/components/usage/local/ScanBanner.vue",
-          "line": 53,
+          "line": 56,
           "column": 12
         }
       ]
@@ -12207,7 +12231,7 @@
         },
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 85,
+          "line": 88,
           "column": 16
         },
         {
@@ -12252,7 +12276,7 @@
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 231,
+          "line": 272,
           "column": 27
         }
       ]
@@ -12384,7 +12408,7 @@
       "refs": [
         {
           "file": "src/components/usage/local/ScanBanner.vue",
-          "line": 27,
+          "line": 29,
           "column": 41
         }
       ]
@@ -12675,7 +12699,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 73,
+          "line": 76,
           "column": 12
         }
       ]
@@ -13663,7 +13687,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 137,
+          "line": 140,
           "column": 12
         },
         {
@@ -13815,7 +13839,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 198,
+          "line": 239,
           "column": 23
         }
       ]
@@ -13856,7 +13880,7 @@
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 233,
+          "line": 274,
           "column": 27
         }
       ]

@@ -1,6 +1,7 @@
 {
   "000f03156ea9642b": "Available models",
   "0028d8157e8843f3": "Saved to {0}",
+  "0040da970414f48a": "Inspecting local history files before backfilling exact per-file details.",
   "006044b1cd19d754": "Other: {0}",
   "006e985d76f8787e": "Last request {0} min ago",
   "009145a204ec0521": "Your API keys are stored on this computer in ~/.vibeone/config.yaml (readable only by you) and are sent only to the providers you configure, along with model requests. VibeOne's license server handles activation, periodic checks and license revocation; it never receives your keys or your conversations. The interface also caches a copy of the config in this computer's WebView storage. For every destination, see “Network activity” below.",
@@ -216,6 +217,7 @@
   "2995a96e6e54bd84": "Relay running",
   "2a0244f7d6384e0a": "Which model",
   "2a439d97b8ebc638": "Cache saved",
+  "2a45c01fdaaab7e6": "Preparing",
   "2a7ee25887f9fb50": "Kept external changes: {0}",
   "2a8d5bc2c33617a2": "The previous change is still saving — try again in a moment",
   "2a96a86c92493f05": "Filter by tool",

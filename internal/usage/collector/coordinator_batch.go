@@ -3,6 +3,7 @@ package collector
 import (
 	"context"
 	"errors"
+	"sync"
 	"time"
 
 	"cursor/internal/usage"
@@ -19,6 +20,7 @@ type candidateRunState struct {
 	pendingGaps   []usage.DataGap
 	outcomeErrors []error
 	scanErrors    []error
+	progressMu    sync.Mutex
 	lastProgress  time.Time
 }
 
@@ -62,19 +64,95 @@ func (coordinator *Coordinator) reportScanProgress(ctx context.Context, state *c
 	if coordinator.progress == nil {
 		return
 	}
+	state.progressMu.Lock()
 	now := coordinator.now()
 	if !state.lastProgress.IsZero() && now.Sub(state.lastProgress) < scanProgressInterval {
+		state.progressMu.Unlock()
 		return
 	}
 	state.lastProgress = now
 	report := state.report
 	report.Status = usage.CollectStatusPartial
+	state.progressMu.Unlock()
 	_ = coordinator.progress.RecordScanProgress(ctx, report)
+}
+
+func (coordinator *Coordinator) handlePrepareProgress(
+	ctx context.Context, state *candidateRunState, progress PrepareProgress,
+) {
+	if coordinator.progress == nil {
+		return
+	}
+	state.progressMu.Lock()
+	becamePending := false
+	if progress.Staged > 0 && !state.report.PendingWork {
+		state.report.PendingWork = true
+		becamePending = true
+	}
+	pending := state.report.PendingWork
+	state.progressMu.Unlock()
+	if !pending {
+		return
+	}
+	coordinator.reportPreparingProgress(ctx, state, progress.Prepared, becamePending)
+}
+
+func (coordinator *Coordinator) reportPreparingProgress(
+	ctx context.Context, state *candidateRunState, prepared int, force bool,
+) {
+	if coordinator.progress == nil || ctx.Err() != nil {
+		return
+	}
+	state.progressMu.Lock()
+	now := coordinator.now()
+	if !force && !state.lastProgress.IsZero() && now.Sub(state.lastProgress) < scanProgressInterval {
+		state.progressMu.Unlock()
+		return
+	}
+	state.lastProgress = now
+	report := state.report
+	if prepared < 0 {
+		prepared = 0
+	}
+	if prepared > report.Discovered {
+		prepared = report.Discovered
+	}
+	report.Status = usage.CollectStatusPartial
+	report.Phase = "preparing"
+	report.PreparedCandidates = prepared
+	state.progressMu.Unlock()
+	_ = coordinator.progress.RecordScanProgress(ctx, report)
+}
+
+// hasUncheckpointedCandidates 判断预检缓存全部命中时是否仍有从没导入过的会话
+// (上次在预检之后、导入之前被打断)。必须用预检后的会话 scope 去比 checkpoint:
+// 发现期候选没有 Scope,按路径比会把每个文件都判成没扫过;Codex 落选的重复副本
+// 也没有自己路径的 checkpoint,但与入选副本同属一个会话 scope。
+func (coordinator *Coordinator) hasUncheckpointedCandidates(
+	ctx context.Context, planner scanRunPlanner, candidates []Candidate,
+) bool {
+	resolver, ok := planner.(ScanPlanner)
+	if !ok || !coordinator.bulkCursorsOK {
+		return false
+	}
+	for _, candidate := range candidates {
+		prepared, err := resolver.PrepareScan(ctx, candidate)
+		if err != nil {
+			continue
+		}
+		if _, found := coordinator.bulkCursors[candidateScope(prepared)]; !found {
+			return true
+		}
+	}
+	return false
 }
 
 func (coordinator *Coordinator) finishCandidateRun(
 	ctx context.Context, state *candidateRunState,
 ) (usage.CollectReport, error) {
+	state.report.Phase = ""
+	state.report.PreparedCandidates = 0
+	state.report.PendingWork = false
 	state.report.FinishedAt = coordinator.now().UTC()
 	state.scanErrors = append(state.scanErrors, coordinator.recordOutcomeResilient(ctx, outcomeRecord{
 		report: state.report, gaps: state.pendingGaps, lastError: joinedErrorText(state.outcomeErrors), detached: ctx.Err() != nil,
@@ -91,9 +169,25 @@ func (coordinator *Coordinator) runPlannedCandidates(
 	input candidateBatchContext, planner scanRunPlanner, targets []scanTarget,
 ) {
 	batches, candidates := coordinator.preflightCandidateRun(input, targets)
-	if err := planner.PrepareScanRun(input.ctx, candidates); err != nil {
+	planCtx := WithPrepareProgress(input.ctx, func(progress PrepareProgress) {
+		coordinator.handlePrepareProgress(input.ctx, input.state, progress)
+	})
+	if err := planner.PrepareScanRun(planCtx, candidates); err != nil {
 		input.state.appendContextFailure(coordinator.failedItem(err), err)
 		return
+	}
+	uncheckpointed := coordinator.hasUncheckpointedCandidates(input.ctx, planner, candidates)
+	// 预检完成进入扫描循环:清掉 preparing 标记;已确认有工作量时立即发一条过渡快照,
+	// 避免第 1 个大文件扫描耗时较长时横幅一直停在「预检中」。
+	input.state.progressMu.Lock()
+	input.state.report.Phase = ""
+	input.state.report.PreparedCandidates = 0
+	input.state.report.PendingWork = input.state.report.PendingWork || uncheckpointed
+	pending := input.state.report.PendingWork
+	input.state.lastProgress = time.Time{}
+	input.state.progressMu.Unlock()
+	if pending && len(candidates) > 0 {
+		coordinator.reportScanProgress(input.ctx, input.state)
 	}
 	for _, batch := range batches {
 		for _, target := range batch.targets {

@@ -3,6 +3,7 @@ package codex
 import (
 	"context"
 	"os"
+	"path/filepath"
 	"runtime"
 	"sync"
 	"testing"
@@ -151,6 +152,51 @@ func TestSameSizeRewriteWithRestoredMtimeMissesPersistentIndex(t *testing.T) {
 	}
 	if repository.upserts != 2 {
 		t.Fatalf("same-size rewrite reused persistent index; upserts = %d", repository.upserts)
+	}
+}
+
+func TestUnchangedCodexScanSkipsCheckpointWriteWhenPathUnchanged(t *testing.T) {
+	home, _ := writeHomeSession(t, baseRollout("unchanged-skip"))
+	t.Setenv("CODEX_HOME", home)
+	c := New()
+	pages, _ := scanAllPages(t, c, usage.CollectorCheckpoint{})
+	cursor := checkpointFromPages(t, pages)
+	secondPages, _ := scanAllPages(t, c, cursor)
+	if len(secondPages) != 1 || secondPages[0].batch.Checkpoint != nil || !secondPages[0].batch.Empty() {
+		t.Fatalf("unchanged codex scan should emit write-free empty batch, got %+v", secondPages)
+	}
+	if secondPages[0].report.Deduplicated != 1 {
+		t.Fatalf("unchanged codex report = %+v", secondPages[0].report)
+	}
+}
+
+func TestPrepareScanRunReportsProgressAndUsesBulkScopeCache(t *testing.T) {
+	home := t.TempDir()
+	writeRolloutFile(t, filepath.Join(home, "sessions", "2026", "08", "09", "rollout-a.jsonl"), baseRollout("bulk-a"))
+	writeRolloutFile(t, filepath.Join(home, "sessions", "2026", "08", "09", "rollout-b.jsonl"), baseRollout("bulk-b"))
+	t.Setenv("CODEX_HOME", home)
+
+	var mu sync.Mutex
+	var updates []base.PrepareProgress
+	ctx := base.WithPrepareProgress(context.Background(), func(progress base.PrepareProgress) {
+		mu.Lock()
+		updates = append(updates, progress)
+		mu.Unlock()
+	})
+	collector := NewWithDiscoveryIndex(newMemoryDiscoveryIndex())
+	candidates, err := collector.Discover(ctx, usage.DefaultSettings())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := collector.PrepareScanRun(ctx, candidates); err != nil {
+		t.Fatal(err)
+	}
+	if len(updates) == 0 {
+		t.Fatal("expected codex prepare progress updates")
+	}
+	last := updates[len(updates)-1]
+	if last.Prepared != len(candidates) || last.Staged != len(candidates) {
+		t.Fatalf("codex prepare progress last = %+v, want prepared=staged=%d", last, len(candidates))
 	}
 }
 

@@ -25,12 +25,12 @@ func (coordinator *Coordinator) preloadBulkState(ctx context.Context, collectorI
 	coordinator.bulkCursors, coordinator.bulkCursorsOK = nil, false
 	coordinator.bulkTombstones, coordinator.bulkTombstonesOK = nil, false
 	if lister, ok := coordinator.store.(CheckpointBulkLister); ok {
-		if cursors, err := lister.ListCheckpoints(ctx, collectorID); err == nil {
+		if cursors, err := lister.ListCheckpoints(ctx, collectorID); err == nil && cursors != nil {
 			coordinator.bulkCursors, coordinator.bulkCursorsOK = cursors, true
 		}
 	}
 	if lister, ok := coordinator.store.(TombstoneBulkLister); ok {
-		if tombstones, err := lister.ListTombstones(ctx); err == nil {
+		if tombstones, err := lister.ListTombstones(ctx); err == nil && tombstones != nil {
 			coordinator.bulkTombstones, coordinator.bulkTombstonesOK = tombstones, true
 		}
 	}

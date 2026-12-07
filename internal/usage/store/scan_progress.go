@@ -42,11 +42,24 @@ func (store *Store) RecordScanProgress(ctx context.Context, report usage.Collect
 
 func upsertScanProgressSnapshot(ctx context.Context, tx *sql.Tx, report usage.CollectReport) error {
 	if _, err := tx.ExecContext(ctx, `INSERT INTO scan_progress
-		(source_tool,discovered,completed_candidates,updated_at) VALUES (?,?,?,?)
+		(source_tool,discovered,completed_candidates,imported,pending_work,phase,prepared_candidates,updated_at)
+		VALUES (?,?,?,?,?,?,?,?)
 		ON CONFLICT(source_tool) DO UPDATE SET discovered=excluded.discovered,
-		completed_candidates=excluded.completed_candidates, updated_at=excluded.updated_at`,
-		report.SourceID, report.Discovered, report.CompletedCandidates, timestamp(nowUTC())); err != nil {
+		completed_candidates=excluded.completed_candidates, imported=excluded.imported,
+		pending_work=excluded.pending_work, phase=excluded.phase,
+		prepared_candidates=excluded.prepared_candidates, updated_at=excluded.updated_at`,
+		report.SourceID, report.Discovered, report.CompletedCandidates, report.Imported,
+		boolInt(report.PendingWork), report.Phase, report.PreparedCandidates, timestamp(nowUTC())); err != nil {
 		return fmt.Errorf("record scan progress snapshot: %w", err)
+	}
+	return nil
+}
+
+// clearScanProgressSnapshot 在终态落库时清掉进行中快照:无论本轮是正常扫完、
+// 暂停取消还是出错中止,都不应把旧进度留在 health.scanProgress 里继续亮 10 分钟。
+func clearScanProgressSnapshot(ctx context.Context, tx *sql.Tx, sourceID string) error {
+	if _, err := tx.ExecContext(ctx, `DELETE FROM scan_progress WHERE source_tool=?`, sourceID); err != nil {
+		return fmt.Errorf("clear scan progress snapshot: %w", err)
 	}
 	return nil
 }

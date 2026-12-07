@@ -21,11 +21,14 @@ const title = computed(() => {
   return props.refining ? "正在后台补全精确明细" : "正在扫描本机历史";
 });
 
+const preparingOnly = computed(() => props.rows.length > 0 && props.rows.every((row) => row.preparing));
+
 const description = computed(() => {
   if (props.paused) return "进度已保存;继续扫描会从上次停下的文件接着跑。";
   if (props.status === "submitting") return "正在向本机用量服务提交任务。";
   if (props.status === "queued") return "已有扫描正在运行;本次任务会自动接续。";
   if (props.status === "running" && props.rows.length === 0) return "任务已确认运行，正在发现本机历史文件。";
+  if (preparingOnly.value) return "正在预检本机历史文件，随后按文件补全精确明细。";
   if (props.refining) return "总量数字已由快速统计给出;费用、会话数与详细记录正在按文件补全,完成后自动精确化。";
   return "正在快速统计，数字很快出现；之后每次启动只增量扫描变化的文件。";
 });
@@ -57,14 +60,19 @@ const description = computed(() => {
       <div v-for="row in rows" :key="row.sourceID">
         <div class="flex items-baseline gap-3">
           <span class="w-28 shrink-0 text-[13px] font-medium text-accent-ink">{{ row.label }}</span>
-          <span class="font-num text-[12.5px] text-accent-ink">{{ row.completed.toLocaleString() }} / {{ row.total.toLocaleString() }}</span>
+          <span v-if="row.preparing" class="rounded-badge border border-hairline bg-card px-2 py-0.5 text-[11px] font-medium text-ink-2">预检中</span>
+          <span class="font-num text-[12.5px] text-accent-ink">{{ (row.preparing ? row.prepared : row.completed).toLocaleString() }} / {{ row.total.toLocaleString() }}</span>
           <span class="font-num text-[12.5px] font-semibold text-accent-ink">{{ row.percent }}%</span>
           <!-- 补全态不显示 ETA:数字已出,精确化时长不该占据焦点;速率在秒跳段与慢啃段
                之间摆动,这个外推也不可信。 -->
           <span v-if="row.etaText && !refining" class="ml-auto font-num text-[12px] text-accent-ink">{{ row.etaText }}</span>
         </div>
         <div class="mt-1.5 h-[7px] overflow-hidden rounded-full border border-hairline bg-card">
-          <div class="h-full rounded-full bg-accent transition-[width] duration-700" :style="{ width: `${row.percent}%` }"></div>
+          <div
+            class="h-full rounded-full bg-accent transition-[width] duration-700"
+            :class="row.preparing && row.percent === 0 ? 'w-1/4 animate-pulse' : ''"
+            :style="row.preparing && row.percent === 0 ? undefined : { width: `${row.percent}%` }"
+          ></div>
         </div>
         <p v-if="row.lastError" class="mt-1 text-[12px] text-danger-softink">{{ row.lastError }}</p>
       </div>

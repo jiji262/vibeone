@@ -114,7 +114,9 @@ type UsageScanProgressPayload struct {
 	Deduplicated int                 `json:"deduplicated,omitempty"`
 	Skipped      int                 `json:"skipped,omitempty"`
 	Completed    int                 `json:"completed"`
+	Prepared     int                 `json:"prepared,omitempty"`
 	Total        int                 `json:"total"`
+	PendingWork  bool                `json:"pendingWork,omitempty"`
 	EventCursor  string              `json:"eventCursor"`
 }
 

@@ -77,6 +77,24 @@ func (ingest *PricedIngest) ListCheckpointScopes(ctx context.Context, collectorI
 	return lister.ListCheckpointScopes(ctx, collectorID)
 }
 
+// ListCheckpoints 透传:跳过循环批量预加载 checkpoint,不透传生产链会退回逐文件点查。
+func (ingest *PricedIngest) ListCheckpoints(ctx context.Context, collectorID string) (map[string]usage.CollectorCheckpoint, error) {
+	lister, ok := ingest.next.(collector.CheckpointBulkLister)
+	if !ok {
+		return nil, errors.ErrUnsupported
+	}
+	return lister.ListCheckpoints(ctx, collectorID)
+}
+
+// ListTombstones 透传:跳过循环批量预加载墓碑,不透传生产链会退回逐文件点查。
+func (ingest *PricedIngest) ListTombstones(ctx context.Context) (map[string]struct{}, error) {
+	lister, ok := ingest.next.(collector.TombstoneBulkLister)
+	if !ok {
+		return nil, errors.ErrUnsupported
+	}
+	return lister.ListTombstones(ctx)
+}
+
 // SearchIndexDrainer 由扫描收尾探测;包装链不透传的话 scanner 探不到内层能力。
 type SearchIndexDrainer interface {
 	DrainSearchIndex(context.Context) error

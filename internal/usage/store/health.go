@@ -107,7 +107,8 @@ func dataGapsFrom(ctx context.Context, db sqlQueryer) ([]usage.DataGap, error) {
 // 或超过 10 分钟没更新的行都不算进行中——后者兜底进程被杀后残留的快照。
 func scanProgressFrom(ctx context.Context, db sqlQueryer) ([]usage.ScanProgressSnapshot, error) {
 	cutoff := timestamp(nowUTC().Add(-10 * time.Minute))
-	rows, err := db.QueryContext(ctx, `SELECT source_tool,discovered,completed_candidates,updated_at
+	rows, err := db.QueryContext(ctx, `SELECT source_tool,discovered,completed_candidates,
+		imported,pending_work,phase,prepared_candidates,updated_at
 		FROM scan_progress WHERE completed_candidates < discovered AND updated_at >= ?
 		ORDER BY source_tool`, cutoff)
 	if err != nil {
@@ -117,10 +118,13 @@ func scanProgressFrom(ctx context.Context, db sqlQueryer) ([]usage.ScanProgressS
 	items := make([]usage.ScanProgressSnapshot, 0)
 	for rows.Next() {
 		var item usage.ScanProgressSnapshot
+		var pendingWork int
 		var updated int64
-		if err := rows.Scan(&item.SourceID, &item.Discovered, &item.CompletedCandidates, &updated); err != nil {
+		if err := rows.Scan(&item.SourceID, &item.Discovered, &item.CompletedCandidates,
+			&item.Imported, &pendingWork, &item.Phase, &item.PreparedCandidates, &updated); err != nil {
 			return nil, err
 		}
+		item.PendingWork = pendingWork != 0
 		item.UpdatedAt = timeFromMicros(updated)
 		items = append(items, item)
 	}

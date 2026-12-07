@@ -39,6 +39,24 @@ func (ingest *IndexedIngest) ListCheckpointScopes(ctx context.Context, collector
 	return lister.ListCheckpointScopes(ctx, collectorID)
 }
 
+// ListCheckpoints 透传:跳过循环批量预加载 checkpoint,不透传生产链会退回逐文件点查。
+func (ingest *IndexedIngest) ListCheckpoints(ctx context.Context, collectorID string) (map[string]usage.CollectorCheckpoint, error) {
+	lister, ok := ingest.next.(collector.CheckpointBulkLister)
+	if !ok {
+		return nil, errors.ErrUnsupported
+	}
+	return lister.ListCheckpoints(ctx, collectorID)
+}
+
+// ListTombstones 透传:跳过循环批量预加载墓碑,不透传生产链会退回逐文件点查。
+func (ingest *IndexedIngest) ListTombstones(ctx context.Context) (map[string]struct{}, error) {
+	lister, ok := ingest.next.(collector.TombstoneBulkLister)
+	if !ok {
+		return nil, errors.ErrUnsupported
+	}
+	return lister.ListTombstones(ctx)
+}
+
 // DrainSearchIndex 消费堆积的搜索索引 job;扫描收尾与启动恢复共用。
 func (ingest *IndexedIngest) DrainSearchIndex(ctx context.Context) error {
 	return ingest.indexer.DrainPending(ctx)

@@ -14,6 +14,13 @@ type persistedIndex struct {
 }
 
 func (collector *Collector) loadIndex(ctx context.Context, candidate base.Candidate) (fileIndex, error) {
+	return collector.loadIndexWithCache(ctx, candidate, nil, nil)
+}
+
+func (collector *Collector) loadIndexWithCache(
+	ctx context.Context, candidate base.Candidate,
+	bulk map[string]base.DiscoveryIndexEntry, onStage func(),
+) (fileIndex, error) {
 	signature := metadataSignature(candidate)
 	collector.mu.RLock()
 	cached, found := collector.indexes[candidate.Path]
@@ -21,11 +28,14 @@ func (collector *Collector) loadIndex(ctx context.Context, candidate base.Candid
 	if found && cached.signature == signature {
 		return cached.index, nil
 	}
-	if index, found, err := collector.loadPersistentIndex(ctx, candidate); err != nil {
+	if index, found, err := collector.loadPersistentIndexWithCache(ctx, candidate, bulk); err != nil {
 		return fileIndex{}, err
 	} else if found {
 		collector.cacheIndex(candidate.Path, signature, index)
 		return index, nil
+	}
+	if onStage != nil {
+		onStage()
 	}
 	index, err := inspectCandidatePrefix(ctx, candidate)
 	if err != nil {
@@ -36,6 +46,34 @@ func (collector *Collector) loadIndex(ctx context.Context, candidate base.Candid
 	}
 	collector.cacheIndex(candidate.Path, signature, index)
 	return index, nil
+}
+
+func (collector *Collector) loadPersistentIndexWithCache(
+	ctx context.Context, candidate base.Candidate, bulk map[string]base.DiscoveryIndexEntry,
+) (fileIndex, bool, error) {
+	if bulk == nil {
+		return collector.loadPersistentIndex(ctx, candidate)
+	}
+	meta := discoveryMetadata(candidate)
+	entry, found := bulk[candidate.Path]
+	if !found || !codexDiscoveryMetaMatches(entry.Metadata, meta) {
+		return fileIndex{}, false, nil
+	}
+	var payload persistedIndex
+	if json.Unmarshal(entry.Payload, &payload) != nil || payload.Index.Path != candidate.Path {
+		if collector.repository != nil {
+			_ = collector.repository.Invalidate(ctx, []base.DiscoveryIndexKey{entry.Metadata.Key()})
+		}
+		return fileIndex{}, false, nil
+	}
+	return payload.Index, true, nil
+}
+
+func codexDiscoveryMetaMatches(stored, requested base.DiscoveryIndexMetadata) bool {
+	return stored.SourceID == requested.SourceID && stored.IndexVersion == requested.IndexVersion &&
+		stored.ParserVersion == requested.ParserVersion && stored.Path == requested.Path &&
+		stored.FileID == requested.FileID && stored.Size == requested.Size &&
+		stored.ModifiedAt.Equal(requested.ModifiedAt.UTC()) && stored.ChangeToken == requested.ChangeToken
 }
 
 func (collector *Collector) loadPersistentIndex(ctx context.Context, candidate base.Candidate) (fileIndex, bool, error) {

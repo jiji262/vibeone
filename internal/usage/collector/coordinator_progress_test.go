@@ -129,3 +129,162 @@ func TestScanProgressCompletedStaysInCandidateUnits(t *testing.T) {
 		t.Fatal("progress never reported completed candidates")
 	}
 }
+
+// plannedProgressCollector 与生产的 Claude/Codex 采集器同形态:发现期候选没有 Scope,
+// 会话 scope 到 PrepareScan 才知道。
+type plannedProgressCollector struct {
+	*fakeCollector
+	prepare func(context.Context, []Candidate) error
+}
+
+func (source *plannedProgressCollector) PrepareScanRun(ctx context.Context, candidates []Candidate) error {
+	return source.prepare(ctx, candidates)
+}
+
+func (source *plannedProgressCollector) PrepareScan(_ context.Context, candidate Candidate) (Candidate, error) {
+	candidate.Scope = candidate.FileID
+	candidate.Identity = testIdentity(candidate.FileID)
+	return candidate, nil
+}
+
+func discoveredProgressCandidates(count int) []Candidate {
+	candidates := progressCandidates(count)
+	for index := range candidates {
+		candidates[index].Scope, candidates[index].Identity = "", ""
+	}
+	return candidates
+}
+
+// scopedProgressStore 按会话 scope 整批返回 checkpoint,与生产 store 一致。
+type scopedProgressStore struct {
+	*progressRecordingStore
+	scopes map[string]struct{}
+}
+
+func (store *scopedProgressStore) ListCheckpointScopes(context.Context, string) (map[string]struct{}, error) {
+	return store.scopes, nil
+}
+
+func (store *scopedProgressStore) ListCheckpoints(context.Context, string) (map[string]usage.CollectorCheckpoint, error) {
+	checkpoints := make(map[string]usage.CollectorCheckpoint, len(store.scopes))
+	for scope := range store.scopes {
+		checkpoints[scope] = usage.CollectorCheckpoint{CollectorID: "test", Scope: scope, Path: "/" + scope}
+	}
+	return checkpoints, nil
+}
+
+// 预检缓存全部命中,但有会话从没落过 checkpoint(上次在导入前被打断):预检期保持静默,
+// 进入扫描循环时立刻上报待处理,不必等第一个文件扫完。
+func TestCoordinatorReportsPendingWorkForPreparedButUnimportedCandidates(t *testing.T) {
+	store := &scopedProgressStore{
+		progressRecordingStore: &progressRecordingStore{recordingStore: newRecordingStore()},
+		scopes:                 map[string]struct{}{"a": {}},
+	}
+	scanned := 0
+	source := &plannedProgressCollector{
+		fakeCollector: &fakeCollector{id: "test", candidates: discoveredProgressCandidates(2),
+			scan: func(ctx context.Context, candidate Candidate, cursor Cursor) (usage.IngestBatch, usage.CollectReport, error) {
+				if scanned == 0 && (len(store.progress) != 1 || !store.progress[0].PendingWork || store.progress[0].Phase != "") {
+					t.Errorf("扫描第一个文件前的进度 = %+v,want 一条非预检的 pendingWork", store.progress)
+				}
+				scanned++
+				return progressScan(ctx, candidate, cursor)
+			}},
+		prepare: func(ctx context.Context, candidates []Candidate) error {
+			ReportPrepareProgress(ctx, PrepareProgress{Prepared: 2, Total: len(candidates), Staged: 0})
+			return nil
+		},
+	}
+	if _, err := NewCoordinator(store, source).Run(context.Background(), usage.DefaultSettings()); err != nil {
+		t.Fatal(err)
+	}
+	if scanned != 2 {
+		t.Fatalf("scanned = %d, want 2", scanned)
+	}
+}
+
+func TestCoordinatorReportsPreparingAndPendingWorkBeforeCandidateScan(t *testing.T) {
+	store := &scopedProgressStore{
+		progressRecordingStore: &progressRecordingStore{recordingStore: newRecordingStore()},
+		scopes:                 map[string]struct{}{"a": {}}, // b 未 checkpoint → 有待处理工作量
+	}
+	source := &plannedProgressCollector{
+		fakeCollector: &fakeCollector{
+			id:         "test",
+			candidates: discoveredProgressCandidates(2),
+			scan: func(_ context.Context, candidate Candidate, _ Cursor) (usage.IngestBatch, usage.CollectReport, error) {
+				if candidate.Scope == "a" {
+					return usage.IngestBatch{Status: usage.CollectStatusComplete},
+						usage.CollectReport{Status: usage.CollectStatusComplete, Skipped: 1}, nil
+				}
+				return usage.IngestBatch{Status: usage.CollectStatusComplete},
+					usage.CollectReport{Status: usage.CollectStatusComplete, Imported: 1}, nil
+			},
+		},
+		prepare: func(ctx context.Context, candidates []Candidate) error {
+			ReportPrepareProgress(ctx, PrepareProgress{Prepared: 1, Total: len(candidates), Staged: 1})
+			ReportPrepareProgress(ctx, PrepareProgress{Prepared: 2, Total: len(candidates), Staged: 1})
+			return nil
+		},
+	}
+	coordinator := NewCoordinator(store, source)
+	clock := time.Unix(1000, 0).UTC()
+	coordinator.now = func() time.Time { clock = clock.Add(2 * time.Second); return clock }
+
+	if _, err := coordinator.Run(context.Background(), usage.DefaultSettings()); err != nil {
+		t.Fatal(err)
+	}
+	if len(store.progress) < 4 {
+		t.Fatalf("expected preparing + transition + scan progress events, got %+v", store.progress)
+	}
+	if store.progress[0].Phase != "preparing" || !store.progress[0].PendingWork || store.progress[0].CompletedCandidates != 0 {
+		t.Fatalf("first progress event = %+v, want initial preparing with pendingWork", store.progress[0])
+	}
+	sawPrepared := false
+	sawScanPending := false
+	for _, report := range store.progress {
+		if report.Phase == "preparing" && report.PreparedCandidates > 0 && report.PendingWork {
+			sawPrepared = true
+		}
+		if report.Phase == "" && report.PendingWork {
+			sawScanPending = true
+		}
+	}
+	if !sawPrepared || !sawScanPending {
+		t.Fatalf("progress sequence missing preparing/scan pendingWork: %+v", store.progress)
+	}
+}
+
+func TestCoordinatorKeepsPureSkipPlannedRunSilentDuringPrepare(t *testing.T) {
+	store := &scopedProgressStore{
+		progressRecordingStore: &progressRecordingStore{recordingStore: newRecordingStore()},
+		scopes:                 map[string]struct{}{"a": {}, "b": {}},
+	}
+	source := &plannedProgressCollector{
+		fakeCollector: &fakeCollector{
+			id:         "test",
+			candidates: discoveredProgressCandidates(2),
+			scan: func(context.Context, Candidate, Cursor) (usage.IngestBatch, usage.CollectReport, error) {
+				return usage.IngestBatch{Status: usage.CollectStatusComplete},
+					usage.CollectReport{Status: usage.CollectStatusComplete, Skipped: 1}, nil
+			},
+		},
+		prepare: func(ctx context.Context, candidates []Candidate) error {
+			// Staged=0: 全部命中缓存,无变化文件。
+			ReportPrepareProgress(ctx, PrepareProgress{Prepared: 2, Total: len(candidates), Staged: 0})
+			return nil
+		},
+	}
+	coordinator := NewCoordinator(store, source)
+	clock := time.Unix(1000, 0).UTC()
+	coordinator.now = func() time.Time { clock = clock.Add(2 * time.Second); return clock }
+
+	if _, err := coordinator.Run(context.Background(), usage.DefaultSettings()); err != nil {
+		t.Fatal(err)
+	}
+	for _, report := range store.progress {
+		if report.Phase == "preparing" || report.PendingWork {
+			t.Fatalf("pure-skip run should not emit preparing/pendingWork: %+v", report)
+		}
+	}
+}

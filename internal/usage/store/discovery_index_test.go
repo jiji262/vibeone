@@ -226,6 +226,45 @@ func TestDiscoveryIndexPruneHandlesMoreThanSQLiteVariableLimit(t *testing.T) {
 	}
 }
 
+func TestDiscoveryIndexBulkScopeAndActiveGenerations(t *testing.T) {
+	db := openTestStore(t)
+	ctx := context.Background()
+	repository := NewDiscoveryIndexRepository(db)
+	first := testDiscoveryEntry("/history/a.jsonl", "tok-a", `{"nativeId":"a"}`)
+	second := testDiscoveryEntry("/history/b.jsonl", "tok-b", `{"nativeId":"b"}`)
+	other := testDiscoveryEntry("/history/other.jsonl", "tok-c", `{"nativeId":"c"}`)
+	other.Metadata.SourceID = "claude-code"
+
+	if err := repository.Upsert(ctx, []collector.DiscoveryIndexEntry{first, second, other}); err != nil {
+		t.Fatal(err)
+	}
+	scoped, err := repository.ListScope(ctx, first.Metadata.Scope())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(scoped) != 2 || scoped[first.Metadata.Path].Metadata.ChangeToken != "tok-a" ||
+		scoped[second.Metadata.Path].Metadata.ChangeToken != "tok-b" {
+		t.Fatalf("ListScope = %+v", scoped)
+	}
+
+	stage, err := repository.BeginRecordStage(ctx, first.Metadata)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := repository.CommitRecordStages(ctx, []collector.DiscoveryRecordCommit{
+		{Stage: stage, Entry: first},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	active, err := repository.ListActiveGenerations(ctx, first.Metadata.Scope())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(active) != 1 || active[first.Metadata.Path].ChangeToken != "tok-a" {
+		t.Fatalf("ListActiveGenerations = %+v", active)
+	}
+}
+
 func testDiscoveryEntry(path, token, payload string) collector.DiscoveryIndexEntry {
 	return collector.DiscoveryIndexEntry{Metadata: collector.DiscoveryIndexMetadata{
 		SourceID: "codex", IndexVersion: "index-v1", ParserVersion: "parser-v1",

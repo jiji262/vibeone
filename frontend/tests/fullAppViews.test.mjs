@@ -716,7 +716,7 @@ function createMockBackend(overrides = {}) {
         { id: "codex", enabled: true, lastScanAt: "2026-11-18T07:20:00Z", sessionCount: 4 },
       ],
       gaps: [],
-      scanProgress: [],
+      scanProgress: overrides.scanProgress ?? [],
     }),
     ListUsageSessions: () => ({
       items: [
@@ -1182,6 +1182,110 @@ test("本机用量页：总览 KPI / 趋势 / 热力图、时间范围切换、�
   );
 
   ctx.unmount();
+});
+
+test("本机用量页：打开时立刻呈现快照进度与跨页缓存事件进度，且纯跳过快照不误弹完成", async () => {
+  const { clearLiveScanProgress } = await import("../src/state/usageScanCache.js");
+  clearLiveScanProgress();
+
+  // 1) 无实时事件时，带 imported 的 Health 快照在有历史数据时也应立即立起进度横幅。
+  const snapshotBackend = createMockBackend({
+    scanProgress: [
+      { sourceId: "claude-code", discovered: 9000, completedCandidates: 1405, imported: 28, pendingWork: true },
+    ],
+  });
+  const snapCtx = await mountFullApp("/usage", snapshotBackend);
+  await settle(8);
+  assert.match(snapCtx.allText(), /正在后台补全精确明细/);
+  assert.match(snapCtx.allText(), /1,405 \/ 9,000/);
+  snapCtx.unmount();
+
+  // 2) 在其他页面收到的预检事件应跨页缓存，切进 /usage 时不等新事件就立即显示。
+  clearLiveScanProgress();
+  const cacheBackend = createMockBackend();
+  const navCtx = await mountFullApp("/relay", cacheBackend);
+  await settle(4);
+  window._wails.dispatchWailsEvent({
+    name: "usage:scan-progress",
+    data: {
+      sourceID: "codex",
+      status: "partial",
+      phase: "preparing",
+      completed: 0,
+      prepared: 120,
+      total: 400,
+      imported: 0,
+      pendingWork: true,
+      eventCursor: "50",
+    },
+  });
+  await settle(2);
+  await navCtx.router.push("/usage");
+  await settle(8);
+  assert.match(navCtx.allText(), /预检中/);
+  assert.match(navCtx.allText(), /120 \/ 400/);
+  navCtx.unmount();
+
+  // 3) 纯跳过快照(imported=0, pendingWork=false)在有历史数据时静默，且不误弹“扫描完成”。
+  clearLiveScanProgress();
+  const skipBackend = createMockBackend({
+    scanProgress: [
+      { sourceId: "claude-code", discovered: 9000, completedCandidates: 300, imported: 0, pendingWork: false },
+    ],
+  });
+  const skipCtx = await mountFullApp("/usage", skipBackend);
+  await settle(8);
+  assert.doesNotMatch(skipCtx.allText(), /正在后台补全精确明细/);
+  assert.doesNotMatch(skipCtx.allText(), /本机历史扫描完成/);
+  skipCtx.unmount();
+  clearLiveScanProgress();
+});
+
+test("本机用量页：后台扫描失败不报完成，来源依次接续时完成提示让位给新进度", async () => {
+  const { clearLiveScanProgress } = await import("../src/state/usageScanCache.js");
+  let cursor = 100;
+  const progress = (data) => {
+    cursor += 1;
+    window._wails.dispatchWailsEvent({ name: "usage:scan-progress", data: { imported: 0, ...data, eventCursor: String(cursor) } });
+  };
+
+  // 1) 预检中途失败(completed < total 的 failed 终态):进度条收掉，但不能说「扫描完成」。
+  clearLiveScanProgress();
+  const failedCtx = await mountFullApp("/usage", createMockBackend());
+  await settle(8);
+  progress({ sourceID: "codex", status: "partial", phase: "preparing", completed: 0, prepared: 10, total: 400, pendingWork: true });
+  await settle(4);
+  assert.match(failedCtx.allText(), /预检中/);
+  progress({ sourceID: "codex", status: "failed", phase: "failed", completed: 0, total: 400 });
+  await settle(4);
+  assert.doesNotMatch(failedCtx.allText(), /预检中/);
+  assert.doesNotMatch(failedCtx.allText(), /本机历史扫描完成/);
+  // 同一轮里另一个来源成功，也不能盖过前面的失败。
+  progress({ sourceID: "claude-code", status: "partial", phase: "partial", completed: 5, total: 400, imported: 5, pendingWork: true });
+  await settle(4);
+  progress({ sourceID: "claude-code", status: "complete", phase: "complete", completed: 400, total: 400, imported: 5 });
+  await settle(4);
+  assert.doesNotMatch(failedCtx.allText(), /本机历史扫描完成/);
+  failedCtx.unmount();
+
+  // 2) Claude 收尾、Codex 才开始:新进度出现后不能与「扫描完成」同屏，全部收尾后再提示。
+  clearLiveScanProgress();
+  const chainCtx = await mountFullApp("/usage", createMockBackend());
+  await settle(8);
+  progress({ sourceID: "claude-code", status: "partial", phase: "partial", completed: 5, total: 400, imported: 5, pendingWork: true });
+  await settle(4);
+  progress({ sourceID: "claude-code", status: "complete", phase: "complete", completed: 400, total: 400, imported: 5 });
+  await settle(4);
+  progress({ sourceID: "codex", status: "partial", phase: "preparing", completed: 0, prepared: 10, total: 400, pendingWork: true });
+  await settle(4);
+  assert.match(chainCtx.allText(), /预检中/);
+  assert.doesNotMatch(chainCtx.allText(), /本机历史扫描完成/);
+  // 文件都过完了、只是个别文件出错时终态也是 failed，仍然算扫完。
+  progress({ sourceID: "codex", status: "failed", phase: "failed", completed: 400, total: 400, imported: 3 });
+  await settle(4);
+  assert.match(chainCtx.allText(), /本机历史扫描完成/);
+  chainCtx.unmount();
+  clearLiveScanProgress();
 });
 
 test("指南页与设置页全功能：工具路径切换、四语切换、明暗预览卡片、代理保存、备份恢复与解绑本机", async () => {

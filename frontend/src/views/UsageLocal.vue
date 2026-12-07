@@ -16,9 +16,15 @@ import { kpiCostState, scanCompletionMessage } from "@/state/usageCostView.js";
 import { scanRequest, transportFilter } from "@/state/usageDashboard.js";
 import { LOCAL_DIMENSIONS, localKpiRows } from "@/state/usageLocalModel.js";
 import {
+  clearLiveScanProgress,
+  getLiveScanProgress,
+  recordLiveScanProgress,
+} from "@/state/usageScanCache.js";
+import {
   createManualScanController,
   createScanTracker,
   mergeScanSources,
+  scanAborted,
   scanButtonText,
   scanSkeletonActive,
   scanStateActive,
@@ -30,6 +36,15 @@ import { createUsageStore } from "@/state/usageState.js";
 // 本机用量页:布局对齐 vibecafe.ai/usage(KPI 两排→趋势/热力→四张分布→详细记录),
 // 皮肤完全走 Atrium token。数据来自本地采集(claude-code/codex 历史 + Relay 捕获)。
 const store = createUsageStore(usageApi);
+// 打开页面前 MainLayout 已经收到的实时进度事件先注入本页 store,
+// 再叠加 Health/Dashboard 快照,切进页面即刻展示进度而不必等下一条节流事件。
+for (const cached of getLiveScanProgress()) {
+  if (cached.eventCursor !== null) {
+    store.applyScanProgress(cached);
+  } else {
+    store.scanProgress[cached.sourceID] = cached;
+  }
+}
 const dashboard = computed(() => store.dashboard || {});
 const kpiRows = computed(() => localKpiRows(dashboard.value.kpis, {
   knownCostMicroUsd: dashboard.value.knownCostMicroUsd,
@@ -52,9 +67,16 @@ const recordsFilter = computed(() => JSON.parse(JSON.stringify(transportFilter(t
 
 const scanTracker = createScanTracker();
 const scanRows = ref([]);
-// 事件流 + Health 快照双源:打开页面时快照先把横幅立起来,事件流随后接管。
-watch(() => JSON.stringify([store.scanProgress, store.health?.scanProgress]), () => {
-  scanRows.value = scanTracker.update(mergeScanSources(store.scanProgress, store.health?.scanProgress));
+// 事件流 + Health/Dashboard 快照多源合并:打开页面时缓存事件与快照先把横幅立起来,事件流随后接管。
+watch(() => JSON.stringify(store.scanProgress), () => {
+  for (const progress of Object.values(store.scanProgress || {})) {
+    recordLiveScanProgress(progress);
+  }
+});
+watch(() => JSON.stringify([store.scanProgress, store.health?.scanProgress, store.dashboard?.health?.scanProgress]), () => {
+  scanRows.value = scanTracker.update(
+    mergeScanSources(store.scanProgress, store.health?.scanProgress, store.dashboard?.health?.scanProgress),
+  );
 }, { immediate: true });
 
 // 总览/明细双视图,经路由 query 同步,右上角切换。
@@ -75,24 +97,39 @@ function setView(next) {
   void router.replace({ query: { ...route.query, view: next === "records" ? "records" : undefined } });
 }
 const showSkeleton = computed(() => scanSkeletonActive(scanRows.value, kpiRows.value));
-// 自动增量扫描在纯跳过时保持静默；用户主动点击后始终显示，避免“按钮没反应”。
-const bannerRows = computed(() => visibleScanRows(scanRows.value, showSkeleton.value, scanActive.value));
+// 只有在 dashboard 已返回且仍全为 "—" 时才算首扫骨架期,避免 loadHealth 早于
+// loadDashboard 返回的瞬间把纯跳过快照短暂当成首扫横幅并随后误弹「扫描完成」。
+const firstScanEmpty = computed(() => Boolean(store.dashboard) && showSkeleton.value);
+// 自动增量扫描在纯跳过时保持静默；有真实摄入/已确认待处理文件或用户主动点击后始终显示。
+const bannerRows = computed(() => visibleScanRows(scanRows.value, firstScanEmpty.value, scanActive.value));
 // 快速统计出数后,扫描横幅降调为「后台补全」——数字已在,进度只关乎精确化。
 const scanRefining = computed(() => bannerRows.value.length > 0 && !showSkeleton.value);
 // 空态:没有扫描在跑、所选范围内也没有任何用量时,用插画代替一屏零值。
 const usageEmpty = computed(() => Boolean(store.dashboard) && !store.error && !scanBusy.value && !scanActive.value
   && bannerRows.value.length === 0 && !(dashboard.value.kpis || []).some((kpi) => Number(kpi?.value) > 0));
-// 扫描收尾提示:横幅从「有进度」变为「无进度」时亮一条完成横幅,10s 自淡出。
+// 扫描收尾提示:横幅从「有进度」变为「无进度」且底层扫描确实已结束时亮一条完成横幅,10s 自淡出。
 // 盯的是可见行:横幅根本没出现过的静默扫描,不值得一条"完成"提示。
 const scanFinished = ref(false);
 let finishedTimer = null;
-function showScanFinished() {
-  scanFinished.value = true;
+function hideScanFinished() {
+  scanFinished.value = false;
   if (finishedTimer) window.clearTimeout(finishedTimer);
-  finishedTimer = window.setTimeout(() => { scanFinished.value = false; }, 10_000);
+  finishedTimer = null;
+}
+function showScanFinished() {
+  hideScanFinished();
+  scanFinished.value = true;
+  finishedTimer = window.setTimeout(hideScanFinished, 10_000);
 }
 watch(bannerRows, (entries, previous) => {
-  if ((previous?.length || 0) > 0 && entries.length === 0 && !scanPaused.value && !scanActive.value && !scanError.value) {
+  // 各来源依次扫描:前一个收尾、后一个还没报进度时行会短暂变空,新进度一来就撤掉完成提示。
+  if (entries.length > 0) {
+    hideScanFinished();
+    return;
+  }
+  // scanError 只反映手动扫描;后台扫描失败看各来源的终态,没扫完不能说「完成」。
+  if ((previous?.length || 0) > 0 && scanRows.value.length === 0
+    && !scanPaused.value && !scanActive.value && !scanError.value && !scanAborted(store.scanProgress)) {
     showScanFinished();
   }
 });
@@ -125,7 +162,7 @@ function applyManualScanState(state) {
   scanPaused.value = state.paused;
   scanStatus.value = state.status;
   scanError.value = state.error;
-  if (state.status === "submitting") scanFinished.value = false;
+  if (state.status === "submitting") hideScanFinished();
 }
 
 const manualScan = createManualScanController({
@@ -144,8 +181,11 @@ function scanNow() {
   return manualScan.start();
 }
 
-function pauseScan() {
-  return manualScan.pause();
+async function pauseScan() {
+  clearLiveScanProgress();
+  const result = await manualScan.pause();
+  void store.loadHealth();
+  return result;
 }
 
 let refreshTimer = null;
@@ -157,6 +197,7 @@ watch(scanRows, (entries) => {
     clearInterval(refreshTimer);
     refreshTimer = null;
     void store.loadDashboard();
+    void store.loadHealth();
   }
 });
 

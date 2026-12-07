@@ -92,13 +92,18 @@ func bridgeScanEvent(event agent.UsageEvent) (UsageScanProgressPayload, error) {
 		SourceID                                    string              `json:"sourceId"`
 		Status                                      usage.CollectStatus `json:"status"`
 		CompletedCandidates                         int                 `json:"completedCandidates"`
+		PreparedCandidates                          int                 `json:"preparedCandidates"`
 		Discovered, Imported, Deduplicated, Skipped int
+		PendingWork                                 bool   `json:"pendingWork"`
+		Phase                                       string `json:"phase"`
 	}
 	if err := decodeBridgeEvent(event.Payload, &wire); err != nil {
 		return UsageScanProgressPayload{}, err
 	}
-	values := []int{wire.Discovered, wire.CompletedCandidates, wire.Imported, wire.Deduplicated, wire.Skipped}
-	if !validBridgeEventSource(wire.SourceID) || !validBridgeCollectStatus(wire.Status) || hasNegative(values) {
+	values := []int{wire.Discovered, wire.CompletedCandidates, wire.PreparedCandidates,
+		wire.Imported, wire.Deduplicated, wire.Skipped}
+	if !validBridgeEventSource(wire.SourceID) || !validBridgeCollectStatus(wire.Status) ||
+		!validBridgeScanPhase(wire.Phase) || hasNegative(values) {
 		return UsageScanProgressPayload{}, fmt.Errorf("usage scan event is invalid")
 	}
 	// Completed 必须与 Total(Discovered) 同单位。Imported/Deduplicated/Skipped
@@ -107,11 +112,24 @@ func bridgeScanEvent(event agent.UsageEvent) (UsageScanProgressPayload, error) {
 	if completed > wire.Discovered {
 		completed = wire.Discovered
 	}
+	prepared := wire.PreparedCandidates
+	if prepared > wire.Discovered {
+		prepared = wire.Discovered
+	}
+	phase := string(wire.Status)
+	if wire.Phase != "" {
+		phase = wire.Phase
+	}
 	return UsageScanProgressPayload{
-		SourceID: wire.SourceID, Status: wire.Status, Phase: string(wire.Status),
+		SourceID: wire.SourceID, Status: wire.Status, Phase: phase,
 		Discovered: wire.Discovered, Imported: wire.Imported, Deduplicated: wire.Deduplicated,
-		Skipped: wire.Skipped, Completed: completed, Total: wire.Discovered, EventCursor: event.Cursor,
+		Skipped: wire.Skipped, Completed: completed, Prepared: prepared, Total: wire.Discovered,
+		PendingWork: wire.PendingWork, EventCursor: event.Cursor,
 	}, nil
+}
+
+func validBridgeScanPhase(value string) bool {
+	return value == "" || value == "preparing"
 }
 
 func validBridgeEventSource(value string) bool {

@@ -167,6 +167,16 @@ export function createManualScanController({ api, request, timers = globalThis, 
 // 速率用指数滑动平均:进度事件按 1s 节流到达,单点差分抖动大。
 const RATE_SMOOTHING = 0.3;
 
+const FAILED_PHASE = "failed";
+const TERMINAL_PHASES = new Set(["complete", FAILED_PHASE, "skipped"]);
+
+// 有没有来源失败了、没把文件过完(连文件都没列出来时 total 是 0,也算)。全部过完只是个别文件出错
+// (终态同样是 failed)不算:那种文件会每轮都失败,算进来就再也不会提示完成。
+export function scanAborted(scanProgress) {
+  return Object.values(scanProgress || {})
+    .some((progress) => progress?.phase === FAILED_PHASE && !(progress.total > 0 && progress.completed >= progress.total));
+}
+
 export function createScanTracker(now = () => Date.now()) {
   const samples = new Map();
   return {
@@ -176,7 +186,7 @@ export function createScanTracker(now = () => Date.now()) {
       const active = new Set();
       for (const [sourceID, progress] of Object.entries(scanProgress || {})) {
         if (!progress || !(progress.total > 0)) continue;
-        const done = progress.completed >= progress.total;
+        const done = progress.completed >= progress.total || TERMINAL_PHASES.has(progress.phase);
         if (done) {
           samples.delete(sourceID);
           continue;
@@ -202,24 +212,32 @@ export function createScanTracker(now = () => Date.now()) {
 
 function scanRow(sourceID, progress, rate) {
   const remaining = Math.max(0, progress.total - progress.completed);
+  const phase = typeof progress.phase === "string" ? progress.phase : "";
+  const preparing = phase === "preparing" && progress.completed === 0;
+  const prepared = Math.min(progress.total, Math.max(0, Number(progress.prepared) || 0));
+  const displayCompleted = preparing ? prepared : progress.completed;
   return {
     sourceID,
     label: SOURCE_LABELS[sourceID] || sourceID,
     completed: progress.completed,
+    prepared,
     total: progress.total,
     imported: progress.imported || 0,
-    percent: Math.min(100, Math.floor((progress.completed / progress.total) * 100)),
-    etaText: rate > 0.01 ? formatEta(remaining / rate) : "",
+    pendingWork: Boolean(progress.pendingWork),
+    phase,
+    preparing,
+    percent: Math.min(100, Math.floor((displayCompleted / progress.total) * 100)),
+    etaText: !preparing && rate > 0.01 ? formatEta(remaining / rate) : "",
     lastError: progress.lastError || "",
   };
 }
 
 // 纯跳过型扫描不打横幅:数据已在,进度全是「确认无变化」,横幅只会造成
 // 「每次打开都在扫」的误解(同类工具一致:UI 读快照,扫描只在有真实
-// 摄入时可见)。首扫(骨架期,还没有任何数字)仍显示进度;有错误的行也保留。
+// 摄入或已确认存在新增/变化文件时可见)。首扫(骨架期)与手动扫描仍显示;有错误的行保留。
 export function visibleScanRows(rows, skeletonActive, manualActive = false) {
   if (skeletonActive || manualActive) return rows;
-  return (rows || []).filter((row) => row.imported > 0 || row.lastError);
+  return (rows || []).filter((row) => row.imported > 0 || row.pendingWork || row.phase === "preparing" || row.lastError);
 }
 
 export function formatEta(seconds) {
@@ -232,23 +250,45 @@ export function formatEta(seconds) {
 }
 
 // 把 Health.scanProgress 快照并进事件态:页面刚打开时事件流还没来,快照先把
-// 横幅立起来;两边都有时取更大的 completed(事件流可能领先快照,反之亦然)。
-export function mergeScanSources(eventProgress, healthSnapshots) {
+// 横幅立起来;两边都有时取更大的 completed(事件流可能领先快照,反之亦然),
+// 并保留两边更高的 imported / pendingWork 与预检阶段进度。
+export function mergeScanSources(eventProgress, ...healthSnapshotGroups) {
   const merged = {};
   for (const [sourceID, progress] of Object.entries(eventProgress || {})) {
-    if (progress && progress.total > 0)
-      merged[sourceID] = { completed: progress.completed, total: progress.total, imported: progress.imported || 0 };
+    if (progress && progress.total > 0) {
+      merged[sourceID] = {
+        completed: progress.completed,
+        prepared: Number.isFinite(progress.prepared) ? progress.prepared : 0,
+        total: progress.total,
+        imported: progress.imported || 0,
+        pendingWork: Boolean(progress.pendingWork),
+        phase: typeof progress.phase === "string" ? progress.phase : "",
+        lastError: typeof progress.lastError === "string" ? progress.lastError : "",
+      };
+    }
   }
-  for (const snapshot of Array.isArray(healthSnapshots) ? healthSnapshots : []) {
-    if (!snapshot?.sourceId) continue;
+  for (const snapshot of healthSnapshotGroups.flatMap((group) => (Array.isArray(group) ? group : []))) {
+    if (!snapshot?.sourceId || !(snapshot.discovered > 0)) continue;
     const existing = merged[snapshot.sourceId];
-    // Health 快照没有 imported 维度,合并时保留事件流侧的值。
     const candidate = {
       completed: snapshot.completedCandidates,
+      prepared: Number.isFinite(snapshot.preparedCandidates) ? snapshot.preparedCandidates : 0,
       total: snapshot.discovered,
-      imported: existing?.imported || 0,
+      imported: Math.max(existing?.imported || 0, Number.isFinite(snapshot.imported) ? snapshot.imported : 0),
+      pendingWork: Boolean(existing?.pendingWork || snapshot.pendingWork === true),
+      phase: (typeof snapshot.phase === "string" && snapshot.phase) || existing?.phase || "",
+      lastError: existing?.lastError || "",
     };
-    if (!existing || candidate.completed > existing.completed) merged[snapshot.sourceId] = candidate;
+    if (!existing || candidate.completed > existing.completed) {
+      merged[snapshot.sourceId] = candidate;
+      continue;
+    }
+    const { imported, pendingWork } = candidate;
+    merged[snapshot.sourceId] = { ...existing, imported, pendingWork };
+    if (candidate.completed === existing.completed) {
+      merged[snapshot.sourceId].prepared = Math.max(existing.prepared || 0, candidate.prepared);
+      merged[snapshot.sourceId].phase = existing.phase || candidate.phase;
+    }
   }
   return merged;
 }

@@ -27,9 +27,49 @@ type plannedInspection struct {
 	commit     *base.DiscoveryRecordCommit
 }
 
+type planBulkCache struct {
+	index   map[string]base.DiscoveryIndexEntry
+	active  map[string]base.DiscoveryIndexMetadata
+	onStage func()
+}
+
+type inspectionPlanInput struct {
+	candidate base.Candidate
+	source    sourceFile
+	bulk      planBulkCache
+}
+
+func (collector *Collector) preloadPlanBulkCache(ctx context.Context, candidateCount int) planBulkCache {
+	if candidateCount <= 1 {
+		return planBulkCache{}
+	}
+	var bulk planBulkCache
+	scope := claudeDiscoveryScope()
+	if lister, ok := collector.options.DiscoveryIndex.(base.DiscoveryIndexBulkLister); ok {
+		if entries, err := lister.ListScope(ctx, scope); err == nil && entries != nil {
+			bulk.index = entries
+		}
+	}
+	if lister, ok := collector.records.(base.ActiveRecordGenerationBulkLister); ok {
+		if active, err := lister.ListActiveGenerations(ctx, scope); err == nil && active != nil {
+			bulk.active = active
+		}
+	}
+	return bulk
+}
+
 func (collector *Collector) loadInspectionPlan(ctx context.Context, candidate base.Candidate,
 	source sourceFile,
 ) (plannedInspection, error) {
+	return collector.loadInspectionPlanWithCache(ctx, inspectionPlanInput{
+		candidate: candidate, source: source,
+	})
+}
+
+func (collector *Collector) loadInspectionPlanWithCache(ctx context.Context,
+	input inspectionPlanInput,
+) (plannedInspection, error) {
+	candidate, source, bulk := input.candidate, input.source, input.bulk
 	// 元数据全部匹配(path/size/mtime/fileID/fileStamp/parser)即直接信任,不再
 	// 重读文件头尾验证 SHA。此前每个"跳过"都要 open+读头尾+散列(~1s/个),
 	// 5800 个文件 = 每次启动 1.6 小时的"验证式跳过",观感就是「每次打开都重新
@@ -39,12 +79,12 @@ func (collector *Collector) loadInspectionPlan(ctx context.Context, candidate ba
 	if cached, found := collector.cachedInspection(candidate.Path); found && inspectionMatches(cached, candidate, source) {
 		return plannedInspection{inspection: cached}, nil
 	}
-	persisted, found, err := collector.loadPersistentInspection(ctx, candidate)
+	persisted, found, err := collector.loadPersistentInspectionWithCache(ctx, candidate, bulk.index)
 	if err != nil {
 		return plannedInspection{}, err
 	}
 	if found && inspectionMatches(persisted, candidate, source) {
-		active, activeErr := collector.records.HasActiveRecordGeneration(ctx, discoveryMetadata(candidate))
+		active, activeErr := collector.hasActiveRecordGenerationWithCache(ctx, candidate, bulk.active)
 		if activeErr != nil {
 			return plannedInspection{}, activeErr
 		}
@@ -52,7 +92,49 @@ func (collector *Collector) loadInspectionPlan(ctx context.Context, candidate ba
 			return plannedInspection{inspection: persisted}, nil
 		}
 	}
+	if bulk.onStage != nil {
+		bulk.onStage()
+	}
 	return collector.stageInspection(ctx, candidate, source)
+}
+
+func (collector *Collector) loadPersistentInspectionWithCache(ctx context.Context,
+	candidate base.Candidate, bulk map[string]base.DiscoveryIndexEntry,
+) (fileInspection, bool, error) {
+	if bulk == nil {
+		return collector.loadPersistentInspection(ctx, candidate)
+	}
+	meta := discoveryMetadata(candidate)
+	entry, found := bulk[candidate.Path]
+	if !found || !discoveryMetaMatches(entry.Metadata, meta) {
+		return fileInspection{}, false, nil
+	}
+	inspection, err := decodeInspection(candidate, entry.Payload)
+	if err == nil {
+		return inspection, true, nil
+	}
+	if repository := collector.options.DiscoveryIndex; repository != nil {
+		_ = repository.Invalidate(ctx, []base.DiscoveryIndexKey{entry.Metadata.Key()})
+	}
+	return fileInspection{}, false, nil
+}
+
+func (collector *Collector) hasActiveRecordGenerationWithCache(ctx context.Context,
+	candidate base.Candidate, bulk map[string]base.DiscoveryIndexMetadata,
+) (bool, error) {
+	meta := discoveryMetadata(candidate)
+	if bulk == nil {
+		return collector.records.HasActiveRecordGeneration(ctx, meta)
+	}
+	active, found := bulk[candidate.Path]
+	return found && discoveryMetaMatches(active, meta), nil
+}
+
+func discoveryMetaMatches(stored, requested base.DiscoveryIndexMetadata) bool {
+	return stored.SourceID == requested.SourceID && stored.IndexVersion == requested.IndexVersion &&
+		stored.ParserVersion == requested.ParserVersion && stored.Path == requested.Path &&
+		stored.FileID == requested.FileID && stored.Size == requested.Size &&
+		stored.ModifiedAt.Equal(requested.ModifiedAt.UTC()) && stored.ChangeToken == requested.ChangeToken
 }
 
 func (collector *Collector) stageInspection(ctx context.Context, candidate base.Candidate,

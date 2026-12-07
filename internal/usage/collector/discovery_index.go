@@ -23,6 +23,47 @@ type scanRunPlanner interface {
 	PrepareScanRun(context.Context, []Candidate) error
 }
 
+// PrepareProgress reports incremental progress during PrepareScanRun.
+// Staged > 0 indicates at least one candidate missed discovery cache and
+// required real inspection work (i.e. not a pure-skip run).
+type PrepareProgress struct {
+	Prepared int
+	Total    int
+	Staged   int
+}
+
+type prepareProgressContextKey struct{}
+
+// WithPrepareProgress attaches an optional progress reporter to ctx for PrepareScanRun.
+func WithPrepareProgress(ctx context.Context, callback func(PrepareProgress)) context.Context {
+	if ctx == nil || callback == nil {
+		return ctx
+	}
+	return context.WithValue(ctx, prepareProgressContextKey{}, callback)
+}
+
+// ReportPrepareProgress forwards one pre-scan progress update when an observer is attached.
+func ReportPrepareProgress(ctx context.Context, progress PrepareProgress) {
+	if ctx == nil {
+		return
+	}
+	if callback, ok := ctx.Value(prepareProgressContextKey{}).(func(PrepareProgress)); ok && callback != nil {
+		callback(progress)
+	}
+}
+
+// DiscoveryIndexBulkLister 可选:一次取回整个 scope 的 discovery_index 缓存条目,
+// 避免冷启动 PrepareScanRun 对数千个未变化文件逐个点查 SQLite。
+type DiscoveryIndexBulkLister interface {
+	ListScope(context.Context, DiscoveryIndexScope) (map[string]DiscoveryIndexEntry, error)
+}
+
+// ActiveRecordGenerationBulkLister 可选:一次取回整个 scope 的活跃代际元数据,
+// 供预检阶段在内存中判定可复用性,取代逐文件 HasActiveRecordGeneration JOIN。
+type ActiveRecordGenerationBulkLister interface {
+	ListActiveGenerations(context.Context, DiscoveryIndexScope) (map[string]DiscoveryIndexMetadata, error)
+}
+
 // DiscoveryIndexScope selects one collector-owned index format.
 type DiscoveryIndexScope struct {
 	SourceID      string

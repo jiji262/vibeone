@@ -3,7 +3,11 @@ package codex
 import (
 	"context"
 	"fmt"
+	"runtime"
+	"sync"
+	"sync/atomic"
 
+	"cursor/internal/usage"
 	base "cursor/internal/usage/collector"
 )
 
@@ -38,29 +42,104 @@ func (collector *Collector) PrepareScanRun(ctx context.Context, candidates []bas
 	return ctx.Err()
 }
 
+// planRun 是一轮并发预检的共享状态。
+type planRun struct {
+	collector        *Collector
+	bulk             map[string]base.DiscoveryIndexEntry
+	total            int
+	prepared, staged atomic.Int64
+}
+
+type planResult struct {
+	file physicalFile
+	err  error
+	ok   bool
+}
+
 func (collector *Collector) planCandidates(
 	ctx context.Context, candidates []base.Candidate,
 ) ([]physicalFile, map[string]error) {
+	if len(candidates) == 0 {
+		return nil, map[string]error{}
+	}
+	run := &planRun{collector: collector, total: len(candidates), bulk: collector.preloadPersistentIndexScope(ctx, len(candidates))}
+	results := make([]planResult, len(candidates))
+	indexes := make(chan int)
+	var wait sync.WaitGroup
+	workers := min(4, max(1, min(len(candidates), runtime.GOMAXPROCS(0))))
+	for range workers {
+		wait.Add(1)
+		go func() {
+			defer wait.Done()
+			for index := range indexes {
+				results[index] = run.plan(ctx, candidates[index])
+				run.prepared.Add(1)
+				run.report(ctx)
+			}
+		}()
+	}
+	for index := range candidates {
+		if ctx.Err() != nil {
+			break
+		}
+		indexes <- index
+	}
+	close(indexes)
+	wait.Wait()
+
 	files := make([]physicalFile, 0, len(candidates))
 	failures := make(map[string]error)
-	for _, candidate := range candidates {
-		if !collector.wasDiscovered(candidate) {
-			failures[candidate.Path] = fmt.Errorf("Codex candidate was not part of the latest discovery")
-			continue
-		}
-		index, err := collector.loadIndex(ctx, candidate)
-		if err == nil {
-			var prepared base.Candidate
-			prepared, err = candidateFor(candidate, index)
-			if err == nil {
-				files = append(files, physicalFile{candidate: prepared, index: index})
-			}
-		}
-		if err != nil {
-			failures[candidate.Path] = err
+	for index, item := range results {
+		if item.ok {
+			files = append(files, item.file)
+		} else if item.err != nil {
+			failures[candidates[index].Path] = item.err
 		}
 	}
 	return files, failures
+}
+
+func (run *planRun) plan(ctx context.Context, candidate base.Candidate) planResult {
+	if !run.collector.wasDiscovered(candidate) {
+		return planResult{err: fmt.Errorf("Codex candidate was not part of the latest discovery")}
+	}
+	index, err := run.collector.loadIndexWithCache(ctx, candidate, run.bulk, func() {
+		run.staged.Add(1)
+		run.report(ctx)
+	})
+	if err != nil {
+		return planResult{err: err}
+	}
+	prepared, err := candidateFor(candidate, index)
+	if err != nil {
+		return planResult{err: err}
+	}
+	return planResult{file: physicalFile{candidate: prepared, index: index}, ok: true}
+}
+
+func (run *planRun) report(ctx context.Context) {
+	base.ReportPrepareProgress(ctx, base.PrepareProgress{
+		Prepared: int(run.prepared.Load()), Total: run.total, Staged: int(run.staged.Load()),
+	})
+}
+
+func (collector *Collector) preloadPersistentIndexScope(
+	ctx context.Context, candidateCount int,
+) map[string]base.DiscoveryIndexEntry {
+	if candidateCount <= 1 || collector.repository == nil {
+		return nil
+	}
+	lister, ok := collector.repository.(base.DiscoveryIndexBulkLister)
+	if !ok {
+		return nil
+	}
+	scope := base.DiscoveryIndexScope{SourceID: usage.SourceCodex,
+		IndexVersion: discoveryIndexVersion, ParserVersion: parserVersion}
+	entries, err := lister.ListScope(ctx, scope)
+	if err != nil {
+		return nil
+	}
+	return entries
 }
 
 func (collector *Collector) commitPreparedPlan(files []physicalFile, failures map[string]error) {

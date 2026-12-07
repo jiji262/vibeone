@@ -25,3 +25,32 @@ func TestSanitizePersistedEventAcceptsLegacyCollectorSourceID(t *testing.T) {
 		t.Fatalf("agent 拒绝了 legacy 采集器的 source id %q: %v", legacy.SourceID, err)
 	}
 }
+
+func TestSanitizePersistedEventAcceptsPreparingPhaseAndPendingWork(t *testing.T) {
+	payload, err := json.Marshal(map[string]any{
+		"sourceId": usage.SourceCodex, "status": usage.CollectStatusPartial,
+		"discovered": 100, "completedCandidates": 0, "preparedCandidates": 42,
+		"imported": 0, "deduplicated": 0, "skipped": 0,
+		"pendingWork": true, "phase": "preparing",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := sanitizePersistedEvent(PersistedEvent{
+		Name: EventScanProgress, Payload: payload, CreatedAt: time.Unix(0, 0).UTC(),
+	}); err != nil {
+		t.Fatalf("agent rejected preparing scan event: %v", err)
+	}
+
+	invalidPhase, _ := json.Marshal(map[string]any{
+		"sourceId": usage.SourceCodex, "status": usage.CollectStatusPartial,
+		"discovered": 10, "completedCandidates": 0,
+		"imported": 0, "deduplicated": 0, "skipped": 0,
+		"phase": "bogus",
+	})
+	if _, err := sanitizePersistedEvent(PersistedEvent{
+		Name: EventScanProgress, Payload: invalidPhase, CreatedAt: time.Unix(0, 0).UTC(),
+	}); err == nil {
+		t.Fatal("agent accepted invalid scan progress phase")
+	}
+}

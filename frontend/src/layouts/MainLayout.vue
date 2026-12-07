@@ -14,6 +14,7 @@ import { clientStatusTone } from "@/state/clientUiSelectors";
 import { UI_CLIENT_CURSOR, cursorStatusTone, takeoverPaused } from "@/state/uiClients";
 import { getClientTakeoverStates } from "@/services/clientApi";
 import { currentTheme, setTheme } from "@/state/theme";
+import { recordLiveScanProgress } from "@/state/usageScanCache";
 import { isSecondaryWindow } from "@/utils/bootRoute";
 import { isWindows } from "@/utils/isWindows";
 import { computed, onMounted, onUnmounted, ref } from "vue";
@@ -51,7 +52,9 @@ let scanQuietTimer = null;
 let offScanProgress = null;
 function noteScanEvent(payload) {
   const data = payload?.data ?? payload ?? {};
-  const running = Number(data.total) > 0 && Number(data.completed) < Number(data.total);
+  recordLiveScanProgress(data);
+  const terminal = data.status === "complete" || data.status === "failed" || data.status === "skipped";
+  const running = !terminal && Number(data.total) > 0 && Number(data.completed) < Number(data.total);
   scanActive.value = running;
   if (scanQuietTimer) window.clearTimeout(scanQuietTimer);
   scanQuietTimer = running ? window.setTimeout(() => { scanActive.value = false; }, 60_000) : null;

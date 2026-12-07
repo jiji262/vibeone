@@ -68,3 +68,22 @@ test("生成的设置 model 带社区价自动更新开关,价格视图带社区
   }
   assert.equal(UnknownModel.createFrom({ model: "m" }).count, 0);
 });
+
+test("生成的 ScanProgressSnapshot 与 UsageScanProgressPayload 保留进度明细字段", async () => {
+  const { ScanProgressSnapshot } = await import("../bindings/cursor/internal/usage/models.js");
+  const { UsageScanProgressPayload } = await import("../bindings/cursor/internal/bridge/models.js");
+  const snapshot = ScanProgressSnapshot.createFrom({
+    sourceId: "codex", discovered: 400, completedCandidates: 0,
+    preparedCandidates: 120, imported: 5, pendingWork: true, phase: "preparing",
+  });
+  assert.equal(snapshot.imported, 5);
+  assert.equal(snapshot.pendingWork, true);
+  assert.equal(snapshot.phase, "preparing");
+  assert.equal(snapshot.preparedCandidates, 120);
+
+  const eventPayload = UsageScanProgressPayload.createFrom({
+    sourceID: "codex", completed: 0, prepared: 120, total: 400, pendingWork: true, phase: "preparing",
+  });
+  assert.equal(eventPayload.prepared, 120);
+  assert.equal(eventPayload.pendingWork, true);
+});

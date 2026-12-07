@@ -59,10 +59,13 @@ type scanEventPayload struct {
 	Status     usage.CollectStatus `json:"status"`
 	Discovered int                 `json:"discovered"`
 	// CompletedCandidates 与 Discovered 同单位(候选文件),专供进度显示。
-	CompletedCandidates int `json:"completedCandidates"`
-	Imported            int `json:"imported"`
-	Deduplicated        int `json:"deduplicated"`
-	Skipped             int `json:"skipped"`
+	CompletedCandidates int    `json:"completedCandidates"`
+	PreparedCandidates  int    `json:"preparedCandidates,omitempty"`
+	Imported            int    `json:"imported"`
+	Deduplicated        int    `json:"deduplicated"`
+	Skipped             int    `json:"skipped"`
+	PendingWork         bool   `json:"pendingWork,omitempty"`
+	Phase               string `json:"phase,omitempty"`
 }
 
 type indexEventPayload struct {
@@ -94,7 +97,7 @@ func sanitizePersistedEvent(item PersistedEvent) (UsageEvent, error) {
 	case EventScanProgress:
 		payload = &scanEventPayload{}
 		fields = []string{"sourceId", "status", "discovered", "completedCandidates",
-			"imported", "deduplicated", "skipped"}
+			"preparedCandidates", "imported", "deduplicated", "skipped", "pendingWork", "phase"}
 	case eventIndexUpdated, eventIndexRebuilt:
 		payload = &indexEventPayload{}
 		fields = []string{"documents"}
@@ -163,12 +166,19 @@ func publicEventPayload(name string, payload any) (json.RawMessage, error) {
 			return nil, fmt.Errorf("invalid usage event count")
 		}
 	case *scanEventPayload:
-		if !validEventSource(value.SourceID) || !validCollectStatus(value.Status) || eventCountsNegative([]int{value.Discovered, value.Imported, value.Deduplicated, value.Skipped}) {
+		if !validEventSource(value.SourceID) || !validCollectStatus(value.Status) ||
+			!validScanProgressPhase(value.Phase) ||
+			eventCountsNegative([]int{value.Discovered, value.CompletedCandidates, value.PreparedCandidates,
+				value.Imported, value.Deduplicated, value.Skipped}) {
 			return nil, fmt.Errorf("invalid usage scan event")
 		}
 	}
 	encoded, err := json.Marshal(output)
 	return json.RawMessage(encoded), err
+}
+
+func validScanProgressPhase(phase string) bool {
+	return phase == "" || phase == "preparing"
 }
 
 func eventCountsNegative(values []int) bool {

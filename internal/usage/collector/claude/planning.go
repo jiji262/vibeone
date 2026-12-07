@@ -3,13 +3,14 @@ package claude
 import (
 	"context"
 	"errors"
+	"runtime"
 	"sort"
+	"sync"
+	"sync/atomic"
 	"time"
 
 	"cursor/internal/usage"
 	base "cursor/internal/usage/collector"
-	"runtime"
-	"sync"
 )
 
 type plannedFile struct {
@@ -163,6 +164,7 @@ func (collector *Collector) planCandidates(ctx context.Context,
 		planned plannedFile
 		filled  bool
 	}
+	bulk := collector.preloadPlanBulkCache(ctx, len(candidates))
 	results := make([]slot, len(candidates))
 	planCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
@@ -170,6 +172,19 @@ func (collector *Collector) planCandidates(ctx context.Context,
 	var wait sync.WaitGroup
 	var errMu sync.Mutex
 	var firstErr error
+	var preparedCount, stagedCount atomic.Int64
+	reportProgress := func() {
+		base.ReportPrepareProgress(ctx, base.PrepareProgress{
+			Prepared: int(preparedCount.Load()),
+			Total:    len(candidates),
+			Staged:   int(stagedCount.Load()),
+		})
+	}
+	onStage := func() {
+		stagedCount.Add(1)
+		reportProgress()
+	}
+	bulk.onStage = onStage
 	fail := func(err error) {
 		errMu.Lock()
 		if firstErr == nil {
@@ -178,28 +193,24 @@ func (collector *Collector) planCandidates(ctx context.Context,
 		errMu.Unlock()
 		cancel()
 	}
-	workers := min(4, max(1, runtime.GOMAXPROCS(0)))
+	workers := min(4, max(1, min(len(candidates), runtime.GOMAXPROCS(0))))
 	for range workers {
 		wait.Add(1)
 		go func() {
 			defer wait.Done()
 			for index := range indexes {
-				planned, err := collector.planOneCandidate(planCtx, candidates[index])
+				planned, err := collector.planOneCandidateWithCache(planCtx, candidates[index], bulk)
 				if err != nil {
 					fail(err)
 					return
 				}
 				results[index] = slot{planned: planned, filled: true}
+				preparedCount.Add(1)
+				reportProgress()
 			}
 		}()
 	}
-	for index := range candidates {
-		if planCtx.Err() != nil {
-			break
-		}
-		indexes <- index
-	}
-	close(indexes)
+	dispatchPlanIndexes(planCtx, indexes, len(candidates))
 	wait.Wait()
 	planned := make([]plannedFile, 0, len(candidates))
 	for _, result := range results {
@@ -207,11 +218,33 @@ func (collector *Collector) planCandidates(ctx context.Context,
 			planned = append(planned, result.planned)
 		}
 	}
+	if firstErr == nil {
+		firstErr = ctx.Err()
+	}
 	return planned, firstErr
+}
+
+// dispatchPlanIndexes 逐个派发候选。worker 出错即退出,取消后可能一个接收者都不剩,
+// 所以派发必须同时等取消,否则永久卡在发送上,占住 planMu 和扫描队列。
+func dispatchPlanIndexes(ctx context.Context, indexes chan<- int, count int) {
+	defer close(indexes)
+	for index := range count {
+		select {
+		case indexes <- index:
+		case <-ctx.Done():
+			return
+		}
+	}
 }
 
 func (collector *Collector) planOneCandidate(ctx context.Context,
 	candidate base.Candidate,
+) (plannedFile, error) {
+	return collector.planOneCandidateWithCache(ctx, candidate, planBulkCache{})
+}
+
+func (collector *Collector) planOneCandidateWithCache(ctx context.Context,
+	candidate base.Candidate, bulk planBulkCache,
 ) (plannedFile, error) {
 	source, found := collector.discoveredSource(candidate)
 	if !found {
@@ -220,7 +253,9 @@ func (collector *Collector) planOneCandidate(ctx context.Context,
 	if prepared, reusable := collector.preparedCandidate(candidate); reusable {
 		return collector.reusePrepared(source, prepared), nil
 	}
-	inspection, err := collector.loadInspectionPlan(ctx, candidate, source)
+	inspection, err := collector.loadInspectionPlanWithCache(ctx, inspectionPlanInput{
+		candidate: candidate, source: source, bulk: bulk,
+	})
 	if err != nil {
 		return plannedFile{}, err
 	}

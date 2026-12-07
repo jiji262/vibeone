@@ -128,9 +128,9 @@ func (store *Store) RecordCollectorOutcome(ctx context.Context, report usage.Col
 			return err
 		}
 	}
-	// 终态与事件同事务落地。否则事件断连时 health 会继续返回最后一个
-	// 未完成快照，界面即使已从任务状态确认完成也会重新亮起旧进度。
-	if err := upsertScanProgressSnapshot(ctx, tx, report); err != nil {
+	// 终态与事件同事务清掉进行中快照:无论扫完、暂停还是失败,health 都不会再
+	// 投影上一轮残留的未完成进度。
+	if err := clearScanProgressSnapshot(ctx, tx, report.SourceID); err != nil {
 		return err
 	}
 	if _, err := AppendEventTx(ctx, tx, "usage:scan-progress", collectorEventPayload(report)); err != nil {
@@ -143,12 +143,22 @@ func (store *Store) RecordCollectorOutcome(ctx context.Context, report usage.Col
 }
 
 func collectorEventPayload(report usage.CollectReport) map[string]any {
-	return map[string]any{
+	payload := map[string]any{
 		"sourceId": report.SourceID, "status": report.Status,
 		"discovered": report.Discovered, "completedCandidates": report.CompletedCandidates,
 		"imported":     report.Imported,
 		"deduplicated": report.Deduplicated, "skipped": report.Skipped,
 	}
+	if report.PreparedCandidates > 0 {
+		payload["preparedCandidates"] = report.PreparedCandidates
+	}
+	if report.PendingWork {
+		payload["pendingWork"] = true
+	}
+	if report.Phase != "" {
+		payload["phase"] = report.Phase
+	}
+	return payload
 }
 
 func recordScan(ctx context.Context, tx *sql.Tx, report usage.CollectReport) error {

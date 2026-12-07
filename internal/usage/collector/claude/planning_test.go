@@ -119,6 +119,38 @@ func TestPrepareScanRestagesPersistentInspectionWithoutActiveGeneration(t *testi
 	}
 }
 
+func TestPrepareScanRunReportsProgressForClaudeCandidates(t *testing.T) {
+	root := t.TempDir()
+	writeJSONL(t, filepath.Join(root, "projects", "p", "one.jsonl"), usageLine("req-one", 3))
+	writeJSONL(t, filepath.Join(root, "projects", "p", "two.jsonl"), usageLine("req-two", 4))
+	repository := newMemoryDiscoveryIndex()
+	instance := newPlanningCollector(t, repository)
+	settings := usage.DefaultSettings()
+	settings.Sources.ClaudeCode.Roots = []string{root}
+	candidates, err := instance.Discover(context.Background(), settings)
+	if err != nil || len(candidates) != 2 {
+		t.Fatalf("planning discovery = %#v/%v", candidates, err)
+	}
+
+	var mu sync.Mutex
+	var updates []usagecollector.PrepareProgress
+	ctx := usagecollector.WithPrepareProgress(context.Background(), func(progress usagecollector.PrepareProgress) {
+		mu.Lock()
+		updates = append(updates, progress)
+		mu.Unlock()
+	})
+	if err := instance.PrepareScanRun(ctx, candidates); err != nil {
+		t.Fatal(err)
+	}
+	if len(updates) == 0 {
+		t.Fatal("expected prepare progress updates for Claude PrepareScanRun")
+	}
+	last := updates[len(updates)-1]
+	if last.Prepared != len(candidates) || last.Staged != len(candidates) {
+		t.Fatalf("last prepare progress = %+v, want prepared=staged=%d", last, len(candidates))
+	}
+}
+
 func assertFrozenCandidateMetadata(t *testing.T, discovered, prepared usagecollector.Candidate) {
 	t.Helper()
 	if prepared.Path != discovered.Path || prepared.FileID != discovered.FileID ||
