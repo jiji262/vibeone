@@ -232,7 +232,7 @@ onMounted(() => {
           <div
             class="flex min-w-0 flex-1 flex-col rounded-xl border p-5 transition"
             :class="pipelineLive
-              ? 'atr-surface-hero border-accent/45 shadow-soft'
+              ? 'border-accent/45 bg-accent-sel/70 shadow-soft'
               : appState.serviceRunning
                 ? 'border-warn/45 bg-warn-tint/55'
                 : 'border-hairline bg-well/65'"

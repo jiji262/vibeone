@@ -113,7 +113,7 @@ onMounted(refresh);
 </script>
 
 <template>
-  <div class="rounded-2xl border bg-card px-6 py-4.5 shadow-soft" :class="spineBorderClass">
+  <div class="rounded-2xl border bg-card px-6 py-4 shadow-soft" :class="spineBorderClass">
     <div class="flex flex-wrap items-center gap-4">
       <div class="grid size-11 shrink-0 place-items-center rounded-xl border border-hairline bg-well text-accent-ink">
         <span class="icon-[mdi--console-line] text-[20px]"></span>

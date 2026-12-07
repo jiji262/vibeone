@@ -201,12 +201,12 @@ watch(scanRows, (entries) => {
   }
 });
 
-const PRIMARY_KPI_ACCENT = {
-  estimated_cost_micro_usd: { bar: "bg-cost", dot: "bg-cost", pill: "bg-cost-tint text-cost-ink" },
-  tokens: { bar: "bg-ink-2", dot: "bg-ink-2", pill: "bg-well text-ink-2" },
-  input_tokens: { bar: "bg-info", dot: "bg-info", pill: "bg-info-tint text-info-ink" },
-  output_tokens: { bar: "bg-output", dot: "bg-output", pill: "bg-output-tint text-output-ink" },
-  cache_tokens: { bar: "bg-cache", dot: "bg-cache", pill: "bg-cache-tint text-cache-ink" },
+const PRIMARY_KPI_DOT = {
+  estimated_cost_micro_usd: "bg-cost",
+  tokens: "bg-dot",
+  input_tokens: "bg-info",
+  output_tokens: "bg-output",
+  cache_tokens: "bg-cache",
 };
 
 const primaryKpis = computed(() => kpiRows.value[0] || []);
@@ -300,21 +300,20 @@ onBeforeUnmount(() => {
         </div>
 
         <template v-else-if="view === 'overview'">
-          <!-- 主指标带：费用与四类 Token，带圆润色标条与卡片浮层质感 -->
+          <!-- 主指标带：纯静卡片面 + 语义色点，保持清晰留白与无顶边色条 -->
           <div class="grid grid-cols-2 gap-3.5 lg:grid-cols-5">
             <div
               v-for="kpi in primaryKpis"
               :key="kpi.key"
-              class="relative flex flex-col gap-2.5 overflow-hidden rounded-2xl border border-hairline bg-card px-5 pb-4 pt-4.5 shadow-soft"
+              class="flex flex-col gap-2.5 rounded-2xl border border-hairline bg-card px-5 py-4 shadow-soft transition-colors hover:border-hairline-strong"
               :title="kpi.note || undefined"
             >
-              <span class="absolute inset-x-0 top-0 h-[3px]" :class="PRIMARY_KPI_ACCENT[kpi.key]?.bar || 'bg-hairline-strong'"></span>
-              <div class="center-row gap-2 text-[12.5px] font-semibold text-ink-2">
-                <span class="size-2 shrink-0 rounded-full" :class="PRIMARY_KPI_ACCENT[kpi.key]?.dot || 'bg-dot'"></span>
+              <div class="center-row gap-2 text-[12.5px] font-medium text-ink-2">
+                <span class="size-2 shrink-0 rounded-full" :class="PRIMARY_KPI_DOT[kpi.key] || 'bg-dot'"></span>
                 <span>{{ kpi.label }}</span>
               </div>
               <span v-if="showSkeleton && kpi.value === '—'" class="h-7 w-24 animate-pulse rounded bg-track-2"></span>
-              <span v-else class="font-num text-[27px] font-semibold leading-none tracking-[-0.025em]" :class="kpi.tone">{{ kpi.value }}</span>
+              <span v-else class="font-num text-[26px] font-semibold leading-none tracking-[-0.025em]" :class="kpi.tone">{{ kpi.value }}</span>
               <span v-if="kpi.details.length" class="font-num text-[11.5px] leading-[1.45]" :class="kpi.detailTone">
                 <template v-for="(part, index) in kpi.details" :key="index"><span v-if="index"> · </span>{{ part }}</template>
               </span>

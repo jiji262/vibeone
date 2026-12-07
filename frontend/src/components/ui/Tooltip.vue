@@ -15,10 +15,11 @@ const COPY_RESET_DELAY_MS = 1500;
 const triggerRef = ref(null);
 const tooltipRef = ref(null);
 const isOpen = ref(false);
-const tooltipStyle = ref({});
+const tooltipStyle = ref({ left: "0px", top: "0px", visibility: "hidden" });
 const copied = ref(false);
 let hideTimer = null;
 let copyResetTimer = null;
+let positionToken = 0;
 
 const copyValue = computed(() => String(props.copyText || props.content || "").trim());
 const hasContent = computed(() => !!props.content || !!slots.default);
@@ -29,6 +30,9 @@ function showTooltip() {
     return;
   }
   clearHideTimer();
+  if (!isOpen.value) {
+    tooltipStyle.value = { left: "0px", top: "0px", visibility: "hidden" };
+  }
   isOpen.value = true;
   nextTick(() => {
     updatePosition();
@@ -36,6 +40,7 @@ function showTooltip() {
 }
 
 function hideTooltip() {
+  positionToken += 1;
   isOpen.value = false;
 }
 
@@ -62,21 +67,27 @@ function scheduleHideTooltip() {
 }
 
 function updatePosition() {
-  if (!triggerRef.value || !tooltipRef.value) {
+  if (!isOpen.value || !triggerRef.value || !tooltipRef.value) {
     return;
   }
 
+  const token = ++positionToken;
   computePosition(triggerRef.value, tooltipRef.value, {
+    strategy: "fixed",
     placement: "top",
     middleware: [
       offset(10),
       flip({ padding: 12 }),
-      shift({ padding: 12 }),
+      shift({ padding: 12, crossAxis: true }),
     ],
   }).then(({ x, y }) => {
+    if (token !== positionToken || !isOpen.value) {
+      return;
+    }
     tooltipStyle.value = {
-      left: `${x}px`,
-      top: `${y}px`,
+      left: `${Math.round(x)}px`,
+      top: `${Math.round(y)}px`,
+      visibility: "visible",
     };
   });
 }

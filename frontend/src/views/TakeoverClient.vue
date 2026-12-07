@@ -106,7 +106,7 @@ onUnmounted(() => {
           </dl>
         </section>
 
-        <div v-if="relayDownNotice" class="rounded-xl border border-warn border-l-[3px] bg-warn-tint px-5 py-3.5 text-[13px] font-semibold text-warn-ink">
+        <div v-if="relayDownNotice" class="rounded-xl border border-warn/50 bg-warn-tint px-5 py-3.5 text-[13px] font-semibold text-warn-ink">
           {{ relayDownNotice }}
         </div>
 

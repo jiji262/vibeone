@@ -1,7 +1,7 @@
 <script setup>
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
+import ChartTooltip from "@/components/ui/ChartTooltip.vue";
 import MetricToggle from "@/components/usage/local/MetricToggle.vue";
-import { tipSideClass, tipVerticalClass } from "@/state/usageChartHover.js";
 import { localHeatmapModel } from "@/state/usageLocalModel.js";
 
 const props = defineProps({
@@ -16,14 +16,24 @@ const model = computed(() => localHeatmapModel(props.cells, metric.value, props.
 // 两个数比一个对象好读,也免去每次 hover 都新建对象。
 const hoverDay = ref(-1);
 const hoverHour = ref(-1);
-function enter(day, hour) {
+const hoverAnchor = ref(null);
+const hoveredCell = computed(() => {
+  if (hoverDay.value < 0 || hoverHour.value < 0) return null;
+  return model.value.rows[hoverDay.value]?.cells[hoverHour.value] || null;
+});
+
+function enter(day, hour, event) {
   hoverDay.value = day;
   hoverHour.value = hour;
+  hoverAnchor.value = event?.currentTarget || null;
 }
 function leave() {
   hoverDay.value = -1;
   hoverHour.value = -1;
+  hoverAnchor.value = null;
 }
+
+watch(metric, leave);
 
 // 签名元素:Atrium accent 绿的透明度梯度,同 GitHub 贡献图语法。
 // 级别→透明度写死成表,不做插值——6 级肉眼可分即可。
@@ -46,20 +56,20 @@ function cellTone(day, hour) {
 
 <template>
   <section class="flex flex-col overflow-hidden rounded-2xl border border-hairline bg-card shadow-soft">
-    <div class="flex items-center gap-3 border-b border-hairline bg-well/55 px-5 py-3.5">
+    <div class="flex items-center gap-3 border-b border-hairline bg-well/40 px-5 py-3.5">
       <span class="icon-[mdi--calendar-clock-outline] text-[17px] text-accent-ink"></span>
       <h2 class="text-[15px] font-semibold text-ink">分时活跃</h2>
       <MetricToggle v-model="metric" class="ml-auto" />
     </div>
 
-    <div class="flex flex-col gap-[5px] px-5 pb-5 pt-4">
+    <div class="flex flex-col gap-[5px] px-5 pb-5 pt-4" @mouseleave="leave">
       <div v-for="(row, day) in model.rows" :key="row.label" class="flex items-center gap-[5px]">
         <span class="w-8 shrink-0 font-num text-[11px] transition-colors" :class="hoverDay === day ? 'font-semibold text-ink' : 'text-ink-3'">{{ row.label }}</span>
         <div
           v-for="cell in row.cells"
           :key="cell.hour"
           class="relative aspect-square min-w-0 flex-1 self-start"
-          @mouseenter="enter(day, cell.hour)"
+          @mouseenter="enter(day, cell.hour, $event)"
           @mouseleave="leave"
         >
           <span
@@ -69,19 +79,6 @@ function cellTone(day, hour) {
             :class="[cell.level === 0 ? 'bg-track-2' : '', cellTone(day, cell.hour)]"
             :style="cellStyle(cell.level)"
           ></span>
-          <div
-            v-if="hoverDay === day && hoverHour === cell.hour"
-            class="pointer-events-none absolute z-[3] whitespace-nowrap rounded-xl bg-inverse px-3 py-2 shadow-pop"
-            :class="[tipVerticalClass(day), tipSideClass(cell.hour, row.cells.length)]"
-          >
-            <p class="font-num text-[12px] font-semibold text-inverse-ink">{{ cell.label }}</p>
-            <p class="mt-1 flex justify-between gap-4 font-num text-[11.5px] text-inverse-ink">
-              <span class="opacity-70">{{ model.metricLabel }}:</span><span>{{ cell.valueText }}</span>
-            </p>
-            <p class="mt-0.5 flex justify-between gap-4 font-num text-[11.5px] text-inverse-ink">
-              <span class="opacity-70">占比:</span><span>{{ cell.shareText }}</span>
-            </p>
-          </div>
         </div>
       </div>
       <div class="mt-1.5 flex items-center gap-[5px]">
@@ -101,5 +98,24 @@ function cellTone(day, hour) {
         多
       </div>
     </div>
+
+    <ChartTooltip
+      :open="Boolean(hoveredCell)"
+      :anchor="hoverAnchor"
+      placement="top"
+      :fallback-placements="['bottom', 'right', 'left']"
+      :offset-px="10"
+      content-class="whitespace-nowrap px-3 py-2"
+    >
+      <template v-if="hoveredCell">
+        <p class="font-num text-[12px] font-semibold text-inverse-ink">{{ hoveredCell.label }}</p>
+        <p class="mt-1 flex justify-between gap-4 font-num text-[11.5px] text-inverse-ink">
+          <span class="opacity-70">{{ model.metricLabel }}:</span><span>{{ hoveredCell.valueText }}</span>
+        </p>
+        <p class="mt-0.5 flex justify-between gap-4 font-num text-[11.5px] text-inverse-ink">
+          <span class="opacity-70">占比:</span><span>{{ hoveredCell.shareText }}</span>
+        </p>
+      </template>
+    </ChartTooltip>
   </section>
 </template>

@@ -332,33 +332,21 @@ body,
   opacity: 0.76;
 }
 
-/* 旗舰级首屏容器光晕：日光冷瓷清透微晕，夜幕深海曜石极光微晕（基于语义变量，兼容旧 WebKit） */
+/* 首屏主卡与展示舞台：纯静建筑平面，避免顶部彩色光晕或色边干扰阅读 */
 .atr-surface-hero {
   background-color: rgb(var(--atr-card));
-  background-image:
-    radial-gradient(640px 260px at 0% 0%, rgb(var(--atr-accent) / 0.065), transparent 70%),
-    radial-gradient(520px 240px at 100% 0%, rgb(var(--atr-info) / 0.055), transparent 70%);
 }
 
 [data-theme="night"] .atr-surface-hero {
   background-color: rgb(var(--atr-card));
-  background-image:
-    radial-gradient(680px 280px at 0% 0%, rgb(var(--atr-accent) / 0.11), transparent 72%),
-    radial-gradient(540px 260px at 100% 0%, rgb(var(--atr-info) / 0.09), transparent 72%);
 }
 
 .atr-surface-stage {
   background-color: rgb(var(--atr-well));
-  background-image:
-    radial-gradient(760px 420px at 16% 14%, rgb(var(--atr-accent) / 0.09), transparent 68%),
-    radial-gradient(640px 380px at 88% 86%, rgb(var(--atr-info) / 0.08), transparent 68%);
 }
 
 [data-theme="night"] .atr-surface-stage {
   background-color: rgb(var(--atr-sidebar));
-  background-image:
-    radial-gradient(760px 420px at 16% 14%, rgb(var(--atr-accent) / 0.14), transparent 68%),
-    radial-gradient(640px 380px at 88% 86%, rgb(var(--atr-info) / 0.12), transparent 68%);
 }
 
 /* 抽屉滑入 / Toast 从底部淡入 */

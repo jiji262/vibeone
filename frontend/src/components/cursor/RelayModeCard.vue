@@ -32,11 +32,12 @@ async function handleChange(enabled) {
 
 <template>
   <section
-    class="flex items-center gap-4 rounded-2xl border border-hairline border-l-[3px] bg-card px-6 py-5 shadow-soft"
-    :class="viaRelay ? 'border-l-accent' : 'border-l-warn bg-warn-tint/25'"
+    class="flex items-center gap-4 rounded-2xl border px-6 py-5 shadow-soft transition-colors"
+    :class="viaRelay ? 'border-hairline bg-card' : 'border-warn/50 bg-warn-tint/25'"
   >
     <div class="min-w-0">
       <div class="center-row flex-wrap gap-2 text-[15.5px] font-semibold">
+        <span class="size-2 shrink-0 rounded-full" :class="viaRelay ? 'bg-accent' : 'bg-warn'"></span>
         <span>经本机中继</span>
         <span v-if="!viaRelay" class="rounded-badge border border-warn/40 bg-warn-tint px-2.5 py-0.5 text-[12px] font-semibold text-warn-ink">已关闭 —— Cursor 不经过中继</span>
       </div>

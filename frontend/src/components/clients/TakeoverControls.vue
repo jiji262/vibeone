@@ -137,11 +137,11 @@ onUnmounted(() => {
 
 <template>
   <div class="flex flex-col gap-3">
-    <div v-if="snapshotBroken" class="rounded-xl border border-danger-edge border-l-[3px] bg-danger-surface px-5 py-4">
+    <div v-if="snapshotBroken" class="rounded-xl border border-danger-edge bg-danger-surface px-5 py-4">
       <div class="text-[12.5px] font-bold text-danger-ink">快照记录已损坏</div>
       <div class="mt-1 text-[12px] leading-[1.6] text-danger-ink">自动恢复不可用。请从 ~/.vibeone/data/usage/clients/backups/ 手工取回配置文件,删除 ~/.vibeone/data/usage/clients/original/manifest.json 后重新接管。</div>
     </div>
-    <div v-if="drifted && !suspended" class="rounded-xl border border-warn border-l-[3px] bg-warn-tint px-5 py-4">
+    <div v-if="drifted && !suspended" class="rounded-xl border border-warn/50 bg-warn-tint px-5 py-4">
       <div class="text-[12.5px] font-bold text-warn-ink">配置被外部修改</div>
       <div class="mt-1 text-[12px] leading-[1.6] text-warn-ink">配置文件与接管预期不一致(可能被外部配置管理工具或手工编辑改动)。</div>
       <div v-if="driftText" class="mt-0.5 text-[12px] leading-[1.6] text-warn-ink">被改动的项：<span class="font-num">{{ driftText }}</span></div>

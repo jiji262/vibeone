@@ -20,11 +20,11 @@ const props = defineProps({
 const emit = defineEmits(["disable"]);
 
 const TONE_BADGE = { ok: "accent", warn: "warn", danger: "danger", idle: "neutral" };
-const TONE_EDGE = {
-  ok: "border-l-accent",
-  warn: "border-l-warn",
-  danger: "border-l-danger",
-  idle: "border-l-hairline-strong",
+const TONE_BORDER = {
+  ok: "border-hairline",
+  warn: "border-warn/50",
+  danger: "border-danger-edge",
+  idle: "border-hairline",
 };
 
 const meta = computed(() => CLIENT_META[props.clientId] || { name: "", icon: "" });
@@ -54,8 +54,8 @@ const subText = computed(() => {
 
 <template>
   <section
-    class="sticky top-0 z-10 rounded-2xl border border-hairline border-l-[3px] bg-card px-6 py-4 shadow-soft"
-    :class="TONE_EDGE[tone]"
+    class="sticky top-0 z-10 rounded-2xl border bg-card px-6 py-4 shadow-soft"
+    :class="TONE_BORDER[tone]"
   >
     <div class="flex items-center gap-3">
       <span :class="meta.icon" class="text-[19px] text-accent-ink"></span>

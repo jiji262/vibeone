@@ -1110,7 +1110,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorStatCards.vue",
-          "line": 91,
+          "line": 94,
           "column": 1
         }
       ]
@@ -1158,7 +1158,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorStatCards.vue",
-          "line": 98,
+          "line": 101,
           "column": 1
         }
       ]
@@ -1264,8 +1264,8 @@
       "refs": [
         {
           "file": "src/components/usage/UsageBarChart.vue",
-          "line": 78,
-          "column": 64
+          "line": 128,
+          "column": 74
         }
       ]
     },
@@ -1360,7 +1360,7 @@
       "refs": [
         {
           "file": "src/components/usage/local/HeatmapCard.vue",
-          "line": 51,
+          "line": 61,
           "column": 54
         }
       ]
@@ -1553,7 +1553,7 @@
       "refs": [
         {
           "file": "src/components/usage/local/HeatmapCard.vue",
-          "line": 101,
+          "line": 98,
           "column": 1
         }
       ]
@@ -1917,8 +1917,8 @@
         },
         {
           "file": "src/components/usage/UsageBarChart.vue",
-          "line": 81,
-          "column": 70
+          "line": 131,
+          "column": 66
         },
         {
           "file": "src/components/usage/UsageDailyTable.vue",
@@ -2081,7 +2081,7 @@
       "refs": [
         {
           "file": "src/components/usage/local/TrendCard.vue",
-          "line": 33,
+          "line": 57,
           "column": 94
         },
         {
@@ -2091,8 +2091,8 @@
         },
         {
           "file": "src/components/usage/UsageBarChart.vue",
-          "line": 85,
-          "column": 67
+          "line": 135,
+          "column": 63
         },
         {
           "file": "src/components/usage/UsageDailyTable.vue",
@@ -2748,7 +2748,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorStatCards.vue",
-          "line": 91,
+          "line": 94,
           "column": 69
         }
       ]
@@ -2856,7 +2856,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorStatCards.vue",
-          "line": 112,
+          "line": 115,
           "column": 61
         }
       ]
@@ -3503,7 +3503,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorStatCards.vue",
-          "line": 114,
+          "line": 117,
           "column": 113
         }
       ]
@@ -4628,7 +4628,7 @@
       "refs": [
         {
           "file": "src/components/cursor/RelayModeCard.vue",
-          "line": 41,
+          "line": 42,
           "column": 143
         }
       ]
@@ -4878,7 +4878,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorStatCards.vue",
-          "line": 109,
+          "line": 112,
           "column": 1
         },
         {
@@ -5202,7 +5202,7 @@
       "refs": [
         {
           "file": "src/components/cursor/RelayModeCard.vue",
-          "line": 44,
+          "line": 45,
           "column": 1
         }
       ]
@@ -5421,8 +5421,8 @@
       "refs": [
         {
           "file": "src/components/clients/AliasTranslatorStrip.vue",
-          "line": 80,
-          "column": 1
+          "line": 81,
+          "column": 17
         }
       ]
     },
@@ -6234,7 +6234,7 @@
       "refs": [
         {
           "file": "src/components/usage/local/HeatmapCard.vue",
-          "line": 94,
+          "line": 91,
           "column": 1
         }
       ]
@@ -7559,7 +7559,7 @@
       "refs": [
         {
           "file": "src/components/usage/local/TrendCard.vue",
-          "line": 78,
+          "line": 96,
           "column": 58
         }
       ]
@@ -7735,7 +7735,7 @@
       "refs": [
         {
           "file": "src/components/clients/AliasTranslatorStrip.vue",
-          "line": 83,
+          "line": 84,
           "column": 14
         },
         {
@@ -8580,8 +8580,8 @@
       "refs": [
         {
           "file": "src/components/usage/local/HeatmapCard.vue",
-          "line": 82,
-          "column": 40
+          "line": 116,
+          "column": 36
         }
       ]
     },
@@ -8765,7 +8765,7 @@
       "refs": [
         {
           "file": "src/components/ui/Tooltip.vue",
-          "line": 145,
+          "line": 156,
           "column": 22
         }
       ]
@@ -10956,7 +10956,7 @@
       "refs": [
         {
           "file": "src/components/clients/AliasTranslatorStrip.vue",
-          "line": 89,
+          "line": 90,
           "column": 1
         }
       ]
@@ -11495,8 +11495,8 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorStatCards.vue",
-          "line": 86,
-          "column": 57
+          "line": 88,
+          "column": 1
         },
         {
           "file": "src/composables/useUsageData.js",
@@ -12993,7 +12993,7 @@
       "refs": [
         {
           "file": "src/components/ui/Tooltip.vue",
-          "line": 145,
+          "line": 156,
           "column": 22
         }
       ]
@@ -13745,8 +13745,8 @@
       "refs": [
         {
           "file": "src/components/usage/UsageBarChart.vue",
-          "line": 93,
-          "column": 21
+          "line": 143,
+          "column": 17
         },
         {
           "file": "src/components/usage/UsageDailyTable.vue",
@@ -13964,7 +13964,7 @@
       "refs": [
         {
           "file": "src/components/usage/local/TrendCard.vue",
-          "line": 34,
+          "line": 58,
           "column": 97
         },
         {
@@ -14339,12 +14339,12 @@
       "refs": [
         {
           "file": "src/components/cursor/RelayModeCard.vue",
-          "line": 40,
+          "line": 41,
           "column": 15
         },
         {
           "file": "src/components/cursor/RelayModeCard.vue",
-          "line": 50,
+          "line": 51,
           "column": 7
         }
       ]
@@ -15134,7 +15134,7 @@
       "refs": [
         {
           "file": "src/components/usage/local/TrendCard.vue",
-          "line": 32,
+          "line": 56,
           "column": 95
         },
         {
@@ -15144,8 +15144,8 @@
         },
         {
           "file": "src/components/usage/UsageBarChart.vue",
-          "line": 89,
-          "column": 68
+          "line": 139,
+          "column": 64
         },
         {
           "file": "src/components/usage/UsageDailyTable.vue",
@@ -15388,7 +15388,7 @@
       "refs": [
         {
           "file": "src/components/clients/AliasTranslatorStrip.vue",
-          "line": 103,
+          "line": 104,
           "column": 96
         }
       ]
@@ -15412,7 +15412,7 @@
       "refs": [
         {
           "file": "src/components/clients/AliasTranslatorStrip.vue",
-          "line": 100,
+          "line": 101,
           "column": 84
         }
       ]

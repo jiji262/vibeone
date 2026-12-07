@@ -1,6 +1,7 @@
 <script setup>
+import ChartTooltip from "@/components/ui/ChartTooltip.vue";
 import { formatCompact } from "@/state/usageMetrics";
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 
 // 每日 Token 构成：手写 div 堆叠柱 + 4 档 Y 轴网格 + 悬停明细气泡。
 // 数据量只有十几天，不值得为此引入图表库。
@@ -10,6 +11,8 @@ const props = defineProps({
 });
 
 const hoveredIndex = ref(-1);
+const hoverAnchor = ref(null);
+const barAnchors = [];
 
 const maxTotal = computed(() => Math.max(...props.days.map((day) => day.total || 0), 1));
 
@@ -42,6 +45,26 @@ const bars = computed(() =>
     };
   }),
 );
+
+const hoveredBar = computed(() => (hoveredIndex.value >= 0 ? bars.value[hoveredIndex.value] || null : null));
+
+function setBarAnchor(index, el) {
+  barAnchors[index] = el || null;
+}
+
+function enterBar(index, event) {
+  hoveredIndex.value = index;
+  hoverAnchor.value = barAnchors[index] || event?.currentTarget || null;
+}
+
+function leaveBar() {
+  hoveredIndex.value = -1;
+  hoverAnchor.value = null;
+}
+
+watch(() => bars.value.length, () => {
+  if (hoveredIndex.value >= 0) leaveBar();
+});
 </script>
 
 <template>
@@ -62,45 +85,22 @@ const bars = computed(() =>
         :style="{ top: `${(1 - tick.ratio) * 100}%` }"
       ></span>
 
-      <div class="absolute inset-0 flex items-end gap-5 px-2">
+      <div class="absolute inset-0 flex items-end gap-5 px-2" @mouseleave="leaveBar">
         <span
           v-for="bar in bars"
           :key="bar.date"
-          class="relative flex flex-1 flex-col items-center self-end"
-          @mouseenter="hoveredIndex = bar.index"
-          @mouseleave="hoveredIndex = -1"
+          class="relative flex h-full flex-1 flex-col items-center justify-end"
+          @mouseenter="enterBar(bar.index, $event)"
+          @mouseleave="leaveBar"
         >
           <span
             v-if="hoveredIndex === bar.index"
-            class="absolute bottom-[170px] left-1/2 z-[2] flex w-[196px] -translate-x-1/2 flex-col gap-[7px] rounded-xl bg-inverse px-4 py-3.5 shadow-pop"
-          >
-            <span class="flex justify-between font-num text-[12px] font-medium tracking-[0.08em] text-inverse-ink2">
-              <span>{{ bar.date }}</span><span>{{ bar.turns }} 轮</span>
-            </span>
-            <span class="flex items-center gap-2 text-[13px] text-inverse-ink">
-              <span class="size-2 rounded-full bg-chartCache"></span>缓存读取
-              <span class="ml-auto font-num font-medium">{{ formatCompact(bar.raw.cacheRead) }}</span>
-            </span>
-            <span class="flex items-center gap-2 text-[13px] text-inverse-ink">
-              <span class="size-2 rounded-full bg-chartIn"></span>输入
-              <span class="ml-auto font-num font-medium">{{ formatCompact(bar.raw.input) }}</span>
-            </span>
-            <span class="flex items-center gap-2 text-[13px] text-inverse-ink">
-              <span class="size-2 rounded-full bg-chartOut"></span>输出
-              <span class="ml-auto font-num font-medium">{{ formatCompact(bar.raw.output) }}</span>
-            </span>
-            <span class="flex justify-between border-t border-inverse-line pt-[7px] text-[13px] text-inverse-ink2">
-              <span>合计</span>
-              <span class="font-num font-medium text-inverse-ink">{{ formatCompact(bar.raw.total) }}</span>
-            </span>
-          </span>
-          <span
-            v-if="hoveredIndex === bar.index"
-            class="absolute bottom-[163px] left-1/2 z-[1] size-3 -translate-x-1/2 rotate-45 bg-inverse"
+            class="pointer-events-none absolute inset-y-0 w-full max-w-[52px] rounded-t-sm bg-track-2/60"
           ></span>
 
           <span
-            class="flex w-full max-w-[52px] flex-col justify-end overflow-hidden rounded-t-sm transition-shadow"
+            :ref="(el) => setBarAnchor(bar.index, el)"
+            class="relative flex w-full max-w-[52px] flex-col justify-end overflow-hidden rounded-t-sm transition-shadow"
             :class="hoveredIndex === bar.index ? 'shadow-[0_0_0_2px_rgb(var(--atr-accent)/0.35)]' : ''"
           >
             <span class="bg-chartOut" :style="{ height: `${bar.output}px` }"></span>
@@ -114,5 +114,36 @@ const bars = computed(() =>
         </span>
       </div>
     </div>
+
+    <ChartTooltip
+      :open="Boolean(hoveredBar)"
+      :anchor="hoverAnchor"
+      placement="top"
+      :fallback-placements="['right', 'left', 'bottom']"
+      :offset-px="10"
+      content-class="flex w-[196px] flex-col gap-[7px] px-4 py-3.5"
+    >
+      <template v-if="hoveredBar">
+        <span class="flex justify-between font-num text-[12px] font-medium tracking-[0.08em] text-inverse-ink2">
+          <span>{{ hoveredBar.date }}</span><span>{{ hoveredBar.turns }} 轮</span>
+        </span>
+        <span class="flex items-center gap-2 text-[13px] text-inverse-ink">
+          <span class="size-2 rounded-full bg-chartCache"></span>缓存读取
+          <span class="ml-auto font-num font-medium">{{ formatCompact(hoveredBar.raw.cacheRead) }}</span>
+        </span>
+        <span class="flex items-center gap-2 text-[13px] text-inverse-ink">
+          <span class="size-2 rounded-full bg-chartIn"></span>输入
+          <span class="ml-auto font-num font-medium">{{ formatCompact(hoveredBar.raw.input) }}</span>
+        </span>
+        <span class="flex items-center gap-2 text-[13px] text-inverse-ink">
+          <span class="size-2 rounded-full bg-chartOut"></span>输出
+          <span class="ml-auto font-num font-medium">{{ formatCompact(hoveredBar.raw.output) }}</span>
+        </span>
+        <span class="flex justify-between border-t border-inverse-line pt-[7px] text-[13px] text-inverse-ink2">
+          <span>合计</span>
+          <span class="font-num font-medium text-inverse-ink">{{ formatCompact(hoveredBar.raw.total) }}</span>
+        </span>
+      </template>
+    </ChartTooltip>
   </div>
 </template>

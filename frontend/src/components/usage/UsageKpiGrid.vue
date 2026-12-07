@@ -6,7 +6,7 @@ defineProps({
 });
 
 // 语义分色：每张 KPI 卡按它度量的东西取色，跨页面与图表保持同一套映射。
-// 顶边 2px 色条 + sparkline 同色，卡片不用彩底也能一眼分辨在看哪个维度。
+// 标题色点 + sparkline / 进度条同色，保持纯静卡面，不用顶边彩条。
 const KPI_TONE = {
   calls: "accent",
   turns: "accent",
@@ -17,13 +17,13 @@ const KPI_TONE = {
   cost: "cost",
   hit: "cache",
 };
-const TOP_EDGE = {
-  accent: "border-t-accent",
-  info: "border-t-info",
-  output: "border-t-output",
-  cache: "border-t-cache",
-  cost: "border-t-cost",
-  neutral: "border-t-hairline-strong",
+const DOT_TONE = {
+  accent: "bg-accent",
+  info: "bg-info",
+  output: "bg-output",
+  cache: "bg-cache",
+  cost: "bg-cost",
+  neutral: "bg-dot",
 };
 const PROGRESS_FILL = {
   accent: "bg-accent",
@@ -42,11 +42,11 @@ const toneOf = (kpi) => KPI_TONE[kpi.key] || "neutral";
     <div
       v-for="kpi in kpis"
       :key="kpi.key"
-      class="flex flex-col gap-2.5 rounded-xl border border-hairline border-t-[3px] bg-card px-5 pb-4 pt-4 shadow-soft"
-      :class="TOP_EDGE[toneOf(kpi)]"
+      class="flex flex-col gap-2.5 rounded-2xl border border-hairline bg-card px-5 py-4 shadow-soft transition-colors hover:border-hairline-strong"
     >
-      <div class="flex items-center text-[13px] font-medium text-ink-2">
-        {{ kpi.label }}
+      <div class="flex items-center gap-2 text-[13px] font-medium text-ink-2">
+        <span class="size-2 shrink-0 rounded-full" :class="DOT_TONE[toneOf(kpi)]"></span>
+        <span>{{ kpi.label }}</span>
         <span
           v-if="kpi.delta"
           class="center-row ml-auto h-5 rounded-badge px-2 font-num text-[11.5px] font-medium"

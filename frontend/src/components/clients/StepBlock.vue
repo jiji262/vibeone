@@ -20,10 +20,10 @@ function handleClick() {
 
 <template>
   <section
-    class="overflow-hidden rounded-2xl border border-hairline bg-card shadow-soft transition-all"
+    class="overflow-hidden rounded-2xl border bg-card shadow-soft transition-all"
     :class="[
       locked ? 'opacity-60' : '',
-      expanded && !locked ? 'border-l-[3px] border-l-accent' : '',
+      expanded && !locked ? 'border-accent/45' : 'border-hairline',
     ]"
   >
     <button

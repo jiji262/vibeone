@@ -8,7 +8,7 @@ import { cursorCaCardModel, residueFingerprints } from "@/state/cursorCaSelector
 import { installCursorCA, removeCursorCA } from "@/services/clientApi";
 import { computed, ref } from "vue";
 
-// emphasized:证书没装时由页面置顶，并用 warn 左竖线标出（accent 在侧栏表示「当前选中」，不能兼职）。
+// emphasized:证书没装时由页面置顶，并用 warn 边框标出（accent 在侧栏表示「当前选中」，不能兼职）。
 defineProps({
   emphasized: { type: Boolean, default: false },
 });
@@ -162,10 +162,10 @@ async function handleRemove() {
 </script>
 
 <template>
-  <!-- 强调态加左竖线，统一走 1px 实线边框 -->
+  <!-- 强调态用均匀 1px warn 实线边框提示，避免粗彩边在圆角处形成色带阴影 -->
   <section
-    class="flex flex-col overflow-hidden rounded-2xl border border-hairline bg-card shadow-soft"
-    :class="emphasized ? 'border-l-[3px] border-l-warn' : ''"
+    class="flex flex-col overflow-hidden rounded-2xl border bg-card shadow-soft"
+    :class="emphasized ? 'border-warn/55' : 'border-hairline'"
   >
     <div class="flex flex-wrap items-center gap-3 border-b border-hairline bg-well/40 px-6 py-4">
       <span class="icon-[mdi--shield-check-outline] text-[18px] text-accent-ink" aria-hidden="true"></span>

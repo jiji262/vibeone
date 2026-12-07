@@ -61,9 +61,9 @@ async function handleToggleCacheScope() {
     </div>
 
     <div class="grid grid-cols-2 gap-4 lg:grid-cols-[1.2fr_1fr_1fr_1fr]">
-      <div class="rounded-xl border border-hairline border-t-[3px] border-t-cache bg-card px-5 py-4 shadow-soft">
-        <div class="center-row gap-1.5 text-[13px] font-medium text-ink-2">
-          <span class="size-[7px] shrink-0 rounded-full bg-cache"></span>
+      <div class="rounded-2xl border border-hairline bg-card px-5 py-4 shadow-soft transition-colors hover:border-hairline-strong">
+        <div class="center-row gap-2 text-[13px] font-medium text-ink-2">
+          <span class="size-2 shrink-0 rounded-full bg-cache"></span>
           {{ recentLabel }}缓存命中率<Tooltip :content="cacheTooltip" />
         </div>
         <!-- 缓存是 cache 青：accent 在这套界面里只表示中继 / 选中 -->
@@ -82,8 +82,11 @@ async function handleToggleCacheScope() {
         </button>
       </div>
 
-      <div class="rounded-xl border border-hairline border-t-[3px] border-t-hairline-strong bg-card px-5 py-4 shadow-soft">
-        <div class="text-[13px] font-medium text-ink-2">对话轮次</div>
+      <div class="rounded-2xl border border-hairline bg-card px-5 py-4 shadow-soft transition-colors hover:border-hairline-strong">
+        <div class="center-row gap-2 text-[13px] font-medium text-ink-2">
+          <span class="size-2 shrink-0 rounded-full bg-dot"></span>
+          对话轮次
+        </div>
         <div class="mt-2.5 font-num text-[30px] font-semibold leading-none tracking-[-0.02em]">
           {{ formatFull(appState.homeMetrics.turnsTotal) }}
         </div>
@@ -92,9 +95,9 @@ async function handleToggleCacheScope() {
         </div>
       </div>
 
-      <div class="rounded-xl border border-hairline border-t-[3px] border-t-info bg-card px-5 py-4 shadow-soft">
-        <div class="center-row gap-1.5 text-[13px] font-medium text-ink-2">
-          <span class="size-[7px] shrink-0 rounded-full bg-info"></span>
+      <div class="rounded-2xl border border-hairline bg-card px-5 py-4 shadow-soft transition-colors hover:border-hairline-strong">
+        <div class="center-row gap-2 text-[13px] font-medium text-ink-2">
+          <span class="size-2 shrink-0 rounded-full bg-info"></span>
           Token 消耗
         </div>
         <div class="mt-2.5 font-num text-[30px] font-semibold leading-none tracking-[-0.02em]">
@@ -103,9 +106,9 @@ async function handleToggleCacheScope() {
         <div class="mt-3 font-num text-[12.5px] text-ink-2">Prompt {{ splitCompact(tokens.prompt).value }}{{ splitCompact(tokens.prompt).unit }}</div>
       </div>
 
-      <div class="rounded-xl border border-hairline border-t-[3px] border-t-cost bg-card px-5 py-4 shadow-soft">
-        <div class="center-row gap-1.5 text-[13px] font-medium text-ink-2">
-          <span class="size-[7px] shrink-0 rounded-full bg-cost"></span>
+      <div class="rounded-2xl border border-hairline bg-card px-5 py-4 shadow-soft transition-colors hover:border-hairline-strong">
+        <div class="center-row gap-2 text-[13px] font-medium text-ink-2">
+          <span class="size-2 shrink-0 rounded-full bg-cost"></span>
           预估费用
         </div>
         <div class="mt-2.5 font-num text-[30px] font-semibold leading-none tracking-[-0.02em] text-cost-ink">{{ formatUSD(cost.total) }}</div>

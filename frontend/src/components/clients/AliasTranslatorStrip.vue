@@ -69,15 +69,16 @@ function handleCopyAlias() {
         <span class="atr-wire-v h-5 lg:hidden" :class="{ 'atr-wire-live': live && resolved }"></span>
       </div>
 
-      <!-- 格 2:全条唯一会变的一格，用顶边语义色强调 -->
+      <!-- 格 2:全条唯一会变的一格，用均匀 1px 语义边与柔和底色强调 -->
       <div
-        class="min-w-0 flex-[1.2] rounded-xl border border-t-[3px] px-4 py-3.5 shadow-soft transition-colors"
+        class="min-w-0 flex-[1.2] rounded-xl border px-4 py-3.5 shadow-soft transition-colors"
         :class="resolved
-          ? 'border-accent/45 border-t-accent bg-accent-sel'
-          : 'border-danger-edge border-t-danger bg-card'"
+          ? 'border-accent/45 bg-accent-sel'
+          : 'border-danger-edge bg-danger-surface/50'"
       >
-        <div class="font-num text-[11px] font-medium tracking-[0.12em]" :class="resolved ? 'text-accent-ink' : 'text-danger-ink'">
-          02 · 本机翻译成
+        <div class="center-row gap-1.5 font-num text-[11px] font-medium tracking-[0.12em]" :class="resolved ? 'text-accent-ink' : 'text-danger-ink'">
+          <span class="size-1.5 shrink-0 rounded-full" :class="resolved ? 'bg-accent' : 'bg-danger'"></span>
+          <span>02 · 本机翻译成</span>
         </div>
         <div class="mt-2 truncate font-num text-[15px] font-semibold" :title="row.modelId">
           {{ resolved ? row.modelId : "还没对上模型" }}

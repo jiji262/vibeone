@@ -463,7 +463,7 @@ onMounted(async () => {
               ? 'border-danger-edge'
               : 'border-hairline hover:border-hairline-strong'"
         >
-          <div class="flex flex-wrap items-center gap-x-4 gap-y-3 px-6 py-4.5">
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-3 px-6 py-4">
             <!-- min-w 让两种协议徽标等宽,各行渠道名左缘对齐 -->
             <span class="center-row h-7 min-w-[116px] shrink-0 justify-center rounded-badge border border-hairline bg-well px-3 font-num text-[12px] font-semibold text-ink-2">
               {{ protocolLabel(provider) }}
