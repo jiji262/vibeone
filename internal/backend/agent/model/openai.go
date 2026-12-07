@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -18,6 +19,7 @@ import (
 	"cursor/internal/netproxy"
 	"cursor/internal/promptcache"
 	"cursor/internal/providerusage"
+	"cursor/internal/reqdiag"
 )
 
 // OpenAIAdapter 实现 OpenAI 兼容流式请求。
@@ -184,6 +186,15 @@ func NewOpenAIAdapter() *OpenAIAdapter {
 
 func openAIModelSupportsPromptCacheKey(modelID string) bool {
 	return strings.Contains(strings.ToLower(strings.TrimSpace(modelID)), "gpt")
+}
+
+func sortedOpenAIChatToolIndices(tools map[int]*openAIToolAccumulator) []int {
+	indices := make([]int, 0, len(tools))
+	for index := range tools {
+		indices = append(indices, index)
+	}
+	sort.Ints(indices)
+	return indices
 }
 
 func openAIPromptCacheKey(req StreamRequest, modelID string) string {
@@ -535,23 +546,11 @@ func (adapter *OpenAIAdapter) streamChatCompletions(ctx context.Context, req Str
 		return err
 	}
 
-	type openAIToolCallDelta struct {
-		Index    int    `json:"index"`
-		ID       string `json:"id"`
-		Function struct {
-			Name      string `json:"name"`
-			Arguments string `json:"arguments"`
-		} `json:"function"`
-	}
 	type openAIChunk struct {
-		Type      string `json:"type"`
-		RequestID string `json:"request_id"`
-		Error     *struct {
-			Message string `json:"message"`
-			Type    string `json:"type"`
-			Code    string `json:"code"`
-		} `json:"error,omitempty"`
-		Choices []struct {
+		Type      string                 `json:"type"`
+		RequestID string                 `json:"request_id"`
+		Error     *openAIStreamErrorBody `json:"error,omitempty"`
+		Choices   []struct {
 			Delta struct {
 				Content          string                `json:"content"`
 				ReasoningContent string                `json:"reasoning_content"`
@@ -563,7 +562,7 @@ func (adapter *OpenAIAdapter) streamChatCompletions(ctx context.Context, req Str
 		Usage *providerusage.OpenAIUsage `json:"usage,omitempty"`
 	}
 
-	tools := make(map[int]*openAIToolAccumulator)
+	tools := newOpenAIChatToolCalls()
 	currentModel := providerBodyModelID(bodyMap, modelID)
 	inputTokens := int64(0)
 	outputTokens := int64(0)
@@ -686,16 +685,16 @@ func (adapter *OpenAIAdapter) streamChatCompletions(ctx context.Context, req Str
 		finishReason = "error"
 		if chunk.Error != nil {
 			parts := make([]string, 0, 4)
-			if value := strings.TrimSpace(chunk.Error.Type); value != "" {
+			if value := strings.TrimSpace(string(chunk.Error.Type)); value != "" {
 				parts = append(parts, "type="+value)
 			}
-			if value := strings.TrimSpace(chunk.Error.Code); value != "" {
+			if value := strings.TrimSpace(string(chunk.Error.Code)); value != "" {
 				parts = append(parts, "code="+value)
 			}
 			if value := strings.TrimSpace(chunk.RequestID); value != "" {
 				parts = append(parts, "request_id="+value)
 			}
-			if message := strings.TrimSpace(chunk.Error.Message); message != "" {
+			if message := strings.TrimSpace(string(chunk.Error.Message)); message != "" {
 				if len(parts) > 0 {
 					return fmt.Errorf("openai chat stream error %s: %s", strings.Join(parts, " "), message)
 				}
@@ -795,11 +794,7 @@ func (adapter *OpenAIAdapter) streamChatCompletions(ctx context.Context, req Str
 		}
 		for _, item := range choice.Delta.ToolCalls {
 			streamIdle.MarkEffectiveContent()
-			accumulator, ok := tools[item.Index]
-			if !ok {
-				accumulator = &openAIToolAccumulator{}
-				tools[item.Index] = accumulator
-			}
+			accumulator := tools.accumulator(item)
 			if strings.TrimSpace(item.ID) != "" {
 				accumulator.CallID = namespaceToolCallID(req.ModelCallID, item.ID)
 			}
@@ -825,7 +820,8 @@ func (adapter *OpenAIAdapter) streamChatCompletions(ctx context.Context, req Str
 			if err := flushThinkingCompleted(); err != nil {
 				return fail(err)
 			}
-			for _, accumulator := range tools {
+			for _, index := range sortedOpenAIChatToolIndices(tools.slots) {
+				accumulator := tools.slots[index]
 				// 同 Responses 路径：从未收到 name 的孤儿 tool_call delta 直接丢弃。
 				if strings.TrimSpace(accumulator.Name) == "" {
 					continue
@@ -845,12 +841,13 @@ func (adapter *OpenAIAdapter) streamChatCompletions(ctx context.Context, req Str
 				}
 				streamIdle.MarkEffectiveContent()
 			}
-			tools = make(map[int]*openAIToolAccumulator)
+			tools = newOpenAIChatToolCalls()
 			finishReason = strings.TrimSpace(*choice.FinishReason)
 			turnFinishedPending = true
 		}
 	}
-	for _, accumulator := range tools {
+	for _, index := range sortedOpenAIChatToolIndices(tools.slots) {
+		accumulator := tools.slots[index]
 		// 同 Responses 路径：从未收到 name 的孤儿 tool_call delta 直接丢弃。
 		if strings.TrimSpace(accumulator.Name) == "" {
 			continue
@@ -1065,15 +1062,13 @@ func (adapter *OpenAIAdapter) streamResponses(ctx context.Context, req StreamReq
 		IncompleteDetails *struct {
 			Reason string `json:"reason"`
 		} `json:"incomplete_details,omitempty"`
-		Error *struct {
-			Message string `json:"message"`
-			Type    string `json:"type"`
-			Code    string `json:"code"`
-		} `json:"error,omitempty"`
+		Error *openAIStreamErrorBody `json:"error,omitempty"`
 	}
 	type openAIResponsesStreamEvent struct {
 		Type            string                     `json:"type"`
 		RequestID       string                     `json:"request_id"`
+		Code            openAIStreamText           `json:"code"`
+		Message         openAIStreamText           `json:"message"`
 		Delta           string                     `json:"delta"`
 		Arguments       string                     `json:"arguments"`
 		PartialImageB64 string                     `json:"partial_image_b64"`
@@ -1082,11 +1077,7 @@ func (adapter *OpenAIAdapter) streamResponses(ctx context.Context, req StreamReq
 		ItemID          string                     `json:"item_id"`
 		Item            *openAIResponsesOutputItem `json:"item,omitempty"`
 		Response        *openAIResponsesResponse   `json:"response,omitempty"`
-		Error           *struct {
-			Message string `json:"message"`
-			Type    string `json:"type"`
-			Code    string `json:"code"`
-		} `json:"error,omitempty"`
+		Error           *openAIStreamErrorBody     `json:"error,omitempty"`
 	}
 
 	tools := make(map[string]*openAIToolAccumulator)
@@ -1466,13 +1457,13 @@ func (adapter *OpenAIAdapter) streamResponses(ctx context.Context, req StreamReq
 		}
 	}
 	errorFromEvent := func(event openAIResponsesStreamEvent) error {
-		if event.Error != nil && strings.TrimSpace(event.Error.Message) != "" {
-			return fmt.Errorf("openai responses stream error %s: %s", openAIStreamErrorDetails(event.Error.Type, event.Error.Code, event.RequestID), strings.TrimSpace(event.Error.Message))
+		body := openAIStreamErrorBody{Code: event.Code, Message: event.Message}
+		if event.Error != nil {
+			body = *event.Error
+		} else if event.Response != nil && event.Response.Error != nil {
+			body = *event.Response.Error
 		}
-		if event.Response != nil && event.Response.Error != nil && strings.TrimSpace(event.Response.Error.Message) != "" {
-			return fmt.Errorf("openai responses stream error %s: %s", openAIStreamErrorDetails(event.Response.Error.Type, event.Response.Error.Code, event.RequestID), strings.TrimSpace(event.Response.Error.Message))
-		}
-		return fmt.Errorf("openai responses stream failed")
+		return openAIResponsesStreamError(body, event.RequestID)
 	}
 
 	scanner := bufio.NewScanner(resp.Body)
@@ -1522,6 +1513,10 @@ func (adapter *OpenAIAdapter) streamResponses(ctx context.Context, req StreamReq
 			if err := applyUsage(event.Response.Usage); err != nil {
 				return fail(err)
 			}
+		}
+		// vLLM、LiteLLM、OpenRouter 流中报错时 data 里没有 type，只有顶层 error；漏认会把失败当成功收尾。
+		if event.Error != nil {
+			return fail(errorFromEvent(event))
 		}
 
 		switch strings.TrimSpace(event.Type) {
@@ -2309,6 +2304,15 @@ func asStringMapValue(source map[string]any, key string) string {
 	default:
 		return ""
 	}
+}
+
+func openAIResponsesStreamError(body openAIStreamErrorBody, requestID string) error {
+	errorType, code := string(body.Type), string(body.Code)
+	cause := fmt.Errorf("openai responses stream failed")
+	if message := strings.TrimSpace(string(body.Message)); message != "" {
+		cause = fmt.Errorf("openai responses stream error %s: %s", openAIStreamErrorDetails(errorType, code, requestID), message)
+	}
+	return &reqdiag.UpstreamStreamError{Type: errorType, Code: code, Err: cause}
 }
 
 func openAIStreamErrorDetails(errorType string, code string, requestID string) string {

@@ -7,7 +7,7 @@
 - **范围**:本机中继 `internal/backend/relay`(Claude Code 走 `/claude/*`,Codex 走 `/codex/*`,含 WebSocket)。Cursor 路径 `internal/backend/forwarder` 只产生诊断摘要,不经 HTTP 错误响应,所以没有下文的 `X-VibeOne-*` 头。
 - **单一真源**:分类(class)与来源(origin)闭集只在 `internal/reqdiag/class.go` 定义。relay 响应头、诊断摘要、界面文案都引用它,不得另起一套。
 - **防漂移**:本节带 `contract:*` 标记的四张表由 `internal/reqdiag/contract_doc_test.go` 逐项比对代码。改闭集、默认来源、状态码映射或摘要字段而不改这里,测试会红。第 4 节透传表没有自动测试,改透传行为的提交必须同步改表——Silk 就是文档写「原样透传」,实现却丢掉了 Content-Type 以外的全部上游头。
-- **判定只看类型**:分类只按 HTTP 状态码与 Go 错误类型(`errors.Is/As`)判定,不做错误文本匹配。
+- **判定只看类型**:分类只按 HTTP 状态码、Go 错误类型(`errors.Is/As`)与已解析的上游错误帧 `type`/`code` 判定,不做错误 message 文本匹配。
 
 ### 1. 来源(origin)
 
@@ -39,9 +39,9 @@
 | `auth_invalid` | 鉴权失败 | `upstream` | 上游 401;本机 Codex 登录态缺失(自造 503) | 否(凭据级) |
 | `permission_or_policy` | 无权限或被策略拒绝 | `upstream` | 上游 403 | 待定 |
 | `not_found` | 地址或模型不存在 | `upstream` | 上游 404 | 待定 |
-| `rate_limited` | 限流或额度不足 | `upstream` | 上游 429 | 是 |
-| `overloaded` | 上游过载 | `upstream` | 上游 503、529 | 是 |
-| `upstream_error` | 上游出错 | `upstream` | 上游其余 5xx;转换路径上游流内 error 帧 | 待定 |
+| `rate_limited` | 限流或额度不足 | `upstream` | 上游 429;Cursor Responses 流内限流/额度错误枚举 | 是 |
+| `overloaded` | 上游过载 | `upstream` | 上游 503、529;Cursor Responses 流内过载错误枚举 | 是 |
+| `upstream_error` | 上游出错 | `upstream` | 上游其余 5xx;转换路径上游流内 error 帧;Cursor Responses 未知流内错误枚举 | 待定 |
 | `connect_failed` | 连不上上游 | `vibeone` | 拿到响应头前的连接层失败(自造 502),细分 proxy、dns、refused、tls、timeout、other | 待定 |
 | `idle_timeout` | 上游长时间无响应 | `vibeone` | 空闲看门狗触发:拿到响应头前为自造 502,之后为流中途失败 | 待定 |
 | `stream_interrupted` | 响应中途断开 | `upstream` | 开流后读上游失败;转换路径非流式响应读一半失败(自造 502);Cursor 路径首事件之后的读失败 | 否(已有输出) |
@@ -75,7 +75,8 @@
 
 - **拿到响应头之前**(`ClassifyTransport`):空闲看门狗已触发 → `idle_timeout`;客户端 ctx 已结束或错误是 `context.Canceled` → `client_cancelled`;连接层错误 → `connect_failed`;其余 → `unknown`。
 - **开流之后**(`ClassifyStreamRead`):看门狗 → `idle_timeout`;客户端 ctx 已结束 → `client_cancelled`;其余 → `stream_interrupted`。
-- **Cursor 路径**(`ClassifyError`):错误带上游状态码时按状态码归类;看门狗超时 → `idle_timeout`;`context.Canceled` → `client_cancelled`;已收到首个事件 → `stream_interrupted`;连接层错误 → `connect_failed`;其余 → `unknown`。
+- **Cursor 路径**(`ClassifyError`):错误带上游状态码时按状态码归类;Responses 流内 `error`/`response.failed` 以 `UpstreamStreamError` 保留结构化 `type`/`code`,先于通用流中断判定,未知值记 `upstream_error`,没有 HTTP 错误状态码时保持 status=0,不伪造 429/503;data 里没有 `type`、只有顶层非 null `error` 的帧(见第 5 节)同样处理;`code`、`message` 类型不符不得让整条流变成解码错误,数字 `code` 按文本取值,`error` 本身是字符串时当作 message;其余错误按空闲看门狗超时 → `idle_timeout`;`context.Canceled` → `client_cancelled`;已收到首个事件 → `stream_interrupted`;连接层错误 → `connect_failed`;其余 → `unknown`。
+- **流内错误枚举**(`ClassifyUpstreamStreamError`,先 code 后 type):code=`server_is_overloaded` 或 type=`service_unavailable_error`/`overloaded_error` → `overloaded`;code=`rate_limit_exceeded`/`usage_limit_reached`/`insufficient_quota` 或 type=`rate_limit_error`/`usage_limit_reached`/`insufficient_quota` → `rate_limited`;其余 → `upstream_error`。只认结构化字段的精确枚举值,不匹配 message。
 - **连接成因**(`ConnectCauseOf`,按此顺序):Op 为 `proxyconnect` 的 `*net.OpError`(net/http 连网络代理失败的包装,里层仍是拒连、DNS、超时等原始错误,所以最先认)→ proxy;`*net.DNSError` → dns;TLS/x509 错误 → tls;`ECONNREFUSED` → refused;`net.Error` 超时 → timeout;其余 `*net.OpError` → other。前五种在自造错误 message 里分别附「网络代理连接失败」「域名解析失败」「对方拒绝连接」「TLS 握手失败」「连接超时」,other 不附。模型测速摘要用同一套措辞(`TestConnectCauseLabelsMatchRelayHints` 守护)。
 
 ### 4. 响应透传

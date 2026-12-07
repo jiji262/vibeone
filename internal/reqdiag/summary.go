@@ -55,6 +55,22 @@ func (summary Summary) Failed() bool {
 	return summary.Class != ClassOK && summary.Class != ClassClientCancelled
 }
 
+// UpstreamStreamError preserves structured upstream error metadata without inventing an HTTP status.
+type UpstreamStreamError struct {
+	Type string
+	Code string
+	Err  error
+}
+
+func (err *UpstreamStreamError) Error() string {
+	if err.Err == nil {
+		return "upstream stream error"
+	}
+	return err.Err.Error()
+}
+
+func (err *UpstreamStreamError) Unwrap() error { return err.Err }
+
 // httpStatusCarrier 由带上游状态码的错误类型实现(如 modeladapter 的 ProviderHTTPStatusError)。
 type httpStatusCarrier interface{ HTTPStatus() int }
 
@@ -71,6 +87,10 @@ func ClassifyError(err error, streamStarted bool) (Class, int) {
 	var statusErr httpStatusCarrier
 	if errors.As(err, &statusErr) {
 		return ClassifyHTTPStatus(statusErr.HTTPStatus()), statusErr.HTTPStatus()
+	}
+	var upstreamErr *UpstreamStreamError
+	if errors.As(err, &upstreamErr) {
+		return ClassifyUpstreamStreamError(upstreamErr.Type, upstreamErr.Code), 0
 	}
 	var idle idleTimeoutMarker
 	switch {

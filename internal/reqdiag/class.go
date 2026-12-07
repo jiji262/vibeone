@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"strings"
 )
 
 // Class 是请求结局的闭集分类。
@@ -85,6 +86,24 @@ func ClassifyHTTPStatus(status int) Class {
 		return ClassRequestInvalid
 	}
 	return ClassUpstreamError
+}
+
+// ClassifyUpstreamStreamError uses structured type/code values, never message text.
+func ClassifyUpstreamStreamError(errorType string, code string) Class {
+	switch strings.TrimSpace(code) {
+	case "server_is_overloaded":
+		return ClassOverloaded
+	case "rate_limit_exceeded", "usage_limit_reached", "insufficient_quota":
+		return ClassRateLimited
+	}
+	switch strings.TrimSpace(errorType) {
+	case "service_unavailable_error", "overloaded_error":
+		return ClassOverloaded
+	case "rate_limit_error", "usage_limit_reached", "insufficient_quota":
+		return ClassRateLimited
+	default:
+		return ClassUpstreamError
+	}
 }
 
 // ClassifyTransport 归类拿到上游响应头之前的失败。idleFired 是调用点已知的
