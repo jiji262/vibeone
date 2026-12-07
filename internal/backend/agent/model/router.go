@@ -239,8 +239,10 @@ func sanitizeProviderMessages(input []Message) []Message {
 		}
 		filtered = append(filtered, message)
 	}
-	filtered = mergeAdjacentAssistantToolCallMessages(filtered)
+	// Trim against the original pass boundaries before removing merge barriers.
+	// Merging first can hide an orphan call behind a later pass's matching ID.
 	filtered = trimDanglingAssistantToolCalls(filtered)
+	filtered = mergeAdjacentAssistantToolCallMessages(filtered)
 	for len(filtered) > 0 && isAssistantPrefillMessage(filtered[len(filtered)-1]) {
 		filtered = filtered[:len(filtered)-1]
 	}
@@ -331,7 +333,7 @@ func mergeProviderAssistantToolCalls(messages *[]Message, message Message) bool 
 		last.ToolCalls = append(last.ToolCalls, item)
 	}
 	last.ReasoningContent = mergeProviderReasoning(last.ReasoningContent, message.ReasoningContent)
-	mergeProviderReasoningMetadata(last, message)
+	// Compatible metadata is already identical; preserve it byte-for-byte.
 	return true
 }
 
@@ -351,7 +353,11 @@ func canMergeProviderAssistantToolCalls(last Message, current Message) bool {
 	if strings.TrimSpace(current.Content) != "" || len(current.ContentParts) > 0 {
 		return false
 	}
-	return true
+	return last.ReasoningSignature == current.ReasoningSignature &&
+		last.ReasoningSignatureSource == current.ReasoningSignatureSource &&
+		last.OpenAIResponsesReasoningID == current.OpenAIResponsesReasoningID &&
+		last.OpenAIResponsesReasoningStatus == current.OpenAIResponsesReasoningStatus &&
+		reflect.DeepEqual(last.OpenAIResponsesReasoningSummary, current.OpenAIResponsesReasoningSummary)
 }
 
 func mergeProviderReasoning(left string, right string) string {
@@ -435,13 +441,18 @@ func mergeProviderReasoningMetadata(last *Message, current Message) {
 // assistant[tool_call] -> assistant[text] -> tool[result]，若只收集紧邻的 tool 消息，
 // 会把有结果回放的调用误判为悬空而整条剥掉。
 func providerToolResponseWindowEnd(messages []Message, index int) int {
+	// Before results begin, consecutive assistant calls belong to one pass;
+	// after results begin, another call message starts a separate pass.
 	end := index + 1
+	resultsStarted := false
 	for end < len(messages) {
 		candidate := messages[end]
 		switch {
 		case strings.TrimSpace(candidate.Role) == "tool":
+			resultsStarted = true
 			end++
-		case strings.TrimSpace(candidate.Role) == "assistant" && len(candidate.ToolCalls) == 0:
+		case strings.TrimSpace(candidate.Role) == "assistant" && (len(candidate.ToolCalls) == 0 || !resultsStarted):
+			// Distinct reasoning items may split one tool pass across messages.
 			end++
 		default:
 			return end
@@ -454,35 +465,52 @@ func trimDanglingAssistantToolCalls(input []Message) []Message {
 	if len(input) == 0 {
 		return nil
 	}
-	survivingToolCallIDs := make(map[string]struct{})
-	for index, message := range input {
+	survivingToolCallIDs := make(map[int]map[string]struct{})
+	survivingToolResults := make(map[int]struct{})
+	for index := 0; index < len(input); index++ {
+		message := input[index]
 		if strings.TrimSpace(message.Role) != "assistant" || len(message.ToolCalls) == 0 {
 			continue
 		}
-		responded := make(map[string]struct{}, len(message.ToolCalls))
-		for scan := index + 1; scan < providerToolResponseWindowEnd(input, index); scan++ {
+		// Collect each pass once, even when distinct reasoning items split its
+		// calls over many assistant messages.
+		responded := make(map[string][]int)
+		windowEnd := providerToolResponseWindowEnd(input, index)
+		for scan := index + 1; scan < windowEnd; scan++ {
 			if strings.TrimSpace(input[scan].Role) != "tool" {
 				continue
 			}
 			if toolCallID := strings.TrimSpace(input[scan].ToolCallID); toolCallID != "" {
-				responded[toolCallID] = struct{}{}
+				responded[toolCallID] = append(responded[toolCallID], scan)
 			}
 		}
-		for _, toolCall := range message.ToolCalls {
-			if toolCallID := strings.TrimSpace(toolCall.ID); toolCallID != "" {
-				if _, ok := responded[toolCallID]; ok {
-					survivingToolCallIDs[toolCallID] = struct{}{}
+		for callIndex := index; callIndex < windowEnd; callIndex++ {
+			if strings.TrimSpace(input[callIndex].Role) != "assistant" {
+				continue
+			}
+			for _, toolCall := range input[callIndex].ToolCalls {
+				if toolCallID := strings.TrimSpace(toolCall.ID); toolCallID != "" {
+					if results, ok := responded[toolCallID]; ok {
+						if survivingToolCallIDs[callIndex] == nil {
+							survivingToolCallIDs[callIndex] = make(map[string]struct{})
+						}
+						survivingToolCallIDs[callIndex][toolCallID] = struct{}{}
+						for _, result := range results {
+							survivingToolResults[result] = struct{}{}
+						}
+					}
 				}
 			}
 		}
+		index = windowEnd - 1
 	}
 	trimmed := make([]Message, 0, len(input))
-	for _, item := range input {
+	for index, item := range input {
 		message := cloneProviderMessage(item)
 		if strings.TrimSpace(message.Role) == "assistant" && len(message.ToolCalls) > 0 {
 			nextToolCalls := make([]ToolCallDescriptor, 0, len(message.ToolCalls))
 			for _, toolCall := range message.ToolCalls {
-				if _, ok := survivingToolCallIDs[strings.TrimSpace(toolCall.ID)]; !ok {
+				if _, ok := survivingToolCallIDs[index][strings.TrimSpace(toolCall.ID)]; !ok {
 					continue
 				}
 				toolCall.Index = len(nextToolCalls)
@@ -500,7 +528,7 @@ func trimDanglingAssistantToolCalls(input []Message) []Message {
 			continue
 		}
 		if strings.TrimSpace(message.Role) == "tool" && strings.TrimSpace(message.ToolCallID) != "" {
-			if _, ok := survivingToolCallIDs[strings.TrimSpace(message.ToolCallID)]; !ok {
+			if _, ok := survivingToolResults[index]; !ok {
 				continue
 			}
 		}

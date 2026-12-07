@@ -189,3 +189,12 @@
 2. 本文件第 1、2 节的表(`contract_doc_test.go` 守护)。
 3. 前端 `frontend/src/state/requestDiagnostics.js` 的 `REQUEST_CLASS_LABELS` / `REQUEST_ORIGIN_LABELS`(`reqdiagClasses.test.mjs` 守护),并补三语 locale。
 4. 可能作为自造错误出现的新 class,在 `relay/self_error.go` 的 `selfErrorSummaries` 补人话。
+
+## Cursor prompt-cache 请求稳定性
+
+- **历史日期**: `request_context` 以入库时的 `CreatedAt` 及其存储偏移渲染日期,不能在重放时读取当前时钟。旧条目可回退到已知会话创建时间;完全未知的日期省略,加载/追加历史不得把未知创建时间补成今天。后续每个新轮次(含没有用户消息的执行计划、恢复会话;预热除外)的当前日期追加在新上下文位置,不改写旧前缀;自动压缩保留当前轮的这一条。
+- **推理元数据**: assistant 工具消息只有在推理签名、来源、Responses reasoning ID/status/summary 完全一致时才可合并。不同元数据保留独立消息;裁剪工具调用先按原始响应窗口配对,再合并,保证重复归一化结果一致。历史投影(`forwarder/projector.go`)先于路由层执行,同样不得合并各带一份 Responses 加密推理的调用;其他来源的推理文本按整次响应累加记录,拆开会与签名对不上,沿用合并。调用全部被剔除(没有结果、不回放的 `GenerateImage`、检查点不保留的工具)且没有正文时,连它的加密推理一起丢掉:上游要求 reasoning 项后面紧跟它产生的调用或正文。去留只看这条消息自己,不看前后,否则后面追加条目会改写已发出的前缀。同一份加密推理在一次请求里只发一次。
+- **协议投影**: Chat Completions 在序列化边界把同一并行工具轮次投影为单个 assistant 调用消息和连续工具结果,保留可表示的文本/推理与调用顺序,不需要合并的推理逐字节保留,夹在工具结果之间的纯推理并入本轮的调用消息,不得因此让请求失败;Anthropic 把只因加密推理拆开的同轮调用并回一条;不得修改源消息或为了 Chat 丢掉 Responses 历史中的加密推理。
+- **补齐顺序**: 上游遗漏工具完成事件时,Chat 按数值 tool index、Responses 按数值 output index 补齐,禁止依赖 Go map 遍历或索引字符串字典序;正常完成事件保持上游顺序。Chat 分片不带 index 时,带新 id 和函数名的另开一个调用;带 index 时只认 index。
+- **缓存 key**: OpenAI key 支持判断复用 `modelcaps` 的隐式缓存能力,覆盖 GPT 与受支持 o3/o4 模型。自动 key 绑定会话而非单次请求,不同会话不共用;最终覆盖后的模型决定兼容性,保留受支持模型的显式 key。`off` 剥离 VibeOne 的缓存控制字段,不承诺关闭上游自身的自动缓存。
+- **诊断边界**: 本机 stable-prefix 匹配只是复用条件,不是上游命中证明;实际命中只看已观测的 cache-read usage。第三方兼容端点的 `auto` 保持保守隐式策略,不能为追求命中盲目强加显式断点或保留时长,也不能增加自动重试/切渠道。

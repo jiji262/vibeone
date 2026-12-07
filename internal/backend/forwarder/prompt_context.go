@@ -9,7 +9,11 @@ import (
 	modeladapter "cursor/internal/backend/agent/model"
 )
 
-const promptContextSourceSelectedCursorCommands = "selected_cursor_commands"
+const (
+	promptContextSourceSelectedCursorCommands = "selected_cursor_commands"
+	// promptContextSourceRequestDate 是后续轮次追加的当天日期：首轮 user_info 冻结在入库那天，不随重放更新。
+	promptContextSourceRequestDate = "request_date"
+)
 
 func newPromptContextMessage(source string, message modeladapter.Message, persist bool) PromptContextMessage {
 	context := PromptContextMessage{

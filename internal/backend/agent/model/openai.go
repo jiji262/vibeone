@@ -15,6 +15,7 @@ import (
 
 	"cursor/gen/agentv1"
 	runtimecore "cursor/internal/backend/agent/core"
+	"cursor/internal/modelcaps"
 	"cursor/internal/modelchannel"
 	"cursor/internal/netproxy"
 	"cursor/internal/promptcache"
@@ -67,6 +68,7 @@ type openAIToolAccumulator struct {
 	ProviderItemID         string
 	ProviderCallID         string
 	ProviderStatus         string
+	OutputIndex            int
 }
 
 type openAIImageGenerationAccumulator struct {
@@ -76,6 +78,7 @@ type openAIImageGenerationAccumulator struct {
 	ProviderItemID string
 	ProviderStatus string
 	StartedEmitted bool
+	OutputIndex    int
 }
 
 const (
@@ -185,7 +188,7 @@ func NewOpenAIAdapter() *OpenAIAdapter {
 }
 
 func openAIModelSupportsPromptCacheKey(modelID string) bool {
-	return strings.Contains(strings.ToLower(strings.TrimSpace(modelID)), "gpt")
+	return modelcaps.Lookup("openai", modelID).PromptCache.Implicit
 }
 
 func sortedOpenAIChatToolIndices(tools map[int]*openAIToolAccumulator) []int {
@@ -198,7 +201,7 @@ func sortedOpenAIChatToolIndices(tools map[int]*openAIToolAccumulator) []int {
 }
 
 func openAIPromptCacheKey(req StreamRequest, modelID string) string {
-	if !openAIModelSupportsPromptCacheKey(modelID) {
+	if promptcache.NormalizeMode(req.PromptCacheMode) == promptcache.ModeOff || !openAIModelSupportsPromptCacheKey(modelID) {
 		return ""
 	}
 	conversationID := strings.TrimSpace(req.ConversationID)
@@ -212,7 +215,8 @@ func applyOpenAIPromptCacheKeyOverride(body map[string]any, req StreamRequest, m
 	if len(body) == 0 {
 		return
 	}
-	if !openAIModelSupportsPromptCacheKey(modelID) {
+	modelID = providerBodyModelID(body, modelID)
+	if promptcache.NormalizeMode(req.PromptCacheMode) == promptcache.ModeOff || !openAIModelSupportsPromptCacheKey(modelID) {
 		delete(body, "prompt_cache_key")
 		return
 	}
@@ -1285,7 +1289,7 @@ func (adapter *OpenAIAdapter) streamResponses(ctx context.Context, req StreamReq
 		key := toolKey(item.ID, outputIndex)
 		accumulator, ok := imageGenerations[key]
 		if !ok {
-			accumulator = &openAIImageGenerationAccumulator{}
+			accumulator = &openAIImageGenerationAccumulator{OutputIndex: outputIndex}
 			imageGenerations[key] = accumulator
 		}
 		if itemID := strings.TrimSpace(item.ID); itemID != "" {
@@ -1368,6 +1372,41 @@ func (adapter *OpenAIAdapter) streamResponses(ctx context.Context, req StreamReq
 		streamIdle.MarkEffectiveContent()
 		return nil
 	}
+	// Some compatible streams omit per-item done events. Flush those items in
+	// numeric output order, not map order, while leaving normal events untouched.
+	flushPendingOutput := func() error {
+		type pendingOutput struct {
+			key   string
+			index int
+			image bool
+		}
+		pending := make([]pendingOutput, 0, len(tools)+len(imageGenerations))
+		for key, accumulator := range tools {
+			pending = append(pending, pendingOutput{key: key, index: accumulator.OutputIndex})
+		}
+		for key, accumulator := range imageGenerations {
+			pending = append(pending, pendingOutput{key: key, index: accumulator.OutputIndex, image: true})
+		}
+		sort.Slice(pending, func(i, j int) bool {
+			if pending[i].index != pending[j].index {
+				return pending[i].index < pending[j].index
+			}
+			if pending[i].key != pending[j].key {
+				return pending[i].key < pending[j].key
+			}
+			return !pending[i].image && pending[j].image
+		})
+		for _, item := range pending {
+			if item.image {
+				if err := completeImageGeneration(item.key, imageGenerations[item.key]); err != nil {
+					return err
+				}
+			} else if err := completeTool(item.key, tools[item.key]); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
 	emitReasoningSignature := func(signature string, providerItemID string, providerStatus string, providerSummary json.RawMessage) error {
 		trimmedSignature := strings.TrimSpace(signature)
 		if trimmedSignature == "" || trimmedSignature == emittedReasoningSignature {
@@ -1404,7 +1443,7 @@ func (adapter *OpenAIAdapter) streamResponses(ctx context.Context, req StreamReq
 		key := toolKey(firstNonEmptyString(item.ID, item.CallID), outputIndex)
 		accumulator, ok := tools[key]
 		if !ok {
-			accumulator = &openAIToolAccumulator{}
+			accumulator = &openAIToolAccumulator{OutputIndex: outputIndex}
 			tools[key] = accumulator
 		}
 		if strings.TrimSpace(item.ID) != "" {
@@ -1486,15 +1525,8 @@ func (adapter *OpenAIAdapter) streamResponses(ctx context.Context, req StreamReq
 			if err := flushThinkingCompleted(); err != nil {
 				return fail(err)
 			}
-			for key, accumulator := range tools {
-				if err := completeTool(key, accumulator); err != nil {
-					return fail(err)
-				}
-			}
-			for key, accumulator := range imageGenerations {
-				if err := completeImageGeneration(key, accumulator); err != nil {
-					return fail(err)
-				}
+			if err := flushPendingOutput(); err != nil {
+				return fail(err)
 			}
 			if err := flushTurnFinished(); err != nil {
 				return fail(err)
@@ -1534,7 +1566,7 @@ func (adapter *OpenAIAdapter) streamResponses(ctx context.Context, req StreamReq
 			key := toolKey(event.ItemID, event.OutputIndex)
 			accumulator, ok := tools[key]
 			if !ok {
-				accumulator = &openAIToolAccumulator{}
+				accumulator = &openAIToolAccumulator{OutputIndex: event.OutputIndex}
 				tools[key] = accumulator
 			}
 			if event.Delta != "" {
@@ -1548,7 +1580,7 @@ func (adapter *OpenAIAdapter) streamResponses(ctx context.Context, req StreamReq
 			key := toolKey(event.ItemID, event.OutputIndex)
 			accumulator, ok := tools[key]
 			if !ok {
-				accumulator = &openAIToolAccumulator{}
+				accumulator = &openAIToolAccumulator{OutputIndex: event.OutputIndex}
 				tools[key] = accumulator
 			}
 			if event.Arguments != "" && accumulator.Args.Len() == 0 {
@@ -1562,7 +1594,7 @@ func (adapter *OpenAIAdapter) streamResponses(ctx context.Context, req StreamReq
 			key := toolKey(event.ItemID, event.OutputIndex)
 			accumulator, ok := imageGenerations[key]
 			if !ok {
-				accumulator = &openAIImageGenerationAccumulator{}
+				accumulator = &openAIImageGenerationAccumulator{OutputIndex: event.OutputIndex}
 				imageGenerations[key] = accumulator
 			}
 			if itemID := strings.TrimSpace(event.ItemID); itemID != "" {
@@ -1633,15 +1665,8 @@ func (adapter *OpenAIAdapter) streamResponses(ctx context.Context, req StreamReq
 			return fail(errorFromEvent(event))
 		}
 	}
-	for key, accumulator := range tools {
-		if err := completeTool(key, accumulator); err != nil {
-			return fail(err)
-		}
-	}
-	for key, accumulator := range imageGenerations {
-		if err := completeImageGeneration(key, accumulator); err != nil {
-			return fail(err)
-		}
+	if err := flushPendingOutput(); err != nil {
+		return fail(err)
 	}
 	if err := scanner.Err(); err != nil {
 		if idleErr := streamIdle.Err(); idleErr != nil {
@@ -1850,14 +1875,8 @@ func normalizeOpenAIProviderMessages(messages []Message, thinkingEnabled bool) (
 			return nil, err
 		}
 		role := strings.TrimSpace(message.Role)
-		// assistant 消息若 content 与 tool_calls 均为空（例如推理输出被截断、
-		// 或本轮仅产生了空文本），上游 OpenAI 兼容 schema 会拒绝该消息
-		// （"Invalid assistant message: content or tool_calls must be set"）。
-		// 该消息本身也不携带任何可复用的上下文信息，直接丢弃，
-		// 与 normalizeAnthropicProviderMessages 侧的空消息过滤逻辑保持一致。
-		if role == "assistant" && openAIAssistantMessageIsEmpty(content, message.ToolCalls) {
-			continue
-		}
+		// Empty assistant filtering happens after Chat-only tool-pass projection,
+		// so reasoning-only items in a parallel pass are not lost.
 		item := map[string]any{
 			"role":    role,
 			"content": content,
@@ -1877,7 +1896,7 @@ func normalizeOpenAIProviderMessages(messages []Message, thinkingEnabled bool) (
 		}
 		items = append(items, item)
 	}
-	return items, nil
+	return normalizeOpenAIChatToolPasses(items)
 }
 
 // openAIAssistantMessageIsEmpty 判断一条 assistant 消息是否 content 与
@@ -2003,14 +2022,13 @@ func normalizeOpenAIResponsesInput(messages []Message) (string, []map[string]any
 	items := make([]map[string]any, 0, len(messages))
 	responsesCallIDs := make(map[string]string)
 	emittedCallIDs := make(map[string]struct{})
-	activeAssistantReasoningKey := ""
+	emittedReasoning := make(map[string]struct{})
 	for _, message := range messages {
 		role := strings.TrimSpace(message.Role)
 		if role == "system" {
 			if text := openAIResponsesMessageText(message); strings.TrimSpace(text) != "" {
 				instructionParts = append(instructionParts, strings.TrimSpace(text))
 			}
-			activeAssistantReasoningKey = ""
 			continue
 		}
 		if role == "tool" && strings.TrimSpace(message.ToolCallID) != "" {
@@ -2050,17 +2068,14 @@ func normalizeOpenAIResponsesInput(messages []Message) (string, []map[string]any
 				"call_id": callID,
 				"output":  output,
 			})
-			activeAssistantReasoningKey = ""
 			continue
 		}
-		if role != "assistant" {
-			activeAssistantReasoningKey = ""
-		}
 		if shouldIncludeOpenAIResponsesReasoningItem(message) {
+			// 每份推理只发一次：同一次响应的正文可能落在工具结果之后，再发一遍会被上游当成重复条目拒绝。
 			reasoningKey := openAIResponsesReasoningReplayKey(message)
-			if reasoningKey != activeAssistantReasoningKey {
+			if _, ok := emittedReasoning[reasoningKey]; !ok {
 				items = append(items, openAIResponsesReasoningItem(message))
-				activeAssistantReasoningKey = reasoningKey
+				emittedReasoning[reasoningKey] = struct{}{}
 			}
 		}
 		if strings.TrimSpace(message.Content) != "" || len(message.ContentParts) > 0 {

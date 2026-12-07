@@ -236,11 +236,17 @@ func buildMessagesFromStructuredState(state *agentv1.ConversationStateStructure)
 
 // buildMessagesFromRequestContext 把 request_context 中的用户环境信息编译成上游可消费消息。
 func buildMessagesFromRequestContext(requestContext *agentv1.RequestContext) []Message {
+	return BuildRequestContextReplayMessagesAt(requestContext, time.Now())
+}
+
+// BuildRequestContextReplayMessagesAt renders a historical context in the supplied
+// timestamp's stored offset. A zero timestamp deliberately omits the unknown date.
+func BuildRequestContextReplayMessagesAt(requestContext *agentv1.RequestContext, at time.Time) []Message {
 	if requestContext == nil {
 		return nil
 	}
 
-	sections := append(buildRequestContextStaticSections(requestContext), buildRequestContextRealtimeSections(requestContext)...)
+	sections := append(buildRequestContextStaticSectionsAt(requestContext, at), buildRequestContextRealtimeSections(requestContext)...)
 	if len(sections) == 0 {
 		return nil
 	}
@@ -256,11 +262,15 @@ func BuildRequestContextReplayMessages(requestContext *agentv1.RequestContext) [
 }
 
 func buildRequestContextStaticSections(requestContext *agentv1.RequestContext) []string {
+	return buildRequestContextStaticSectionsAt(requestContext, time.Now())
+}
+
+func buildRequestContextStaticSectionsAt(requestContext *agentv1.RequestContext, at time.Time) []string {
 	if requestContext == nil {
 		return nil
 	}
 	sections := make([]string, 0, 5)
-	if userInfo := buildRequestContextUserInfoSection(requestContext); userInfo != "" {
+	if userInfo := buildRequestContextUserInfoSectionAt(requestContext, at); userInfo != "" {
 		sections = append(sections, userInfo)
 	}
 	if transcripts := buildRequestContextAgentTranscriptsSection(requestContext); transcripts != "" {
@@ -303,6 +313,10 @@ func buildRequestContextRealtimeSections(requestContext *agentv1.RequestContext)
 
 // buildRequestContextUserInfoSection 构造 <user_info> 片段。
 func buildRequestContextUserInfoSection(requestContext *agentv1.RequestContext) string {
+	return buildRequestContextUserInfoSectionAt(requestContext, time.Now())
+}
+
+func buildRequestContextUserInfoSectionAt(requestContext *agentv1.RequestContext, at time.Time) string {
 	if requestContext == nil || requestContext.GetEnv() == nil {
 		return ""
 	}
@@ -328,7 +342,9 @@ func buildRequestContextUserInfoSection(requestContext *agentv1.RequestContext) 
 		}
 	}
 	lines = append(lines, "Is directory a git repo: "+isGitRepo)
-	lines = append(lines, "Today's date: "+formatRequestContextDate())
+	if !at.IsZero() {
+		lines = append(lines, "Today's date: "+at.Format("Monday Jan 2, 2006"))
+	}
 	if terminalsFolder := strings.TrimSpace(env.GetTerminalsFolder()); terminalsFolder != "" {
 		lines = append(lines, "Terminals folder: "+terminalsFolder)
 	}

@@ -2,8 +2,38 @@ package promptengine
 
 import (
 	"reflect"
+	"strings"
 	"testing"
+	"time"
+
+	"cursor/gen/agentv1"
 )
+
+func TestBuildRequestContextReplayMessagesAtUsesStoredDate(t *testing.T) {
+	ctx := &agentv1.RequestContext{Env: &agentv1.RequestContextEnv{Shell: "zsh"}}
+	at := time.Date(1999, time.January, 2, 0, 15, 0, 0, time.FixedZone("east", 14*60*60))
+	messages := BuildRequestContextReplayMessagesAt(ctx, at)
+	if len(messages) != 1 || !strings.Contains(messages[0].Content, "Today's date: Saturday Jan 2, 1999") {
+		t.Fatalf("stored-offset historical date not used: %#v", messages)
+	}
+	if !reflect.DeepEqual(messages, BuildRequestContextReplayMessagesAt(ctx, at)) {
+		t.Fatal("identical timestamp changed replay")
+	}
+	unknown := BuildRequestContextReplayMessagesAt(ctx, time.Time{})
+	if len(unknown) != 1 || strings.Contains(unknown[0].Content, "Today's date:") || !strings.Contains(unknown[0].Content, "Shell: zsh") {
+		t.Fatalf("unknown date must be omitted without dropping environment: %#v", unknown)
+	}
+}
+
+func TestBuildRequestContextReplayMessagesKeepsCurrentDateWrapper(t *testing.T) {
+	ctx := &agentv1.RequestContext{Env: &agentv1.RequestContextEnv{}}
+	before := time.Now().Format("Monday Jan 2, 2006")
+	messages := BuildRequestContextReplayMessages(ctx)
+	after := time.Now().Format("Monday Jan 2, 2006")
+	if len(messages) != 1 || (!strings.Contains(messages[0].Content, "Today's date: "+before) && !strings.Contains(messages[0].Content, "Today's date: "+after)) {
+		t.Fatalf("current-date wrapper changed: %#v", messages)
+	}
+}
 
 func TestBuildReplayMessagesFromPendingAssistantOutputsKeepsTextAndToolCallInOneAssistantTurn(t *testing.T) {
 	raw := `{

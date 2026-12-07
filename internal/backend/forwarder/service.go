@@ -2582,8 +2582,22 @@ func (service *Service) failActiveStream(stream *ActiveStream, conversationID st
 
 // buildRunEntries 构造一次 run intent 需要写入 history 的首批 entry。
 func buildRunEntries(intent InboundIntent, effectiveMode agentv1.AgentMode, turnSeq int64) ([]HistoryEntry, error) {
+	at := time.Now()
 	entries := make([]HistoryEntry, 0, 4)
 	if intent.RequestContext != nil {
+		// Later turns drop Env from storage; append its current date before the
+		// remaining context instead of changing the frozen first-turn prefix.
+		// Executing a plan or resuming also opens a turn, just without a user
+		// message: skipping them would leave the first turn's day as "today".
+		if turnSeq > 1 && !intent.Prewarm && intent.RequestContext.GetEnv() != nil {
+			dateEntry := newPromptContextEntry(turnSeq, intent.RequestID, newPromptContextMessage(
+				promptContextSourceRequestDate,
+				modeladapter.Message{Role: "user", Content: "<user_info>\nToday's date: " + at.Format("Monday Jan 2, 2006") + "\n</user_info>"},
+				true,
+			))
+			dateEntry.CreatedAt = at
+			entries = append(entries, dateEntry)
+		}
 		normalized := normalizeRequestContextForStorageMode(intent.RequestContext, turnSeq == 1)
 		if normalized != nil {
 			payload, err := protojson.Marshal(normalized)
@@ -2596,6 +2610,7 @@ func buildRunEntries(intent InboundIntent, effectiveMode agentv1.AgentMode, turn
 				Role:      "user",
 				Kind:      "request_context",
 				Payload:   payload,
+				CreatedAt: at,
 			})
 		}
 	}

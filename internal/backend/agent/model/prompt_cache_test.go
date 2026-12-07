@@ -13,6 +13,75 @@ import (
 	legacyruntime "cursor/internal/runtime"
 )
 
+func TestOpenAIPromptCacheKeyUsesSharedCapabilitiesAndPolicy(t *testing.T) {
+	for _, tc := range []struct {
+		model, mode, conversation string
+		want                      string
+	}{
+		{"gpt-4o", "auto", "conversation-a", "cursor:conversation-a"},
+		{"gpt-4.1", "auto", "conversation-a", "cursor:conversation-a"},
+		{"gpt-5", "auto", "conversation-a", "cursor:conversation-a"},
+		{"gpt-6.1-sol", "auto", "conversation-a", "cursor:conversation-a"},
+		{"o3", "auto", "conversation-a", "cursor:conversation-a"},
+		{"o3-mini", "implicit", "conversation-a", "cursor:conversation-a"},
+		{" o4-mini ", "hybrid", "conversation-a", "cursor:conversation-a"},
+		{"o3", "off", "conversation-a", ""},
+		{"gpt-6.1-sol", "off", "conversation-a", ""},
+		{"grok-composer-2.5-fast", "auto", "conversation-a", ""},
+		{"unknown-gpt-alias", "auto", "conversation-a", ""},
+		{"gpt-4o", "auto", "", ""},
+		{"o3", "auto", "conversation-b", "cursor:conversation-b"},
+	} {
+		t.Run(tc.model+"/"+tc.mode+"/"+tc.conversation, func(t *testing.T) {
+			for _, endpoint := range []string{modelchannel.OpenAIEndpointChatCompletions, modelchannel.OpenAIEndpointResponses} {
+				req := StreamRequest{ConversationID: tc.conversation, OpenAIEndpoint: endpoint, PromptCacheMode: tc.mode}
+				if got := openAIPromptCacheKey(req, tc.model); got != tc.want {
+					t.Fatalf("generated key = %q, want %q", got, tc.want)
+				}
+				body := map[string]any{"model": tc.model}
+				if endpoint == modelchannel.OpenAIEndpointResponses {
+					finalizeOpenAIResponsesPromptCache(body, req, tc.model, "https://relay.example/v1", "", nil)
+				} else {
+					finalizeOpenAIChatPromptCache(body, req, tc.model, "https://relay.example/v1")
+				}
+				got, _ := body["prompt_cache_key"].(string)
+				if got != tc.want {
+					t.Fatalf("%s finalized key = %q, want %q", endpoint, got, tc.want)
+				}
+				if _, ok := body["prompt_cache_options"]; ok {
+					t.Fatal("compatible endpoint must not receive unverified TTL options")
+				}
+			}
+		})
+	}
+	first := StreamRequest{ConversationID: "conversation-a", RequestID: "request-1", ModelCallID: "call-1"}
+	later := first
+	later.RequestID, later.ModelCallID = "request-2", "call-2"
+	if openAIPromptCacheKey(first, "o3") != openAIPromptCacheKey(later, "o3") {
+		t.Fatal("per-request identifiers changed the conversation cache key")
+	}
+}
+
+func TestOpenAIPromptCacheKeyOverrideUsesEffectiveModel(t *testing.T) {
+	req := StreamRequest{ConversationID: "conversation-a"}
+	body := map[string]any{"model": "o3", "prompt_cache_key": "explicit-stable-key"}
+	applyOpenAIPromptCacheKeyOverride(body, req, "unsupported-model")
+	if body["prompt_cache_key"] != "explicit-stable-key" {
+		t.Fatalf("supported final model lost explicit key: %#v", body)
+	}
+	body["model"] = "unsupported-model"
+	applyOpenAIPromptCacheKeyOverride(body, req, "o3")
+	if _, ok := body["prompt_cache_key"]; ok {
+		t.Fatalf("unsupported final model retained key: %#v", body)
+	}
+	body = map[string]any{"model": "o3", "prompt_cache_key": "explicit-stable-key"}
+	req.PromptCacheMode = "off"
+	applyOpenAIPromptCacheKeyOverride(body, req, "o3")
+	if _, ok := body["prompt_cache_key"]; ok {
+		t.Fatalf("cache off retained explicit key: %#v", body)
+	}
+}
+
 func TestFinalizeOpenAIResponsesPromptCacheHybridMarksVerifiedStableBlock(t *testing.T) {
 	fullMessages := []Message{
 		{Role: "system", Content: "stable instructions"},

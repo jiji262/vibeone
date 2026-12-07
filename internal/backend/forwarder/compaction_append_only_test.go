@@ -4,10 +4,12 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"google.golang.org/protobuf/encoding/protojson"
 
 	"cursor/gen/agentv1"
+	modeladapter "cursor/internal/backend/agent/model"
 )
 
 func TestApplyCompactionToConversationPreservesCanonicalHistory(t *testing.T) {
@@ -79,6 +81,43 @@ func TestCompactedPromptProjectionPlacesSummaryBeforePreservedCurrentTurn(t *tes
 	want := []string{"compacted_summary", "user_message", "tool_call", "tool_result"}
 	if !reflect.DeepEqual(promptKinds, want) {
 		t.Fatalf("compacted prompt entry order = %#v, want %#v", promptKinds, want)
+	}
+}
+
+// 自动压缩用摘要取代了首轮的 user_info;当前轮追加的当天日期必须留下,否则本轮后面的请求没有任何日期。
+func TestAutoCompactionKeepsCurrentTurnDate(t *testing.T) {
+	requestContext := &agentv1.RequestContext{Env: &agentv1.RequestContextEnv{Shell: "zsh"}}
+	conversation := &ConversationFile{ConversationID: "conversation-1", Mode: "agent", NextTurnSeq: 1, NextEntrySeq: 1}
+	for turn, text := range []string{"first", "next"} {
+		entries, err := buildRunEntries(InboundIntent{RequestID: "request-" + text, RequestContext: requestContext,
+			UserMessage: &agentv1.UserMessage{Text: text}}, agentv1.AgentMode_AGENT_MODE_AGENT, int64(turn+1))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if turn == 0 {
+			entries[0].CreatedAt = time.Date(1999, time.January, 2, 12, 0, 0, 0, time.Local)
+		}
+		entries = append(entries, newPromptContextEntry(int64(turn+1), "request-"+text, PromptContextMessage{
+			Source: "other", Message: modeladapter.Message{Role: "user", Content: "context covered by summary"}}))
+		appendEntriesInPlace(conversation, entries)
+	}
+	if err := applyCompactionToConversation(conversation, &PendingCompaction{Trigger: "auto", CurrentTurnSeq: 2,
+		CurrentRequestID: "request-next", PreserveCurrentTurnInputs: true}, "earlier context summary"); err != nil {
+		t.Fatal(err)
+	}
+	replay, err := NewHistoryProjector().ProjectPromptReplay(conversation)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var prompt strings.Builder
+	for _, message := range replay {
+		prompt.WriteString(message.Content + "\n")
+	}
+	if strings.Count(prompt.String(), "Today's date: ") != 1 || strings.Contains(prompt.String(), "1999") {
+		t.Fatalf("compacted prompt dates are wrong:\n%s", prompt.String())
+	}
+	if strings.Contains(prompt.String(), "context covered by summary") {
+		t.Fatalf("other prompt contexts must be replaced by the summary:\n%s", prompt.String())
 	}
 }
 

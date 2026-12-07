@@ -214,6 +214,11 @@ func (store *ConversationFileStore) SaveConversationWithEntries(conversationID s
 			Entries:            make([]HistoryEntry, 0, len(entries)),
 			CreatedAt:          time.Now().UTC(),
 		}
+		if source != nil {
+			// Persisting an existing source is not a new conversation: retain
+			// its creation provenance, including an explicitly unknown time.
+			conversation.CreatedAt = source.CreatedAt
+		}
 	}
 	mergeConversationMetadata(conversation, source)
 	appendEntriesInPlace(conversation, resetEntrySequences(entries))
@@ -417,15 +422,31 @@ func (store *ConversationFileStore) readConversationLocked(conversationID string
 		}
 		return nil, fmt.Errorf("read conversation state: %w", err)
 	}
-	var conversation ConversationFile
-	if err := json.Unmarshal(stateBody, &conversation); err != nil {
+	var state struct {
+		ConversationFile
+		CreatedAt *time.Time `json:"created_at"`
+	}
+	if err := json.Unmarshal(stateBody, &state); err != nil {
 		return nil, fmt.Errorf("decode conversation state %q: %w", conversationID, err)
+	}
+	conversation := state.ConversationFile
+	if state.CreatedAt != nil {
+		conversation.CreatedAt = *state.CreatedAt
 	}
 	context, err := store.readContextLocked(conversationID)
 	if err != nil {
 		return nil, err
 	}
 	conversation.Entries = context
+	// Missing legacy metadata may use genuine stored event times. An explicit
+	// zero records unknown provenance and must survive later dated appends.
+	if state.CreatedAt == nil {
+		for _, entry := range context {
+			if !entry.CreatedAt.IsZero() && (conversation.CreatedAt.IsZero() || entry.CreatedAt.Before(conversation.CreatedAt)) {
+				conversation.CreatedAt = entry.CreatedAt
+			}
+		}
+	}
 	normalizeLoadedConversation(conversationID, &conversation)
 	return &conversation, nil
 }
@@ -749,9 +770,8 @@ func appendEntriesInPlace(conversation *ConversationFile, entries []HistoryEntry
 	if maxTurnSeq+1 > conversation.NextTurnSeq {
 		conversation.NextTurnSeq = maxTurnSeq + 1
 	}
-	if conversation.CreatedAt.IsZero() {
-		conversation.CreatedAt = now
-	}
+	// Existing unknown creation time is not the time of this append. New
+	// conversations are explicitly timestamped by their creation paths.
 	conversation.UpdatedAt = now
 	conversation.ContextVersion = contextVersionForEntries(conversation.Entries)
 	return assigned
@@ -840,15 +860,12 @@ func normalizeLoadedConversation(conversationID string, conversation *Conversati
 		if entry.TurnSeq >= conversation.NextTurnSeq {
 			conversation.NextTurnSeq = entry.TurnSeq + 1
 		}
-		if conversation.CreatedAt.IsZero() || (!entry.CreatedAt.IsZero() && entry.CreatedAt.Before(conversation.CreatedAt)) {
+		if !conversation.CreatedAt.IsZero() && !entry.CreatedAt.IsZero() && entry.CreatedAt.Before(conversation.CreatedAt) {
 			conversation.CreatedAt = entry.CreatedAt
 		}
 		if !entry.CreatedAt.IsZero() && entry.CreatedAt.After(conversation.UpdatedAt) {
 			conversation.UpdatedAt = entry.CreatedAt
 		}
-	}
-	if conversation.CreatedAt.IsZero() {
-		conversation.CreatedAt = time.Now().UTC()
 	}
 	if conversation.UpdatedAt.IsZero() {
 		conversation.UpdatedAt = conversation.CreatedAt

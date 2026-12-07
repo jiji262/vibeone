@@ -6,8 +6,98 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"testing"
 )
+
+func TestOpenAIChatToolCompletionOrder(t *testing.T) {
+	for _, ending := range []struct{ name, tail string }{
+		{"finish reason", "data: {\"choices\":[{\"delta\":{},\"finish_reason\":\"tool_calls\"}]}\n\ndata: [DONE]\n\n"},
+		{"done without finish reason", "data: [DONE]\n\n"},
+		{"EOF without finish reason", ""},
+	} {
+		t.Run(ending.name, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				w.Header().Set("Content-Type", "text/event-stream")
+				for _, index := range []int{10, 2, 1} {
+					fmt.Fprintf(w, "data: {\"choices\":[{\"delta\":{\"tool_calls\":[{\"index\":%d,\"id\":\"call_%d\",\"function\":{\"name\":\"Tool%d\",\"arguments\":\"{}\"}}]}}]}\n\n", index, index, index)
+				}
+				fmt.Fprint(w, ending.tail)
+			}))
+			defer server.Close()
+			for repeat := 0; repeat < 8; repeat++ {
+				assertOpenAIToolCompletionOrder(t, server, "/v1/chat/completions", []string{"Tool1", "Tool2", "Tool10"})
+			}
+		})
+	}
+}
+
+func TestOpenAIResponsesPendingOutputOrder(t *testing.T) {
+	for _, withIDs := range []bool{false, true} {
+		for _, ending := range []struct{ name, tail string }{
+			{"EOF", ""},
+			{"done", "data: [DONE]\n\n"},
+			{"response completed", "data: {\"type\":\"response.completed\",\"response\":{\"status\":\"completed\",\"output\":[]}}\n\ndata: [DONE]\n\n"},
+			{"normal done event stays first", "normal"},
+		} {
+			t.Run(fmt.Sprintf("ids=%t/%s", withIDs, ending.name), func(t *testing.T) {
+				server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+					w.Header().Set("Content-Type", "text/event-stream")
+					var firstItem map[string]any
+					for i, index := range []int{10, 2, 1} {
+						item := map[string]any{"type": "function_call", "name": fmt.Sprintf("Tool%d", index), "arguments": "{}"}
+						if withIDs {
+							item["id"] = fmt.Sprintf("item_%c", 'a'+i)
+							item["call_id"] = fmt.Sprintf("call_%d", index)
+						}
+						if i == 0 {
+							firstItem = item
+						}
+						payload, _ := json.Marshal(map[string]any{"type": "response.output_item.added", "output_index": index, "item": item})
+						fmt.Fprintf(w, "data: %s\n\n", payload)
+					}
+					fmt.Fprint(w, "data: {\"type\":\"response.image_generation_call.partial_image\",\"output_index\":5,\"item_id\":\"image_5\",\"partial_image_b64\":\"aW1hZ2U=\"}\n\n")
+					if ending.tail == "normal" {
+						payload, _ := json.Marshal(map[string]any{"type": "response.output_item.done", "output_index": 10, "item": firstItem})
+						fmt.Fprintf(w, "data: %s\n\ndata: [DONE]\n\n", payload)
+					} else {
+						fmt.Fprint(w, ending.tail)
+					}
+				}))
+				defer server.Close()
+				want := []string{"Tool1", "Tool2", "GenerateImage", "Tool10"}
+				if ending.tail == "normal" {
+					want = []string{"Tool10", "Tool1", "Tool2", "GenerateImage"}
+				}
+				for repeat := 0; repeat < 8; repeat++ {
+					assertOpenAIToolCompletionOrder(t, server, "/v1/responses", want)
+				}
+			})
+		}
+	}
+}
+
+func assertOpenAIToolCompletionOrder(t *testing.T, server *httptest.Server, endpoint string, want []string) {
+	t.Helper()
+	var got []string
+	adapter := &OpenAIAdapter{client: server.Client()}
+	err := adapter.Stream(context.Background(), StreamRequest{
+		BaseURL: server.URL, APIKey: "fixture-key", ProviderModelID: "gpt-6.1-sol",
+		ModelCallID: "fixture-model-call", OpenAIEndpoint: endpoint,
+		Messages: []Message{{Role: "user", Content: "fixture"}},
+	}, func(event ModelEvent) error {
+		if event.Kind == ModelEventKindToolLikeCompleted && event.ToolInvocation != nil {
+			got = append(got, event.ToolInvocation.ToolName)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("tool completion order = %v, want %v", got, want)
+	}
+}
 
 func TestOpenAIResponsesRequestsReasoningSummary(t *testing.T) {
 	var requestBody map[string]any

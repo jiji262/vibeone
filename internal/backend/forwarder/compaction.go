@@ -1500,6 +1500,11 @@ func shouldPreserveAutoCompactionEntry(entry HistoryEntry, latestToolCallID stri
 	case "tool_call", "tool_result":
 		toolCallID := historyEntryToolCallID(entry)
 		return toolCallID != "" && toolCallID == strings.TrimSpace(latestToolCallID)
+	case "prompt_context":
+		// 首轮 user_info 已被摘要取代，本轮的当天日期再丢掉，后面的请求就没有任何日期了。
+		var payload promptContextEntryPayload
+		return json.Unmarshal(entry.Payload, &payload) == nil &&
+			strings.TrimSpace(payload.Source) == promptContextSourceRequestDate
 	case "metadata":
 		var payload metadataPayload
 		if err := json.Unmarshal(entry.Payload, &payload); err != nil {

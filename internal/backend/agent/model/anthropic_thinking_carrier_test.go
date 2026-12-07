@@ -146,6 +146,30 @@ func TestNormalizeAnthropicProviderMessagesThinkingMerge(t *testing.T) {
 	}
 }
 
+// 并回同轮调用只放宽给 Responses 加密推理:各带一份自己 thinking 的调用仍要分开,合并会丢掉后一份签名。
+func TestNormalizeAnthropicProviderMessagesKeepsDistinctThinkingApart(t *testing.T) {
+	for source, want := range map[string]int{ReasoningSignatureSourceAnthropic: 2, ReasoningSignatureSourceOpenAIResponses: 1} {
+		first, second := routerReasoningToolCall("call_a"), routerReasoningToolCall("call_b")
+		first.ReasoningContent, first.ReasoningSignature, first.ReasoningSignatureSource = "R1", "S1", source
+		second.ReasoningContent, second.ReasoningSignature, second.ReasoningSignatureSource = "R2", "S2", source
+		_, messages, err := normalizeAnthropicProviderMessages([]Message{
+			first, second, routerToolResult("call_a"), routerToolResult("call_b"),
+		}, true, false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		assistants := 0
+		for _, message := range messages {
+			if message.Role == "assistant" {
+				assistants++
+			}
+		}
+		if assistants != want {
+			t.Fatalf("source %s: assistant messages = %d, want %d", source, assistants, want)
+		}
+	}
+}
+
 func assertAnthropicThinkingBlock(t *testing.T, message anthropicMessage, wantThinking string, wantSignature string) {
 	t.Helper()
 	if len(message.Content) == 0 {

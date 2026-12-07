@@ -1590,14 +1590,17 @@ func mergeAnthropicAssistantToolUseWithPrevious(messages *[]anthropicMessage, me
 	if strings.TrimSpace(message.Content) != "" || len(message.ContentParts) > 0 {
 		return false
 	}
-	reasoning := strings.TrimSpace(message.ReasoningContent)
-	signature := anthropicThinkingSignature(message)
-	if reasoning == "" {
+	last := &(*messages)[len(*messages)-1]
+	if strings.TrimSpace(last.Role) != "assistant" {
 		return false
 	}
-	last := &(*messages)[len(*messages)-1]
-	if strings.TrimSpace(last.Role) != "assistant" || !anthropicMessageHasLeadingThinking(*last, reasoning, signature) {
-		return false
+	// Responses 的加密推理在 Anthropic 没有对应形态：历史里只因它而拆成几条的同轮调用要并回一条，
+	// 否则请求里会出现连续的 assistant 消息。
+	if !carriesOpenAIResponsesReasoning(message) {
+		reasoning := strings.TrimSpace(message.ReasoningContent)
+		if reasoning == "" || !anthropicMessageHasLeadingThinking(*last, reasoning, anthropicThinkingSignature(message)) {
+			return false
+		}
 	}
 	toolUseBlocks := make([]map[string]any, 0, len(blocks))
 	for _, block := range blocks {
@@ -1611,6 +1614,11 @@ func mergeAnthropicAssistantToolUseWithPrevious(messages *[]anthropicMessage, me
 	}
 	last.Content = append(last.Content, toolUseBlocks...)
 	return true
+}
+
+func carriesOpenAIResponsesReasoning(message Message) bool {
+	return strings.TrimSpace(message.ReasoningSignature) != "" &&
+		strings.TrimSpace(message.ReasoningSignatureSource) == ReasoningSignatureSourceOpenAIResponses
 }
 
 func anthropicMessageHasLeadingThinking(message anthropicMessage, reasoning string, signature string) bool {

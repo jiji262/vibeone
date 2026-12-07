@@ -113,7 +113,11 @@ func (projector *HistoryProjector) ProjectPromptReplay(conversation *Conversatio
 			if err := protojson.Unmarshal(entry.Payload, requestContext); err != nil {
 				return nil, fmt.Errorf("decode request_context entry: %w", err)
 			}
-			for _, replay := range promptengine.BuildRequestContextReplayMessages(requestContext) {
+			at := entry.CreatedAt
+			if at.IsZero() {
+				at = conversation.CreatedAt
+			}
+			for _, replay := range promptengine.BuildRequestContextReplayMessagesAt(requestContext, at) {
 				messages = append(messages, toModelMessage(replay))
 			}
 		case "prompt_context":
@@ -921,7 +925,7 @@ func filterProviderSuppressedToolReplayMessages(messages []modeladapter.Message)
 				toolCall.Index = len(nextToolCalls)
 				nextToolCalls = append(nextToolCalls, toolCall)
 			}
-			if len(nextToolCalls) == 0 && strings.TrimSpace(message.Content) == "" && len(message.ContentParts) == 0 && !hasReplayableReasoningPayload(message.ReasoningContent, message.ReasoningSignature, message.ReasoningSignatureSource) {
+			if len(nextToolCalls) == 0 && strings.TrimSpace(message.Content) == "" && len(message.ContentParts) == 0 && !hasStandaloneReasoning(message.ReasoningContent, message.ReasoningSignature, message.ReasoningSignatureSource) {
 				continue
 			}
 			message.ToolCalls = nextToolCalls
@@ -984,6 +988,20 @@ func mergeReplayAssistantToolCalls(messages *[]modeladapter.Message, message mod
 }
 
 func canMergeReplayAssistantToolCalls(last modeladapter.Message, current modeladapter.Message) bool {
+	return continuesReplayToolCalls(last, current) && !replayEncryptedReasoningConflicts(last, current)
+}
+
+// replayEncryptedReasoningConflicts 判断两条工具调用是否各带一份不同的 Responses 加密推理。一条消息只放得下
+// 一份，合并会把两份都清空；留成相邻两条，序列化时各自的 reasoning 项仍紧跟各自的 function_call。
+// 只认 Responses：其它来源的推理文本按整次响应累加记录，拆开反而与签名对不上。
+func replayEncryptedReasoningConflicts(last modeladapter.Message, current modeladapter.Message) bool {
+	return isEncryptedResponsesReasoning(last.ReasoningSignature, last.ReasoningSignatureSource) &&
+		isEncryptedResponsesReasoning(current.ReasoningSignature, current.ReasoningSignatureSource) &&
+		strings.TrimSpace(last.ReasoningSignature) != strings.TrimSpace(current.ReasoningSignature)
+}
+
+// continuesReplayToolCalls 判断 current 是否只是接着 last 继续发起工具调用（没有自己的正文）。
+func continuesReplayToolCalls(last modeladapter.Message, current modeladapter.Message) bool {
 	if strings.TrimSpace(last.Role) != "assistant" || strings.TrimSpace(current.Role) != "assistant" {
 		return false
 	}
@@ -1015,7 +1033,8 @@ func coalesceInterleavedReplayToolBatches(messages []modeladapter.Message) []mod
 			continue
 		}
 
-		batch := message
+		// 同一次响应的调用通常合成一条；各带加密推理的保留成相邻几条，结果统一排在它们之后。
+		batch := []modeladapter.Message{message}
 		toolResults := make(map[string]modeladapter.Message)
 		toolResultOrder := make([]string, 0)
 		changed := false
@@ -1032,15 +1051,10 @@ func coalesceInterleavedReplayToolBatches(messages []modeladapter.Message) []mod
 				nextIndex++
 				continue
 			}
-			if replayAssistantToolGroupID(next) == groupID && canMergeReplayAssistantToolCalls(batch, next) {
-				startIndex := len(batch.ToolCalls)
-				for toolIndex, toolCall := range next.ToolCalls {
-					item := toolCall
-					item.Index = startIndex + toolIndex
-					batch.ToolCalls = append(batch.ToolCalls, item)
+			if replayAssistantToolGroupID(next) == groupID && continuesReplayToolCalls(batch[len(batch)-1], next) {
+				if !mergeReplayAssistantToolCalls(&batch, next) {
+					batch = append(batch, next)
 				}
-				batch.ReasoningContent = mergeReplayReasoning(batch.ReasoningContent, next.ReasoningContent)
-				mergeReplayReasoningMetadata(&batch, next)
 				changed = true
 				nextIndex++
 				continue
@@ -1052,16 +1066,18 @@ func coalesceInterleavedReplayToolBatches(messages []modeladapter.Message) []mod
 			normalized = append(normalized, message)
 			continue
 		}
-		normalized = append(normalized, batch)
+		normalized = append(normalized, batch...)
 		emittedResults := make(map[string]struct{}, len(toolResults))
-		for _, toolCall := range batch.ToolCalls {
-			toolCallID := strings.TrimSpace(toolCall.ID)
-			result, ok := toolResults[toolCallID]
-			if !ok {
-				continue
+		for _, assistant := range batch {
+			for _, toolCall := range assistant.ToolCalls {
+				toolCallID := strings.TrimSpace(toolCall.ID)
+				result, ok := toolResults[toolCallID]
+				if !ok {
+					continue
+				}
+				normalized = append(normalized, result)
+				emittedResults[toolCallID] = struct{}{}
 			}
-			normalized = append(normalized, result)
-			emittedResults[toolCallID] = struct{}{}
 		}
 		for _, toolCallID := range toolResultOrder {
 			if _, ok := emittedResults[toolCallID]; ok {
@@ -1191,15 +1207,18 @@ func mergeReplayReasoningMetadata(last *modeladapter.Message, current modeladapt
 // 窗口内除了 tool 结果消息，还允许出现同轮穿插的纯文本 assistant 消息：
 // 部分模型会在同一条响应里先输出 function_call 再输出说明文本，落盘顺序为
 // tool_call → assistant_text → tool_result，若只收集紧邻的 tool 消息，
-// 会把有结果回放的调用误判为悬空。
+// 会把有结果回放的调用误判为悬空。结果开始之前的连续调用消息同属一轮（各带加密推理时不合并），
+// 结果开始之后再出现的调用消息才是下一轮；与路由层 providerToolResponseWindowEnd 同规则。
 func replayToolResponseWindowEnd(messages []modeladapter.Message, index int) int {
 	end := index + 1
+	resultsStarted := false
 	for end < len(messages) {
 		candidate := messages[end]
 		switch {
 		case strings.TrimSpace(candidate.Role) == "tool":
+			resultsStarted = true
 			end++
-		case strings.TrimSpace(candidate.Role) == "assistant" && len(candidate.ToolCalls) == 0:
+		case strings.TrimSpace(candidate.Role) == "assistant" && (len(candidate.ToolCalls) == 0 || !resultsStarted):
 			end++
 		default:
 			return end
@@ -1247,7 +1266,7 @@ func trimReplayDanglingAssistantToolCalls(messages []modeladapter.Message) []mod
 				nextToolCalls = append(nextToolCalls, toolCall)
 			}
 			if len(nextToolCalls) == 0 {
-				if strings.TrimSpace(message.Content) == "" && len(message.ContentParts) == 0 && !hasReplayableReasoningPayload(message.ReasoningContent, message.ReasoningSignature, message.ReasoningSignatureSource) {
+				if strings.TrimSpace(message.Content) == "" && len(message.ContentParts) == 0 && !hasStandaloneReasoning(message.ReasoningContent, message.ReasoningSignature, message.ReasoningSignatureSource) {
 					continue
 				}
 				message.ToolCalls = nil
@@ -1292,7 +1311,7 @@ func filterCheckpointPersistentToolReplay(messages []promptengine.Message) []pro
 				}
 				nextToolCalls = append(nextToolCalls, toolCall)
 			}
-			if len(nextToolCalls) == 0 && strings.TrimSpace(message.Content) == "" && !hasReplayableReasoningPayload(message.ReasoningContent, message.ReasoningSignature, message.ReasoningSignatureSource) {
+			if len(nextToolCalls) == 0 && strings.TrimSpace(message.Content) == "" && !hasStandaloneReasoning(message.ReasoningContent, message.ReasoningSignature, message.ReasoningSignatureSource) {
 				continue
 			}
 			message.ToolCalls = nextToolCalls
@@ -1477,7 +1496,7 @@ func filterLegacyPlainWriteReplay(messages []promptengine.Message) []promptengin
 				}
 				nextToolCalls = append(nextToolCalls, toolCall)
 			}
-			if len(nextToolCalls) == 0 && strings.TrimSpace(message.Content) == "" && !hasReplayableReasoningPayload(message.ReasoningContent, message.ReasoningSignature, message.ReasoningSignatureSource) {
+			if len(nextToolCalls) == 0 && strings.TrimSpace(message.Content) == "" && !hasStandaloneReasoning(message.ReasoningContent, message.ReasoningSignature, message.ReasoningSignatureSource) {
 				continue
 			}
 			message.ToolCalls = nextToolCalls
