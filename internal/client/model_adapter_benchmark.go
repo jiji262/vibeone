@@ -33,6 +33,11 @@ const (
 	modelAdapterTestMaxErrorBodyBytes = 8192
 )
 
+// Replaced by tests to exercise the benchmark entry point without real credentials or quota.
+var newModelAdapterTestOpenAIAdapter = func() modeladapter.ModelAdapter {
+	return modeladapter.NewOpenAIAdapter()
+}
+
 type ModelAdapterTestStatus string
 
 const (
@@ -73,6 +78,14 @@ type modelAdapterTestMetrics struct {
 	text             strings.Builder
 	rawResponse      string
 }
+
+type modelAdapterTestRedactedError struct {
+	cause   error
+	message string
+}
+
+func (err *modelAdapterTestRedactedError) Error() string { return err.message }
+func (err *modelAdapterTestRedactedError) Unwrap() error { return err.cause }
 
 type modelAdapterTestArtifactObserver struct {
 	mu       sync.Mutex
@@ -246,6 +259,7 @@ func (s *ProxyService) executeOpenAIStreamingTest(ctx context.Context, adapter s
 		Provider:                    "openai",
 		BaseURL:                     strings.TrimSpace(adapter.BaseURL),
 		APIKey:                      strings.TrimSpace(adapter.APIKey),
+		CredentialSource:            strings.TrimSpace(adapter.CredentialSource),
 		ProviderModelID:             strings.TrimSpace(adapter.ModelID),
 		ResolvedChannelID:           strings.TrimSpace(adapter.ID),
 		ResolvedChannelName:         strings.TrimSpace(adapter.DisplayName),
@@ -263,7 +277,13 @@ func (s *ProxyService) executeOpenAIStreamingTest(ctx context.Context, adapter s
 		Observer:                    observer,
 		ProviderStreamIdleTimeout:   modelAdapterTestTimeout,
 	}
-	err := modeladapter.NewOpenAIAdapter().Stream(ctx, req, func(event modeladapter.ModelEvent) error {
+	var err error
+	req.APIKey, err = modeladapter.ResolveStreamAPIKey(req)
+	if err != nil {
+		return nil, err
+	}
+	modeladapter.MarkProviderActivity(req.CredentialSource)
+	err = newModelAdapterTestOpenAIAdapter().Stream(ctx, req, func(event modeladapter.ModelEvent) error {
 		now := time.Now().UTC()
 		switch event.Kind {
 		case modeladapter.ModelEventKindTextDelta:
@@ -286,6 +306,14 @@ func (s *ProxyService) executeOpenAIStreamingTest(ctx context.Context, adapter s
 		return nil
 	})
 	if err != nil {
+		if req.CredentialSource == modeladapter.LocalCodexCredentialSource {
+			// Config has no API key for this provider, so persistence cannot redact it later.
+			// Keep the original error chain for transport and HTTP status classification.
+			err = &modelAdapterTestRedactedError{
+				cause:   err,
+				message: redactProviderDiscoverySecrets(err.Error(), req.APIKey, nil),
+			}
+		}
 		return nil, err
 	}
 	if metrics.finishedAt.IsZero() {
@@ -539,6 +567,9 @@ func buildModelAdapterTestErrorSummary(err error) string {
 	}
 	if errors.Is(err, context.DeadlineExceeded) {
 		return "测试超时"
+	}
+	if errors.Is(err, modeladapter.ErrLocalCodexLoginUnavailable) {
+		return "测试失败 · " + modeladapter.ErrLocalCodexLoginUnavailable.Error()
 	}
 	message := strings.TrimSpace(err.Error())
 	switch {

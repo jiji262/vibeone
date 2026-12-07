@@ -8,7 +8,6 @@ import (
 	"strings"
 	"time"
 
-	"cursor/internal/codexauth"
 	"cursor/internal/modelchannel"
 	legacyruntime "cursor/internal/runtime"
 )
@@ -98,13 +97,9 @@ func (router *Router) Stream(ctx context.Context, req StreamRequest, sink func(M
 	resolved.BaseURL = strings.TrimSpace(channel.BaseURL)
 	resolved.APIKey = strings.TrimSpace(channel.APIKey)
 	resolved.CredentialSource = strings.TrimSpace(channel.CredentialSource)
-	if resolved.CredentialSource == LocalCodexCredentialSource {
-		// 凭据铁律:本机账号渠道 APIKey 恒空,凭据由 codexauth 运行时注入;
-		// 注入必须发生在 openai.go 的 APIKey 非空校验之前,即 router 层。
-		resolved.APIKey = codexauth.Token()
-		if resolved.APIKey == "" {
-			return fmt.Errorf("本机 Codex 登录态不可用，请先运行 codex login")
-		}
+	resolved.APIKey, err = ResolveStreamAPIKey(resolved)
+	if err != nil {
+		return err
 	}
 	resolved.ProviderModelID = strings.TrimSpace(channel.Model)
 	resolved.ResolvedChannelID = strings.TrimSpace(channel.ID)

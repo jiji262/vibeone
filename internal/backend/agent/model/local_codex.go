@@ -6,6 +6,7 @@ package modeladapter
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"strconv"
@@ -24,6 +25,22 @@ const (
 	// OpenAIEndpointURL 的兜底推导会拼出 .../codex/v1/responses(404),必须绕过。
 	LocalCodexResponsesURL = "https://chatgpt.com/backend-api/codex/responses"
 )
+
+// ErrLocalCodexLoginUnavailable is a local preflight failure, not an upstream response.
+var ErrLocalCodexLoginUnavailable = errors.New("本机 Codex 登录态不可用，请先运行 codex login")
+
+// ResolveStreamAPIKey resolves runtime credentials without modifying channel config.
+// Both routed requests and direct model benchmarks must call it before API key validation.
+func ResolveStreamAPIKey(req StreamRequest) (string, error) {
+	if !isLocalCodexRequest(req) {
+		return strings.TrimSpace(req.APIKey), nil
+	}
+	token := codexauth.Token()
+	if token == "" {
+		return "", ErrLocalCodexLoginUnavailable
+	}
+	return token, nil
+}
 
 // codexResponsesForbiddenKeys 是实测会被私有端点 400 拒绝的参数(设计 spec §3.2)。
 // prompt_cache_key 未经实测验证是否被接受,按白名单原则一并剥除。
