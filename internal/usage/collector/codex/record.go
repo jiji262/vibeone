@@ -9,8 +9,8 @@ import (
 
 func applyRecord(state *scanState, snapshot snapshot, rawRecord rolloutRecord) *usage.LogicalRequest {
 	state.ParsedRecords++
-	inReplay := (snapshot.boundary.RecordIndex > 0 && state.ParsedRecords < snapshot.boundary.RecordIndex) ||
-		state.RawTokenSeen < snapshot.boundary.RawTokenCount
+	state.noteAnswer(rawRecord)
+	inReplay := replaysHistory(state, snapshot, rawRecord)
 	if rawRecord.Type == "session_meta" || rawRecord.Type == "turn_context" || rawRecord.Type == "token_usage_record" {
 		state.PendingUsageMirror = nil
 	}

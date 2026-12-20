@@ -30,6 +30,10 @@ func (store *Store) filterIngestBatch(ctx context.Context, batch usage.IngestBat
 		return batch, fmt.Errorf("begin usage tombstone filter: %w", err)
 	}
 	defer tx.Rollback()
+	// 先定下每次调用的编号再看墓碑:删掉的是哪一次,墓碑上记的就是那一次的编号。
+	if err := separateReusedIDs(ctx, tx, batch); err != nil {
+		return batch, err
+	}
 	filtered, err := filterTombstonedBatch(ctx, tx, batch)
 	if err != nil {
 		return batch, err

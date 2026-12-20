@@ -161,7 +161,8 @@ func (collector *Collector) commitPreparedPlan(files []physicalFile, failures ma
 	collector.snapshots = make(map[string]snapshot, len(collector.prepared))
 	for _, file := range collector.prepared {
 		collector.snapshots[snapshotKey(file.candidate)] = snapshot{index: file.index,
-			boundary: computeReplayBoundary(file.index, byID), selected: selectedPaths[file.candidate.Path]}
+			boundary: computeReplayBoundary(file.index, byID), selected: selectedPaths[file.candidate.Path],
+			continued: continuationSegment(file.candidate.Path, file.index.Header.SessionID) != ""}
 	}
 }
 

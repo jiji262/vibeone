@@ -40,7 +40,7 @@ func (collector *Collector) emitPagedFinal(input codexPagedFinalInput) error {
 	root := rawRootArtifact(rawRootArtifactInput{candidatePath: input.candidate.Path,
 		rootID: input.result.state.RawRootID, size: input.snapshot.index.CompleteBytes,
 		capturedAt: input.candidate.ModifiedAt.UTC()})
-	observation := stableRawSessionObservation(session, root)
+	observation := stableRawSessionObservation(input.candidate.Scope, session, root)
 	manifest, err := collector.buildRawManifest(codexRawManifestInput{candidate: input.candidate,
 		result: input.result, root: root, observationID: observation.ID,
 		previousRoot: input.previousRoot})
@@ -79,8 +79,8 @@ func (collector *Collector) buildRawManifest(input codexRawManifestInput) (usage
 	return manifest, nil
 }
 
-func stableRawSessionObservation(session usage.Session, artifact usage.Artifact) usage.Observation {
-	return usage.Observation{ID: stableRawObservation(session.ID), SourceID: usage.SourceCodex,
+func stableRawSessionObservation(scope string, session usage.Session, artifact usage.Artifact) usage.Observation {
+	return usage.Observation{ID: stableRawObservation(scope), SourceID: usage.SourceCodex,
 		SubjectType: usage.LineSubjectSession, SubjectID: session.ID, Kind: "raw_jsonl",
 		ObservedAt: artifact.CapturedAt, CaptureLevel: session.CaptureLevel, ArtifactID: artifact.ID}
 }

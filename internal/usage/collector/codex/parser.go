@@ -37,6 +37,7 @@ type scanState struct {
 	TurnEndMS         int64        `json:"turnEndMs"`
 	WaitingResponse   bool         `json:"waitingResponse"`
 	TurnGroups        int          `json:"turnGroups"`
+	Answered          bool         `json:"answered,omitempty"`
 	CurrentModel      string       `json:"currentModel,omitempty"`
 	Models            []string     `json:"models,omitempty"`
 	DuplicateCount    int          `json:"duplicateCount"`

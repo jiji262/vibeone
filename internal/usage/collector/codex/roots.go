@@ -38,9 +38,10 @@ type cachedIndex struct {
 }
 
 type snapshot struct {
-	index    fileIndex
-	boundary replayBoundary
-	selected bool
+	index     fileIndex
+	boundary  replayBoundary
+	selected  bool
+	continued bool
 }
 
 type physicalFile struct {
@@ -123,7 +124,7 @@ func candidateFor(candidate base.Candidate, index fileIndex) (base.Candidate, er
 		return base.Candidate{}, err
 	}
 	if index.Header.SessionID != "" {
-		scope = usage.CanonicalSessionID(usage.SourceCodex, index.Header.SessionID)
+		scope = logScope(candidate.Path, index.Header.SessionID)
 		identity, err = base.NewCandidateIdentity(usage.SourceCodex, index.Header.SessionID)
 		if err != nil {
 			return base.Candidate{}, err
@@ -185,11 +186,15 @@ func moreComplete(left, right physicalFile) bool {
 
 func isClean(index fileIndex) bool { return !index.Partial && !index.Corrupt }
 
+// indexSelectedSessions 按会话编号列出父会话的索引。会话有几个文件时取最完整的那个,结果不随遍历顺序变。
 func indexSelectedSessions(files []physicalFile) map[string]fileIndex {
 	result := make(map[string]fileIndex, len(files))
+	chosen := make(map[string]physicalFile, len(files))
 	for _, file := range files {
-		if file.index.Header.SessionID != "" {
-			result[file.index.Header.SessionID] = file.index
+		id := file.index.Header.SessionID
+		current, found := chosen[id]
+		if id != "" && (!found || moreComplete(file, current)) {
+			chosen[id], result[id] = file, file.index
 		}
 	}
 	return result

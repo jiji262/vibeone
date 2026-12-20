@@ -8,8 +8,8 @@ CREATE TABLE collector_cursors (
 -- 快速估计行按 path 反查 checkpoint,没有这个索引看板会超时。
 CREATE INDEX collector_cursors_path_idx ON collector_cursors(path);
 
--- 0.1.0 给 Codex 调用编的号与现在不同。转换时这些会话照搬过来并记在这里:日志重新解析出调用时,
--- 旧编号的 Codex 调用换成新编号的并划掉;日志已经不在、或里面已经没有调用的会话,旧记录一直留着。
+-- 0.1.0 给 Codex 调用编的号与现在不同。转换时这些会话照搬过来并记在这里:日志重新解析出调用时,从那一刻起的
+-- 旧编号 Codex 调用换成新编号的(换到了哪里见 005);更早的、日志已经不在的旧记录一直留着。
 CREATE TABLE superseded_sessions (session INTEGER PRIMARY KEY) WITHOUT ROWID;
 
 CREATE TABLE scan_runs (

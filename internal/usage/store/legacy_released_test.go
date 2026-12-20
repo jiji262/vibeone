@@ -82,10 +82,13 @@ func TestConvertReleasedVersionKeepsCodexHistory(t *testing.T) {
 	}
 }
 
-// rescannedCodexPages 是采集器重读同一份日志时发来的几页:先落会话,再落换了编号的调用,最后一页带累计值和进度。
+// rescannedCodexPages 是采集器从头重读一份日志时发来的几页:先落会话,再落换了编号的调用,最后一页带累计值和进度。
 // 日志里没有调用时只有最后一页。
 func rescannedCodexPages(natives ...string) []usage.IngestBatch {
-	at := timeFromMicros(1000)
+	return rescannedCodexPagesFrom(timeFromMicros(1000), natives...)
+}
+
+func rescannedCodexPagesFrom(at time.Time, natives ...string) []usage.IngestBatch {
 	session := usage.Session{ID: releasedLive, SourceID: usage.SourceCodex, NativeID: "live",
 		CaptureLevel: usage.CaptureLevelSessionOnly, StartedAt: at, EndedAt: at}
 	final := usage.IngestBatch{Status: usage.CollectStatusComplete, Sessions: []usage.Session{session},
@@ -145,11 +148,12 @@ func TestRescannedCodexSessionReplacesItsOldCalls(t *testing.T) {
 func TestCodexRescanKeepsOldCallsUntilNewOnesArrive(t *testing.T) {
 	for name, scenario := range map[string]struct {
 		pages []usage.IngestBatch
-		later []string // 再来一次带 live:3 的扫描之后应有的调用
+		later time.Time // 下一次扫描带来的 live:3 的时刻
+		want  []string  // 那次扫描之后应有的调用
 	}{
-		"scan failed after the session page": {rescannedCodexPages("live:3")[:1], []string{"live:3"}},
-		// 这份日志已经读完,之后追加的调用与旧的不是同一批。
-		"log without calls": {rescannedCodexPages(), []string{"live:1", "live:2", "live:3"}},
+		"scan failed after the session page": {rescannedCodexPages("live:3")[:1], timeFromMicros(1000), []string{"live:3"}},
+		// 日志里已经没有旧的那些调用,之后追加的与它们不是同一批。
+		"log without calls": {rescannedCodexPages(), timeFromMicros(4000000000), []string{"live:1", "live:2", "live:3"}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			seedLegacyDatabase(t, releasedVersionStatements()...)
@@ -161,9 +165,46 @@ func TestCodexRescanKeepsOldCallsUntilNewOnesArrive(t *testing.T) {
 			if totals := sessionTotals(t, db, releasedLive); totals != "9 messages in 2ms" {
 				t.Fatalf("session has %s, want the old totals", totals)
 			}
-			ingestForTest(t, db, rescannedCodexPages("live:3")...)
-			if got, want := codexCalls(t, db, releasedLive), foldedCalls(scenario.later...); !reflect.DeepEqual(got, want) {
+			ingestForTest(t, db, rescannedCodexPagesFrom(scenario.later, "live:3")...)
+			if got, want := codexCalls(t, db, releasedLive), foldedCalls(scenario.want...); !reflect.DeepEqual(got, want) {
 				t.Fatalf("calls after the next scan = %v, want %v", got, want)
+			}
+		})
+	}
+}
+
+// 续写过的会话有好几份日志,读到哪份都不动它之前的旧调用:前面的日志可能已经不在,旧调用是仅有的一份。
+// 先读到哪份、重读多少遍,结果都一样。
+func TestEachLogKeepsTheCallsBeforeIt(t *testing.T) {
+	first := rescannedCodexPages("live:3", "live:5")
+	second := rescannedCodexPagesFrom(timeFromMicros(2000000000), "live:7")
+	for name, scenario := range map[string]struct {
+		logs [][]usage.IngestBatch
+		want []string
+	}{
+		"first log is gone":      {[][]usage.IngestBatch{second}, []string{"live:1", "live:7"}},
+		"first log read last":    {[][]usage.IngestBatch{second, first}, []string{"live:3", "live:5", "live:7"}},
+		"first log read first":   {[][]usage.IngestBatch{first, second}, []string{"live:3", "live:5", "live:7"}},
+		"later log has no calls": {[][]usage.IngestBatch{rescannedCodexPages(), first}, []string{"live:3", "live:5"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			seedLegacyDatabase(t, releasedVersionStatements()...)
+			db := convertForTest(t)
+			if err := db.WarmBucketCache(context.Background(), "UTC"); err != nil {
+				t.Fatal(err)
+			}
+			for range 2 {
+				for _, pages := range scenario.logs {
+					ingestForTest(t, db, pages...)
+				}
+				if got, want := codexCalls(t, db, releasedLive), foldedCalls(scenario.want...); !reflect.DeepEqual(got, want) {
+					t.Fatalf("calls = %v, want %v", got, want)
+				}
+			}
+			incremental := dumpUsageBuckets(t, db)
+			rebuildAllBucketsForTest(t, db)
+			if full := dumpUsageBuckets(t, db); !reflect.DeepEqual(incremental, full) {
+				t.Fatalf("buckets after replacement:\n%v\nfull rebuild:\n%v", incremental, full)
 			}
 		})
 	}
@@ -178,11 +219,15 @@ func TestRescannedCodexSessionKeepsCallsFromOtherSources(t *testing.T) {
 	reported.Requests[0].SourceID, reported.Attempts[0].SourceID = "otel", "otel"
 	reported.Attempts[0].EndedAt = reported.Attempts[0].EndedAt.Add(time.Second)
 	ingestForTest(t, db, reported)
+	before := requestForTest(t, db, "reported")
+	// 先读到的那份从遥测调用进行到一半时开始:它跨过这一刻,但不是被改写过的旧调用。
+	ingestForTest(t, db, rescannedCodexPagesFrom(callAt.Add(time.Second), "live:5")...)
 	ingestForTest(t, db, rescannedCodexPages("live:3")...)
-	if attempts := requestForTest(t, db, "reported").Attempts; len(attempts) != 1 {
-		t.Fatalf("reported call keeps %d attempts, want 1", len(attempts))
+	after := requestForTest(t, db, "reported")
+	if !reflect.DeepEqual(after.Summary, before.Summary) || !reflect.DeepEqual(after.Attempts, before.Attempts) {
+		t.Fatalf("reported call = %+v, want %+v", after, before)
 	}
-	want := append(foldedCalls("live:3"), "reported")
+	want := append(foldedCalls("live:3", "live:5"), "reported")
 	if got := codexCalls(t, db, releasedLive); !reflect.DeepEqual(got, want) {
 		t.Fatalf("calls = %v, want %v", got, want)
 	}
