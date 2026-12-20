@@ -14,6 +14,7 @@ import (
 
 	"cursor/internal/appdata"
 	"cursor/internal/usage"
+	"cursor/internal/usage/usagetest"
 )
 
 func TestReconcileCleansStaleTempAndReportsCrashFixtures(t *testing.T) {
@@ -114,6 +115,7 @@ func TestReconcileKeepsPendingBlobUntilIngestCommit(t *testing.T) {
 }
 
 func TestReconcileConcurrentIngestNeverDeletesReferencedBlob(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	setUsageHome(t)
 	ctx := context.Background()
 	dbStore, err := Open(ctx, appdata.UsageDatabasePath())

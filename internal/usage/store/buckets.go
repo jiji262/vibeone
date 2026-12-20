@@ -3,7 +3,6 @@ package store
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"fmt"
 	"sort"
 	"time"
@@ -86,55 +85,36 @@ func (store *Store) ensureBucketCache(ctx context.Context, timezone, version str
 		return err
 	}
 	defer tx.Rollback()
-	result, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO bucket_cache_timezones
-		(timezone,aggregation_version,created_at) VALUES (?,?,?)`, timezone, version, timestamp(nowUTC()))
+	zone, created, err := registerBucketZone(ctx, tx, timezone, version)
 	if err != nil {
-		return fmt.Errorf("register usage bucket cache: %w", err)
-	}
-	created, _ := result.RowsAffected()
-	if created == 0 {
-		return tx.Commit()
-	}
-	if err := store.rebuildBucketCacheTx(ctx, tx, timezone, version); err != nil {
 		return err
+	}
+	if created {
+		if err := store.rebuildBucketCacheTx(ctx, tx, zone); err != nil {
+			return err
+		}
 	}
 	return tx.Commit()
 }
 
 // RebuildCachedBuckets is the ingest/delete hook for every registered timezone.
 func (store *Store) RebuildCachedBuckets(ctx context.Context, options QueryOptions) error {
-	query := `SELECT timezone,aggregation_version FROM bucket_cache_timezones`
-	args := []any{}
-	if options.AggregationVersion != "" {
-		query += " WHERE aggregation_version=?"
-		args = append(args, options.AggregationVersion)
-	}
-	query += " ORDER BY timezone,aggregation_version"
-	rows, err := store.db.QueryContext(ctx, query, args...)
+	zones, err := registeredBucketZones(ctx, store.db)
 	if err != nil {
-		return fmt.Errorf("query cached usage timezones: %w", err)
-	}
-	keys := make([][2]string, 0)
-	for rows.Next() {
-		var key [2]string
-		if err := rows.Scan(&key[0], &key[1]); err != nil {
-			rows.Close()
-			return err
-		}
-		keys = append(keys, key)
-	}
-	if err := rows.Close(); err != nil {
 		return err
 	}
-	for _, key := range keys {
-		if err := store.rebuildOneBucketCache(ctx, key[0], key[1]); err != nil {
+	for _, zone := range zones {
+		if options.AggregationVersion != "" && zone.version != options.AggregationVersion {
+			continue
+		}
+		if err := store.rebuildOneBucketCache(ctx, zone); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func (store *Store) rebuildOneBucketCache(ctx context.Context, timezone, version string) error {
+func (store *Store) rebuildOneBucketCache(ctx context.Context, zone bucketZone) error {
 	if err := usageMutationMu.LockContext(ctx); err != nil {
 		return err
 	}
@@ -144,63 +124,52 @@ func (store *Store) rebuildOneBucketCache(ctx context.Context, timezone, version
 		return err
 	}
 	defer tx.Rollback()
-	if err := store.rebuildBucketCacheTx(ctx, tx, timezone, version); err != nil {
+	if err := store.rebuildBucketCacheTx(ctx, tx, zone); err != nil {
 		return err
 	}
 	return tx.Commit()
 }
 
-func (store *Store) rebuildBucketCacheTx(ctx context.Context, tx *sql.Tx, timezone, version string) error {
-	location, err := time.LoadLocation(timezone)
+func (store *Store) rebuildBucketCacheTx(ctx context.Context, tx *sql.Tx, zone bucketZone) error {
+	location, err := time.LoadLocation(zone.timezone)
 	if err != nil {
 		return fmt.Errorf("load usage bucket timezone: %w", err)
 	}
-	if _, err := tx.ExecContext(ctx, `DELETE FROM usage_buckets
-		WHERE timezone=? AND aggregation_version=?`, timezone, version); err != nil {
+	if _, err := tx.ExecContext(ctx, "DELETE FROM bucket_rows WHERE zone=?", zone.id); err != nil {
 		return err
 	}
 	facts, err := queryAllAggregateFacts(ctx, tx)
 	if err != nil {
 		return err
 	}
+	writer := newBucketWriter(tx, zone)
 	groups := groupAggregateFacts(facts)
 	for dimensions, items := range groups {
 		values := cacheGroupValues(items, location)
-		buckets := aggregate.BuildBuckets(values.facts, aggregate.Options{Location: location, Version: version})
+		buckets := aggregate.BuildBuckets(values.facts, aggregate.Options{Location: location, Version: zone.version})
 		for _, bucket := range buckets {
 			start := timestamp(bucket.StartAt)
 			metrics := cachedBucketMetrics{Bucket: bucket, Kpis: values.kpis[start],
 				PriceCoverage: values.coverage[start], KnownCostMicroUSD: values.knownCosts[start],
 				LatencyMillis: values.latencies[start]}
 			metrics.Kpis.P95LatencyMillis = percentile95(append([]int64(nil), metrics.LatencyMillis...))
-			if err := insertCachedBucket(ctx, tx, dimensions, metrics); err != nil {
+			if err := writer.insert(ctx, dimensions, metrics); err != nil {
 				return err
 			}
 		}
 	}
-	return nil
+	// 删除数据后走的也是这次重建:项目名这类文本没有桶再引用,就不该留着。
+	_, err = deleteRows(ctx, tx, "DELETE FROM bucket_dims WHERE id NOT IN (SELECT dim FROM bucket_rows)", nil)
+	return err
 }
 
 func (store *Store) rebuildRegisteredBucketCachesTx(ctx context.Context, tx *sql.Tx) error {
-	rows, err := tx.QueryContext(ctx, `SELECT timezone,aggregation_version
-		FROM bucket_cache_timezones ORDER BY timezone,aggregation_version`)
+	zones, err := registeredBucketZones(ctx, tx)
 	if err != nil {
-		return fmt.Errorf("query registered usage bucket caches: %w", err)
-	}
-	keys := make([][2]string, 0)
-	for rows.Next() {
-		var key [2]string
-		if err := rows.Scan(&key[0], &key[1]); err != nil {
-			rows.Close()
-			return err
-		}
-		keys = append(keys, key)
-	}
-	if err := rows.Close(); err != nil {
 		return err
 	}
-	for _, key := range keys {
-		if err := store.rebuildBucketCacheTx(ctx, tx, key[0], key[1]); err != nil {
+	for _, zone := range zones {
+		if err := store.rebuildBucketCacheTx(ctx, tx, zone); err != nil {
 			return err
 		}
 	}
@@ -247,25 +216,6 @@ func cacheGroupValues(items []aggregateFact, location *time.Location) cachedGrou
 		values.latencies[start] = append(values.latencies[start], item.latencyMillis...)
 	}
 	return values
-}
-
-func insertCachedBucket(ctx context.Context, tx *sql.Tx, dimensions aggregateDimensions, value cachedBucketMetrics) error {
-	value.MetricsVersion = cachedBucketMetricsVersion
-	metrics, err := json.Marshal(value)
-	if err != nil {
-		return err
-	}
-	_, err = tx.ExecContext(ctx, `INSERT INTO usage_buckets
-		(timezone,aggregation_version,bucket_start_utc,bucket_end_utc,source_tool,model,
-		 project,device_id,terminal_id,capture_level,dimensions,provenance_sources_json,metrics_json,rebuilt_at)
-		VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, value.Bucket.Timezone, value.Bucket.Version, timestamp(value.Bucket.StartAt),
-		timestamp(bucketEnd(value.Bucket)), dimensions.source, dimensions.model,
-		dimensions.project, dimensions.device, dimensions.terminal, dimensions.capture,
-		"{}", dimensions.provenance, string(metrics), timestamp(nowUTC()))
-	if err != nil {
-		return fmt.Errorf("insert usage bucket: %w", err)
-	}
-	return nil
 }
 
 func bucketEnd(bucket aggregate.Bucket) time.Time {

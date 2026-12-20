@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"cursor/internal/usage"
+	"cursor/internal/usage/usagetest"
 )
 
 func TestSearchIndexesTextEvidenceAndBinaryMetadataOnly(t *testing.T) {
@@ -59,9 +60,7 @@ func TestSearchRejectsFTSSyntaxInjection(t *testing.T) {
 func TestRebuildSearchIndexRestoresFactAndExtractedFields(t *testing.T) {
 	db := openTestStore(t)
 	seedQueryFacts(t, db)
-	if _, err := db.db.Exec(`UPDATE network_attempts SET error='wire failure' WHERE id='attempt-1'`); err != nil {
-		t.Fatal(err)
-	}
+	ingestAttemptError(t, db, "wire failure")
 	fields := []string{SearchFieldPrompt, SearchFieldResponse, SearchFieldTool,
 		SearchFieldHeader, SearchFieldRawJSON}
 	documents := make([]SearchDocument, 0, len(fields))
@@ -81,12 +80,21 @@ func TestRebuildSearchIndexRestoresFactAndExtractedFields(t *testing.T) {
 	}
 }
 
-func TestAutomaticSearchDocumentsTrackProvenance(t *testing.T) {
-	db := openTestStore(t)
-	seedQueryFacts(t, db)
-	if _, err := db.db.Exec(`UPDATE network_attempts SET error='automatic wire error' WHERE id='attempt-1'`); err != nil {
+// ingestAttemptError 让 attempt-1 的后一次采集带上报错,其余内容归并时保持原样。
+func ingestAttemptError(t *testing.T, db *Store, message string) {
+	t.Helper()
+	if err := db.Ingest(context.Background(), usage.IngestBatch{Status: usage.CollectStatusComplete,
+		Attempts: []usage.NetworkAttempt{{ID: "attempt-1", RequestID: "request-1", Error: message,
+			CaptureLevel: usage.CaptureLevelTransportFull}}}); err != nil {
 		t.Fatal(err)
 	}
+}
+
+func TestAutomaticSearchDocumentsTrackProvenance(t *testing.T) {
+	usagetest.WithRawEvidence(t)
+	db := openTestStore(t)
+	seedQueryFacts(t, db)
+	ingestAttemptError(t, db, "automatic wire error")
 	binaryID := usage.ComputeArtifactID([]byte("automatic binary"))
 	if err := db.Ingest(context.Background(), usage.IngestBatch{Status: usage.CollectStatusComplete,
 		Artifacts: []usage.Artifact{{ID: binaryID, SourceID: usage.SourceCodex, MediaType: "application/x-automatic", SizeBytes: 16,

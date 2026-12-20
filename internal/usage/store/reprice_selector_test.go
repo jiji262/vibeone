@@ -3,7 +3,6 @@ package store
 import (
 	"context"
 	"slices"
-	"strings"
 	"testing"
 
 	"cursor/internal/usage"
@@ -67,20 +66,10 @@ func TestListRepriceCandidatesPagesAllRangesByCallTime(t *testing.T) {
 	}
 }
 
-// 带上按来源选行后,仍顺着请求时间索引走、不对全部候选排序(判据同 Batch 1 的
-// TestRepriceCandidateQueryWalksRequestTimeIndex)。
-func TestRepriceCandidateQueryBySourceWalksRequestTimeIndex(t *testing.T) {
-	db := openTestStore(t)
-	condition, args := repriceCondition(usage.RepriceSelector{Unpriced: true,
+// 带上按来源选行后,仍顺着时间走、不对全部候选排序。
+func TestRepriceCandidateQueryBySourceWalksCallTime(t *testing.T) {
+	requireRepricePlanWalksCallTime(t, usage.RepriceSelector{Unpriced: true,
 		Sources: []string{string(pricing.CostSourceCommunity)}})
-	cursor := repriceCursor{startedAt: 1, requestID: "request", attemptID: "attempt"}
-	for _, item := range []repriceCursor{{}, cursor} {
-		statement, statementArgs := repriceCandidateQuery(condition, args, item, defaultRepriceListLimit)
-		plan := explainQueryPlan(t, db, statement, statementArgs)
-		if !strings.Contains(plan, "logical_requests_time_id_idx") || strings.Contains(plan, "TEMP B-TREE FOR ORDER BY") {
-			t.Fatalf("reprice candidate plan sorts every candidate:\n%s", plan)
-		}
-	}
 }
 
 // 写回重算结果时来源跟着冻结价一起改:社区价行被精选表接管后必须变成 catalog。
@@ -104,4 +93,15 @@ func TestApplyRepricedAttemptsWritesCostSource(t *testing.T) {
 // exactSnapshotModel 是 seedCostSourceFacts 里 attempt-exact 的 (快照, 原始模型名)。
 func exactSnapshotModel() usage.SnapshotModel {
 	return usage.SnapshotModel{SnapshotID: pricingSnapshotFact().ID, Model: "gpt-5"}
+}
+
+func assertCostSource(t *testing.T, db *Store, attemptID, want string) {
+	t.Helper()
+	var got string
+	if err := db.db.QueryRow(`SELECT cost_source FROM network_attempts WHERE id=?`, attemptID).Scan(&got); err != nil {
+		t.Fatal(err)
+	}
+	if got != want {
+		t.Fatalf("%s cost_source = %q, want %q", attemptID, got, want)
+	}
 }

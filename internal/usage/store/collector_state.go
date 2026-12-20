@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"time"
 
@@ -15,30 +16,40 @@ func (store *Store) LoadCheckpoint(ctx context.Context, collectorID, scope strin
 	if store == nil || store.db == nil {
 		return usage.CollectorCheckpoint{}, false, fmt.Errorf("usage store is closed")
 	}
-	const query = `SELECT collector_id, scope, cursor, path, offset, tail_hash, updated_at
-		FROM collector_cursors WHERE collector_id=? AND scope=?`
-	var item usage.CollectorCheckpoint
-	var updatedAt int64
-	err := store.db.QueryRowContext(ctx, query, collectorID, scope).Scan(
-		&item.CollectorID, &item.Scope, &item.Cursor, &item.Path, &item.Offset, &item.TailHash, &updatedAt)
-	if err == sql.ErrNoRows {
+	item, err := scanCheckpoint(store.db.QueryRowContext(ctx,
+		"SELECT "+checkpointColumns+" FROM collector_cursors WHERE collector_id=? AND scope=?", collectorID, scope))
+	if errors.Is(err, sql.ErrNoRows) {
 		return usage.CollectorCheckpoint{}, false, nil
 	}
 	if err != nil {
 		return usage.CollectorCheckpoint{}, false, fmt.Errorf("load collector checkpoint: %w", err)
 	}
-	item.UpdatedAt = time.UnixMicro(updatedAt).UTC()
 	return item, true, nil
 }
 
+const checkpointColumns = "collector_id,scope,cursor,path,offset,tail_hash,updated_at"
+
+func scanCheckpoint(row rowScanner) (usage.CollectorCheckpoint, error) {
+	var item usage.CollectorCheckpoint
+	var cursor []byte
+	var updatedAt int64
+	err := row.Scan(&item.CollectorID, &item.Scope, &cursor, &item.Path, &item.Offset, &item.TailHash, &updatedAt)
+	if err == nil {
+		item.Cursor, err = unpackText(cursor)
+	}
+	item.UpdatedAt = time.UnixMicro(updatedAt).UTC()
+	return item, err
+}
+
 // IsTombstoned reports whether a canonical identity was explicitly deleted.
+// 会话、请求的墓碑存折过的编号,证据的墓碑存原编号,两种都查。
 func (store *Store) IsTombstoned(ctx context.Context, identity string) (bool, error) {
 	if store == nil || store.db == nil {
 		return false, fmt.Errorf("usage store is closed")
 	}
 	var exists int
 	err := store.db.QueryRowContext(ctx,
-		"SELECT EXISTS(SELECT 1 FROM tombstones WHERE canonical_id=?)", identity).Scan(&exists)
+		"SELECT EXISTS(SELECT 1 FROM tombstones WHERE canonical_id IN (?,?))", identity, usage.CompactID(identity)).Scan(&exists)
 	if err != nil {
 		return false, fmt.Errorf("query usage tombstone: %w", err)
 	}
@@ -50,21 +61,18 @@ func (store *Store) IsTombstoned(ctx context.Context, identity string) (bool, er
 // 逐文件 LoadCheckpoint 点查在 5800 个候选的跳过循环里是主要往返成本,
 // run 开始一次装入内存后每候选只剩 map 查找。
 func (store *Store) ListCheckpoints(ctx context.Context, collectorID string) (map[string]usage.CollectorCheckpoint, error) {
-	rows, err := store.db.QueryContext(ctx, `SELECT collector_id, scope, cursor, path, offset, tail_hash, updated_at
-		FROM collector_cursors WHERE collector_id=?`, collectorID)
+	rows, err := store.db.QueryContext(ctx,
+		"SELECT "+checkpointColumns+" FROM collector_cursors WHERE collector_id=?", collectorID)
 	if err != nil {
 		return nil, fmt.Errorf("list collector checkpoints: %w", err)
 	}
 	defer rows.Close()
 	checkpoints := make(map[string]usage.CollectorCheckpoint)
 	for rows.Next() {
-		var item usage.CollectorCheckpoint
-		var updatedAt int64
-		if err := rows.Scan(&item.CollectorID, &item.Scope, &item.Cursor, &item.Path,
-			&item.Offset, &item.TailHash, &updatedAt); err != nil {
+		item, err := scanCheckpoint(rows)
+		if err != nil {
 			return nil, fmt.Errorf("scan collector checkpoint: %w", err)
 		}
-		item.UpdatedAt = time.UnixMicro(updatedAt).UTC()
 		checkpoints[item.Scope] = item
 	}
 	return checkpoints, rows.Err()

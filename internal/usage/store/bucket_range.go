@@ -9,20 +9,21 @@ import (
 	"cursor/internal/usage/aggregate"
 )
 
-func (store *Store) rebuildBucketStartTx(ctx context.Context, tx *sql.Tx, location *time.Location,
-	version string, start time.Time) error {
+func (store *Store) rebuildBucketStartTx(ctx context.Context, writer bucketWriter,
+	location *time.Location, start time.Time) error {
 	end := nextBucketStart(start, location)
-	if _, err := tx.ExecContext(ctx, `DELETE FROM usage_buckets WHERE timezone=? AND aggregation_version=?
-		AND bucket_start_utc=?`, location.String(), version, timestamp(start)); err != nil {
+	if _, err := writer.tx.ExecContext(ctx, "DELETE FROM bucket_rows WHERE zone=? AND bucket_start_utc=?",
+		writer.zone.id, timestamp(start)); err != nil {
 		return err
 	}
-	facts, err := queryAggregateFactsBetween(ctx, tx, latencyTimeRange{start, end})
+	facts, err := queryAggregateFactsBetween(ctx, writer.tx, latencyTimeRange{start, end})
 	if err != nil {
 		return err
 	}
 	for dimensions, items := range groupAggregateFacts(facts) {
 		values := cacheGroupValues(items, location)
-		for _, bucket := range aggregate.BuildBuckets(values.facts, aggregate.Options{Location: location, Version: version}) {
+		options := aggregate.Options{Location: location, Version: writer.zone.version}
+		for _, bucket := range aggregate.BuildBuckets(values.facts, options) {
 			if !bucket.StartAt.Equal(start) {
 				continue
 			}
@@ -31,7 +32,7 @@ func (store *Store) rebuildBucketStartTx(ctx context.Context, tx *sql.Tx, locati
 				PriceCoverage: values.coverage[key], KnownCostMicroUSD: values.knownCosts[key],
 				LatencyMillis: values.latencies[key]}
 			metrics.Kpis.P95LatencyMillis = percentile95(append([]int64(nil), metrics.LatencyMillis...))
-			if err := insertCachedBucket(ctx, tx, dimensions, metrics); err != nil {
+			if err := writer.insert(ctx, dimensions, metrics); err != nil {
 				return err
 			}
 		}
@@ -95,8 +96,7 @@ func queryAggregateFactsWindow(ctx context.Context, tx *sql.Tx, window aggregate
 
 func querySessionAggregateFactsWindow(ctx context.Context, tx *sql.Tx,
 	window aggregateFactWindow) ([]aggregateFact, error) {
-	rows, err := tx.QueryContext(ctx, "SELECT "+sessionColumns+`,
-		EXISTS(SELECT 1 FROM logical_requests r WHERE r.session_id=s.id) FROM sessions s
+	rows, err := tx.QueryContext(ctx, "SELECT "+sessionColumns+`,s.request_count>0 FROM sessions s
 		WHERE s.started_at>=? AND s.started_at<?`, timestamp(window.start), timestamp(window.end))
 	if err != nil {
 		return nil, err
@@ -129,7 +129,7 @@ func queryRequestAggregateFactsBetween(ctx context.Context, tx *sql.Tx,
 	metrics := attemptMetricsSQL(`JOIN logical_requests selected ON selected.id=a.request_id
 		WHERE selected.started_at>=? AND selected.started_at<?`)
 	query := "SELECT " + requestColumns + "," + requestMetricsColumns + ` FROM logical_requests r
-		LEFT JOIN sessions s ON s.id=r.session_id LEFT JOIN (` + metrics + `) m ON m.request_id=r.id
+		LEFT JOIN sessions s ON s.session_row=r.session_row LEFT JOIN (` + metrics + `) m ON m.request_id=r.id
 		WHERE r.started_at>=? AND r.started_at<? ORDER BY r.started_at,r.id`
 	args := []any{timestamp(start), timestamp(end), timestamp(start), timestamp(end)}
 	rows, err := tx.QueryContext(ctx, query, args...)

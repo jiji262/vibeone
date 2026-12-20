@@ -97,7 +97,7 @@ func usageRestartCounts(t *testing.T, path string) (int, int) {
 	}
 	defer database.Close()
 	var generations, requests int
-	if err := database.QueryRow(`SELECT COUNT(*) FROM discovery_record_generations`).Scan(&generations); err != nil {
+	if err := database.QueryRow(`SELECT COUNT(*) FROM discovery_generations`).Scan(&generations); err != nil {
 		t.Fatal(err)
 	}
 	if err := database.QueryRow(`SELECT COUNT(*) FROM logical_requests`).Scan(&requests); err != nil {

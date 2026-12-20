@@ -135,6 +135,12 @@ func (client *inProcessUsageClient) Delete(ctx context.Context, scope usage.Dele
 	})
 }
 
+func (client *inProcessUsageClient) RemoveLegacyDatabase(ctx context.Context) (usage.LegacyDatabaseRemoval, error) {
+	return inProcessCall(client, ctx, func(service agent.Service) (usage.LegacyDatabaseRemoval, error) {
+		return service.RemoveLegacyDatabase(ctx)
+	})
+}
+
 func (client *inProcessUsageClient) GetHealth(ctx context.Context) (usage.Health, error) {
 	return inProcessCall(client, ctx, func(service agent.Service) (usage.Health, error) {
 		return service.GetHealth(ctx)

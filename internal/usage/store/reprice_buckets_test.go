@@ -58,9 +58,11 @@ func TestApplyRepricedAttemptsLeavesUnrelatedBuckets(t *testing.T) {
 		t.Fatal(err)
 	}
 	sentinel := latencyFilter().FromUTC.Add(sentinelBucketOffset)
-	if _, err := db.db.Exec(`INSERT INTO usage_buckets (timezone,aggregation_version,bucket_start_utc,
-		bucket_end_utc,source_tool,metrics_json,rebuilt_at) VALUES ('UTC',?,?,?,'sentinel','{}',0)`,
-		defaultAggregationVersion, timestamp(sentinel), timestamp(sentinel.Add(30*time.Minute))); err != nil {
+	zones, err := registeredBucketZones(context.Background(), db.db)
+	if err != nil || len(zones) != 1 {
+		t.Fatalf("registered zones = %v, %v", zones, err)
+	}
+	if err := insertSentinelBucket(db, zones[0], sentinel); err != nil {
 		t.Fatal(err)
 	}
 	page, err := db.ListRepriceCandidates(context.Background(),

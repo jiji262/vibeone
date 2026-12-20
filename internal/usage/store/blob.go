@@ -97,7 +97,7 @@ func writeBlobTemp(ctx context.Context, source io.Reader) (relative, id string, 
 	// 去掉它不减少任何顺序保障: publishBlobTemp → FinalizeUsageAtomic 在 rename 前
 	// 仍做一次普通 unix.Fsync(文件)、rename 后 fsync 双方父目录 —— 被删掉的只是
 	// 这次重复且最贵的全量落盘。blob 本就是派生缓存: 内容寻址(sha256)+ gzip CRC,
-	// 断电截断可在读取与启动对账时检测,损坏按既定原则整体重扫重建;usage.db 本体
+	// 断电截断可在读取与启动对账时检测,损坏按既定原则整体重扫重建;用量账本本体
 	// 也只是 synchronous(NORMAL)。
 	if err := file.Close(); err != nil {
 		return "", "", 0, fmt.Errorf("close usage blob temp: %w", err)

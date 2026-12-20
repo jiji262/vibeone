@@ -5,9 +5,11 @@ import (
 	"testing"
 
 	"cursor/internal/usage"
+	"cursor/internal/usage/usagetest"
 )
 
 func TestDeleteSharedArtifactPurgesDerivedRawFTSInBothDirections(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	for _, test := range []struct {
 		name, entityType, entityID, deleted, retained, secret string
 	}{

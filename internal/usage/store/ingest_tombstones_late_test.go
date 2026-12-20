@@ -10,11 +10,13 @@ import (
 
 	"cursor/internal/appdata"
 	"cursor/internal/usage"
+	"cursor/internal/usage/usagetest"
 )
 
 const lateTombstoneArtifactID = "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
 
 func TestIngestDropsLateObservationForDeletedEventBeforePublish(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	for _, identity := range []string{"request:deleted-request", "session:deleted-session"} {
 		t.Run(identity, func(t *testing.T) {
 			store := openTestStore(t)
@@ -41,6 +43,7 @@ func TestIngestDropsLateObservationForDeletedEventBeforePublish(t *testing.T) {
 }
 
 func TestDeleteDropsLateAttemptObservationBeforeCASPublish(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	for _, identity := range []string{"request:deleted-request", "session:deleted-session"} {
 		t.Run(identity, func(t *testing.T) {
 			setUsageHome(t)
@@ -89,6 +92,7 @@ func lateTombstoneRawArtifact(content []byte) usage.Artifact {
 }
 
 func TestDeleteRemovesObservationWhoseSubjectIsDeletedEvent(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	store := openTestStore(t)
 	at := time.Unix(10, 0).UTC()
 	artifact := usage.Artifact{ID: lateTombstoneArtifactID, SourceID: usage.SourceCodex,

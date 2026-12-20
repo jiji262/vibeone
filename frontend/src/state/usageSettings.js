@@ -184,6 +184,8 @@ function createServiceActions(store, context, api) {
       if (!id) throw new Error("导出没有生成文件");
       return text(await api.saveExport(id));
     }),
+    // 返回 changed 时后端一个文件都没删,但占用可能变了,同样重读状态。
+    removeLegacyDatabase: () => run("RemoveUsageLegacyDatabase", async () => { const result = await api.removeLegacyDatabase(); await refreshHealth(); return result; }),
     deleteIdentities(identities) { const scope = deleteScope((Array.isArray(identities) ? identities : []).filter(validIdentity)); return scope.identities.length ? run("DeleteUsage", () => api.remove(scope)) : Promise.resolve(null); },
   };
 }

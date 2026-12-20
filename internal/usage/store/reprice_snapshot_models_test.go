@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"errors"
 	"reflect"
 	"testing"
 	"time"
@@ -53,12 +54,12 @@ func seedSnapshotModelFixture(t *testing.T) *Store {
 	}
 	priceFixtureAttempt(t, db, "attempt-a", repriceFixtureSnapshot)
 	priceFixtureAttempt(t, db, "attempt-b", repriceFixtureSnapshot)
-	if _, err := db.db.Exec(`UPDATE network_attempts SET model='claude-opus-next' WHERE id='attempt-b'`); err != nil {
-		t.Fatal(err)
-	}
+	renamed := editStoredAttempt(db, "attempt-b", func(item *usage.NetworkAttempt) { item.Model = "claude-opus-next" })
 	// 未定价但带快照(估不出精确价时也会记快照)的行不算「已定价」。
-	if _, err := db.db.Exec(`UPDATE network_attempts SET model='claude-opus-uncovered', pricing_snapshot_id=?
-		WHERE id='attempt-c'`, repriceFixtureSnapshot); err != nil {
+	uncovered := editStoredAttempt(db, "attempt-c", func(item *usage.NetworkAttempt) {
+		item.Model, item.PricingSnapshotID = "claude-opus-uncovered", repriceFixtureSnapshot
+	})
+	if err := errors.Join(renamed, uncovered); err != nil {
 		t.Fatal(err)
 	}
 	return db

@@ -4,9 +4,7 @@ package store
 import (
 	"context"
 	"database/sql"
-	"embed"
 	"fmt"
-	"io/fs"
 	"net/url"
 	"path/filepath"
 	"runtime"
@@ -16,9 +14,6 @@ import (
 )
 
 const sqliteBusyTimeoutMS = 5000
-
-//go:embed migrations/*.sql
-var migrationFiles embed.FS
 
 // Store owns the local usage database connection pool.
 type Store struct {
@@ -35,11 +30,9 @@ type Store struct {
 	// 同步挡在 Open 里会让首个查询超时(进程内运行时下用户直接看到报错),
 	// 因此改为后台执行;Close 先取消再等待,避免关库竞争。
 	maintenanceDone chan struct{}
-	discoveryWake   chan struct{}
-	discoveryDone   chan struct{}
 }
 
-// Open prepares a private SQLite WAL database and applies all migrations.
+// Open prepares a private SQLite WAL database and applies missing schema files.
 func Open(ctx context.Context, path string) (*Store, error) {
 	path = strings.TrimSpace(path)
 	if path == "" {
@@ -75,7 +68,6 @@ func (store *Store) startBackgroundMaintenance() {
 	store.lifetime, store.cancelLifetime = context.WithCancel(context.Background())
 	done := make(chan struct{})
 	store.maintenanceDone = done
-	store.startDiscoveryMaintenance()
 	go func() {
 		defer close(done)
 		store.recoverMaintenanceOnOpen(store.lifetime)
@@ -98,6 +90,10 @@ func (store *Store) initialize(ctx context.Context) error {
 	if err := store.db.PingContext(ctx); err != nil {
 		return fmt.Errorf("ping usage database: %w", err)
 	}
+	// 先认清文件再动它:旧布局或更新版本写的库,连 WAL 开关都不碰。
+	if _, err := embeddedLedgerSchema.pending(ctx, store.db); err != nil {
+		return err
+	}
 	var mode string
 	if err := store.db.QueryRowContext(ctx, "PRAGMA journal_mode=WAL").Scan(&mode); err != nil {
 		return fmt.Errorf("enable usage WAL: %w", err)
@@ -105,10 +101,7 @@ func (store *Store) initialize(ctx context.Context) error {
 	if strings.ToLower(mode) != "wal" {
 		return fmt.Errorf("enable usage WAL: got %q", mode)
 	}
-	if err := store.migrate(ctx); err != nil {
-		return err
-	}
-	if err := store.factsOnlyPruneFinalize(ctx); err != nil {
+	if err := embeddedLedgerSchema.apply(ctx, store.db); err != nil {
 		return err
 	}
 	if err := store.vacuumIfBloated(ctx); err != nil {
@@ -117,42 +110,9 @@ func (store *Store) initialize(ctx context.Context) error {
 	return secureSQLiteFiles(store.path)
 }
 
-// factsOnlyPruneFinalize 是 011 迁移的收尾:内容表删除经触发器给 FTS 倒排追加
-// 了同体量的墓碑,这里对两张 FTS 整表 'delete-all' 复位并落一次性标记。
-// 特殊命令与条件标记没法写进纯 SQL 迁移(迁移每次启动重放),故收尾在 Go 侧。
-func (store *Store) factsOnlyPruneFinalize(ctx context.Context) error {
-	var done bool
-	if err := store.db.QueryRowContext(ctx,
-		`SELECT EXISTS (SELECT 1 FROM facts_only_prune_done)`).Scan(&done); err != nil {
-		return fmt.Errorf("read facts-only prune marker: %w", err)
-	}
-	if done {
-		return nil
-	}
-	tx, err := store.db.BeginTx(ctx, nil)
-	if err != nil {
-		return fmt.Errorf("begin facts-only prune finalize: %w", err)
-	}
-	for _, statement := range []string{
-		`INSERT INTO usage_origin_fts(usage_origin_fts) VALUES('delete-all')`,
-		`INSERT INTO usage_fts(usage_fts) VALUES('delete-all')`,
-		`INSERT INTO facts_only_prune_done(done) VALUES (1)`,
-	} {
-		if _, err := tx.ExecContext(ctx, statement); err != nil {
-			_ = tx.Rollback()
-			return fmt.Errorf("finalize facts-only prune: %w", err)
-		}
-	}
-	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("commit facts-only prune finalize: %w", err)
-	}
-	return nil
-}
-
 // vacuumIfBloated 在空闲页占比超过 1/5 时整库 VACUUM 回收文件体积。
-// 011 迁移清掉证据/搜索层后,存量库有约七成页面进入 freelist——不 VACUUM
-// 文件不会缩小。用 WithoutCancel:启动 ctx 可能带短超时,而大库回收要分钟级;
-// 中断也安全(VACUUM 事务性,进程被杀只是放弃本次)。
+// 用户删数据、扫描索引换代都会留下空闲页,不 VACUUM 文件不会缩小。用 WithoutCancel:
+// 启动 ctx 可能带短超时;中断也安全(VACUUM 事务性,进程被杀只是放弃本次)。
 func (store *Store) vacuumIfBloated(ctx context.Context) error {
 	var pageCount, freeCount int64
 	if err := store.db.QueryRowContext(ctx, "PRAGMA page_count").Scan(&pageCount); err != nil {
@@ -170,42 +130,12 @@ func (store *Store) vacuumIfBloated(ctx context.Context) error {
 	return nil
 }
 
-func (store *Store) migrate(ctx context.Context) error {
-	tx, err := store.db.BeginTx(ctx, nil)
-	if err != nil {
-		return fmt.Errorf("begin usage migration: %w", err)
-	}
-	paths, err := fs.Glob(migrationFiles, "migrations/*.sql")
-	if err != nil {
-		_ = tx.Rollback()
-		return fmt.Errorf("list usage migrations: %w", err)
-	}
-	for _, path := range paths {
-		schema, readErr := migrationFiles.ReadFile(path)
-		if readErr != nil {
-			_ = tx.Rollback()
-			return fmt.Errorf("read usage migration %s: %w", path, readErr)
-		}
-		if _, execErr := tx.ExecContext(ctx, string(schema)); execErr != nil {
-			_ = tx.Rollback()
-			return fmt.Errorf("apply usage migration %s: %w", path, execErr)
-		}
-		if followUp := migrationFollowUps[path]; followUp != nil {
-			if err := followUp(ctx, tx); err != nil {
-				_ = tx.Rollback()
-				return fmt.Errorf("apply usage migration %s: %w", path, err)
-			}
-		}
-	}
-	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("commit usage migration: %w", err)
-	}
-	return nil
+func sqliteFileURI(path string) string {
+	return (&url.URL{Scheme: "file", Path: filepath.ToSlash(path)}).String()
 }
 
 func sqliteDSN(path string) string {
-	dsn := &url.URL{Scheme: "file", Path: filepath.ToSlash(path)}
-	query := dsn.Query()
+	query := url.Values{}
 	query.Add("_pragma", "foreign_keys(1)")
 	query.Add("_pragma", fmt.Sprintf("busy_timeout(%d)", sqliteBusyTimeoutMS))
 	query.Add("_pragma", "synchronous(NORMAL)")
@@ -216,8 +146,7 @@ func sqliteDSN(path string) string {
 	// 只影响写:驱动对 opts.ReadOnly 跳过 immediate(modernc tx.go:23),而 dashboard.go
 	// 与 query_snapshot.go 的读路径都已显式声明 ReadOnly,仍走 WAL 快照读、不被写者阻塞。
 	query.Add("_txlock", "immediate")
-	dsn.RawQuery = query.Encode()
-	return dsn.String()
+	return sqliteFileURI(path) + "?" + query.Encode()
 }
 
 // Close releases the database connection pool.
@@ -228,9 +157,6 @@ func (store *Store) Close() error {
 	store.CancelBackgroundWork()
 	if store.maintenanceDone != nil {
 		<-store.maintenanceDone
-	}
-	if store.discoveryDone != nil {
-		<-store.discoveryDone
 	}
 	return store.db.Close()
 }

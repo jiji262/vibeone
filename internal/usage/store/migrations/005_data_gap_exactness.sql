@@ -1,4 +1,0 @@
-CREATE TABLE IF NOT EXISTS data_gap_exactness (
-    id TEXT PRIMARY KEY REFERENCES data_gaps(id) ON DELETE CASCADE,
-    exact INTEGER NOT NULL DEFAULT 0 CHECK(exact IN (0, 1))
-);

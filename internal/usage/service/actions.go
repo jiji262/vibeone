@@ -78,6 +78,11 @@ func (service *Service) Delete(ctx context.Context, scope usage.DeleteScope) (us
 	})
 }
 
+// RemoveLegacyDatabase 删除已转换的旧用量库,只在用户确认后调用。
+func (service *Service) RemoveLegacyDatabase(ctx context.Context) (usage.LegacyDatabaseRemoval, error) {
+	return withMutation(service, ctx, "remove legacy usage database", service.repository.RemoveLegacyDatabase)
+}
+
 func (service *Service) SetAgentEnabled(ctx context.Context, enabled bool) (usage.AgentControlResult, error) {
 	return withMutation(service, ctx, "set usage agent", func(operationContext context.Context) (usage.AgentControlResult, error) {
 		if err := service.agent.SetEnabled(operationContext, enabled); err != nil {

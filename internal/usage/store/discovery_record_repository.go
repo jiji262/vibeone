@@ -21,9 +21,6 @@ func (repository *DiscoveryIndexRepository) BeginRecordStage(ctx context.Context
 	if err := collector.ValidateDiscoveryIndexMetadata(metadata); err != nil {
 		return collector.DiscoveryRecordStage{}, err
 	}
-	if err := ctx.Err(); err != nil {
-		return collector.DiscoveryRecordStage{}, err
-	}
 	stage, err := newDiscoveryRecordStage(metadata)
 	if err != nil {
 		return collector.DiscoveryRecordStage{}, err
@@ -49,29 +46,9 @@ func (repository *DiscoveryIndexRepository) AppendRecordPage(ctx context.Context
 	if err := collector.ValidateDiscoveryRecordPage(records); err != nil {
 		return err
 	}
-	page := compactDiscoveryPage(records)
 	return repository.mutate(ctx, func(tx *sql.Tx) error {
-		mutation := discoveryRecordMutation{ctx: ctx, tx: tx}
-		return appendDiscoveryRecordPage(mutation, stage, page)
+		return appendDiscoveryRecordPage(discoveryRecordMutation{ctx: ctx, tx: tx}, stage, records)
 	})
-}
-
-// 同一文件内得分最高、同分最早的行才可能成为全局胜者。保留页尾供下一页校验。
-func compactDiscoveryPage(records []collector.DiscoveryRecord) []collector.DiscoveryRecord {
-	best := make(map[string]int, len(records))
-	for index, record := range records {
-		previous, found := best[record.Key]
-		if !found || record.Score > records[previous].Score {
-			best[record.Key] = index
-		}
-	}
-	page := make([]collector.DiscoveryRecord, 0, len(best)+1)
-	for index, record := range records {
-		if best[record.Key] == index || index == len(records)-1 {
-			page = append(page, record)
-		}
-	}
-	return page
 }
 
 func (repository *DiscoveryIndexRepository) AbortRecordStages(ctx context.Context,
@@ -89,7 +66,7 @@ func (repository *DiscoveryIndexRepository) AbortRecordStages(ctx context.Contex
 		return nil
 	}
 	return repository.mutate(ctx, func(tx *sql.Tx) error {
-		return abortDiscoveryRecordStages(ctx, tx, stages)
+		return abortDiscoveryRecordStages(discoveryRecordMutation{ctx: ctx, tx: tx}, stages)
 	})
 }
 
@@ -104,13 +81,12 @@ func newDiscoveryRecordStage(metadata collector.DiscoveryIndexMetadata) (collect
 func insertDiscoveryRecordStage(ctx context.Context, tx *sql.Tx,
 	stage collector.DiscoveryRecordStage,
 ) error {
-	const query = `INSERT INTO discovery_record_generations(
-		generation_id,source_id,index_version,parser_version,path,file_id,size_bytes,
-		modified_at,change_token,state,created_at) VALUES(?,?,?,?,?,?,?,?,?,'staging',?)`
+	const query = `INSERT INTO discovery_generations(stage,source_id,index_version,parser_version,path,
+		file_id,size_bytes,modified_at,change_token,activity_at) VALUES(?,?,?,?,?,?,?,?,?,?)`
 	metadata := stage.Metadata
 	_, err := tx.ExecContext(ctx, query, stage.ID, metadata.SourceID, metadata.IndexVersion,
 		metadata.ParserVersion, metadata.Path, metadata.FileID, metadata.Size,
-		metadata.ModifiedAt.UnixNano(), metadata.ChangeToken, time.Now().UTC().UnixMicro())
+		metadata.ModifiedAt.UnixNano(), metadata.ChangeToken, timestamp(time.Now()))
 	if err != nil {
 		return fmt.Errorf("insert discovery record stage: %w", err)
 	}

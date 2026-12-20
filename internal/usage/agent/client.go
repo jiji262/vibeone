@@ -136,6 +136,10 @@ func (client *Client) Delete(ctx context.Context, scope usage.DeleteScope) (usag
 	return callRPC[usage.DeleteResult](client, ctx, methodDelete, newDeleteRPCRequest(scope))
 }
 
+func (client *Client) RemoveLegacyDatabase(ctx context.Context) (usage.LegacyDatabaseRemoval, error) {
+	return callRPC[usage.LegacyDatabaseRemoval](client, ctx, methodRemoveLegacy, struct{}{})
+}
+
 type deleteScopeWire struct {
 	Identities []string               `json:"identities"`
 	Filter     *usage.DashboardFilter `json:"filter,omitempty"`

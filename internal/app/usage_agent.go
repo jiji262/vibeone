@@ -71,11 +71,9 @@ func runUsageAgent(ctx context.Context, dependencies usageAgentDependencies) err
 func productionUsageAgentDependencies() usageAgentDependencies {
 	intent := agent.NewIntentStore()
 	return usageAgentDependencies{
-		desired: intent.Desired,
-		prepare: appdata.EnsureAssistantHome,
-		openStore: func(ctx context.Context, path string) (*store.Store, error) {
-			return store.Open(ctx, path)
-		},
+		desired:        intent.Desired,
+		prepare:        appdata.EnsureAssistantHome,
+		openStore:      openUsageLedger,
 		openCatalog:    usageruntime.OpenExporterSnapshotCatalog,
 		newBlobStore:   store.NewBlobStore,
 		newOTelFactory: newProductionUsageAgentOTelFactory,

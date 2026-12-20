@@ -3,6 +3,7 @@ package claude
 import (
 	"context"
 
+	"cursor/internal/usage"
 	base "cursor/internal/usage/collector"
 )
 
@@ -34,7 +35,7 @@ func (writer *discoveryRecordWriter) Add(line inspectionLine, record rawRecord) 
 	if err != nil || score <= 0 {
 		return nil
 	}
-	next := base.DiscoveryRecord{Ordinal: writer.ordinal, Key: key,
+	next := base.DiscoveryRecord{Ordinal: writer.ordinal, Key: discoveryKey(key),
 		EndOffset: line.end, LineNumber: line.line, Score: score}
 	if base.ValidateDiscoveryRecord(next) != nil {
 		return nil
@@ -45,6 +46,11 @@ func (writer *discoveryRecordWriter) Add(line inspectionLine, record rawRecord) 
 		return nil
 	}
 	return writer.Flush()
+}
+
+// discoveryKey 把去重键折成 63 位指纹:扫描索引只拿它判等,不必为每行存上百字节的原文。
+func discoveryKey(usageKey string) string {
+	return usage.CompactID(usage.ComputeArtifactID([]byte(usageKey)))
 }
 
 func (writer *discoveryRecordWriter) Flush() error {

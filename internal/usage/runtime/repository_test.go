@@ -141,6 +141,10 @@ func (stub *repositoryStub) Delete(_ context.Context, _ usage.DeleteRequest, opt
 	return usage.DeleteResult{}, nil
 }
 
+func (stub *repositoryStub) RemoveLegacyDatabase(context.Context) (usage.LegacyDatabaseRemoval, error) {
+	return usage.LegacyDatabaseRemoval{}, nil
+}
+
 func (stub *repositoryStub) GetHealth(context.Context) (usage.Health, error) {
 	stub.healthCalls++
 	return usage.Health{}, nil

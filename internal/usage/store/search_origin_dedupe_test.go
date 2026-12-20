@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"cursor/internal/usage"
+	"cursor/internal/usage/usagetest"
 )
 
 func observationForSubject(id, artifactID, subjectType, subjectID string) usage.Observation {
@@ -50,6 +51,7 @@ func observationOrigins(t *testing.T, db *Store, artifactID string) (int, map[st
 // 条内容相同的命中, 各自归给不同 request —— 真正命中的是哪个 request 从未被定位。
 // 结论: 每个 artifact 只保留一条 observation origin, 归属到 session。
 func TestObservationSearchOriginsCollapsePerArtifact(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	db := openTestStore(t)
 	seedQueryFacts(t, db)
 	artifact := incrementalArtifact("collapse-origin", time.Unix(100, 0).UTC())
@@ -78,6 +80,7 @@ func TestObservationSearchOriginsCollapsePerArtifact(t *testing.T) {
 
 // 没有 session observation 时仍必须留下恰好一条, 否则该文件彻底搜不到。
 func TestObservationSearchOriginsKeepOneWithoutASession(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	db := openTestStore(t)
 	seedQueryFacts(t, db)
 	artifact := incrementalArtifact("collapse-no-session", time.Unix(200, 0).UTC())
@@ -98,6 +101,7 @@ func TestObservationSearchOriginsKeepOneWithoutASession(t *testing.T) {
 
 // 不同 artifact 之间互不影响。
 func TestObservationSearchOriginsAreIndependentPerArtifact(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	db := openTestStore(t)
 	seedQueryFacts(t, db)
 	first := incrementalArtifact("collapse-first", time.Unix(300, 0).UTC())

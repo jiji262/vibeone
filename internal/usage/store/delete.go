@@ -108,11 +108,7 @@ func deleteUsageTx(ctx context.Context, tx *sql.Tx, identities []string) (usage.
 	if err := deleteEvidence(ctx, tx, targets); err != nil {
 		return usage.DeleteResult{}, targets, err
 	}
-	requests, err := deleteIDs(ctx, tx, "logical_requests", targets.requests)
-	if err != nil {
-		return usage.DeleteResult{}, targets, err
-	}
-	sessions, err := deleteIDs(ctx, tx, "sessions", targets.sessions)
+	result, err := deleteFacts(ctx, tx, targets)
 	if err != nil {
 		return usage.DeleteResult{}, targets, err
 	}
@@ -122,14 +118,15 @@ func deleteUsageTx(ctx context.Context, tx *sql.Tx, identities []string) (usage.
 	if err := deleteUnreferencedArtifacts(ctx, tx, targets.artifacts); err != nil {
 		return usage.DeleteResult{}, targets, err
 	}
-	return usage.DeleteResult{SessionsDeleted: sessions, RequestsDeleted: requests,
-		DeletedAt: nowUTC()}, targets, nil
+	result.DeletedAt = nowUTC()
+	return result, targets, nil
 }
 
 func resolveDeleteTargets(ctx context.Context, tx *sql.Tx, identities []string) (deleteTargets, error) {
 	targets := deleteTargets{}
 	for _, identity := range identities {
 		kind, id := splitDeleteIdentity(identity)
+		id = usage.CompactID(id)
 		if kind == "session" || (kind == "" && rowExists(ctx, tx, "sessions", id)) {
 			targets.sessions = append(targets.sessions, id)
 			continue
@@ -138,8 +135,8 @@ func resolveDeleteTargets(ctx context.Context, tx *sql.Tx, identities []string) 
 			targets.requests = append(targets.requests, id)
 		}
 	}
-	requests, err := relatedIDs(ctx, tx, `SELECT id FROM logical_requests WHERE session_id IN (`+
-		placeholders(len(targets.sessions))+`)`, targets.sessions)
+	requests, err := relatedIDs(ctx, tx, "SELECT r.id FROM "+sessionToRequests+" WHERE owner.uid IN ("+
+		placeholders(len(targets.sessions))+")", targets.sessions)
 	if err != nil {
 		return targets, err
 	}
@@ -239,39 +236,32 @@ func insertTombstones(ctx context.Context, tx *sql.Tx, batch deleteTombstoneBatc
 }
 
 func deleteEvidence(ctx context.Context, tx *sql.Tx, targets deleteTargets) error {
-	if err := deleteArtifactRefs(ctx, tx, deleteEntitySet{"event", targets.events}); err != nil {
-		return err
+	for _, item := range []deleteEntitySet{{"event", targets.events}, {"observation", targets.observed}} {
+		if err := deleteEntityRows(ctx, tx, "artifact_refs", item); err != nil {
+			return err
+		}
 	}
-	if err := deleteArtifactRefs(ctx, tx, deleteEntitySet{"observation", targets.observed}); err != nil {
-		return err
-	}
-	if _, err := deleteIDs(ctx, tx, "observations", targets.observed); err != nil {
-		return err
+	for table, ids := range map[string][]string{"observations": targets.observed, "events": targets.events} {
+		if _, err := deleteRows(ctx, tx, "DELETE FROM "+table+" WHERE id IN ("+placeholders(len(ids))+")",
+			stringArgs(ids)); err != nil {
+			return err
+		}
 	}
 	for _, item := range []deleteEntitySet{{"session", targets.sessions}, {"request", targets.requests},
 		{"attempt", targets.attempts},
 		{"event", targets.events}, {"observation", targets.observed}} {
-		if err := deleteSearchDocuments(ctx, tx, item); err != nil {
-			return err
+		for _, table := range []string{"search_documents", "search_index_origins"} {
+			if err := deleteEntityRows(ctx, tx, table, item); err != nil {
+				return err
+			}
 		}
 	}
 	return nil
 }
 
-func deleteArtifactRefs(ctx context.Context, tx *sql.Tx, entities deleteEntitySet) error {
-	if len(entities.ids) == 0 {
-		return nil
-	}
-	_, err := tx.ExecContext(ctx, `DELETE FROM artifact_refs WHERE entity_type=? AND entity_id IN (`+
-		placeholders(len(entities.ids))+`)`, append([]any{entities.kind}, stringArgs(entities.ids)...)...)
-	return err
-}
-
-func deleteSearchDocuments(ctx context.Context, tx *sql.Tx, entities deleteEntitySet) error {
-	if len(entities.ids) == 0 {
-		return nil
-	}
-	_, err := tx.ExecContext(ctx, `DELETE FROM search_documents WHERE entity_type=? AND entity_id IN (`+
-		placeholders(len(entities.ids))+`)`, append([]any{entities.kind}, stringArgs(entities.ids)...)...)
+// deleteEntityRows 按"实体类型 + 编号"删掉一张引用表里的行。
+func deleteEntityRows(ctx context.Context, tx *sql.Tx, table string, entities deleteEntitySet) error {
+	_, err := deleteRows(ctx, tx, "DELETE FROM "+table+" WHERE entity_type=? AND entity_id IN ("+
+		placeholders(len(entities.ids))+")", append([]any{entities.kind}, stringArgs(entities.ids)...))
 	return err
 }

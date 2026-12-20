@@ -124,7 +124,8 @@ func (coordinator *Coordinator) loadCheckpoint(ctx context.Context, collectorID,
 
 func (coordinator *Coordinator) isTombstoned(ctx context.Context, identity string) (bool, error) {
 	if coordinator.bulkTombstonesOK {
-		_, tombstoned := coordinator.bulkTombstones[identity]
+		// 账本里会话的墓碑存折过的编号。
+		_, tombstoned := coordinator.bulkTombstones[usage.CompactID(identity)]
 		return tombstoned, nil
 	}
 	return coordinator.store.IsTombstoned(ctx, identity)

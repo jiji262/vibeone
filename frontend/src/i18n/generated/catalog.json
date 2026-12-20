@@ -620,7 +620,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 295,
+          "line": 303,
           "column": 33
         }
       ]
@@ -846,7 +846,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 296,
+          "line": 304,
           "column": 84
         }
       ]
@@ -978,7 +978,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 298,
+          "line": 306,
           "column": 1
         }
       ]
@@ -2081,7 +2081,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 85,
+          "line": 92,
           "column": 12
         }
       ]
@@ -2159,6 +2159,18 @@
           "file": "src/components/providers/ModelTestCostConfirm.vue",
           "line": 15,
           "column": 5
+        }
+      ]
+    },
+    "20c138fa5f0227ca": {
+      "source": "旧记录正在转成占用更小的新格式，通常不到一分钟。这期间看不到用量，转完会自动显示；旧库原样保留。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageLegacyDatabase.js",
+          "line": 11,
+          "column": 38
         }
       ]
     },
@@ -2454,7 +2466,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 237,
+          "line": 244,
           "column": 89
         }
       ]
@@ -3290,6 +3302,11 @@
       "placeholders": 0,
       "refs": [
         {
+          "file": "src/state/usageLegacyDatabase.js",
+          "line": 44,
+          "column": 52
+        },
+        {
           "file": "src/views/Models.vue",
           "line": 303,
           "column": 18
@@ -3303,7 +3320,7 @@
       "refs": [
         {
           "file": "src/components/settings/UsageSettingsSection.vue",
-          "line": 104,
+          "line": 127,
           "column": 1
         }
       ]
@@ -3563,7 +3580,7 @@
       "refs": [
         {
           "file": "src/components/settings/UsageSettingsSection.vue",
-          "line": 59,
+          "line": 70,
           "column": 26
         }
       ]
@@ -3941,7 +3958,7 @@
       "refs": [
         {
           "file": "src/components/settings/UsageSettingsSection.vue",
-          "line": 48,
+          "line": 59,
           "column": 29
         }
       ]
@@ -3984,6 +4001,18 @@
           "file": "src/components/cursor/CursorCertificateCard.vue",
           "line": 67,
           "column": 32
+        }
+      ]
+    },
+    "3bf821170a9f355c": {
+      "source": "旧版用量库",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/UsageSettingsSection.vue",
+          "line": 163,
+          "column": 50
         }
       ]
     },
@@ -4394,7 +4423,7 @@
       "refs": [
         {
           "file": "src/components/settings/UsageSettingsSection.vue",
-          "line": 82,
+          "line": 102,
           "column": 54
         },
         {
@@ -4529,6 +4558,18 @@
           "file": "src/views/Models.vue",
           "line": 445,
           "column": 33
+        }
+      ]
+    },
+    "44e610bba5c0af8b": {
+      "source": "删除旧库",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/UsageSettingsSection.vue",
+          "line": 166,
+          "column": 159
         }
       ]
     },
@@ -5019,12 +5060,12 @@
       "refs": [
         {
           "file": "src/components/settings/UsageSettingsSection.vue",
-          "line": 102,
+          "line": 125,
           "column": 50
         },
         {
           "file": "src/components/settings/UsageSettingsSection.vue",
-          "line": 110,
+          "line": 133,
           "column": 9
         }
       ]
@@ -5859,7 +5900,7 @@
       "refs": [
         {
           "file": "src/components/settings/UsageSettingsSection.vue",
-          "line": 119,
+          "line": 142,
           "column": 50
         }
       ]
@@ -5881,7 +5922,7 @@
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 271,
+          "line": 278,
           "column": 27
         }
       ]
@@ -6429,7 +6470,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 248,
+          "line": 255,
           "column": 77
         }
       ]
@@ -6662,6 +6703,18 @@
           "file": "src/state/tierMapping.js",
           "line": 20,
           "column": 62
+        }
+      ]
+    },
+    "6a5b88ff18cc7b67": {
+      "source": "没有删除：旧库在转换之后又被写过",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/UsageSettingsSection.vue",
+          "line": 93,
+          "column": 37
         }
       ]
     },
@@ -7612,7 +7665,7 @@
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 273,
+          "line": 280,
           "column": 27
         }
       ]
@@ -8084,7 +8137,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 244,
+          "line": 251,
           "column": 18
         }
       ]
@@ -8264,6 +8317,23 @@
           "file": "src/views/Models.vue",
           "line": 184,
           "column": 56
+        }
+      ]
+    },
+    "863cddd60257a41e": {
+      "source": "正在转换用量库",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/UsageSettingsSection.vue",
+          "line": 105,
+          "column": 35
+        },
+        {
+          "file": "src/components/usage/local/ConversionBanner.vue",
+          "line": 8,
+          "column": 54
         }
       ]
     },
@@ -8693,7 +8763,7 @@
       "refs": [
         {
           "file": "src/components/settings/UsageSettingsSection.vue",
-          "line": 48,
+          "line": 59,
           "column": 104
         }
       ]
@@ -9006,6 +9076,18 @@
         }
       ]
     },
+    "92db63352327fa6d": {
+      "source": "占用 {0}。里面的调用记录已全部转到新格式并逐条核对一致，现在只是一份备份，用量数字看着没问题就可以删。",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/state/usageLegacyDatabase.js",
+          "line": 38,
+          "column": 10
+        }
+      ]
+    },
     "9305c0e13642cab4": {
       "source": "未接管",
       "kind": "text",
@@ -9114,7 +9196,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 287,
+          "line": 294,
           "column": 69
         }
       ]
@@ -9994,7 +10076,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 84,
+          "line": 91,
           "column": 12
         }
       ]
@@ -11411,6 +11493,18 @@
         }
       ]
     },
+    "bc00a638357cb9e7": {
+      "source": "占用 {0}。转换之后它又被写过，多半是旧版本的 VibeOne 又运行过，里面可能有新格式没有的记录，所以不能在这里删。确定不要的话，请退出 VibeOne 后手动删除 {1}。",
+      "kind": "template",
+      "placeholders": 2,
+      "refs": [
+        {
+          "file": "src/state/usageLegacyDatabase.js",
+          "line": 36,
+          "column": 12
+        }
+      ]
+    },
     "bd8f227e91baf408": {
       "source": "选择要接入的工具",
       "kind": "text",
@@ -12129,6 +12223,18 @@
         }
       ]
     },
+    "c7bf1927bb79b410": {
+      "source": "会删除 {0}，释放约 {1}，删除后不能恢复。\n\n新格式里已经有：每次调用的时间、模型、token、费用和所属会话。\n\n只有旧库里有：每次调用在 Claude Code、Codex 日志里的原始编号（新格式只存它的指纹），以及界面上从不显示的逐条消息时间线。\n\n删除后如果再装回旧版本的 VibeOne，旧版本看不到这些历史。",
+      "kind": "template",
+      "placeholders": 2,
+      "refs": [
+        {
+          "file": "src/state/usageLegacyDatabase.js",
+          "line": 43,
+          "column": 19
+        }
+      ]
+    },
     "c85abacdad762dbd": {
       "source": "测试这个模型",
       "kind": "text",
@@ -12276,7 +12382,7 @@
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 272,
+          "line": 279,
           "column": 27
         }
       ]
@@ -13555,6 +13661,18 @@
         }
       ]
     },
+    "dc97e90c44abcee2": {
+      "source": "旧版用量库已删除，释放了 {0}",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/state/usageLegacyDatabase.js",
+          "line": 48,
+          "column": 10
+        }
+      ]
+    },
     "dcb03ca73782f6b1": {
       "source": "接管并验证",
       "kind": "text",
@@ -13624,6 +13742,18 @@
           "file": "src/components/cursor/CursorCertificateCard.vue",
           "line": 146,
           "column": 18
+        }
+      ]
+    },
+    "de5e7c05be683d4b": {
+      "source": "删除旧版用量库",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/usageLegacyDatabase.js",
+          "line": 44,
+          "column": 19
         }
       ]
     },
@@ -13839,7 +13969,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 239,
+          "line": 246,
           "column": 23
         }
       ]
@@ -13880,7 +14010,7 @@
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 274,
+          "line": 281,
           "column": 27
         }
       ]
@@ -14936,7 +15066,7 @@
       "refs": [
         {
           "file": "src/components/settings/UsageSettingsSection.vue",
-          "line": 59,
+          "line": 70,
           "column": 40
         }
       ]
@@ -15311,8 +15441,8 @@
       "refs": [
         {
           "file": "src/components/settings/UsageSettingsSection.vue",
-          "line": 122,
-          "column": 112
+          "line": 145,
+          "column": 126
         }
       ]
     },

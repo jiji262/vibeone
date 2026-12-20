@@ -28,8 +28,8 @@ func readCachedRows(ctx context.Context, db sqlQueryer, filter usage.DashboardFi
 		model: "b.model", project: "b.project", device: "b.device_id",
 		terminal: "b.terminal_id", capture: "b.capture_level"})
 	parts, args = appendJSONListFilter(parts, args, "b.provenance_sources_json", filter.ProvenanceSources)
-	query := `SELECT b.source_tool,b.model,b.project,b.terminal_id,b.metrics_json FROM usage_buckets b WHERE ` +
-		strings.Join(parts, " AND ") + ` ORDER BY b.bucket_start_utc,b.id`
+	query := `SELECT b.source_tool,b.model,b.project,b.terminal_id,b.metrics FROM usage_buckets b WHERE ` +
+		strings.Join(parts, " AND ") + ` ORDER BY b.bucket_start_utc,b.dim`
 	rows, err := db.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("query cached usage buckets: %w", err)
@@ -38,8 +38,12 @@ func readCachedRows(ctx context.Context, db sqlQueryer, filter usage.DashboardFi
 	items := make([]cachedRow, 0)
 	for rows.Next() {
 		var item cachedRow
-		var metrics string
-		if err := rows.Scan(&item.source, &item.model, &item.project, &item.terminal, &metrics); err != nil {
+		var packed []byte
+		if err := rows.Scan(&item.source, &item.model, &item.project, &item.terminal, &packed); err != nil {
+			return nil, err
+		}
+		metrics, err := unpackText(packed)
+		if err != nil {
 			return nil, err
 		}
 		if err := json.Unmarshal([]byte(metrics), &item.metrics); err != nil {

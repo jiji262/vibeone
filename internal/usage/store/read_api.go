@@ -58,10 +58,10 @@ func (store *Store) GetArtifactMetadata(ctx context.Context, id string) (usage.A
 }
 
 func (store *Store) UnknownPricingModels(ctx context.Context) ([]pricing.UnknownModel, error) {
-	rows, err := store.db.QueryContext(ctx, `SELECT provider,billing_surface,region,tier,model,COUNT(*)
-		FROM network_attempts WHERE cost_covered=0 AND model<>''
-		GROUP BY provider,billing_surface,region,tier,model
-		ORDER BY COUNT(*) DESC,provider,billing_surface,region,tier,model`)
+	rows, err := store.db.QueryContext(ctx, `SELECT a.provider,a.billing_surface,a.region,a.tier,a.model,SUM(used.calls)
+		FROM `+usedAttemptDims+` WHERE a.cost_covered=0 AND a.model<>''
+		GROUP BY a.provider,a.billing_surface,a.region,a.tier,a.model
+		ORDER BY SUM(used.calls) DESC,a.provider,a.billing_surface,a.region,a.tier,a.model`)
 	if err != nil {
 		return nil, fmt.Errorf("query unknown usage pricing models: %w", err)
 	}
@@ -82,13 +82,12 @@ func (store *Store) UnknownPricingModels(ctx context.Context) ([]pricing.Unknown
 // 「litellm:<sha12>:<hash>」,按字节序恰好落在 [前缀, 前缀末字节加一) 之间。
 var communityVersionCeiling = prefixUpperBound(pricing.CommunityVersionPrefix)
 
-// communityPricedModelsSQL 不按 cost_source 扫全表(迁移 015 不给它建索引):先经 version 的
-// 唯一索引找出社区价快照,再经 network_attempts_pricing_snapshot_idx 取行。社区价行必然指向
-// 社区价快照;cost_covered 与 cost_source 照判,口径与近似统计(approximateAttemptCondition)一致。
-const communityPricedModelsSQL = `SELECT a.provider, a.model, COUNT(*) FROM network_attempts a
+// 社区价行必然指向社区价快照;cost_covered 与 cost_source 照判,口径与近似统计
+// (approximateAttemptCondition)一致。
+const communityPricedModelsSQL = `SELECT a.provider, a.model, SUM(used.calls) FROM ` + usedAttemptDims + `
 	WHERE a.pricing_snapshot_id IN (SELECT id FROM pricing_snapshots WHERE version >= ? AND version < ?)
 		AND a.cost_covered=1 AND a.cost_source=?
-	GROUP BY a.provider, a.model ORDER BY COUNT(*) DESC, a.provider, a.model`
+	GROUP BY a.provider, a.model ORDER BY SUM(used.calls) DESC, a.provider, a.model`
 
 // CommunityPricedModels 按调用次数列出按 LiteLLM 社区价估算过的模型;只读,不拿 mutation 锁。
 func (store *Store) CommunityPricedModels(ctx context.Context) ([]pricing.CommunityModelUsage, error) {

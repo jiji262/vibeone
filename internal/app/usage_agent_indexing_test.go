@@ -20,6 +20,7 @@ import (
 )
 
 func TestUsageAgentIngestDefersIndexingUntilDrain(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	t.Setenv("HOME", t.TempDir())
 	ctx, database, adapters := productionUsageTest(t)
 	at := time.Date(2026, 8, 12, 12, 0, 0, 0, time.UTC)

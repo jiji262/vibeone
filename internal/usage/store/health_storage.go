@@ -23,8 +23,13 @@ func storageHealthFrom(ctx context.Context, db sqlQueryer, path string) (usage.S
 	if err != nil {
 		return usage.StorageHealth{}, err
 	}
-	return usage.StorageHealth{DatabaseBytes: databaseBytes, BlobBytes: blobBytes,
-		FTSBytes: ftsBytes, Location: usage.StorageLocation, Approximate: true}, nil
+	legacyBytes, legacyChanged, err := legacyDatabaseState(ctx, db, path)
+	if err != nil {
+		return usage.StorageHealth{}, err
+	}
+	return usage.StorageHealth{DatabaseBytes: databaseBytes, BlobBytes: blobBytes, FTSBytes: ftsBytes,
+		LegacyDatabaseBytes: legacyBytes, LegacyDatabaseChanged: legacyChanged,
+		Location: usage.StorageLocation, Approximate: true}, nil
 }
 
 func logicalBytes(ctx context.Context, db sqlQueryer, query, label string) (int64, error) {

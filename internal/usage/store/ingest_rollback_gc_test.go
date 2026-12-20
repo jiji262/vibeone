@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"cursor/internal/usage"
+	"cursor/internal/usage/usagetest"
 )
 
 func TestIngestCollectsPublishedRawAfterTransactionFailureAcrossReopen(t *testing.T) {
@@ -36,6 +37,7 @@ func TestIngestCollectsPublishedRawAfterTransactionFailureAcrossReopen(t *testin
 }
 
 func TestIngestKeepsFailedPublishedBlobReferencedByLiveFact(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	t.Setenv("HOME", t.TempDir())
 	db := openTestStore(t)
 	artifact := rawArtifact([]byte("shared rollback raw"))
@@ -99,6 +101,7 @@ func TestIngestCleansPublishedRawAfterPrimaryContextCancellation(t *testing.T) {
 }
 
 func TestIngestJoinsPrimaryAndRollbackCleanupErrors(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	t.Setenv("HOME", t.TempDir())
 	db := openTestStore(t)
 	artifact := rawArtifact([]byte("joined rollback error secret"))
@@ -112,7 +115,7 @@ func TestIngestJoinsPrimaryAndRollbackCleanupErrors(t *testing.T) {
 	if !errors.Is(err, cleanupFailure) {
 		t.Fatalf("ingest error = %v, want cleanup error", err)
 	}
-	if !strings.Contains(strings.ToLower(err.Error()), "foreign key constraint failed") {
+	if !strings.Contains(err.Error(), "usage session missing-session does not exist") {
 		t.Fatalf("ingest error lost primary transaction failure: %v", err)
 	}
 	if exists, statErr := blobExistsForTest(artifact.ID); statErr != nil || exists {

@@ -10,11 +10,13 @@ import (
 
 	"cursor/internal/appdata"
 	"cursor/internal/usage"
+	"cursor/internal/usage/usagetest"
 )
 
 const deletedRequestSecret = "requestasecretmarker"
 
 func TestDeleteRequestShredsSharedRawArtifactGlobally(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	setUsageHome(t)
 	ctx := context.Background()
 	db, artifact := seedSharedRequestArtifact(t, ctx)
@@ -29,6 +31,7 @@ func TestDeleteRequestShredsSharedRawArtifactGlobally(t *testing.T) {
 }
 
 func TestDeleteRequestArtifactTombstoneBlocksHistoricalReingest(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	setUsageHome(t)
 	ctx := context.Background()
 	db, artifact := seedSharedRequestArtifact(t, ctx)
@@ -50,6 +53,7 @@ func TestDeleteRequestArtifactTombstoneBlocksHistoricalReingest(t *testing.T) {
 }
 
 func TestDeleteSessionShredsArtifactSharedWithAnotherSession(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	setUsageHome(t)
 	ctx := context.Background()
 	db, artifact := seedSharedRequestArtifact(t, ctx)
@@ -68,6 +72,7 @@ func TestDeleteSessionShredsArtifactSharedWithAnotherSession(t *testing.T) {
 }
 
 func TestDeleteRequestGCEvidenceEvenWhenCacheRebuildFails(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	setUsageHome(t)
 	ctx := context.Background()
 	db, artifact := seedSharedRequestArtifact(t, ctx)

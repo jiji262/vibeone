@@ -17,6 +17,7 @@ const expectedUsageServiceMethods = [
   "ListUsageDailyRecords",
   "ListUsageRequests",
   "ListUsageSessions",
+  "RemoveUsageLegacyDatabase",
   "RunUsageScan",
   "SaveUsageExport",
   "SearchUsage",
@@ -27,7 +28,7 @@ const expectedUsageServiceMethods = [
   "UpdateUsageSettings",
 ];
 
-test("生成的 UsageService binding 可导入且只暴露 22 个服务方法", async () => {
+test("生成的 UsageService binding 可导入且只暴露 23 个服务方法", async () => {
   const bindings = await import("../bindings/cursor/internal/bridge/usageservice.js");
   assert.deepEqual(Object.keys(bindings).sort(), expectedUsageServiceMethods);
   for (const method of expectedUsageServiceMethods) assert.equal(typeof bindings[method], "function");
@@ -45,11 +46,12 @@ test("生成的扫描状态 model 保留失败终态", async () => {
   assert.equal(submission.failed, true);
 });
 
-test("生成的 Health model 保留 StorageHealth.approximate", async () => {
+test("生成的 Health model 保留 StorageHealth.approximate 与旧库占用", async () => {
   const { Health, StorageHealth } = await import("../bindings/cursor/internal/usage/models.js");
-  const health = Health.createFrom({ storage: { approximate: true } });
+  const health = Health.createFrom({ storage: { approximate: true, legacyDatabaseBytes: 7 } });
   assert.equal(health.storage instanceof StorageHealth, true);
   assert.equal(health.storage.approximate, true);
+  assert.equal(health.storage.legacyDatabaseBytes, 7);
 });
 
 test("生成的 PriceCoverage model 带社区价近似的次数与金额", async () => {

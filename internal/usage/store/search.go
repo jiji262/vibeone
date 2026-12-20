@@ -110,14 +110,28 @@ func (store *Store) rebuildSearchIndexLocked(ctx context.Context, documents []Se
 	return nil
 }
 
+// attemptErrorDocumentsSQL 把 attempt 的报错写成可搜索文档;接上 attemptByID 的条件就只写一条。
+const attemptErrorDocumentsSQL = `INSERT INTO search_documents(entity_type,entity_id,field,content,
+	source_tool,model,project,device_id,terminal_id,capture_level,occurred_at,provenance_sources_json)
+	SELECT 'attempt',a.id,'error',a.error,a.source_tool,a.model,COALESCE(s.project,''),
+	a.device_id,a.terminal_id,a.capture_level,a.started_at,json_array(a.source_tool) FROM network_attempts a
+	LEFT JOIN sessions s ON s.session_row=a.session_row WHERE a.error<>''`
+
+// syncAttemptErrorDocument 让一条 attempt 的报错文档与库里现状一致。
+func syncAttemptErrorDocument(ctx context.Context, tx *sql.Tx, attemptID string) error {
+	if _, err := tx.ExecContext(ctx, `DELETE FROM search_documents
+		WHERE entity_type='attempt' AND entity_id=? AND field='error'`, attemptID); err != nil {
+		return fmt.Errorf("clear usage error search document: %w", err)
+	}
+	where, arg := attemptByID(attemptID)
+	if _, err := tx.ExecContext(ctx, attemptErrorDocumentsSQL+" AND "+where, arg); err != nil {
+		return fmt.Errorf("write usage error search document: %w", err)
+	}
+	return nil
+}
+
 func rebuildFactSearchDocuments(ctx context.Context, tx *sql.Tx) error {
-	const errorsSQL = `INSERT INTO search_documents(entity_type,entity_id,field,content,
-		source_tool,model,project,device_id,terminal_id,capture_level,occurred_at,provenance_sources_json)
-		SELECT 'attempt',a.id,'error',a.error,a.source_tool,a.model,COALESCE(s.project,''),
-		a.device_id,a.terminal_id,a.capture_level,a.started_at,json_array(a.source_tool) FROM network_attempts a
-		JOIN logical_requests r ON r.id=a.request_id LEFT JOIN sessions s ON s.id=r.session_id
-		WHERE a.error<>''`
-	if _, err := tx.ExecContext(ctx, errorsSQL); err != nil {
+	if _, err := tx.ExecContext(ctx, attemptErrorDocumentsSQL); err != nil {
 		return fmt.Errorf("rebuild usage error search documents: %w", err)
 	}
 	const metadataSQL = `INSERT INTO search_documents(entity_type,entity_id,field,content,
@@ -138,6 +152,7 @@ func appendSearchDocument(ctx context.Context, tx *sql.Tx, document SearchDocume
 }
 
 func writeSearchDocument(ctx context.Context, tx *sql.Tx, document SearchDocument, appendText bool) error {
+	document.EntityID = compactSubjectID(document.EntityType, document.EntityID)
 	if err := validateSearchDocument(document); err != nil {
 		return err
 	}

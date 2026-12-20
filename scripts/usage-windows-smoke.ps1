@@ -119,7 +119,7 @@ New-Item -ItemType Directory -Force -Path $evidenceDirectory | Out-Null
 $sandboxBase = Join-Path $evidenceDirectory "usage-native-home-$PID"
 $sandboxHome = New-LongHome $sandboxBase
 $usageRoot = Join-Path $sandboxHome '.vibeone\data\usage'
-$databasePath = Join-Path $usageRoot 'usage.db'
+$databasePath = Join-Path $usageRoot 'ledger.db'
 
 Add-Check 'repo-root' { Require (Test-Path -LiteralPath (Join-Path $repoRoot 'go.mod') -PathType Leaf) "repo root is invalid: $repoRoot" }
 Add-Check 'binary-exists' { Require (Test-Path -LiteralPath $binaryPath -PathType Leaf) "binary is missing: $binaryPath" }
@@ -144,8 +144,8 @@ try {
     Assert-CurrentUserOnlyAcl ("\\.\pipe\" + (Current-UsagePipe)) 'usage named pipe'
   }
   Add-Check 'wal-shm-open-and-reopen' {
-    Wait-ForPath (Join-Path $usageRoot 'usage.db-wal') 5000
-    Wait-ForPath (Join-Path $usageRoot 'usage.db-shm') 5000
+    Wait-ForPath (Join-Path $usageRoot 'ledger.db-wal') 5000
+    Wait-ForPath (Join-Path $usageRoot 'ledger.db-shm') 5000
     Stop-ProcessQuietly $script:agent
     $script:agent = Start-ProcessWithHome $binaryPath '--usage-agent' $sandboxHome
     Start-Sleep -Milliseconds 1200

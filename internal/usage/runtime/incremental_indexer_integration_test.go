@@ -8,9 +8,11 @@ import (
 
 	"cursor/internal/usage"
 	"cursor/internal/usage/store"
+	"cursor/internal/usage/usagetest"
 )
 
 func TestIndexedIngestSearchesSegmentOwnersAndLegacyRealtimeImmediately(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	t.Setenv("HOME", t.TempDir())
 	ctx := context.Background()
 	db, err := store.Open(ctx, filepath.Join(t.TempDir(), "usage.db"))

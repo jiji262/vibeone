@@ -10,6 +10,7 @@ import (
 
 // GetSession loads session drill-down facts without reading artifact bytes.
 func (store *Store) GetSession(ctx context.Context, id string, projector PriceProjector) (usage.SessionDetail, error) {
+	id = usage.CompactID(id)
 	var result usage.SessionDetail
 	var readErr error
 	err := store.withReadSnapshot(ctx, func(tx *sql.Tx) error {
@@ -48,7 +49,7 @@ func getSessionSnapshot(ctx context.Context, runner queryRunner, id string,
 }
 
 func querySession(ctx context.Context, runner queryRunner, id string) (usage.Session, error) {
-	row := runner.QueryRowContext(ctx, "SELECT "+sessionColumns+" FROM sessions s WHERE s.id=?", id)
+	row := runner.QueryRowContext(ctx, "SELECT "+sessionColumns+" FROM sessions s WHERE s.id=?", idArg(id))
 	session, err := scanSession(row)
 	if err != nil {
 		return usage.Session{}, fmt.Errorf("get usage session %s: %w", id, err)
@@ -56,9 +57,18 @@ func querySession(ctx context.Context, runner queryRunner, id string) (usage.Ses
 	return session, nil
 }
 
+// sessionToRequests / sessionToAttempts 从会话走到它的请求和 attempt。调用表没有会话索引:会话行
+// 记着全部调用的时间区间,拿它走调用表的时间主键。CROSS JOIN 固定先取会话。
+const (
+	sessionToRequests = `session_rows owner CROSS JOIN logical_requests r
+		ON r.session_row=owner.n AND r.started_at BETWEEN owner.calls_from AND owner.calls_to`
+	sessionToAttempts = `session_rows owner CROSS JOIN network_attempts a
+		ON a.session_row=owner.n AND a.started_at BETWEEN owner.calls_from AND owner.calls_to`
+)
+
 func requestsForSession(ctx context.Context, runner queryRunner, sessionID string) ([]usage.LogicalRequest, error) {
-	rows, err := runner.QueryContext(ctx, "SELECT "+requestColumns+` FROM logical_requests r
-		WHERE r.session_id=? ORDER BY r.started_at,r.id`, sessionID)
+	rows, err := runner.QueryContext(ctx, "SELECT "+requestColumns+" FROM "+sessionToRequests+
+		" WHERE owner.uid=? ORDER BY r.started_at,r.id", idArg(sessionID))
 	if err != nil {
 		return nil, fmt.Errorf("query session requests %s: %w", sessionID, err)
 	}
@@ -105,6 +115,7 @@ func flattenAttempts(requests []usage.LogicalRequest, grouped map[string][]usage
 
 // GetRequest loads attempts and evidence metadata without prefetching CAS.
 func (store *Store) GetRequest(ctx context.Context, id string, projector PriceProjector) (usage.RequestDetail, error) {
+	id = usage.CompactID(id)
 	var result usage.RequestDetail
 	var readErr error
 	err := store.withReadSnapshot(ctx, func(tx *sql.Tx) error {
@@ -134,7 +145,7 @@ func getRequestSnapshot(ctx context.Context, runner queryRunner, id string,
 }
 
 func queryRequest(ctx context.Context, runner queryRunner, id string) (usage.LogicalRequest, error) {
-	row := runner.QueryRowContext(ctx, "SELECT "+requestColumns+" FROM logical_requests r WHERE r.id=?", id)
+	row := runner.QueryRowContext(ctx, "SELECT "+requestColumns+" FROM logical_requests r WHERE r.id=?", idArg(id))
 	request, err := scanRequest(row)
 	if err != nil {
 		return usage.LogicalRequest{}, fmt.Errorf("get usage request %s: %w", id, err)

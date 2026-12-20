@@ -48,8 +48,12 @@ func TestEnsureAssistantHomeCreatesUsageLayout(t *testing.T) {
 		}
 	}
 
-	if got, want := UsageDatabasePath(), filepath.Join(UsageDataRootPath(), "usage.db"); got != want {
+	if got, want := UsageDatabasePath(), filepath.Join(UsageDataRootPath(), "ledger.db"); got != want {
 		t.Errorf("usage database path = %q, want %q", got, want)
+	}
+	// 旧版本写的就是这个文件名,改了就找不到用户的历史。
+	if got, want := UsageLegacyDatabasePath(), filepath.Join(UsageDataRootPath(), "usage.db"); got != want {
+		t.Errorf("legacy usage database path = %q, want %q", got, want)
 	}
 	endpoint, err := UsageIPCEndpoint()
 	if err != nil {

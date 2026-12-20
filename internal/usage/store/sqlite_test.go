@@ -47,16 +47,22 @@ func TestOpenAtProductionUsagePath(t *testing.T) {
 func TestOpenCreatesCompleteInitialSchema(t *testing.T) {
 	store := openTestStore(t)
 	want := []string{
-		"sessions", "session_edges", "logical_requests", "network_attempts",
-		"events", "observations", "artifacts", "artifact_refs", "usage_buckets",
+		"projects", "session_dims", "request_dims", "attempt_dims", "session_rows", "calls",
+		"events", "observations", "artifacts", "artifact_refs", "bucket_dims", "bucket_rows",
 		"bucket_cache_timezones", "legacy_usage_daily", "collector_cursors",
 		"scan_runs", "data_gaps", "collector_health", "tombstones",
-		"pricing_snapshots", "price_entries", "model_aliases", "settings",
-		"bridge_events", "producer_state", "usage_event_journal",
+		"pricing_snapshots", "settings", "usage_event_journal",
 	}
 	for _, table := range want {
 		if !tableExists(t, store.db, table) {
 			t.Errorf("missing table %s", table)
+		}
+	}
+	// 读取方都走这些与旧库同名的视图。
+	for _, view := range []string{"sessions", "session_edges", "logical_requests", "network_attempts", "usage_buckets"} {
+		var count int
+		if err := store.db.QueryRow("SELECT COUNT(*) FROM " + view).Scan(&count); err != nil || count != 0 {
+			t.Errorf("view %s = %d, %v", view, count, err)
 		}
 	}
 	assertColumns(t, store.db, "sessions", "device_id", "terminal_id", "capture_level")
@@ -66,25 +72,17 @@ func TestOpenCreatesCompleteInitialSchema(t *testing.T) {
 func TestOpenCreatesFilterAndForeignKeyIndexes(t *testing.T) {
 	store := openTestStore(t)
 	checks := map[string][]string{
-		"sessions":          {"source_tool", "model", "project", "terminal", "capture_level", "occurred_at"},
-		"logical_requests":  {"session_id", "started_at"},
-		"network_attempts":  {"request_id", "started_at"},
+		"session_rows":      {"ended_at", "uid"},
+		"calls":             {"uid", "ordinal"},
 		"events":            {"artifact_id"},
 		"observations":      {"subject_id", "source_tool", "observed_at"},
-		"usage_buckets":     {"timezone", "aggregation_version", "bucket_start_utc"},
-		"collector_cursors": {"source_tool", "updated_at"},
+		"collector_cursors": {"path"},
 		"data_gaps":         {"source_tool", "from_utc"},
 	}
 	for table, prefix := range checks {
 		if !hasIndexPrefix(t, store.db, table, prefix) {
 			t.Errorf("%s has no index prefix %v", table, prefix)
 		}
-	}
-	if !hasIndexPrefix(t, store.db, "sessions", []string{"source_tool", "native_id", "started_at"}) {
-		t.Error("sessions has no native/time index")
-	}
-	if !hasIndexPrefix(t, store.db, "network_attempts", []string{"pricing_snapshot_id"}) {
-		t.Error("network_attempts has no pricing snapshot index")
 	}
 }
 
@@ -131,10 +129,23 @@ func openTestStore(t *testing.T) *Store {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = store.Close() })
+	t.Cleanup(func() { requireConsistentLedger(t, store) })
 	// Open 在后台跑启动维护：它会读删除维护标记，有标记就重建并按版本清掉。
 	// 负载高时它晚于测试写标记才执行，会替测试把标记清掉；先等它结束，测试才拿到静止的库。
 	store.AwaitStartupMaintenance()
 	return store
+}
+
+// requireConsistentLedger 在每个测试收尾时核对触发器维护的派生值:会话的调用时间区间只要漏掉
+// 一行,按会话取调用就会静默少数据。测试自己关掉的库不查。
+func requireConsistentLedger(t *testing.T, store *Store) {
+	t.Helper()
+	if store.db.Ping() != nil {
+		return
+	}
+	if err := verifyLedgerStructure(context.Background(), store.db); err != nil {
+		t.Error(err)
+	}
 }
 
 func tableExists(t *testing.T, db *sql.DB, table string) bool {
@@ -213,4 +224,14 @@ func indexColumns(t *testing.T, db *sql.DB, index string) []string {
 		columns = append(columns, name)
 	}
 	return columns
+}
+
+func openPathForTest(t *testing.T, path string) *Store {
+	t.Helper()
+	db, err := Open(context.Background(), path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	db.AwaitStartupMaintenance()
+	return db
 }

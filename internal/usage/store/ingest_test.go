@@ -6,11 +6,13 @@ import (
 	"time"
 
 	"cursor/internal/usage"
+	"cursor/internal/usage/usagetest"
 )
 
 const testArtifactID = "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 
 func TestIngestIsIdempotentAndPreservesDimensions(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	store := openTestStore(t)
 	batch := completeFactBatch()
 	for range 2 {

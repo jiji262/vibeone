@@ -6,9 +6,11 @@ import (
 	"testing"
 
 	"cursor/internal/usage"
+	"cursor/internal/usage/usagetest"
 )
 
 func TestListIndexableArtifactsReturnsRawMetadataAndSearchableFact(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	db := openTestStore(t)
 	seedQueryFacts(t, db)
 	at := queryTestFilter().FromUTC

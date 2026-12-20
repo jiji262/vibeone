@@ -11,9 +11,11 @@ import (
 
 	"cursor/internal/appdata"
 	"cursor/internal/usage"
+	"cursor/internal/usage/usagetest"
 )
 
 func TestIngestCollectsPrepublishedRawDroppedByTombstoneFilter(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	t.Setenv("HOME", t.TempDir())
 	db := openTestStore(t)
 	insertTestTombstone(t, db, "request", "deleted-request")
@@ -54,6 +56,7 @@ func TestIngestCollectsPrepublishedRawDroppedByTombstoneFilter(t *testing.T) {
 }
 
 func TestIngestKeepsFilteredBlobReferencedByLiveFact(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	t.Setenv("HOME", t.TempDir())
 	db := openTestStore(t)
 	blobs := NewBlobStore()
@@ -101,6 +104,7 @@ func TestIngestKeepsFilteredBlobWithAnotherPendingPublisher(t *testing.T) {
 }
 
 func TestIngestRestoresFilteredBlobWhenQuarantineRemovalFails(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	t.Setenv("HOME", t.TempDir())
 	db := openTestStore(t)
 	insertTestTombstone(t, db, "request", "deleted-request")
@@ -132,6 +136,7 @@ func TestIngestRestoresFilteredBlobWhenQuarantineRemovalFails(t *testing.T) {
 }
 
 func TestIngestRetriesFilteredSnapshotInvalidationAfterCASRemoval(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	t.Setenv("HOME", t.TempDir())
 	db := openTestStore(t)
 	insertTestTombstone(t, db, "request", "deleted-request")

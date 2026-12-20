@@ -15,7 +15,7 @@ import (
 	"cursor/internal/usage/store"
 )
 
-// repriceProbeEnv 指向一个临时目录,里面是按 live 库探测协议拷出的 usage.db、usage.db-wal、usage.db-shm。
+// repriceProbeEnv 指向一个临时目录,里面是按 live 库探测协议拷出的 ledger.db、ledger.db-wal、ledger.db-shm。
 // 绝不能指向 ~/.vibeone 下的 live 库:外部连接会让正在运行的应用 SIGBUS。
 const repriceProbeEnv = "VIBEONE_PROBE_REPRICE_DB"
 
@@ -24,13 +24,13 @@ const repriceProbeEnv = "VIBEONE_PROBE_REPRICE_DB"
 func TestProbeRepriceRealCopy(t *testing.T) {
 	dir := os.Getenv(repriceProbeEnv)
 	if dir == "" {
-		t.Skip("设置 " + repriceProbeEnv + "=<usage.db 副本所在目录> 才运行")
+		t.Skip("设置 " + repriceProbeEnv + "=<ledger.db 副本所在目录> 才运行")
 	}
 	ctx := context.Background()
 	path := repriceProbeCopyPath(t, dir)
-	// 目录里没有 usage.db 时 store.Open 会新建空库,探针会在空库上假通过。
+	// 目录里没有 ledger.db 时 store.Open 会新建空库,探针会在空库上假通过。
 	if _, err := os.Stat(path); err != nil {
-		t.Fatalf("%s=%s 里没有 usage.db 副本: %v", repriceProbeEnv, dir, err)
+		t.Fatalf("%s=%s 里没有 ledger.db 副本: %v", repriceProbeEnv, dir, err)
 	}
 	db, err := store.Open(ctx, path)
 	if err != nil {
@@ -74,7 +74,7 @@ func repriceProbeCopyPath(t *testing.T, dir string) string {
 			t.Fatalf("%s=%s 指向 .vibeone 下的 live 数据,只能指向拷出来的副本目录", repriceProbeEnv, dir)
 		}
 	}
-	return filepath.Join(resolved, "usage.db")
+	return filepath.Join(resolved, "ledger.db")
 }
 
 // repriceProbeUnderLiveData 判断路径里是否有一段是 live 数据目录 .vibeone。

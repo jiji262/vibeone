@@ -6,16 +6,19 @@ import (
 	"testing"
 )
 
+// callsByTimePlan 是按时刻区间走调用表主键的计划片段。
+const callsByTimePlan = "SEARCH c USING PRIMARY KEY (started_at>? AND started_at<?)"
+
 func TestFactQueriesUseStableTimeIndexes(t *testing.T) {
 	db := openTestStore(t)
 	filter := queryTestFilter()
 	sessions := sessionFilter(filter)
 	sessionSQL, sessionArgs := sessionListStatement(sessions, pageCursor{}, 50)
-	assertPlanUses(t, db, sessionSQL, sessionArgs, "sessions_time_id_idx")
+	assertPlanUses(t, db, sessionSQL, sessionArgs, "session_rows_ended_idx")
 
 	requests := requestFilter(filter)
 	requestSQL, requestArgs := requestListStatement(requests, "", pageCursor{}, 50)
-	assertPlanUses(t, db, requestSQL, requestArgs, "logical_requests_time_id_idx")
+	assertPlanUses(t, db, requestSQL, requestArgs, callsByTimePlan)
 
 	search := searchFilter(filter)
 	searchSQL, searchArgs := searchStatement(search, literalFTSQuery("needle"), pageCursor{}, 50)
@@ -26,15 +29,12 @@ func TestPageSummaryQueriesUseRelationshipIndexes(t *testing.T) {
 	db := openTestStore(t)
 	requestIDs := []string{"request-1", "request-2"}
 	requestSQL, requestArgs := attemptsByRequestStatement(requestIDs)
-	assertPlanUses(t, db, requestSQL, requestArgs, "network_attempts_request_time_idx")
+	assertPlanUses(t, db, requestSQL, requestArgs, "calls_uid_idx")
 
 	sessionIDs := []string{"session-1", "session-2"}
-	countSQL, countArgs := sessionSummaryCountStatement(sessionIDs)
-	assertPlanUses(t, db, countSQL, countArgs, "logical_requests_session_time_idx")
-	assertPlanUses(t, db, countSQL, countArgs, "network_attempts_request_time_idx")
 	attemptSQL, attemptArgs := attemptsBySessionStatement(sessionIDs)
-	assertPlanUses(t, db, attemptSQL, attemptArgs, "logical_requests_session_time_idx")
-	assertPlanUses(t, db, attemptSQL, attemptArgs, "network_attempts_request_time_idx")
+	assertPlanUses(t, db, attemptSQL, attemptArgs, "SEARCH owner USING")
+	assertPlanUses(t, db, attemptSQL, attemptArgs, callsByTimePlan)
 }
 
 func assertPlanUses(t *testing.T, store *Store, statement string, args []any, expected string) {
@@ -57,8 +57,8 @@ func assertPlanUses(t *testing.T, store *Store, statement string, args []any, ex
 	if !strings.Contains(plan.String(), expected) {
 		t.Fatalf("query plan does not use %q:\n%s", expected, plan.String())
 	}
-	for _, fullScan := range []string{"SCAN sessions", "SCAN logical_requests"} {
-		if strings.Contains(plan.String(), fullScan) && !strings.Contains(plan.String(), "USING INDEX") {
+	for _, line := range strings.Split(plan.String(), "\n") {
+		if strings.HasPrefix(line, "SCAN ") && !strings.Contains(line, " INDEX") {
 			t.Fatalf("fact full scan in plan:\n%s", plan.String())
 		}
 	}

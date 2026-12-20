@@ -91,7 +91,13 @@ func UsageDataRootPath() string {
 	return filepath.Join(DataRootPath(), "usage")
 }
 
+// UsageDatabasePath 返回用量账本。它是调用记录的唯一副本,不能当缓存删掉重扫。
 func UsageDatabasePath() string {
+	return filepath.Join(UsageDataRootPath(), "ledger.db")
+}
+
+// UsageLegacyDatabasePath 返回旧布局的用量库:只作为账本的转换来源,转换后原样保留。
+func UsageLegacyDatabasePath() string {
 	return filepath.Join(UsageDataRootPath(), "usage.db")
 }
 

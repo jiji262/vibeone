@@ -118,8 +118,16 @@ func TestDashboardLatencyUsesNewVersionAfterPreLatencyCache(t *testing.T) {
 		QueryOptions{AggregationVersion: "v2"}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := db.db.Exec(`UPDATE usage_buckets SET metrics_json=
-		json_remove(metrics_json,'$.metricsVersion','$.latencyMillis')`); err != nil {
+	var packed []byte
+	if err := db.db.QueryRow("SELECT metrics FROM bucket_rows").Scan(&packed); err != nil {
+		t.Fatal(err)
+	}
+	metrics, err := unpackText(packed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.db.Exec(`UPDATE bucket_rows SET metrics=
+		json_remove(?,'$.metricsVersion','$.latencyMillis')`, metrics); err != nil {
 		t.Fatal(err)
 	}
 	dashboard, err := db.GetDashboard(context.Background(), latencyFilter(), QueryOptions{})

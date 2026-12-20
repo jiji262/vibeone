@@ -47,7 +47,7 @@ func TestBuildUsageAgentWiresGraphAndClosesStoreAfterProcess(t *testing.T) {
 	var snapshots *usageruntime.ExporterSnapshotCatalog
 	deps := productionUsageAgentDependencies()
 	deps.openStore = func(ctx context.Context, path string) (*store.Store, error) {
-		if filepath.Base(path) != "usage.db" {
+		if filepath.Base(path) != "ledger.db" {
 			t.Fatalf("database path = %q", path)
 		}
 		opened, err := store.Open(ctx, path)

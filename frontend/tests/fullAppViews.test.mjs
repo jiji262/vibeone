@@ -761,6 +761,7 @@ function createMockBackend(overrides = {}) {
     OpenConfigWindow: () => undefined,
     OpenHistoryWindow: () => undefined,
     ReportFrontendError: () => undefined,
+    ...overrides.handlers,
   };
 
   setTransport({
@@ -779,6 +780,7 @@ function createMockBackend(overrides = {}) {
   return {
     state,
     calls,
+    handlers,
     async syncBootstrap() {
       await syncLicenseStatus();
       await reloadUserConfig();
@@ -1238,6 +1240,45 @@ test("本机用量页：打开时立刻呈现快照进度与跨页缓存事件�
   assert.doesNotMatch(skipCtx.allText(), /正在后台补全精确明细/);
   assert.doesNotMatch(skipCtx.allText(), /本机历史扫描完成/);
   skipCtx.unmount();
+  clearLiveScanProgress();
+});
+
+test("本机用量页：旧用量库转换期间提示进行中、不报错也不能扫描，转完自动出数", async (t) => {
+  const { clearLiveScanProgress } = await import("../src/state/usageScanCache.js");
+  t.mock.timers.enable({ apis: ["setInterval"] });
+  const reason = "usage agent is unavailable: usage database is being converted";
+  let converting = true;
+  const ready = createMockBackend();
+  let showNumbers;
+  const numbersReady = new Promise((resolve) => { showNumbers = resolve; });
+  const backend = createMockBackend({ handlers: {
+    GetUsageDashboard: async (...args) => {
+      if (converting) throw new Error(reason);
+      await numbersReady;
+      return ready.handlers.GetUsageDashboard(...args);
+    },
+    GetUsageHealth: () => (converting
+      ? { agent: { running: false, ipcConnected: false, action: "converting", lastError: reason }, sources: [], gaps: [] }
+      : ready.handlers.GetUsageHealth()),
+  } });
+  const ctx = await mountFullApp("/usage", backend);
+  await settle(8);
+  assert.match(ctx.allText(), /正在转换用量库/);
+  assert.equal(ctx.allText().includes(reason), false, "转换不是故障,不显示报错");
+  assert.equal(findButtons(ctx.root, "立即扫描")[0].props.disabled, true);
+
+  converting = false;
+  t.mock.timers.tick(3000);
+  await settle(8);
+  // 数字还没回来,别的请求先成功一次:转换期间那次失败不能又显示出来。
+  window._wails.dispatchWailsEvent({ name: "usage:scan-progress", data: { sourceID: "codex", status: "partial", phase: "preparing", completed: 0, prepared: 1, total: 4, imported: 0, eventCursor: "1" } });
+  await settle(4);
+  assert.doesNotMatch(ctx.allText(), /正在转换用量库/);
+  assert.equal(ctx.allText().includes(reason), false, "转换期间那次失败不是现在的故障");
+  showNumbers();
+  await settle(8);
+  assert.match(ctx.allText(), /\$4\.82/);
+  ctx.unmount();
   clearLiveScanProgress();
 });
 

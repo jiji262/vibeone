@@ -64,7 +64,7 @@ func (store *Store) loadDashboardFacts(ctx context.Context, filter usage.Dashboa
 func (store *Store) filteredRequestsWithProjects(ctx context.Context, filter usage.DashboardFilter) ([]usage.LogicalRequest, map[string]string, error) {
 	where := requestFilter(filter)
 	rows, err := store.db.QueryContext(ctx, "SELECT "+requestColumns+`,COALESCE(s.project,'')
-		FROM logical_requests r LEFT JOIN sessions s ON s.id=r.session_id WHERE `+where.clause+
+		FROM logical_requests r LEFT JOIN sessions s ON s.session_row=r.session_row WHERE `+where.clause+
 		" ORDER BY r.started_at DESC,r.id DESC", where.args...)
 	if err != nil {
 		return nil, nil, fmt.Errorf("query dashboard request projects: %w", err)
@@ -88,7 +88,7 @@ func (store *Store) filteredAttempts(ctx context.Context, filter usage.Dashboard
 func filteredAttemptsFrom(ctx context.Context, db sqlQueryer, filter usage.DashboardFilter) ([]usage.NetworkAttempt, error) {
 	where := requestFilter(filter)
 	rows, err := db.QueryContext(ctx, "SELECT "+attemptColumns+` FROM network_attempts a
-		JOIN logical_requests r ON r.id=a.request_id LEFT JOIN sessions s ON s.id=r.session_id
+		JOIN logical_requests r ON r.id=a.request_id LEFT JOIN sessions s ON s.session_row=r.session_row
 		WHERE `+where.clause+" ORDER BY a.started_at,a.id", where.args...)
 	if err != nil {
 		return nil, fmt.Errorf("query dashboard attempts: %w", err)
@@ -106,7 +106,7 @@ func filteredAttemptsFrom(ctx context.Context, db sqlQueryer, filter usage.Dashb
 }
 
 func (store *Store) sessionsWithRequests(ctx context.Context) (map[string]bool, error) {
-	rows, err := store.db.QueryContext(ctx, `SELECT DISTINCT session_id FROM logical_requests WHERE session_id IS NOT NULL`)
+	rows, err := store.db.QueryContext(ctx, `SELECT id FROM sessions WHERE request_count>0`)
 	if err != nil {
 		return nil, fmt.Errorf("query sessions with requests: %w", err)
 	}
@@ -144,7 +144,7 @@ func (store *Store) filteredSessions(ctx context.Context, filter usage.Dashboard
 func (store *Store) filteredRequests(ctx context.Context, filter usage.DashboardFilter) ([]usage.LogicalRequest, error) {
 	where := requestFilter(filter)
 	rows, err := store.db.QueryContext(ctx, "SELECT "+requestColumns+` FROM logical_requests r
-		LEFT JOIN sessions s ON s.id=r.session_id WHERE `+where.clause+
+		LEFT JOIN sessions s ON s.session_row=r.session_row WHERE `+where.clause+
 		" ORDER BY r.started_at DESC,r.id DESC", where.args...)
 	if err != nil {
 		return nil, fmt.Errorf("query dashboard requests: %w", err)

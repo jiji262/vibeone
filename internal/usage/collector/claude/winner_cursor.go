@@ -39,7 +39,7 @@ func (cursor *winnerCursor) Wins(line int64, key string, score int64) (bool, err
 		return false, err
 	}
 	cursor.index++
-	return winner.Key == key && winner.Score == score, nil
+	return winner.Key == discoveryKey(key) && winner.Score == score, nil
 }
 
 func (cursor *winnerCursor) atOrAfter(line int64) (base.DiscoveryRecord, bool, error) {

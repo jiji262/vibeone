@@ -125,6 +125,7 @@ export function createUsageApi(bindings = generatedUsageBindings) {
     exportData: (request) => invoke("ExportUsage", exportRequest(request)),
     saveExport: (artifactID) => invoke("SaveUsageExport", exportArtifactID(artifactID)),
     remove: (scope) => invoke("DeleteUsage", scope),
+    removeLegacyDatabase: () => invoke("RemoveUsageLegacyDatabase"),
     health: async () => healthResult(await invoke("GetUsageHealth")),
     setAgentEnabled: (enabled) => invoke("SetUsageAgentEnabled", enabled),
     setOTelEnabled: (enabled) => invoke("SetUsageOTelEnabled", enabled),

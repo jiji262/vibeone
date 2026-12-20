@@ -58,8 +58,8 @@ func testCanceledBucketRegistration(t *testing.T) {
 
 func testCanceledBucketRebuild(t *testing.T) {
 	db := openTestStore(t)
-	registerSentinelBucket(t, db, "UTC", "cancel-v1")
-	call := func(ctx context.Context) error { return db.rebuildOneBucketCache(ctx, "UTC", "cancel-v1") }
+	zone := registerSentinelBucket(t, db, "UTC", "cancel-v1")
+	call := func(ctx context.Context) error { return db.rebuildOneBucketCache(ctx, zone) }
 	assertCanceledMutation(t, call)
 	if got := rowCount(t, db, "usage_buckets"); got != 2 {
 		t.Fatalf("canceled bucket rebuild changed %d rows", got)

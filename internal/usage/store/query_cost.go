@@ -29,33 +29,26 @@ func requestIDs(items []usage.RequestSummary) []string {
 	return ids
 }
 
-func sessionSummaryCounts(ctx context.Context, runner queryRunner, ids []string) (map[string]summaryCount, error) {
-	counts := make(map[string]summaryCount, len(ids))
+func sessionRequestCounts(ctx context.Context, runner queryRunner, ids []string) (map[string]int64, error) {
+	counts := make(map[string]int64, len(ids))
 	if len(ids) == 0 {
 		return counts, nil
 	}
-	statement, args := sessionSummaryCountStatement(ids)
-	rows, err := runner.QueryContext(ctx, statement, args...)
+	rows, err := runner.QueryContext(ctx, "SELECT id,request_count FROM sessions WHERE id IN ("+
+		placeholders(len(ids))+")", idArgs(ids)...)
 	if err != nil {
 		return nil, fmt.Errorf("summarize usage sessions: %w", err)
 	}
 	defer rows.Close()
 	for rows.Next() {
 		var id string
-		var count summaryCount
-		if err := rows.Scan(&id, &count.requests, &count.attempts); err != nil {
+		var count int64
+		if err := rows.Scan(&id, &count); err != nil {
 			return nil, fmt.Errorf("scan usage session summary: %w", err)
 		}
 		counts[id] = count
 	}
 	return counts, rows.Err()
-}
-
-func sessionSummaryCountStatement(ids []string) (string, []any) {
-	statement := `SELECT r.session_id,COUNT(DISTINCT r.id),COUNT(a.id)
-		FROM logical_requests r LEFT JOIN network_attempts a ON a.request_id=r.id
-		WHERE r.session_id IN (` + placeholders(len(ids)) + `) GROUP BY r.session_id`
-	return statement, stringArgs(ids)
 }
 
 func attemptsByRequest(ctx context.Context, runner queryRunner, ids []string) (map[string][]usage.NetworkAttempt, error) {
@@ -83,7 +76,7 @@ func attemptsByRequestStatement(ids []string) (string, []any) {
 	statement := "SELECT " + attemptColumns + ` FROM network_attempts a
 		WHERE a.request_id IN (` + placeholders(len(ids)) + `)
 		ORDER BY a.request_id,a.attempt_number,a.id`
-	return statement, stringArgs(ids)
+	return statement, idArgs(ids)
 }
 
 func attemptsBySession(ctx context.Context, runner queryRunner, ids []string) (map[string][]usage.NetworkAttempt, error) {
@@ -109,10 +102,9 @@ func attemptsBySession(ctx context.Context, runner queryRunner, ids []string) (m
 }
 
 func attemptsBySessionStatement(ids []string) (string, []any) {
-	statement := "SELECT " + attemptColumns + `,r.session_id FROM network_attempts a
-		JOIN logical_requests r ON r.id=a.request_id WHERE r.session_id IN (` + placeholders(len(ids)) + `)
-		ORDER BY r.session_id,a.started_at,a.id`
-	return statement, stringArgs(ids)
+	statement := "SELECT " + attemptColumns + ",owner.uid FROM " + sessionToAttempts + `
+		WHERE owner.uid IN (` + placeholders(len(ids)) + `) ORDER BY owner.uid,a.started_at,a.id`
+	return statement, idArgs(ids)
 }
 
 type projectedCostSummary struct {

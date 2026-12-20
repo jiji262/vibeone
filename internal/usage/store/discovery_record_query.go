@@ -19,16 +19,11 @@ func (repository *DiscoveryIndexRepository) HasActiveRecordGeneration(ctx contex
 	if err := collector.ValidateDiscoveryIndexMetadata(metadata); err != nil {
 		return false, err
 	}
-	const query = `SELECT EXISTS(SELECT 1 FROM discovery_active_generations active
-		JOIN discovery_record_generations generations
-			ON generations.generation_id=active.generation_id
-		WHERE active.source_id=? AND active.index_version=? AND active.parser_version=? AND active.path=?
-			AND generations.source_id=? AND generations.index_version=? AND generations.parser_version=?
-			AND generations.path=? AND generations.file_id=? AND generations.size_bytes=?
-			AND generations.modified_at=? AND generations.change_token=? AND generations.state='complete')`
+	const query = `SELECT EXISTS(SELECT 1 FROM discovery_generations
+		WHERE source_id=? AND index_version=? AND parser_version=? AND path=? AND active=1
+			AND file_id=? AND size_bytes=? AND modified_at=? AND change_token=?)`
 	var found bool
 	err := repository.store.db.QueryRowContext(ctx, query,
-		metadata.SourceID, metadata.IndexVersion, metadata.ParserVersion, metadata.Path,
 		metadata.SourceID, metadata.IndexVersion, metadata.ParserVersion, metadata.Path,
 		metadata.FileID, metadata.Size, metadata.ModifiedAt.UnixNano(), metadata.ChangeToken).Scan(&found)
 	if err != nil {
@@ -48,16 +43,9 @@ func (repository *DiscoveryIndexRepository) ListActiveGenerations(ctx context.Co
 	if err := collector.ValidateDiscoveryIndexScope(scope); err != nil {
 		return nil, err
 	}
-	const query = `SELECT active.path,generations.file_id,generations.size_bytes,
-		generations.modified_at,generations.change_token
-		FROM discovery_active_generations active
-		JOIN discovery_record_generations generations
-			ON generations.generation_id=active.generation_id
-		WHERE active.source_id=? AND active.index_version=? AND active.parser_version=?
-			AND generations.source_id=? AND generations.index_version=? AND generations.parser_version=?
-			AND generations.path=active.path AND generations.state='complete'`
+	const query = `SELECT path,file_id,size_bytes,modified_at,change_token FROM discovery_generations
+		WHERE source_id=? AND index_version=? AND parser_version=? AND active=1`
 	rows, err := repository.store.db.QueryContext(ctx, query,
-		scope.SourceID, scope.IndexVersion, scope.ParserVersion,
 		scope.SourceID, scope.IndexVersion, scope.ParserVersion)
 	if err != nil {
 		return nil, fmt.Errorf("list active discovery record generations: %w", err)
@@ -81,6 +69,27 @@ func (repository *DiscoveryIndexRepository) ListActiveGenerations(ctx context.Co
 	return active, nil
 }
 
+// discoveryWinnersSQL 现算全局胜者:同一范围内没有别的文件持有同键的更高分候选,
+// 同分时路径靠前者胜。绝大多数键只出现在一个文件里,每行一次索引探测即可判定。
+// CROSS JOIN 固定先按键找对手:交给优化器会反过来,为每一行把所有文件代际试一遍。
+const discoveryWinnersSQL = ` FROM discovery_generations g JOIN discovery_records r ON r.generation=g.id
+	WHERE g.source_id=? AND g.index_version=? AND g.parser_version=? AND g.active=1
+		AND NOT EXISTS (SELECT 1 FROM discovery_records o CROSS JOIN discovery_generations og
+			WHERE o.record_key=r.record_key AND o.generation<>r.generation AND og.id=o.generation AND og.active=1
+				AND og.source_id=g.source_id AND og.index_version=g.index_version
+				AND og.parser_version=g.parser_version
+				AND (o.score>r.score OR (o.score=r.score AND og.path<g.path)))`
+
+const discoveryWinnerTotalsSQL = `COUNT(*),COALESCE(SUM(r.line_number),0),
+	COALESCE(SUM(r.end_offset),0),COALESCE(SUM(r.score),0)`
+
+const (
+	discoveryWinnerDigestSQL = "SELECT " + discoveryWinnerTotalsSQL + discoveryWinnersSQL +
+		" AND g.path=? AND (?=0 OR r.end_offset<=?)"
+	discoveryWinnerDigestsSQL = "SELECT g.path," + discoveryWinnerTotalsSQL + discoveryWinnersSQL + " GROUP BY g.id"
+)
+
+// LoadWinnerPage 按行号取一个文件的胜者;不落库的 Ordinal 恒为 0。
 func (repository *DiscoveryIndexRepository) LoadWinnerPage(ctx context.Context,
 	query collector.DiscoveryWinnerQuery,
 ) ([]collector.DiscoveryRecord, error) {
@@ -115,20 +124,12 @@ func (repository *DiscoveryIndexRepository) WinnerDigest(ctx context.Context,
 	if err := collector.ValidateDiscoveryWinnerQuery(query); err != nil {
 		return "", err
 	}
-	// O(1) 聚合指纹(agg1:count-sumLine-sumOffset-sumScore),取代逐行读+SHA。
-	// 旧算法每次 skip 要分页读出该文件全部 winner 行再散列——大会话文件上万行,
-	// 真机实测十几秒/文件,5800 个文件的"跳过"比重扫还慢。聚合在索引内完成,
-	// 对行增删/胜者切换/行号或偏移变化都敏感。旧 sha 格式的存量 checkpoint 由
-	// collector 侧升级信任(见 claude 的 winnerStateMatches)。
-	row := repository.store.db.QueryRowContext(ctx, `SELECT COUNT(*),
-		COALESCE(SUM(w.line_number),0), COALESCE(SUM(w.end_offset),0), COALESCE(SUM(w.score),0)
-		FROM discovery_winners w
-		JOIN discovery_scopes scopes ON scopes.scope_id=w.scope_id
-		JOIN discovery_scope_paths paths ON paths.path_id=w.path_id
-		WHERE scopes.source_id=? AND scopes.index_version=? AND scopes.parser_version=?
-			AND paths.path=? AND (?=0 OR w.end_offset<=?)`,
-		query.SourceID, query.IndexVersion, query.ParserVersion,
-		query.Path, query.EndOffset, query.EndOffset)
+	// 聚合指纹(agg1:count-sumLine-sumOffset-sumScore),取代逐行读+SHA。旧算法每次 skip
+	// 要分页读出该文件全部 winner 行再散列——大会话文件上万行,真机实测十几秒/文件。
+	// 聚合在库内完成,对行增删/胜者切换/行号或偏移变化都敏感。旧 sha 格式的存量
+	// checkpoint 由 collector 侧升级信任(见 claude 的 winnerStateMatches)。
+	row := repository.store.db.QueryRowContext(ctx, discoveryWinnerDigestSQL, query.SourceID, query.IndexVersion,
+		query.ParserVersion, query.Path, query.EndOffset, query.EndOffset)
 	var count, sumLine, sumOffset, sumScore int64
 	if err := row.Scan(&count, &sumLine, &sumOffset, &sumScore); err != nil {
 		return "", fmt.Errorf("aggregate discovery winner fingerprint: %w", err)
@@ -148,13 +149,7 @@ func (repository *DiscoveryIndexRepository) WinnerDigests(ctx context.Context,
 	if err := collector.ValidateDiscoveryIndexScope(scope); err != nil {
 		return nil, err
 	}
-	rows, err := repository.store.db.QueryContext(ctx, `SELECT paths.path, COUNT(*),
-		COALESCE(SUM(w.line_number),0), COALESCE(SUM(w.end_offset),0), COALESCE(SUM(w.score),0)
-		FROM discovery_winners w
-		JOIN discovery_scopes scopes ON scopes.scope_id=w.scope_id
-		JOIN discovery_scope_paths paths ON paths.path_id=w.path_id
-		WHERE scopes.source_id=? AND scopes.index_version=? AND scopes.parser_version=?
-		GROUP BY paths.path`,
+	rows, err := repository.store.db.QueryContext(ctx, discoveryWinnerDigestsSQL,
 		scope.SourceID, scope.IndexVersion, scope.ParserVersion)
 	if err != nil {
 		return nil, fmt.Errorf("aggregate discovery winner fingerprints: %w", err)
@@ -175,23 +170,16 @@ func (repository *DiscoveryIndexRepository) WinnerDigests(ctx context.Context,
 	return digests, nil
 }
 
-const discoveryWinnerPageSQL = `SELECT entries.ordinal,winners.record_key,winners.end_offset,
-	winners.line_number,winners.score FROM discovery_winners winners
-	JOIN discovery_scopes scopes ON scopes.scope_id=winners.scope_id
-	JOIN discovery_scope_paths paths ON paths.path_id=winners.path_id
-	JOIN discovery_record_entries entries ON entries.generation_id=winners.generation_id
-		AND entries.record_key=winners.record_key AND entries.line_number=winners.line_number
-		AND entries.end_offset=winners.end_offset AND entries.score=winners.score
-	WHERE scopes.source_id=? AND scopes.index_version=? AND scopes.parser_version=?
-		AND paths.path=? AND winners.line_number>? AND (?=0 OR winners.end_offset<=?)
-	ORDER BY winners.line_number,winners.record_key LIMIT ?`
+const discoveryWinnerPageSQL = `SELECT r.record_key,r.end_offset,r.line_number,r.score` +
+	discoveryWinnersSQL + ` AND g.path=? AND r.line_number>? AND (?=0 OR r.end_offset<=?)
+	ORDER BY r.line_number,r.record_key LIMIT ?`
 
 func scanDiscoveryWinnerPage(rows *sql.Rows) ([]collector.DiscoveryRecord, error) {
 	defer rows.Close()
 	records := make([]collector.DiscoveryRecord, 0)
 	for rows.Next() {
 		var record collector.DiscoveryRecord
-		if err := rows.Scan(&record.Ordinal, &record.Key, &record.EndOffset,
+		if err := rows.Scan(&record.Key, &record.EndOffset,
 			&record.LineNumber, &record.Score); err != nil {
 			return nil, fmt.Errorf("scan discovery winner page: %w", err)
 		}

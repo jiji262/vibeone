@@ -21,18 +21,23 @@ func (hook *bucketWarmHook) Start(context.Context) error {
 	hook.cancel, hook.done = cancel, make(chan struct{})
 	go func() {
 		defer close(hook.done)
-		zone := systemIANATimezone()
-		if zone == "" {
-			return
-		}
-		// 关停一开始 store 的后台工作就被叫停(早于本 hook 的 Shutdown),这时返回的
-		// 取消是正常退出,不记成故障。
-		if err := hook.store.WarmBucketCache(ctx, zone); err != nil && ctx.Err() == nil &&
-			!errors.Is(err, context.Canceled) {
-			logger.Errorf("用量桶缓存预热失败 timezone=%s: %v", zone, err)
-		}
+		warmBucketCache(ctx, hook.store)
 	}()
 	return nil
+}
+
+// warmBucketCache 按系统时区预建桶缓存;没建成只记日志,第一次查询会再建。
+func warmBucketCache(ctx context.Context, database *store.Store) {
+	zone := systemIANATimezone()
+	if zone == "" {
+		return
+	}
+	// 关停一开始 store 的后台工作就被叫停(早于 bucketWarmHook 的 Shutdown),这时返回的
+	// 取消是正常退出,不记成故障。
+	if err := database.WarmBucketCache(ctx, zone); err != nil && ctx.Err() == nil &&
+		!errors.Is(err, context.Canceled) {
+		logger.Errorf("用量桶缓存预热失败 timezone=%s: %v", zone, err)
+	}
 }
 
 // Shutdown 叫停预热并等它退出(受关停预算约束),owner 关库时就不再有构建在跑。

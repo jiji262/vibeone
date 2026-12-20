@@ -114,13 +114,9 @@ func (repository *DiscoveryIndexRepository) Prune(ctx context.Context, scope col
 	if err != nil {
 		return err
 	}
-	err = repository.mutate(ctx, func(tx *sql.Tx) error {
+	return repository.mutate(ctx, func(tx *sql.Tx) error {
 		return pruneDiscoveryEntries(ctx, tx, discoveryPruneInput{scope: scope, paths: paths})
 	})
-	if err == nil {
-		repository.store.wakeDiscoveryMaintenance()
-	}
-	return err
 }
 
 func (repository *DiscoveryIndexRepository) Invalidate(ctx context.Context, keys []collector.DiscoveryIndexKey) error {
@@ -138,24 +134,8 @@ func (repository *DiscoveryIndexRepository) Invalidate(ctx context.Context, keys
 				return err
 			}
 		}
-		return rebuildInvalidatedDiscoveryScopes(ctx, tx, keys)
+		return nil
 	})
-}
-
-func rebuildInvalidatedDiscoveryScopes(ctx context.Context, tx *sql.Tx,
-	keys []collector.DiscoveryIndexKey,
-) error {
-	seen := make(map[collector.DiscoveryIndexScope]struct{}, len(keys))
-	for _, key := range keys {
-		if _, exists := seen[key.DiscoveryIndexScope]; exists {
-			continue
-		}
-		seen[key.DiscoveryIndexScope] = struct{}{}
-		if err := rebuildDiscoveryWinners(ctx, tx, key.DiscoveryIndexScope); err != nil {
-			return err
-		}
-	}
-	return collectDiscoveryRecordGenerations(ctx, tx)
 }
 
 func (repository *DiscoveryIndexRepository) mutate(ctx context.Context, operation func(*sql.Tx) error) error {

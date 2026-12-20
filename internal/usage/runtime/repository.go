@@ -22,6 +22,7 @@ type StoreRepository interface {
 	CommunityPricedModels(context.Context) ([]pricing.CommunityModelUsage, error)
 	Export(context.Context, usage.ExportRequest, store.ExportOptions) (usage.ExportResult, error)
 	Delete(context.Context, usage.DeleteRequest, store.DeleteOptions) (usage.DeleteResult, error)
+	RemoveLegacyDatabase(context.Context) (usage.LegacyDatabaseRemoval, error)
 	GetHealth(context.Context) (usage.Health, error)
 }
 
@@ -112,6 +113,13 @@ func (repository *Repository) Delete(ctx context.Context, request usage.DeleteRe
 		return usage.DeleteResult{}, err
 	}
 	return repository.store.Delete(ctx, request, store.DeleteOptions{})
+}
+
+func (repository *Repository) RemoveLegacyDatabase(ctx context.Context) (usage.LegacyDatabaseRemoval, error) {
+	if err := contextError(ctx); err != nil {
+		return usage.LegacyDatabaseRemoval{}, err
+	}
+	return repository.store.RemoveLegacyDatabase(ctx)
 }
 
 func (repository *Repository) GetHealth(ctx context.Context) (usage.Health, error) {

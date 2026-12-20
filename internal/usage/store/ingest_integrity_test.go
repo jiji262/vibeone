@@ -2,15 +2,19 @@ package store
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
 	"cursor/internal/usage"
+	"cursor/internal/usage/aggregate"
+	"cursor/internal/usage/usagetest"
 )
 
 const secondTestArtifactID = "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
 
 func TestIngestFiltersTombstonedDependencySubtrees(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	store := openTestStore(t)
 	insertTestTombstone(t, store, "session", "dead-session")
 	insertTestTombstone(t, store, "request", "dead-request")
@@ -52,6 +56,7 @@ func TestIngestBackfillsEdgeWhenParentArrivesLater(t *testing.T) {
 }
 
 func TestIngestDoesNotRepublishTombstonedRaw(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	store := openTestStore(t)
 	insertTestTombstone(t, store, "session", "dead-session")
 	artifact := rawArtifact([]byte("deleted raw must stay deleted"))
@@ -186,17 +191,30 @@ func assertOnlyID(t *testing.T, store *Store, table, want string) {
 	}
 }
 
-func registerSentinelBucket(t *testing.T, store *Store, timezone, version string) {
+// registerSentinelBucket 登记一份桶缓存并放两行哨兵桶:重建过的桶里不会再有它们。
+func registerSentinelBucket(t *testing.T, store *Store, timezone, version string) bucketZone {
 	t.Helper()
-	_, err := store.db.Exec(`INSERT INTO bucket_cache_timezones
-		(timezone,aggregation_version,created_at) VALUES (?,?,1)`, timezone, version)
-	if err == nil {
-		_, err = store.db.Exec(`INSERT INTO usage_buckets
-			(timezone,aggregation_version,bucket_start_utc,bucket_end_utc,source_tool,metrics_json,rebuilt_at)
-			VALUES (?,?,0,1800,'sentinel','{}',1),
-			       (?,?,7200,9000,'sentinel','{}',1)`, timezone, version, timezone, version)
-	}
-	if err != nil {
+	zone := bucketZone{timezone: timezone, version: version}
+	if err := store.db.QueryRow(`INSERT INTO bucket_cache_timezones(timezone,aggregation_version,created_at)
+		VALUES (?,?,1) RETURNING id`, timezone, version).Scan(&zone.id); err != nil {
 		t.Fatal(err)
 	}
+	if err := errors.Join(insertSentinelBucket(store, zone, timeFromMicros(0)),
+		insertSentinelBucket(store, zone, timeFromMicros(7200))); err != nil {
+		t.Fatal(err)
+	}
+	return zone
+}
+
+func insertSentinelBucket(store *Store, zone bucketZone, start time.Time) error {
+	tx, err := store.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	metrics := cachedBucketMetrics{Bucket: aggregate.Bucket{StartAt: start}}
+	if err := newBucketWriter(tx, zone).insert(context.Background(), aggregateDimensions{source: "sentinel"}, metrics); err != nil {
+		return err
+	}
+	return tx.Commit()
 }

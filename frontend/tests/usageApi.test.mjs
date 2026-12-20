@@ -22,6 +22,7 @@ const methodCases = [
   ["exportData", "ExportUsage", [{ filter: { range: "7d" }, format: "json" }]],
   ["saveExport", "SaveUsageExport", [`sha256:${"a".repeat(64)}`]],
   ["remove", "DeleteUsage", [{ identities: ["request:r1"] }]],
+  ["removeLegacyDatabase", "RemoveUsageLegacyDatabase", []],
   ["health", "GetUsageHealth", []],
   ["setAgentEnabled", "SetUsageAgentEnabled", [true]],
   ["setOTelEnabled", "SetUsageOTelEnabled", [false]],
@@ -47,7 +48,7 @@ test("生产模块顶层静态导入 generated UsageService binding", () => {
   assert.doesNotMatch(source, /import\(/);
 });
 
-test("UsageService 的 20 个方法逐字映射且透传参数", async () => {
+test("UsageService 的 21 个方法逐字映射且透传参数", async () => {
   const calls = [];
   const api = createUsageApi(Object.fromEntries(methodCases.map(([, method]) => [method, (...args) => {
     calls.push([method, args]);

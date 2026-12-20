@@ -64,15 +64,23 @@ func TestListRepriceCandidatesPagesByCallTime(t *testing.T) {
 	}
 }
 
-// 走请求时间索引,不对候选整体排序;否则每页都要把全部候选排一遍。
-func TestRepriceCandidateQueryWalksRequestTimeIndex(t *testing.T) {
+// 顺着调用表的时间主键走,不对候选整体排序;否则每页都要把全部候选排一遍。
+func TestRepriceCandidateQueryWalksCallTime(t *testing.T) {
+	requireRepricePlanWalksCallTime(t, usage.RepriceSelector{Unpriced: true, SnapshotIDs: []string{"sha256:x"}})
+}
+
+func requireRepricePlanWalksCallTime(t *testing.T, selector usage.RepriceSelector) {
+	t.Helper()
 	db := openTestStore(t)
-	condition, args := repriceCondition(usage.RepriceSelector{Unpriced: true, SnapshotIDs: []string{"sha256:x"}})
-	cursor := repriceCursor{startedAt: 1, requestID: "request", attemptID: "attempt"}
-	for _, item := range []repriceCursor{{}, cursor} {
-		statement, statementArgs := repriceCandidateQuery(condition, args, item, defaultRepriceListLimit)
+	condition, args := repriceCondition(selector)
+	for want, cursor := range map[string]repriceCursor{
+		"SCAN c\n":                     {},
+		"SEARCH c USING PRIMARY KEY (": {startedAt: 1, requestID: "request", attemptID: "attempt"},
+	} {
+		statement, statementArgs := repriceCandidateQuery(condition, args, cursor, defaultRepriceListLimit)
 		plan := explainQueryPlan(t, db, statement, statementArgs)
-		if !strings.Contains(plan, "logical_requests_time_id_idx") || strings.Contains(plan, "TEMP B-TREE FOR ORDER BY") {
+		// 同一请求的几条 attempt 之间还要排一下(LAST TERM),那只涉及一个请求的行。
+		if !strings.HasPrefix(plan, want) || strings.Contains(plan, "TEMP B-TREE FOR ORDER BY") {
 			t.Fatalf("reprice candidate plan sorts every candidate:\n%s", plan)
 		}
 	}
@@ -100,7 +108,7 @@ func seedHashOrderedAttempts(t *testing.T) *Store {
 func installBucketInsertProbe(t *testing.T, db *Store) {
 	t.Helper()
 	if _, err := db.db.Exec(`CREATE TABLE bucket_insert_probe (bucket_start_utc INTEGER NOT NULL);
-		CREATE TRIGGER bucket_insert_probe_ai AFTER INSERT ON usage_buckets BEGIN
+		CREATE TRIGGER bucket_insert_probe_ai AFTER INSERT ON bucket_rows BEGIN
 		INSERT INTO bucket_insert_probe VALUES (new.bucket_start_utc); END;`); err != nil {
 		t.Fatal(err)
 	}

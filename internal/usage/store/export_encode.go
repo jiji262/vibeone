@@ -62,7 +62,7 @@ func streamSessionsJSON(ctx context.Context, tx *sql.Tx, writer io.Writer, filte
 func streamRequestsJSON(ctx context.Context, tx *sql.Tx, writer io.Writer, filter usage.DashboardFilter) error {
 	where := requestFilter(filter)
 	rows, err := tx.QueryContext(ctx, "SELECT "+requestColumns+` FROM logical_requests r
-		LEFT JOIN sessions s ON s.id=r.session_id WHERE `+where.clause+
+		LEFT JOIN sessions s ON s.session_row=r.session_row WHERE `+where.clause+
 		" ORDER BY r.started_at DESC,r.id DESC", where.args...)
 	if err != nil {
 		return err

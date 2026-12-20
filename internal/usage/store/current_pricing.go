@@ -70,7 +70,7 @@ func queryCurrentPricing(ctx context.Context, tx *sql.Tx, filter usage.Dashboard
 	where := requestFilter(filter)
 	query := "SELECT " + attemptColumns + `,r.started_at,r.source_tool,r.model,COALESCE(s.project,'')
 		FROM network_attempts a JOIN logical_requests r ON r.id=a.request_id
-		LEFT JOIN sessions s ON s.id=r.session_id WHERE ` + where.clause + ` ORDER BY a.started_at,a.id`
+		LEFT JOIN sessions s ON s.session_row=r.session_row WHERE ` + where.clause + ` ORDER BY a.started_at,a.id`
 	rows, err := tx.QueryContext(ctx, query, where.args...)
 	if err != nil {
 		return result, fmt.Errorf("query current usage pricing: %w", err)

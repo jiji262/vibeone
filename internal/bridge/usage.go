@@ -40,6 +40,7 @@ type UsageAgentClient interface {
 	GetScanStatus(context.Context, string) (usageService.ScanSubmission, error)
 	Export(context.Context, usage.ExportRequest) (usage.ExportResult, error)
 	Delete(context.Context, usage.DeleteScope) (usage.DeleteResult, error)
+	RemoveLegacyDatabase(context.Context) (usage.LegacyDatabaseRemoval, error)
 	GetHealth(context.Context) (usage.Health, error)
 	SetOTelEnabled(context.Context, bool) (usage.AgentControlResult, error)
 	CheckPriceCatalogUpdate(context.Context) (usage.CatalogUpdateResult, error)
@@ -260,6 +261,11 @@ func (service *UsageService) DeleteUsage(scope usage.DeleteScope) (usage.DeleteR
 	})
 }
 
+// RemoveUsageLegacyDatabase 删除已转换的旧用量库(设置 › 用量的「删除旧库」)。
+func (service *UsageService) RemoveUsageLegacyDatabase() (usage.LegacyDatabaseRemoval, error) {
+	return bridgeCall(service, service.mutationTimeout, service.client.RemoveLegacyDatabase)
+}
+
 func (service *UsageService) GetUsageHealth() (usage.Health, error) {
 	health, err := bridgeCall(service, service.queryTimeout, service.client.GetHealth)
 	if errors.Is(err, agent.ErrUnavailable) ||
@@ -284,14 +290,17 @@ func (service *UsageService) CheckUsagePriceCatalogUpdate() (usage.CatalogUpdate
 // 只报一句「不可用」等于把线上问题变成不可诊断：用户看到空面板,
 // 界面上唯一能读到的就是这条文案,里面没有原因就什么都回传不了。
 func disconnectedUsageHealth(now time.Time, cause error) usage.Health {
-	lastError := agent.ErrUnavailable.Error()
+	lastError, action := agent.ErrUnavailable.Error(), "reconnect"
 	var unavailable *agent.UnavailableError
 	if errors.As(cause, &unavailable) && unavailable.Cause != nil {
 		lastError = unavailable.Error()
+		if errors.Is(unavailable.Cause, agent.ErrConverting) {
+			action = "converting"
+		}
 	}
 	return usage.Health{
 		ID: "local", Agent: usage.AgentHealth{
-			ID: "vibeone-usage-agent", Recoverable: true, Action: "reconnect",
+			ID: "vibeone-usage-agent", Recoverable: true, Action: action,
 			LastError: lastError,
 		},
 		Sources: []usage.SourceHealth{}, Gaps: []usage.DataGap{}, GeneratedAt: now.UTC(),

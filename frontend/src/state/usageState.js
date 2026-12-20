@@ -270,7 +270,8 @@ export function createUsageStore(api = usageApi, eventAdapter = defaultEventAdap
       store.query = normalizeUsageQuery(query);
       for (const name of ["dashboard", "sessions", "requests"]) context.versions[name] += 1;
     },
-    retry() { store.error = ""; return actions.refreshActivePane(); },
+    // 之前的失败一并忘掉:只清 store.error 的话,下一个无关请求成功时又会把它翻出来。
+    retry() { context.errors = {}; store.error = ""; return actions.refreshActivePane(); },
     dispose() { store.disposed = true; cancelPendingRefresh(context); stopSubscription(store, context); store.eventConnection = "disposed"; },
   });
   return Object.assign(store, actions);

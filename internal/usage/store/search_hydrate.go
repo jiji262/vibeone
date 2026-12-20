@@ -58,7 +58,7 @@ func hydrateRequestDocument(ctx context.Context, tx *sql.Tx, item *SearchDocumen
 	var capture string
 	err := tx.QueryRowContext(ctx, `SELECT r.source_tool,r.model,COALESCE(s.project,''),
 		r.device_id,r.terminal_id,r.capture_level,r.started_at FROM logical_requests r
-		LEFT JOIN sessions s ON s.id=r.session_id WHERE r.id=?`, item.EntityID).
+		LEFT JOIN sessions s ON s.session_row=r.session_row WHERE r.id=?`, idArg(item.EntityID)).
 		Scan(&item.SourceID, &item.Model, &item.Project, &item.DeviceID, &item.TerminalID, &capture, &occurred)
 	item.CaptureLevel, item.OccurredAt = usage.CaptureLevel(capture), timeFromMicros(occurred)
 	if err == nil {
@@ -71,10 +71,11 @@ func hydrateRequestDocument(ctx context.Context, tx *sql.Tx, item *SearchDocumen
 func hydrateAttemptDocument(ctx context.Context, tx *sql.Tx, item *SearchDocument) error {
 	var occurred int64
 	var capture string
+	where, arg := attemptByID(item.EntityID)
 	err := tx.QueryRowContext(ctx, `SELECT a.source_tool,a.model,COALESCE(s.project,''),
 		a.device_id,a.terminal_id,a.capture_level,a.started_at FROM network_attempts a
-		JOIN logical_requests r ON r.id=a.request_id LEFT JOIN sessions s ON s.id=r.session_id
-		WHERE a.id=?`, item.EntityID).
+		LEFT JOIN sessions s ON s.session_row=a.session_row
+		WHERE `+where, arg).
 		Scan(&item.SourceID, &item.Model, &item.Project, &item.DeviceID, &item.TerminalID, &capture, &occurred)
 	item.CaptureLevel, item.OccurredAt = usage.CaptureLevel(capture), timeFromMicros(occurred)
 	if err == nil {
@@ -126,8 +127,8 @@ const requestDocumentProvenanceSQL = `SELECT source_tool,kind FROM observations 
 
 const sessionDocumentProvenanceSQL = `SELECT source_tool,kind FROM observations WHERE
 	(subject_type='session' AND subject_id=?) OR (subject_type='request' AND subject_id IN
-	(SELECT id FROM logical_requests WHERE session_id=?)) OR (subject_type='attempt' AND subject_id IN
-	(SELECT a.id FROM network_attempts a JOIN logical_requests r ON r.id=a.request_id WHERE r.session_id=?))`
+	(SELECT r.id FROM ` + sessionToRequests + ` WHERE owner.uid=?)) OR (subject_type='attempt' AND subject_id IN
+	(SELECT a.id FROM ` + sessionToAttempts + ` WHERE owner.uid=?))`
 
 func queryDocumentProvenance(ctx context.Context, tx *sql.Tx, query string, args []any) ([]string, error) {
 	rows, err := tx.QueryContext(ctx, query, args...)

@@ -4,6 +4,7 @@ import { useRoute, useRouter } from "vue-router";
 import ownKeyArt from "@/assets/illustrations/own-key.png";
 import SegmentedControl from "@/components/ui/SegmentedControl.vue";
 import FilterMenu from "@/components/usage/FilterMenu.vue";
+import ConversionBanner from "@/components/usage/local/ConversionBanner.vue";
 import DonutCard from "@/components/usage/local/DonutCard.vue";
 import HeatmapCard from "@/components/usage/local/HeatmapCard.vue";
 import RangePills from "@/components/usage/local/RangePills.vue";
@@ -11,6 +12,7 @@ import ScanBanner from "@/components/usage/local/ScanBanner.vue";
 import RecordsTable from "@/components/usage/local/RecordsTable.vue";
 import TrendCard from "@/components/usage/local/TrendCard.vue";
 import UsageExportButton from "@/components/usage/local/UsageExportButton.vue";
+import { useUsageConversion } from "@/composables/useUsageConversion";
 import { usageApi } from "@/services/usageApi.js";
 import { kpiCostState, scanCompletionMessage } from "@/state/usageCostView.js";
 import { scanRequest, transportFilter } from "@/state/usageDashboard.js";
@@ -46,6 +48,11 @@ for (const cached of getLiveScanProgress()) {
   }
 }
 const dashboard = computed(() => store.dashboard || {});
+const converting = useUsageConversion({
+  health: () => store.health,
+  poll: store.loadHealth,
+  onFinished: () => { void store.retry(); },
+});
 const kpiRows = computed(() => localKpiRows(dashboard.value.kpis, {
   knownCostMicroUsd: dashboard.value.knownCostMicroUsd,
   priceCoverage: dashboard.value.priceCoverage,
@@ -250,7 +257,7 @@ onBeforeUnmount(() => {
               <button
                 type="button"
                 class="center-row h-[36px] cursor-pointer gap-1.5 rounded-md border border-accent bg-accent px-4 text-[13.5px] font-semibold text-accent-on shadow-soft outline-none transition hover:brightness-[1.06] active:scale-[0.985] focus-visible:shadow-ring disabled:cursor-not-allowed disabled:opacity-60"
-                :disabled="scanBusy || scanActive"
+                :disabled="scanBusy || scanActive || converting"
                 @click="scanNow"
               >
                 <span class="icon-[mdi--refresh] text-[16px]" :class="{ 'animate-spin': scanBusy || scanActive }"></span>
@@ -276,7 +283,7 @@ onBeforeUnmount(() => {
           </div>
         </header>
 
-        <div v-if="scanError || store.error" class="rounded-xl border border-danger-edge bg-danger-surface px-4 py-3 text-[13.5px] text-danger-deepink">
+        <div v-if="!converting && (scanError || store.error)" class="rounded-xl border border-danger-edge bg-danger-surface px-4 py-3 text-[13.5px] text-danger-deepink">
           {{ scanError || store.error }}
         </div>
 
@@ -291,7 +298,8 @@ onBeforeUnmount(() => {
           </button>
         </div>
 
-        <div v-if="view === 'overview' && usageEmpty" class="rounded-2xl border border-dashed border-dash bg-card px-8 py-14 text-center shadow-soft">
+        <ConversionBanner v-if="converting" />
+        <div v-else-if="view === 'overview' && usageEmpty" class="rounded-2xl border border-dashed border-dash bg-card px-8 py-14 text-center shadow-soft">
           <img :src="ownKeyArt" alt="一把钥匙连着一只计量表的示意图" class="atr-art mx-auto w-[300px]" />
           <div class="mt-5 text-[19px] font-semibold tracking-[-0.015em] text-ink">这段时间还没有用量</div>
           <p class="mx-auto mt-2 max-w-[440px] text-[14px] leading-[1.7] text-ink-2">

@@ -48,7 +48,9 @@ func realDataSnapshot(realHome string) map[string]string {
 	root := filepath.Join(realHome, ".vibeone")
 	targets := []string{
 		filepath.Join(root, "logs", "app.log"), filepath.Join(root, "logs", "crash.log"),
-		filepath.Join(root, "data", "usage", "usage.db"), filepath.Join(root, "data", "usage", "usage.db-wal"),
+	}
+	for _, name := range []string{"ledger.db", "ledger.db-wal", "usage.db"} {
+		targets = append(targets, filepath.Join(root, "data", "usage", name))
 	}
 	for _, dir := range []string{
 		filepath.Join(root, "data", "usage", "capture-spool"), filepath.Join(root, "data", "usage", "producer-state"),

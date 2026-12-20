@@ -9,9 +9,11 @@ import (
 
 	"cursor/internal/appdata"
 	"cursor/internal/usage"
+	"cursor/internal/usage/usagetest"
 )
 
 func TestDeleteRequestDrainsSegmentedArtifactChunks(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	setUsageHome(t)
 	ctx := context.Background()
 	db := openTestStore(t)

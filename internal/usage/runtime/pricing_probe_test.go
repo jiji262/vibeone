@@ -19,7 +19,7 @@ import (
 	"cursor/internal/usage/store"
 )
 
-// pricingProbeEnv 指向一个目录,里面是按 live 库探测协议用 cp 拷出的 usage.db 三件套。
+// pricingProbeEnv 指向一个目录,里面是按 live 库探测协议用 cp 拷出的 ledger.db 三件套。
 // 探针把它们再拷进自己的临时目录后才打开,原副本保持不动,可以反复运行。
 const pricingProbeEnv = "VIBEONE_PROBE_PRICING_DB"
 
@@ -76,7 +76,7 @@ type probeTarget struct {
 func TestProbePricingBeforeAfterRealCopy(t *testing.T) {
 	source := os.Getenv(pricingProbeEnv)
 	if source == "" {
-		t.Skip("设置 " + pricingProbeEnv + "=<usage.db 三件套副本所在目录> 才运行")
+		t.Skip("设置 " + pricingProbeEnv + "=<ledger.db 三件套副本所在目录> 才运行")
 	}
 	ctx := context.Background()
 	adapter := probePricing(ctx, t)

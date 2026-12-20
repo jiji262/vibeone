@@ -10,9 +10,11 @@ import (
 
 	"cursor/internal/usage"
 	"cursor/internal/usage/store"
+	"cursor/internal/usage/usagetest"
 )
 
 func TestMapEnvelopeFactsPersistThroughProductionStoreInAnyStageOrder(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	orders := [][]string{
 		{"request_start", "authenticated_upstream_request", "provider_usage", "downstream_response", "request_error"},
 		{"provider_usage", "request_error", "request_start", "downstream_response", "authenticated_upstream_request"},
@@ -77,6 +79,7 @@ func TestProviderUsagePersistsTokensWithoutDoubleCounting(t *testing.T) {
 }
 
 func TestMapEnvelopeReplayIsIdempotentInProductionStore(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	database, err := store.Open(context.Background(), filepath.Join(t.TempDir(), "private", "usage.db"))
 	if err != nil {
 		t.Fatal(err)

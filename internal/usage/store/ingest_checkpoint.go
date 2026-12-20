@@ -23,7 +23,7 @@ func upsertCheckpoint(ctx context.Context, tx *sql.Tx, item usage.CollectorCheck
 		source_tool=excluded.source_tool, cursor=excluded.cursor, path=excluded.path,
 		offset=excluded.offset, tail_hash=excluded.tail_hash, updated_at=excluded.updated_at`
 	if _, err := tx.ExecContext(ctx, query, item.CollectorID, item.Scope, item.CollectorID,
-		item.Cursor, item.Path, item.Offset, item.TailHash, timestamp(item.UpdatedAt)); err != nil {
+		packText(item.Cursor), item.Path, item.Offset, item.TailHash, timestamp(item.UpdatedAt)); err != nil {
 		return fmt.Errorf("upsert collector checkpoint %s: %w", item.CollectorID, err)
 	}
 	return nil

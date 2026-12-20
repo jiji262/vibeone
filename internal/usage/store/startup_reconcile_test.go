@@ -14,12 +14,14 @@ import (
 
 	"cursor/internal/appdata"
 	"cursor/internal/usage"
+	"cursor/internal/usage/usagetest"
 )
 
 const crashPutHelper = "VIBEONE_USAGE_CRASH_PUT_HELPER"
 const startupReferencedContent = "referenced startup evidence"
 
 func TestOpenReconcilesCrashOnlyOrphanSubprocess(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	if os.Getenv(crashPutHelper) == "1" {
 		runCrashPutHelper(t)
 		return

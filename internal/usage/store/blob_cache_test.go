@@ -14,6 +14,7 @@ import (
 
 	"cursor/internal/appdata"
 	"cursor/internal/usage"
+	"cursor/internal/usage/usagetest"
 )
 
 func TestBlobRangeReusesSnapshotAcrossPaginatedOffsets(t *testing.T) {
@@ -104,6 +105,7 @@ func TestBlobSnapshotCacheRevalidatesChangedCASIdentity(t *testing.T) {
 }
 
 func TestDeleteDefaultGCTargetsOnlyDeletedArtifacts(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	setUsageHome(t)
 	ctx := context.Background()
 	dbStore, err := Open(ctx, appdata.UsageDatabasePath())

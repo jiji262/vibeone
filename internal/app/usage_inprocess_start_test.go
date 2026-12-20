@@ -10,7 +10,7 @@ import (
 	"cursor/internal/usage/agent"
 )
 
-// 退出时若不等在途启动,进程会在「打开数据库」中途被砍：大库上迁移 / VACUUM
+// 退出时若不等在途启动,进程会在「打开数据库」中途被砍：转换旧库
 // 要几十秒,半路退出留下的残局要靠下次启动收拾。Shutdown 必须先取消再等它退出。
 func TestUsageRuntimeShutdownCancelsAndWaitsForInflightStart(t *testing.T) {
 	var finished atomic.Bool

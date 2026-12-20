@@ -21,6 +21,7 @@ type fakeRepository struct {
 	searchFn        func(context.Context, usage.SearchQuery) (usage.SearchResults, error)
 	exportFn        func(context.Context, usage.ExportRequest, ExportOptions) (usage.ExportResult, error)
 	deleteFn        func(context.Context, usage.DeleteRequest) (usage.DeleteResult, error)
+	removeLegacyFn  func(context.Context) (usage.LegacyDatabaseRemoval, error)
 	healthFn        func(context.Context) (usage.Health, error)
 	unknownModels   []pricing.UnknownModel
 	communityModels []pricing.CommunityModelUsage
@@ -53,6 +54,9 @@ func (repo *fakeRepository) Export(ctx context.Context, request usage.ExportRequ
 }
 func (repo *fakeRepository) Delete(ctx context.Context, request usage.DeleteRequest) (usage.DeleteResult, error) {
 	return repo.deleteFn(ctx, request)
+}
+func (repo *fakeRepository) RemoveLegacyDatabase(ctx context.Context) (usage.LegacyDatabaseRemoval, error) {
+	return repo.removeLegacyFn(ctx)
 }
 func (repo *fakeRepository) GetHealth(ctx context.Context) (usage.Health, error) {
 	return repo.healthFn(ctx)

@@ -13,10 +13,17 @@ func CanonicalSessionID(source, native string) string {
 	return "sha256:" + hex.EncodeToString(sum[:])
 }
 
+// 前缀把推导出来的 attempt 与上报的分开:后者的编号可以是对方给的任意文本,会和请求编号重名。
+const inferredAttemptPrefix = "inferred:"
+
 // RequestInferredAttemptID returns the deterministic price-evidence attempt for one request.
 func RequestInferredAttemptID(requestID string) string {
-	sum := sha256.Sum256([]byte("request_inferred_attempt\x00" + requestID))
-	return "sha256:" + hex.EncodeToString(sum[:])
+	return inferredAttemptPrefix + requestID
+}
+
+// InferredAttemptRequest returns the request whose projection carries attemptID, if any.
+func InferredAttemptRequest(attemptID string) (string, bool) {
+	return strings.CutPrefix(attemptID, inferredAttemptPrefix)
 }
 
 // IsRequestInferredAttempt reports whether an attempt is the deterministic request projection.
@@ -99,8 +106,8 @@ type NetworkAttempt struct {
 	CostFormula       string           `json:"costFormula,omitempty"`
 	CostUnknownReason string           `json:"costUnknownReason,omitempty"`
 	PricingSnapshotID string           `json:"pricingSnapshotId,omitempty"`
-	// CostSource 是冻结价的来源:catalog(精选表)/ litellm(社区价)/ 空(未定价,或迁移 015
-	// 之前按精选表定的价;两者用 CostCovered 区分)。只有 litellm 有专门含义。
+	// CostSource 是冻结价的来源:catalog(精选表)/ litellm(社区价)/ 空(未定价,或 2026-10
+	// 之前的版本按精选表定的价;两者用 CostCovered 区分)。只有 litellm 有专门含义。
 	// 与冻结价同进同退,重算范围按它筛选。
 	CostSource string `json:"costSource,omitempty"`
 }

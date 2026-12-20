@@ -34,7 +34,7 @@ func artifactsForSession(ctx context.Context, runner queryRunner, sessionID stri
 		 (SELECT id FROM events WHERE session_id=?))
 		OR (ar.entity_type='observation' AND ar.entity_id IN
 		 (SELECT id FROM observations WHERE (subject_type='session' AND subject_id=?) OR
-		 (subject_type='request' AND subject_id IN (SELECT id FROM logical_requests WHERE session_id=?))))
+		 (subject_type='request' AND subject_id IN (SELECT r.id FROM ` + sessionToRequests + ` WHERE owner.uid=?))))
 		ORDER BY a.captured_at,a.id`
 	rows, err := runner.QueryContext(ctx, query, sessionID, sessionID, sessionID)
 	if err != nil {

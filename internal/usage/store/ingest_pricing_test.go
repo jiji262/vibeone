@@ -10,6 +10,7 @@ import (
 
 	"cursor/internal/usage"
 	"cursor/internal/usage/pricing"
+	"cursor/internal/usage/usagetest"
 )
 
 func TestIngestUpsertsPricingSnapshotsBeforeAttempts(t *testing.T) {
@@ -115,6 +116,7 @@ func TestIngestKeepsFirstAttemptPricingOnReplay(t *testing.T) {
 }
 
 func TestRealAttemptReplacementPreservesInferredEvidence(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	db := openTestStore(t)
 	batch := completeFactBatch()
 	batch.LegacyDaily, batch.Checkpoint = nil, nil
@@ -136,10 +138,10 @@ func TestRealAttemptReplacementPreservesInferredEvidence(t *testing.T) {
 	if err := db.Ingest(context.Background(), real); err != nil {
 		t.Fatal(err)
 	}
-	assertInferredEvidenceMigrated(t, db, inferredID)
+	assertInferredEvidenceMigrated(t, db)
 }
 
-func assertInferredEvidenceMigrated(t *testing.T, db *Store, inferredID string) {
+func assertInferredEvidenceMigrated(t *testing.T, db *Store) {
 	t.Helper()
 	if rowCount(t, db, "events") != 1 || rowCount(t, db, "observations") != 1 ||
 		rowCount(t, db, "artifact_refs") != 2 || rowCount(t, db, "artifacts") != 1 {
@@ -157,7 +159,7 @@ func assertInferredEvidenceMigrated(t *testing.T, db *Store, inferredID string) 
 	}
 	var indexed int
 	if err := db.db.QueryRow(`SELECT COUNT(*) FROM search_documents
-		WHERE entity_type='attempt' AND entity_id=?`, inferredID).Scan(&indexed); err != nil || indexed != 0 {
+		WHERE entity_type='attempt'`).Scan(&indexed); err != nil || indexed != 0 {
 		t.Fatalf("inferred search documents = %d, err=%v", indexed, err)
 	}
 }

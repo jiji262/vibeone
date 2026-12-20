@@ -167,6 +167,25 @@ func newIdentityDeleteTestClient(t *testing.T) (*identityDeleteService, *Client)
 	return service, client
 }
 
+func TestClientRemovesLegacyDatabaseAcrossRPC(t *testing.T) {
+	token := strings.Repeat("g", 43)
+	stub := &serviceStub{removal: usage.LegacyDatabaseRemoval{FreedBytes: 5189615616}}
+	server, err := NewServer(ServerConfig{Service: stub, Token: token})
+	if err != nil {
+		t.Fatal(err)
+	}
+	httpServer := httptest.NewServer(server.Handler())
+	defer httpServer.Close()
+	client, err := NewClient(ClientConfig{Paths: IPCPaths{Endpoint: "injected"}, Token: token,
+		HTTPClient: rewriteClient(httpServer.Client(), httpServer.URL)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if removal, err := client.RemoveLegacyDatabase(context.Background()); err != nil || removal != stub.removal {
+		t.Fatalf("removal across RPC = %#v, %v", removal, err)
+	}
+}
+
 func TestClientUpdatesCommunityPricesAcrossRPC(t *testing.T) {
 	token := strings.Repeat("f", 43)
 	stub := &serviceStub{community: usage.CommunityPriceUpdateResult{Updated: true, Entries: 321}}

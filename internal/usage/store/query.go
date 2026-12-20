@@ -66,7 +66,7 @@ func listSessionsSnapshot(ctx context.Context, runner queryRunner, filter usage.
 	}
 	result := sessionPage(sessions, limit)
 	ids := sessionIDs(result.Items)
-	counts, err := sessionSummaryCounts(ctx, runner, ids)
+	requests, err := sessionRequestCounts(ctx, runner, ids)
 	if err != nil {
 		return result, err
 	}
@@ -76,7 +76,8 @@ func listSessionsSnapshot(ctx context.Context, runner queryRunner, filter usage.
 	}
 	for index := range result.Items {
 		session := result.Items[index].Session
-		result.Items[index], err = sessionSummary(ctx, session, counts[session.ID],
+		count := summaryCount{requests[session.ID], int64(len(attempts[session.ID]))}
+		result.Items[index], err = sessionSummary(ctx, session, count,
 			attempts[session.ID], filter.PricingMode, projector)
 		if err != nil {
 			return result, err
@@ -90,7 +91,7 @@ func sessionListStatement(filter queryFilter, cursor pageCursor, limit int) (str
 	args := append([]any(nil), filter.args...)
 	if cursor.ID != "" {
 		statement += " AND (s.ended_at < ? OR (s.ended_at = ? AND s.id < ?))"
-		args = append(args, cursor.At, cursor.At, cursor.ID)
+		args = append(args, cursor.At, cursor.At, idArg(cursor.ID))
 	}
 	statement += " ORDER BY s.ended_at DESC,s.id DESC LIMIT ?"
 	return statement, append(args, limit+1)
@@ -127,6 +128,7 @@ func sessionPage(sessions []usage.Session, limit int) usage.ListSessionsResult {
 
 // ListRequests returns stable logical-request pages without fetching raw data.
 func (store *Store) ListRequests(ctx context.Context, query usage.ListRequestsQuery, projector PriceProjector) (usage.ListRequestsResult, error) {
+	query.SessionID = usage.CompactID(query.SessionID)
 	if err := normalizeQueryFilter(&query.Filter); err != nil {
 		return usage.ListRequestsResult{}, err
 	}
@@ -171,15 +173,15 @@ func listRequestsSnapshot(ctx context.Context, runner queryRunner, query usage.L
 
 func requestListStatement(filter queryFilter, sessionID string, cursor pageCursor, limit int) (string, []any) {
 	statement := "SELECT " + requestColumns + ` FROM logical_requests r
-		LEFT JOIN sessions s ON s.id=r.session_id WHERE ` + filter.clause
+		LEFT JOIN sessions s ON s.session_row=r.session_row WHERE ` + filter.clause
 	args := append([]any(nil), filter.args...)
 	if sessionID != "" {
-		statement += " AND r.session_id=?"
-		args = append(args, sessionID)
+		statement += " AND r.session_row=(SELECT n FROM session_rows WHERE uid=?)"
+		args = append(args, idArg(sessionID))
 	}
 	if cursor.ID != "" {
 		statement += " AND (r.started_at < ? OR (r.started_at = ? AND r.id < ?))"
-		args = append(args, cursor.At, cursor.At, cursor.ID)
+		args = append(args, cursor.At, cursor.At, idArg(cursor.ID))
 	}
 	statement += " ORDER BY r.started_at DESC,r.id DESC LIMIT ?"
 	return statement, append(args, limit+1)

@@ -83,9 +83,8 @@ func appendSharedFilters(parts []string, args []any, filter usage.DashboardFilte
 
 const sessionProvenanceSQL = `EXISTS(SELECT 1 FROM observations o WHERE
 	((o.subject_type='session' AND o.subject_id=s.id) OR
-	 (o.subject_type='request' AND o.subject_id IN (SELECT id FROM logical_requests WHERE session_id=s.id)) OR
-	 (o.subject_type='attempt' AND o.subject_id IN (SELECT a.id FROM network_attempts a
-	  JOIN logical_requests r2 ON r2.id=a.request_id WHERE r2.session_id=s.id)))
+	 (o.subject_type='request' AND o.subject_id IN (SELECT r.id FROM ` + sessionToRequests + ` WHERE owner.uid=s.id)) OR
+	 (o.subject_type='attempt' AND o.subject_id IN (SELECT a.id FROM ` + sessionToAttempts + ` WHERE owner.uid=s.id)))
 	AND (o.source_tool IN (%s) OR o.kind IN (%s)))`
 
 const requestProvenanceSQL = `EXISTS(SELECT 1 FROM observations o WHERE
@@ -112,9 +111,8 @@ const searchProvenanceSQL = `EXISTS(SELECT 1 FROM (
 
 const searchObservationAppliesSQL = `
 	(d.entity_type='session' AND ((o.subject_type='session' AND o.subject_id=d.entity_id) OR
-	 (o.subject_type='request' AND o.subject_id IN (SELECT id FROM logical_requests WHERE session_id=d.entity_id)) OR
-	 (o.subject_type='attempt' AND o.subject_id IN (SELECT a.id FROM network_attempts a JOIN logical_requests r2
-	  ON r2.id=a.request_id WHERE r2.session_id=d.entity_id)))) OR
+	 (o.subject_type='request' AND o.subject_id IN (SELECT r.id FROM ` + sessionToRequests + ` WHERE owner.uid=d.entity_id)) OR
+	 (o.subject_type='attempt' AND o.subject_id IN (SELECT a.id FROM ` + sessionToAttempts + ` WHERE owner.uid=d.entity_id)))) OR
 	(d.entity_type='request' AND ((o.subject_type='request' AND o.subject_id=d.entity_id) OR
 	 (o.subject_type='attempt' AND o.subject_id IN (SELECT id FROM network_attempts WHERE request_id=d.entity_id)))) OR
 	(d.entity_type='attempt' AND o.subject_type='attempt' AND o.subject_id=d.entity_id) OR

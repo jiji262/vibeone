@@ -34,7 +34,7 @@ func TestDiscoveryRecordPagesEnforceBoundsAndCrossPageOrder(t *testing.T) {
 	if err := repository.AppendRecordPage(context.Background(), stage, oversized); err == nil {
 		t.Fatal("AppendRecordPage() accepted an oversized page")
 	}
-	if got := rowCount(t, database, "discovery_record_entries"); got != 1 {
+	if got := rowCount(t, database, "discovery_records"); got != 1 {
 		t.Fatalf("invalid pages left %d rows, want 1", got)
 	}
 }
@@ -47,7 +47,7 @@ func TestDiscoveryRecordCancellationWinsBeforeValidationOrMutation(t *testing.T)
 	if _, err := repository.BeginRecordStage(canceled, collector.DiscoveryIndexMetadata{}); !errors.Is(err, context.Canceled) {
 		t.Fatalf("BeginRecordStage() error = %v, want context.Canceled", err)
 	}
-	if got := rowCount(t, database, "discovery_record_generations"); got != 0 {
+	if got := rowCount(t, database, "discovery_generations"); got != 0 {
 		t.Fatalf("canceled begin created %d generations", got)
 	}
 }
@@ -139,7 +139,7 @@ func TestDiscoveryRecordPruneAndInvalidateRebuildWinners(t *testing.T) {
 	if rows := loadDiscoveryWinners(t, repository, a.Path); len(rows) != 0 {
 		t.Fatalf("invalidated path retained winners: %#v", rows)
 	}
-	if got := rowCount(t, database, "discovery_active_generations"); got != 0 {
+	if got := rowCount(t, database, "discovery_generations"); got != 0 {
 		t.Fatalf("prune/invalidate retained %d active generations", got)
 	}
 }
@@ -154,8 +154,8 @@ func TestDiscoveryRecordActivationFailureKeepsOldGeneration(t *testing.T) {
 	})
 	next := repository.stageDiscoveryRecords(t, discoveryRecordMetadata(old.Path, "next"),
 		[]collector.DiscoveryRecord{discoveryRecord(0, "key", 200, 2, 9)})
-	if _, err := database.db.Exec(`CREATE TRIGGER fail_discovery_activation BEFORE UPDATE
-		ON discovery_active_generations BEGIN SELECT RAISE(ABORT,'injected activation failure'); END`); err != nil {
+	if _, err := database.db.Exec(`CREATE TRIGGER fail_discovery_activation BEFORE UPDATE OF active
+		ON discovery_generations BEGIN SELECT RAISE(ABORT,'injected activation failure'); END`); err != nil {
 		t.Fatal(err)
 	}
 	if err := repository.CommitRecordStages(context.Background(), []collector.DiscoveryRecordCommit{next}); err == nil {

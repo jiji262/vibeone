@@ -10,9 +10,11 @@ import (
 
 	"cursor/internal/appdata"
 	"cursor/internal/usage"
+	"cursor/internal/usage/usagetest"
 )
 
 func TestDeleteArtifactTombstoneRejectsPutAfterCommit(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	setUsageHome(t)
 	ctx := context.Background()
 	db, original := seedSharedRequestArtifact(t, ctx)
@@ -44,6 +46,7 @@ func TestDeleteArtifactTombstoneRejectsPutAfterCommit(t *testing.T) {
 }
 
 func TestDeleteForceGCTombstonedArtifactWithAbandonedPendingPublisher(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	setUsageHome(t)
 	ctx := context.Background()
 	db, original := seedSharedRequestArtifact(t, ctx)
@@ -62,6 +65,7 @@ func TestDeleteForceGCTombstonedArtifactWithAbandonedPendingPublisher(t *testing
 }
 
 func TestOpenReloadsArtifactPrivacyTombstonesBeforePublish(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	setUsageHome(t)
 	ctx := context.Background()
 	db, original := seedSharedRequestArtifact(t, ctx)

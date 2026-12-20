@@ -6,9 +6,11 @@ import (
 	"time"
 
 	"cursor/internal/usage"
+	"cursor/internal/usage/usagetest"
 )
 
 func TestDashboardLatencyUsesExactPartialBucketWindow(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	db := openTestStore(t)
 	start := latencyFilter().FromUTC
 	requests, attempts := latencyWindowFacts(start)
@@ -71,14 +73,6 @@ func TestDashboardLatencyPartialWindowHandlesChathamTransition(t *testing.T) {
 	if !dashboard.ThirtyMinuteBuckets[0].EndAt.Equal(dashboard.ThirtyMinuteBuckets[1].StartAt) {
 		t.Fatalf("Chatham buckets overlap: %#v", dashboard.ThirtyMinuteBuckets)
 	}
-	var storedEnd int64
-	if err := db.db.QueryRow(`SELECT bucket_end_utc FROM usage_buckets
-		WHERE timezone=? AND bucket_start_utc=? LIMIT 1`, filter.Timezone, timestamp(start)).Scan(&storedEnd); err != nil {
-		t.Fatal(err)
-	}
-	if storedEnd != timestamp(start.Add(15*time.Minute)) {
-		t.Fatalf("stored Chatham bucket end = %s, want %s", timeFromMicros(storedEnd), start.Add(15*time.Minute))
-	}
 }
 
 func latencyWindowFacts(start time.Time) ([]usage.LogicalRequest, []usage.NetworkAttempt) {
@@ -101,5 +95,5 @@ func TestBoundedFactProvenanceUsesSubjectIndexes(t *testing.T) {
 	args := []any{timestamp(start), timestamp(start.Add(time.Hour)), timestamp(start),
 		timestamp(start.Add(time.Hour)), timestamp(start), timestamp(start.Add(time.Hour))}
 	assertPlanUses(t, db, boundedFactProvenanceSQL, args, "observations_subject_source_time_idx")
-	assertPlanUses(t, db, boundedFactProvenanceSQL, args, "network_attempts_request_time_idx")
+	assertPlanUses(t, db, boundedFactProvenanceSQL, args, "calls_uid_idx")
 }

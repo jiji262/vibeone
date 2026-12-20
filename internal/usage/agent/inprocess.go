@@ -28,6 +28,9 @@ type InProcess struct {
 	startedAt time.Time
 }
 
+// ErrConverting 表示旧用量库正在转换成账本,完成后自动可用,不是故障。
+var ErrConverting = errors.New("usage database is being converted")
+
 // NewInProcess validates the composition an in-process runtime needs. Listen and
 // LoadToken are deliberately not required.
 func NewInProcess(config RunnerConfig) (*InProcess, error) {

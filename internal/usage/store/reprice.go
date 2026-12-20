@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -12,12 +13,17 @@ import (
 // defaultRepriceListLimit 是调用方没给页大小时的默认值。
 const defaultRepriceListLimit = 1000
 
-const unpricedAttemptCondition = "(a.cost_covered=0 AND a.cost_micro_usd IS NULL)"
+// 计价字段都在维度表里,先圈出命中的维度再按编号筛行:不为每一行去查维度文本。
+const (
+	unpricedAttemptCondition = `(a.cost_micro_usd IS NULL AND a.attempt_dim IN
+		(SELECT d.id FROM attempt_dims d WHERE d.cost_covered=0))`
+	attemptDimCondition = "a.attempt_dim IN (SELECT d.id FROM attempt_dims d WHERE %s)"
+)
 
-// 只列出至少被一条已定价 attempt 引用的快照;走 network_attempts_pricing_snapshot_idx。
+// 只列出至少被一条已定价 attempt 引用的快照。
 const referencedPricingSnapshotsQuery = `SELECT p.id,p.version,p.effective_at,p.catalog_json,p.source_url,p.created_at
-	FROM pricing_snapshots p WHERE EXISTS (SELECT 1 FROM network_attempts a
-	WHERE a.pricing_snapshot_id=p.id AND a.cost_covered=1) ORDER BY p.id`
+	FROM pricing_snapshots p WHERE p.id IN (SELECT a.pricing_snapshot_id FROM ` + usedAttemptDims + `
+	WHERE a.cost_covered=1) ORDER BY p.id`
 
 // ListRepriceCandidates 按调用时间分页取回选择器命中的 attempts,作为重定价输入;
 // afterID 是上一页最后一条的 attempt id,空串从头开始。
@@ -59,23 +65,27 @@ func (store *Store) ListRepriceCandidates(ctx context.Context, selector usage.Re
 // repriceCondition 把重算范围拼成并集:未定价 / 指定价格来源 / 指定定价快照 / 指定 (快照, 模型名)。
 // 全部为空时返回空串,ListRepriceCandidates 直接给空页。这里只拼条件,分页与排序由 repriceCandidateQuery 负责。
 func repriceCondition(selector usage.RepriceSelector) (string, []any) {
-	parts := make([]string, 0, 4)
+	dims := make([]string, 0, 3)
 	var args []any
-	if selector.Unpriced {
-		parts = append(parts, unpricedAttemptCondition)
-	}
 	if sources := uniqueStrings(selector.Sources); len(sources) > 0 {
-		parts = append(parts, "a.cost_source IN ("+placeholders(len(sources))+")")
+		dims = append(dims, "d.cost_source IN ("+placeholders(len(sources))+")")
 		args = append(args, stringArgs(sources)...)
 	}
 	if ids := uniqueStrings(selector.SnapshotIDs); len(ids) > 0 {
-		parts = append(parts, "a.pricing_snapshot_id IN ("+placeholders(len(ids))+")")
+		dims = append(dims, "d.pricing_snapshot_id IN ("+placeholders(len(ids))+")")
 		args = append(args, stringArgs(ids)...)
 	}
 	if len(selector.SnapshotModels) > 0 {
 		condition, modelArgs := snapshotModelCondition(selector.SnapshotModels)
-		parts = append(parts, condition)
+		dims = append(dims, condition)
 		args = append(args, modelArgs...)
+	}
+	parts := make([]string, 0, 2)
+	if selector.Unpriced {
+		parts = append(parts, unpricedAttemptCondition)
+	}
+	if len(dims) > 0 {
+		parts = append(parts, fmt.Sprintf(attemptDimCondition, strings.Join(dims, " OR ")))
 	}
 	return strings.Join(parts, " OR "), args
 }
@@ -145,19 +155,27 @@ func (store *Store) ApplyRepricedAttempts(ctx context.Context, attempts []usage.
 	return updated, nil
 }
 
+// updateAttemptPrices 只替换冻结价那几列;attempt 的其余内容以库里现状为准,已删掉的跳过。
 func updateAttemptPrices(ctx context.Context, tx *sql.Tx, attempts []usage.NetworkAttempt) (int, error) {
-	const query = `UPDATE network_attempts SET cost_micro_usd=?, cost_covered=?,
-		cost_formula=?, cost_unknown_reason=?, pricing_snapshot_id=?, cost_source=? WHERE id=?`
+	writer := newFactWriter(tx)
 	updated := 0
 	for _, attempt := range attempts {
-		result, err := tx.ExecContext(ctx, query, nullableInt(attempt.CostMicroUSD),
-			boolInt(attempt.CostCovered), attempt.CostFormula, attempt.CostUnknownReason,
-			nullableText(attempt.PricingSnapshotID), attempt.CostSource, attempt.ID)
+		stored, err := queryAttempt(ctx, tx, attempt.ID)
+		if errors.Is(err, sql.ErrNoRows) {
+			continue
+		}
+		if err != nil {
+			return updated, fmt.Errorf("locate attempt %s to reprice: %w", attempt.ID, err)
+		}
+		stored.CostMicroUSD, stored.CostCovered = attempt.CostMicroUSD, attempt.CostCovered
+		stored.CostFormula, stored.CostUnknownReason = attempt.CostFormula, attempt.CostUnknownReason
+		stored.PricingSnapshotID, stored.CostSource = attempt.PricingSnapshotID, attempt.CostSource
+		changed, err := writer.repriceAttempt(ctx, stored)
 		if err != nil {
 			return updated, fmt.Errorf("reprice attempt %s: %w", attempt.ID, err)
 		}
-		if affected, err := result.RowsAffected(); err == nil {
-			updated += int(affected)
+		if changed {
+			updated++
 		}
 	}
 	return updated, nil

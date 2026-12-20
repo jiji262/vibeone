@@ -135,9 +135,9 @@ func prepareUnlockedBucketRegistration(t *testing.T) unlockedMutationFixture {
 
 func prepareUnlockedBucketRebuild(t *testing.T) unlockedMutationFixture {
 	db := openTestStore(t)
-	registerSentinelBucket(t, db, "UTC", "unlocked-v1")
+	zone := registerSentinelBucket(t, db, "UTC", "unlocked-v1")
 	return unlockedMutationFixture{call: func(ctx context.Context) error {
-		return db.rebuildOneBucketCache(ctx, "UTC", "unlocked-v1")
+		return db.rebuildOneBucketCache(ctx, zone)
 	}, assertUnchanged: func(t *testing.T) {
 		if got := rowCount(t, db, "usage_buckets"); got != 2 {
 			t.Errorf("already-done context changed %d bucket rows", got)

@@ -10,8 +10,8 @@ import (
 )
 
 // 已定价行按 (快照, 原始模型名) 分组;每次启动补价读一遍,结果只有快照数 × 模型数那么多行。
-const pricedSnapshotModelsQuery = `SELECT a.pricing_snapshot_id,a.model FROM network_attempts a
-	WHERE a.pricing_snapshot_id IS NOT NULL AND a.cost_covered=1
+const pricedSnapshotModelsQuery = `SELECT a.pricing_snapshot_id,a.model FROM ` + usedAttemptDims + `
+	WHERE a.pricing_snapshot_id<>'' AND a.cost_covered=1
 	GROUP BY a.pricing_snapshot_id,a.model ORDER BY a.pricing_snapshot_id,a.model`
 
 // ListPricedSnapshotModels 列出已定价行引用的每个 (定价快照, 原始模型名)。
@@ -55,7 +55,7 @@ func snapshotModelCondition(items []usage.SnapshotModel) (string, []any) {
 	terms := make([]string, 0, len(keys))
 	args := make([]any, 0, 2*len(keys))
 	for _, item := range keys {
-		terms = append(terms, "(a.pricing_snapshot_id=? AND a.model=?)")
+		terms = append(terms, "(d.pricing_snapshot_id=? AND d.model=?)")
 		args = append(args, item.SnapshotID, item.Model)
 	}
 	return strings.Join(terms, " OR "), args

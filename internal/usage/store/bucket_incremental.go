@@ -68,6 +68,10 @@ func (plan *bucketCacheChangePlan) addSubject(kind, id string) {
 	case "request":
 		plan.requestIDs = append(plan.requestIDs, id)
 	case "attempt":
+		if request, inferred := usage.InferredAttemptRequest(id); inferred {
+			plan.requestIDs = append(plan.requestIDs, request)
+			return
+		}
 		plan.attemptIDs = append(plan.attemptIDs, id)
 	}
 }
@@ -117,9 +121,9 @@ func (plan *bucketCacheChangePlan) collectStoredInstants(ctx context.Context, tx
 		ids   []string
 	}{{`SELECT started_at FROM sessions WHERE id IN (%s)`, plan.sessionIDs},
 		{`SELECT r.started_at FROM logical_requests r WHERE r.id IN (%s)`, plan.requestIDs},
-		{`SELECT s.started_at FROM logical_requests r JOIN sessions s ON s.id=r.session_id WHERE r.id IN (%s)`, plan.requestIDs},
-		{`SELECT r.started_at FROM network_attempts a JOIN logical_requests r ON r.id=a.request_id WHERE a.id IN (%s)`, plan.attemptIDs},
-		{`SELECT s.started_at FROM network_attempts a JOIN logical_requests r ON r.id=a.request_id JOIN sessions s ON s.id=r.session_id WHERE a.id IN (%s)`, plan.attemptIDs}}
+		{`SELECT s.started_at FROM logical_requests r JOIN sessions s ON s.session_row=r.session_row WHERE r.id IN (%s)`, plan.requestIDs},
+		{`SELECT r.started_at FROM network_attempts a JOIN logical_requests r ON r.id=a.request_id WHERE a.attempt_uid IN (%s)`, plan.attemptIDs},
+		{`SELECT s.started_at FROM network_attempts a JOIN sessions s ON s.session_row=a.session_row WHERE a.attempt_uid IN (%s)`, plan.attemptIDs}}
 	for _, item := range queries {
 		if err := plan.collectTimes(ctx, tx, item.query, item.ids); err != nil {
 			return err
@@ -132,7 +136,7 @@ func (plan *bucketCacheChangePlan) collectTimes(ctx context.Context, tx *sql.Tx,
 	if len(ids) == 0 {
 		return nil
 	}
-	rows, err := tx.QueryContext(ctx, fmt.Sprintf(query, placeholders(len(ids))), stringArgs(ids)...)
+	rows, err := tx.QueryContext(ctx, fmt.Sprintf(query, placeholders(len(ids))), idArgs(ids)...)
 	if err != nil {
 		return err
 	}
@@ -178,26 +182,20 @@ func (store *Store) rebuildAffectedBucketCachesTx(ctx context.Context, tx *sql.T
 	if err := plan.collectStoredInstants(ctx, tx); err != nil {
 		return err
 	}
-	rows, err := tx.QueryContext(ctx, `SELECT timezone,aggregation_version FROM bucket_cache_timezones`)
+	zones, err := registeredBucketZones(ctx, tx)
 	if err != nil {
 		return err
 	}
-	defer rows.Close()
-	for rows.Next() {
-		var timezone, version string
-		if err := rows.Scan(&timezone, &version); err != nil {
-			return err
-		}
-		if err := store.rebuildChangedStarts(ctx, tx, timezone, version, plan.instants); err != nil {
+	for _, zone := range zones {
+		if err := store.rebuildChangedStarts(ctx, newBucketWriter(tx, zone), plan.instants); err != nil {
 			return err
 		}
 	}
-	return rows.Err()
+	return nil
 }
 
-func (store *Store) rebuildChangedStarts(ctx context.Context, tx *sql.Tx, timezone, version string,
-	instants []time.Time) error {
-	location, err := time.LoadLocation(timezone)
+func (store *Store) rebuildChangedStarts(ctx context.Context, writer bucketWriter, instants []time.Time) error {
+	location, err := time.LoadLocation(writer.zone.timezone)
 	if err != nil {
 		return err
 	}
@@ -207,7 +205,7 @@ func (store *Store) rebuildChangedStarts(ctx context.Context, tx *sql.Tx, timezo
 		starts[timestamp(start)] = start
 	}
 	for _, start := range starts {
-		if err := store.rebuildBucketStartTx(ctx, tx, location, version, start); err != nil {
+		if err := store.rebuildBucketStartTx(ctx, writer, location, start); err != nil {
 			return err
 		}
 	}

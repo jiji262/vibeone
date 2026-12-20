@@ -4,7 +4,15 @@ import Button from "@/components/ui/Button.vue";
 import Switch from "@/components/ui/Switch.vue";
 import { useMessage } from "@/composables/useMessage";
 import { showModal } from "@/composables/useModal";
+import { useUsageConversion } from "@/composables/useUsageConversion";
 import { otelWriteNotes } from "@/state/onboarding";
+import {
+  USAGE_CONVERTING_TEXT,
+  legacyDatabaseRemovable,
+  legacyDatabaseText,
+  legacyRemovalModal,
+  legacyRemovedText,
+} from "@/state/usageLegacyDatabase";
 import { createUsageSettingsStore } from "@/state/usageSettings";
 import {
   PRICE_CATALOG_NOTE,
@@ -16,6 +24,7 @@ import {
   sourceEnabled,
   sourceHealthText,
 } from "@/state/usageSettingsView";
+import { isWindows } from "@/utils/isWindows";
 import { computed, onMounted, ref } from "vue";
 
 // 设置页「用量」分区:历史扫描与实时统计开关、价格表。后端能力早已就绪(internal/bridge/usage.go),
@@ -23,9 +32,11 @@ import { computed, onMounted, ref } from "vue";
 const message = useMessage();
 const store = createUsageSettingsStore();
 const otelError = ref("");
+const converting = useUsageConversion({ health: () => store.health, poll: store.load, onFinished: store.load });
 
 const otelEnabled = computed(() => store.settings?.otelEnabled === true);
-const errorText = computed(() => otelError.value || store.error);
+const errorText = computed(() => (converting.value ? "" : otelError.value || store.error));
+const legacyText = computed(() => legacyDatabaseText(store.health, isWindows.value));
 const priceText = computed(() => priceCatalogText(store.settings?.pricing));
 const priceResultText = computed(() => priceCheckResultText(store.priceResult));
 // 后端没给开关时按开启显示,与写回时的缺省一致(usageSettings.settingsUpdatePayload)。
@@ -73,6 +84,15 @@ async function handleUpdateCommunity() {
   otelError.value = "";
   await store.updateCommunityPrices();
 }
+
+async function handleRemoveLegacy() {
+  otelError.value = "";
+  if (!(await showModal(legacyRemovalModal(store.health, isWindows.value)))) return;
+  const result = await store.removeLegacyDatabase();
+  if (result === null) return;
+  if (result.changed) message.error("没有删除：旧库在转换之后又被写过");
+  else message.success(legacyRemovedText(result));
+}
 </script>
 
 <template>
@@ -81,6 +101,9 @@ async function handleUpdateCommunity() {
       <span class="font-num text-[11px] font-semibold tracking-[0.14em] text-ink-3">06</span>
       <h2 class="text-[15px] font-semibold text-ink">用量</h2>
     </div>
+    <p v-if="converting" class="border-b border-hairline bg-well/35 px-6 py-3 text-[12.5px] leading-[1.6] text-ink-1">
+      <span class="font-semibold">正在转换用量库</span> · {{ USAGE_CONVERTING_TEXT }}
+    </p>
     <div v-for="(row, idx) in USAGE_SOURCE_ROWS" :key="row.id" class="flex min-h-[58px] items-center gap-4 px-6 py-3" :class="idx > 0 ? 'border-t border-hairline' : ''">
       <span class="min-w-0">
         <span class="block text-[14px] font-medium text-ink">{{ row.label }}</span>
@@ -119,7 +142,7 @@ async function handleUpdateCommunity() {
         <span class="block text-[14px] text-ink">价格表</span>
         <span class="block font-num text-[12.5px] text-ink-2">{{ priceText }}</span>
       </span>
-      <Button class="ml-auto" variant="secondary" size="sm" :disabled="store.saving" @click="handleCheckPrice">检查价格表</Button>
+      <Button class="ml-auto" variant="secondary" size="sm" :disabled="store.saving || converting" @click="handleCheckPrice">检查价格表</Button>
     </div>
     <p class="border-t border-hairline px-6 py-3 text-[12.5px] leading-[1.6] text-ink-2">{{ PRICE_CATALOG_NOTE }}</p>
     <p v-if="priceResultText" class="border-t border-hairline bg-well/35 px-6 py-3 text-[12.5px] leading-[1.6] text-ink-1">
@@ -135,6 +158,13 @@ async function handleUpdateCommunity() {
       @toggle-auto-update="handleCommunityAutoUpdate"
       @update-now="handleUpdateCommunity"
     />
+    <div v-if="legacyText" class="flex min-h-[56px] items-center gap-4 border-t border-hairline px-6 py-2.5">
+      <span class="min-w-0">
+        <span class="block text-[14px] text-ink">旧版用量库</span>
+        <span class="block text-[12.5px] leading-[1.6] text-ink-2">{{ legacyText }}</span>
+      </span>
+      <Button v-if="legacyDatabaseRemovable(store.health)" class="ml-auto" variant="secondary" size="sm" :disabled="store.saving" @click="handleRemoveLegacy">删除旧库</Button>
+    </div>
     <p v-if="errorText" class="border-t border-hairline bg-danger-surface px-6 py-3 text-[12.5px] leading-[1.6] text-danger-ink">
       {{ errorText }}
     </p>

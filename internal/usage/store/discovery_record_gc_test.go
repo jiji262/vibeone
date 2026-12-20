@@ -20,10 +20,10 @@ func TestDiscoveryRecordCommitReclaimsSupersededGenerations(t *testing.T) {
 			[]collector.DiscoveryRecord{discoveryRecord(0, "key", 200, 2, 9)}),
 	})
 	repository.requireDiscoveryWinner(t, "/rotating.jsonl", winnerAt("key", 2, 9))
-	if got := rowCount(t, database, "discovery_record_generations"); got != 1 {
+	if got := rowCount(t, database, "discovery_generations"); got != 1 {
 		t.Fatalf("superseded generations retained = %d, want 1", got)
 	}
-	if got := rowCount(t, database, "discovery_record_entries"); got != 1 {
+	if got := rowCount(t, database, "discovery_records"); got != 1 {
 		t.Fatalf("superseded entries retained = %d, want 1", got)
 	}
 }
@@ -42,17 +42,17 @@ func TestDiscoveryRecordPruneAndInvalidateReclaimGenerations(t *testing.T) {
 	if err := repository.Prune(context.Background(), keep.Scope(), []string{keep.Path}); err != nil {
 		t.Fatal(err)
 	}
-	if got := rowCount(t, database, "discovery_record_generations"); got != 1 {
+	if got := rowCount(t, database, "discovery_generations"); got != 1 {
 		t.Fatalf("pruned generations retained = %d, want 1", got)
 	}
 	if err := repository.Invalidate(context.Background(),
 		[]collector.DiscoveryIndexKey{keep.Key()}); err != nil {
 		t.Fatal(err)
 	}
-	if got := rowCount(t, database, "discovery_record_generations"); got != 0 {
+	if got := rowCount(t, database, "discovery_generations"); got != 0 {
 		t.Fatalf("invalidated generations retained = %d, want 0", got)
 	}
-	if got := rowCount(t, database, "discovery_record_entries"); got != 0 {
+	if got := rowCount(t, database, "discovery_records"); got != 0 {
 		t.Fatalf("invalidated entries retained = %d, want 0", got)
 	}
 }
@@ -83,7 +83,7 @@ func TestDiscoveryRecordMaintenanceKeepsFreshStagesAndDropsStaleOnes(t *testing.
 		repository.stageDiscoveryRecords(t, discoveryRecordMetadata("/active.jsonl", "active"),
 			[]collector.DiscoveryRecord{discoveryRecord(0, "active-key", 100, 1, 7)}),
 	})
-	if got := rowCount(t, database, "discovery_record_generations"); got != 2 {
+	if got := rowCount(t, database, "discovery_generations"); got != 2 {
 		t.Fatalf("generations after maintenance = %d, want 2 (fresh stage + active)", got)
 	}
 	if err := repository.AppendRecordPage(context.Background(), fresh,
@@ -92,10 +92,10 @@ func TestDiscoveryRecordMaintenanceKeepsFreshStagesAndDropsStaleOnes(t *testing.
 	}
 }
 
-func backdateDiscoveryStage(t *testing.T, database *Store, generationID string, when time.Time) {
+func backdateDiscoveryStage(t *testing.T, database *Store, stageID string, when time.Time) {
 	t.Helper()
-	if _, err := database.db.Exec(`UPDATE discovery_record_generations SET created_at=? WHERE generation_id=?`,
-		when.UnixMicro(), generationID); err != nil {
+	if _, err := database.db.Exec(`UPDATE discovery_generations SET activity_at=? WHERE stage=?`,
+		when.UnixMicro(), stageID); err != nil {
 		t.Fatal(err)
 	}
 }

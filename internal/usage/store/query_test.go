@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"cursor/internal/usage"
+	"cursor/internal/usage/usagetest"
 )
 
 func TestQueryUsesOneFilteredFactSetAndStableCursors(t *testing.T) {
@@ -74,6 +75,7 @@ func TestDashboardLazilyBuildsTimezoneVersionCache(t *testing.T) {
 }
 
 func TestToolAndProvenanceFiltersAreIndependent(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	db := openTestStore(t)
 	seedQueryFacts(t, db)
 	if err := db.Ingest(context.Background(), usage.IngestBatch{Status: usage.CollectStatusComplete,
@@ -97,6 +99,7 @@ func TestToolAndProvenanceFiltersAreIndependent(t *testing.T) {
 }
 
 func TestDashboardCacheKeepsProvenanceGroupsAndCounts(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	db := openTestStore(t)
 	seedQueryFacts(t, db)
 	at := queryTestFilter().FromUTC.Add(8*time.Hour + 30*time.Minute)

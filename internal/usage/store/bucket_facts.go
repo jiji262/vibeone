@@ -20,8 +20,7 @@ func queryAllAggregateFacts(ctx context.Context, tx *sql.Tx) ([]aggregateFact, e
 	if err := attachRequestLatencies(ctx, tx, latencyAttachQuery{facts: facts}); err != nil {
 		return nil, err
 	}
-	rows, err := tx.QueryContext(ctx, "SELECT "+sessionColumns+`,
-		EXISTS(SELECT 1 FROM logical_requests r WHERE r.session_id=s.id) FROM sessions s`)
+	rows, err := tx.QueryContext(ctx, "SELECT "+sessionColumns+",s.request_count>0 FROM sessions s")
 	if err != nil {
 		return nil, err
 	}
@@ -61,7 +60,7 @@ func attachRequestProvenance(facts []aggregateFact, provenance map[string][]stri
 
 func queryRequestAggregateFacts(ctx context.Context, tx *sql.Tx) ([]aggregateFact, error) {
 	query := "SELECT " + requestColumns + "," + requestMetricsColumns + `
-		FROM logical_requests r LEFT JOIN sessions s ON s.id=r.session_id LEFT JOIN (` +
+		FROM logical_requests r LEFT JOIN sessions s ON s.session_row=r.session_row LEFT JOIN (` +
 		attemptMetricsSQL("") + `) m ON m.request_id=r.id ORDER BY r.started_at,r.id`
 	rows, err := tx.QueryContext(ctx, query)
 	if err != nil {

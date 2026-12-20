@@ -13,12 +13,12 @@ import (
 )
 
 const (
-	probeDatabaseName = "usage.db"
+	probeDatabaseName = "ledger.db"
 	probeVibeOneDir   = ".vibeone"
 )
 
 // probeCompanionFiles 是 WAL 模式下与主库一起拷的两个文件;已 checkpoint 时可以不存在。
-var probeCompanionFiles = []string{"usage.db-wal", "usage.db-shm"}
+var probeCompanionFiles = []string{"ledger.db-wal", "ledger.db-shm"}
 
 func TestProbeSourceDirRejectsVibeOneDirectories(t *testing.T) {
 	root := t.TempDir()
@@ -72,7 +72,7 @@ func isProbeVibeOneSegment(segment string) bool {
 	return strings.EqualFold(segment, probeVibeOneDir)
 }
 
-// copyProbeDatabase 把副本目录里的三件套再拷进测试临时目录,返回其中 usage.db 的路径。
+// copyProbeDatabase 把副本目录里的三件套再拷进测试临时目录,返回其中 ledger.db 的路径。
 func copyProbeDatabase(t *testing.T, sourceDir string) string {
 	t.Helper()
 	resolved, err := probeSourceDir(sourceDir)
@@ -80,7 +80,7 @@ func copyProbeDatabase(t *testing.T, sourceDir string) string {
 		t.Fatal(err)
 	}
 	source := filepath.Join(resolved, probeDatabaseName)
-	// 目录里没有 usage.db 时直接失败:store.Open 会新建空库,探针会在空库上假通过。
+	// 目录里没有 ledger.db 时直接失败:store.Open 会新建空库,探针会在空库上假通过。
 	if _, err := os.Stat(source); err != nil {
 		t.Fatalf("%s=%s 里没有 %s 副本: %v", pricingProbeEnv, sourceDir, probeDatabaseName, err)
 	}

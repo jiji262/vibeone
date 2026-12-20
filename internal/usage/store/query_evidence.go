@@ -108,7 +108,7 @@ func observationsForSession(ctx context.Context, runner queryRunner, id string) 
 	query := `SELECT o.id,o.source_tool,o.subject_type,o.subject_id,o.kind,o.observed_at,
 		o.capture_level,COALESCE(o.artifact_id,''),o.rollup_excluded FROM observations o
 		WHERE (o.subject_type='session' AND o.subject_id=?) OR
-		(o.subject_type='request' AND o.subject_id IN (SELECT id FROM logical_requests WHERE session_id=?))
+		(o.subject_type='request' AND o.subject_id IN (SELECT r.id FROM ` + sessionToRequests + ` WHERE owner.uid=?))
 		ORDER BY o.observed_at,o.id`
 	rows, err := runner.QueryContext(ctx, query, id, id)
 	if err != nil {

@@ -7,9 +7,11 @@ import (
 	"time"
 
 	"cursor/internal/usage"
+	"cursor/internal/usage/usagetest"
 )
 
 func TestIngestEnqueuesDurableIncrementalSearchJob(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	path := filepath.Join(t.TempDir(), "usage.db")
 	db, err := Open(context.Background(), path)
 	if err != nil {
@@ -35,6 +37,7 @@ func TestIngestEnqueuesDurableIncrementalSearchJob(t *testing.T) {
 }
 
 func TestCompleteIncrementalSearchJobReplacesChangedOrigin(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	db := openTestStore(t)
 	seedQueryFacts(t, db)
 	oldArtifact := incrementalArtifact("old-origin", time.Unix(100, 0).UTC())
@@ -53,6 +56,7 @@ func TestCompleteIncrementalSearchJobReplacesChangedOrigin(t *testing.T) {
 }
 
 func TestDeleteRemovesIncrementalOriginDocumentsAndJobs(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	db := openTestStore(t)
 	seedQueryFacts(t, db)
 	artifact := incrementalArtifact("delete-origin", time.Unix(100, 0).UTC())

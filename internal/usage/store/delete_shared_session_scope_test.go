@@ -7,11 +7,13 @@ import (
 
 	"cursor/internal/appdata"
 	"cursor/internal/usage"
+	"cursor/internal/usage/usagetest"
 )
 
 const sessionScopedSecret = "sessionscopedsecretmarker"
 
 func TestDeleteSessionShredsSharedSessionScopedEvidence(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	setUsageHome(t)
 	ctx := context.Background()
 	db, artifact := seedSharedSessionScopedArtifact(t, ctx)

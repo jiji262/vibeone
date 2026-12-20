@@ -38,6 +38,7 @@ type SearchRepository interface {
 type MutationRepository interface {
 	Export(context.Context, usage.ExportRequest, ExportOptions) (usage.ExportResult, error)
 	Delete(context.Context, usage.DeleteRequest) (usage.DeleteResult, error)
+	RemoveLegacyDatabase(context.Context) (usage.LegacyDatabaseRemoval, error)
 }
 
 // ExportOptions is an enforced repository boundary, not only response metadata.

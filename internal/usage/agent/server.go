@@ -44,6 +44,7 @@ const (
 	methodGetScanStatus    = "GetUsageScanStatus"
 	methodExport           = "ExportUsage"
 	methodDelete           = "DeleteUsage"
+	methodRemoveLegacy     = "RemoveUsageLegacyDatabase"
 	methodGetHealth        = "GetUsageHealth"
 	methodSetAgent         = "SetUsageAgentEnabled"
 	methodSetOTel          = "SetUsageOTelEnabled"
@@ -67,6 +68,7 @@ type Service interface {
 	GetScanStatus(context.Context, string) (usageService.ScanSubmission, error)
 	Export(context.Context, usage.ExportRequest) (usage.ExportResult, error)
 	Delete(context.Context, usage.DeleteScope) (usage.DeleteResult, error)
+	RemoveLegacyDatabase(context.Context) (usage.LegacyDatabaseRemoval, error)
 	GetHealth(context.Context) (usage.Health, error)
 	SetAgentEnabled(context.Context, bool) (usage.AgentControlResult, error)
 	SetOTelEnabled(context.Context, bool) (usage.AgentControlResult, error)
@@ -187,7 +189,7 @@ func (server *Server) rpcHandler(service Service) http.HandlerFunc {
 }
 
 func rpcMethods(service Service, eventConnected func() bool, now func() time.Time) map[string]rpcHandler {
-	methods := map[string]rpcHandler{
+	return map[string]rpcHandler{
 		methodGetDashboard: invoke(service.GetDashboard), methodListSessions: invoke(service.ListSessions),
 		methodListDailyRecords: invoke(service.ListDailyRecords),
 		methodStopScan:         invokeEmpty(service.StopScan),
@@ -197,11 +199,10 @@ func rpcMethods(service Service, eventConnected func() bool, now func() time.Tim
 		methodUpdateSettings: invoke(service.UpdateSettings), methodRunScan: invoke(service.RunScan),
 		methodGetScanStatus: invokeID(service.GetScanStatus),
 		methodExport:        invoke(service.Export), methodDelete: invokeScope(service.Delete),
-		methodSetAgent: invokeEnabled(service.SetAgentEnabled), methodSetOTel: invokeEnabled(service.SetOTelEnabled),
-		methodCheckPrice: invokeEmpty(service.CheckPriceCatalogUpdate), methodUpdateCommunity: invokeEmpty(service.UpdateCommunityPrices),
+		methodRemoveLegacy: invokeEmpty(service.RemoveLegacyDatabase), methodSetAgent: invokeEnabled(service.SetAgentEnabled),
+		methodSetOTel: invokeEnabled(service.SetOTelEnabled), methodCheckPrice: invokeEmpty(service.CheckPriceCatalogUpdate),
+		methodUpdateCommunity: invokeEmpty(service.UpdateCommunityPrices), methodGetHealth: invokeHealth(service.GetHealth, eventConnected, now),
 	}
-	methods[methodGetHealth] = invokeHealth(service.GetHealth, eventConnected, now)
-	return methods
 }
 
 func invoke[Request, Result any](operation func(context.Context, Request) (Result, error)) rpcHandler {

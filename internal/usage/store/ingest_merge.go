@@ -10,13 +10,14 @@ import (
 	"cursor/internal/usage"
 )
 
-func mergeStoredSession(ctx context.Context, tx *sql.Tx, incoming usage.Session) (usage.Session, error) {
+// mergeStored* 把传入的事实与库里已有的同一条归并,并一起返回库里的那条(没有则为 nil)。
+func mergeStoredSession(ctx context.Context, tx *sql.Tx, incoming usage.Session) (usage.Session, *usage.Session, error) {
 	existing, err := querySession(ctx, tx, incoming.ID)
 	if errors.Is(err, sql.ErrNoRows) {
-		return incoming, nil
+		return incoming, nil, nil
 	}
 	if err != nil {
-		return incoming, err
+		return incoming, nil, err
 	}
 	oldLevel, newLevel := existing.CaptureLevel, incoming.CaptureLevel
 	merge := evidenceMerge{oldLevel: oldLevel, newLevel: newLevel}
@@ -36,16 +37,18 @@ func mergeStoredSession(ctx context.Context, tx *sql.Tx, incoming usage.Session)
 	incoming.TokenUsage = merge.tokens(existing.TokenUsage, incoming.TokenUsage, false)
 	mergeFactRange(&incoming.StartedAt, &incoming.EndedAt, factRange{existing.StartedAt, existing.EndedAt})
 	incoming.CaptureLevel = strongerCapture(oldLevel, newLevel)
-	return incoming, nil
+	return incoming, &existing, nil
 }
 
-func mergeStoredRequest(ctx context.Context, tx *sql.Tx, incoming usage.LogicalRequest) (usage.LogicalRequest, error) {
+func mergeStoredRequest(
+	ctx context.Context, tx *sql.Tx, incoming usage.LogicalRequest,
+) (usage.LogicalRequest, *usage.LogicalRequest, error) {
 	existing, err := queryRequest(ctx, tx, incoming.ID)
 	if errors.Is(err, sql.ErrNoRows) {
-		return incoming, nil
+		return incoming, nil, nil
 	}
 	if err != nil {
-		return incoming, err
+		return incoming, nil, err
 	}
 	oldLevel, newLevel := existing.CaptureLevel, incoming.CaptureLevel
 	merge := evidenceMerge{oldLevel: oldLevel, newLevel: newLevel}
@@ -60,17 +63,18 @@ func mergeStoredRequest(ctx context.Context, tx *sql.Tx, incoming usage.LogicalR
 	incoming.TokenUsage = merge.tokens(existing.TokenUsage, incoming.TokenUsage, false)
 	mergeFactRange(&incoming.StartedAt, &incoming.EndedAt, factRange{existing.StartedAt, existing.EndedAt})
 	incoming.CaptureLevel = strongerCapture(oldLevel, newLevel)
-	return incoming, nil
+	return incoming, &existing, nil
 }
 
-func mergeStoredAttempt(ctx context.Context, tx *sql.Tx, incoming usage.NetworkAttempt) (usage.NetworkAttempt, error) {
-	row := tx.QueryRowContext(ctx, "SELECT "+attemptColumns+" FROM network_attempts a WHERE a.id=?", incoming.ID)
-	existing, err := scanAttempt(row)
+func mergeStoredAttempt(
+	ctx context.Context, tx *sql.Tx, incoming usage.NetworkAttempt,
+) (usage.NetworkAttempt, *usage.NetworkAttempt, error) {
+	existing, err := queryAttempt(ctx, tx, incoming.ID)
 	if errors.Is(err, sql.ErrNoRows) {
-		return incoming, nil
+		return incoming, nil, nil
 	}
 	if err != nil {
-		return incoming, err
+		return incoming, nil, err
 	}
 	oldLevel, newLevel := existing.CaptureLevel, incoming.CaptureLevel
 	merge := evidenceMerge{oldLevel: oldLevel, newLevel: newLevel}
@@ -96,7 +100,7 @@ func mergeStoredAttempt(ctx context.Context, tx *sql.Tx, incoming usage.NetworkA
 	incoming.PricingSnapshotID, incoming.CostSource = existing.PricingSnapshotID, existing.CostSource
 	mergeFactRange(&incoming.StartedAt, &incoming.EndedAt, factRange{existing.StartedAt, existing.EndedAt})
 	incoming.CaptureLevel = strongerCapture(oldLevel, newLevel)
-	return incoming, nil
+	return incoming, &existing, nil
 }
 
 type evidenceMerge struct{ oldLevel, newLevel usage.CaptureLevel }

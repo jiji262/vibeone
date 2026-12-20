@@ -30,8 +30,9 @@ func TestCommunityPricedModelsCountsOnlyLitellmAttempts(t *testing.T) {
 		{"", true, 0}, {string(pricing.CostSourceCatalog), true, 0},
 		{string(pricing.CostSourceCommunity), false, 0}, {string(pricing.CostSourceCommunity), true, 1},
 	} {
-		if _, err := db.db.ExecContext(ctx, `UPDATE network_attempts SET cost_source=?, cost_covered=? WHERE id=?`,
-			step.source, step.covered, "attempt-merge"); err != nil {
+		if err := editStoredAttempt(db, "attempt-merge", func(item *usage.NetworkAttempt) {
+			item.CostSource, item.CostCovered = step.source, step.covered
+		}); err != nil {
 			t.Fatal(err)
 		}
 		models, err := db.CommunityPricedModels(ctx)
@@ -45,13 +46,13 @@ func TestCommunityPricedModelsCountsOnlyLitellmAttempts(t *testing.T) {
 	}
 }
 
-// cost_source 没有索引(迁移 015 不建),统计必须经快照索引定位,不能扫 network_attempts 全表。
-// SQLite 在计划里写表别名:全表扫描显示为 SCAN a,所以禁止任何 SCAN 行。
-func TestCommunityPricedModelsLocatesRowsThroughSnapshotIndex(t *testing.T) {
+// 统计先按维度编号对调用表做一趟整数分组,再按编号取文本;为每一行各查一次维度文本,
+// 真机 50 万行要慢一个数量级。逐行查会显示成 CORRELATED SCALAR SUBQUERY。
+func TestCommunityPricedModelsGroupsBeforeReadingText(t *testing.T) {
 	db := openTestStore(t)
 	plan := explainQueryPlan(t, db, communityPricedModelsSQL, communityPricedModelsArgs())
-	if !strings.Contains(plan, "SEARCH a USING INDEX network_attempts_pricing_snapshot_idx") ||
-		strings.Contains(plan, "SCAN ") {
+	if !strings.Contains(plan, "SEARCH a USING INTEGER PRIMARY KEY (rowid=?)") ||
+		strings.Contains(plan, "CORRELATED") {
 		t.Fatalf("community priced models plan:\n%s", plan)
 	}
 }

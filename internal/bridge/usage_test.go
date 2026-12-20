@@ -81,6 +81,9 @@ func (*bridgeClientStub) Export(context.Context, usage.ExportRequest) (usage.Exp
 func (*bridgeClientStub) Delete(context.Context, usage.DeleteScope) (usage.DeleteResult, error) {
 	return usage.DeleteResult{}, nil
 }
+func (*bridgeClientStub) RemoveLegacyDatabase(context.Context) (usage.LegacyDatabaseRemoval, error) {
+	return usage.LegacyDatabaseRemoval{FreedBytes: 7}, nil
+}
 func (stub *bridgeClientStub) GetHealth(context.Context) (usage.Health, error) {
 	return usage.Health{}, stub.healthError
 }
@@ -127,7 +130,7 @@ func newBridgeForTest(t *testing.T, client UsageAgentClient, control UsageAgentC
 	return service
 }
 
-func TestUsageServiceExportsExactlyTwentyTwoMethods(t *testing.T) {
+func TestUsageServiceExportsExactlyTwentyThreeMethods(t *testing.T) {
 	typeOf := reflect.TypeOf((*UsageService)(nil))
 	methods := make([]string, 0, typeOf.NumMethod())
 	for index := 0; index < typeOf.NumMethod(); index++ {
@@ -138,7 +141,7 @@ func TestUsageServiceExportsExactlyTwentyTwoMethods(t *testing.T) {
 		"CheckUsagePriceCatalogUpdate", "DeleteUsage", "ExportUsage", "GetUsageArtifact",
 		"GetUsageCommunityPriceNotice", "GetUsageDashboard", "GetUsageHealth", "GetUsageRequest", "GetUsageScanStatus", "GetUsageSession",
 		"GetUsageSettings", "ListUsageDailyRecords", "ListUsageRequests", "ListUsageSessions", "RunUsageScan",
-		"SaveUsageExport", "SearchUsage", "SetUsageAgentEnabled", "StopUsageScan", "SetUsageOTelEnabled",
+		"RemoveUsageLegacyDatabase", "SaveUsageExport", "SearchUsage", "SetUsageAgentEnabled", "StopUsageScan", "SetUsageOTelEnabled",
 		"UpdateUsageCommunityPrices", "UpdateUsageSettings",
 	}
 	sort.Strings(want)
@@ -227,6 +230,16 @@ func TestUsageBridgeCarriesStartFailureCauseIntoHealth(t *testing.T) {
 	}
 }
 
+// 转换旧用量库不是故障:界面按 action 显示「正在转换」,不能只靠错误文案去猜。
+func TestUsageBridgeMarksConversionInHealth(t *testing.T) {
+	client := &bridgeClientStub{healthError: &agent.UnavailableError{Cause: agent.ErrConverting}}
+	service := newBridgeForTest(t, client, &agentControlStub{}, UsageServiceConfig{})
+	health, err := service.GetUsageHealth()
+	if err != nil || health.Agent.Action != "converting" {
+		t.Fatalf("health during conversion = %#v, %v", health.Agent, err)
+	}
+}
+
 // 没有具体病因时保持原样，不能凭空拼出一句带冒号的空原因。
 func TestUsageBridgeKeepsGenericHealthErrorWithoutCause(t *testing.T) {
 	client := &bridgeClientStub{healthError: agent.ErrUnavailable}
@@ -237,6 +250,13 @@ func TestUsageBridgeKeepsGenericHealthErrorWithoutCause(t *testing.T) {
 	}
 	if health.Agent.LastError != agent.ErrUnavailable.Error() {
 		t.Fatalf("无病因时不应改写文案: %q", health.Agent.LastError)
+	}
+}
+
+func TestRemoveUsageLegacyDatabaseForwardsToAgent(t *testing.T) {
+	service := newBridgeForTest(t, &bridgeClientStub{}, &agentControlStub{}, UsageServiceConfig{})
+	if removal, err := service.RemoveUsageLegacyDatabase(); err != nil || removal.FreedBytes != 7 {
+		t.Fatalf("bridge removal = %#v, %v", removal, err)
 	}
 }
 

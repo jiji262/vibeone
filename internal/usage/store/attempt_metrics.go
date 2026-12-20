@@ -5,6 +5,11 @@ import (
 	"cursor/internal/usage/pricing"
 )
 
+// usedAttemptDims 是仍被调用行引用的 attempt 维度和各自的行数。按维度列汇总从这里取:只扫一遍
+// 整数列,不为每一行去查维度文本。
+const usedAttemptDims = `(SELECT c.attempt_dim AS dim,COUNT(*) AS calls FROM calls c
+	WHERE c.attempt_dim IS NOT NULL GROUP BY c.attempt_dim) used JOIN attempt_dims a ON a.id=used.dim`
+
 // approximateAttemptCondition 认的是冻结在库里的来源:按社区价定出的价记作近似。
 const approximateAttemptCondition = `a.cost_covered=1 AND a.cost_source='` +
 	string(pricing.CostSourceCommunity) + `'`

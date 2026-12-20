@@ -13,7 +13,7 @@ import (
 const repriceFixtureSnapshot = "sha256:00000000000000000000000000000000000000000000000000000000000000a1"
 
 var bucketDumpColumns = []string{"timezone", "aggregation_version", "bucket_start_utc", "source_tool", "model",
-	"project", "device_id", "terminal_id", "capture_level", "provenance_sources_json", "metrics_json"}
+	"project", "device_id", "terminal_id", "capture_level", "provenance_sources_json", "metrics"}
 
 func TestListRepriceCandidatesHonorsSelector(t *testing.T) {
 	db := openTestStore(t)
@@ -153,6 +153,11 @@ func dumpUsageBuckets(t *testing.T, db *Store) []string {
 		if err := rows.Scan(targets...); err != nil {
 			t.Fatal(err)
 		}
+		metrics, err := unpackText([]byte(values[len(values)-1]))
+		if err != nil {
+			t.Fatal(err)
+		}
+		values[len(values)-1] = metrics
 		result = append(result, strings.Join(values, "|"))
 	}
 	if err := rows.Err(); err != nil {

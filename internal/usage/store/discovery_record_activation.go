@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"time"
 
 	"cursor/internal/usage/collector"
 )
@@ -20,11 +19,9 @@ func (repository *DiscoveryIndexRepository) CommitRecordStages(ctx context.Conte
 	if err != nil {
 		return err
 	}
-	err = repository.mutate(ctx, func(tx *sql.Tx) error {
-		return activateDiscoveryRecordCommits(ctx, tx, prepared)
+	return repository.mutate(ctx, func(tx *sql.Tx) error {
+		return activateDiscoveryRecordCommits(discoveryRecordMutation{ctx: ctx, tx: tx}, prepared)
 	})
- if err == nil { repository.store.wakeDiscoveryMaintenance() }
- return err
 }
 
 func prepareDiscoveryRecordCommits(commits []collector.DiscoveryRecordCommit) ([]collector.DiscoveryRecordCommit, error) {
@@ -68,71 +65,46 @@ func validateDiscoveryRecordCommit(commit collector.DiscoveryRecordCommit, seenS
 	return nil
 }
 
-func activateDiscoveryRecordCommits(ctx context.Context, tx *sql.Tx,
+func activateDiscoveryRecordCommits(mutation discoveryRecordMutation,
 	commits []collector.DiscoveryRecordCommit,
 ) error {
-	for _, commit := range commits {
-		mutation := discoveryRecordMutation{ctx: ctx, tx: tx}
-		if err := verifyDiscoveryRecordStage(mutation, commit.Stage, "staging"); err != nil {
-			return err
-		}
-	}
 	entries := make([]collector.DiscoveryIndexEntry, len(commits))
 	for index := range commits {
 		entries[index] = commits[index].Entry
 	}
-	if err := upsertDiscoveryEntries(ctx, tx, entries); err != nil {
+	if err := upsertDiscoveryEntries(mutation.ctx, mutation.tx, entries); err != nil {
 		return err
 	}
 	for _, commit := range commits {
-		if err := activateDiscoveryRecordStage(ctx, tx, commit.Stage); err != nil {
+		if err := activateDiscoveryRecordStage(mutation, commit.Stage); err != nil {
 			return err
 		}
 	}
-	if err := rebuildTouchedDiscoveryWinners(ctx, tx, commits); err != nil {
-		return err
-	}
-	return collectDiscoveryRecordGenerations(ctx, tx)
+	return dropStaleDiscoveryStages(mutation)
 }
 
-func activateDiscoveryRecordStage(ctx context.Context, tx *sql.Tx,
-	stage collector.DiscoveryRecordStage,
-) error {
-	result, err := tx.ExecContext(ctx, `UPDATE discovery_record_generations
-		SET state='complete',completed_at=? WHERE generation_id=? AND state='staging'`,
-		time.Now().UTC().UnixMicro(), stage.ID)
+// activateDiscoveryRecordStage 用新的一代顶替旧的一代;旧代的候选行随外键一起删掉。
+func activateDiscoveryRecordStage(mutation discoveryRecordMutation, stage collector.DiscoveryRecordStage) error {
+	generation, err := stagedDiscoveryGeneration(mutation, stage)
 	if err != nil {
-		return fmt.Errorf("complete discovery record stage: %w", err)
+		return err
 	}
-	if affected, _ := result.RowsAffected(); affected != 1 {
-		return errors.New("discovery record stage was not completed")
+	if err := dropActiveDiscoveryGeneration(mutation, stage.Metadata.Key()); err != nil {
+		return err
 	}
-	metadata := stage.Metadata
-	const query = `INSERT INTO discovery_active_generations(
-		source_id,index_version,parser_version,path,generation_id) VALUES(?,?,?,?,?)
-		ON CONFLICT(source_id,index_version,parser_version,path) DO UPDATE SET
-		generation_id=excluded.generation_id`
-	_, err = tx.ExecContext(ctx, query, metadata.SourceID, metadata.IndexVersion,
-		metadata.ParserVersion, metadata.Path, stage.ID)
-	if err != nil {
+	if _, err := mutation.tx.ExecContext(mutation.ctx,
+		`UPDATE discovery_generations SET active=1 WHERE id=?`, generation.id); err != nil {
 		return fmt.Errorf("activate discovery record stage: %w", err)
 	}
 	return nil
 }
 
-func rebuildTouchedDiscoveryWinners(ctx context.Context, tx *sql.Tx,
-	commits []collector.DiscoveryRecordCommit,
-) error {
-	seen := make(map[collector.DiscoveryIndexScope]struct{}, len(commits))
-	for _, commit := range commits {
-		scope := commit.Stage.Metadata.Scope()
-		if _, exists := seen[scope]; exists {
-			continue
-		}
-		seen[scope] = struct{}{}
-		if err := rebuildDiscoveryWinners(ctx, tx, scope); err != nil {
-			return err
-		}
+func dropActiveDiscoveryGeneration(mutation discoveryRecordMutation, key collector.DiscoveryIndexKey) error {
+	const query = `DELETE FROM discovery_generations
+		WHERE source_id=? AND index_version=? AND parser_version=? AND path=? AND active=1`
+	if _, err := mutation.tx.ExecContext(mutation.ctx, query,
+		key.SourceID, key.IndexVersion, key.ParserVersion, key.Path); err != nil {
+		return fmt.Errorf("drop active discovery generation: %w", err)
 	}
 	return nil
 }

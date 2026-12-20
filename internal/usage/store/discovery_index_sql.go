@@ -44,13 +44,7 @@ func invalidateDiscoveryKey(ctx context.Context, tx *sql.Tx, key collector.Disco
 	if err != nil {
 		return fmt.Errorf("invalidate discovery index: %w", err)
 	}
-	const active = `DELETE FROM discovery_active_generations
-		WHERE source_id=? AND index_version=? AND parser_version=? AND path=?`
-	_, err = tx.ExecContext(ctx, active, key.SourceID, key.IndexVersion, key.ParserVersion, key.Path)
-	if err != nil {
-		return fmt.Errorf("invalidate active discovery generation: %w", err)
-	}
-	return nil
+	return dropActiveDiscoveryGeneration(discoveryRecordMutation{ctx: ctx, tx: tx}, key)
 }
 
 func validateDiscoveryPaths(paths []string) ([]string, error) {

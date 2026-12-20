@@ -40,7 +40,7 @@ func TestWindowsSmokeHasOptInCleanupEvidence(t *testing.T) {
 			t.Fatalf("Windows cleanup action %q is not opt-in", expected)
 		}
 	}
-	for _, expected := range []string{"usage.db", "blobs"} {
+	for _, expected := range []string{"ledger.db", "blobs"} {
 		if !strings.Contains(data, expected) {
 			t.Fatalf("Windows cleanup smoke missing persistence evidence %q", expected)
 		}

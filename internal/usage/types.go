@@ -321,6 +321,10 @@ type StorageHealth struct {
 	FTSBytes      int64  `json:"ftsBytes"`
 	Location      string `json:"location"`
 	Approximate   bool   `json:"approximate"`
+	// LegacyDatabaseBytes 是已转换、等用户确认删除的旧用量库占用;0 表示没有。
+	LegacyDatabaseBytes int64 `json:"legacyDatabaseBytes"`
+	// LegacyDatabaseChanged 表示旧库在转换之后又被写过,里面可能有账本没有的记录,不能当备份删掉。
+	LegacyDatabaseChanged bool `json:"legacyDatabaseChanged"`
 }
 
 // Health combines local agent, collector, storage, and irrecoverable-gap status.

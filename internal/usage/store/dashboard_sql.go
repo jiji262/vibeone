@@ -21,7 +21,7 @@ func queryDashboardTotals(ctx context.Context, tx *sql.Tx, filter usage.Dashboar
 	}
 	requests := requestFilter(filter)
 	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM logical_requests r
-		LEFT JOIN sessions s ON s.id=r.session_id WHERE `+requests.clause, requests.args...).Scan(&totals.Requests); err != nil {
+		LEFT JOIN sessions s ON s.session_row=r.session_row WHERE `+requests.clause, requests.args...).Scan(&totals.Requests); err != nil {
 		return totals, fmt.Errorf("query usage request total: %w", err)
 	}
 	attemptTotals, err := queryAttemptTotals(ctx, tx, requests)
@@ -53,7 +53,7 @@ func queryAttemptTotals(ctx context.Context, tx *sql.Tx, requests queryFilter) (
 		COALESCE(SUM(CASE WHEN attempt_count>1 THEN attempt_count-1 ELSE 0 END),0) FROM (
 		SELECT r.id,COUNT(a.id) attempt_count,COALESCE(SUM(CASE WHEN a.error<>'' OR a.http_status>=400
 		OR a.status='error' THEN 1 ELSE 0 END),0) error_count FROM logical_requests r
-		LEFT JOIN sessions s ON s.id=r.session_id LEFT JOIN network_attempts a ON a.request_id=r.id
+		LEFT JOIN sessions s ON s.session_row=r.session_row LEFT JOIN network_attempts a ON a.request_id=r.id
 		WHERE ` + requests.clause + ` GROUP BY r.id)`
 	if err := tx.QueryRowContext(ctx, query, requests.args...).Scan(&totals.Attempts, &totals.Errors, &totals.Retries); err != nil {
 		return totals, fmt.Errorf("query usage attempt totals: %w", err)
@@ -72,7 +72,7 @@ func queryAttemptLatencyP95(ctx context.Context, tx *sql.Tx, requests queryFilte
 		usage.CaptureLevelRequestReported, usage.CaptureLevelTransportFull)
 	var count int64
 	countSQL := `SELECT COUNT(*) FROM network_attempts a JOIN logical_requests r ON r.id=a.request_id
-		LEFT JOIN sessions s ON s.id=r.session_id WHERE ` + latencyWhere
+		LEFT JOIN sessions s ON s.session_row=r.session_row WHERE ` + latencyWhere
 	if err := tx.QueryRowContext(ctx, countSQL, args...).Scan(&count); err != nil {
 		return 0, fmt.Errorf("count usage latency attempts: %w", err)
 	}
@@ -81,7 +81,7 @@ func queryAttemptLatencyP95(ctx context.Context, tx *sql.Tx, requests queryFilte
 	}
 	offset := (95*count+99)/100 - 1
 	latencySQL := `SELECT MAX(0,(a.ended_at-a.started_at)/1000) FROM network_attempts a
-		JOIN logical_requests r ON r.id=a.request_id LEFT JOIN sessions s ON s.id=r.session_id
+		JOIN logical_requests r ON r.id=a.request_id LEFT JOIN sessions s ON s.session_row=r.session_row
 		WHERE ` + latencyWhere + ` ORDER BY MAX(0,a.ended_at-a.started_at),a.id LIMIT 1 OFFSET ?`
 	args = append(args, offset)
 	var p95 int64
@@ -95,9 +95,9 @@ func queryDashboardTokens(ctx context.Context, tx *sql.Tx, sessions, requests qu
 	query := `SELECT SUM(input_non_cached),SUM(input_cache_read),SUM(input_cache_write),
 		SUM(input_cache_write_5m),SUM(input_cache_write_1h),SUM(input_cache_write_unknown),
 		SUM(output_non_reasoning),SUM(output_reasoning) FROM (
-		SELECT ` + tokenColumns("r") + ` FROM logical_requests r LEFT JOIN sessions s ON s.id=r.session_id WHERE ` + requests.clause +
+		SELECT ` + tokenColumns("r") + ` FROM logical_requests r LEFT JOIN sessions s ON s.session_row=r.session_row WHERE ` + requests.clause +
 		` UNION ALL SELECT ` + tokenColumns("s") + ` FROM sessions s WHERE ` + sessions.clause +
-		` AND NOT EXISTS(SELECT 1 FROM logical_requests r2 WHERE r2.session_id=s.id))`
+		` AND s.request_count=0)`
 	args := append(append([]any(nil), requests.args...), sessions.args...)
 	var tokens nullableTokens
 	if err := tx.QueryRowContext(ctx, query, args...).Scan(tokens.destinations()...); err != nil {
@@ -125,7 +125,7 @@ func queryDashboardCost(ctx context.Context, tx *sql.Tx, filter usage.DashboardF
 	query := `SELECT SUM(a.cost_micro_usd),COALESCE(SUM(a.cost_covered),0),COUNT(*),
 		COALESCE(SUM(CASE WHEN a.cost_covered=1 THEN ` + attemptTokenExpression("a") + ` ELSE 0 END),0),
 		COALESCE(SUM(` + attemptTokenExpression("a") + `),0) FROM network_attempts a
-		JOIN logical_requests r ON r.id=a.request_id LEFT JOIN sessions s ON s.id=r.session_id
+		JOIN logical_requests r ON r.id=a.request_id LEFT JOIN sessions s ON s.session_row=r.session_row
 		WHERE ` + requests.clause
 	var cost sql.NullInt64
 	var coverage usage.PriceCoverage

@@ -11,9 +11,10 @@ import (
 )
 
 func queryFactProvenance(ctx context.Context, tx *sql.Tx) (map[string][]string, error) {
+	// 推导出来的 attempt 编号里就带着请求编号,其余的按自己的编号查。
 	rows, err := tx.QueryContext(ctx, `SELECT o.subject_type,o.subject_id,o.source_tool,o.kind,
-		COALESCE(a.request_id,'') FROM observations o LEFT JOIN network_attempts a
-		ON o.subject_type='attempt' AND a.id=o.subject_id`)
+		CASE WHEN o.subject_type<>'attempt' THEN '' WHEN o.subject_id LIKE 'inferred:%' THEN substr(o.subject_id,length('inferred:')+1)
+		ELSE COALESCE((SELECT a.request_id FROM network_attempts a WHERE a.attempt_uid=o.subject_id),'') END FROM observations o`)
 	if err != nil {
 		return nil, fmt.Errorf("query usage provenance: %w", err)
 	}
@@ -46,7 +47,7 @@ const boundedFactProvenanceSQL = `
 	WHERE r.started_at>=? AND r.started_at<?
 	UNION ALL
 	SELECT o.subject_type,o.subject_id,o.source_tool,o.kind,a.request_id
-	FROM logical_requests r CROSS JOIN network_attempts a INDEXED BY network_attempts_request_time_idx
+	FROM logical_requests r CROSS JOIN network_attempts a
 	 ON a.request_id=r.id CROSS JOIN observations o INDEXED BY observations_subject_source_time_idx
 	 ON o.subject_id=a.id AND o.subject_type='attempt'
 	WHERE r.started_at>=? AND r.started_at<?`

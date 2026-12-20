@@ -15,7 +15,8 @@ func resolveSearchOwner(ctx context.Context, tx *sql.Tx, subjectType, subjectID 
 		return subjectType, subjectID, nil
 	case "attempt":
 		var requestID string
-		err := tx.QueryRowContext(ctx, `SELECT request_id FROM network_attempts WHERE id=?`, subjectID).Scan(&requestID)
+		where, arg := attemptByID(subjectID)
+		err := tx.QueryRowContext(ctx, "SELECT a.request_id FROM network_attempts a WHERE "+where, arg).Scan(&requestID)
 		if err == nil {
 			return "request", requestID, nil
 		}

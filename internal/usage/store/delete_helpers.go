@@ -46,33 +46,6 @@ func relatedIDsArgs(ctx context.Context, tx *sql.Tx, query string, args []any) (
 	return uniqueStrings(items), rows.Err()
 }
 
-func deleteIDs(ctx context.Context, tx *sql.Tx, table string, ids []string) (int64, error) {
-	if len(ids) == 0 {
-		return 0, nil
-	}
-	column, ok := deleteColumn(table)
-	if !ok {
-		return 0, fmt.Errorf("unsupported usage delete table %q", table)
-	}
-	result, err := tx.ExecContext(ctx, "DELETE FROM "+table+" WHERE "+column+" IN ("+
-		placeholders(len(ids))+")", stringArgs(ids)...)
-	if err != nil {
-		return 0, fmt.Errorf("delete usage %s: %w", table, err)
-	}
-	return result.RowsAffected()
-}
-
-func deleteColumn(table string) (string, bool) {
-	switch table {
-	case "sessions", "logical_requests", "observations":
-		return "id", true
-	case "artifact_refs":
-		return "entity_id", true
-	default:
-		return "", false
-	}
-}
-
 func placeholders(count int) string {
 	if count == 0 {
 		return "NULL"

@@ -16,6 +16,7 @@ import (
 
 	"cursor/internal/appdata"
 	"cursor/internal/usage"
+	"cursor/internal/usage/usagetest"
 )
 
 func TestBlobPutDeduplicatesRawBytes(t *testing.T) {
@@ -205,6 +206,7 @@ func TestBlobFileIsOwnerOnly(t *testing.T) {
 }
 
 func TestDeleteWithDefaultOptionsGarbageCollectsBlob(t *testing.T) {
+	usagetest.WithRawEvidence(t)
 	setUsageHome(t)
 	ctx := context.Background()
 	dbStore, err := Open(ctx, appdata.UsageDatabasePath())

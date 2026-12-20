@@ -15,116 +15,114 @@ type discoveryRecordMutation struct {
 	tx  *sql.Tx
 }
 
+// discoveryGeneration 是一代索引在库里的样子;last 是已写入的最后一条候选。
+type discoveryGeneration struct {
+	id       int64
+	metadata collector.DiscoveryIndexMetadata
+	last     collector.DiscoveryRecord
+}
+
 func appendDiscoveryRecordPage(mutation discoveryRecordMutation, stage collector.DiscoveryRecordStage,
 	records []collector.DiscoveryRecord,
 ) error {
-	if err := verifyDiscoveryRecordStage(mutation, stage, "staging"); err != nil {
-		return err
-	}
-	last, found, err := lastDiscoveryRecord(mutation.ctx, mutation.tx, stage.ID)
+	generation, err := stagedDiscoveryGeneration(mutation, stage)
 	if err != nil {
 		return err
 	}
-	if found && !storeDiscoveryRecordFollows(last, records[0]) {
+	if !storeDiscoveryRecordFollows(generation.last, records[0]) {
 		return errors.New("discovery record page does not follow staged records")
 	}
-	if err := insertDiscoveryRecordPage(mutation, stage.ID, records); err != nil {
+	if err := insertDiscoveryRecordPage(mutation, generation.id, bestDiscoveryRecords(records)); err != nil {
 		return err
 	}
-	// 长时间运行的扫描只需在半个租期后续期，避免逐页重写同一行。
-	now := time.Now()
-	_, err = mutation.tx.ExecContext(mutation.ctx, `UPDATE discovery_record_generations SET last_page_at=?
-		WHERE generation_id=? AND COALESCE(last_page_at,created_at)<?`,
-		now.UnixMicro(), stage.ID, now.Add(-staleDiscoveryStageAge/2).UnixMicro())
-	return err
-}
-
-func lastDiscoveryRecord(ctx context.Context, tx *sql.Tx, generationID string) (collector.DiscoveryRecord, bool, error) {
-	const query = `SELECT ordinal,record_key,end_offset,line_number,score
-		FROM discovery_record_entries WHERE generation_id=? ORDER BY ordinal DESC LIMIT 1`
-	var record collector.DiscoveryRecord
-	err := tx.QueryRowContext(ctx, query, generationID).Scan(&record.Ordinal, &record.Key,
-		&record.EndOffset, &record.LineNumber, &record.Score)
-	if errors.Is(err, sql.ErrNoRows) {
-		return collector.DiscoveryRecord{}, false, nil
-	}
+	last := records[len(records)-1]
+	_, err = mutation.tx.ExecContext(mutation.ctx, `UPDATE discovery_generations
+		SET last_ordinal=?,last_line=?,last_offset=?,activity_at=? WHERE id=?`,
+		last.Ordinal, last.LineNumber, last.EndOffset, timestamp(time.Now()), generation.id)
 	if err != nil {
-		return collector.DiscoveryRecord{}, false, fmt.Errorf("load last discovery record: %w", err)
+		return fmt.Errorf("advance discovery record stage: %w", err)
 	}
-	return record, true, nil
+	return nil
 }
 
-func insertDiscoveryRecordPage(mutation discoveryRecordMutation, generationID string,
+// bestDiscoveryRecords 每个键只留得分最高、同分最早的一条:只有它可能成为全局胜者。
+func bestDiscoveryRecords(records []collector.DiscoveryRecord) []collector.DiscoveryRecord {
+	positions := make(map[string]int, len(records))
+	best := make([]collector.DiscoveryRecord, 0, len(records))
+	for _, record := range records {
+		position, found := positions[record.Key]
+		if !found {
+			positions[record.Key] = len(best)
+			best = append(best, record)
+			continue
+		}
+		if record.Score > best[position].Score {
+			best[position] = record
+		}
+	}
+	return best
+}
+
+// 同一文件分多页写入:后面的页里出现更高分的同键候选时顶替前面的。
+const upsertDiscoveryRecordSQL = `INSERT INTO discovery_records(
+	generation,record_key,line_number,end_offset,score) VALUES(?,?,?,?,?)
+	ON CONFLICT(generation,record_key) DO UPDATE SET line_number=excluded.line_number,
+	end_offset=excluded.end_offset,score=excluded.score WHERE excluded.score>discovery_records.score`
+
+func insertDiscoveryRecordPage(mutation discoveryRecordMutation, generation int64,
 	records []collector.DiscoveryRecord,
 ) error {
-	const query = `INSERT INTO discovery_record_entries(
-		generation_id,ordinal,record_key,end_offset,line_number,score) VALUES(?,?,?,?,?,?)`
-	statement, err := mutation.tx.PrepareContext(mutation.ctx, query)
+	statement, err := mutation.tx.PrepareContext(mutation.ctx, upsertDiscoveryRecordSQL)
 	if err != nil {
 		return fmt.Errorf("prepare discovery record page: %w", err)
 	}
 	defer statement.Close()
 	for _, record := range records {
-		if _, err := statement.ExecContext(mutation.ctx, generationID, record.Ordinal, record.Key,
-			record.EndOffset, record.LineNumber, record.Score); err != nil {
+		if _, err := statement.ExecContext(mutation.ctx, generation, record.Key,
+			record.LineNumber, record.EndOffset, record.Score); err != nil {
 			return fmt.Errorf("insert discovery record page: %w", err)
 		}
 	}
 	return nil
 }
 
-func abortDiscoveryRecordStages(ctx context.Context, tx *sql.Tx,
-	stages []collector.DiscoveryRecordStage,
-) error {
-	mutation := discoveryRecordMutation{ctx: ctx, tx: tx}
+func abortDiscoveryRecordStages(mutation discoveryRecordMutation, stages []collector.DiscoveryRecordStage) error {
 	for _, stage := range stages {
-		if err := verifyDiscoveryRecordStage(mutation, stage, "staging"); err != nil {
+		generation, err := stagedDiscoveryGeneration(mutation, stage)
+		if err != nil {
 			return err
 		}
-		result, err := tx.ExecContext(ctx, `DELETE FROM discovery_record_generations
-			WHERE generation_id=? AND state='staging'`, stage.ID)
-		if err != nil {
+		if _, err := mutation.tx.ExecContext(mutation.ctx,
+			`DELETE FROM discovery_generations WHERE id=?`, generation.id); err != nil {
 			return fmt.Errorf("abort discovery record stage: %w", err)
 		}
-		if affected, _ := result.RowsAffected(); affected != 1 {
-			return errors.New("discovery record stage was not aborted")
-		}
 	}
 	return nil
 }
 
-func verifyDiscoveryRecordStage(mutation discoveryRecordMutation,
-	stage collector.DiscoveryRecordStage, expectedState string,
-) error {
-	stored, state, err := loadDiscoveryRecordStage(mutation.ctx, mutation.tx, stage.ID)
-	if err != nil {
-		return err
-	}
-	if state != expectedState || !discoveryMetadataMatches(stored, stage.Metadata) {
-		return errors.New("discovery record stage metadata or state changed")
-	}
-	return nil
-}
-
-func loadDiscoveryRecordStage(ctx context.Context, tx *sql.Tx,
-	generationID string,
-) (collector.DiscoveryIndexMetadata, string, error) {
-	const query = `SELECT source_id,index_version,parser_version,path,file_id,size_bytes,
-		modified_at,change_token,state FROM discovery_record_generations WHERE generation_id=?`
-	var metadata collector.DiscoveryIndexMetadata
+// stagedDiscoveryGeneration 取回还没提交的一代,并确认它仍对应调用方手里的文件。
+func stagedDiscoveryGeneration(mutation discoveryRecordMutation,
+	stage collector.DiscoveryRecordStage,
+) (discoveryGeneration, error) {
+	const query = `SELECT id,source_id,index_version,parser_version,path,file_id,size_bytes,modified_at,
+		change_token,last_ordinal,last_line,last_offset FROM discovery_generations WHERE stage=? AND active=0`
+	var item discoveryGeneration
 	var modifiedAt int64
-	var state string
-	err := tx.QueryRowContext(ctx, query, generationID).Scan(&metadata.SourceID, &metadata.IndexVersion,
-		&metadata.ParserVersion, &metadata.Path, &metadata.FileID, &metadata.Size, &modifiedAt,
-		&metadata.ChangeToken, &state)
+	metadata := &item.metadata
+	err := mutation.tx.QueryRowContext(mutation.ctx, query, stage.ID).Scan(&item.id, &metadata.SourceID,
+		&metadata.IndexVersion, &metadata.ParserVersion, &metadata.Path, &metadata.FileID, &metadata.Size,
+		&modifiedAt, &metadata.ChangeToken, &item.last.Ordinal, &item.last.LineNumber, &item.last.EndOffset)
 	if errors.Is(err, sql.ErrNoRows) {
-		return metadata, "", errors.New("discovery record stage is unavailable")
+		return item, errors.New("discovery record stage is unavailable")
 	}
 	if err != nil {
-		return metadata, "", fmt.Errorf("load discovery record stage: %w", err)
+		return item, fmt.Errorf("load discovery record stage: %w", err)
 	}
 	metadata.ModifiedAt = time.Unix(0, modifiedAt).UTC()
-	return metadata, state, nil
+	if !discoveryMetadataMatches(*metadata, stage.Metadata) {
+		return item, errors.New("discovery record stage metadata changed")
+	}
+	return item, nil
 }
 
 func storeDiscoveryRecordFollows(previous, next collector.DiscoveryRecord) bool {
