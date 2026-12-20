@@ -34,6 +34,9 @@ func normalizeUsage(raw json.RawMessage) (usage.TokenUsage, error) {
 	if err := json.Unmarshal(raw, &fields); err != nil {
 		return usage.TokenUsage{}, fmt.Errorf("decode usage: %w", err)
 	}
+	if wipedUsage(fields) {
+		return usage.TokenUsage{}, nil
+	}
 	input, inputKnown, err := countField(fields, "input_tokens")
 	if err != nil {
 		return usage.TokenUsage{}, err
@@ -54,6 +57,19 @@ func normalizeUsage(raw json.RawMessage) (usage.TokenUsage, error) {
 		return usage.TokenUsage{}, err
 	}
 	return result, nil
+}
+
+// wipedUsage 判断用量是不是清零过的。Claude Code 压缩历史时把留下的消息复制进新日志,主计数全部清零,
+// 有时漏掉缓存写入的细分没清。真的调用至少有一项主计数大于 0;照抄副本会拿 0 盖掉已经记下的真实数字。
+func wipedUsage(fields map[string]json.RawMessage) bool {
+	for _, key := range []string{
+		"input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens", "output_tokens",
+	} {
+		if value, _, err := countField(fields, key); err != nil || value != 0 {
+			return false
+		}
+	}
+	return true
 }
 
 func applyCacheCreation(result *usage.TokenUsage, fields map[string]json.RawMessage) error {
