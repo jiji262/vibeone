@@ -164,13 +164,13 @@ function cursorChanges(isWindows) {
   return changes;
 }
 
-// OTel 导出覆盖与接管无关:usage 设置默认开启(internal/usage/types.go DefaultSettings),
+// OTel 导出覆盖与接管无关:usage 设置默认关闭(internal/usage/types.go DefaultSettings),
 // 开着就对两份配置都写(runtime/overlay_control.go ApplyOTel);设置页「用量」的「实时用量统计」可关闭。
 // 用户原来配置过的导出地址会被冻结成快照,采到的数据照原样 fan-out 过去(runtime/exporter_snapshot*.go)。
 // 两段写入说明由改动清单与设置页开关的开启确认共用(otelWriteNotes),改一处两边同时生效。
 const CLAUDE_OTEL_NOTE = "VibeOne 还会在 ~/.claude/settings.json 写入一组 OTel 导出设置，让 Claude Code 把用量指标和工具调用细节发到本机 127.0.0.1:18082。生效期间会暂时移除你在这个文件里自己设置的 OTEL_LOG_USER_PROMPTS 等记录内容的开关，撤下这段设置时恢复你原来的值；在别处（例如环境变量或项目设置）自己打开的不受影响，提示词原文会照你的设置被记录并转发。你没有自己配置过 OTel 导出地址时，这些数据不出本机；配置过的话，VibeOne 会把它们转发到你原来的地址。";
 const CODEX_OTEL_NOTE = "VibeOne 还会写入一段 OTel 导出设置，让 Codex 把用量日志发到本机 127.0.0.1:18082；生效期间会关闭提示词原文记录（log_user_prompt = false，即使你原来开过），撤下这段设置时恢复你原来的值。配置过自己的 OTel 导出地址的话，VibeOne 会把收到的用量数据转发到你原来的地址。VibeOne 写入的设置不会让 Codex 记录提示词原文；如果你用其他方式（例如命令行 -c 参数）自己打开了 log_user_prompt，提示词原文会按你的设置被记录并转发。";
-const OTEL_SWITCH_NOTE = "目前默认写入，可以在「设置 › 用量」关闭「实时用量统计」。";
+const OTEL_SWITCH_NOTE = "只有在「设置 › 用量」开启「实时用量统计」后才写入。";
 
 // otelWriteNotes:「实时用量统计」会写进两份 CLI 配置的内容,设置页开启前逐段展示。
 export function otelWriteNotes() {

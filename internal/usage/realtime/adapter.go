@@ -15,6 +15,7 @@ const adapterIdentityWindowSize = 1024
 
 // Adapter maps immutable capture envelopes onto the Phase 1 ingest contract.
 type AdapterConfig struct {
+	SummaryOnly    bool
 	Ingest         IngestClient
 	Evidence       EvidenceStore
 	DiagnosticGaps DiagnosticGapRecorder
@@ -22,6 +23,7 @@ type AdapterConfig struct {
 
 // Adapter maps durable capture envelopes to local usage persistence.
 type Adapter struct {
+	summaryOnly    bool
 	client         IngestClient
 	evidence       EvidenceStore
 	diagnosticGaps DiagnosticGapRecorder
@@ -50,7 +52,7 @@ func NewAdapter(client IngestClient, evidence ...EvidenceStore) *Adapter {
 
 // NewAdapterWithConfig enables optional durable diagnostic-gap persistence.
 func NewAdapterWithConfig(config AdapterConfig) *Adapter {
-	return &Adapter{client: config.Ingest, evidence: config.Evidence,
+	return &Adapter{summaryOnly: config.SummaryOnly, client: config.Ingest, evidence: config.Evidence,
 		diagnosticGaps: config.DiagnosticGaps, seen: make(map[string]struct{})}
 }
 
@@ -63,8 +65,12 @@ func (adapter *Adapter) Ingest(ctx context.Context, envelope CaptureEnvelope) er
 	if adapter.client == nil {
 		return fmt.Errorf("realtime adapter requires ingest client")
 	}
-	if _, err := mapEnvelope(envelope, nil); err != nil {
+	validated, err := mapEnvelope(envelope, nil)
+	if err != nil {
 		return err
+	}
+	if adapter.summaryOnly && len(validated.Requests) == 0 && len(validated.Attempts) == 0 && telemetryOnly(envelope) {
+		return ctx.Err()
 	}
 	key := captureKey(envelope.ProducerID, envelope.Sequence, envelope.EnvelopeID)
 	adapter.mu.Lock()

@@ -1,7 +1,7 @@
 <script setup>
 // 联网清单(报告 §5):VibeOne 会联网的场景逐条列出,四列「目的地 / 什么时候 / 发送什么 / 能否关闭」。
 // 不写「只在 N 种情况下联网」这种把话说死的句子;只写今天代码成立的事——
-// 18082 的用量接收默认开启,可在设置页「用量」的「实时用量统计」关闭(UsageSettingsSection.vue)。
+// 18082 的用量接收默认关闭,可在设置页「用量」的「实时用量统计」关闭(UsageSettingsSection.vue)。
 // OTel 两行按代码核实:Codex 的 overlay 生效期间强制 log_user_prompt = false(internal/usage/overlay/codex.go),
 // 但用户用命令行 -c 或 profile 自己打开时仍会记录并被转发,所以不写「不含提示词原文」;
 // 工具参数来自 Claude 侧 OTEL_LOG_TOOL_DETAILS 与 Codex 的工具调用事件;
@@ -84,7 +84,7 @@ const ROWS = [
     key: "otel",
     dest: "本机",
     host: "127.0.0.1:18082",
-    when: "实时用量统计开启时（默认开启），Claude Code / Codex 自己往这里发",
+    when: "实时用量统计开启时，Claude Code / Codex 将数据发送到本机（默认关闭）",
     sends: "用量指标与工具调用细节，可能含工具参数（例如命令和文件路径），Codex 还可能带上工具输出片段。为此 VibeOne 会在它们的配置里写入导出设置。",
     off: "可以：在「设置 › 用量」关闭「实时用量统计」",
   },

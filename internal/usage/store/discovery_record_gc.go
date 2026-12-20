@@ -17,7 +17,7 @@ const (
 const reclaimableDiscoveryGenerations = `(generations.state='complete'
 	AND NOT EXISTS (SELECT 1 FROM discovery_active_generations active
 		WHERE active.generation_id=generations.generation_id))
-	OR (generations.state='staging' AND generations.created_at<?)`
+	OR (generations.state='staging' AND COALESCE(generations.last_page_at,generations.created_at)<?)`
 
 // collectDiscoveryRecordGenerations reclaims unreachable generations in one bounded pass.
 // Entries are deleted first so a single pass never rewrites more than discoveryRecordGCRows.
@@ -30,8 +30,8 @@ func collectDiscoveryRecordGenerations(ctx context.Context, tx *sql.Tx) error {
 }
 
 const deleteReclaimableDiscoveryEntriesSQL = `DELETE FROM discovery_record_entries
-	WHERE rowid IN (SELECT entries.rowid FROM discovery_record_entries entries
-		JOIN discovery_record_generations generations
+	WHERE rowid IN (SELECT entries.rowid FROM discovery_record_generations generations
+		CROSS JOIN discovery_record_entries entries
 			ON generations.generation_id=entries.generation_id
 		WHERE ` + reclaimableDiscoveryGenerations + ` LIMIT ?)`
 
@@ -56,4 +56,14 @@ func deleteEmptyDiscoveryGenerations(ctx context.Context, tx *sql.Tx, staleBefor
 		return fmt.Errorf("reclaim discovery record generations: %w", err)
 	}
 	return nil
+}
+
+func migrateDiscoveryStageActivity(ctx context.Context, tx *sql.Tx) error {
+	var exists bool
+	if err := tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM pragma_table_info('discovery_record_generations')
+		WHERE name='last_page_at')`).Scan(&exists); err != nil || exists {
+		return err
+	}
+	_, err := tx.ExecContext(ctx, "ALTER TABLE discovery_record_generations ADD COLUMN last_page_at INTEGER")
+	return err
 }

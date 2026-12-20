@@ -32,7 +32,7 @@ func TestGetSettingsUsesDefaultsAndMapsPricingProjection(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !settings.Sources.ClaudeCode.Enabled || !settings.Sources.Codex.Enabled || !settings.OTelEnabled {
+	if !settings.Sources.ClaudeCode.Enabled || !settings.Sources.Codex.Enabled || settings.OTelEnabled {
 		t.Fatalf("defaults = %#v", settings)
 	}
 	if len(settings.Pricing.OfficialModels) != 1 || settings.Pricing.OfficialModels[0].Value != "gpt-5.6" {

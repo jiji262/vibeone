@@ -1,7 +1,9 @@
 package store
 
 import (
+	"bytes"
 	"context"
+	"encoding/csv"
 	"errors"
 	"io"
 	"strings"
@@ -201,5 +203,44 @@ func exportWithin(t *testing.T, db *Store, ctx context.Context) error {
 	case <-time.After(hangGuardTimeout):
 		t.Fatal("export blocked after publisher returned without reading")
 		return nil
+	}
+}
+
+func TestCSVExportsDailyLedgerRows(t *testing.T) {
+	db := openTestStore(t)
+	seedQueryFacts(t, db)
+	publisher := &fakeArtifactPublisher{result: usage.Artifact{ID: "sha256:export", SizeBytes: 1}}
+	db.publisher = publisher
+	filter := queryTestFilter()
+	_, err := db.Export(context.Background(), usage.ExportRequest{Filter: filter, Format: "csv"}, ExportOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, err := csv.NewReader(bytes.NewReader(publisher.content)).ReadAll()
+	if err != nil {
+		t.Fatal(err)
+	}
+	records, err := db.ListDailyRecords(context.Background(), usage.ListDailyRecordsQuery{Filter: filter})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(data) < 2 || len(data) != 1+len(records.Items) || data[0][0] != "date" || data[1][0] != records.Items[0].Date {
+		t.Fatalf("unexpected daily CSV: %v", data)
+	}
+}
+
+func TestDailyExportRejectsInvalidatedCache(t *testing.T) {
+	ctx := context.Background()
+	db := openTestStore(t)
+	filter := queryTestFilter()
+	if err := db.ensureBucketCache(ctx, filter.Timezone, defaultAggregationVersion); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.db.Exec("DELETE FROM bucket_cache_timezones"); err != nil {
+		t.Fatal(err)
+	}
+	var csv bytes.Buffer
+	if err := db.encodeExportSnapshot(ctx, usage.ExportRequest{Filter: filter, Format: "csv"}, &csv); err == nil || csv.Len() != 0 {
+		t.Fatalf("invalidated cache exported %d bytes with error %v", csv.Len(), err)
 	}
 }

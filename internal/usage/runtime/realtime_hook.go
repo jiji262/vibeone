@@ -99,6 +99,7 @@ func (health *RuntimeHealth) recordCapture(envelope realtime.CaptureEnvelope) {
 }
 
 type RealtimeHookConfig struct {
+	SummaryOnly    bool
 	Ingest         realtime.IngestClient
 	Evidence       realtime.EvidenceStore
 	DiagnosticGaps realtime.DiagnosticGapRecorder
@@ -144,7 +145,7 @@ func NewRealtimeHook(config RealtimeHookConfig) (*RealtimeHook, error) {
 		config.QuarantineStats = realtime.CaptureQuarantineStats
 	}
 	adapter := realtime.NewAdapterWithConfig(realtime.AdapterConfig{
-		Ingest: config.Ingest, Evidence: config.Evidence, DiagnosticGaps: config.DiagnosticGaps,
+		SummaryOnly: config.SummaryOnly, Ingest: config.Ingest, Evidence: config.Evidence, DiagnosticGaps: config.DiagnosticGaps,
 	})
 	return &RealtimeHook{config: config, adapter: adapter}, nil
 }

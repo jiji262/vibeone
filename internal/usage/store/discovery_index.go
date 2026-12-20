@@ -114,9 +114,13 @@ func (repository *DiscoveryIndexRepository) Prune(ctx context.Context, scope col
 	if err != nil {
 		return err
 	}
-	return repository.mutate(ctx, func(tx *sql.Tx) error {
+	err = repository.mutate(ctx, func(tx *sql.Tx) error {
 		return pruneDiscoveryEntries(ctx, tx, discoveryPruneInput{scope: scope, paths: paths})
 	})
+	if err == nil {
+		repository.store.wakeDiscoveryMaintenance()
+	}
+	return err
 }
 
 func (repository *DiscoveryIndexRepository) Invalidate(ctx context.Context, keys []collector.DiscoveryIndexKey) error {

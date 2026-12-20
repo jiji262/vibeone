@@ -1,6 +1,9 @@
 package claude
 
 import (
+	"context"
+	"cursor/internal/usage/collector"
+	"reflect"
 	"testing"
 
 	"cursor/internal/usage"
@@ -31,5 +34,22 @@ func TestFactsOnlyScanEmitsNoRawEvidence(t *testing.T) {
 		if event.ArtifactID != "" {
 			t.Fatalf("event %q references artifact %q in facts-only mode", event.ID, event.ArtifactID)
 		}
+	}
+}
+
+func TestSummaryScanPreservesActivityAndUsage(t *testing.T) {
+	roots := []string{fixturePath("projects")}
+	baseline, _ := scanRoots(t, roots)
+	instance, candidates := discoverInstance(t, roots)
+	instance.options.SummaryOnly = true
+	batch, _, err := instance.Scan(context.Background(), candidates[0], collector.Cursor{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(baseline[0].Events) == 0 || len(batch.Events) != 0 {
+		t.Fatal("summary scan retained message timestamps")
+	}
+	if !reflect.DeepEqual(batch.Sessions, baseline[0].Sessions) || !reflect.DeepEqual(batch.Requests, baseline[0].Requests) {
+		t.Fatal("summary changed usage or session activity")
 	}
 }

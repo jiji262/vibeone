@@ -49,11 +49,29 @@ func (repository *DiscoveryIndexRepository) AppendRecordPage(ctx context.Context
 	if err := collector.ValidateDiscoveryRecordPage(records); err != nil {
 		return err
 	}
-	page := append([]collector.DiscoveryRecord(nil), records...)
+	page := compactDiscoveryPage(records)
 	return repository.mutate(ctx, func(tx *sql.Tx) error {
 		mutation := discoveryRecordMutation{ctx: ctx, tx: tx}
 		return appendDiscoveryRecordPage(mutation, stage, page)
 	})
+}
+
+// 同一文件内得分最高、同分最早的行才可能成为全局胜者。保留页尾供下一页校验。
+func compactDiscoveryPage(records []collector.DiscoveryRecord) []collector.DiscoveryRecord {
+	best := make(map[string]int, len(records))
+	for index, record := range records {
+		previous, found := best[record.Key]
+		if !found || record.Score > records[previous].Score {
+			best[record.Key] = index
+		}
+	}
+	page := make([]collector.DiscoveryRecord, 0, len(best)+1)
+	for index, record := range records {
+		if best[record.Key] == index || index == len(records)-1 {
+			page = append(page, record)
+		}
+	}
+	return page
 }
 
 func (repository *DiscoveryIndexRepository) AbortRecordStages(ctx context.Context,

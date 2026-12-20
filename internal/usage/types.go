@@ -182,7 +182,7 @@ func DefaultSettings() Settings {
 			ClaudeCode: SourceSettings{Enabled: true},
 			Codex:      SourceSettings{Enabled: true},
 		},
-		OTelEnabled:              true,
+		OTelEnabled:              false,
 		ScanIntervalMinutes:      DefaultScanIntervalMinutes,
 		BackfillDays:             DefaultBackfillDays,
 		CommunityPriceAutoUpdate: DefaultCommunityPriceAutoUpdate,

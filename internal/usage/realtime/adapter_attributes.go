@@ -145,3 +145,21 @@ type factMappingError struct{ reason string }
 func (err *factMappingError) Error() string {
 	return "realtime fact mapping validation failed: " + err.reason
 }
+
+// 只跳过已知的诊断通道；Relay 独有的 provider_usage 和混合批次仍参与计价。
+func telemetryOnly(envelope CaptureEnvelope) bool {
+	if envelope.Source == usage.SourceClaude && envelope.Kind == "claude_raw_api_body" && len(envelope.Records) == 0 {
+		return true
+	}
+	if envelope.Source != otelFactSource {
+		return false
+	}
+	for _, record := range envelopeSemanticRecords(envelope) {
+		switch record.Kind {
+		case "otel_metric", "otel_span", "otel_log":
+		default:
+			return false
+		}
+	}
+	return true
+}

@@ -34,7 +34,7 @@ func newUsageCollectors(database *store.Store) []collector.Collector {
 		return seed, err
 	})
 	return []collector.Collector{
-		claude.New(claude.Options{DiscoveryIndex: discovery, DiscoveryRecords: discovery,
+		claude.New(claude.Options{SummaryOnly: true, DiscoveryIndex: discovery, DiscoveryRecords: discovery,
 			RawAppendPlanner: claudePlanner}),
 		codex.NewPersistent(discovery, codexPlanner),
 		legacy.New(appdata.UsageFilePath()),

@@ -240,7 +240,7 @@ func buildUsageAgentService(input usageAgentServiceInput) (*service.Service, []a
 		return nil, nil, fmt.Errorf("create usage cleanup control: %w", err)
 	}
 	orphanMonitor := &agent.OrphanMonitor{Cleanup: cleanup}
-	realtimeHook, err := usageruntime.NewRealtimeHook(usageruntime.RealtimeHookConfig{
+	realtimeHook, err := usageruntime.NewRealtimeHook(usageruntime.RealtimeHookConfig{SummaryOnly: true,
 		Ingest: input.adapters.ingest, Evidence: input.adapters.evidence,
 		DiagnosticGaps: input.adapters.ingest, Outbox: input.adapters.outbox, Health: input.adapters.health,
 	})

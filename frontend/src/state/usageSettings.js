@@ -36,7 +36,7 @@ function normalizedSettings(settings) {
 }
 
 function createStoreState() {
-  return reactive({ settings: { otelEnabled: true }, health: null, priceResult: null, communityResult: null, communityNotice: "", ready: false, loading: false, saving: false, error: "", lastAction: "", revision: 0 });
+  return reactive({ settings: { otelEnabled: false }, health: null, priceResult: null, communityResult: null, communityNotice: "", ready: false, loading: false, saving: false, error: "", lastAction: "", revision: 0 });
 }
 
 function healthTime(health) { const value = Date.parse(health?.generatedAt); return Number.isFinite(value) ? value : Number.NEGATIVE_INFINITY; }

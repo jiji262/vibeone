@@ -35,6 +35,8 @@ type Store struct {
 	// 同步挡在 Open 里会让首个查询超时(进程内运行时下用户直接看到报错),
 	// 因此改为后台执行;Close 先取消再等待,避免关库竞争。
 	maintenanceDone chan struct{}
+	discoveryWake   chan struct{}
+	discoveryDone   chan struct{}
 }
 
 // Open prepares a private SQLite WAL database and applies all migrations.
@@ -73,6 +75,7 @@ func (store *Store) startBackgroundMaintenance() {
 	store.lifetime, store.cancelLifetime = context.WithCancel(context.Background())
 	done := make(chan struct{})
 	store.maintenanceDone = done
+	store.startDiscoveryMaintenance()
 	go func() {
 		defer close(done)
 		store.recoverMaintenanceOnOpen(store.lifetime)
@@ -225,6 +228,9 @@ func (store *Store) Close() error {
 	store.CancelBackgroundWork()
 	if store.maintenanceDone != nil {
 		<-store.maintenanceDone
+	}
+	if store.discoveryDone != nil {
+		<-store.discoveryDone
 	}
 	return store.db.Close()
 }

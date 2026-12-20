@@ -204,8 +204,10 @@ func (collector *Collector) consumeRecord(record rawRecord, consume consumeConte
 		result.state.Session.observeLocation(record, consume.meta.fallback)
 		result.state.Session.observeIdentity(record)
 	}
-	if event := makeEvent(eventInput{nativeID: consume.candidate.Scope, sequence: result.state.Session.LineCount, record: record, at: at, hasTime: hasTime}); event != nil {
-		result.events = append(result.events, *event)
+	if !collector.options.SummaryOnly {
+		if event := makeEvent(eventInput{nativeID: consume.candidate.Scope, sequence: result.state.Session.LineCount, record: record, at: at, hasTime: hasTime}); event != nil {
+			result.events = append(result.events, *event)
+		}
 	}
 	input := usageRecordInput{consume: consume, at: at, hasTime: hasTime}
 	return collector.consumeUsageRecord(record, input, result)

@@ -130,8 +130,8 @@ test("用户在保存框里取消:不报错也不提示成功", async () => {
   assert.match(textOf(root), /导出…/);
 });
 
-test("用量页头部挂载「导出…」并传入当前查询;按钮说明导出的是会话与请求明细", () => {
+test("用量页头部挂载「导出…」并传入当前查询;按钮说明导出的是按天汇总记录", () => {
   const page = read("../src/views/UsageLocal.vue");
   assert.match(page, /<UsageExportButton :query="store\.query" \/>/);
-  assert.match(read("../src/components/usage/local/UsageExportButton.vue"), /会话与请求明细/);
+  assert.match(read("../src/components/usage/local/UsageExportButton.vue"), /按天汇总记录/);
 });

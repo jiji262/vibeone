@@ -42,6 +42,11 @@ func (store *Store) Export(ctx context.Context, request usage.ExportRequest, opt
 	if options.MaxBytes == 0 {
 		options.MaxBytes = defaultExportMaxBytes
 	}
+	if request.Format == "csv" {
+		if err := store.ensureBucketCache(ctx, request.Filter.Timezone, defaultAggregationVersion); err != nil {
+			return usage.ExportResult{}, err
+		}
+	}
 	reader, encoded := store.streamExport(ctx, request, options.MaxBytes)
 	artifact, publishErr := store.publisher.Put(ctx, reader)
 	contextErr := ctx.Err()

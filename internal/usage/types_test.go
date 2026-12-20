@@ -40,8 +40,8 @@ func TestDefaultSettingsEnableRequiredSources(t *testing.T) {
 	if !RelayCaptureEnabled {
 		t.Fatal("relay capture must stay enabled")
 	}
-	if !settings.OTelEnabled {
-		t.Error("OTel must be enabled by default")
+	if settings.OTelEnabled {
+		t.Error("OTel must be disabled by default")
 	}
 	if settings.ScanIntervalMinutes != 30 {
 		t.Errorf("scan interval = %d, want 30", settings.ScanIntervalMinutes)

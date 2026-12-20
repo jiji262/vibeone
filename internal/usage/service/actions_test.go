@@ -192,6 +192,9 @@ func TestPriceCheckSerializesWithSettingsMutation(t *testing.T) {
 
 func TestOTelControlFailureDoesNotPersistSetting(t *testing.T) {
 	config := testServiceConfig()
+	saved := usage.DefaultSettings()
+	saved.OTelEnabled = true
+	config.SettingsStore = &memorySettingsStore{settings: saved, exists: true}
 	control := config.OTelControl.(*fakeControl)
 	control.err = errFixture
 	service, err := New(config)
@@ -212,6 +215,9 @@ func TestOTelControlFailureDoesNotPersistSetting(t *testing.T) {
 
 func TestOTelSetterReconcilesRuntimeWhenPersistedValueAlreadyMatches(t *testing.T) {
 	config := testServiceConfig()
+	saved := usage.DefaultSettings()
+	saved.OTelEnabled = true
+	config.SettingsStore = &memorySettingsStore{settings: saved, exists: true}
 	control := config.OTelControl.(*fakeControl)
 	service, err := New(config)
 	if err != nil {
@@ -227,6 +233,9 @@ func TestOTelSetterReconcilesRuntimeWhenPersistedValueAlreadyMatches(t *testing.
 
 func TestOTelRollbackUsesFreshBoundedContextAfterMutationTimeout(t *testing.T) {
 	config := testServiceConfig()
+	saved := usage.DefaultSettings()
+	saved.OTelEnabled = true
+	config.SettingsStore = &memorySettingsStore{settings: saved, exists: true}
 	config.MutationTimeout = 10 * time.Millisecond
 	price := config.PricingUpdater.(*fakePricing)
 	price.projectFn = func(ctx context.Context, _ pricing.SettingsProjectionInput) (pricing.PricingSettingsView, error) {
@@ -251,6 +260,9 @@ func TestOTelRollbackUsesFreshBoundedContextAfterMutationTimeout(t *testing.T) {
 
 func TestOTelRollbackFailureIsReturnedAsStableDiagnostic(t *testing.T) {
 	config := testServiceConfig()
+	saved := usage.DefaultSettings()
+	saved.OTelEnabled = true
+	config.SettingsStore = &memorySettingsStore{settings: saved, exists: true}
 	price := config.PricingUpdater.(*fakePricing)
 	price.projectErr = errFixture
 	control := config.OTelControl.(*fakeControl)

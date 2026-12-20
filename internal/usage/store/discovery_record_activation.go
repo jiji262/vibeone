@@ -20,9 +20,11 @@ func (repository *DiscoveryIndexRepository) CommitRecordStages(ctx context.Conte
 	if err != nil {
 		return err
 	}
-	return repository.mutate(ctx, func(tx *sql.Tx) error {
+	err = repository.mutate(ctx, func(tx *sql.Tx) error {
 		return activateDiscoveryRecordCommits(ctx, tx, prepared)
 	})
+ if err == nil { repository.store.wakeDiscoveryMaintenance() }
+ return err
 }
 
 func prepareDiscoveryRecordCommits(commits []collector.DiscoveryRecordCommit) ([]collector.DiscoveryRecordCommit, error) {

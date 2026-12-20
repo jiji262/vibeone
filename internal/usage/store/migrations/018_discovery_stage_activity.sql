@@ -1,0 +1,1 @@
+-- last_page_at 由同事务的 Go 迁移幂等添加。旧代际用 created_at 作为初始活动时间。

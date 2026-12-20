@@ -7,7 +7,6 @@ import { createUsageSettingsStore } from "@/state/usageSettings";
 import { ref } from "vue";
 
 // 用量页「导出…」:按当前时间范围与筛选生成 CSV,再由 Go 侧弹系统保存框另存——保存路径不经前端。
-// 导出的是会话与请求明细(internal/usage/store/export_encode.go),口径与统计卡片不同,按钮说明里写明。
 const props = defineProps({
   query: { type: Object, required: true },
 });
@@ -40,7 +39,7 @@ async function handleExport() {
   <Button
     variant="secondary"
     :disabled="busy"
-    title="把当前时间范围与筛选下的会话与请求明细导出为 CSV；口径与上方统计卡片不同"
+    title="将当前筛选范围内的按天汇总记录导出为 CSV"
     @click="handleExport"
   >
     <span class="icon-[mdi--tray-arrow-down] text-[16px]"></span>

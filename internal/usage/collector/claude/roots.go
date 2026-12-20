@@ -23,6 +23,8 @@ const (
 
 // Options supplies deterministic process roots for tests and embedding.
 type Options struct {
+	// 仅保存会话计数和时长，跳过逐条消息时间线。
+	SummaryOnly      bool
 	HomeDir          string
 	Env              map[string]string
 	DesktopDataDirs  []string

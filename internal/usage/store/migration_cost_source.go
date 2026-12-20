@@ -9,8 +9,9 @@ import (
 // migrationFollowUps 是纯 SQL 写不成幂等的迁移步骤:紧跟同名迁移文件、在同一事务里
 // 执行,之后的迁移文件照常可以引用这里补上的列。
 var migrationFollowUps = map[string]func(context.Context, *sql.Tx) error{
-	"migrations/015_cost_source.sql":           migrateCostSource,
-	"migrations/017_scan_progress_details.sql": migrateScanProgressDetails,
+	"migrations/015_cost_source.sql":              migrateCostSource,
+	"migrations/017_scan_progress_details.sql":    migrateScanProgressDetails,
+	"migrations/018_discovery_stage_activity.sql": migrateDiscoveryStageActivity,
 }
 
 // migrateCostSource 只补 cost_source 列(SQLite 的 ADD COLUMN 是 O(1) 的元数据改动)。

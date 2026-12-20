@@ -28,7 +28,15 @@ func appendDiscoveryRecordPage(mutation discoveryRecordMutation, stage collector
 	if found && !storeDiscoveryRecordFollows(last, records[0]) {
 		return errors.New("discovery record page does not follow staged records")
 	}
-	return insertDiscoveryRecordPage(mutation, stage.ID, records)
+	if err := insertDiscoveryRecordPage(mutation, stage.ID, records); err != nil {
+		return err
+	}
+	// 长时间运行的扫描只需在半个租期后续期，避免逐页重写同一行。
+	now := time.Now()
+	_, err = mutation.tx.ExecContext(mutation.ctx, `UPDATE discovery_record_generations SET last_page_at=?
+		WHERE generation_id=? AND COALESCE(last_page_at,created_at)<?`,
+		now.UnixMicro(), stage.ID, now.Add(-staleDiscoveryStageAge/2).UnixMicro())
+	return err
 }
 
 func lastDiscoveryRecord(ctx context.Context, tx *sql.Tx, generationID string) (collector.DiscoveryRecord, bool, error) {

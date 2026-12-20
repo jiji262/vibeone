@@ -76,7 +76,7 @@ test("改动清单如实披露恢复语义与 Codex 失效项", () => {
   assert.ok(!cu.includes("一键还原"));
 });
 
-// OTel 覆盖与接管无关:usage.DefaultSettings 默认开启,overlay 对两份配置都写(internal/usage/overlay)。
+// OTel 覆盖与接管无关:usage.DefaultSettings 默认关闭,overlay 对两份配置都写(internal/usage/overlay)。
 test("Claude Code 改动清单如实披露 OTel 导出设置", () => {
   const items = toolChanges("claude-code", { isWindows: false });
   const otel = items.find((c) => c.title === "用量导出设置（与接管无关）");

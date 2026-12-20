@@ -14,14 +14,14 @@ type Options struct {
 
 // TokenUsage contains the mutually exclusive components used only by aggregation.
 type TokenUsage struct {
-	InputNonCached         *int64
-	InputCacheRead         *int64
-	CacheWrite             *int64
-	InputCacheWrite5m      *int64
-	InputCacheWrite1h      *int64
-	InputCacheWriteUnknown *int64
-	OutputNonReasoning     *int64
-	OutputReasoning        *int64
+	InputNonCached         *int64 `json:",omitzero"`
+	InputCacheRead         *int64 `json:",omitzero"`
+	CacheWrite             *int64 `json:",omitzero"`
+	InputCacheWrite5m      *int64 `json:",omitzero"`
+	InputCacheWrite1h      *int64 `json:",omitzero"`
+	InputCacheWriteUnknown *int64 `json:",omitzero"`
+	OutputNonReasoning     *int64 `json:",omitzero"`
+	OutputReasoning        *int64 `json:",omitzero"`
 }
 
 // Fact is the bucketable, already-deduplicated usage evidence for one instant.
@@ -38,22 +38,22 @@ type Fact struct {
 
 // ComponentCoverage preserves whether one token component was reported.
 type ComponentCoverage struct {
-	KnownFacts    int64
-	UnknownFacts  int64
-	RejectedFacts int64
-	Overflowed    bool
+	KnownFacts    int64 `json:",omitzero"`
+	UnknownFacts  int64 `json:",omitzero"`
+	RejectedFacts int64 `json:",omitzero"`
+	Overflowed    bool  `json:",omitzero"`
 }
 
 // TokenCoverage preserves coverage for every mutually exclusive component.
 type TokenCoverage struct {
-	InputNonCached         ComponentCoverage
-	InputCacheRead         ComponentCoverage
-	CacheWrite             ComponentCoverage
-	InputCacheWrite5m      ComponentCoverage
-	InputCacheWrite1h      ComponentCoverage
-	InputCacheWriteUnknown ComponentCoverage
-	OutputNonReasoning     ComponentCoverage
-	OutputReasoning        ComponentCoverage
+	InputNonCached         ComponentCoverage `json:",omitzero"`
+	InputCacheRead         ComponentCoverage `json:",omitzero"`
+	CacheWrite             ComponentCoverage `json:",omitzero"`
+	InputCacheWrite5m      ComponentCoverage `json:",omitzero"`
+	InputCacheWrite1h      ComponentCoverage `json:",omitzero"`
+	InputCacheWriteUnknown ComponentCoverage `json:",omitzero"`
+	OutputNonReasoning     ComponentCoverage `json:",omitzero"`
+	OutputReasoning        ComponentCoverage `json:",omitzero"`
 }
 
 // Complete reports whether every component is known for every contributing fact.
@@ -68,26 +68,26 @@ func (coverage TokenCoverage) Complete() bool {
 
 // CostCoverage preserves which facts contributed a known or unknown cost.
 type CostCoverage struct {
-	KnownFacts    int64
-	UnknownFacts  int64
-	RejectedFacts int64
-	Overflowed    bool
+	KnownFacts    int64 `json:",omitzero"`
+	UnknownFacts  int64 `json:",omitzero"`
+	RejectedFacts int64 `json:",omitzero"`
+	Overflowed    bool  `json:",omitzero"`
 }
 
 // Bucket is a local-time-keyed 30-minute aggregate with UTC storage time.
 type Bucket struct {
-	Source            string
-	Model             string
-	Project           string
-	Terminal          string
-	Timezone          string
-	Version           string
-	StartAt           time.Time
-	TokenUsage        TokenUsage
-	TokenCoverage     TokenCoverage
-	CostMicroUSD      *int64
-	KnownCostMicroUSD int64
-	CostCoverage      CostCoverage
+	Source            string        `json:",omitzero"`
+	Model             string        `json:",omitzero"`
+	Project           string        `json:",omitzero"`
+	Terminal          string        `json:",omitzero"`
+	Timezone          string        `json:",omitzero"`
+	Version           string        `json:",omitzero"`
+	StartAt           time.Time     `json:",omitzero"`
+	TokenUsage        TokenUsage    `json:",omitzero"`
+	TokenCoverage     TokenCoverage `json:",omitzero"`
+	CostMicroUSD      *int64        `json:",omitzero"`
+	KnownCostMicroUSD int64         `json:",omitzero"`
+	CostCoverage      CostCoverage  `json:",omitzero"`
 }
 
 type bucketKey struct {
