@@ -117,6 +117,18 @@ func TestClientForwardsTypedArtifactQueryAcrossRPC(t *testing.T) {
 	}
 }
 
+func TestClientReadsAnnualSummaryAcrossRPC(t *testing.T) {
+	_, client := newDeleteTestClient(t)
+	summary, err := client.GetAnnualSummary(context.Background(), usage.AnnualSummaryQuery{Year: 2026, Timezone: "Asia/Shanghai"})
+	if err != nil || summary.Year != 2026 || summary.Timezone != "Asia/Shanghai" {
+		t.Fatalf("summary = %#v, %v", summary, err)
+	}
+	want := usage.AnnualTokens{Input: 1, CacheRead: 2, CacheWrite: 3, Output: 4}
+	if len(summary.Days) != 1 || summary.Days[0].Tokens != want {
+		t.Fatalf("days = %#v", summary.Days)
+	}
+}
+
 func newDeleteTestClient(t *testing.T) (*serviceStub, *Client) {
 	t.Helper()
 	token := strings.Repeat("f", 43)

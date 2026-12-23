@@ -36,6 +36,10 @@ func (stub *bridgeClientStub) ListDailyRecords(context.Context, usage.ListDailyR
 	return usage.ListDailyRecordsResult{}, nil
 }
 
+func (stub *bridgeClientStub) GetAnnualSummary(_ context.Context, query usage.AnnualSummaryQuery) (usage.AnnualSummary, error) {
+	return usage.AnnualSummary{Year: query.Year, Timezone: query.Timezone}, nil
+}
+
 func (stub *bridgeClientStub) StopScan(context.Context) (bool, error) { return false, nil }
 func (*bridgeClientStub) GetSession(context.Context, string) (usage.SessionDetail, error) {
 	return usage.SessionDetail{}, nil
@@ -130,7 +134,7 @@ func newBridgeForTest(t *testing.T, client UsageAgentClient, control UsageAgentC
 	return service
 }
 
-func TestUsageServiceExportsExactlyTwentyThreeMethods(t *testing.T) {
+func TestUsageServiceExportsExactlyTwentyFiveMethods(t *testing.T) {
 	typeOf := reflect.TypeOf((*UsageService)(nil))
 	methods := make([]string, 0, typeOf.NumMethod())
 	for index := 0; index < typeOf.NumMethod(); index++ {
@@ -138,10 +142,10 @@ func TestUsageServiceExportsExactlyTwentyThreeMethods(t *testing.T) {
 	}
 	sort.Strings(methods)
 	want := []string{
-		"CheckUsagePriceCatalogUpdate", "DeleteUsage", "ExportUsage", "GetUsageArtifact",
+		"CheckUsagePriceCatalogUpdate", "DeleteUsage", "ExportUsage", "GetUsageAnnualSummary", "GetUsageArtifact",
 		"GetUsageCommunityPriceNotice", "GetUsageDashboard", "GetUsageHealth", "GetUsageRequest", "GetUsageScanStatus", "GetUsageSession",
 		"GetUsageSettings", "ListUsageDailyRecords", "ListUsageRequests", "ListUsageSessions", "RunUsageScan",
-		"RemoveUsageLegacyDatabase", "SaveUsageExport", "SearchUsage", "SetUsageAgentEnabled", "StopUsageScan", "SetUsageOTelEnabled",
+		"RemoveUsageLegacyDatabase", "SaveUsageAnnualFile", "SaveUsageExport", "SearchUsage", "SetUsageAgentEnabled", "StopUsageScan", "SetUsageOTelEnabled",
 		"UpdateUsageCommunityPrices", "UpdateUsageSettings",
 	}
 	sort.Strings(want)

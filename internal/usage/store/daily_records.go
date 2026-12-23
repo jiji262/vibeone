@@ -38,24 +38,29 @@ func (store *Store) ListDailyRecords(ctx context.Context, query usage.ListDailyR
 	return pageDailyRecords(records, query.Cursor, query.Limit)
 }
 
-// 在同一读快照内确认缓存覆盖，避免预热后并发失效被解释成零用量。
 func readDailyRecordSnapshot(ctx context.Context, tx *sql.Tx, filter usage.DashboardFilter, version string) ([]usage.DailyUsageRecord, error) {
-	var registered bool
-	if err := tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM bucket_cache_timezones WHERE timezone=? AND aggregation_version=?)`, filter.Timezone, version).Scan(&registered); err != nil {
-		return nil, err
-	}
-	if !registered {
-		return nil, fmt.Errorf("usage daily bucket cache changed during query")
-	}
-	rows, err := readCachedRows(ctx, tx, filter, version)
-	if err != nil {
-		return nil, err
-	}
-	location, err := time.LoadLocation(filter.Timezone)
+	rows, location, err := readRegisteredRows(ctx, tx, filter, version)
 	if err != nil {
 		return nil, err
 	}
 	return collapseDailyRecords(rows, location), nil
+}
+
+// readRegisteredRows 在同一读快照内确认缓存覆盖后读桶缓存行，避免预热后并发失效被解释成零用量。
+func readRegisteredRows(ctx context.Context, tx *sql.Tx, filter usage.DashboardFilter, version string) ([]cachedRow, *time.Location, error) {
+	var registered bool
+	if err := tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM bucket_cache_timezones WHERE timezone=? AND aggregation_version=?)`, filter.Timezone, version).Scan(&registered); err != nil {
+		return nil, nil, err
+	}
+	if !registered {
+		return nil, nil, fmt.Errorf("usage daily bucket cache changed during query")
+	}
+	rows, err := readCachedRows(ctx, tx, filter, version)
+	if err != nil {
+		return nil, nil, err
+	}
+	location, err := time.LoadLocation(filter.Timezone)
+	return rows, location, err
 }
 
 type dailyRecordKey struct {

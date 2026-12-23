@@ -1,0 +1,167 @@
+/* 年度报告里的工具与模型表、token 构成。写法上的约束见 annualReport.css 开头。 */
+
+/* ── 工具与模型 ── */
+.ar-shares {
+  width: 100%;
+  border-collapse: collapse;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+.ar-shares th,
+.ar-shares td {
+  padding: 7px 0 7px 24px;
+  border-bottom: 1px solid rgb(var(--atr-grid));
+  color: rgb(var(--atr-ink));
+  font-weight: 400;
+  text-align: right;
+  vertical-align: bottom;
+  white-space: nowrap;
+}
+.ar-shares thead th,
+.ar-shares thead td {
+  padding-bottom: 6px;
+  border-bottom-color: rgb(var(--atr-axis));
+  color: rgb(var(--atr-ink-2));
+  font-size: 12.5px;
+}
+.ar-shares tr > :first-child {
+  padding-left: 0;
+  text-align: left;
+}
+.ar-shares tbody th {
+  font-weight: 500;
+}
+.ar-shares:not(.ar-shares-plain) tr > :nth-child(2) {
+  width: 62%;
+}
+.ar-shares-plain {
+  max-width: 560px;
+}
+.ar-shares tbody tr:last-child > * {
+  border-bottom-color: transparent;
+}
+.ar-bars {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 5px;
+  align-items: end;
+}
+.ar-shares tbody .ar-bars {
+  height: 30px;
+}
+.ar-bars > span {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 100%;
+}
+.ar-bars i {
+  width: 100%;
+  min-height: 1.5px;
+  border-radius: 3px 3px 0 0;
+}
+
+/* ── token 的构成 ── */
+.ar-parts-bar {
+  display: flex;
+  gap: 2px;
+  height: 44px;
+}
+.ar-parts-bar i {
+  flex: 0 1 0;
+  min-width: 3px;
+}
+.ar-part-cacheRead {
+  background: rgb(var(--atr-chart-cache));
+}
+.ar-part-cacheWrite {
+  background: rgb(var(--atr-chart-in));
+}
+.ar-part-input {
+  background: rgb(var(--atr-chart-in) / 0.55);
+}
+.ar-part-output {
+  background: rgb(var(--atr-chart-out));
+}
+.ar .ar-parts-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 56px;
+  margin-top: 18px;
+}
+.ar-parts-list dt {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: rgb(var(--atr-ink-2));
+}
+.ar-parts-list dt i {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+}
+.ar-parts-list dd {
+  color: rgb(var(--atr-ink));
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.ar-parts-list dd span {
+  margin-left: 9px;
+  color: rgb(var(--atr-ink-2));
+  font-size: 14.5px;
+  font-weight: 400;
+}
+
+/* 放不下十二个月份名,隔两个月标一个 */
+@media (max-width: 1260px) {
+  .ar-shares thead .ar-bars > span:not(:nth-child(3n + 1)) {
+    visibility: hidden;
+  }
+}
+
+@media (max-width: 1080px) {
+  .ar-shares th,
+  .ar-shares td {
+    padding-left: 14px;
+  }
+  .ar-shares:not(.ar-shares-plain) tr > :nth-child(2) {
+    width: 48%;
+  }
+  .ar-shares .ar-long {
+    min-width: 130px;
+    white-space: normal;
+  }
+}
+
+@media (max-width: 860px) {
+  .ar-shares thead .ar-bars > span:not(:nth-child(6n + 1)) {
+    visibility: hidden;
+  }
+}
+
+@media (max-width: 640px) {
+  .ar-bars-note {
+    display: none;
+  }
+  .ar-shares:not(.ar-shares-plain) tr > :nth-child(2) {
+    display: none;
+  }
+  .ar-shares th,
+  .ar-shares td {
+    padding-left: 10px;
+  }
+  .ar-shares tbody th {
+    white-space: normal;
+    word-break: break-word;
+  }
+  .ar-toned::before {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 8px;
+    border-radius: 3px;
+    background: var(--ar-tone);
+    content: "";
+  }
+}

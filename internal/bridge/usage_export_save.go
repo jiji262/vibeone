@@ -56,7 +56,9 @@ func (service *UsageService) SaveUsageExport(artifactID string) (string, error) 
 		return "", nil
 	}
 	_, err = bridgeCall(service, service.mutationTimeout, func(ctx context.Context) (struct{}, error) {
-		return struct{}{}, service.writeUsageExport(ctx, artifactID, first, path)
+		return struct{}{}, replaceFile(path, func(output io.Writer) error {
+			return service.copyUsageExportPages(ctx, artifactID, first, output)
+		})
 	})
 	if err != nil {
 		return "", fmt.Errorf("写入导出文件失败: %w", err)
@@ -72,9 +74,9 @@ func usageExportFilename(artifact usage.Artifact) string {
 	return name
 }
 
-// writeUsageExport 先写进目标目录下的临时文件(0600),内容校验通过才 rename 到目标路径;
+// replaceFile 先写进目标目录下的临时文件(0600),write 成功才 rename 到目标路径;
 // 任何失败都删掉临时文件,已有的同名文件保持原样。
-func (service *UsageService) writeUsageExport(ctx context.Context, artifactID string, first usage.ArtifactContent, target string) error {
+func replaceFile(target string, write func(output io.Writer) error) error {
 	temp, err := os.CreateTemp(filepath.Dir(target), usageExportTempPattern)
 	if err != nil {
 		return err
@@ -89,7 +91,7 @@ func (service *UsageService) writeUsageExport(ctx context.Context, artifactID st
 	if err := temp.Chmod(usageExportFileMode); err != nil {
 		return err
 	}
-	if err := service.copyUsageExportPages(ctx, artifactID, first, temp); err != nil {
+	if err := write(temp); err != nil {
 		return err
 	}
 	if err := temp.Sync(); err != nil {

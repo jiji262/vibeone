@@ -41,6 +41,9 @@ func TestRepositoryInjectsCurrentPriceProjector(t *testing.T) {
 	if backend.projectorCalls != 4 {
 		t.Fatalf("projector calls = %d, want 4", backend.projectorCalls)
 	}
+	if summary, err := repository.GetAnnualSummary(ctx, usage.AnnualSummaryQuery{Year: 2026}); err != nil || summary.Year != 2026 {
+		t.Fatalf("annual summary = %#v, %v", summary, err)
+	}
 }
 
 func TestRepositoryMapsExportLimitAndDefaultDeleteHooks(t *testing.T) {
@@ -102,6 +105,10 @@ func (stub *repositoryStub) ListSessions(context.Context, usage.ListSessionsQuer
 
 func (stub *repositoryStub) ListDailyRecords(context.Context, usage.ListDailyRecordsQuery) (usage.ListDailyRecordsResult, error) {
 	return usage.ListDailyRecordsResult{}, nil
+}
+
+func (stub *repositoryStub) GetAnnualSummary(_ context.Context, query usage.AnnualSummaryQuery) (usage.AnnualSummary, error) {
+	return usage.AnnualSummary{Year: query.Year}, nil
 }
 
 func (stub *repositoryStub) GetSession(context.Context, string, store.PriceProjector) (usage.SessionDetail, error) {

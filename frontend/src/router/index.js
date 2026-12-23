@@ -5,6 +5,7 @@ import CursorClient from "@/views/CursorClient.vue";
 import TakeoverClient from "@/views/TakeoverClient.vue";
 import Guide from "@/views/Guide.vue";
 import UsageLocal from "@/views/UsageLocal.vue";
+import AnnualReview from "@/views/AnnualReview.vue";
 import Settings from "@/views/Settings.vue";
 import Activation from "@/views/Activation.vue";
 import { resolveClientRoute } from "@/router/clientRedirect";
@@ -38,6 +39,7 @@ const router = createRouter({
     // 本机用量总览:本地 Claude/Codex 历史 + Relay 捕获,多维筛选。
     // Cursor 页内的用量标签只看 Cursor(MITM)流量,与本页数据源不同,两者并存。
     { path: "/usage", component: UsageLocal },
+    { path: "/usage/annual", component: AnnualReview },
     { path: "/clients", redirect: (to) => resolveClientRoute(to.query) },
     { path: "/client-config", redirect: (to) => resolveClientRoute(to.query) },
     { path: "/client-editor", redirect: (to) => resolveClientRoute(to.query) },

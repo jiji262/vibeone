@@ -28,6 +28,7 @@ type UsageAgentClient interface {
 	GetDashboard(context.Context, usage.DashboardFilter) (usage.Dashboard, error)
 	ListSessions(context.Context, usage.ListSessionsQuery) (usage.ListSessionsResult, error)
 	ListDailyRecords(context.Context, usage.ListDailyRecordsQuery) (usage.ListDailyRecordsResult, error)
+	GetAnnualSummary(context.Context, usage.AnnualSummaryQuery) (usage.AnnualSummary, error)
 	StopScan(context.Context) (bool, error)
 	GetSession(context.Context, string) (usage.SessionDetail, error)
 	ListRequests(context.Context, usage.ListRequestsQuery) (usage.ListRequestsResult, error)

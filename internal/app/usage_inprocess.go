@@ -57,6 +57,12 @@ func (client *inProcessUsageClient) ListDailyRecords(ctx context.Context, query 
 	})
 }
 
+func (client *inProcessUsageClient) GetAnnualSummary(ctx context.Context, query usage.AnnualSummaryQuery) (usage.AnnualSummary, error) {
+	return inProcessCall(client, ctx, func(service agent.Service) (usage.AnnualSummary, error) {
+		return service.GetAnnualSummary(ctx, query)
+	})
+}
+
 func (client *inProcessUsageClient) StopScan(ctx context.Context) (bool, error) {
 	return inProcessCall(client, ctx, func(service agent.Service) (bool, error) {
 		return service.StopScan(ctx)

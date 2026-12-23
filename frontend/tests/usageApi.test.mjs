@@ -21,6 +21,7 @@ const methodCases = [
   ["scanStatus", "GetUsageScanStatus", ["queue-1"]],
   ["exportData", "ExportUsage", [{ filter: { range: "7d" }, format: "json" }]],
   ["saveExport", "SaveUsageExport", [`sha256:${"a".repeat(64)}`]],
+  ["saveAnnualFile", "SaveUsageAnnualFile", [{ kind: "rings", year: 2026, content: "aGk=" }]],
   ["remove", "DeleteUsage", [{ identities: ["request:r1"] }]],
   ["removeLegacyDatabase", "RemoveUsageLegacyDatabase", []],
   ["health", "GetUsageHealth", []],
@@ -48,7 +49,7 @@ test("生产模块顶层静态导入 generated UsageService binding", () => {
   assert.doesNotMatch(source, /import\(/);
 });
 
-test("UsageService 的 21 个方法逐字映射且透传参数", async () => {
+test("UsageService 的 22 个方法逐字映射且透传参数", async () => {
   const calls = [];
   const api = createUsageApi(Object.fromEntries(methodCases.map(([, method]) => [method, (...args) => {
     calls.push([method, args]);
@@ -60,6 +61,22 @@ test("UsageService 的 21 个方法逐字映射且透传参数", async () => {
     assert.deepEqual(result.args, args);
   }
   assert.deepEqual(calls.map(([method]) => method), methodCases.map(([, method]) => method));
+});
+
+test("年度回顾:查询只带年份与时区,结果缺列表时补空,保存时传不进路径", async () => {
+  const calls = [];
+  const api = createUsageApi({
+    GetUsageAnnualSummary: async (query) => { calls.push(query); return { year: 2026, days: null, models: [{ key: "m" }] }; },
+    SaveUsageAnnualFile: async (file) => { calls.push(file); return ""; },
+  });
+  const summary = await api.annualSummary({ year: 2026, timezone: "Asia/Shanghai", projects: ["x"] });
+  assert.deepEqual(summary, { year: 2026, days: [], weekdayHours: [], models: [{ key: "m" }], tools: [] });
+  await api.saveAnnualFile({ kind: "report", year: 2026, content: "<!doctype html>", path: "/etc/passwd" });
+  assert.deepEqual(calls, [{ year: 2026, timezone: "Asia/Shanghai" }, { kind: "report", year: 2026, content: "<!doctype html>" }]);
+  await assert.rejects(async () => api.annualSummary({ year: "2026", timezone: "UTC" }), TypeError);
+  await assert.rejects(async () => api.annualSummary({ year: 2026, timezone: "" }), TypeError);
+  assert.throws(() => api.saveAnnualFile({ kind: "../x", year: 2026, content: "a" }), TypeError);
+  assert.throws(() => api.saveAnnualFile({ kind: "rings", year: 2026, content: "" }), TypeError);
 });
 
 test("列表与聚合 DTO 对异常 shape 返回安全默认值，详情和 artifact 保持原样", async () => {

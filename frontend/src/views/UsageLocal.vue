@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import ownKeyArt from "@/assets/illustrations/own-key.png";
+import Button from "@/components/ui/Button.vue";
 import SegmentedControl from "@/components/ui/SegmentedControl.vue";
 import FilterMenu from "@/components/usage/FilterMenu.vue";
 import ConversionBanner from "@/components/usage/local/ConversionBanner.vue";
@@ -253,6 +254,7 @@ onBeforeUnmount(() => {
             </div>
             <div class="flex flex-wrap items-center gap-2.5">
               <SegmentedControl :model-value="view" :options="VIEW_OPTIONS" aria-label="用量视图" @update:model-value="setView" />
+              <Button @click="router.push('/usage/annual')">年度回顾</Button>
               <UsageExportButton :query="store.query" />
               <button
                 type="button"

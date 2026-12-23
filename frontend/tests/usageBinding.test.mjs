@@ -6,6 +6,7 @@ const expectedUsageServiceMethods = [
   "CheckUsagePriceCatalogUpdate",
   "DeleteUsage",
   "ExportUsage",
+  "GetUsageAnnualSummary",
   "GetUsageArtifact",
   "GetUsageCommunityPriceNotice",
   "GetUsageDashboard",
@@ -19,6 +20,7 @@ const expectedUsageServiceMethods = [
   "ListUsageSessions",
   "RemoveUsageLegacyDatabase",
   "RunUsageScan",
+  "SaveUsageAnnualFile",
   "SaveUsageExport",
   "SearchUsage",
   "SetUsageAgentEnabled",
@@ -28,7 +30,7 @@ const expectedUsageServiceMethods = [
   "UpdateUsageSettings",
 ];
 
-test("生成的 UsageService binding 可导入且只暴露 23 个服务方法", async () => {
+test("生成的 UsageService binding 可导入且只暴露 25 个服务方法", async () => {
   const bindings = await import("../bindings/cursor/internal/bridge/usageservice.js");
   assert.deepEqual(Object.keys(bindings).sort(), expectedUsageServiceMethods);
   for (const method of expectedUsageServiceMethods) assert.equal(typeof bindings[method], "function");

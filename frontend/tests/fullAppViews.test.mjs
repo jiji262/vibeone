@@ -67,9 +67,20 @@ globalThis.document.getElementById = (id) => ({
   id,
   scrollIntoView() { scrolledIds.push(id); },
 });
+// 年度回顾的画布:认得所有绘图调用,只把写上去的文字记下来。
+const drawnTexts = [];
+const canvasContext = new Proxy({}, {
+  get: (_, name) => (text) => {
+    if (name === "fillText" || name === "strokeText") drawnTexts.push(text);
+    return { width: 1, addColorStop() {} };
+  },
+  set: () => true,
+});
 globalThis.document.createElement = () => ({
   style: {},
   value: "",
+  getContext: () => canvasContext,
+  toDataURL: () => "data:image/png;base64,UE5H",
   appendChild() {},
   setAttribute() {},
   select() {},
@@ -84,6 +95,7 @@ globalThis.document.body = {
   appendChild(el) { lastCopiedText = el?.value ?? ""; },
   removeChild() {},
 };
+globalThis.document.fonts = { load: async () => [] };
 globalThis.document.getSelection = () => ({ rangeCount: 0, removeAllRanges() {} });
 globalThis.document.execCommand = () => true;
 
@@ -106,6 +118,7 @@ const { default: CursorClient } = await import("../src/views/CursorClient.vue");
 const { default: TakeoverClient } = await import("../src/views/TakeoverClient.vue");
 const { default: Guide } = await import("../src/views/Guide.vue");
 const { default: UsageLocal } = await import("../src/views/UsageLocal.vue");
+const { default: AnnualReview } = await import("../src/views/AnnualReview.vue");
 const { default: Settings } = await import("../src/views/Settings.vue");
 const { default: Activation } = await import("../src/views/Activation.vue");
 const { default: FootprintDrawer } = await import("../src/components/footprint/FootprintDrawer.vue");
@@ -146,6 +159,7 @@ function createNode(tag, text = "") {
     focus() {},
     blur() {},
     getBoundingClientRect: () => ({ top: 0, left: 0, bottom: 32, right: 160, width: 160, height: 32 }),
+    getContext: () => canvasContext,
     addEventListener() {},
     removeEventListener() {},
   };
@@ -239,6 +253,7 @@ function mountFullApp(initialPath, backend) {
       { path: "/clients/:clientId", component: TakeoverClient },
       { path: "/guide", component: Guide },
       { path: "/usage", component: UsageLocal },
+      { path: "/usage/annual", component: AnnualReview },
       { path: "/settings", component: Settings },
       { path: "/", redirect: "/relay" },
     ],
@@ -1327,6 +1342,130 @@ test("本机用量页：后台扫描失败不报完成，来源依次接续时�
   assert.match(chainCtx.allText(), /本机历史扫描完成/);
   chainCtx.unmount();
   clearLiveScanProgress();
+});
+
+// 数字单位与日期跟着界面语言走,测试环境默认是英文。
+function useChinese(t) {
+  const before = getLocale();
+  setLocale("zh-CN");
+  t.after(() => setLocale(before));
+}
+
+// 一年里只有五月用过两天;模型名在公开价格表里。
+function annualHandlers(overrides = {}) {
+  const usage = (tokens, dollars) => ({
+    tokens: { input: tokens, cacheRead: 0, cacheWrite: 0, output: 0 },
+    cost: { knownMicroUsd: dollars * 1_000_000, approximateMicroUsd: 0, pricedCalls: 1, totalCalls: 1 },
+  });
+  const group = (key) => ({ key, ...usage(30000, 300), monthlyTokens: [0, 0, 0, 0, 30000, 0, 0, 0, 0, 0, 0, 0] });
+  return {
+    GetHomeMetricsSummary: () => ({ daily: [] }),
+    GetUsageSettings: () => ({ sources: {}, pricing: { officialModels: [{ model: "claude-opus-5-5" }] } }),
+    GetUsageAnnualSummary: ({ year }) => ({
+      year, firstYear: year, lastYear: year,
+      days: [{ date: `${year}-05-01`, calls: 3, ...usage(10000, 100) }, { date: `${year}-05-02`, calls: 4, ...usage(20000, 200) }],
+      weekdayHours: Array.from({ length: 7 }, () => Array(24).fill(0)),
+      models: [group("claude-opus-5-5")], tools: [group("claude-code")],
+    }),
+    ...overrides,
+  };
+}
+
+test("年度回顾页：从本机用量进入，看到合计与报告，关掉费用后不剩金额，存图去掉数据前缀，取消不提示、失败说原因", async (t) => {
+  useChinese(t);
+  const answers = ["", "/tmp/annual.png", new Error("磁盘已满")];
+  const backend = createMockBackend({ handlers: annualHandlers({
+    SaveUsageAnnualFile: () => {
+      const answer = answers.shift();
+      if (answer instanceof Error) throw answer;
+      return answer;
+    },
+  }) });
+  const ctx = await mountFullApp("/usage", backend);
+  await settle(8);
+  clickButton(ctx.root, "年度回顾");
+  await settle(10);
+  assert.equal(ctx.router.currentRoute.value.path, "/usage/annual");
+  assert.match(ctx.allText(), /3万 token/);
+  assert.match(ctx.allText(), /用得最多的模型是 claude-opus-5-5/);
+  assert.match(ctx.allText(), /\$300/);
+
+  assert.ok(drawnTexts.some((text) => text.includes("$")), "费用默认画在图上");
+
+  const [costSwitch] = findAll(ctx.root, (node) => node.props.role === "switch" && node.props["aria-label"] === "显示费用");
+  drawnTexts.length = 0;
+  costSwitch.props.onClick({ stopPropagation() {} });
+  await settle(3);
+  assert.doesNotMatch(ctx.allText(), /\$/);
+  assert.ok(drawnTexts.length > 0, "两种图都重画了");
+  assert.deepEqual(drawnTexts.filter((text) => /[$价]/.test(text)), []);
+
+  const [feather] = findAll(ctx.root, (node) => node.props.role === "radio" && textOf(node).trim() === "羽毛");
+  feather.props.onClick();
+  await settle(3);
+  const save = async () => { clickButton(ctx.root, "保存图片…"); await settle(6); };
+  await save();
+  const [request] = backend.calls.filter((call) => call.name === "SaveUsageAnnualFile").at(-1).args;
+  assert.deepEqual([request.kind, request.content], ["feather", "UE5H"]);
+  assert.equal(modalState.visible, false, "取消保存不是失败");
+  assert.doesNotMatch(ctx.allText(), /已保存到/);
+
+  await save();
+  assert.match(ctx.allText(), /已保存到 \/tmp\/annual\.png/);
+  await save();
+  assert.equal(modalState.title, "保存失败");
+  assert.match(String(modalState.content), /磁盘已满/);
+  resolveModal(true);
+  ctx.unmount();
+});
+
+test("年度回顾页：字体载入失败时照样画图，保存按钮可用", async (t) => {
+  useChinese(t);
+  const { fonts } = globalThis.document;
+  globalThis.document.fonts = { load: async () => { throw new Error("字体载入失败"); } };
+  t.after(() => { globalThis.document.fonts = fonts; });
+  drawnTexts.length = 0;
+  const ctx = await mountFullApp("/usage/annual", createMockBackend({ handlers: annualHandlers() }));
+  await settle(10);
+  assert.ok(drawnTexts.length > 0);
+  const saves = findAll(ctx.root, (node) => node.tag === "button" && /保存(图片|报告)…/.test(textOf(node)));
+  assert.deepEqual(saves.map((node) => Boolean(node.props.disabled)), [false, false]);
+  ctx.unmount();
+});
+
+test("年度回顾页：读不出来时给出原因，重试成功后恢复；没有记录时指回本机用量", async (t) => {
+  useChinese(t);
+  let broken = true;
+  const handlers = annualHandlers();
+  const readable = handlers.GetUsageAnnualSummary;
+  handlers.GetUsageAnnualSummary = (query) => {
+    if (broken) throw new Error("本机用量服务没有响应");
+    return readable(query);
+  };
+  const ctx = await mountFullApp("/usage/annual", createMockBackend({ handlers }));
+  await settle(8);
+  assert.match(ctx.allText(), /本机用量服务没有响应/);
+  broken = false;
+  clickButton(ctx.root, "重试");
+  await settle(8);
+  assert.match(ctx.allText(), /3万 token/);
+  ctx.unmount();
+
+  const none = annualHandlers({ GetUsageAnnualSummary: ({ year }) => ({ year, firstYear: 0, lastYear: 0, days: [], weekdayHours: [], models: [], tools: [] }) });
+  const empty = await mountFullApp("/usage/annual", createMockBackend({ handlers: none }));
+  await settle(8);
+  assert.match(empty.allText(), /年还没有用量.*先到本机用量页扫描一次/s);
+  clickButton(empty.root, "去本机用量");
+  await settle(4);
+  assert.equal(empty.router.currentRoute.value.path, "/usage");
+  empty.unmount();
+
+  const scanProgress = [{ sourceId: "codex", discovered: 9, completedCandidates: 1, imported: 1 }];
+  const firstScan = await mountFullApp("/usage/annual", createMockBackend({ handlers: { ...none, GetUsageHealth: () => ({ agent: {}, sources: [], gaps: [], scanProgress }) } }));
+  await settle(8);
+  assert.match(firstScan.allText(), /正在扫描历史/);
+  assert.doesNotMatch(firstScan.allText(), /先到本机用量页扫描一次/, "已经在扫了,不能再叫人去扫");
+  firstScan.unmount();
 });
 
 test("指南页与设置页全功能：工具路径切换、四语切换、明暗预览卡片、代理保存、备份恢复与解绑本机", async () => {

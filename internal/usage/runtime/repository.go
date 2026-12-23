@@ -13,6 +13,7 @@ import (
 type StoreRepository interface {
 	GetDashboard(context.Context, usage.DashboardFilter, store.QueryOptions) (usage.Dashboard, error)
 	ListDailyRecords(context.Context, usage.ListDailyRecordsQuery) (usage.ListDailyRecordsResult, error)
+	GetAnnualSummary(context.Context, usage.AnnualSummaryQuery) (usage.AnnualSummary, error)
 	ListSessions(context.Context, usage.ListSessionsQuery, store.PriceProjector) (usage.ListSessionsResult, error)
 	GetSession(context.Context, string, store.PriceProjector) (usage.SessionDetail, error)
 	ListRequests(context.Context, usage.ListRequestsQuery, store.PriceProjector) (usage.ListRequestsResult, error)
@@ -50,6 +51,13 @@ func (repository *Repository) ListDailyRecords(ctx context.Context, query usage.
 		return usage.ListDailyRecordsResult{}, err
 	}
 	return repository.store.ListDailyRecords(ctx, query)
+}
+
+func (repository *Repository) GetAnnualSummary(ctx context.Context, query usage.AnnualSummaryQuery) (usage.AnnualSummary, error) {
+	if err := contextError(ctx); err != nil {
+		return usage.AnnualSummary{}, err
+	}
+	return repository.store.GetAnnualSummary(ctx, query)
 }
 
 func (repository *Repository) ListSessions(ctx context.Context, query usage.ListSessionsQuery) (usage.ListSessionsResult, error) {

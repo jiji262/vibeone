@@ -13,6 +13,7 @@ import (
 )
 
 type fakeRepository struct {
+	annualFn        func(context.Context, usage.AnnualSummaryQuery) (usage.AnnualSummary, error)
 	dashboardFn     func(context.Context, usage.DashboardFilter) (usage.Dashboard, error)
 	sessionsFn      func(context.Context, usage.ListSessionsQuery) (usage.ListSessionsResult, error)
 	sessionFn       func(context.Context, string) (usage.SessionDetail, error)
@@ -36,6 +37,9 @@ func (repo *fakeRepository) ListSessions(ctx context.Context, query usage.ListSe
 
 func (repository *fakeRepository) ListDailyRecords(context.Context, usage.ListDailyRecordsQuery) (usage.ListDailyRecordsResult, error) {
 	return usage.ListDailyRecordsResult{}, nil
+}
+func (repo *fakeRepository) GetAnnualSummary(ctx context.Context, query usage.AnnualSummaryQuery) (usage.AnnualSummary, error) {
+	return repo.annualFn(ctx, query)
 }
 func (repo *fakeRepository) GetSession(ctx context.Context, id string) (usage.SessionDetail, error) {
 	return repo.sessionFn(ctx, id)

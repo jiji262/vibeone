@@ -39,6 +39,15 @@ func (service *Service) ListDailyRecords(ctx context.Context, query usage.ListDa
 	})
 }
 
+func (service *Service) GetAnnualSummary(ctx context.Context, query usage.AnnualSummaryQuery) (usage.AnnualSummary, error) {
+	if _, err := query.Filter(); err != nil {
+		return usage.AnnualSummary{}, inputError("annual summary query")
+	}
+	return withQuery(service, ctx, "get usage annual summary", func(queryContext context.Context) (usage.AnnualSummary, error) {
+		return service.repository.GetAnnualSummary(queryContext, query)
+	})
+}
+
 func (service *Service) GetSession(ctx context.Context, id string) (usage.SessionDetail, error) {
 	if err := validateIdentity(id); err != nil {
 		return usage.SessionDetail{}, inputError("session identity")

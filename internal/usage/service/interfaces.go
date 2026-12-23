@@ -17,6 +17,7 @@ var ErrSettingsConflict = errors.New("usage settings revision conflict")
 type DashboardRepository interface {
 	GetDashboard(context.Context, usage.DashboardFilter) (usage.Dashboard, error)
 	ListDailyRecords(context.Context, usage.ListDailyRecordsQuery) (usage.ListDailyRecordsResult, error)
+	GetAnnualSummary(context.Context, usage.AnnualSummaryQuery) (usage.AnnualSummary, error)
 }
 
 type SessionRepository interface {

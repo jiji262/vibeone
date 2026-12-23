@@ -36,6 +36,30 @@ func TestQueriesValidateNormalizeAndDelegate(t *testing.T) {
 	}
 }
 
+// 年份或时区不对时在服务层就拒绝,错误里不带用户传来的内容。
+func TestAnnualSummaryValidatesThenDelegates(t *testing.T) {
+	config, calls := testServiceConfig(), 0
+	config.Repository.(*fakeRepository).annualFn = func(_ context.Context, query usage.AnnualSummaryQuery) (usage.AnnualSummary, error) {
+		calls++
+		return usage.AnnualSummary{Year: query.Year}, nil
+	}
+	service, err := New(config)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, query := range []usage.AnnualSummaryQuery{{Year: 1999, Timezone: "UTC"}, {Year: 2026}, {Year: 2026, Timezone: "/private/raw"}} {
+		if _, err := service.GetAnnualSummary(context.Background(), query); err == nil || strings.Contains(err.Error(), "/private") {
+			t.Fatalf("query %#v error = %v", query, err)
+		}
+	}
+	if calls != 0 {
+		t.Fatalf("invalid queries reached the repository %d times", calls)
+	}
+	if summary, err := service.GetAnnualSummary(context.Background(), usage.AnnualSummaryQuery{Year: 2026, Timezone: "UTC"}); err != nil || summary.Year != 2026 {
+		t.Fatalf("summary = %#v, %v", summary, err)
+	}
+}
+
 func TestQueriesAlwaysHaveDeadlineAndRespectSemaphoreCancellation(t *testing.T) {
 	config := testServiceConfig()
 	config.MaxConcurrentQueries = 1

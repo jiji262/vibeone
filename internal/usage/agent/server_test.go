@@ -35,6 +35,11 @@ func (stub *serviceStub) ListDailyRecords(context.Context, usage.ListDailyRecord
 	return usage.ListDailyRecordsResult{}, nil
 }
 
+func (stub *serviceStub) GetAnnualSummary(_ context.Context, query usage.AnnualSummaryQuery) (usage.AnnualSummary, error) {
+	return usage.AnnualSummary{Year: query.Year, Timezone: query.Timezone,
+		Days: []usage.AnnualDay{{Date: "2026-05-01", Calls: 2, Tokens: usage.AnnualTokens{Input: 1, CacheRead: 2, CacheWrite: 3, Output: 4}}}}, nil
+}
+
 func (stub *serviceStub) StopScan(context.Context) (bool, error) { return false, nil }
 func (stub *serviceStub) GetSession(context.Context, string) (usage.SessionDetail, error) {
 	return usage.SessionDetail{}, nil
@@ -198,10 +203,10 @@ func TestServerSerializesCommittedDeleteWithPendingMaintenance(t *testing.T) {
 	}
 }
 
-func TestServerRegistersExactlyTwentyOneOperationsAndLimitsBodies(t *testing.T) {
+func TestServerRegistersExactlyTwentyTwoOperationsAndLimitsBodies(t *testing.T) {
 	stub := &serviceStub{}
-	if got := len(rpcMethods(stub, func() bool { return false }, func() time.Time { return time.Unix(1, 0) })); got != 21 {
-		t.Fatalf("RPC method count = %d, want 21", got)
+	if got := len(rpcMethods(stub, func() bool { return false }, func() time.Time { return time.Unix(1, 0) })); got != 22 {
+		t.Fatalf("RPC method count = %d, want 22", got)
 	}
 	server, err := NewServer(ServerConfig{Service: stub, Token: strings.Repeat("d", 43)})
 	if err != nil {

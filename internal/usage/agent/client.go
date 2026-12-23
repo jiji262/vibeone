@@ -88,6 +88,10 @@ func (client *Client) ListDailyRecords(ctx context.Context, query usage.ListDail
 	return callRPC[usage.ListDailyRecordsResult](client, ctx, methodListDailyRecords, query)
 }
 
+func (client *Client) GetAnnualSummary(ctx context.Context, query usage.AnnualSummaryQuery) (usage.AnnualSummary, error) {
+	return callRPC[usage.AnnualSummary](client, ctx, methodGetAnnualSummary, query)
+}
+
 func (client *Client) StopScan(ctx context.Context) (bool, error) {
 	return callRPC[bool](client, ctx, methodStopScan, struct{}{})
 }

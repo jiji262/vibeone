@@ -106,12 +106,35 @@ function recordsResult(result) {
   };
 }
 
+function annualQuery(value) {
+  const query = requiredRecord(value, "annual query");
+  if (!Number.isInteger(query.year)) throw new TypeError("year must be an integer");
+  if (typeof query.timezone !== "string" || !query.timezone) throw new TypeError("timezone must be a string");
+  return { year: query.year, timezone: query.timezone };
+}
+
+function annualResult(value) {
+  const result = record(value);
+  const lists = ["days", "weekdayHours", "models", "tools"].map((field) => [field, Array.isArray(result[field]) ? result[field] : []]);
+  return { ...result, ...Object.fromEntries(lists) };
+}
+
+// 只传内容与种类;文件名和保存路径都由 Go 侧决定。
+function annualFile(value) {
+  const file = requiredRecord(value, "annual file");
+  if (!["rings", "feather", "report"].includes(file.kind)) throw new TypeError("kind must be rings, feather or report");
+  if (typeof file.content !== "string" || !file.content) throw new TypeError("content must be a non-empty string");
+  return { kind: file.kind, year: file.year, content: file.content };
+}
+
 export function createUsageApi(bindings = generatedUsageBindings) {
   const invoke = createInvoker(bindings);
   return {
     dashboard: async (filter) => dashboardResult(await invoke("GetUsageDashboard", filter)),
     sessions: (query) => invoke("ListUsageSessions", listQuery(query)).then(listResult),
     dailyRecords: (query) => invoke("ListUsageDailyRecords", listQuery(query)).then(recordsResult),
+    annualSummary: async (query) => annualResult(await invoke("GetUsageAnnualSummary", annualQuery(query))),
+    saveAnnualFile: (file) => invoke("SaveUsageAnnualFile", annualFile(file)),
     session: (id) => invoke("GetUsageSession", id),
     requests: (query) => invoke("ListUsageRequests", listQuery(query, true)).then(listResult),
     request: (id) => invoke("GetUsageRequest", id),

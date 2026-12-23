@@ -21,6 +21,11 @@
           "file": "src/components/diagnostics/DiagnosticsReport.vue",
           "line": 53,
           "column": 53
+        },
+        {
+          "file": "src/composables/useAnnualSave.js",
+          "line": 18,
+          "column": 33
         }
       ]
     },
@@ -620,7 +625,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 303,
+          "line": 305,
           "column": 33
         }
       ]
@@ -846,7 +851,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 304,
+          "line": 306,
           "column": 84
         }
       ]
@@ -978,7 +983,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 306,
+          "line": 308,
           "column": 1
         }
       ]
@@ -1187,6 +1192,30 @@
         }
       ]
     },
+    "1291ae83e5013013": {
+      "source": "token 含缓存读取",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/annualPoster.js",
+          "line": 9,
+          "column": 15
+        }
+      ]
+    },
+    "12c41ce1838c6db7": {
+      "source": "有 {0} 的调用没有价格，没算进费用，所以金额后面带加号。",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/state/annualStory.js",
+          "line": 98,
+          "column": 33
+        }
+      ]
+    },
     "12da4865805c2364": {
       "source": "请求 ID",
       "kind": "text",
@@ -1350,6 +1379,18 @@
           "file": "src/components/settings/ConfigBackupSection.vue",
           "line": 64,
           "column": 21
+        }
+      ]
+    },
+    "16ebf8d3114f6c6f": {
+      "source": "{0} 年度回顾分享图",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/components/usage/annual/AnnualPosterPanel.vue",
+          "line": 59,
+          "column": 22
         }
       ]
     },
@@ -1946,6 +1987,11 @@
           "file": "src/composables/useUsageData.js",
           "line": 183,
           "column": 29
+        },
+        {
+          "file": "src/state/annualStory.js",
+          "line": 9,
+          "column": 33
         }
       ]
     },
@@ -2081,7 +2127,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 92,
+          "line": 93,
           "column": 12
         }
       ]
@@ -2408,6 +2454,18 @@
         }
       ]
     },
+    "236793b9cc0dd2a7": {
+      "source": "保存图片…",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/annual/AnnualPosterPanel.vue",
+          "line": 101,
+          "column": 16
+        }
+      ]
+    },
     "2374e5d33f7e02ca": {
       "source": "接入方式",
       "kind": "text",
@@ -2429,6 +2487,18 @@
           "file": "src/state/onboarding.js",
           "line": 61,
           "column": 13
+        }
+      ]
+    },
+    "24309e978410c23f": {
+      "source": "Cursor 的数据来自经过 VibeOne 的请求，日期按 UTC。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/annualStory.js",
+          "line": 111,
+          "column": 18
         }
       ]
     },
@@ -2465,8 +2535,13 @@
       "placeholders": 0,
       "refs": [
         {
+          "file": "src/views/AnnualReview.vue",
+          "line": 57,
+          "column": 71
+        },
+        {
           "file": "src/views/UsageLocal.vue",
-          "line": 244,
+          "line": 245,
           "column": 89
         }
       ]
@@ -2717,6 +2792,18 @@
         }
       ]
     },
+    "286b7acab5584f97": {
+      "source": "只有{0}这一天，共 {1} 次模型调用。",
+      "kind": "template",
+      "placeholders": 2,
+      "refs": [
+        {
+          "file": "src/state/annualStory.js",
+          "line": 19,
+          "column": 33
+        }
+      ]
+    },
     "288fb3120167b25b": {
       "source": "重新生成预览",
       "kind": "text",
@@ -2846,6 +2933,18 @@
           "file": "src/state/usageSettingsView.js",
           "line": 32,
           "column": 35
+        }
+      ]
+    },
+    "2971348e2b22beb0": {
+      "source": "Cursor 的历史没有读出来，这份回顾不含 Cursor。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/AnnualReview.vue",
+          "line": 85,
+          "column": 1
         }
       ]
     },
@@ -3080,6 +3179,18 @@
         }
       ]
     },
+    "2c85fb449b287d07": {
+      "source": "里面没有项目名、文件路径、对话内容和渠道名。文件只存到你选的位置，不会上传。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/annual/AnnualPosterPanel.vue",
+          "line": 108,
+          "column": 1
+        }
+      ]
+    },
     "2c9f297526cf58fa": {
       "source": "剩余约 {0} 小时 {1} 分钟",
       "kind": "template",
@@ -3180,6 +3291,18 @@
           "file": "src/views/TakeoverClient.vue",
           "line": 94,
           "column": 62
+        }
+      ]
+    },
+    "2d30216ea265f7ca": {
+      "source": "一根羽枝是一天，越长用得越多，颜色是当月用得最多的模型",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/annualPoster.js",
+          "line": 7,
+          "column": 48
         }
       ]
     },
@@ -3477,6 +3600,18 @@
         }
       ]
     },
+    "327f967d0cd5e69b": {
+      "source": "{0}到{1}，有 {2} 天在用，共 {3} 次模型调用。",
+      "kind": "template",
+      "placeholders": 4,
+      "refs": [
+        {
+          "file": "src/state/annualStory.js",
+          "line": 20,
+          "column": 10
+        }
+      ]
+    },
     "32a24433d3b334f9": {
       "source": "保存即刻生效",
       "kind": "text",
@@ -3498,6 +3633,18 @@
           "file": "src/components/usage/UsagePanel.vue",
           "line": 80,
           "column": 51
+        }
+      ]
+    },
+    "33b1788b422003a1": {
+      "source": "一格是一天，越深用得越多。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/annualStory.js",
+          "line": 24,
+          "column": 28
         }
       ]
     },
@@ -3782,6 +3929,18 @@
         }
       ]
     },
+    "39244605afae5e91": {
+      "source": "年轮",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/annual/AnnualPosterPanel.vue",
+          "line": 22,
+          "column": 28
+        }
+      ]
+    },
     "392d0dceb45998d3": {
       "source": "极高",
       "kind": "text",
@@ -3813,6 +3972,18 @@
           "file": "src/components/usage/UsageDailyTable.vue",
           "line": 21,
           "column": 63
+        }
+      ]
+    },
+    "397175aedf6722b7": {
+      "source": "有 {0} 天在用",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/state/annualStory.js",
+          "line": 40,
+          "column": 53
         }
       ]
     },
@@ -4126,6 +4297,18 @@
           "file": "src/state/onboarding.js",
           "line": 146,
           "column": 11
+        }
+      ]
+    },
+    "3d63d1511d9252d7": {
+      "source": "一周里{0}用得最多。圆越大，那个时段用得越多；Cursor 不记录时段，没有算进来。",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/state/annualStory.js",
+          "line": 54,
+          "column": 9
         }
       ]
     },
@@ -4811,6 +4994,18 @@
         }
       ]
     },
+    "49bcc77b939e42b2": {
+      "source": "{0}到{1}。{2}",
+      "kind": "template",
+      "placeholders": 3,
+      "refs": [
+        {
+          "file": "src/state/annualStory.js",
+          "line": 43,
+          "column": 11
+        }
+      ]
+    },
     "49cda2808c48daba": {
       "source": "编辑 PROVIDER",
       "kind": "text",
@@ -4897,6 +5092,23 @@
           "file": "src/views/Activation.vue",
           "line": 221,
           "column": 14
+        }
+      ]
+    },
+    "4b337683266e170f": {
+      "source": "年度回顾",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/AnnualReview.vue",
+          "line": 59,
+          "column": 87
+        },
+        {
+          "file": "src/views/UsageLocal.vue",
+          "line": 257,
+          "column": 61
         }
       ]
     },
@@ -5094,6 +5306,18 @@
         }
       ]
     },
+    "4ef373ebd7ba7ce9": {
+      "source": "图片和报告都跟着变",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/annual/AnnualPosterPanel.vue",
+          "line": 93,
+          "column": 64
+        }
+      ]
+    },
     "4f28ec48398125c0": {
       "source": "待填写",
       "kind": "text",
@@ -5118,6 +5342,18 @@
         }
       ]
     },
+    "4fd3d8bcf47ab989": {
+      "source": "Cursor 的用量按今天的公开价折算。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/annualStory.js",
+          "line": 97,
+          "column": 75
+        }
+      ]
+    },
     "4fea0b8b7179c0f7": {
       "source": "Claude Code · Codex 端口",
       "kind": "text",
@@ -5139,6 +5375,18 @@
           "file": "src/views/Activation.vue",
           "line": 76,
           "column": 89
+        }
+      ]
+    },
+    "50019f9d5cf857a4": {
+      "source": "{0}:00–{1}:00 用得最多",
+      "kind": "template",
+      "placeholders": 2,
+      "refs": [
+        {
+          "file": "src/state/annualStory.js",
+          "line": 52,
+          "column": 12
         }
       ]
     },
@@ -5305,6 +5553,18 @@
           "file": "src/state/onboarding.js",
           "line": 69,
           "column": 11
+        }
+      ]
+    },
+    "52cdefca254e09de": {
+      "source": "先到本机用量页扫描一次 Claude Code、Codex 的历史，再回来看。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/AnnualReview.vue",
+          "line": 75,
+          "column": 16
         }
       ]
     },
@@ -5560,6 +5820,30 @@
           "file": "src/state/usagePricingView.js",
           "line": 25,
           "column": 3
+        }
+      ]
+    },
+    "56164cf0daa96ba9": {
+      "source": "新输入",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/annualStory.js",
+          "line": 9,
+          "column": 68
+        }
+      ]
+    },
+    "569f2e2934c91d82": {
+      "source": "用到的模型在价格表里查不到价格，没有算出费用。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/annualStory.js",
+          "line": 92,
+          "column": 58
         }
       ]
     },
@@ -5922,7 +6206,7 @@
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 278,
+          "line": 280,
           "column": 27
         }
       ]
@@ -6152,6 +6436,11 @@
           "file": "src/components/usage/UsageDailyTable.vue",
           "line": 60,
           "column": 52
+        },
+        {
+          "file": "src/state/annualStory.js",
+          "line": 9,
+          "column": 53
         }
       ]
     },
@@ -6299,6 +6588,11 @@
           "file": "src/components/usage/UsagePanel.vue",
           "line": 34,
           "column": 30
+        },
+        {
+          "file": "src/composables/useAnnualSave.js",
+          "line": 20,
+          "column": 32
         }
       ]
     },
@@ -6359,6 +6653,18 @@
           "file": "src/views/Models.vue",
           "line": 512,
           "column": 17
+        }
+      ]
+    },
+    "6390247839868503": {
+      "source": "Claude Code、Codex 的数据来自这台电脑上的会话历史，日期按本机时区。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/annualStory.js",
+          "line": 110,
+          "column": 58
         }
       ]
     },
@@ -6470,7 +6776,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 255,
+          "line": 256,
           "column": 77
         }
       ]
@@ -6641,6 +6947,18 @@
         }
       ]
     },
+    "68573d440f8787c2": {
+      "source": "最长连续用了 {0} 天",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/state/annualStory.js",
+          "line": 42,
+          "column": 12
+        }
+      ]
+    },
     "6893d28e9bdf46fa": {
       "source": "读取同一份配置的 Codex 命令行、桌面端与编辑器扩展都会跟着走本机中继。",
       "kind": "text",
@@ -6703,6 +7021,18 @@
           "file": "src/state/tierMapping.js",
           "line": 20,
           "column": 62
+        }
+      ]
+    },
+    "6a3eb18af184a43c": {
+      "source": "没有能公开显示名字的模型",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/annualStory.js",
+          "line": 71,
+          "column": 53
         }
       ]
     },
@@ -6864,6 +7194,18 @@
           "file": "src/state/onboarding.js",
           "line": 113,
           "column": 14
+        }
+      ]
+    },
+    "6c2a4d7bb13312e9": {
+      "source": "正在扫描历史，扫到记录就会自动显示。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/AnnualReview.vue",
+          "line": 75,
+          "column": 16
         }
       ]
     },
@@ -7047,6 +7389,18 @@
           "file": "src/views/Models.vue",
           "line": 657,
           "column": 26
+        }
+      ]
+    },
+    "6ef67cc176bef365": {
+      "source": "去本机用量",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/AnnualReview.vue",
+          "line": 77,
+          "column": 88
         }
       ]
     },
@@ -7259,6 +7613,18 @@
         }
       ]
     },
+    "7141e824cc6efd48": {
+      "source": "一根羽枝是一天，越长用得越多",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/annualPoster.js",
+          "line": 7,
+          "column": 21
+        }
+      ]
+    },
     "7142fa2b90bbf977": {
       "source": "最近调用:{0} 分钟前",
       "kind": "template",
@@ -7340,6 +7706,18 @@
           "file": "src/components/providers/LocalAccountCard.vue",
           "line": 42,
           "column": 31
+        }
+      ]
+    },
+    "735e820d0612b44c": {
+      "source": "全部来自 {0}",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/state/annualStory.js",
+          "line": 62,
+          "column": 33
         }
       ]
     },
@@ -7458,6 +7836,18 @@
           "file": "src/components/guide/NetworkList.vue",
           "line": 64,
           "column": 11
+        }
+      ]
+    },
+    "769531a81e0757ae": {
+      "source": "年还没有用量",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/AnnualReview.vue",
+          "line": 73,
+          "column": 95
         }
       ]
     },
@@ -7665,7 +8055,7 @@
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 280,
+          "line": 282,
           "column": 27
         }
       ]
@@ -7989,6 +8379,11 @@
       "placeholders": 0,
       "refs": [
         {
+          "file": "src/components/usage/annual/AnnualShares.vue",
+          "line": 56,
+          "column": 41
+        },
+        {
           "file": "src/components/usage/local/DonutCard.vue",
           "line": 22,
           "column": 38
@@ -8137,7 +8532,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 251,
+          "line": 252,
           "column": 18
         }
       ]
@@ -8412,6 +8807,18 @@
         }
       ]
     },
+    "8701431fbbb33c19": {
+      "source": "一圈是一天，越宽用得越多，颜色是当月用得最多的模型",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/annualPoster.js",
+          "line": 6,
+          "column": 44
+        }
+      ]
+    },
     "8716e1344b0daddb": {
       "source": "Cursor 官方",
       "kind": "text",
@@ -8607,6 +9014,18 @@
         }
       ]
     },
+    "8b8c03b17b0c59d8": {
+      "source": "费用按各模型的公开价折算，不是实际账单。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/annualStory.js",
+          "line": 96,
+          "column": 5
+        }
+      ]
+    },
     "8b90879e19bbdbdf": {
       "source": "你配置的渠道",
       "kind": "text",
@@ -8640,6 +9059,18 @@
           "file": "src/views/Activation.vue",
           "line": 271,
           "column": 20
+        }
+      ]
+    },
+    "8bc127eb5b16590d": {
+      "source": "羽毛",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/annual/AnnualPosterPanel.vue",
+          "line": 23,
+          "column": 30
         }
       ]
     },
@@ -8905,6 +9336,18 @@
         }
       ]
     },
+    "8ffd065b98613104": {
+      "source": "{0}，占全年的 {1}。",
+      "kind": "template",
+      "placeholders": 2,
+      "refs": [
+        {
+          "file": "src/state/annualStory.js",
+          "line": 31,
+          "column": 7
+        }
+      ]
+    },
     "9016c463977d0128": {
       "source": "另存为…",
       "kind": "text",
@@ -8926,6 +9369,18 @@
           "file": "src/components/cursor/CursorAccountCard.vue",
           "line": 29,
           "column": 16
+        }
+      ]
+    },
+    "90352b4e3b9c2c7d": {
+      "source": "正在扫描新的记录，数字会自动更新，扫完再保存。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/AnnualReview.vue",
+          "line": 82,
+          "column": 1
         }
       ]
     },
@@ -9196,7 +9651,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 294,
+          "line": 296,
           "column": 69
         }
       ]
@@ -9270,6 +9725,18 @@
           "file": "src/components/guide/NetworkList.vue",
           "line": 79,
           "column": 11
+        }
+      ]
+    },
+    "95563d39478ae5e7": {
+      "source": "灰色是其余的模型。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/annualStory.js",
+          "line": 78,
+          "column": 71
         }
       ]
     },
@@ -9425,6 +9892,18 @@
         }
       ]
     },
+    "9877b7ec192e3324": {
+      "source": "十二根小柱子是一月到十二月，每一行按自己最高的那个月画。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/annualStory.js",
+          "line": 63,
+          "column": 11
+        }
+      ]
+    },
     "989bbb55e3c03523": {
       "source": "目前没有未定价的模型",
       "kind": "text",
@@ -9518,6 +9997,18 @@
           "file": "src/state/usageLocalModel.js",
           "line": 72,
           "column": 18
+        }
+      ]
+    },
+    "9b21fc30de2c5708": {
+      "source": "颜色是当月用得最多的模型。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/annualStory.js",
+          "line": 33,
+          "column": 28
         }
       ]
     },
@@ -9662,6 +10153,18 @@
           "file": "src/state/appState.js",
           "line": 653,
           "column": 14
+        }
+      ]
+    },
+    "9cb8defccbd58d99": {
+      "source": "{0}用得最多",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/state/annualStory.js",
+          "line": 29,
+          "column": 12
         }
       ]
     },
@@ -9838,6 +10341,18 @@
         }
       ]
     },
+    "9fbb8e9f1ade1875": {
+      "source": "图案",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/annual/AnnualPosterPanel.vue",
+          "line": 66,
+          "column": 30
+        }
+      ]
+    },
     "9fe9ba0b09c33332": {
       "source": "更新信息缺少安装包校验值，为安全起见已停止更新。",
       "kind": "text",
@@ -9912,6 +10427,18 @@
           "file": "src/state/appState.js",
           "line": 742,
           "column": 14
+        }
+      ]
+    },
+    "a0f9b3c826682810": {
+      "source": "用得最多的模型是 {0}",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/state/annualStory.js",
+          "line": 69,
+          "column": 24
         }
       ]
     },
@@ -10033,6 +10560,30 @@
         }
       ]
     },
+    "a2d7e6de21eb146c": {
+      "source": "{0} 占 {1}",
+      "kind": "template",
+      "placeholders": 2,
+      "refs": [
+        {
+          "file": "src/state/annualStory.js",
+          "line": 62,
+          "column": 62
+        }
+      ]
+    },
+    "a2f7e1d4281bf712": {
+      "source": "怎么算的",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/annual/AnnualReport.vue",
+          "line": 82,
+          "column": 11
+        }
+      ]
+    },
     "a3030bf8f16dc63c": {
       "source": "保存",
       "kind": "text",
@@ -10076,7 +10627,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 91,
+          "line": 92,
           "column": 12
         }
       ]
@@ -10310,6 +10861,18 @@
         }
       ]
     },
+    "a6b75d0680322a61": {
+      "source": "深色",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/annual/AnnualPosterPanel.vue",
+          "line": 26,
+          "column": 28
+        }
+      ]
+    },
     "a748cc074f78de00": {
       "source": "查看详情",
       "kind": "text",
@@ -10331,6 +10894,23 @@
           "file": "src/components/clients/ClientSecondarySettings.vue",
           "line": 21,
           "column": 95
+        }
+      ]
+    },
+    "a7c34ecc94361655": {
+      "source": "底色",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/annual/AnnualPosterPanel.vue",
+          "line": 89,
+          "column": 17
+        },
+        {
+          "file": "src/components/usage/annual/AnnualPosterPanel.vue",
+          "line": 90,
+          "column": 70
         }
       ]
     },
@@ -10438,6 +11018,18 @@
         }
       ]
     },
+    "a91454cc230dad88": {
+      "source": "其中 {0} 按社区价格表估算。",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/state/annualStory.js",
+          "line": 99,
+          "column": 20
+        }
+      ]
+    },
     "a98585871c5313ff": {
       "source": "显示名称",
       "kind": "text",
@@ -10488,6 +11080,30 @@
           "file": "src/state/managedFootprint.js",
           "line": 66,
           "column": 56
+        }
+      ]
+    },
+    "a9e83bba5e3eefb8": {
+      "source": "token 含缓存读取，金额按公开价折算",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/annualPoster.js",
+          "line": 10,
+          "column": 25
+        }
+      ]
+    },
+    "aa0819dfc4d8d782": {
+      "source": "浅色",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/annual/AnnualPosterPanel.vue",
+          "line": 27,
+          "column": 26
         }
       ]
     },
@@ -10667,6 +11283,18 @@
           "file": "src/state/onboarding.js",
           "line": 77,
           "column": 11
+        }
+      ]
+    },
+    "ad9747deab0974da": {
+      "source": "VibeOne {0} 年度回顾",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/views/AnnualReview.vue",
+          "line": 40,
+          "column": 14
         }
       ]
     },
@@ -10975,6 +11603,18 @@
           "file": "src/state/onboarding.js",
           "line": 76,
           "column": 11
+        }
+      ]
+    },
+    "b2f52688f4f39e68": {
+      "source": "日历的颜色和羽枝的长短按用量的平方根画，差得很多的日子也都看得清。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/annualStory.js",
+          "line": 105,
+          "column": 12
         }
       ]
     },
@@ -11300,6 +11940,11 @@
           "file": "src/components/ui/ErrorBoundary.vue",
           "line": 19,
           "column": 48
+        },
+        {
+          "file": "src/views/AnnualReview.vue",
+          "line": 69,
+          "column": 35
         }
       ]
     },
@@ -11623,6 +12268,18 @@
         }
       ]
     },
+    "bff0b9e4a39310ee": {
+      "source": "年份",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/AnnualReview.vue",
+          "line": 62,
+          "column": 72
+        }
+      ]
+    },
     "bff314eefa852c02": {
       "source": "发往哪个渠道",
       "kind": "text",
@@ -11647,6 +12304,18 @@
         }
       ]
     },
+    "c0955172db1abc5d": {
+      "source": "颜色和上面的图对应。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/annualStory.js",
+          "line": 78,
+          "column": 46
+        }
+      ]
+    },
     "c0c6897a6fe26b9a": {
       "source": "{0} 次调用",
       "kind": "template",
@@ -11668,6 +12337,18 @@
           "file": "src/components/ConfigHealthBanner.vue",
           "line": 41,
           "column": 34
+        }
+      ]
+    },
+    "c0dc2c839cf0d11a": {
+      "source": "用得最多的一天是{0}，{1}。",
+      "kind": "template",
+      "placeholders": 2,
+      "refs": [
+        {
+          "file": "src/state/annualStory.js",
+          "line": 39,
+          "column": 19
         }
       ]
     },
@@ -11967,6 +12648,18 @@
           "file": "src/state/appState.js",
           "line": 1777,
           "column": 32
+        }
+      ]
+    },
+    "c40b67dcd18a213f": {
+      "source": "一格是一天，越亮用得越多。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/annualStory.js",
+          "line": 24,
+          "column": 52
         }
       ]
     },
@@ -12286,6 +12979,18 @@
         }
       ]
     },
+    "c8eb8c340f655b6b": {
+      "source": "有公开名字的模型里，用得最多的是 {0}",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/state/annualStory.js",
+          "line": 71,
+          "column": 18
+        }
+      ]
+    },
     "c8f3060095865885": {
       "source": "正在测试",
       "kind": "text",
@@ -12382,7 +13087,7 @@
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 279,
+          "line": 281,
           "column": 27
         }
       ]
@@ -12492,6 +13197,18 @@
           "file": "src/components/providers/ModelEndpointFallback.vue",
           "line": 43,
           "column": 49
+        }
+      ]
+    },
+    "cc87b27b644a1e38": {
+      "source": "占比",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/annual/AnnualShares.vue",
+          "line": 55,
+          "column": 25
         }
       ]
     },
@@ -12699,6 +13416,18 @@
           "file": "src/components/clients/TierMappingTable.vue",
           "line": 99,
           "column": 60
+        }
+      ]
+    },
+    "cf0692463b858c67": {
+      "source": "日历的颜色按用量的平方根画，差得很多的日子也都看得清。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/annualStory.js",
+          "line": 104,
+          "column": 10
         }
       ]
     },
@@ -13150,6 +13879,18 @@
         }
       ]
     },
+    "d4526c1e61ab3a40": {
+      "source": "一圈是一天，越宽用得越多",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/annualPoster.js",
+          "line": 6,
+          "column": 19
+        }
+      ]
+    },
     "d4fc697559a3e093": {
       "source": "只保留本次运行每个工具最近 50 条失败，重启后清空；更早的记录见日志目录下的 requests.log。",
       "kind": "text",
@@ -13159,6 +13900,23 @@
           "file": "src/components/diagnostics/DiagnosticsFailures.vue",
           "line": 91,
           "column": 79
+        }
+      ]
+    },
+    "d5305ef384aaa93b": {
+      "source": "显示费用",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/annual/AnnualPosterPanel.vue",
+          "line": 93,
+          "column": 17
+        },
+        {
+          "file": "src/components/usage/annual/AnnualPosterPanel.vue",
+          "line": 94,
+          "column": 24
         }
       ]
     },
@@ -13473,6 +14231,18 @@
         }
       ]
     },
+    "da83883e170a2865": {
+      "source": "其他工具",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/annualStory.js",
+          "line": 8,
+          "column": 93
+        }
+      ]
+    },
     "da9e37af91872165": {
       "source": "命中率",
       "kind": "text",
@@ -13511,6 +14281,18 @@
           "file": "src/components/usage/UsageCacheCard.vue",
           "line": 157,
           "column": 38
+        }
+      ]
+    },
+    "db22dc501479a0ed": {
+      "source": "保存报告…",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/annual/AnnualPosterPanel.vue",
+          "line": 104,
+          "column": 16
         }
       ]
     },
@@ -13586,6 +14368,18 @@
           "file": "src/state/appState.js",
           "line": 706,
           "column": 14
+        }
+      ]
+    },
+    "dbfdc0ea36f74d8a": {
+      "source": "缓存读取是模型重复读到的上下文。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/annualStory.js",
+          "line": 86,
+          "column": 53
         }
       ]
     },
@@ -13897,6 +14691,18 @@
         }
       ]
     },
+    "e010ba9d2a307f0d": {
+      "source": "其他模型",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/annual/AnnualReport.vue",
+          "line": 28,
+          "column": 100
+        }
+      ]
+    },
     "e0534b8a4e46a0cb": {
       "source": "恢复",
       "kind": "text",
@@ -13969,7 +14775,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 246,
+          "line": 247,
           "column": 23
         }
       ]
@@ -14010,7 +14816,7 @@
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 281,
+          "line": 283,
           "column": 27
         }
       ]
@@ -14611,6 +15417,18 @@
         }
       ]
     },
+    "eee0de1bdbdb1540": {
+      "source": "「其他模型」包括没有公开名字的、用得较少的，以及没有记下名字的模型。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/annualStory.js",
+          "line": 112,
+          "column": 41
+        }
+      ]
+    },
     "ef6a9e22c3d50ffd": {
       "source": "按状态码筛选、看详情，或生成诊断信息",
       "kind": "text",
@@ -14873,6 +15691,18 @@
         }
       ]
     },
+    "f49e36034c916bd9": {
+      "source": "一周里{0}用得最多。圆越大，那个时段用得越多。",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/state/annualStory.js",
+          "line": 55,
+          "column": 9
+        }
+      ]
+    },
     "f4a50a1da88d1cfb": {
       "source": "服务未运行",
       "kind": "text",
@@ -14882,6 +15712,18 @@
           "file": "src/views/Relay.vue",
           "line": 357,
           "column": 21
+        }
+      ]
+    },
+    "f4d0a24e0daa2813": {
+      "source": "缓存读取是模型重复读到的上下文，单价比新输入低得多。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/annualStory.js",
+          "line": 86,
+          "column": 22
         }
       ]
     },
@@ -15020,6 +15862,18 @@
           "file": "src/state/managedFootprint.js",
           "line": 111,
           "column": 26
+        }
+      ]
+    },
+    "f6c2896f3d02ea69": {
+      "source": "{0} 是{1}",
+      "kind": "template",
+      "placeholders": 2,
+      "refs": [
+        {
+          "file": "src/state/annualStory.js",
+          "line": 85,
+          "column": 12
         }
       ]
     },
@@ -15293,6 +16147,11 @@
           "column": 26
         },
         {
+          "file": "src/state/annualStory.js",
+          "line": 9,
+          "column": 83
+        },
+        {
           "file": "src/state/usageLocalModel.js",
           "line": 172,
           "column": 19
@@ -15556,6 +16415,23 @@
           "file": "src/components/providers/ProviderModelRow.vue",
           "line": 158,
           "column": 1
+        }
+      ]
+    },
+    "ff509c9ba052a21c": {
+      "source": "保存中…",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/annual/AnnualPosterPanel.vue",
+          "line": 101,
+          "column": 16
+        },
+        {
+          "file": "src/components/usage/annual/AnnualPosterPanel.vue",
+          "line": 104,
+          "column": 16
         }
       ]
     },

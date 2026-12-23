@@ -28,34 +28,11 @@ const (
 	eventConnectionTTL  = MaxEventWait + 10*time.Second
 )
 
-const (
-	methodGetDashboard     = "GetUsageDashboard"
-	methodListSessions     = "ListUsageSessions"
-	methodListDailyRecords = "ListUsageDailyRecords"
-	methodStopScan         = "StopUsageScan"
-	methodGetSession       = "GetUsageSession"
-	methodListRequests     = "ListUsageRequests"
-	methodGetRequest       = "GetUsageRequest"
-	methodGetArtifact      = "GetUsageArtifact"
-	methodSearch           = "SearchUsage"
-	methodGetSettings      = "GetUsageSettings"
-	methodUpdateSettings   = "UpdateUsageSettings"
-	methodRunScan          = "RunUsageScan"
-	methodGetScanStatus    = "GetUsageScanStatus"
-	methodExport           = "ExportUsage"
-	methodDelete           = "DeleteUsage"
-	methodRemoveLegacy     = "RemoveUsageLegacyDatabase"
-	methodGetHealth        = "GetUsageHealth"
-	methodSetAgent         = "SetUsageAgentEnabled"
-	methodSetOTel          = "SetUsageOTelEnabled"
-	methodCheckPrice       = "CheckUsagePriceCatalogUpdate"
-	methodUpdateCommunity  = "UpdateUsageCommunityPrices"
-)
-
 type Service interface {
 	GetDashboard(context.Context, usage.DashboardFilter) (usage.Dashboard, error)
 	ListSessions(context.Context, usage.ListSessionsQuery) (usage.ListSessionsResult, error)
 	ListDailyRecords(context.Context, usage.ListDailyRecordsQuery) (usage.ListDailyRecordsResult, error)
+	GetAnnualSummary(context.Context, usage.AnnualSummaryQuery) (usage.AnnualSummary, error)
 	StopScan(context.Context) (bool, error)
 	GetSession(context.Context, string) (usage.SessionDetail, error)
 	ListRequests(context.Context, usage.ListRequestsQuery) (usage.ListRequestsResult, error)
@@ -185,23 +162,6 @@ func (server *Server) rpcHandler(service Service) http.HandlerFunc {
 			return
 		}
 		writeJSON(writer, http.StatusOK, map[string]any{"result": result})
-	}
-}
-
-func rpcMethods(service Service, eventConnected func() bool, now func() time.Time) map[string]rpcHandler {
-	return map[string]rpcHandler{
-		methodGetDashboard: invoke(service.GetDashboard), methodListSessions: invoke(service.ListSessions),
-		methodListDailyRecords: invoke(service.ListDailyRecords),
-		methodStopScan:         invokeEmpty(service.StopScan),
-		methodGetSession:       invokeID(service.GetSession), methodListRequests: invoke(service.ListRequests),
-		methodGetRequest: invokeID(service.GetRequest), methodGetArtifact: invoke(service.GetArtifact),
-		methodSearch: invoke(service.Search), methodGetSettings: invokeEmpty(service.GetSettings),
-		methodUpdateSettings: invoke(service.UpdateSettings), methodRunScan: invoke(service.RunScan),
-		methodGetScanStatus: invokeID(service.GetScanStatus),
-		methodExport:        invoke(service.Export), methodDelete: invokeScope(service.Delete),
-		methodRemoveLegacy: invokeEmpty(service.RemoveLegacyDatabase), methodSetAgent: invokeEnabled(service.SetAgentEnabled),
-		methodSetOTel: invokeEnabled(service.SetOTelEnabled), methodCheckPrice: invokeEmpty(service.CheckPriceCatalogUpdate),
-		methodUpdateCommunity: invokeEmpty(service.UpdateCommunityPrices), methodGetHealth: invokeHealth(service.GetHealth, eventConnected, now),
 	}
 }
 
