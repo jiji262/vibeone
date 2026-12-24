@@ -20,8 +20,8 @@ const usage = useUsageData();
 
 // 口径说明拼成单个模板字面量，避免被 static-i18n-plugin 拆成「· 更新于」这种碎片翻译单元。
 const scopeText = computed(() => (usage.updatedAtText.value
-  ? `只统计 Cursor 经本机代理的请求 · 更新于 ${usage.updatedAtText.value}`
-  : "只统计 Cursor 经本机代理的请求"));
+  ? `只统计 Grok Build 经本机代理的请求 · 更新于 ${usage.updatedAtText.value}`
+  : "只统计 Grok Build 经本机代理的请求"));
 
 async function handleRefresh() {
   await usage.refresh();

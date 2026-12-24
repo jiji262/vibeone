@@ -91,10 +91,10 @@ func backupCursorAuthStateAt(dbPath, backupPath string) error {
 	backup.Keys = injectedCursorStateKeys()
 	encoded, err := json.Marshal(backup)
 	if err != nil {
-		return fmt.Errorf("编码 Cursor 登录缓存备份失败: %w", err)
+		return fmt.Errorf("编码 Grok Build 登录缓存备份失败: %w", err)
 	}
 	if err := os.MkdirAll(filepath.Dir(backupPath), 0o700); err != nil {
-		return fmt.Errorf("创建 Cursor 登录缓存备份目录失败: %w", err)
+		return fmt.Errorf("创建 Grok Build 登录缓存备份目录失败: %w", err)
 	}
 	return writeCursorAuthBackupAtomic(backupPath, encoded)
 }
@@ -115,15 +115,15 @@ func (backup *cursorAuthBackup) absorb(snapshot cursorAuthBackup) {
 func loadCursorAuthBackup(backupPath string) (cursorAuthBackup, error) {
 	data, err := os.ReadFile(backupPath)
 	if err != nil {
-		return cursorAuthBackup{}, fmt.Errorf("读取 Cursor 登录缓存备份失败 path=%s: %w", backupPath, err)
+		return cursorAuthBackup{}, fmt.Errorf("读取 Grok Build 登录缓存备份失败 path=%s: %w", backupPath, err)
 	}
 	var backup cursorAuthBackup
 	if err := json.Unmarshal(data, &backup); err != nil {
-		return cursorAuthBackup{}, fmt.Errorf("解析 Cursor 登录缓存备份失败 path=%s: %w", backupPath, err)
+		return cursorAuthBackup{}, fmt.Errorf("解析 Grok Build 登录缓存备份失败 path=%s: %w", backupPath, err)
 	}
 	if backup.Values == nil {
 		// 各版本写出的备份都带 values 对象（可以为空）。缺了它还照单全收，还原会把登录态当成「原本没有」删掉。
-		return cursorAuthBackup{}, fmt.Errorf("解析 Cursor 登录缓存备份失败 path=%s: 缺少 values", backupPath)
+		return cursorAuthBackup{}, fmt.Errorf("解析 Grok Build 登录缓存备份失败 path=%s: 缺少 values", backupPath)
 	}
 	return backup, nil
 }
@@ -150,7 +150,7 @@ func restoreCursorAuthStateAt(dbPath, backupPath string) error {
 		return err
 	}
 	if err := os.Remove(backupPath); err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return fmt.Errorf("删除 Cursor 登录缓存备份失败 path=%s: %w", backupPath, err)
+		return fmt.Errorf("删除 Grok Build 登录缓存备份失败 path=%s: %w", backupPath, err)
 	}
 	return nil
 }
@@ -158,18 +158,18 @@ func restoreCursorAuthStateAt(dbPath, backupPath string) error {
 func openCursorStateDB(path string) (*sql.DB, error) {
 	db, err := sql.Open("sqlite", path)
 	if err != nil {
-		return nil, fmt.Errorf("打开 Cursor 状态库失败 path=%s: %w", path, err)
+		return nil, fmt.Errorf("打开 Grok Build 状态库失败 path=%s: %w", path, err)
 	}
 	db.SetMaxOpenConns(1)
 	db.SetMaxIdleConns(1)
 	ctx := context.Background()
 	if _, err := db.ExecContext(ctx, fmt.Sprintf("PRAGMA busy_timeout = %d", cursorStateSQLiteBusyTimeoutMS)); err != nil {
 		db.Close()
-		return nil, fmt.Errorf("设置 Cursor 状态库超时失败 path=%s: %w", path, err)
+		return nil, fmt.Errorf("设置 Grok Build 状态库超时失败 path=%s: %w", path, err)
 	}
 	if _, err := db.ExecContext(ctx, "CREATE TABLE IF NOT EXISTS ItemTable (key TEXT UNIQUE ON CONFLICT REPLACE, value BLOB)"); err != nil {
 		db.Close()
-		return nil, fmt.Errorf("准备 Cursor 状态库失败 path=%s: %w", path, err)
+		return nil, fmt.Errorf("准备 Grok Build 状态库失败 path=%s: %w", path, err)
 	}
 	return db, nil
 }
@@ -179,13 +179,13 @@ func openCursorStateDB(path string) (*sql.DB, error) {
 func writeCursorAuthBackupAtomic(backupPath string, encoded []byte) error {
 	tempFile, err := os.CreateTemp(filepath.Dir(backupPath), filepath.Base(backupPath)+".*.tmp")
 	if err != nil {
-		return fmt.Errorf("写入 Cursor 登录缓存备份临时文件失败: %w", err)
+		return fmt.Errorf("写入 Grok Build 登录缓存备份临时文件失败: %w", err)
 	}
 	tempPath := tempFile.Name()
 	cleanup := func(cause error) error {
 		_ = tempFile.Close()
 		_ = os.Remove(tempPath)
-		return fmt.Errorf("写入 Cursor 登录缓存备份失败: %w", cause)
+		return fmt.Errorf("写入 Grok Build 登录缓存备份失败: %w", cause)
 	}
 	if _, err := tempFile.Write(encoded); err != nil {
 		return cleanup(err)
@@ -195,11 +195,11 @@ func writeCursorAuthBackupAtomic(backupPath string, encoded []byte) error {
 	}
 	if err := tempFile.Close(); err != nil {
 		_ = os.Remove(tempPath)
-		return fmt.Errorf("写入 Cursor 登录缓存备份失败: %w", err)
+		return fmt.Errorf("写入 Grok Build 登录缓存备份失败: %w", err)
 	}
 	if err := os.Rename(tempPath, backupPath); err != nil {
 		_ = os.Remove(tempPath)
-		return fmt.Errorf("保存 Cursor 登录缓存备份失败: %w", err)
+		return fmt.Errorf("保存 Grok Build 登录缓存备份失败: %w", err)
 	}
 	return nil
 }

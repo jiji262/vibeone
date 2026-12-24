@@ -64,9 +64,9 @@ onMounted(async () => {
   <div class="flex h-full min-h-0 flex-col">
     <header class="flex flex-wrap items-center gap-x-5 gap-y-3 border-b border-hairline bg-card/45 px-8 pb-6 pt-7 xl:px-11">
       <div class="min-w-0">
-        <div class="font-num text-[11px] font-semibold tracking-[0.16em] text-accent-ink">CLIENT PROXY · CURSOR</div>
-        <h1 class="mt-1.5 text-[28px] font-semibold tracking-[-0.025em] text-ink">Cursor</h1>
-        <p class="mt-1 text-[14px] text-ink-2">代理接入 · 服务运行时生效：先安装本机根证书，再完全退出并重开 Cursor</p>
+        <div class="font-num text-[11px] font-semibold tracking-[0.16em] text-accent-ink">CLIENT PROXY · GROK BUILD</div>
+        <h1 class="mt-1.5 text-[28px] font-semibold tracking-[-0.025em] text-ink">Grok Build</h1>
+        <p class="mt-1 text-[14px] text-ink-2">代理接入 · 服务运行时生效：先安装本机根证书，再完全退出并重开 Grok Build</p>
       </div>
       <div class="ml-auto flex items-center gap-3">
         <button
@@ -77,7 +77,7 @@ onMounted(async () => {
         >
           <Badge :tone="TONE_BADGE[tone]" :pulse="tone === 'ok'" size="sm">{{ statusText }}</Badge>
         </button>
-        <SegmentedControl :model-value="activeTab" :options="TAB_OPTIONS" aria-label="Cursor 页签" @update:model-value="selectTab" />
+        <SegmentedControl :model-value="activeTab" :options="TAB_OPTIONS" aria-label="Grok Build 页签" @update:model-value="selectTab" />
       </div>
     </header>
 

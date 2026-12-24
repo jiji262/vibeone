@@ -43,7 +43,7 @@ async function handleSwitch() {
       <span class="text-[13px] text-danger-ink">上游可能不支持 /v1/responses，只支持 Chat Completions。</span>
     </div>
     <p class="mt-2 text-[12.5px] leading-[1.65] text-danger-softink">
-      改用后这个模型的渠道标识会变：Cursor 旧会话里引用旧标识的请求会改走最近一次使用的渠道（没有记录时用第一个渠道），建议在 Cursor 里重新选一次这个模型；Codex 经中继使用时，web_search 这类内置工具会被去掉。
+      改用后这个模型的渠道标识会变：Grok Build 旧会话里引用旧标识的请求会改走最近一次使用的渠道（没有记录时用第一个渠道），建议在 Grok Build 里重新选一次这个模型；Codex 经中继使用时，web_search 这类内置工具会被去掉。
     </p>
     <p v-if="error" class="mt-2 text-[12.5px] font-medium text-danger-ink">{{ error }}</p>
   </div>

@@ -91,7 +91,7 @@ func detectClientFootprints() []ClientTakeoverState {
 
 func cursorProxyFootprint(listenAddr string) string {
 	found, err := cursor.HasInjectedProxySettings(listenAddr)
-	return footprintState(found, err, "Cursor 设置")
+	return footprintState(found, err, "Grok Build 设置")
 }
 
 // overlayActivityReader 是 usage composer 的可选只读能力(生产即 overlay.Manager)。

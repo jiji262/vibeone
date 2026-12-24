@@ -38,18 +38,18 @@ const isWindowsCard = computed(() => (appState.cursorCAStatus || {}).platform ==
 // (RemoveCACertByFingerprint 的注释)；remove-trusted-cert 只接受证书文件路径，本机 CA 即 ~/.vibeone/data/ca.crt。
 // 「撤销」段与移除确认只说「不再经过本机中继」：「直连官方」要等真机验证（报告 §6），
 // 且已开着的 Cursor 要重开才读到清掉的设置，不能说「立即」。
-const SAFETY_NOTICE_DARWIN = "Cursor 用私有加密协议与官方服务器通信。要让它改用你自己的模型渠道，VibeOne 必须在本机充当中间人 —— 这需要一张由本机签发、且被系统信任的证书。\n\n只解密哪些流量：仅 *.cursor.sh（任意子域）。Cursor 的其余请求以 CONNECT 隧道原样转发，不解密、不落盘 —— VibeOne 只能看到目标主机名和字节数，看不到内容。\n\n会改动什么：不修改操作系统的全局代理设置。VibeOne 会写入 Cursor 的 5 个代理项。遇到冲突会保留原设置并停止写入。停止服务时，只有代理仍指向本机中继，才会移除与写入值相符的项。Cursor 的登录缓存会被改写：中继期间 Cursor 设置页会显示本机占位账号和 Ultra 字样，这不代表你获得了 Cursor 的付费权益；Cursor 的功能开关缓存也会换成本机的一份。停止服务后两者都恢复原样，完全退出并重开 Cursor 后生效。macOS 上还会设置用户级环境变量 NODE_EXTRA_CA_CERTS。本次登录后新启动的 Node 应用可能读取该变量。已有的其他证书路径会保留，停止服务时只清除仍指向 VibeOne 证书的值。停止服务不会移除证书，要移除请点「移除证书」。注意 Cursor 的全部 HTTP 流量都会经由 127.0.0.1:18080，只是非 *.cursor.sh 的部分不解密。\n\n这张证书：每台设备首次使用时独立生成，私钥只存在 ~/.vibeone/data/ca.key（文件权限 600），不随安装包分发、不上传。\n\n能力边界：扩展密钥用法只有服务器认证（serverAuth），且 pathlen:0 不能再签发下级 CA；macOS 上信任策略只勾选 SSL。\n\n撤销：随时点「移除证书」。要手动删除：先在终端执行 security remove-trusted-cert -d ~/.vibeone/data/ca.crt 撤掉信任设置（需要管理员授权），再打开「钥匙串访问」，在「登录」钥匙串里删除 VibeOne Local Relay CA。移除后 Cursor 不再经过本机中继。";
+const SAFETY_NOTICE_DARWIN = "Grok Build 用私有加密协议与官方服务器通信。要让它改用你自己的模型渠道，VibeOne 必须在本机充当中间人 —— 这需要一张由本机签发、且被系统信任的证书。\n\n只解密哪些流量：仅 *.cursor.sh（任意子域）。Grok Build 的其余请求以 CONNECT 隧道原样转发，不解密、不落盘 —— VibeOne 只能看到目标主机名和字节数，看不到内容。\n\n会改动什么：不修改操作系统的全局代理设置。VibeOne 会写入 Grok Build 的 5 个代理项。遇到冲突会保留原设置并停止写入。停止服务时，只有代理仍指向本机中继，才会移除与写入值相符的项。Grok Build 的登录缓存会被改写：中继期间 Grok Build 设置页会显示本机占位账号和 Ultra 字样，这不代表你获得了 Grok Build 的付费权益；Grok Build 的功能开关缓存也会换成本机的一份。停止服务后两者都恢复原样，完全退出并重开 Grok Build 后生效。macOS 上还会设置用户级环境变量 NODE_EXTRA_CA_CERTS。本次登录后新启动的 Node 应用可能读取该变量。已有的其他证书路径会保留，停止服务时只清除仍指向 VibeOne 证书的值。停止服务不会移除证书，要移除请点「移除证书」。注意 Grok Build 的全部 HTTP 流量都会经由 127.0.0.1:18080，只是非 *.cursor.sh 的部分不解密。\n\n这张证书：每台设备首次使用时独立生成，私钥只存在 ~/.vibeone/data/ca.key（文件权限 600），不随安装包分发、不上传。\n\n能力边界：扩展密钥用法只有服务器认证（serverAuth），且 pathlen:0 不能再签发下级 CA；macOS 上信任策略只勾选 SSL。\n\n撤销：随时点「移除证书」。要手动删除：先在终端执行 security remove-trusted-cert -d ~/.vibeone/data/ca.crt 撤掉信任设置（需要管理员授权），再打开「钥匙串访问」，在「登录」钥匙串里删除 VibeOne Local Relay CA。移除后 Grok Build 不再经过本机中继。";
 
-const SAFETY_NOTICE_DARWIN_WITH_RESIDUE = "Cursor 用私有加密协议与官方服务器通信。要让它改用你自己的模型渠道，VibeOne 必须在本机充当中间人 —— 这需要一张由本机签发、且被系统信任的证书。\n\n只解密哪些流量：仅 *.cursor.sh（任意子域）。Cursor 的其余请求以 CONNECT 隧道原样转发，不解密、不落盘 —— VibeOne 只能看到目标主机名和字节数，看不到内容。\n\n会改动什么：不修改操作系统的全局代理设置。VibeOne 会写入 Cursor 的 5 个代理项。遇到冲突会保留原设置并停止写入。停止服务时，只有代理仍指向本机中继，才会移除与写入值相符的项。Cursor 的登录缓存会被改写：中继期间 Cursor 设置页会显示本机占位账号和 Ultra 字样，这不代表你获得了 Cursor 的付费权益；Cursor 的功能开关缓存也会换成本机的一份。停止服务后两者都恢复原样，完全退出并重开 Cursor 后生效。macOS 上还会设置用户级环境变量 NODE_EXTRA_CA_CERTS。本次登录后新启动的 Node 应用可能读取该变量。已有的其他证书路径会保留，停止服务时只清除仍指向 VibeOne 证书的值。停止服务不会移除证书，要移除请点「移除证书」。注意 Cursor 的全部 HTTP 流量都会经由 127.0.0.1:18080，只是非 *.cursor.sh 的部分不解密。\n\n这张证书：每台设备首次使用时独立生成，私钥只存在 ~/.vibeone/data/ca.key（文件权限 600），不随安装包分发、不上传。\n\n授权预告：检测到残留证书，本次会先清理再安装。macOS 上清理与安装可能连续弹出多次系统授权确认（每张证书各一次，系统限制无法合并）。\n\n能力边界：扩展密钥用法只有服务器认证（serverAuth），且 pathlen:0 不能再签发下级 CA；macOS 上信任策略只勾选 SSL。\n\n撤销：随时点「移除证书」。要手动删除：先在终端执行 security remove-trusted-cert -d ~/.vibeone/data/ca.crt 撤掉信任设置（需要管理员授权），再打开「钥匙串访问」，在「登录」钥匙串里删除 VibeOne Local Relay CA。移除后 Cursor 不再经过本机中继。";
+const SAFETY_NOTICE_DARWIN_WITH_RESIDUE = "Grok Build 用私有加密协议与官方服务器通信。要让它改用你自己的模型渠道，VibeOne 必须在本机充当中间人 —— 这需要一张由本机签发、且被系统信任的证书。\n\n只解密哪些流量：仅 *.cursor.sh（任意子域）。Grok Build 的其余请求以 CONNECT 隧道原样转发，不解密、不落盘 —— VibeOne 只能看到目标主机名和字节数，看不到内容。\n\n会改动什么：不修改操作系统的全局代理设置。VibeOne 会写入 Grok Build 的 5 个代理项。遇到冲突会保留原设置并停止写入。停止服务时，只有代理仍指向本机中继，才会移除与写入值相符的项。Grok Build 的登录缓存会被改写：中继期间 Grok Build 设置页会显示本机占位账号和 Ultra 字样，这不代表你获得了 Grok Build 的付费权益；Grok Build 的功能开关缓存也会换成本机的一份。停止服务后两者都恢复原样，完全退出并重开 Grok Build 后生效。macOS 上还会设置用户级环境变量 NODE_EXTRA_CA_CERTS。本次登录后新启动的 Node 应用可能读取该变量。已有的其他证书路径会保留，停止服务时只清除仍指向 VibeOne 证书的值。停止服务不会移除证书，要移除请点「移除证书」。注意 Grok Build 的全部 HTTP 流量都会经由 127.0.0.1:18080，只是非 *.cursor.sh 的部分不解密。\n\n这张证书：每台设备首次使用时独立生成，私钥只存在 ~/.vibeone/data/ca.key（文件权限 600），不随安装包分发、不上传。\n\n授权预告：检测到残留证书，本次会先清理再安装。macOS 上清理与安装可能连续弹出多次系统授权确认（每张证书各一次，系统限制无法合并）。\n\n能力边界：扩展密钥用法只有服务器认证（serverAuth），且 pathlen:0 不能再签发下级 CA；macOS 上信任策略只勾选 SSL。\n\n撤销：随时点「移除证书」。要手动删除：先在终端执行 security remove-trusted-cert -d ~/.vibeone/data/ca.crt 撤掉信任设置（需要管理员授权），再打开「钥匙串访问」，在「登录」钥匙串里删除 VibeOne Local Relay CA。移除后 Grok Build 不再经过本机中继。";
 
-const SAFETY_NOTICE_WINDOWS = "Windows 上的证书安装还是 Beta。如需手动删除：运行 certlm.msc，在「受信任的根证书颁发机构 › 证书」里删除 VibeOne Local Relay CA。\n\nCursor 用私有加密协议与官方服务器通信。要让它改用你自己的模型渠道，VibeOne 必须在本机充当中间人 —— 这需要一张由本机签发、且被系统信任的证书。\n\n只解密哪些流量：仅 *.cursor.sh（任意子域）。Cursor 的其余请求以 CONNECT 隧道原样转发，不解密、不落盘 —— VibeOne 只能看到目标主机名和字节数，看不到内容。\n\n会改动什么：不修改操作系统的全局代理设置。VibeOne 会写入 Cursor 的 5 个代理项。遇到冲突会保留原设置并停止写入。停止服务时，只有代理仍指向本机中继，才会移除与写入值相符的项。Cursor 的登录缓存会被改写：中继期间 Cursor 设置页会显示本机占位账号和 Ultra 字样，这不代表你获得了 Cursor 的付费权益；Cursor 的功能开关缓存也会换成本机的一份。停止服务后两者都恢复原样，完全退出并重开 Cursor 后生效。停止服务不会移除证书，要移除请点「移除证书」。注意 Cursor 的全部 HTTP 流量都会经由 127.0.0.1:18080，只是非 *.cursor.sh 的部分不解密。\n\n这张证书：每台设备首次使用时独立生成，私钥只存在 %USERPROFILE%\\.vibeone\\data\\ca.key（文件权限 600），不随安装包分发、不上传。\n\n能力边界：扩展密钥用法只有服务器认证（serverAuth），且 pathlen:0 不能再签发下级 CA；证书装进本机 Root 证书存储 —— 影响这台电脑的所有用户，安装与移除都需要管理员授权（UAC）。\n\n撤销：随时点「移除证书」，或按开头的方法在 certlm.msc 里手动删除。移除后 Cursor 不再经过本机中继。";
+const SAFETY_NOTICE_WINDOWS = "Windows 上的证书安装还是 Beta。如需手动删除：运行 certlm.msc，在「受信任的根证书颁发机构 › 证书」里删除 VibeOne Local Relay CA。\n\nGrok Build 用私有加密协议与官方服务器通信。要让它改用你自己的模型渠道，VibeOne 必须在本机充当中间人 —— 这需要一张由本机签发、且被系统信任的证书。\n\n只解密哪些流量：仅 *.cursor.sh（任意子域）。Grok Build 的其余请求以 CONNECT 隧道原样转发，不解密、不落盘 —— VibeOne 只能看到目标主机名和字节数，看不到内容。\n\n会改动什么：不修改操作系统的全局代理设置。VibeOne 会写入 Grok Build 的 5 个代理项。遇到冲突会保留原设置并停止写入。停止服务时，只有代理仍指向本机中继，才会移除与写入值相符的项。Grok Build 的登录缓存会被改写：中继期间 Grok Build 设置页会显示本机占位账号和 Ultra 字样，这不代表你获得了 Grok Build 的付费权益；Grok Build 的功能开关缓存也会换成本机的一份。停止服务后两者都恢复原样，完全退出并重开 Grok Build 后生效。停止服务不会移除证书，要移除请点「移除证书」。注意 Grok Build 的全部 HTTP 流量都会经由 127.0.0.1:18080，只是非 *.cursor.sh 的部分不解密。\n\n这张证书：每台设备首次使用时独立生成，私钥只存在 %USERPROFILE%\\.vibeone\\data\\ca.key（文件权限 600），不随安装包分发、不上传。\n\n能力边界：扩展密钥用法只有服务器认证（serverAuth），且 pathlen:0 不能再签发下级 CA；证书装进本机 Root 证书存储 —— 影响这台电脑的所有用户，安装与移除都需要管理员授权（UAC）。\n\n撤销：随时点「移除证书」，或按开头的方法在 certlm.msc 里手动删除。移除后 Grok Build 不再经过本机中继。";
 
-const SAFETY_NOTICE_WINDOWS_WITH_RESIDUE = "Windows 上的证书安装还是 Beta。如需手动删除：运行 certlm.msc，在「受信任的根证书颁发机构 › 证书」里删除 VibeOne Local Relay CA。\n\nCursor 用私有加密协议与官方服务器通信。要让它改用你自己的模型渠道，VibeOne 必须在本机充当中间人 —— 这需要一张由本机签发、且被系统信任的证书。\n\n只解密哪些流量：仅 *.cursor.sh（任意子域）。Cursor 的其余请求以 CONNECT 隧道原样转发，不解密、不落盘 —— VibeOne 只能看到目标主机名和字节数，看不到内容。\n\n会改动什么：不修改操作系统的全局代理设置。VibeOne 会写入 Cursor 的 5 个代理项。遇到冲突会保留原设置并停止写入。停止服务时，只有代理仍指向本机中继，才会移除与写入值相符的项。Cursor 的登录缓存会被改写：中继期间 Cursor 设置页会显示本机占位账号和 Ultra 字样，这不代表你获得了 Cursor 的付费权益；Cursor 的功能开关缓存也会换成本机的一份。停止服务后两者都恢复原样，完全退出并重开 Cursor 后生效。停止服务不会移除证书，要移除请点「移除证书」。注意 Cursor 的全部 HTTP 流量都会经由 127.0.0.1:18080，只是非 *.cursor.sh 的部分不解密。\n\n这张证书：每台设备首次使用时独立生成，私钥只存在 %USERPROFILE%\\.vibeone\\data\\ca.key（文件权限 600），不随安装包分发、不上传。\n\n授权预告：检测到残留证书，本次会先清理再安装。Windows 上清理与安装合并成一次管理员授权（UAC）。\n\n能力边界：扩展密钥用法只有服务器认证（serverAuth），且 pathlen:0 不能再签发下级 CA；证书装进本机 Root 证书存储 —— 影响这台电脑的所有用户，安装与移除都需要管理员授权（UAC）。\n\n撤销：随时点「移除证书」，或按开头的方法在 certlm.msc 里手动删除。移除后 Cursor 不再经过本机中继。";
+const SAFETY_NOTICE_WINDOWS_WITH_RESIDUE = "Windows 上的证书安装还是 Beta。如需手动删除：运行 certlm.msc，在「受信任的根证书颁发机构 › 证书」里删除 VibeOne Local Relay CA。\n\nGrok Build 用私有加密协议与官方服务器通信。要让它改用你自己的模型渠道，VibeOne 必须在本机充当中间人 —— 这需要一张由本机签发、且被系统信任的证书。\n\n只解密哪些流量：仅 *.cursor.sh（任意子域）。Grok Build 的其余请求以 CONNECT 隧道原样转发，不解密、不落盘 —— VibeOne 只能看到目标主机名和字节数，看不到内容。\n\n会改动什么：不修改操作系统的全局代理设置。VibeOne 会写入 Grok Build 的 5 个代理项。遇到冲突会保留原设置并停止写入。停止服务时，只有代理仍指向本机中继，才会移除与写入值相符的项。Grok Build 的登录缓存会被改写：中继期间 Grok Build 设置页会显示本机占位账号和 Ultra 字样，这不代表你获得了 Grok Build 的付费权益；Grok Build 的功能开关缓存也会换成本机的一份。停止服务后两者都恢复原样，完全退出并重开 Grok Build 后生效。停止服务不会移除证书，要移除请点「移除证书」。注意 Grok Build 的全部 HTTP 流量都会经由 127.0.0.1:18080，只是非 *.cursor.sh 的部分不解密。\n\n这张证书：每台设备首次使用时独立生成，私钥只存在 %USERPROFILE%\\.vibeone\\data\\ca.key（文件权限 600），不随安装包分发、不上传。\n\n授权预告：检测到残留证书，本次会先清理再安装。Windows 上清理与安装合并成一次管理员授权（UAC）。\n\n能力边界：扩展密钥用法只有服务器认证（serverAuth），且 pathlen:0 不能再签发下级 CA；证书装进本机 Root 证书存储 —— 影响这台电脑的所有用户，安装与移除都需要管理员授权（UAC）。\n\n撤销：随时点「移除证书」，或按开头的方法在 certlm.msc 里手动删除。移除后 Grok Build 不再经过本机中继。";
 
 // 移除确认文案同样分平台：darwin 的登录钥匙串写入不弹系统级管理员授权，
 // Windows 的 Root 存储写入必须提权，缺了这句用户会被 UAC 弹窗打个措手不及。
-const REMOVE_CONFIRM_DARWIN = "移除后 Cursor 不再经过本机中继，Claude Code / Codex 不受影响。\n\n随时可以重新安装。";
-const REMOVE_CONFIRM_WINDOWS = "移除后 Cursor 不再经过本机中继，Claude Code / Codex 不受影响。\n\n会弹出管理员授权（UAC）。\n\n随时可以重新安装。";
+const REMOVE_CONFIRM_DARWIN = "移除后 Grok Build 不再经过本机中继，Claude Code / Codex 不受影响。\n\n随时可以重新安装。";
+const REMOVE_CONFIRM_WINDOWS = "移除后 Grok Build 不再经过本机中继，Claude Code / Codex 不受影响。\n\n会弹出管理员授权（UAC）。\n\n随时可以重新安装。";
 
 // needs_attention 内联提示：会不会连续弹多次系统授权，两个平台口径不同——
 // Windows 一次批量提权就能清完全部残留，macOS 的钥匙串命令一次只接受一张证书，
@@ -62,8 +62,8 @@ const RESIDUE_NOTICE_MULTIPLE = "重新安装会先清理它们，再装当前�
 // 装完证书还差一步：Cursor 只在进程启动时读 settings.json 与 NODE_EXTRA_CA_CERTS，
 // 已经开着的那个 Cursor 读不到我们刚写的东西。这一步用弹窗说而不是 toast——
 // toast 几秒就消失，而漏了这步的表现是「装了证书模型还是没出现」，用户无从归因。
-const RESTART_NOTICE_DARWIN = "证书已装好，但 Cursor 只在启动时读取配置，现在开着的这个读不到。\n\n请按 ⌘Q 完全退出 Cursor（只关窗口不算），再重新打开——你接入的模型才会出现在模型列表里。";
-const RESTART_NOTICE_WINDOWS = "证书已装好，但 Cursor 只在启动时读取配置，现在开着的这个读不到。\n\n请关掉 Cursor 的全部窗口彻底退出，再重新打开——你接入的模型才会出现在模型列表里。";
+const RESTART_NOTICE_DARWIN = "证书已装好，但 Grok Build 只在启动时读取配置，现在开着的这个读不到。\n\n请按 ⌘Q 完全退出 Grok Build（只关窗口不算），再重新打开——你接入的模型才会出现在模型列表里。";
+const RESTART_NOTICE_WINDOWS = "证书已装好，但 Grok Build 只在启动时读取配置，现在开着的这个读不到。\n\n请关掉 Grok Build 的全部窗口彻底退出，再重新打开——你接入的模型才会出现在模型列表里。";
 
 function restartNoticeFor(status) {
   return (status || {}).platform === PLATFORM_WINDOWS ? RESTART_NOTICE_WINDOWS : RESTART_NOTICE_DARWIN;
@@ -116,7 +116,7 @@ async function run(action, successText, failTitle, requiresTrust = false) {
     }
     if (requiresTrust && status?.lastError) {
       await showModal({
-        title: "证书已安装，Cursor 接管未完成",
+        title: "证书已安装，Grok Build 接管未完成",
         content: status.lastError,
         showCancel: false,
       });
@@ -148,7 +148,7 @@ async function handlePrimary() {
   if (!(await run(installCursorCA, "", "安装证书失败", true))) return;
   await showModal({
     title: "证书已安装，还差最后一步",
-    kicker: "重开 Cursor",
+    kicker: "重开 Grok Build",
     content: restartNoticeFor(appState.cursorCAStatus),
     confirmText: "知道了",
     showCancel: false,

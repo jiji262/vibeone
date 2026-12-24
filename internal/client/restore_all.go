@@ -103,7 +103,7 @@ func (s *ProxyService) restoreClientForAll(clientID string) error {
 func (s *ProxyService) restoreCursorFootprint() error {
 	finalErr := s.ClearCursorSettings()
 	if err := trustOps.RestoreCursorAccount(s); err != nil {
-		finalErr = errors.Join(finalErr, fmt.Errorf("还原 Cursor 登录缓存失败: %w", err))
+		finalErr = errors.Join(finalErr, fmt.Errorf("还原 Grok Build 登录缓存失败: %w", err))
 	}
 	return finalErr
 }

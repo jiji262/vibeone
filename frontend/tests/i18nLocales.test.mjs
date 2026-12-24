@@ -47,3 +47,16 @@ test("每条 catalog 条目的 id 等于 sha256(源串) 前 16 位", () => {
     assert.equal(id, expected, `${id} 与源串哈希不符,翻译会被孤儿化`);
   }
 });
+
+test("四种语言统一显示 Grok Build，保留真实服务域名", () => {
+  for (const [id, source] of Object.entries(messages["zh-CN"])) {
+    for (const locale of LOCALES) {
+      const text = messages[locale][id];
+      const key = locale + " " + id;
+      assert.doesNotMatch(text, /Cursor|CURSOR/, key);
+      if (source.includes("Grok Build")) assert.match(text, /Grok Build/, key);
+      if (source.includes("Grok\u00a0Build")) assert.match(text, /Grok\u00a0Build/, key);
+      if (source.includes("*.cursor.sh")) assert.ok(text.includes("*.cursor.sh"), key);
+    }
+  }
+});

@@ -65,18 +65,6 @@
         }
       ]
     },
-    "00a4a34f6c0ff432": {
-      "source": "Cursor 需要一张本机签发的证书才能改用你自己的模型渠道。Claude Code / Codex 不受影响。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/state/cursorCaSelectors.js",
-          "line": 44,
-          "column": 37
-        }
-      ]
-    },
     "00bd3960fea8ea98": {
       "source": "展开",
       "kind": "text",
@@ -375,18 +363,6 @@
         }
       ]
     },
-    "05c8a9238c702efa": {
-      "source": "直连 Cursor 模式",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/state/appState.js",
-          "line": 72,
-          "column": 12
-        }
-      ]
-    },
     "064e079c264e8f00": {
       "source": "证书已移除",
       "kind": "text",
@@ -493,30 +469,6 @@
         }
       ]
     },
-    "07b8d3fb6f75a3ba": {
-      "source": "Cursor 端口",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Relay.vue",
-          "line": 99,
-          "column": 12
-        }
-      ]
-    },
-    "07e5909b58619172": {
-      "source": "已启用 {0} 个模型，Cursor 的模型列表会跟着变长。",
-      "kind": "template",
-      "placeholders": 1,
-      "refs": [
-        {
-          "file": "src/components/providers/ProviderModelBatch.vue",
-          "line": 27,
-          "column": 37
-        }
-      ]
-    },
     "082e47a33328375c": {
       "source": "无法读取，可能来自更新版本的 VibeOne",
       "kind": "text",
@@ -572,6 +524,30 @@
           "file": "src/state/uiClients.js",
           "line": 66,
           "column": 34
+        }
+      ]
+    },
+    "09da3ee6b83f0711": {
+      "source": "为 Grok Build 关闭中继",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/cursor/RelayModeCard.vue",
+          "line": 17,
+          "column": 14
+        }
+      ]
+    },
+    "0a23390256fa9e69": {
+      "source": "Grok Build 的用量按今天的公开价折算。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/annualStory.js",
+          "line": 97,
+          "column": 75
         }
       ]
     },
@@ -851,6 +827,30 @@
         }
       ]
     },
+    "0e536337acd6ef3a": {
+      "source": "Grok Build 的模型请求经本机代理转发，不改 Grok Build 的程序文件，也不装插件。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/cursor/CursorAccessCard.vue",
+          "line": 37,
+          "column": 1
+        }
+      ]
+    },
+    "0e742b78c31d4389": {
+      "source": "去 Grok Build 页调整",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Relay.vue",
+          "line": 346,
+          "column": 1
+        }
+      ]
+    },
     "0fda3ea28cb3f649": {
       "source": "用量来自 Claude Code、Codex 在这台电脑上的历史记录。点右上角「立即扫描」读取一次，或者调宽时间范围。",
       "kind": "text",
@@ -899,15 +899,15 @@
         }
       ]
     },
-    "106cf78111ea08f3": {
-      "source": "Windows 上的证书安装还是 Beta。如需手动删除：运行 certlm.msc，在「受信任的根证书颁发机构 › 证书」里删除 VibeOne Local Relay CA。\n\nCursor 用私有加密协议与官方服务器通信。要让它改用你自己的模型渠道，VibeOne 必须在本机充当中间人 —— 这需要一张由本机签发、且被系统信任的证书。\n\n只解密哪些流量：仅 *.cursor.sh（任意子域）。Cursor 的其余请求以 CONNECT 隧道原样转发，不解密、不落盘 —— VibeOne 只能看到目标主机名和字节数，看不到内容。\n\n会改动什么：不修改操作系统的全局代理设置。VibeOne 会写入 Cursor 的 5 个代理项。遇到冲突会保留原设置并停止写入。停止服务时，只有代理仍指向本机中继，才会移除与写入值相符的项。Cursor 的登录缓存会被改写：中继期间 Cursor 设置页会显示本机占位账号和 Ultra 字样，这不代表你获得了 Cursor 的付费权益；Cursor 的功能开关缓存也会换成本机的一份。停止服务后两者都恢复原样，完全退出并重开 Cursor 后生效。停止服务不会移除证书，要移除请点「移除证书」。注意 Cursor 的全部 HTTP 流量都会经由 127.0.0.1:18080，只是非 *.cursor.sh 的部分不解密。\n\n这张证书：每台设备首次使用时独立生成，私钥只存在 %USERPROFILE%\\.vibeone\\data\\ca.key（文件权限 600），不随安装包分发、不上传。\n\n能力边界：扩展密钥用法只有服务器认证（serverAuth），且 pathlen:0 不能再签发下级 CA；证书装进本机 Root 证书存储 —— 影响这台电脑的所有用户，安装与移除都需要管理员授权（UAC）。\n\n撤销：随时点「移除证书」，或按开头的方法在 certlm.msc 里手动删除。移除后 Cursor 不再经过本机中继。",
-      "kind": "text",
-      "placeholders": 0,
+    "1060e2e5303b9e53": {
+      "source": "已启用 {0} 个模型，Grok Build 的模型列表会跟着变长。",
+      "kind": "template",
+      "placeholders": 1,
       "refs": [
         {
-          "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 45,
-          "column": 31
+          "file": "src/components/providers/ProviderModelBatch.vue",
+          "line": 27,
+          "column": 37
         }
       ]
     },
@@ -980,18 +980,6 @@
           "file": "src/components/cursor/CursorStatCards.vue",
           "line": 94,
           "column": 1
-        }
-      ]
-    },
-    "1218306d18c6a9e6": {
-      "source": "Cursor 原有的请求，但 Authorization 换成本机占位 token",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/guide/NetworkList.vue",
-          "line": 43,
-          "column": 12
         }
       ]
     },
@@ -1099,7 +1087,7 @@
         {
           "file": "src/state/managedFootprint.js",
           "line": 49,
-          "column": 76
+          "column": 80
         }
       ]
     },
@@ -1158,6 +1146,18 @@
           "file": "src/components/usage/UsageBarChart.vue",
           "line": 128,
           "column": 74
+        }
+      ]
+    },
+    "13ef093cc2ad6fd8": {
+      "source": "Grok Build 只在启动时读取代理和证书。按 ⌘Q 退出，再重新打开；只关窗口不算。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/onboarding.js",
+          "line": 77,
+          "column": 11
         }
       ]
     },
@@ -1296,6 +1296,18 @@
         }
       ]
     },
+    "174899686972e6bb": {
+      "source": "你已为 Grok Build 关闭中继。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Relay.vue",
+          "line": 344,
+          "column": 17
+        }
+      ]
+    },
     "1754bfc85b5e42a4": {
       "source": "实时用量统计开启时，Claude Code / Codex 将数据发送到本机（默认关闭）",
       "kind": "text",
@@ -1341,6 +1353,18 @@
           "file": "src/components/settings/NetworkProxySection.vue",
           "line": 102,
           "column": 1
+        }
+      ]
+    },
+    "176c747b0e9c1f50": {
+      "source": "选好工具后，这里列出剩下的动作：Grok Build 要安装本机根证书并完全重开；Claude Code 和 Codex 开始接管后，要新开一个终端会话。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/onboarding/StartChecklist.vue",
+          "line": 77,
+          "column": 9
         }
       ]
     },
@@ -1541,35 +1565,6 @@
           "file": "src/state/clientBindings.js",
           "line": 122,
           "column": 70
-        }
-      ]
-    },
-    "1a421fefcade4ec8": {
-      "source": "只统计 Cursor 流量，Claude Code 与 Codex 的请求不计入",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/usage/UsageDailyTable.vue",
-          "line": 76,
-          "column": 13
-        }
-      ]
-    },
-    "1a74e6ccbd78fd76": {
-      "source": "移除后 Cursor 不再经过本机中继，Claude Code / Codex 不受影响。\n\n会弹出管理员授权（UAC）。\n\n随时可以重新安装。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 52,
-          "column": 32
-        },
-        {
-          "file": "src/state/managedFootprint.js",
-          "line": 129,
-          "column": 29
         }
       ]
     },
@@ -1865,6 +1860,18 @@
         }
       ]
     },
+    "1e6ad53695a5451a": {
+      "source": "在 Grok Build 页移除本机根证书。若无法打开应用，手动移除证书。先在终端执行 {0} 撤掉信任设置（需要管理员授权），再打开「钥匙串访问」，在「登录」钥匙串里删除 VibeOne Local Relay CA。",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/components/guide/GuideFooter.vue",
+          "line": 21,
+          "column": 13
+        }
+      ]
+    },
     "1e9f2561b7cf43c4": {
       "source": "通过",
       "kind": "text",
@@ -1927,6 +1934,18 @@
           "file": "src/views/Relay.vue",
           "line": 258,
           "column": 86
+        }
+      ]
+    },
+    "1ff89aee9862b4e6": {
+      "source": "Grok Build 账号",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/composables/useCursorAccount.js",
+          "line": 23,
+          "column": 79
         }
       ]
     },
@@ -2003,6 +2022,18 @@
           "file": "src/components/providers/ModelTestCostConfirm.vue",
           "line": 15,
           "column": 5
+        }
+      ]
+    },
+    "20bb66e0e1ae525f": {
+      "source": "完全退出并重开 Grok Build",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/onboarding.js",
+          "line": 74,
+          "column": 14
         }
       ]
     },
@@ -2108,15 +2139,15 @@
         }
       ]
     },
-    "2133ef4342e80ceb": {
-      "source": "会先停止服务（与点「停止服务」相同），再把 Claude Code、Codex 恢复成本次接管前的状态，删除 Cursor 设置里仍指向本机中继的代理项、换回 Cursor 原来的登录，并撤下 Claude 联动。\n\n接管开关保持不变，下次启动服务会重新接管。本机根证书不会移除。",
+    "217a8cdfb795cbf1": {
+      "source": "证书已装好，但 Grok Build 只在启动时读取配置，现在开着的这个读不到。\n\n请关掉 Grok Build 的全部窗口彻底退出，再重新打开——你接入的模型才会出现在模型列表里。",
       "kind": "text",
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/state/managedFootprint.js",
-          "line": 94,
-          "column": 25
+          "file": "src/components/cursor/CursorCertificateCard.vue",
+          "line": 66,
+          "column": 32
         }
       ]
     },
@@ -2252,6 +2283,30 @@
         }
       ]
     },
+    "230ea9ba46d16a54": {
+      "source": "只统计 Grok Build 经本机代理的请求 · 更新于 {0}",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/components/usage/UsagePanel.vue",
+          "line": 23,
+          "column": 5
+        }
+      ]
+    },
+    "23584614a75c98f1": {
+      "source": "Grok Build 登录缓存",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/managedFootprint.js",
+          "line": 49,
+          "column": 28
+        }
+      ]
+    },
     "236793b9cc0dd2a7": {
       "source": "保存图片…",
       "kind": "text",
@@ -2273,30 +2328,6 @@
           "file": "src/components/cursor/CursorAccessCard.vue",
           "line": 31,
           "column": 47
-        }
-      ]
-    },
-    "23df2ed50ef9b66f": {
-      "source": "在「模型」页填 Base URL 和 Key，拉回模型列表。OpenAI 兼容和 Anthropic 协议的渠道，Cursor 都能用。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/state/onboarding.js",
-          "line": 61,
-          "column": 13
-        }
-      ]
-    },
-    "24309e978410c23f": {
-      "source": "Cursor 的数据来自经过 VibeOne 的请求，日期按 UTC。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/state/annualStory.js",
-          "line": 111,
-          "column": 18
         }
       ]
     },
@@ -2681,18 +2712,6 @@
         }
       ]
     },
-    "2971348e2b22beb0": {
-      "source": "Cursor 的历史没有读出来，这份回顾不含 Cursor。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/AnnualReview.vue",
-          "line": 85,
-          "column": 1
-        }
-      ]
-    },
     "2995a96e6e54bd84": {
       "source": "中继运行中",
       "kind": "text",
@@ -2854,18 +2873,6 @@
         }
       ]
     },
-    "2bc0aa44dce4ef7a": {
-      "source": "会一并移除其中 {0} 个已启用模型，正在用它的工具（Cursor、Claude Code、Codex）会立刻失去这些模型。",
-      "kind": "template",
-      "placeholders": 1,
-      "refs": [
-        {
-          "file": "src/views/Models.vue",
-          "line": 302,
-          "column": 14
-        }
-      ]
-    },
     "2bc1785854a3693a": {
       "source": "已暂停（服务未运行）",
       "kind": "text",
@@ -2897,18 +2904,6 @@
           "file": "src/components/usage/ModelBreakdown.vue",
           "line": 91,
           "column": 1
-        }
-      ]
-    },
-    "2bf0ff42997020ab": {
-      "source": "中继期间 Cursor 设置页会显示本机占位账号和 Ultra 字样，这不代表你获得了 Cursor 的付费权益；Cursor 的功能开关缓存也会换成本机的一份。停止服务后两者都恢复原样，完全退出并重开 Cursor 后生效。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/state/onboarding.js",
-          "line": 154,
-          "column": 13
         }
       ]
     },
@@ -3063,6 +3058,23 @@
         }
       ]
     },
+    "2d63e9e5a7b6f19c": {
+      "source": "移除后 Grok Build 不再经过本机中继，Claude Code / Codex 不受影响。\n\n会弹出管理员授权（UAC）。\n\n随时可以重新安装。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/cursor/CursorCertificateCard.vue",
+          "line": 52,
+          "column": 32
+        },
+        {
+          "file": "src/state/managedFootprint.js",
+          "line": 129,
+          "column": 29
+        }
+      ]
+    },
     "2d9ab5b6a4a8ac18": {
       "source": "点击任意客户端或渠道卡片即可进入对应详情页调整",
       "kind": "text",
@@ -3120,6 +3132,35 @@
           "file": "src/components/clients/ClientDetailPanel.vue",
           "line": 247,
           "column": 78
+        }
+      ]
+    },
+    "2e639c0804e6bbff": {
+      "source": "会把 Claude Code、Codex 恢复成本次接管前的状态，删除 Grok Build 设置里仍指向本机中继的代理项、换回 Grok Build 原来的登录，并撤下 Claude 联动。\n\n接管开关保持不变，下次启动服务会重新接管。本机根证书不会移除。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/managedFootprint.js",
+          "line": 95,
+          "column": 25
+        }
+      ]
+    },
+    "2e90ba4d822bb3bb": {
+      "source": "移除后 Grok Build 不再经过本机中继，Claude Code / Codex 不受影响。\n\n随时可以重新安装。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/cursor/CursorCertificateCard.vue",
+          "line": 51,
+          "column": 31
+        },
+        {
+          "file": "src/state/managedFootprint.js",
+          "line": 128,
+          "column": 28
         }
       ]
     },
@@ -3253,6 +3294,18 @@
         }
       ]
     },
+    "310fd60fc837b587": {
+      "source": "不改 Grok Build 的程序文件，也不装插件。接入 Grok Build 会改动本机根证书、Grok Build 设置里的 5 个代理项、Grok Build 的登录缓存。每一项的细节在上方 Grok Build 页签的「会改动什么」里。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Guide.vue",
+          "line": 104,
+          "column": 9
+        }
+      ]
+    },
     "311831835d832cf6": {
       "source": "你在 Claude Code 或 Codex 里自己配置过 OTel 导出地址时",
       "kind": "text",
@@ -3274,6 +3327,18 @@
           "file": "src/components/footprint/FootprintDrawer.vue",
           "line": 128,
           "column": 45
+        }
+      ]
+    },
+    "31520133b90ca768": {
+      "source": "在「Grok Build 账号」卡里登录后，插件、Skills、MCP 的请求",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/guide/NetworkList.vue",
+          "line": 49,
+          "column": 11
         }
       ]
     },
@@ -3352,15 +3417,15 @@
         }
       ]
     },
-    "32dd065d313c466a": {
-      "source": "在设置页打开「VibeOne 改过的地方」，点「卸载前清理」：还原 Claude Code、Codex 与 Cursor 的改动，并关掉全部接管开关。",
-      "kind": "text",
-      "placeholders": 0,
+    "33054b02e5468fd4": {
+      "source": "一周里{0}用得最多。圆越大，那个时段用得越多；Grok Build 不记录时段，没有算进来。",
+      "kind": "template",
+      "placeholders": 1,
       "refs": [
         {
-          "file": "src/components/guide/GuideFooter.vue",
-          "line": 24,
-          "column": 11
+          "file": "src/state/annualStory.js",
+          "line": 54,
+          "column": 9
         }
       ]
     },
@@ -3385,6 +3450,30 @@
           "file": "src/state/annualStory.js",
           "line": 24,
           "column": 28
+        }
+      ]
+    },
+    "344944ac0283a2b4": {
+      "source": "会一并移除其中 {0} 个已启用模型，正在用它的工具（Grok Build、Claude Code、Codex）会立刻失去这些模型。",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/views/Models.vue",
+          "line": 302,
+          "column": 14
+        }
+      ]
+    },
+    "3467bc5cb51ef055": {
+      "source": "只统计 Grok Build 经本机代理的请求",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsagePanel.vue",
+          "line": 24,
+          "column": 5
         }
       ]
     },
@@ -3561,6 +3650,18 @@
         }
       ]
     },
+    "373ce55f29dd4c82": {
+      "source": "在设置页打开「VibeOne 改过的地方」，点「卸载前清理」：还原 Claude Code、Codex 与 Grok Build 的改动，并关掉全部接管开关。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/guide/GuideFooter.vue",
+          "line": 24,
+          "column": 11
+        }
+      ]
+    },
     "37a0c127fc25b972": {
       "source": "有效轮次",
       "kind": "text",
@@ -3573,15 +3674,15 @@
         }
       ]
     },
-    "37b850fa211daa79": {
-      "source": "关掉 Cursor 接入即可",
+    "37c7c2524654cd6a": {
+      "source": "自动值只用于 Grok Build；Claude Code、Codex 经本机中继时不按它封顶。",
       "kind": "text",
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/components/guide/NetworkList.vue",
-          "line": 44,
-          "column": 10
+          "file": "src/components/providers/ProviderModelRow.vue",
+          "line": 183,
+          "column": 17
         }
       ]
     },
@@ -3802,6 +3903,18 @@
         }
       ]
     },
+    "3b100a4cfeed152e": {
+      "source": "在 Grok Build 页安装一张系统信任的本机根证书，安装时需要管理员授权。Windows 上这一步还是 Beta。停止服务不会移除它，要移除请到 Grok Build 页。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/onboarding.js",
+          "line": 68,
+          "column": 11
+        }
+      ]
+    },
     "3b224241bd77abf3": {
       "source": "开启实时用量统计",
       "kind": "text",
@@ -3826,15 +3939,15 @@
         }
       ]
     },
-    "3bf54195bf1b4191": {
-      "source": "证书已装好，但 Cursor 只在启动时读取配置，现在开着的这个读不到。\n\n请关掉 Cursor 的全部窗口彻底退出，再重新打开——你接入的模型才会出现在模型列表里。",
+    "3be931e4ab5f9df9": {
+      "source": "Grok Build 已切回本机中继",
       "kind": "text",
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 66,
-          "column": 32
+          "file": "src/components/cursor/RelayModeCard.vue",
+          "line": 29,
+          "column": 29
         }
       ]
     },
@@ -3915,18 +4028,6 @@
         }
       ]
     },
-    "3cc319269f385536": {
-      "source": "Cursor 已切回本机中继",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/cursor/RelayModeCard.vue",
-          "line": 29,
-          "column": 29
-        }
-      ]
-    },
     "3cc493bc5b3b9b51": {
       "source": "新",
       "kind": "text",
@@ -3960,18 +4061,6 @@
           "file": "src/state/onboarding.js",
           "line": 146,
           "column": 11
-        }
-      ]
-    },
-    "3d63d1511d9252d7": {
-      "source": "一周里{0}用得最多。圆越大，那个时段用得越多；Cursor 不记录时段，没有算进来。",
-      "kind": "template",
-      "placeholders": 1,
-      "refs": [
-        {
-          "file": "src/state/annualStory.js",
-          "line": 54,
-          "column": 9
         }
       ]
     },
@@ -4061,6 +4150,18 @@
           "file": "src/components/usage/UsageCacheCard.vue",
           "line": 136,
           "column": 19
+        }
+      ]
+    },
+    "3f85fe591d150143": {
+      "source": "会先停止服务（与点「停止服务」相同），再把 Claude Code、Codex 恢复成本次接管前的状态，删除 Grok Build 设置里仍指向本机中继的代理项、换回 Grok Build 原来的登录，并撤下 Claude 联动。\n\n接管开关保持不变，下次启动服务会重新接管。本机根证书不会移除。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/managedFootprint.js",
+          "line": 94,
+          "column": 25
         }
       ]
     },
@@ -4378,6 +4479,18 @@
         }
       ]
     },
+    "44b6a5ee6b0410d8": {
+      "source": "Grok Build 的历史没有读出来，这份回顾不含 Grok Build。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/AnnualReview.vue",
+          "line": 85,
+          "column": 1
+        }
+      ]
+    },
     "44dcd6ef4f80e2fb": {
       "source": "还没测过",
       "kind": "text",
@@ -4435,6 +4548,18 @@
           "file": "src/components/clients/AdoptExistingBar.vue",
           "line": 107,
           "column": 12
+        }
+      ]
+    },
+    "4538cc9057dc8109": {
+      "source": "在「模型」页填 Base URL 和 Key，拉回模型列表。OpenAI 兼容和 Anthropic 协议的渠道，Grok Build 都能用。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/onboarding.js",
+          "line": 61,
+          "column": 13
         }
       ]
     },
@@ -4515,15 +4640,27 @@
         }
       ]
     },
-    "46f30b94814070fc": {
-      "source": "已关闭 —— Cursor 不经过中继",
+    "46d0cacd09763a8d": {
+      "source": "Grok Build 的登录缓存",
       "kind": "text",
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/components/cursor/RelayModeCard.vue",
-          "line": 42,
-          "column": 143
+          "file": "src/state/onboarding.js",
+          "line": 153,
+          "column": 14
+        }
+      ]
+    },
+    "46dd6de2d04d03f4": {
+      "source": "Grok Build 端口",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Relay.vue",
+          "line": 99,
+          "column": 12
         }
       ]
     },
@@ -4589,18 +4726,6 @@
           "file": "src/state/usageSettingsView.js",
           "line": 30,
           "column": 3
-        }
-      ]
-    },
-    "48b315d33477d55c": {
-      "source": "Cursor 用私有加密协议与官方服务器通信。要让它改用你自己的模型渠道，VibeOne 必须在本机充当中间人 —— 这需要一张由本机签发、且被系统信任的证书。\n\n只解密哪些流量：仅 *.cursor.sh（任意子域）。Cursor 的其余请求以 CONNECT 隧道原样转发，不解密、不落盘 —— VibeOne 只能看到目标主机名和字节数，看不到内容。\n\n会改动什么：不修改操作系统的全局代理设置。VibeOne 会写入 Cursor 的 5 个代理项。遇到冲突会保留原设置并停止写入。停止服务时，只有代理仍指向本机中继，才会移除与写入值相符的项。Cursor 的登录缓存会被改写：中继期间 Cursor 设置页会显示本机占位账号和 Ultra 字样，这不代表你获得了 Cursor 的付费权益；Cursor 的功能开关缓存也会换成本机的一份。停止服务后两者都恢复原样，完全退出并重开 Cursor 后生效。macOS 上还会设置用户级环境变量 NODE_EXTRA_CA_CERTS。本次登录后新启动的 Node 应用可能读取该变量。已有的其他证书路径会保留，停止服务时只清除仍指向 VibeOne 证书的值。停止服务不会移除证书，要移除请点「移除证书」。注意 Cursor 的全部 HTTP 流量都会经由 127.0.0.1:18080，只是非 *.cursor.sh 的部分不解密。\n\n这张证书：每台设备首次使用时独立生成，私钥只存在 ~/.vibeone/data/ca.key（文件权限 600），不随安装包分发、不上传。\n\n能力边界：扩展密钥用法只有服务器认证（serverAuth），且 pathlen:0 不能再签发下级 CA；macOS 上信任策略只勾选 SSL。\n\n撤销：随时点「移除证书」。要手动删除：先在终端执行 security remove-trusted-cert -d ~/.vibeone/data/ca.crt 撤掉信任设置（需要管理员授权），再打开「钥匙串访问」，在「登录」钥匙串里删除 VibeOne Local Relay CA。移除后 Cursor 不再经过本机中继。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 41,
-          "column": 30
         }
       ]
     },
@@ -4865,6 +4990,18 @@
         }
       ]
     },
+    "4cdd0c23fd7199ff": {
+      "source": "中继期间 Grok Build 显示的是本机占位账号；插件市场、Skills 与 MCP 需要一个真实的 Grok Build 账号，只在这里单独登录。这次登录不会改变 Grok Build 窗口里显示的账号，也不影响模型转发。注意：同一台电脑会同时发出占位身份和真实账号的请求，Grok Build 可以把两者关联起来。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/cursor/CursorAccountCard.vue",
+          "line": 18,
+          "column": 1
+        }
+      ]
+    },
     "4ce030d067a08bb0": {
       "source": "钥匙存放在本机的抽屉里",
       "kind": "text",
@@ -4877,15 +5014,15 @@
         }
       ]
     },
-    "4ced276a81124f6b": {
-      "source": "去 Cursor 页调整",
+    "4d765f8c22e9e2b9": {
+      "source": "Grok Build 官方",
       "kind": "text",
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/Relay.vue",
-          "line": 346,
-          "column": 1
+          "file": "src/components/guide/NetworkList.vue",
+          "line": 40,
+          "column": 11
         }
       ]
     },
@@ -4906,18 +5043,6 @@
         }
       ]
     },
-    "4d91e03c6a113eba": {
-      "source": "在「模型」页添加渠道（Provider）。Cursor 通过本机代理和一张本机根证书接入；Claude Code 与 Codex 通过改写各自的配置文件接入，按协议选用渠道。模型请求从这台电脑直接发往你选的渠道，不经过 VibeOne 的服务器。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Guide.vue",
-          "line": 191,
-          "column": 1
-        }
-      ]
-    },
     "4df270f43a3a195a": {
       "source": "实时用量统计",
       "kind": "text",
@@ -4932,18 +5057,6 @@
           "file": "src/components/settings/UsageSettingsSection.vue",
           "line": 133,
           "column": 9
-        }
-      ]
-    },
-    "4ea74225123c6406": {
-      "source": "填 Base URL 和 API Key，拉回模型列表后勾选要用的模型。Cursor 两种协议都能用；Claude Code 只用 Anthropic 协议渠道，Codex 只用 OpenAI 兼容渠道。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/onboarding/StartChecklist.vue",
-          "line": 54,
-          "column": 5
         }
       ]
     },
@@ -4971,6 +5084,18 @@
         }
       ]
     },
+    "4effa42bc05a8aef": {
+      "source": "Grok Build 账号（可选）",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/cursor/CursorAccountCard.vue",
+          "line": 12,
+          "column": 47
+        }
+      ]
+    },
     "4f28ec48398125c0": {
       "source": "待填写",
       "kind": "text",
@@ -4995,18 +5120,6 @@
         }
       ]
     },
-    "4fd3d8bcf47ab989": {
-      "source": "Cursor 的用量按今天的公开价折算。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/state/annualStory.js",
-          "line": 97,
-          "column": 75
-        }
-      ]
-    },
     "4fea0b8b7179c0f7": {
       "source": "Claude Code · Codex 端口",
       "kind": "text",
@@ -5028,18 +5141,6 @@
           "file": "src/state/annualStory.js",
           "line": 52,
           "column": 12
-        }
-      ]
-    },
-    "50552bc167a1d0a4": {
-      "source": "Cursor 账号（可选）",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/cursor/CursorAccountCard.vue",
-          "line": 12,
-          "column": 47
         }
       ]
     },
@@ -5101,18 +5202,6 @@
         }
       ]
     },
-    "518f1782571889ea": {
-      "source": "管理 Cursor 接入",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Relay.vue",
-          "line": 369,
-          "column": 1
-        }
-      ]
-    },
     "51908e524a99d1d4": {
       "source": "启用当前列表",
       "kind": "text",
@@ -5134,18 +5223,6 @@
           "file": "src/state/onboarding.js",
           "line": 104,
           "column": 13
-        }
-      ]
-    },
-    "51ac74c771f982b1": {
-      "source": "开启时 Cursor 的模型请求经本机中继发往你的渠道；关闭后不经过中继，你配置的模型会从 Cursor 里消失。仅影响 Cursor。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/cursor/RelayModeCard.vue",
-          "line": 45,
-          "column": 1
         }
       ]
     },
@@ -5182,18 +5259,6 @@
           "file": "src/components/settings/ConfigBackupSection.vue",
           "line": 90,
           "column": 1
-        }
-      ]
-    },
-    "52ba40f970f3725d": {
-      "source": "在 Cursor 页安装一张系统信任的本机根证书，安装时需要管理员授权。停止服务不会移除它，要移除请到 Cursor 页。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/state/onboarding.js",
-          "line": 69,
-          "column": 11
         }
       ]
     },
@@ -5320,27 +5385,27 @@
         }
       ]
     },
-    "53bbc5d95d42112c": {
-      "source": "你已为 Cursor 关闭中继。",
+    "540898f00a526c24": {
+      "source": "Grok Build 需要一张本机签发的证书才能改用你自己的模型渠道。Claude Code / Codex 不受影响。",
       "kind": "text",
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/Relay.vue",
-          "line": 344,
-          "column": 17
+          "file": "src/state/cursorCaSelectors.js",
+          "line": 44,
+          "column": 37
         }
       ]
     },
-    "5406b0bb3cdf7e54": {
-      "source": "不改 Cursor 的程序文件，也不装插件。接入 Cursor 会改动本机根证书、Cursor 设置里的 5 个代理项、Cursor 的登录缓存。每一项的细节在上方 Cursor 页签的「会改动什么」里。",
+    "5434488192b6b720": {
+      "source": "Grok Build 代理设置",
       "kind": "text",
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/Guide.vue",
-          "line": 104,
-          "column": 9
+          "file": "src/state/managedFootprint.js",
+          "line": 30,
+          "column": 17
         }
       ]
     },
@@ -5497,6 +5562,18 @@
           "file": "src/views/Models.vue",
           "line": 446,
           "column": 84
+        }
+      ]
+    },
+    "56d801014b559e36": {
+      "source": "支持 OpenAI 兼容与 Anthropic 两种协议，官方 API、OpenRouter、中转站、自建网关都能接。Grok Build 两种都能用；Claude Code 只用 Anthropic 协议渠道，Codex 只用 OpenAI 兼容渠道。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Guide.vue",
+          "line": 112,
+          "column": 11
         }
       ]
     },
@@ -5704,18 +5781,6 @@
           "file": "src/state/onboarding.js",
           "line": 125,
           "column": 14
-        }
-      ]
-    },
-    "5ac3b4d4c5bf2f3e": {
-      "source": "Cursor Agent 调用联网搜索时",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/guide/NetworkList.vue",
-          "line": 27,
-          "column": 11
         }
       ]
     },
@@ -5996,18 +6061,6 @@
         }
       ]
     },
-    "5ff17f4d743e3b70": {
-      "source": "证书已装好，但 Cursor 只在启动时读取配置，现在开着的这个读不到。\n\n请按 ⌘Q 完全退出 Cursor（只关窗口不算），再重新打开——你接入的模型才会出现在模型列表里。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 65,
-          "column": 31
-        }
-      ]
-    },
     "601db18ce005d0f1": {
       "source": "指南章节跳转",
       "kind": "text",
@@ -6017,18 +6070,6 @@
           "file": "src/views/Guide.vue",
           "line": 150,
           "column": 12
-        }
-      ]
-    },
-    "603426dc25cd3d23": {
-      "source": "支持 OpenAI 兼容与 Anthropic 两种协议，官方 API、OpenRouter、中转站、自建网关都能接。Cursor 两种都能用；Claude Code 只用 Anthropic 协议渠道，Codex 只用 OpenAI 兼容渠道。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Guide.vue",
-          "line": 112,
-          "column": 11
         }
       ]
     },
@@ -6540,6 +6581,18 @@
         }
       ]
     },
+    "68c3fc97d569e610": {
+      "source": "作用于 VibeOne 自己发出的请求：渠道请求（含本机 Codex 账号）、模型列表与测速、联网搜索与网页抓取、转发给 Grok Build 官方的请求、Grok Build 账号的请求、检查更新与检查价格表、拉取社区价格表，以及转发到你原来配置的 OTel 导出地址。选「手动」时经由你填写的代理，选「直连」时一律直连，环境变量与系统里的代理都不用。本机地址始终直连；Grok Build 未被本机接管、直接放行的连接不受这项设置影响。暂不支持带账号密码的代理地址。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/NetworkProxySection.vue",
+          "line": 99,
+          "column": 1
+        }
+      ]
+    },
     "68d806ab74ceed4c": {
       "source": "社区价格表已更新；未定价和按社区价估算的调用会在后台重算。",
       "kind": "text",
@@ -6766,18 +6819,6 @@
         }
       ]
     },
-    "6c37ddb45869a6a9": {
-      "source": "作用于 VibeOne 自己发出的请求：渠道请求（含本机 Codex 账号）、模型列表与测速、联网搜索与网页抓取、转发给 Cursor 官方的请求、Cursor 账号的请求、检查更新与检查价格表、拉取社区价格表，以及转发到你原来配置的 OTel 导出地址。选「手动」时经由你填写的代理，选「直连」时一律直连，环境变量与系统里的代理都不用。本机地址始终直连；Cursor 未被本机接管、直接放行的连接不受这项设置影响。暂不支持带账号密码的代理地址。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/settings/NetworkProxySection.vue",
-          "line": 99,
-          "column": 1
-        }
-      ]
-    },
     "6c693032c19b3b01": {
       "source": "导出没有生成文件",
       "kind": "text",
@@ -6799,18 +6840,6 @@
           "file": "src/state/uiClients.js",
           "line": 37,
           "column": 35
-        }
-      ]
-    },
-    "6caa91fe5446fd71": {
-      "source": "不改 Cursor 的程序文件，也不装插件。接入 Cursor 会改动本机根证书、Cursor 设置里的 5 个代理项、Cursor 的登录缓存，以及用户级环境变量 NODE_EXTRA_CA_CERTS。每一项的细节在上方 Cursor 页签的「会改动什么」里。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Guide.vue",
-          "line": 105,
-          "column": 9
         }
       ]
     },
@@ -7201,15 +7230,27 @@
         }
       ]
     },
-    "72aa622c2d24741d": {
-      "source": "选好工具后，这里列出剩下的动作：Cursor 要安装本机根证书并完全重开；Claude Code 和 Codex 开始接管后，要新开一个终端会话。",
+    "72a41c33c49d4be7": {
+      "source": "不改 Grok Build 的程序文件，也不装插件。停止服务不会移除证书。",
       "kind": "text",
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/components/onboarding/StartChecklist.vue",
-          "line": 77,
-          "column": 9
+          "file": "src/state/onboarding.js",
+          "line": 163,
+          "column": 35
+        }
+      ]
+    },
+    "72d4c067fe117b87": {
+      "source": "只会退出 VibeOne 中保存的 Grok Build 账号，不会退出 Grok Build 客户端本身。是否继续？",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/composables/useCursorAccount.js",
+          "line": 48,
+          "column": 20
         }
       ]
     },
@@ -7246,6 +7287,23 @@
           "file": "src/components/clients/TierMappingTable.vue",
           "line": 52,
           "column": 9
+        }
+      ]
+    },
+    "7422773a428d2421": {
+      "source": "VibeOne 是独立产品，与 Grok Build、Claude Code 和 Codex 的提供方均无关联，也未获得它们的认可。相关名称与商标归各自所有者。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/guide/GuideFooter.vue",
+          "line": 58,
+          "column": 23
+        },
+        {
+          "file": "src/views/Settings.vue",
+          "line": 277,
+          "column": 1
         }
       ]
     },
@@ -7326,6 +7384,18 @@
         }
       ]
     },
+    "75f7d8e1a0f35d0a": {
+      "source": "改用后这个模型的渠道标识会变：Grok Build 旧会话里引用旧标识的请求会改走最近一次使用的渠道（没有记录时用第一个渠道），建议在 Grok Build 里重新选一次这个模型；Codex 经中继使用时，web_search 这类内置工具会被去掉。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/providers/ModelEndpointFallback.vue",
+          "line": 46,
+          "column": 1
+        }
+      ]
+    },
     "760506491eef1467": {
       "source": "开始日期",
       "kind": "text",
@@ -7359,18 +7429,6 @@
           "file": "src/views/AnnualReview.vue",
           "line": 73,
           "column": 95
-        }
-      ]
-    },
-    "76cdd0bf5d78796b": {
-      "source": "本机统计 · 仅 Cursor 流量",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/cursor/CursorStatCards.vue",
-          "line": 59,
-          "column": 85
         }
       ]
     },
@@ -7455,6 +7513,18 @@
           "file": "src/state/usageSettingsView.js",
           "line": 87,
           "column": 10
+        }
+      ]
+    },
+    "784e83270c714ca8": {
+      "source": "不 patch Grok Build，改了什么都列在这里",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Guide.vue",
+          "line": 102,
+          "column": 12
         }
       ]
     },
@@ -7682,6 +7752,30 @@
         }
       ]
     },
+    "7bef44746c7e873e": {
+      "source": "Grok Build 不经过中继",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/uiClients.js",
+          "line": 64,
+          "column": 64
+        }
+      ]
+    },
+    "7c01b16e4038fa50": {
+      "source": "在 Grok Build 的模型下拉里选你在 VibeOne 启用的模型，发一条消息确认能用。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/onboarding.js",
+          "line": 82,
+          "column": 13
+        }
+      ]
+    },
     "7c26c18390b3ec79": {
       "source": "停用当前列表",
       "kind": "text",
@@ -7718,30 +7812,6 @@
         }
       ]
     },
-    "7dc0e3917938c749": {
-      "source": "在 Cursor 页安装一张系统信任的本机根证书，安装时需要管理员授权。Windows 上这一步还是 Beta。停止服务不会移除它，要移除请到 Cursor 页。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/state/onboarding.js",
-          "line": 68,
-          "column": 11
-        }
-      ]
-    },
-    "7dd1344e0668cca7": {
-      "source": "中继期间 Cursor 显示的是本机占位账号；插件市场、Skills 与 MCP 需要一个真实的 Cursor 账号，只在这里单独登录。这次登录不会改变 Cursor 窗口里显示的账号，也不影响模型转发。注意：同一台电脑会同时发出占位身份和真实账号的请求，Cursor 可以把两者关联起来。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/cursor/CursorAccountCard.vue",
-          "line": 18,
-          "column": 1
-        }
-      ]
-    },
     "7de965b67e92f47a": {
       "source": "配置文件已整份恢复成本次接管前的版本，恢复前的文件已备份",
       "kind": "text",
@@ -7751,18 +7821,6 @@
           "file": "src/state/restoreChoice.js",
           "line": 78,
           "column": 9
-        }
-      ]
-    },
-    "7e3d7b6af6b81405": {
-      "source": "Cursor 设置里的 5 个代理项",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/state/onboarding.js",
-          "line": 149,
-          "column": 14
         }
       ]
     },
@@ -7787,6 +7845,18 @@
           "file": "src/components/usage/local/DonutCard.vue",
           "line": 82,
           "column": 56
+        }
+      ]
+    },
+    "7f07146a3d4dada2": {
+      "source": "Grok Build 用私有加密协议与官方服务器通信。要让它改用你自己的模型渠道，VibeOne 必须在本机充当中间人 —— 这需要一张由本机签发、且被系统信任的证书。\n\n只解密哪些流量：仅 *.cursor.sh（任意子域）。Grok Build 的其余请求以 CONNECT 隧道原样转发，不解密、不落盘 —— VibeOne 只能看到目标主机名和字节数，看不到内容。\n\n会改动什么：不修改操作系统的全局代理设置。VibeOne 会写入 Grok Build 的 5 个代理项。遇到冲突会保留原设置并停止写入。停止服务时，只有代理仍指向本机中继，才会移除与写入值相符的项。Grok Build 的登录缓存会被改写：中继期间 Grok Build 设置页会显示本机占位账号和 Ultra 字样，这不代表你获得了 Grok Build 的付费权益；Grok Build 的功能开关缓存也会换成本机的一份。停止服务后两者都恢复原样，完全退出并重开 Grok Build 后生效。macOS 上还会设置用户级环境变量 NODE_EXTRA_CA_CERTS。本次登录后新启动的 Node 应用可能读取该变量。已有的其他证书路径会保留，停止服务时只清除仍指向 VibeOne 证书的值。停止服务不会移除证书，要移除请点「移除证书」。注意 Grok Build 的全部 HTTP 流量都会经由 127.0.0.1:18080，只是非 *.cursor.sh 的部分不解密。\n\n这张证书：每台设备首次使用时独立生成，私钥只存在 ~/.vibeone/data/ca.key（文件权限 600），不随安装包分发、不上传。\n\n授权预告：检测到残留证书，本次会先清理再安装。macOS 上清理与安装可能连续弹出多次系统授权确认（每张证书各一次，系统限制无法合并）。\n\n能力边界：扩展密钥用法只有服务器认证（serverAuth），且 pathlen:0 不能再签发下级 CA；macOS 上信任策略只勾选 SSL。\n\n撤销：随时点「移除证书」。要手动删除：先在终端执行 security remove-trusted-cert -d ~/.vibeone/data/ca.crt 撤掉信任设置（需要管理员授权），再打开「钥匙串访问」，在「登录」钥匙串里删除 VibeOne Local Relay CA。移除后 Grok Build 不再经过本机中继。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/cursor/CursorCertificateCard.vue",
+          "line": 43,
+          "column": 43
         }
       ]
     },
@@ -7959,30 +8029,6 @@
         }
       ]
     },
-    "81f9b6c28a129385": {
-      "source": "只统计 Cursor 经本机代理的请求",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/usage/UsagePanel.vue",
-          "line": 24,
-          "column": 5
-        }
-      ]
-    },
-    "8258d7864ec7fd85": {
-      "source": "你的 Cursor 账号凭据",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/guide/NetworkList.vue",
-          "line": 50,
-          "column": 12
-        }
-      ]
-    },
     "826cabed58e4bcea": {
       "source": "最近失败与诊断信息",
       "kind": "text",
@@ -7992,30 +8038,6 @@
           "file": "src/components/diagnostics/DiagnosticsDrawer.vue",
           "line": 20,
           "column": 42
-        }
-      ]
-    },
-    "834c0a47c4166fcd": {
-      "source": "Cursor 用量 →",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/UsageLocal.vue",
-          "line": 252,
-          "column": 18
-        }
-      ]
-    },
-    "8377a3b4cf11c1ae": {
-      "source": "证书已安装，Cursor 接管未完成",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 119,
-          "column": 16
         }
       ]
     },
@@ -8289,18 +8311,6 @@
         }
       ]
     },
-    "8716e1344b0daddb": {
-      "source": "Cursor 官方",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/guide/NetworkList.vue",
-          "line": 40,
-          "column": 11
-        }
-      ]
-    },
     "87444c9441b666eb": {
       "source": "不点就不会发",
       "kind": "text",
@@ -8332,6 +8342,30 @@
           "file": "src/views/Relay.vue",
           "line": 357,
           "column": 21
+        }
+      ]
+    },
+    "877c7a1ffe6c1412": {
+      "source": "证书已装好，但 Grok Build 只在启动时读取配置，现在开着的这个读不到。\n\n请按 ⌘Q 完全退出 Grok Build（只关窗口不算），再重新打开——你接入的模型才会出现在模型列表里。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/cursor/CursorCertificateCard.vue",
+          "line": 65,
+          "column": 31
+        }
+      ]
+    },
+    "87b4cc1f34eea83d": {
+      "source": "Grok Build 设置里的 5 个代理项",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/onboarding.js",
+          "line": 149,
+          "column": 14
         }
       ]
     },
@@ -8371,6 +8405,18 @@
         }
       ]
     },
+    "893b19d8eb2a04d0": {
+      "source": "代理接入 · 服务运行时生效：先安装本机根证书，再完全退出并重开 Grok Build",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/CursorClient.vue",
+          "line": 69,
+          "column": 48
+        }
+      ]
+    },
     "895cd52fbbb64cd4": {
       "source": "结束日期",
       "kind": "text",
@@ -8407,6 +8453,18 @@
         }
       ]
     },
+    "8a11d71dad812c63": {
+      "source": "接管、Grok Build 代理设置与证书；可以全部还原或卸载前清理",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/footprint/FootprintSettingsRow.vue",
+          "line": 14,
+          "column": 52
+        }
+      ]
+    },
     "8a4ef3e48e4e8a5a": {
       "source": "已开启",
       "kind": "text",
@@ -8428,6 +8486,18 @@
           "file": "src/components/usage/local/RecordsTable.vue",
           "line": 120,
           "column": 8
+        }
+      ]
+    },
+    "8a882e2f6db6021b": {
+      "source": "重开 Grok Build",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/cursor/CursorCertificateCard.vue",
+          "line": 151,
+          "column": 13
         }
       ]
     },
@@ -8674,6 +8744,18 @@
         }
       ]
     },
+    "8e4b8f4354b7ec9c": {
+      "source": "只统计 Grok Build 流量，Claude Code 与 Codex 的请求不计入",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/UsageDailyTable.vue",
+          "line": 76,
+          "column": 13
+        }
+      ]
+    },
     "8e7e90a5af6a13db": {
       "source": "接管中...",
       "kind": "text",
@@ -8734,23 +8816,6 @@
         }
       ]
     },
-    "8fb82e3e9f7450ba": {
-      "source": "移除后 Cursor 不再经过本机中继，Claude Code / Codex 不受影响。\n\n随时可以重新安装。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 51,
-          "column": 31
-        },
-        {
-          "file": "src/state/managedFootprint.js",
-          "line": 128,
-          "column": 28
-        }
-      ]
-    },
     "8fc796c3f6653880": {
       "source": "历史图片位置",
       "kind": "text",
@@ -8796,6 +8861,18 @@
           "file": "src/components/cursor/CursorAccountCard.vue",
           "line": 29,
           "column": 16
+        }
+      ]
+    },
+    "901bda263419169f": {
+      "source": "在「模型」页添加渠道（Provider）。Grok Build 通过本机代理和一张本机根证书接入；Claude Code 与 Codex 通过改写各自的配置文件接入，按协议选用渠道。模型请求从这台电脑直接发往你选的渠道，不经过 VibeOne 的服务器。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Guide.vue",
+          "line": 191,
+          "column": 1
         }
       ]
     },
@@ -8861,6 +8938,18 @@
           "file": "src/components/providers/ProviderDrawer.vue",
           "line": 370,
           "column": 1
+        }
+      ]
+    },
+    "90e179af971cf797": {
+      "source": "关闭后 Grok Build 不再经过本机中继，你配置的模型会从 Grok Build 里消失；不影响 Claude Code 与 Codex。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/cursor/RelayModeCard.vue",
+          "line": 19,
+          "column": 16
         }
       ]
     },
@@ -8999,6 +9088,18 @@
         }
       ]
     },
+    "9312b4715a064ef8": {
+      "source": "不改 Grok Build 的程序文件，也不装插件。接入 Grok Build 会改动本机根证书、Grok Build 设置里的 5 个代理项、Grok Build 的登录缓存，以及用户级环境变量 NODE_EXTRA_CA_CERTS。每一项的细节在上方 Grok Build 页签的「会改动什么」里。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Guide.vue",
+          "line": 105,
+          "column": 9
+        }
+      ]
+    },
     "932056285e75c5e5": {
       "source": "各工具怎么接",
       "kind": "text",
@@ -9092,18 +9193,6 @@
           "file": "src/state/managedFootprint.js",
           "line": 57,
           "column": 58
-        }
-      ]
-    },
-    "941ac3dd9c12e484": {
-      "source": "Cursor 登录缓存",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/state/managedFootprint.js",
-          "line": 49,
-          "column": 28
         }
       ]
     },
@@ -9278,30 +9367,6 @@
         }
       ]
     },
-    "97c999f9f60853f0": {
-      "source": "不改 Cursor 的程序文件，也不装插件。停止服务不会移除证书。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/state/onboarding.js",
-          "line": 163,
-          "column": 35
-        }
-      ]
-    },
-    "97d646d0debe57da": {
-      "source": "Cursor 账号",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/composables/useCursorAccount.js",
-          "line": 23,
-          "column": 79
-        }
-      ]
-    },
     "986678eccf56dc28": {
       "source": "服务状态更新中，请稍后再试",
       "kind": "text",
@@ -9343,18 +9408,6 @@
         }
       ]
     },
-    "98ae237fa72df3a2": {
-      "source": "Cursor 的模型请求经本机代理转发，不改 Cursor 的程序文件，也不装插件。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/cursor/CursorAccessCard.vue",
-          "line": 37,
-          "column": 1
-        }
-      ]
-    },
     "98b0b2a0b84db43d": {
       "source": "最大输出 {0}",
       "kind": "template",
@@ -9364,6 +9417,18 @@
           "file": "src/state/modelCapabilities.js",
           "line": 74,
           "column": 25
+        }
+      ]
+    },
+    "98c55af3da42994d": {
+      "source": "还没安装本机根证书，你的模型暂时不会出现在 Grok Build 里。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Relay.vue",
+          "line": 330,
+          "column": 17
         }
       ]
     },
@@ -9451,15 +9516,15 @@
         }
       ]
     },
-    "9b3d1821e5d76a5a": {
-      "source": "Cursor 页签",
+    "9b4ef6a7fa8be4fe": {
+      "source": "本机统计 · 仅 Grok Build 流量",
       "kind": "text",
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/CursorClient.vue",
-          "line": 80,
-          "column": 75
+          "file": "src/components/cursor/CursorStatCards.vue",
+          "line": 59,
+          "column": 85
         }
       ]
     },
@@ -9520,6 +9585,18 @@
           "file": "src/components/clients/TakeoverControls.vue",
           "line": 142,
           "column": 67
+        }
+      ]
+    },
+    "9c0b7d22395f0a19": {
+      "source": "Grok Build 用量 →",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/UsageLocal.vue",
+          "line": 252,
+          "column": 18
         }
       ]
     },
@@ -9655,15 +9732,15 @@
         }
       ]
     },
-    "9ecba9545e22caa9": {
-      "source": "Cursor 不再经过本机中继",
+    "9e1fc9ff543da819": {
+      "source": "管理 Grok Build 接入",
       "kind": "text",
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/components/cursor/RelayModeCard.vue",
-          "line": 29,
-          "column": 48
+          "file": "src/views/Relay.vue",
+          "line": 369,
+          "column": 1
         }
       ]
     },
@@ -9729,6 +9806,18 @@
           "file": "src/views/Settings.vue",
           "line": 198,
           "column": 52
+        }
+      ]
+    },
+    "9fb08f6a3c2e7d28": {
+      "source": "我已在 Grok Build 里用上了",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/onboarding/StartChecklist.vue",
+          "line": 183,
+          "column": 18
         }
       ]
     },
@@ -9866,6 +9955,18 @@
           "file": "src/components/guide/NetworkList.vue",
           "line": 57,
           "column": 12
+        }
+      ]
+    },
+    "a12fc6a35ddc3776": {
+      "source": "在 Grok Build 页移除本机根证书。若无法打开应用，手动移除证书。运行 certlm.msc，在「受信任的根证书颁发机构 › 证书」里删除 VibeOne Local Relay CA。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/guide/GuideFooter.vue",
+          "line": 19,
+          "column": 15
         }
       ]
     },
@@ -10047,18 +10148,6 @@
         }
       ]
     },
-    "a3f9965d89e31134": {
-      "source": "只统计 Cursor 经本机代理的请求 · 更新于 {0}",
-      "kind": "template",
-      "placeholders": 1,
-      "refs": [
-        {
-          "file": "src/components/usage/UsagePanel.vue",
-          "line": 23,
-          "column": 5
-        }
-      ]
-    },
     "a4301bec4f2c422f": {
       "source": "正在下载 v",
       "kind": "text",
@@ -10068,6 +10157,18 @@
           "file": "src/views/Settings.vue",
           "line": 251,
           "column": 21
+        }
+      ]
+    },
+    "a43a7751ed87570c": {
+      "source": "在 Grok Build 页安装一张系统信任的本机根证书，安装时需要管理员授权。停止服务不会移除它，要移除请到 Grok Build 页。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/onboarding.js",
+          "line": 69,
+          "column": 11
         }
       ]
     },
@@ -10208,18 +10309,6 @@
           "file": "src/views/Models.vue",
           "line": 425,
           "column": 17
-        }
-      ]
-    },
-    "a62e6a2b5ed603a8": {
-      "source": "扫描 Claude Code、Codex 在这台电脑上的历史记录，按模型和项目估算 token 与费用。Cursor 的用量在 Cursor 页单独统计。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Guide.vue",
-          "line": 122,
-          "column": 11
         }
       ]
     },
@@ -10368,6 +10457,18 @@
         }
       ]
     },
+    "a8debead066bdfa6": {
+      "source": "证书已安装，Grok Build 接管未完成",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/cursor/CursorCertificateCard.vue",
+          "line": 119,
+          "column": 16
+        }
+      ]
+    },
     "a8f6928191853aa0": {
       "source": "还没有读到价格表",
       "kind": "text",
@@ -10377,18 +10478,6 @@
           "file": "src/state/usageSettingsView.js",
           "line": 64,
           "column": 24
-        }
-      ]
-    },
-    "a9029df490b76fc2": {
-      "source": "在「Cursor 账号」卡里登录后，插件、Skills、MCP 的请求",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/guide/NetworkList.vue",
-          "line": 49,
-          "column": 11
         }
       ]
     },
@@ -10454,18 +10543,6 @@
           "file": "src/state/managedFootprint.js",
           "line": 66,
           "column": 56
-        }
-      ]
-    },
-    "a9e2969d522e2eb3": {
-      "source": "在 Cursor 页移除本机根证书。若无法打开应用，手动移除证书。先在终端执行 {0} 撤掉信任设置（需要管理员授权），再打开「钥匙串访问」，在「登录」钥匙串里删除 VibeOne Local Relay CA。",
-      "kind": "template",
-      "placeholders": 1,
-      "refs": [
-        {
-          "file": "src/components/guide/GuideFooter.vue",
-          "line": 21,
-          "column": 13
         }
       ]
     },
@@ -10672,18 +10749,6 @@
         }
       ]
     },
-    "ad6dfa8a9d1cdb06": {
-      "source": "Cursor（新版名为 Grok Build）只在启动时读取代理和证书。按 ⌘Q 退出，再重新打开；只关窗口不算。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/state/onboarding.js",
-          "line": 77,
-          "column": 11
-        }
-      ]
-    },
     "ad9747deab0974da": {
       "source": "VibeOne {0} 年度回顾",
       "kind": "template",
@@ -10708,6 +10773,18 @@
         }
       ]
     },
+    "adb508e7d722b33d": {
+      "source": "Grok Build 显示名称",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/providers/ProviderModelRow.vue",
+          "line": 140,
+          "column": 48
+        }
+      ]
+    },
     "adbb78f881627a6d": {
       "source": "每日趋势",
       "kind": "text",
@@ -10729,18 +10806,6 @@
           "file": "src/components/cursor/CursorStatCards.vue",
           "line": 44,
           "column": 5
-        }
-      ]
-    },
-    "adc4e2a205ab4cc8": {
-      "source": "完全退出并重开 Cursor",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/state/onboarding.js",
-          "line": 74,
-          "column": 14
         }
       ]
     },
@@ -10934,6 +10999,30 @@
         }
       ]
     },
+    "b0fe74dcd1bbdd95": {
+      "source": "Grok Build 原有的请求，但 Authorization 换成本机占位 token",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/guide/NetworkList.vue",
+          "line": 43,
+          "column": 12
+        }
+      ]
+    },
+    "b10890345b7e7eb8": {
+      "source": "你的 Grok Build 账号凭据",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/guide/NetworkList.vue",
+          "line": 50,
+          "column": 12
+        }
+      ]
+    },
     "b192d8d149d0c13b": {
       "source": "例如：OpenAI 官方",
       "kind": "text",
@@ -10943,6 +11032,18 @@
           "file": "src/components/providers/ProviderDrawer.vue",
           "line": 332,
           "column": 46
+        }
+      ]
+    },
+    "b197c666f826ec6f": {
+      "source": "Grok Build 只在启动时读取代理和证书。关掉它的全部窗口，再重新打开。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/onboarding.js",
+          "line": 76,
+          "column": 11
         }
       ]
     },
@@ -10980,18 +11081,6 @@
         }
       ]
     },
-    "b1ca670024d3a03d": {
-      "source": "该平台暂不支持自动安装 CA，需手动导入后 Cursor 才能中继。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/state/cursorCaSelectors.js",
-          "line": 42,
-          "column": 39
-        }
-      ]
-    },
     "b2229dc854105e4f": {
       "source": "模型与渠道",
       "kind": "text",
@@ -11001,18 +11090,6 @@
           "file": "src/views/Models.vue",
           "line": 398,
           "column": 89
-        }
-      ]
-    },
-    "b2613c07bb3585dc": {
-      "source": "Cursor（新版名为 Grok Build）只在启动时读取代理和证书。关掉它的全部窗口，再重新打开。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/state/onboarding.js",
-          "line": 76,
-          "column": 11
         }
       ]
     },
@@ -11117,15 +11194,15 @@
         }
       ]
     },
-    "b4a11e5dd0f650d9": {
-      "source": "Windows 上的证书安装还是 Beta。如需手动删除：运行 certlm.msc，在「受信任的根证书颁发机构 › 证书」里删除 VibeOne Local Relay CA。\n\nCursor 用私有加密协议与官方服务器通信。要让它改用你自己的模型渠道，VibeOne 必须在本机充当中间人 —— 这需要一张由本机签发、且被系统信任的证书。\n\n只解密哪些流量：仅 *.cursor.sh（任意子域）。Cursor 的其余请求以 CONNECT 隧道原样转发，不解密、不落盘 —— VibeOne 只能看到目标主机名和字节数，看不到内容。\n\n会改动什么：不修改操作系统的全局代理设置。VibeOne 会写入 Cursor 的 5 个代理项。遇到冲突会保留原设置并停止写入。停止服务时，只有代理仍指向本机中继，才会移除与写入值相符的项。Cursor 的登录缓存会被改写：中继期间 Cursor 设置页会显示本机占位账号和 Ultra 字样，这不代表你获得了 Cursor 的付费权益；Cursor 的功能开关缓存也会换成本机的一份。停止服务后两者都恢复原样，完全退出并重开 Cursor 后生效。停止服务不会移除证书，要移除请点「移除证书」。注意 Cursor 的全部 HTTP 流量都会经由 127.0.0.1:18080，只是非 *.cursor.sh 的部分不解密。\n\n这张证书：每台设备首次使用时独立生成，私钥只存在 %USERPROFILE%\\.vibeone\\data\\ca.key（文件权限 600），不随安装包分发、不上传。\n\n授权预告：检测到残留证书，本次会先清理再安装。Windows 上清理与安装合并成一次管理员授权（UAC）。\n\n能力边界：扩展密钥用法只有服务器认证（serverAuth），且 pathlen:0 不能再签发下级 CA；证书装进本机 Root 证书存储 —— 影响这台电脑的所有用户，安装与移除都需要管理员授权（UAC）。\n\n撤销：随时点「移除证书」，或按开头的方法在 certlm.msc 里手动删除。移除后 Cursor 不再经过本机中继。",
+    "b5023c38aa0acfda": {
+      "source": "你的渠道，接入 Grok Build、Claude Code 和 Codex",
       "kind": "text",
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 47,
-          "column": 44
+          "file": "src/views/Guide.vue",
+          "line": 27,
+          "column": 20
         }
       ]
     },
@@ -11155,18 +11232,6 @@
           "file": "src/state/diagnosticsView.js",
           "line": 48,
           "column": 61
-        }
-      ]
-    },
-    "b5482aea96a173cf": {
-      "source": "你的渠道，接入 Cursor、Claude Code 和 Codex",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Guide.vue",
-          "line": 27,
-          "column": 20
         }
       ]
     },
@@ -11211,6 +11276,18 @@
         }
       ]
     },
+    "b5f30f997bc3a481": {
+      "source": "Grok Build Agent 调用联网搜索时",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/guide/NetworkList.vue",
+          "line": 27,
+          "column": 11
+        }
+      ]
+    },
     "b640615da7590486": {
       "source": "VibeOne 还会在 ~/.claude/settings.json 写入一组 OTel 导出设置，让 Claude Code 把用量指标和工具调用细节发到本机 127.0.0.1:18082。生效期间会暂时移除你在这个文件里自己设置的 OTEL_LOG_USER_PROMPTS 等记录内容的开关，撤下这段设置时恢复你原来的值；在别处（例如环境变量或项目设置）自己打开的不受影响，提示词原文会照你的设置被记录并转发。你没有自己配置过 OTel 导出地址时，这些数据不出本机；配置过的话，VibeOne 会把它们转发到你原来的地址。",
       "kind": "text",
@@ -11232,18 +11309,6 @@
           "file": "src/components/providers/LocalAccountCard.vue",
           "line": 128,
           "column": 99
-        }
-      ]
-    },
-    "b6646e54e355e6c7": {
-      "source": "会把 Claude Code、Codex 恢复成本次接管前的状态，删除 Cursor 设置里仍指向本机中继的代理项、换回 Cursor 原来的登录，并撤下 Claude 联动。\n\n接管开关保持不变，下次启动服务会重新接管。本机根证书不会移除。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/state/managedFootprint.js",
-          "line": 95,
-          "column": 25
         }
       ]
     },
@@ -11297,6 +11362,18 @@
           "file": "src/components/footprint/FootprintDrawer.vue",
           "line": 103,
           "column": 75
+        }
+      ]
+    },
+    "b80346d626f89803": {
+      "source": "中继期间 Grok Build 设置页会显示本机占位账号和 Ultra 字样，这不代表你获得了 Grok Build 的付费权益；Grok Build 的功能开关缓存也会换成本机的一份。停止服务后两者都恢复原样，完全退出并重开 Grok Build 后生效。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/onboarding.js",
+          "line": 154,
+          "column": 13
         }
       ]
     },
@@ -11377,18 +11454,6 @@
         }
       ]
     },
-    "b951d2bc45486f5c": {
-      "source": "Cursor 代理设置",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/state/managedFootprint.js",
-          "line": 30,
-          "column": 17
-        }
-      ]
-    },
     "b9670c85a4ab939e": {
       "source": "路由",
       "kind": "text",
@@ -11398,6 +11463,18 @@
           "file": "src/state/diagnosticsView.js",
           "line": 37,
           "column": 28
+        }
+      ]
+    },
+    "b970b3c3c6ec854c": {
+      "source": "Grok Build 不再经过本机中继",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/cursor/RelayModeCard.vue",
+          "line": 29,
+          "column": 52
         }
       ]
     },
@@ -11456,6 +11533,18 @@
           "file": "src/views/Relay.vue",
           "line": 147,
           "column": 79
+        }
+      ]
+    },
+    "ba6f59c616ce06d1": {
+      "source": "Grok Build 页签",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/CursorClient.vue",
+          "line": 80,
+          "column": 75
         }
       ]
     },
@@ -11791,6 +11880,18 @@
         }
       ]
     },
+    "c228be9858af86b7": {
+      "source": "Windows 上的证书安装还是 Beta。如需手动删除：运行 certlm.msc，在「受信任的根证书颁发机构 › 证书」里删除 VibeOne Local Relay CA。\n\nGrok Build 用私有加密协议与官方服务器通信。要让它改用你自己的模型渠道，VibeOne 必须在本机充当中间人 —— 这需要一张由本机签发、且被系统信任的证书。\n\n只解密哪些流量：仅 *.cursor.sh（任意子域）。Grok Build 的其余请求以 CONNECT 隧道原样转发，不解密、不落盘 —— VibeOne 只能看到目标主机名和字节数，看不到内容。\n\n会改动什么：不修改操作系统的全局代理设置。VibeOne 会写入 Grok Build 的 5 个代理项。遇到冲突会保留原设置并停止写入。停止服务时，只有代理仍指向本机中继，才会移除与写入值相符的项。Grok Build 的登录缓存会被改写：中继期间 Grok Build 设置页会显示本机占位账号和 Ultra 字样，这不代表你获得了 Grok Build 的付费权益；Grok Build 的功能开关缓存也会换成本机的一份。停止服务后两者都恢复原样，完全退出并重开 Grok Build 后生效。停止服务不会移除证书，要移除请点「移除证书」。注意 Grok Build 的全部 HTTP 流量都会经由 127.0.0.1:18080，只是非 *.cursor.sh 的部分不解密。\n\n这张证书：每台设备首次使用时独立生成，私钥只存在 %USERPROFILE%\\.vibeone\\data\\ca.key（文件权限 600），不随安装包分发、不上传。\n\n能力边界：扩展密钥用法只有服务器认证（serverAuth），且 pathlen:0 不能再签发下级 CA；证书装进本机 Root 证书存储 —— 影响这台电脑的所有用户，安装与移除都需要管理员授权（UAC）。\n\n撤销：随时点「移除证书」，或按开头的方法在 certlm.msc 里手动删除。移除后 Grok Build 不再经过本机中继。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/cursor/CursorCertificateCard.vue",
+          "line": 45,
+          "column": 31
+        }
+      ]
+    },
     "c26e3306c1373574": {
       "source": "输出 TOKEN",
       "kind": "text",
@@ -11894,18 +11995,6 @@
           "file": "src/state/managedFootprint.js",
           "line": 133,
           "column": 19
-        }
-      ]
-    },
-    "c321e727d46f3f8d": {
-      "source": "只会退出 VibeOne 中保存的 Cursor 账号，不会退出 Cursor 客户端本身。是否继续？",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/composables/useCursorAccount.js",
-          "line": 48,
-          "column": 20
         }
       ]
     },
@@ -12181,30 +12270,6 @@
           "file": "src/components/usage/UsageCacheCard.vue",
           "line": 55,
           "column": 7
-        }
-      ]
-    },
-    "c7055351acc53a06": {
-      "source": "接管、Cursor 代理设置与证书；可以全部还原或卸载前清理",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/footprint/FootprintSettingsRow.vue",
-          "line": 14,
-          "column": 52
-        }
-      ]
-    },
-    "c7254155b5f09d35": {
-      "source": "改用后这个模型的渠道标识会变：Cursor 旧会话里引用旧标识的请求会改走最近一次使用的渠道（没有记录时用第一个渠道），建议在 Cursor 里重新选一次这个模型；Codex 经中继使用时，web_search 这类内置工具会被去掉。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/providers/ModelEndpointFallback.vue",
-          "line": 46,
-          "column": 1
         }
       ]
     },
@@ -12533,6 +12598,18 @@
         }
       ]
     },
+    "ccd2c572a77b8125": {
+      "source": "填 Base URL 和 API Key，拉回模型列表后勾选要用的模型。Grok Build 两种协议都能用；Claude Code 只用 Anthropic 协议渠道，Codex 只用 OpenAI 兼容渠道。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/onboarding/StartChecklist.vue",
+          "line": 54,
+          "column": 5
+        }
+      ]
+    },
     "ccd53c639d5ed393": {
       "source": "已有扫描正在运行;本次任务会自动接续。",
       "kind": "text",
@@ -12554,6 +12631,18 @@
           "file": "src/views/Models.vue",
           "line": 569,
           "column": 24
+        }
+      ]
+    },
+    "cd17a7a643ed0662": {
+      "source": "扫描 Claude Code、Codex 在这台电脑上的历史记录，按模型和项目估算 token 与费用。Grok Build 的用量在 Grok Build 页单独统计。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Guide.vue",
+          "line": 122,
+          "column": 11
         }
       ]
     },
@@ -12610,18 +12699,6 @@
         }
       ]
     },
-    "cdc33c7f624823bb": {
-      "source": "不 patch Cursor，改了什么都列在这里",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Guide.vue",
-          "line": 102,
-          "column": 12
-        }
-      ]
-    },
     "cdd3d9aa1168bf1b": {
       "source": "新发现",
       "kind": "text",
@@ -12660,6 +12737,18 @@
           "file": "src/components/usage/local/ScanBanner.vue",
           "line": 19,
           "column": 41
+        }
+      ]
+    },
+    "ce22f34e7eb3caf7": {
+      "source": "Grok Build 的数据来自经过 VibeOne 的请求，日期按 UTC。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/annualStory.js",
+          "line": 111,
+          "column": 18
         }
       ]
     },
@@ -12725,18 +12814,6 @@
           "file": "src/components/clients/ClientSummaryBar.vue",
           "line": 43,
           "column": 23
-        }
-      ]
-    },
-    "cfadb17e737b3b0f": {
-      "source": "还没安装本机根证书，你的模型暂时不会出现在 Cursor 里。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Relay.vue",
-          "line": 330,
-          "column": 17
         }
       ]
     },
@@ -12882,18 +12959,6 @@
         }
       ]
     },
-    "d167de40695ff05d": {
-      "source": "在 Cursor 的模型下拉里选你在 VibeOne 启用的模型，发一条消息确认能用。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/state/onboarding.js",
-          "line": 82,
-          "column": 13
-        }
-      ]
-    },
     "d1c24d027ffcaafc": {
       "source": "选择编程工具",
       "kind": "text",
@@ -12956,6 +13021,18 @@
           "file": "src/state/appState.js",
           "line": 694,
           "column": 14
+        }
+      ]
+    },
+    "d21407e13325b305": {
+      "source": "关掉 Grok Build 接入即可",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/guide/NetworkList.vue",
+          "line": 44,
+          "column": 10
         }
       ]
     },
@@ -13251,18 +13328,6 @@
         }
       ]
     },
-    "d68347824ad75d19": {
-      "source": "Cursor 用私有加密协议与官方服务器通信。要让它改用你自己的模型渠道，VibeOne 必须在本机充当中间人 —— 这需要一张由本机签发、且被系统信任的证书。\n\n只解密哪些流量：仅 *.cursor.sh（任意子域）。Cursor 的其余请求以 CONNECT 隧道原样转发，不解密、不落盘 —— VibeOne 只能看到目标主机名和字节数，看不到内容。\n\n会改动什么：不修改操作系统的全局代理设置。VibeOne 会写入 Cursor 的 5 个代理项。遇到冲突会保留原设置并停止写入。停止服务时，只有代理仍指向本机中继，才会移除与写入值相符的项。Cursor 的登录缓存会被改写：中继期间 Cursor 设置页会显示本机占位账号和 Ultra 字样，这不代表你获得了 Cursor 的付费权益；Cursor 的功能开关缓存也会换成本机的一份。停止服务后两者都恢复原样，完全退出并重开 Cursor 后生效。macOS 上还会设置用户级环境变量 NODE_EXTRA_CA_CERTS。本次登录后新启动的 Node 应用可能读取该变量。已有的其他证书路径会保留，停止服务时只清除仍指向 VibeOne 证书的值。停止服务不会移除证书，要移除请点「移除证书」。注意 Cursor 的全部 HTTP 流量都会经由 127.0.0.1:18080，只是非 *.cursor.sh 的部分不解密。\n\n这张证书：每台设备首次使用时独立生成，私钥只存在 ~/.vibeone/data/ca.key（文件权限 600），不随安装包分发、不上传。\n\n授权预告：检测到残留证书，本次会先清理再安装。macOS 上清理与安装可能连续弹出多次系统授权确认（每张证书各一次，系统限制无法合并）。\n\n能力边界：扩展密钥用法只有服务器认证（serverAuth），且 pathlen:0 不能再签发下级 CA；macOS 上信任策略只勾选 SSL。\n\n撤销：随时点「移除证书」。要手动删除：先在终端执行 security remove-trusted-cert -d ~/.vibeone/data/ca.crt 撤掉信任设置（需要管理员授权），再打开「钥匙串访问」，在「登录」钥匙串里删除 VibeOne Local Relay CA。移除后 Cursor 不再经过本机中继。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 43,
-          "column": 43
-        }
-      ]
-    },
     "d69425b624a486ee": {
       "source": "本次未返回",
       "kind": "text",
@@ -13301,6 +13366,18 @@
           "file": "src/state/requestDiagnostics.js",
           "line": 6,
           "column": 21
+        }
+      ]
+    },
+    "d72b4cdc1b870aa8": {
+      "source": "开启时 Grok Build 的模型请求经本机中继发往你的渠道；关闭后不经过中继，你配置的模型会从 Grok Build 里消失。仅影响 Grok Build。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/cursor/RelayModeCard.vue",
+          "line": 45,
+          "column": 1
         }
       ]
     },
@@ -13398,18 +13475,6 @@
         }
       ]
     },
-    "d9167a0760c9fe3a": {
-      "source": "我已在 Cursor 里用上了",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/onboarding/StartChecklist.vue",
-          "line": 183,
-          "column": 18
-        }
-      ]
-    },
     "d942a23711d1ef13": {
       "source": "统计完成，数字已是精确值；之后每次启动只增量扫描变化的文件。",
       "kind": "text",
@@ -13478,7 +13543,7 @@
         {
           "file": "src/state/annualStory.js",
           "line": 8,
-          "column": 93
+          "column": 97
         }
       ]
     },
@@ -13491,6 +13556,18 @@
           "file": "src/components/usage/UsageDailyTable.vue",
           "line": 22,
           "column": 32
+        }
+      ]
+    },
+    "dae8876204e6db3f": {
+      "source": "直连 Grok Build 模式",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/appState.js",
+          "line": 72,
+          "column": 12
         }
       ]
     },
@@ -13556,6 +13633,18 @@
           "file": "src/state/usageLocalModel.js",
           "line": 250,
           "column": 35
+        }
+      ]
+    },
+    "db6c0cd3af68014b": {
+      "source": "Windows 上的证书安装还是 Beta。如需手动删除：运行 certlm.msc，在「受信任的根证书颁发机构 › 证书」里删除 VibeOne Local Relay CA。\n\nGrok Build 用私有加密协议与官方服务器通信。要让它改用你自己的模型渠道，VibeOne 必须在本机充当中间人 —— 这需要一张由本机签发、且被系统信任的证书。\n\n只解密哪些流量：仅 *.cursor.sh（任意子域）。Grok Build 的其余请求以 CONNECT 隧道原样转发，不解密、不落盘 —— VibeOne 只能看到目标主机名和字节数，看不到内容。\n\n会改动什么：不修改操作系统的全局代理设置。VibeOne 会写入 Grok Build 的 5 个代理项。遇到冲突会保留原设置并停止写入。停止服务时，只有代理仍指向本机中继，才会移除与写入值相符的项。Grok Build 的登录缓存会被改写：中继期间 Grok Build 设置页会显示本机占位账号和 Ultra 字样，这不代表你获得了 Grok Build 的付费权益；Grok Build 的功能开关缓存也会换成本机的一份。停止服务后两者都恢复原样，完全退出并重开 Grok Build 后生效。停止服务不会移除证书，要移除请点「移除证书」。注意 Grok Build 的全部 HTTP 流量都会经由 127.0.0.1:18080，只是非 *.cursor.sh 的部分不解密。\n\n这张证书：每台设备首次使用时独立生成，私钥只存在 %USERPROFILE%\\.vibeone\\data\\ca.key（文件权限 600），不随安装包分发、不上传。\n\n授权预告：检测到残留证书，本次会先清理再安装。Windows 上清理与安装合并成一次管理员授权（UAC）。\n\n能力边界：扩展密钥用法只有服务器认证（serverAuth），且 pathlen:0 不能再签发下级 CA；证书装进本机 Root 证书存储 —— 影响这台电脑的所有用户，安装与移除都需要管理员授权（UAC）。\n\n撤销：随时点「移除证书」，或按开头的方法在 certlm.msc 里手动删除。移除后 Grok Build 不再经过本机中继。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/cursor/CursorCertificateCard.vue",
+          "line": 47,
+          "column": 44
         }
       ]
     },
@@ -13790,35 +13879,6 @@
         }
       ]
     },
-    "de7affbe1b51a926": {
-      "source": "设置页「网络」里的出站代理作用于 VibeOne 自己发出的请求：渠道请求（含本机 Codex 账号）、模型列表与测速、联网搜索与网页抓取、转发给 Cursor 官方的请求、Cursor 账号的请求、检查更新与检查价格表、拉取社区价格表，以及转发到你原来配置的 OTel 导出地址。选「手动」时经由你填写的代理，选「直连」时一律直连，环境变量与系统里的代理都不用。本机地址始终直连；Cursor 未被本机接管、直接放行的连接不受这项设置影响。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/guide/NetworkList.vue",
-          "line": 149,
-          "column": 1
-        }
-      ]
-    },
-    "de8cc4711ae6eb9f": {
-      "source": "VibeOne 是独立产品，与 Cursor（Anysphere）、Anthropic、OpenAI 均无关联，也未获得它们的认可；相关名称与商标归各自所有者。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/guide/GuideFooter.vue",
-          "line": 58,
-          "column": 23
-        },
-        {
-          "file": "src/views/Settings.vue",
-          "line": 277,
-          "column": 1
-        }
-      ]
-    },
     "decaf895a9884df8": {
       "source": "还没有成功扫描过",
       "kind": "text",
@@ -13959,6 +14019,18 @@
         }
       ]
     },
+    "e0bbc3211abdd6bd": {
+      "source": "已关闭 —— Grok Build 不经过中继",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/cursor/RelayModeCard.vue",
+          "line": 42,
+          "column": 143
+        }
+      ]
+    },
     "e0cefd6c85bc663d": {
       "source": "内置价格表随应用版本更新；点「检查价格表」会访问 GitHub 查找单独发布的价格表。内置价格表不认识的模型按 LiteLLM 社区价格表估算，标为近似。每次启动时以及社区价格表更新后，后台会重算未定价的调用和按社区价估算的调用；内置价格表升级后（随应用更新，或点「检查价格表」装上新表），内置价格被修正的那段时间里的调用也会在后台重算。其余已算出的费用不变。",
       "kind": "text",
@@ -13995,18 +14067,6 @@
         }
       ]
     },
-    "e18c2fe2610b771a": {
-      "source": "关闭后 Cursor 不再经过本机中继，你配置的模型会从 Cursor 里消失；不影响 Claude Code 与 Codex。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/cursor/RelayModeCard.vue",
-          "line": 19,
-          "column": 16
-        }
-      ]
-    },
     "e249f6a569128cef": {
       "source": "聚合 Claude Code、Codex 的本机会话历史与费用估算",
       "kind": "text",
@@ -14040,18 +14100,6 @@
           "file": "src/components/clients/AliasTranslatorStrip.vue",
           "line": 36,
           "column": 44
-        }
-      ]
-    },
-    "e2a19f1f0ef8b224": {
-      "source": "在 Cursor 页移除本机根证书。若无法打开应用，手动移除证书。运行 certlm.msc，在「受信任的根证书颁发机构 › 证书」里删除 VibeOne Local Relay CA。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/guide/GuideFooter.vue",
-          "line": 19,
-          "column": 15
         }
       ]
     },
@@ -14351,18 +14399,6 @@
         }
       ]
     },
-    "e7d41e0ecb696c23": {
-      "source": "Cursor Agent 抓取网页时",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/guide/NetworkList.vue",
-          "line": 34,
-          "column": 11
-        }
-      ]
-    },
     "e85e590b63fe54b5": {
       "source": "活跃",
       "kind": "text",
@@ -14423,6 +14459,18 @@
         }
       ]
     },
+    "e917f3c2ed5fc905": {
+      "source": "Grok Build Agent 抓取网页时",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/guide/NetworkList.vue",
+          "line": 34,
+          "column": 11
+        }
+      ]
+    },
     "e9250b4debbc82dc": {
       "source": "请先安装",
       "kind": "text",
@@ -14444,30 +14492,6 @@
           "file": "src/state/usageLocalModel.js",
           "line": 247,
           "column": 31
-        }
-      ]
-    },
-    "e97c63735a05a68a": {
-      "source": "Cursor 不经过中继",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/state/uiClients.js",
-          "line": 64,
-          "column": 64
-        }
-      ]
-    },
-    "e9958c41119adedc": {
-      "source": "为 Cursor 关闭中继",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/cursor/RelayModeCard.vue",
-          "line": 17,
-          "column": 14
         }
       ]
     },
@@ -14557,6 +14581,18 @@
           "file": "src/components/cursor/RelayModeCard.vue",
           "line": 51,
           "column": 7
+        }
+      ]
+    },
+    "eb9330cdd97b0faf": {
+      "source": "设置页「网络」里的出站代理作用于 VibeOne 自己发出的请求：渠道请求（含本机 Codex 账号）、模型列表与测速、联网搜索与网页抓取、转发给 Grok Build 官方的请求、Grok Build 账号的请求、检查更新与检查价格表、拉取社区价格表，以及转发到你原来配置的 OTel 导出地址。选「手动」时经由你填写的代理，选「直连」时一律直连，环境变量与系统里的代理都不用。本机地址始终直连；Grok Build 未被本机接管、直接放行的连接不受这项设置影响。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/guide/NetworkList.vue",
+          "line": 149,
+          "column": 1
         }
       ]
     },
@@ -14841,18 +14877,6 @@
         }
       ]
     },
-    "f340e2a57c596ab7": {
-      "source": "Cursor 显示名称",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/providers/ProviderModelRow.vue",
-          "line": 140,
-          "column": 48
-        }
-      ]
-    },
     "f36977d56848d4ff": {
       "source": "思考强度 {0} · 上下文 {1}",
       "kind": "template",
@@ -14862,6 +14886,18 @@
           "file": "src/views/Models.vue",
           "line": 196,
           "column": 10
+        }
+      ]
+    },
+    "f3a9a09ca59376a9": {
+      "source": "Grok Build 用私有加密协议与官方服务器通信。要让它改用你自己的模型渠道，VibeOne 必须在本机充当中间人 —— 这需要一张由本机签发、且被系统信任的证书。\n\n只解密哪些流量：仅 *.cursor.sh（任意子域）。Grok Build 的其余请求以 CONNECT 隧道原样转发，不解密、不落盘 —— VibeOne 只能看到目标主机名和字节数，看不到内容。\n\n会改动什么：不修改操作系统的全局代理设置。VibeOne 会写入 Grok Build 的 5 个代理项。遇到冲突会保留原设置并停止写入。停止服务时，只有代理仍指向本机中继，才会移除与写入值相符的项。Grok Build 的登录缓存会被改写：中继期间 Grok Build 设置页会显示本机占位账号和 Ultra 字样，这不代表你获得了 Grok Build 的付费权益；Grok Build 的功能开关缓存也会换成本机的一份。停止服务后两者都恢复原样，完全退出并重开 Grok Build 后生效。macOS 上还会设置用户级环境变量 NODE_EXTRA_CA_CERTS。本次登录后新启动的 Node 应用可能读取该变量。已有的其他证书路径会保留，停止服务时只清除仍指向 VibeOne 证书的值。停止服务不会移除证书，要移除请点「移除证书」。注意 Grok Build 的全部 HTTP 流量都会经由 127.0.0.1:18080，只是非 *.cursor.sh 的部分不解密。\n\n这张证书：每台设备首次使用时独立生成，私钥只存在 ~/.vibeone/data/ca.key（文件权限 600），不随安装包分发、不上传。\n\n能力边界：扩展密钥用法只有服务器认证（serverAuth），且 pathlen:0 不能再签发下级 CA；macOS 上信任策略只勾选 SSL。\n\n撤销：随时点「移除证书」。要手动删除：先在终端执行 security remove-trusted-cert -d ~/.vibeone/data/ca.crt 撤掉信任设置（需要管理员授权），再打开「钥匙串访问」，在「登录」钥匙串里删除 VibeOne Local Relay CA。移除后 Grok Build 不再经过本机中继。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/cursor/CursorCertificateCard.vue",
+          "line": 41,
+          "column": 30
         }
       ]
     },
@@ -15060,18 +15096,6 @@
           "file": "src/state/managedFootprint.js",
           "line": 65,
           "column": 58
-        }
-      ]
-    },
-    "f5da43648522e643": {
-      "source": "代理接入 · 服务运行时生效：先安装本机根证书，再完全退出并重开 Cursor",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/CursorClient.vue",
-          "line": 69,
-          "column": 48
         }
       ]
     },
@@ -15279,18 +15303,6 @@
           "file": "src/state/usageScanModel.js",
           "line": 122,
           "column": 40
-        }
-      ]
-    },
-    "fa84ad33dd3ecf61": {
-      "source": "自动值只用于 Cursor；Claude Code、Codex 经本机中继时不按它封顶。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/providers/ProviderModelRow.vue",
-          "line": 183,
-          "column": 17
         }
       ]
     },
@@ -15556,27 +15568,15 @@
         }
       ]
     },
-    "fdc861ceeeabda5e": {
-      "source": "Cursor 的登录缓存",
+    "fe329fb9cc9c92b2": {
+      "source": "该平台暂不支持自动安装 CA，需手动导入后 Grok Build 才能中继。",
       "kind": "text",
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/state/onboarding.js",
-          "line": 153,
-          "column": 14
-        }
-      ]
-    },
-    "fe5f3a48f13ff148": {
-      "source": "重开 Cursor",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 151,
-          "column": 13
+          "file": "src/state/cursorCaSelectors.js",
+          "line": 42,
+          "column": 39
         }
       ]
     },

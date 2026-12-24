@@ -14,9 +14,9 @@ const viaRelay = computed(() => appState.routingMode !== "upstream");
 async function handleChange(enabled) {
   if (!enabled) {
     const confirmed = await showModal({
-      title: "为 Cursor 关闭中继",
+      title: "为 Grok Build 关闭中继",
       // 「直连官方」要等真机验证：关中继不还原 Cursor 账号，官方可能拒绝占位 token（upstream/client.go）。
-      content: "关闭后 Cursor 不再经过本机中继，你配置的模型会从 Cursor 里消失；不影响 Claude Code 与 Codex。",
+      content: "关闭后 Grok Build 不再经过本机中继，你配置的模型会从 Grok Build 里消失；不影响 Claude Code 与 Codex。",
       confirmText: "仍要关闭",
     });
     if (!confirmed) return;
@@ -26,7 +26,7 @@ async function handleChange(enabled) {
     await showModal({ title: "切换失败", content: String(result.error || "服务错误"), showCancel: false });
     return;
   }
-  message.success(enabled ? "Cursor 已切回本机中继" : "Cursor 不再经过本机中继");
+  message.success(enabled ? "Grok Build 已切回本机中继" : "Grok Build 不再经过本机中继");
 }
 </script>
 
@@ -39,10 +39,10 @@ async function handleChange(enabled) {
       <div class="center-row flex-wrap gap-2 text-[15.5px] font-semibold">
         <span class="size-2 shrink-0 rounded-full" :class="viaRelay ? 'bg-accent' : 'bg-warn'"></span>
         <span>经本机中继</span>
-        <span v-if="!viaRelay" class="rounded-badge border border-warn/40 bg-warn-tint px-2.5 py-0.5 text-[12px] font-semibold text-warn-ink">已关闭 —— Cursor 不经过中继</span>
+        <span v-if="!viaRelay" class="rounded-badge border border-warn/40 bg-warn-tint px-2.5 py-0.5 text-[12px] font-semibold text-warn-ink">已关闭 —— Grok Build 不经过中继</span>
       </div>
       <p class="mt-1.5 text-[13.5px] leading-[1.65] text-ink-2">
-        开启时 Cursor 的模型请求经本机中继发往你的渠道；关闭后不经过中继，你配置的模型会从 Cursor 里消失。仅影响 Cursor。
+        开启时 Grok Build 的模型请求经本机中继发往你的渠道；关闭后不经过中继，你配置的模型会从 Grok Build 里消失。仅影响 Grok Build。
       </p>
     </div>
     <Switch

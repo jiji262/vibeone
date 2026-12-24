@@ -55,21 +55,21 @@ func readCursorSettingsObject() (*settingsDocument, string, error) {
 		return nil, "", err
 	}
 	if info, err := os.Lstat(settingsPath); err == nil && !info.Mode().IsRegular() {
-		return nil, settingsPath, errors.New("Cursor 设置路径不是普通文件，已保留原状")
+		return nil, settingsPath, errors.New("Grok Build 设置路径不是普通文件，已保留原状")
 	}
 	data, err := os.ReadFile(settingsPath)
 	if errors.Is(err, os.ErrNotExist) {
 		return nil, settingsPath, nil
 	}
 	if err != nil {
-		return nil, settingsPath, fmt.Errorf("读取 Cursor 配置失败: %w", err)
+		return nil, settingsPath, fmt.Errorf("读取 Grok Build 配置失败: %w", err)
 	}
 	if len(bytes.TrimSpace(data)) == 0 {
 		return &settingsDocument{data: []byte("{}\n"), original: data, existed: true}, settingsPath, nil
 	}
 	settings, err := decodeCursorSettingsJSONC(data)
 	if err != nil {
-		return nil, settingsPath, fmt.Errorf("解析 Cursor 配置失败: %w", err)
+		return nil, settingsPath, fmt.Errorf("解析 Grok Build 配置失败: %w", err)
 	}
 	settings.original, settings.existed = data, true
 	return settings, settingsPath, nil

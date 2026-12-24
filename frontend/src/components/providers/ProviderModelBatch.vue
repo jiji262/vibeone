@@ -24,7 +24,7 @@ const pendingRefs = ref([]);
 const enabledByBatch = ref(false);
 const showManyHint = computed(() => enabledByBatch.value && props.enabledCount > MANY_ENABLED_MODELS);
 const scopeText = computed(() => `只作用于下面列出的 ${props.models.length} 个模型`);
-const manyHintText = computed(() => `已启用 ${props.enabledCount} 个模型，Cursor 的模型列表会跟着变长。`);
+const manyHintText = computed(() => `已启用 ${props.enabledCount} 个模型，Grok Build 的模型列表会跟着变长。`);
 
 // 当前列表变了（换搜索词、换筛选、重新拉取），待确认的停用就不再对应用户看到的列表。
 watch(() => props.models, () => {

@@ -51,7 +51,7 @@ const providerDone = computed(() => matchingProviderCount(UI_CLIENT_CURSOR, appS
 // 句子拼成单个模板字面量,确保 static-i18n-plugin 抽出完整的双占位符翻译单元。
 const providerNote = computed(() => (providerDone.value
   ? `已有 ${appState.providers.length} 个渠道，共 ${enabledModelCount(appState.providers)} 个启用模型`
-  : "填 Base URL 和 API Key，拉回模型列表后勾选要用的模型。Cursor 两种协议都能用；Claude Code 只用 Anthropic 协议渠道，Codex 只用 OpenAI 兼容渠道。"));
+  : "填 Base URL 和 API Key，拉回模型列表后勾选要用的模型。Grok Build 两种协议都能用；Claude Code 只用 Anthropic 协议渠道，Codex 只用 OpenAI 兼容渠道。"));
 
 const selectedTool = computed(() => prefs.value.tool);
 // 第一行只认「有任何可用渠道」;所选工具已有协议匹配的渠道时才隐藏工具步骤里的「添加渠道」,
@@ -74,7 +74,7 @@ const rows = computed(() => [
     title: connectTitle.value,
     note: selectedTool.value
       ? ""
-      : "选好工具后，这里列出剩下的动作：Cursor 要安装本机根证书并完全重开；Claude Code 和 Codex 开始接管后，要新开一个终端会话。",
+      : "选好工具后，这里列出剩下的动作：Grok Build 要安装本机根证书并完全重开；Claude Code 和 Codex 开始接管后，要新开一个终端会话。",
     done: selectedTool.value !== "" && checklistToolDone(selectedTool.value, snapshot.value),
   },
 ]);
@@ -180,7 +180,7 @@ function showCursorConfirm(step, done) {
                   variant="text"
                   size="sm"
                   @click="updatePrefs({ cursorConfirmed: true })"
-                >我已在 Cursor 里用上了</Button>
+                >我已在 Grok Build 里用上了</Button>
               </template>
             </ToolPathSteps>
           </div>

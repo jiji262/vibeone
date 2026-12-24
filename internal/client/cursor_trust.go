@@ -213,25 +213,25 @@ func (s *ProxyService) EnsureCursorCATrust(ctx context.Context) (CursorCAStatus,
 // 顺序一致，不构成新的锁序。
 func (s *ProxyService) applyProxySettingsAfterInstall() error {
 	if !trustOps.ProxyRunning(s) {
-		logger.Infof("证书已安装，但服务未运行：跳过写 Cursor 代理设置")
+		logger.Infof("证书已安装，但服务未运行：跳过写 Grok Build 代理设置")
 		return nil
 	}
 	if err := trustOps.ApplyProxySettings(s); err != nil {
-		logger.Errorf("证书已安装，但注入 Cursor 代理设置失败: %v", err)
+		logger.Errorf("证书已安装，但注入 Grok Build 代理设置失败: %v", err)
 		return err
 	}
 	// 与 syncCursorProxySettings 同一道门：设置写成功了才动登录缓存。
 	if err := trustOps.InjectCursorAccount(s); err != nil {
-		logger.Errorf("证书已安装，但注入 Cursor 本地账号失败: %v", err)
+		logger.Errorf("证书已安装，但注入 Grok Build 本地账号失败: %v", err)
 	}
 	// 停服不等 certMu：写到一半服务停了，停服那边的清理可能已经跑完，这里要自己撤掉，
 	// 否则 Cursor 指着没人监听的端口、登录停在占位账号上。停服先停代理再清理，所以写完后查一次就够。
 	if trustOps.ProxyRunning(s) {
 		return nil
 	}
-	logger.Infof("证书已安装，但服务在此期间停止：撤掉刚写的 Cursor 代理设置与登录缓存")
+	logger.Infof("证书已安装，但服务在此期间停止：撤掉刚写的 Grok Build 代理设置与登录缓存")
 	if err := errors.Join(trustOps.ClearCursorSettings(s), trustOps.RestoreCursorAccount(s)); err != nil {
-		logger.Errorf("撤掉 Cursor 代理设置与登录缓存失败: %v", err)
+		logger.Errorf("撤掉 Grok Build 代理设置与登录缓存失败: %v", err)
 		return err
 	}
 	return nil
@@ -254,12 +254,12 @@ func (s *ProxyService) RemoveCursorCATrust(ctx context.Context) (CursorCAStatus,
 	}
 
 	if err := trustOps.ClearCursorSettings(s); err != nil {
-		logger.Errorf("移除证书前清理 Cursor 代理设置失败: %v", err)
+		logger.Errorf("移除证书前清理 Grok Build 代理设置失败: %v", err)
 	}
 	// 「移除证书」承诺的是回到直连官方：登录缓存里若还留着我们注入的假 token，
 	// 官方服务端必然拒绝，用户被迫重新登录一次。还原失败只记日志，不阻断移除。
 	if err := trustOps.RestoreCursorAccount(s); err != nil {
-		logger.Errorf("移除证书时还原 Cursor 登录缓存失败: %v", err)
+		logger.Errorf("移除证书时还原 Grok Build 登录缓存失败: %v", err)
 	}
 
 	status := s.collectCursorCAStatus(ctx)

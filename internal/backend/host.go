@@ -1106,7 +1106,7 @@ func cursorControlPlaneAction(
 			return fallback(ctx)
 		}
 		if ctx == nil || ctx.Request == nil || ctx.Request.URL == nil {
-			return fmt.Errorf("Cursor 控制面请求上下文无效")
+			return fmt.Errorf("Grok Build 控制面请求上下文无效")
 		}
 		targetURL := *ctx.Request.URL
 		targetURL.Scheme = "https"

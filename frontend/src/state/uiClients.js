@@ -61,7 +61,7 @@ export function takeoverPaused(binding, serviceRunning) {
 // Claude / Codex;也不告警——只用 CLI 的用户本来就不装证书。
 export function relayBadgeStatus(serviceRunning, routingMode, caState) {
   if (!serviceRunning) return { tone: "neutral", text: "已停止" };
-  if (routingMode === "upstream") return { tone: "warn", text: "Cursor 不经过中继" };
+  if (routingMode === "upstream") return { tone: "warn", text: "Grok Build 不经过中继" };
   if (cursorCaBlocksRelay(caState)) return { tone: "accent", text: "运行中" };
   return { tone: "accent", text: "转发中" };
 }

@@ -93,7 +93,7 @@ test("读写设置走 ProxyService 的两个新绑定,载荷原样带上模式�
   assert.deepEqual(calls[1].args, [{ mode: "manual", url: "127.0.0.1:7890" }]);
 });
 
-test("中继页与 Cursor 页保留系统代理提示,并加了手动代理一档", () => {
+test("中继页与 Grok Build 页保留系统代理提示,并加了手动代理一档", () => {
   for (const path of ["src/views/Relay.vue", "src/components/cursor/CursorAccessCard.vue"]) {
     const text = source(path);
     assert.match(text, /v-if="appState\.netProxyUsingSystem"[\s\S]*?已识别系统代理/, `${path} 的系统代理提示变了`);
@@ -107,12 +107,12 @@ test("设置页挂载「网络」小节,Settings.vue 只加 import 与一行挂�
   assert.equal(text.match(/<NetworkProxySection\b/g)?.length, 1);
 });
 
-// 出站代理的作用范围按 Go 代码核实:渠道、模型列表、搜索抓取、Cursor 转发与账号、更新都用 netproxy 的 client;
+// 出站代理的作用范围按 Go 代码核实:渠道、模型列表、搜索抓取、Grok Build 转发与账号、更新都用 netproxy 的 client;
 // 价格表检查用 http.DefaultClient、OTel 转发克隆 http.DefaultTransport,启动时被 netproxy.InstallDefaultTransport 接管。
 // 社区价格表拉取用 netproxy.NewHTTPClient(internal/usage/pricing/community_fetch.go)。
-// Cursor 直接放行的 CONNECT 走 goproxy 的 ConnectDial(只认启动时的 HTTPS_PROXY 环境变量),三种模式都管不到它。
+// Grok Build 直接放行的 CONNECT 走 goproxy 的 ConnectDial(只认启动时的 HTTPS_PROXY 环境变量),三种模式都管不到它。
 const PROXY_SCOPE =
-  "VibeOne 自己发出的请求：渠道请求（含本机 Codex 账号）、模型列表与测速、联网搜索与网页抓取、转发给 Cursor 官方的请求、Cursor 账号的请求、检查更新与检查价格表、拉取社区价格表，以及转发到你原来配置的 OTel 导出地址。选「手动」时经由你填写的代理，选「直连」时一律直连，环境变量与系统里的代理都不用。本机地址始终直连；Cursor 未被本机接管、直接放行的连接不受这项设置影响。";
+  "VibeOne 自己发出的请求：渠道请求（含本机 Codex 账号）、模型列表与测速、联网搜索与网页抓取、转发给 Grok Build 官方的请求、Grok Build 账号的请求、检查更新与检查价格表、拉取社区价格表，以及转发到你原来配置的 OTel 导出地址。选「手动」时经由你填写的代理，选「直连」时一律直连，环境变量与系统里的代理都不用。本机地址始终直连；Grok Build 未被本机接管、直接放行的连接不受这项设置影响。";
 
 // 联网清单每一行在作用范围句里的对应说法;null 表示不是 VibeOne 的出站请求。
 // 新增一行时必须在这里表态,免得清单多了出站目的地,代理说明却没跟上。
@@ -120,8 +120,8 @@ const PROXY_SCOPE_BY_ROW = {
   provider: ["渠道请求", "模型列表与测速"],
   search: ["联网搜索"],
   fetch: ["网页抓取"],
-  cursor: ["转发给 Cursor 官方的请求"],
-  "cursor-account": ["Cursor 账号的请求"],
+  cursor: ["转发给 Grok Build 官方的请求"],
+  "cursor-account": ["Grok Build 账号的请求"],
   chatgpt: ["本机 Codex 账号"],
   github: ["检查更新", "检查价格表"],
   "project-links": null, // 交由系统浏览器打开，使用浏览器自己的网络设置

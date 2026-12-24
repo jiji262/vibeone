@@ -23,8 +23,8 @@ import { useRoute, useRouter } from "vue-router";
 const route = useRoute();
 const router = useRouter();
 
-// H2 是单个 i18n 单元;「Claude Code」中间用 U+00A0,不在两词之间折行。
-const HERO_TITLE = "你的渠道，接入 Cursor、Claude\u00a0Code 和 Codex";
+// H2 是单个 i18n 单元;「Grok Build」与「Claude Code」中间用 U+00A0,不在两词之间折行。
+const HERO_TITLE = "你的渠道，接入 Grok\u00a0Build、Claude\u00a0Code 和 Codex";
 
 const hasProviders = computed(() => appState.providers.length > 0);
 const toolsRef = ref(null);
@@ -99,17 +99,17 @@ const trustCards = computed(() => [
   {
     key: "patch",
     icon: "icon-[mdi--file-document-check-outline]",
-    title: "不 patch Cursor，改了什么都列在这里",
+    title: "不 patch Grok Build，改了什么都列在这里",
     body: isWindows.value
-      ? "不改 Cursor 的程序文件，也不装插件。接入 Cursor 会改动本机根证书、Cursor 设置里的 5 个代理项、Cursor 的登录缓存。每一项的细节在上方 Cursor 页签的「会改动什么」里。"
-      : "不改 Cursor 的程序文件，也不装插件。接入 Cursor 会改动本机根证书、Cursor 设置里的 5 个代理项、Cursor 的登录缓存，以及用户级环境变量 NODE_EXTRA_CA_CERTS。每一项的细节在上方 Cursor 页签的「会改动什么」里。",
+      ? "不改 Grok Build 的程序文件，也不装插件。接入 Grok Build 会改动本机根证书、Grok Build 设置里的 5 个代理项、Grok Build 的登录缓存。每一项的细节在上方 Grok Build 页签的「会改动什么」里。"
+      : "不改 Grok Build 的程序文件，也不装插件。接入 Grok Build 会改动本机根证书、Grok Build 设置里的 5 个代理项、Grok Build 的登录缓存，以及用户级环境变量 NODE_EXTRA_CA_CERTS。每一项的细节在上方 Grok Build 页签的「会改动什么」里。",
   },
   {
     key: "protocol",
     art: modelsArt,
     alt: "形状各异的插口与插头，表示按协议匹配渠道",
     title: "按协议接你自己的渠道",
-    body: "支持 OpenAI 兼容与 Anthropic 两种协议，官方 API、OpenRouter、中转站、自建网关都能接。Cursor 两种都能用；Claude Code 只用 Anthropic 协议渠道，Codex 只用 OpenAI 兼容渠道。",
+    body: "支持 OpenAI 兼容与 Anthropic 两种协议，官方 API、OpenRouter、中转站、自建网关都能接。Grok Build 两种都能用；Claude Code 只用 Anthropic 协议渠道，Codex 只用 OpenAI 兼容渠道。",
   },
 ]);
 
@@ -119,7 +119,7 @@ const tiles = [
     key: "usage",
     icon: "icon-[mdi--chart-box-outline]",
     title: "用量",
-    body: "扫描 Claude Code、Codex 在这台电脑上的历史记录，按模型和项目估算 token 与费用。Cursor 的用量在 Cursor 页单独统计。",
+    body: "扫描 Claude Code、Codex 在这台电脑上的历史记录，按模型和项目估算 token 与费用。Grok Build 的用量在 Grok Build 页单独统计。",
     to: "/usage",
   },
   {
@@ -188,7 +188,7 @@ const tiles = [
             {{ HERO_TITLE }}
           </h2>
           <p class="mt-3.5 max-w-[500px] text-[14.5px] leading-[1.75] text-ink-2 [text-wrap:pretty]">
-            在「模型」页添加渠道（Provider）。Cursor 通过本机代理和一张本机根证书接入；Claude Code 与 Codex 通过改写各自的配置文件接入，按协议选用渠道。模型请求从这台电脑直接发往你选的渠道，不经过 VibeOne 的服务器。
+            在「模型」页添加渠道（Provider）。Grok Build 通过本机代理和一张本机根证书接入；Claude Code 与 Codex 通过改写各自的配置文件接入，按协议选用渠道。模型请求从这台电脑直接发往你选的渠道，不经过 VibeOne 的服务器。
           </p>
           <Button :variant="hasProviders ? 'secondary' : 'primary'" size="lg" class="mt-6" @click="handleHeroAction">
             <template v-if="hasProviders">看各工具怎么接</template>

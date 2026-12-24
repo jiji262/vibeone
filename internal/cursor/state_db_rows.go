@@ -35,7 +35,7 @@ func readCursorStateRow(ctx context.Context, db cursorStateQueryer, key string) 
 		return cursorStateRow{}, nil
 	}
 	if err != nil {
-		return cursorStateRow{}, fmt.Errorf("读取 Cursor 登录缓存失败 key=%s: %w", key, err)
+		return cursorStateRow{}, fmt.Errorf("读取 Grok Build 登录缓存失败 key=%s: %w", key, err)
 	}
 	if valueType == "null" {
 		return cursorStateRow{}, nil
@@ -74,7 +74,7 @@ func readCursorAuthSnapshot(dbPath string, keys []string) (cursorAuthBackup, err
 	if _, err := os.Stat(dbPath); errors.Is(err, fs.ErrNotExist) {
 		return snapshot, nil
 	} else if err != nil {
-		return cursorAuthBackup{}, fmt.Errorf("检查 Cursor 状态库失败 path=%s: %w", dbPath, err)
+		return cursorAuthBackup{}, fmt.Errorf("检查 Grok Build 状态库失败 path=%s: %w", dbPath, err)
 	}
 	db, err := openCursorStateDB(dbPath)
 	if err != nil {
@@ -103,7 +103,7 @@ func writeCursorAuthSnapshot(dbPath string, backup cursorAuthBackup) error {
 	if _, err := os.Stat(dbPath); errors.Is(err, fs.ErrNotExist) {
 		return nil
 	} else if err != nil {
-		return fmt.Errorf("检查 Cursor 状态库失败 path=%s: %w", dbPath, err)
+		return fmt.Errorf("检查 Grok Build 状态库失败 path=%s: %w", dbPath, err)
 	}
 	db, err := openCursorStateDB(dbPath)
 	if err != nil {
@@ -114,7 +114,7 @@ func writeCursorAuthSnapshot(dbPath string, backup cursorAuthBackup) error {
 	ctx := context.Background()
 	tx, err := db.BeginTx(ctx, &sql.TxOptions{})
 	if err != nil {
-		return fmt.Errorf("还原 Cursor 登录缓存失败 path=%s: %w", dbPath, err)
+		return fmt.Errorf("还原 Grok Build 登录缓存失败 path=%s: %w", dbPath, err)
 	}
 	committed := false
 	defer func() {
@@ -128,7 +128,7 @@ func writeCursorAuthSnapshot(dbPath string, backup cursorAuthBackup) error {
 		}
 	}
 	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("提交 Cursor 登录缓存还原失败 path=%s: %w", dbPath, err)
+		return fmt.Errorf("提交 Grok Build 登录缓存还原失败 path=%s: %w", dbPath, err)
 	}
 	committed = true
 	return nil
@@ -155,14 +155,14 @@ func (backup cursorAuthBackup) restoreKey(ctx context.Context, tx *sql.Tx, key s
 		return deleteCursorStateKey(ctx, tx, key)
 	}
 	if _, err := tx.ExecContext(ctx, "INSERT OR REPLACE INTO ItemTable(key, value) VALUES(?, ?)", key, value); err != nil {
-		return fmt.Errorf("还原 Cursor 登录缓存键失败 key=%s: %w", key, err)
+		return fmt.Errorf("还原 Grok Build 登录缓存键失败 key=%s: %w", key, err)
 	}
 	return nil
 }
 
 func deleteCursorStateKey(ctx context.Context, tx *sql.Tx, key string) error {
 	if _, err := tx.ExecContext(ctx, "DELETE FROM ItemTable WHERE key = ?", key); err != nil {
-		return fmt.Errorf("删除 Cursor 登录缓存键失败 key=%s: %w", key, err)
+		return fmt.Errorf("删除 Grok Build 登录缓存键失败 key=%s: %w", key, err)
 	}
 	return nil
 }

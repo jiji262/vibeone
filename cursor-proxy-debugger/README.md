@@ -1,8 +1,8 @@
-# Cursor 协议调试器
+# Grok Build 协议调试器
 
 [中文](README.md) | [English](README.en.md)
 
-这是一个独立运行的本地 HTTPS 调试代理，用于观察 Cursor 的 `BidiAppend` 和 `RunSSE` 通信。它不会修改 Cursor、系统代理或已安装客户端。
+这是一个独立运行的本地 HTTPS 调试代理，用于观察 Grok Build 的 `BidiAppend` 和 `RunSSE` 通信。它不会修改 Grok Build、系统代理或已安装客户端。
 
 ## 启动
 
@@ -20,15 +20,15 @@ go run ./cmd/cursor-proxy-debugger
 
 启动后会自动打开调试界面。
 
-## 配置 Cursor
+## 配置 Grok Build
 
-工具不会自动修改 Cursor。启动后需要手动完成以下配置：
+工具不会自动修改 Grok Build。启动后需要手动完成以下配置：
 
-1. 打开 Cursor 的代理设置，将代理地址修改为工具启动时显示的地址，默认是 `http://127.0.0.1:9090`。
-2. 打开 Cursor 的 Network 设置，启用 HTTP/1.1。
-3. 从 `http://127.0.0.1:9091/api/ca.crt` 下载代理 CA 证书，并确保 Cursor 信任该证书。
+1. 打开 Grok Build 的代理设置，将代理地址修改为工具启动时显示的地址，默认是 `http://127.0.0.1:9090`。
+2. 打开 Grok Build 的 Network 设置，启用 HTTP/1.1。
+3. 从 `http://127.0.0.1:9091/api/ca.crt` 下载代理 CA 证书，并确保 Grok Build 信任该证书。
 
-调试结束后，请恢复原来的 Cursor 代理和 Network 设置，以免影响正常网络请求。
+调试结束后，请恢复原来的 Grok Build 代理和 Network 设置，以免影响正常网络请求。
 
 ## 构建
 

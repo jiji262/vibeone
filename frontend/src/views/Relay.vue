@@ -96,7 +96,7 @@ const certBlocked = computed(() =>
   appState.serviceRunning && !bypassed.value && cursorCaBlocksRelay(appState.cursorCAState));
 
 const listeners = computed(() => [
-  { label: "Cursor 端口", addr: appState.proxyListenAddr || "127.0.0.1:18080" },
+  { label: "Grok Build 端口", addr: appState.proxyListenAddr || "127.0.0.1:18080" },
   { label: "Claude Code · Codex 端口", addr: appState.relayListenAddr || "127.0.0.1:18081" },
 ]);
 
@@ -327,7 +327,7 @@ onMounted(() => {
           @click="router.push('/clients/cursor')"
         >
           <span class="icon-[mdi--shield-check-outline] text-[16px] text-ink-3" aria-hidden="true"></span>
-          <span>还没安装本机根证书，你的模型暂时不会出现在 Cursor 里。</span>
+          <span>还没安装本机根证书，你的模型暂时不会出现在 Grok Build 里。</span>
           <span class="center-row gap-1 font-semibold text-accent-ink">
             去安装<span class="icon-[mdi--arrow-right] text-[14px]" aria-hidden="true"></span>
           </span>
@@ -341,9 +341,9 @@ onMounted(() => {
           @click="router.push('/clients/cursor')"
         >
           <span class="icon-[mdi--alert-circle-outline] text-[16px]"></span>
-          <span>你已为 Cursor 关闭中继。</span>
+          <span>你已为 Grok Build 关闭中继。</span>
           <span class="center-row gap-1 font-semibold">
-            去 Cursor 页调整<span class="icon-[mdi--arrow-right] text-[14px]" aria-hidden="true"></span>
+            去 Grok Build 页调整<span class="icon-[mdi--arrow-right] text-[14px]" aria-hidden="true"></span>
           </span>
         </button>
 
@@ -366,7 +366,7 @@ onMounted(() => {
             class="center-row ml-auto cursor-pointer gap-1.5 rounded-md px-3 py-1.5 text-[13.5px] font-semibold text-accent-ink outline-none transition hover:bg-accent-tint focus-visible:shadow-ring"
             @click="router.push('/clients/cursor')"
           >
-            管理 Cursor 接入<span class="icon-[mdi--arrow-right] text-[14px]" aria-hidden="true"></span>
+            管理 Grok Build 接入<span class="icon-[mdi--arrow-right] text-[14px]" aria-hidden="true"></span>
           </button>
         </div>
       </section>

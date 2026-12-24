@@ -274,7 +274,7 @@ async function handleCheckForUpdates() {
           <OpenSourceNotices />
           <FontLicenses class="border-t border-hairline px-6 py-3.5" />
           <p class="border-t border-hairline bg-well/35 px-6 py-3.5 text-[12.5px] leading-[1.6] text-ink-2">
-            VibeOne 是独立产品，与 Cursor（Anysphere）、Anthropic、OpenAI 均无关联，也未获得它们的认可；相关名称与商标归各自所有者。
+            VibeOne 是独立产品，与 Grok Build、Claude Code 和 Codex 的提供方均无关联，也未获得它们的认可。相关名称与商标归各自所有者。
           </p>
         </section>
       </div>

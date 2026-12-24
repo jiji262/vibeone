@@ -33,7 +33,7 @@ func decodeCursorSettingsJSONC(data []byte) (*settingsDocument, error) {
 	normalized := maskTrailingCommas(masked)
 	open := nextSettingToken(normalized, 0)
 	if open == len(data) || normalized[open] != '{' || !json.Valid(normalized) {
-		return nil, errors.New("Cursor 设置必须是完整的 JSON 对象")
+		return nil, errors.New("Grok Build 设置必须是完整的 JSON 对象")
 	}
 	doc := &settingsDocument{data: data, open: open, values: make(map[string]any)}
 	decoder := json.NewDecoder(bytes.NewReader(normalized))
@@ -50,7 +50,7 @@ func decodeCursorSettingsJSONC(data []byte) (*settingsDocument, error) {
 			continue
 		}
 		if _, exists := doc.values[field.key]; exists {
-			return nil, errors.New("Cursor 存在重复的代理设置，已保留原配置")
+			return nil, errors.New("Grok Build 存在重复的代理设置，已保留原配置")
 		}
 		var value any
 		if err := json.Unmarshal(normalized[field.value:field.end], &value); err != nil {

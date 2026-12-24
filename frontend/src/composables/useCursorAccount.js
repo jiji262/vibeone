@@ -20,7 +20,7 @@ export function useCursorAccount() {
   const signedIn = computed(() => account.value.state === "signed_in");
   const waiting = computed(() => account.value.state === "waiting");
   const name = computed(() => {
-    if (signedIn.value) return account.value.email || account.value.authId || "Cursor 账号";
+    if (signedIn.value) return account.value.email || account.value.authId || "Grok Build 账号";
     return waiting.value ? "等待浏览器完成登录" : "未连接账号";
   });
   const initial = computed(() => (name.value[0] || "?").toUpperCase());
@@ -45,7 +45,7 @@ export function useCursorAccount() {
       if (signedIn.value) {
         const confirmed = await showModal({
           title: "退出登录",
-          content: "只会退出 VibeOne 中保存的 Cursor 账号，不会退出 Cursor 客户端本身。是否继续？",
+          content: "只会退出 VibeOne 中保存的 Grok Build 账号，不会退出 Grok Build 客户端本身。是否继续？",
           confirmText: "退出登录",
         });
         if (!confirmed) return;

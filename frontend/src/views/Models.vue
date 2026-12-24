@@ -299,7 +299,7 @@ async function handleDeleteProvider(provider) {
   if (index < 0) return;
   const confirmed = await showModal({
     title: `删除 ${provider.displayName}？`,
-    content: `会一并移除其中 ${enabledModels(provider).length} 个已启用模型，正在用它的工具（Cursor、Claude Code、Codex）会立刻失去这些模型。`,
+    content: `会一并移除其中 ${enabledModels(provider).length} 个已启用模型，正在用它的工具（Grok Build、Claude Code、Codex）会立刻失去这些模型。`,
     confirmText: "删除",
     danger: true,
   });

@@ -108,7 +108,7 @@ func (s *ProxyService) StartProxy() (ProxyState, error) {
 	// （emitState 在 Running 为真时会清空 LastError，它承载不了运行期软警告）。
 	caStatus := s.collectCursorCAStatus(startCtx)
 	if err := s.syncCursorProxySettings(caStatus); err != nil {
-		startErr := fmt.Errorf("服务已启动，但注入 Cursor 配置失败: %w", err)
+		startErr := fmt.Errorf("服务已启动，但注入 Grok Build 配置失败: %w", err)
 		return fail("apply_cursor_settings", startErr, true)
 	}
 
@@ -152,20 +152,20 @@ func (s *ProxyService) syncCursorProxySettings(caStatus CursorCAStatus) error {
 			return err
 		}
 		if err := trustOps.InjectCursorAccount(s); err != nil {
-			logger.Errorf("注入 Cursor 本地账号失败: %v", err)
+			logger.Errorf("注入 Grok Build 本地账号失败: %v", err)
 		}
 		return nil
 	}
 	if caStatus.ProbeFailed {
-		logger.Infof("CA 探测失败：既不写也不清 Cursor 代理设置，维持现状")
+		logger.Infof("CA 探测失败：既不写也不清 Grok Build 代理设置，维持现状")
 		return nil
 	}
 	logger.Infof("CA 未信任：检查并清理本机中继的代理残留（状态 =%s）", DeriveCursorCAState(caStatus))
 	if err := trustOps.ClearCursorSettings(s); err != nil {
-		logger.Errorf("清理 Cursor 代理设置失败: %v", err)
+		logger.Errorf("清理 Grok Build 代理设置失败: %v", err)
 	}
 	if err := trustOps.RestoreCursorAccount(s); err != nil {
-		logger.Errorf("还原 Cursor 登录缓存失败: %v", err)
+		logger.Errorf("还原 Grok Build 登录缓存失败: %v", err)
 	}
 	return nil
 }

@@ -67,7 +67,7 @@ func (s *ProxyService) stopLocked() (ProxyState, error) {
 	// 设置已清 = Cursor 回到直连官方，登录缓存必须同步还原成用户自己的 token。
 	// 还原失败不判停机失败：没有备份时它本就是 no-op，有备份时也不该卡住停止。
 	if err := trustOps.RestoreCursorAccount(s); err != nil {
-		logger.Errorf("停止服务时还原 Cursor 登录缓存失败: %v", err)
+		logger.Errorf("停止服务时还原 Grok Build 登录缓存失败: %v", err)
 	}
 	if s.backendHost != nil {
 		logger.Infof("stopping embedded backend listen_addr=%s", s.backendHost.ListenAddr())

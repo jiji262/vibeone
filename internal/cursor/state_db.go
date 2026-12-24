@@ -47,12 +47,12 @@ func InjectCursorUserInfo(state InjectedCursorState) error {
 		return err
 	}
 	if err := os.MkdirAll(filepath.Dir(stateDBPath), 0o755); err != nil {
-		return fmt.Errorf("创建 Cursor 状态目录失败: %w", err)
+		return fmt.Errorf("创建 Grok Build 状态目录失败: %w", err)
 	}
 
 	values := buildInjectedCursorValues(state)
 	if err := writeInjectedCursorState(stateDBPath, values); err != nil {
-		return fmt.Errorf("同步 Cursor 状态库失败 path=%s: %w", stateDBPath, err)
+		return fmt.Errorf("同步 Grok Build 状态库失败 path=%s: %w", stateDBPath, err)
 	}
 
 	logger.Infof(

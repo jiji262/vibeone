@@ -32,12 +32,12 @@ func cursorAuthBackupPath() string {
 func (s *ProxyService) injectCursorAccountState() error {
 	bootstrap, err := upstream.LocalStatsigBootstrap(localruntime.InjectAuthToken, time.Now())
 	if err != nil {
-		return fmt.Errorf("生成 Cursor 功能开关缓存失败，已跳过注入本地账号: %w", err)
+		return fmt.Errorf("生成 Grok Build 功能开关缓存失败，已跳过注入本地账号: %w", err)
 	}
 	cursorAccountMu.Lock()
 	defer cursorAccountMu.Unlock()
 	if err := cursor.BackupCursorAuthState(cursorAuthBackupPath()); err != nil {
-		return fmt.Errorf("备份 Cursor 登录缓存失败，已跳过注入本地账号: %w", err)
+		return fmt.Errorf("备份 Grok Build 登录缓存失败，已跳过注入本地账号: %w", err)
 	}
 	return cursor.InjectCursorUserInfo(cursor.InjectedCursorState{
 		Email: localruntime.InjectAccountEmail, Token: localruntime.InjectAuthToken, StatsigBootstrap: bootstrap,

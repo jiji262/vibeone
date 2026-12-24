@@ -73,7 +73,7 @@ const emit = defineEmits(["toggle-row"]);
     </div>
 
     <div class="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-hairline bg-foot px-6 py-3.5 text-[12.5px] text-ink-2">
-      <span>只统计 Cursor 流量，Claude Code 与 Codex 的请求不计入</span>
+      <span>只统计 Grok Build 流量，Claude Code 与 Codex 的请求不计入</span>
       <span>价格按公开档位估算，以渠道账单为准</span>
       <span class="xl:ml-auto">日期按 UTC 分天（用量页按本机时区）</span>
     </div>

@@ -40,7 +40,7 @@ const (
 	refreshMargin = 2 * time.Minute
 )
 
-var ErrNotSignedIn = errors.New("尚未在 VibeOne 中登录 Cursor 账号")
+var ErrNotSignedIn = errors.New("尚未在 VibeOne 中登录 Grok Build 账号")
 
 // Status 是可安全返回给前端的脱敏账号状态。
 type Status struct {
@@ -95,7 +95,7 @@ func NewManager(path string, client *http.Client) *Manager {
 	}
 	if err := manager.load(); err != nil {
 		manager.state = StateError
-		manager.lastError = fmt.Sprintf("读取 Cursor 账号凭据失败: %v", err)
+		manager.lastError = fmt.Sprintf("读取 Grok Build 账号凭据失败: %v", err)
 	}
 	return manager
 }
@@ -153,11 +153,11 @@ func (manager *Manager) SignedIn() bool {
 // StartLogin 启动官方浏览器 PKCE 登录，并在后台等待登录结果。
 func (manager *Manager) StartLogin() (Status, error) {
 	if manager == nil {
-		return Status{State: StateError}, fmt.Errorf("Cursor 账号服务未初始化")
+		return Status{State: StateError}, fmt.Errorf("Grok Build 账号服务未初始化")
 	}
 	verifierBytes := make([]byte, 32)
 	if _, err := rand.Read(verifierBytes); err != nil {
-		return manager.Status(), fmt.Errorf("生成 Cursor 登录校验码失败: %w", err)
+		return manager.Status(), fmt.Errorf("生成 Grok Build 登录校验码失败: %w", err)
 	}
 	verifier := base64.RawURLEncoding.EncodeToString(verifierBytes)
 	challengeBytes := sha256.Sum256([]byte(verifier))
@@ -183,7 +183,7 @@ func (manager *Manager) StartLogin() (Status, error) {
 
 	if err := browser.OpenURL(loginURL); err != nil {
 		cancel()
-		manager.finishWithError(generation, fmt.Sprintf("打开 Cursor 登录页面失败: %v", err))
+		manager.finishWithError(generation, fmt.Sprintf("打开 Grok Build 登录页面失败: %v", err))
 		return manager.Status(), err
 	}
 
@@ -211,7 +211,7 @@ func (manager *Manager) Disconnect() (Status, error) {
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
 		manager.mu.Lock()
 		manager.state = StateError
-		manager.lastError = fmt.Sprintf("清除 Cursor 账号凭据失败: %v", err)
+		manager.lastError = fmt.Sprintf("清除 Grok Build 账号凭据失败: %v", err)
 		manager.mu.Unlock()
 		return manager.Status(), err
 	}
@@ -247,17 +247,17 @@ func (manager *Manager) Authorization(ctx context.Context) (string, error) {
 		return bearer(creds.AccessToken), nil
 	}
 	if strings.TrimSpace(creds.RefreshToken) == "" {
-		manager.setAuthorizationError(generation, "Cursor 登录已过期，请重新登录")
-		return "", fmt.Errorf("Cursor 登录已过期且没有刷新令牌")
+		manager.setAuthorizationError(generation, "Grok Build 登录已过期，请重新登录")
+		return "", fmt.Errorf("Grok Build 登录已过期且没有刷新令牌")
 	}
 
 	updated, shouldLogout, err := manager.refresh(ctx, creds)
 	if err != nil {
-		manager.setAuthorizationError(generation, fmt.Sprintf("刷新 Cursor 登录失败: %v", err))
+		manager.setAuthorizationError(generation, fmt.Sprintf("刷新 Grok Build 登录失败: %v", err))
 		return "", err
 	}
 	if shouldLogout {
-		manager.invalidateAuthorization(generation, "Cursor 登录已失效，请重新登录")
+		manager.invalidateAuthorization(generation, "Grok Build 登录已失效，请重新登录")
 		return "", ErrNotSignedIn
 	}
 	if err := manager.commitCredentials(generation, updated); err != nil {
@@ -284,7 +284,7 @@ func (manager *Manager) pollLogin(ctx context.Context, generation uint64, loginI
 				AuthID:       strings.TrimSpace(result.AuthID),
 			}
 			if creds.AccessToken == "" {
-				manager.finishWithError(generation, "Cursor 登录响应缺少 access token")
+				manager.finishWithError(generation, "Grok Build 登录响应缺少 access token")
 				return
 			}
 			if profile, profileErr := manager.fetchProfile(ctx, bearer(creds.AccessToken)); profileErr == nil {
@@ -294,14 +294,14 @@ func (manager *Manager) pollLogin(ctx context.Context, generation uint64, loginI
 			return
 		}
 		if err != nil && !isRetryablePollError(err) {
-			manager.finishWithError(generation, fmt.Sprintf("Cursor 登录失败: %v", err))
+			manager.finishWithError(generation, fmt.Sprintf("Grok Build 登录失败: %v", err))
 			return
 		}
 
 		select {
 		case <-ctx.Done():
 			if errors.Is(ctx.Err(), context.DeadlineExceeded) {
-				manager.finishWithError(generation, "Cursor 登录等待超时，请重试")
+				manager.finishWithError(generation, "Grok Build 登录等待超时，请重试")
 			}
 			return
 		case <-time.After(pollInterval):
@@ -423,7 +423,7 @@ func (manager *Manager) refresh(ctx context.Context, current credentials) (crede
 
 func (manager *Manager) load() error {
 	if manager.path == "" {
-		return fmt.Errorf("Cursor 账号凭据路径为空")
+		return fmt.Errorf("Grok Build 账号凭据路径为空")
 	}
 	data, err := os.ReadFile(manager.path)
 	if errors.Is(err, os.ErrNotExist) {
@@ -450,7 +450,7 @@ func (manager *Manager) load() error {
 
 func (manager *Manager) save(value credentials) error {
 	if manager.path == "" {
-		return fmt.Errorf("Cursor 账号凭据路径为空")
+		return fmt.Errorf("Grok Build 账号凭据路径为空")
 	}
 	if err := os.MkdirAll(filepath.Dir(manager.path), 0o700); err != nil {
 		return err
@@ -498,7 +498,7 @@ func (manager *Manager) commitCredentials(generation uint64, value credentials) 
 	}
 	if err := manager.save(value); err != nil {
 		manager.state = StateError
-		manager.lastError = fmt.Sprintf("保存 Cursor 登录凭据失败: %v", err)
+		manager.lastError = fmt.Sprintf("保存 Grok Build 登录凭据失败: %v", err)
 		return err
 	}
 	manager.credentials = value

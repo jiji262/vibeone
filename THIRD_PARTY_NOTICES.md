@@ -6,9 +6,9 @@ VibeOne 基于 leookun/cursor-byok 的 Go 版本继续开发。感谢原作者�
 上游基线 https://github.com/leookun/cursor-byok/tree/622a57fed7cc70045dcab6b88e187b59008cb427
 上游 MIT 版权及许可全文保留在根目录 LICENSE。
 
-两份用于互操作的协议定义（proto/agent_v1.proto、proto/aiserver_v1.proto）、对应的 gen/ 生成代码、prompt/ 中的模板及工具定义、独立的协议工具和 cursor-tab-server 均源自该上游。VibeOne 增补了部分兼容字段并修改了部分模板。常规构建只使用仓库内的协议定义，不读取本机 Cursor，也不随附 Cursor 扩展快照或应用程序。
+两份用于互操作的协议定义（proto/agent_v1.proto、proto/aiserver_v1.proto）、对应的 gen/ 生成代码、prompt/ 中的模板及工具定义、独立的协议工具和 cursor-tab-server 均源自该上游。VibeOne 增补了部分兼容字段并修改了部分模板。常规构建只使用仓库内的协议定义，不读取本机编辑器，也不随附第三方扩展快照或应用程序。
 
-Cursor、Claude Code、Codex 等名称和商标属于各自权利人。VibeOne 为独立社区项目，与各厂商没有隶属或背书关系。MIT 许可覆盖贡献者有权许可的内容，不授予第三方产品、服务、商标或其他受保护材料的权利。使用相关服务时请遵守适用条款，包括 https://cursor.com/terms-of-service 。
+Grok Build、Claude Code、Codex 等名称和商标属于各自权利人。VibeOne 为独立社区项目，与各厂商没有隶属或背书关系。MIT 许可覆盖贡献者有权许可的内容，不授予第三方产品、服务、商标或其他受保护材料的权利。使用相关服务时请遵守适用条款，包括 https://cursor.com/terms-of-service 。
 
 ## 界面资源
 

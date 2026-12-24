@@ -6,7 +6,7 @@ import { UI_CLIENT_CURSOR } from "@/state/uiClients";
 
 export const CLIENT_META = {
   [UI_CLIENT_CURSOR]: {
-    name: "Cursor",
+    name: "Grok Build",
     icon: "icon-[mdi--cursor-default-outline]",
     installURL: "https://cursor.com",
     relayPath: "",

@@ -107,7 +107,11 @@ func (b *diagnosticBuilder) writeFailures(failures map[string][]reqdiag.Summary)
 	b.section("recent failures")
 	for _, client := range diagnosticClients {
 		items := failures[client]
-		b.line("%s: %d", client, len(items))
+		label := client
+		if client == reqdiag.ClientCursor {
+			label = "Grok Build"
+		}
+		b.line("%s: %d", label, len(items))
 		for _, item := range items {
 			b.line("  %s", b.summaryLine(item))
 		}
@@ -155,7 +159,7 @@ func (b *diagnosticBuilder) writeUsage(health usage.Health, err error) {
 }
 
 func (b *diagnosticBuilder) writeCert(status CursorCAStatus) {
-	b.section("cursor certificate")
+	b.section("Grok Build certificate")
 	b.line("state=%s platform=%s supported=%t trusted=%t probe_failed=%t orphans=%d legacy_shared=%d not_after=%s",
 		orNone(string(status.State)), orNone(status.Platform), status.Supported, status.Trusted, status.ProbeFailed,
 		len(status.Orphans), len(status.LegacyShared), orNone(status.NotAfter))

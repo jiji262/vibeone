@@ -249,7 +249,7 @@ onBeforeUnmount(() => {
                   type="button"
                   class="cursor-pointer rounded px-1 font-semibold text-accent-ink outline-none transition hover:brightness-110 focus-visible:shadow-ring"
                   @click="router.push('/clients/cursor/usage')"
-                >Cursor 用量 →</button>
+                >Grok Build 用量 →</button>
               </p>
             </div>
             <div class="flex flex-wrap items-center gap-2.5">

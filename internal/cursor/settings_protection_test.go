@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"runtime"
+	"strings"
 	"testing"
 
 	"cursor/internal/appdata"
@@ -151,5 +152,8 @@ func TestCustomListenAddressAloneIsNotOwnership(t *testing.T) {
 	})
 	if err == nil || readSettingsBytes(t, path) != contents {
 		t.Fatal("必须保留用户自设的非回环代理")
+	}
+	if !strings.Contains(err.Error(), "Grok Build 已有自定义设置 http.proxy") {
+		t.Fatalf("冲突提示应指明工具与设置项: %v", err)
 	}
 }

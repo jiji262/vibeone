@@ -6,7 +6,7 @@ export const DIAGNOSTIC_CLIENT_OPTIONS = [
   { label: "全部工具", value: "" },
   { label: "Claude Code", value: "claude-code" },
   { label: "Codex", value: "codex" },
-  { label: "Cursor", value: "cursor" },
+  { label: "Grok Build", value: "cursor" },
 ];
 
 export const DIAGNOSTIC_STATUS_OPTIONS = [

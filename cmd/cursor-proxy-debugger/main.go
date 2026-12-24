@@ -33,7 +33,7 @@ func main() {
 		log.Fatal(err)
 	}
 
-	fmt.Printf("Cursor 协议调试代理已启动\n")
+	fmt.Printf("Grok Build 协议调试代理已启动\n")
 	fmt.Printf("代理地址: http://%s\n", server.ProxyAddr())
 	fmt.Printf("调试界面: %s\n", server.UIURL())
 	if openBrowser {

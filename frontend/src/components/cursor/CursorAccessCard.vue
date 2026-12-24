@@ -34,7 +34,7 @@ function handleCopy() {
     <div class="flex flex-1 flex-col justify-between gap-4 px-6 py-5">
       <!-- keep-all:只在逗号 / 空格处折行，不把「插件」拆到下一行；放不下时 anywhere 兜底 -->
       <p class="text-[13.5px] leading-[1.65] text-ink-2 [word-break:keep-all] [overflow-wrap:anywhere]">
-        Cursor 的模型请求经本机代理转发，不改 Cursor 的程序文件，也不装插件。
+        Grok Build 的模型请求经本机代理转发，不改 Grok Build 的程序文件，也不装插件。
       </p>
 
       <div class="divide-y divide-hairline overflow-hidden rounded-xl border border-hairline bg-well/45">

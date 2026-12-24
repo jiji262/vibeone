@@ -12,13 +12,13 @@ import (
 func writeSettingsFileAtomic(settingsPath string, encoded []byte) error {
 	tempFile, err := os.CreateTemp(filepath.Dir(settingsPath), filepath.Base(settingsPath)+".*.tmp")
 	if err != nil {
-		return fmt.Errorf("写入 Cursor 配置临时文件失败: %w", err)
+		return fmt.Errorf("写入 Grok Build 配置临时文件失败: %w", err)
 	}
 	tempPath := tempFile.Name()
 	cleanup := func(cause error) error {
 		_ = tempFile.Close()
 		_ = os.Remove(tempPath)
-		return fmt.Errorf("写入 Cursor 配置临时文件失败: %w", cause)
+		return fmt.Errorf("写入 Grok Build 配置临时文件失败: %w", cause)
 	}
 	if _, err := tempFile.Write(encoded); err != nil {
 		return cleanup(err)
@@ -33,11 +33,11 @@ func writeSettingsFileAtomic(settingsPath string, encoded []byte) error {
 	}
 	if err := tempFile.Close(); err != nil {
 		_ = os.Remove(tempPath)
-		return fmt.Errorf("写入 Cursor 配置临时文件失败: %w", err)
+		return fmt.Errorf("写入 Grok Build 配置临时文件失败: %w", err)
 	}
 	if err := os.Rename(tempPath, settingsPath); err != nil {
 		_ = os.Remove(tempPath)
-		return fmt.Errorf("保存 Cursor 配置失败: %w", err)
+		return fmt.Errorf("保存 Grok Build 配置失败: %w", err)
 	}
 	return nil
 }
@@ -51,7 +51,7 @@ func settingsFileMode(path string) (os.FileMode, error) {
 		return 0, err
 	}
 	if !info.Mode().IsRegular() || info.Mode().Perm()&0o200 == 0 {
-		return 0, fmt.Errorf("Cursor 设置不是可写普通文件，已保留原状")
+		return 0, fmt.Errorf("Grok Build 设置不是可写普通文件，已保留原状")
 	}
 	return info.Mode().Perm(), nil
 }

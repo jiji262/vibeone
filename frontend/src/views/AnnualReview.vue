@@ -82,7 +82,7 @@ function saveReport({ dataUrl }) {
             正在扫描新的记录，数字会自动更新，扫完再保存。
           </p>
           <p v-if="!cursorReadable" class="rounded-xl border border-hairline bg-card px-5 py-3.5 text-[14px] text-ink-2">
-            Cursor 的历史没有读出来，这份回顾不含 Cursor。
+            Grok Build 的历史没有读出来，这份回顾不含 Grok Build。
           </p>
           <AnnualPosterPanel v-model:figure="figure" v-model:show-cost="showCost" :review="review" :saving="saving" @save-poster="savePoster" @save-report="saveReport" />
           <div ref="reportRef" class="rounded-2xl border border-hairline bg-card shadow-soft">

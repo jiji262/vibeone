@@ -23,17 +23,17 @@ test("按协议数匹配渠道,没有启用模型的不算", () => {
   assert.equal(matchingProviderCount("codex", [anth, off]), 0);
 });
 
-test("Cursor 步骤含装证书与完全重开,按平台分句", () => {
+test("Grok Build 步骤含装证书与完全重开,按平台分句", () => {
   const mac = toolSteps("cursor", { isWindows: false });
   const win = toolSteps("cursor", { isWindows: true });
   assert.deepEqual(mac.map((s) => s.key), ["provider", "cert", "restart", "pick"]);
   assert.ok(mac.find((s) => s.key === "cert").title.includes("安装本机根证书"));
-  assert.ok(mac.find((s) => s.key === "restart").title.includes("完全退出并重开 Cursor"));
+  assert.ok(mac.find((s) => s.key === "restart").title.includes("完全退出并重开 Grok Build"));
   assert.ok(mac.find((s) => s.key === "restart").body.includes("⌘Q"));
   assert.ok(!win.find((s) => s.key === "restart").body.includes("⌘Q"));
 });
 
-test("Cursor 最后一步只认用户手动确认,不因证书已装自动打勾", () => {
+test("Grok Build 最后一步只认用户手动确认,不因证书已装自动打勾", () => {
   const s = stepStatus("cursor", { ...base, providers: [oai], caState: "ok" });
   assert.equal(s.provider, "done");
   assert.equal(s.cert, "done");
@@ -42,7 +42,7 @@ test("Cursor 最后一步只认用户手动确认,不因证书已装自动打勾
 });
 
 // 「已接入」与侧栏、中继页同一口径:链路通了就算,不等用户在清单里手动确认。
-test("Cursor 接通不需要手动确认:服务运行、未旁路、证书已信任即可", () => {
+test("Grok Build 接通不需要手动确认:服务运行、未旁路、证书已信任即可", () => {
   assert.equal(toolConnected("cursor", { ...base, providers: [oai], caState: "ok" }), true);
   assert.equal(toolConnected("cursor", { ...base, caState: "ok", routingMode: "upstream" }), false);
   assert.equal(toolConnected("cursor", { ...base, caState: "ok", serviceRunning: false }), false);
@@ -262,7 +262,7 @@ test("服务停止不会让已配好的用户重新看到清单", () => {
   assert.equal(toolConnected("codex", configured), false);
 });
 
-test("清单口径比「已接入」多一步确认:Cursor 装好证书、服务在跑,清单里仍未完成", () => {
+test("清单口径比「已接入」多一步确认:Grok Build 装好证书、服务在跑,清单里仍未完成", () => {
   const snap = { ...base, providers: [oai], caState: "ok" };
   assert.equal(toolConnected("cursor", snap), true, "中继页按技术状态算已接入");
   assert.equal(checklistToolDone("cursor", snap), false, "清单要等用户确认");

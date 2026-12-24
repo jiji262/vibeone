@@ -16,12 +16,12 @@ const MAC_UNTRUST_COMMAND = "security remove-trusted-cert -d ~/.vibeone/data/ca.
 
 const uninstallSteps = computed(() => [
   isWindows.value
-    ? { text: "在 Cursor 页移除本机根证书。若无法打开应用，手动移除证书。运行 certlm.msc，在「受信任的根证书颁发机构 › 证书」里删除 VibeOne Local Relay CA。" }
+    ? { text: "在 Grok Build 页移除本机根证书。若无法打开应用，手动移除证书。运行 certlm.msc，在「受信任的根证书颁发机构 › 证书」里删除 VibeOne Local Relay CA。" }
     : {
-      text: `在 Cursor 页移除本机根证书。若无法打开应用，手动移除证书。先在终端执行 ${MAC_UNTRUST_COMMAND} 撤掉信任设置（需要管理员授权），再打开「钥匙串访问」，在「登录」钥匙串里删除 VibeOne Local Relay CA。`,
+      text: `在 Grok Build 页移除本机根证书。若无法打开应用，手动移除证书。先在终端执行 ${MAC_UNTRUST_COMMAND} 撤掉信任设置（需要管理员授权），再打开「钥匙串访问」，在「登录」钥匙串里删除 VibeOne Local Relay CA。`,
       code: MAC_UNTRUST_COMMAND,
     },
-  { text: "在设置页打开「VibeOne 改过的地方」，点「卸载前清理」：还原 Claude Code、Codex 与 Cursor 的改动，并关掉全部接管开关。" },
+  { text: "在设置页打开「VibeOne 改过的地方」，点「卸载前清理」：还原 Claude Code、Codex 与 Grok Build 的改动，并关掉全部接管开关。" },
   { text: "退出 VibeOne。" },
   {
     text: isWindows.value
@@ -55,7 +55,7 @@ const stepRows = computed(() => uninstallSteps.value.map(stepParts));
     <div class="border-b border-hairline bg-well/25 p-6 lg:border-b-0 lg:border-r xl:p-7">
       <div class="font-num text-[11px] font-semibold tracking-[0.14em] text-ink-3">INDEPENDENT PRODUCT</div>
       <h3 class="mt-1 text-[15px] font-semibold text-ink">独立产品</h3>
-      <p class="mt-2">VibeOne 是独立产品，与 Cursor（Anysphere）、Anthropic、OpenAI 均无关联，也未获得它们的认可；相关名称与商标归各自所有者。</p>
+      <p class="mt-2">VibeOne 是独立产品，与 Grok Build、Claude Code 和 Codex 的提供方均无关联，也未获得它们的认可。相关名称与商标归各自所有者。</p>
     </div>
     <div class="p-6 xl:p-7">
       <div class="font-num text-[11px] font-semibold tracking-[0.14em] text-ink-3">CLEAN UNINSTALL</div>

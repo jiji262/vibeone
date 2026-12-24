@@ -55,7 +55,7 @@ test("只有一天时不说「从哪天到哪天」,没有连续用过时不提�
 });
 
 test("只有一个工具时不说占比", () => {
-  assert.equal(story({ tools: [{ id: "cursor", monthly: monthly(1, 5), ...usage(5) }] }).tools.title, "全部来自 Cursor");
+  assert.equal(story({ tools: [{ id: "cursor", monthly: monthly(1, 5), ...usage(5) }] }).tools.title, "全部来自 Grok Build");
 });
 
 test("用得最多的模型没有公开名字时,不把第二名说成第一", () => {
@@ -63,14 +63,14 @@ test("用得最多的模型没有公开名字时,不把第二名说成第一", (
   assert.equal(story({ topModel: "", models: [{ name: "", monthly: monthly(1, 5), ...usage(5) }] }).models.title, "没有能公开显示名字的模型");
 });
 
-test("有 Cursor 时说明它不进时段图、日期按 UTC、价格取今天的;没有时一句不提", () => {
+test("有 Grok Build 时说明它不进时段图、日期按 UTC、价格取今天的;没有时一句不提", () => {
   const cursorCosting = (microUsd) => ({ hasCursor: true, tools: [...reviewOf().tools, { id: "cursor", monthly: monthly(4, 5), ...usage(5, { cost: { ...usage(5).cost, microUsd } }) }] });
   const withCursor = story(cursorCosting(1_000_000));
-  assert.match(withCursor.hours.note, /Cursor/);
-  assert.match(withCursor.notes.join(""), /Cursor.*UTC/);
-  assert.match(withCursor.notes.join(""), /Cursor.*今天的公开价/);
-  assert.doesNotMatch(story(cursorCosting(0)).notes.join(""), /今天的公开价/, "Cursor 用的模型都查不到价格时,不说它折算过");
-  assert.doesNotMatch(textOf(story()), /Cursor/);
+  assert.match(withCursor.hours.note, /Grok Build/);
+  assert.match(withCursor.notes.join(""), /Grok Build.*UTC/);
+  assert.match(withCursor.notes.join(""), /Grok Build.*今天的公开价/);
+  assert.doesNotMatch(story(cursorCosting(0)).notes.join(""), /今天的公开价/, "Grok Build 用的模型都查不到价格时,不说它折算过");
+  assert.doesNotMatch(textOf(story()), /Grok Build/);
 });
 
 test("费用说明:没定价的占比、社区价部分只在有的时候才写", () => {

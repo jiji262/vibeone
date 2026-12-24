@@ -58,28 +58,28 @@ function cursorSteps(isWindows, hasProvider) {
     {
       key: "provider",
       title: "添加一个渠道",
-      body: "在「模型」页填 Base URL 和 Key，拉回模型列表。OpenAI 兼容和 Anthropic 协议的渠道，Cursor 都能用。",
+      body: "在「模型」页填 Base URL 和 Key，拉回模型列表。OpenAI 兼容和 Anthropic 协议的渠道，Grok Build 都能用。",
       action: providerAction(hasProvider),
     },
     {
       key: "cert",
       title: "安装本机根证书",
       body: isWindows
-        ? "在 Cursor 页安装一张系统信任的本机根证书，安装时需要管理员授权。Windows 上这一步还是 Beta。停止服务不会移除它，要移除请到 Cursor 页。"
-        : "在 Cursor 页安装一张系统信任的本机根证书，安装时需要管理员授权。停止服务不会移除它，要移除请到 Cursor 页。",
+        ? "在 Grok Build 页安装一张系统信任的本机根证书，安装时需要管理员授权。Windows 上这一步还是 Beta。停止服务不会移除它，要移除请到 Grok Build 页。"
+        : "在 Grok Build 页安装一张系统信任的本机根证书，安装时需要管理员授权。停止服务不会移除它，要移除请到 Grok Build 页。",
       action: { label: "去安装", to: "/clients/cursor" },
     },
     {
       key: "restart",
-      title: "完全退出并重开 Cursor",
+      title: "完全退出并重开 Grok Build",
       body: isWindows
-        ? "Cursor（新版名为 Grok Build）只在启动时读取代理和证书。关掉它的全部窗口，再重新打开。"
-        : "Cursor（新版名为 Grok Build）只在启动时读取代理和证书。按 ⌘Q 退出，再重新打开；只关窗口不算。",
+        ? "Grok Build 只在启动时读取代理和证书。关掉它的全部窗口，再重新打开。"
+        : "Grok Build 只在启动时读取代理和证书。按 ⌘Q 退出，再重新打开；只关窗口不算。",
     },
     {
       key: "pick",
       title: "在模型下拉里选你的模型，发一条消息",
-      body: "在 Cursor 的模型下拉里选你在 VibeOne 启用的模型，发一条消息确认能用。",
+      body: "在 Grok Build 的模型下拉里选你在 VibeOne 启用的模型，发一条消息确认能用。",
     },
   ];
 }
@@ -146,12 +146,12 @@ function cursorChanges(isWindows) {
         : "写入 macOS 的管理员信任设置。系统信任，安装时需要管理员授权。",
     },
     {
-      title: "Cursor 设置里的 5 个代理项",
+      title: "Grok Build 设置里的 5 个代理项",
       body: "遇到冲突会保留原设置并停止写入。停止服务时，只有代理仍指向本机中继，才会移除与写入值相符的项。",
     },
     {
-      title: "Cursor 的登录缓存",
-      body: "中继期间 Cursor 设置页会显示本机占位账号和 Ultra 字样，这不代表你获得了 Cursor 的付费权益；Cursor 的功能开关缓存也会换成本机的一份。停止服务后两者都恢复原样，完全退出并重开 Cursor 后生效。",
+      title: "Grok Build 的登录缓存",
+      body: "中继期间 Grok Build 设置页会显示本机占位账号和 Ultra 字样，这不代表你获得了 Grok Build 的付费权益；Grok Build 的功能开关缓存也会换成本机的一份。停止服务后两者都恢复原样，完全退出并重开 Grok Build 后生效。",
     },
   ];
   if (!isWindows) {
@@ -160,7 +160,7 @@ function cursorChanges(isWindows) {
       body: "本次登录后新启动的 Node 应用可能读取该变量。已有的其他证书路径会保留，停止服务时只清除仍指向 VibeOne 证书的值。",
     });
   }
-  changes.push({ title: "", body: "不改 Cursor 的程序文件，也不装插件。停止服务不会移除证书。" });
+  changes.push({ title: "", body: "不改 Grok Build 的程序文件，也不装插件。停止服务不会移除证书。" });
   return changes;
 }
 

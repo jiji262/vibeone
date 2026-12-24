@@ -27,13 +27,13 @@ test("指南不承诺钥匙串加密", () => {
   assert.ok(text.includes("~/.vibeone/config.yaml"), "没如实说出 Key 落在哪个文件");
 });
 
-// 装证书与重开 Cursor 都是硬门槛：前者不做后端会把 Cursor 踢回官方直连，
-// 后者不做已开着的 Cursor 读不到新写的配置。两步缺一，用户就会卡在「什么都没发生」。
+// 装证书与重开 Grok Build 都是硬门槛：前者不做后端会把 Grok Build 踢回官方直连，
+// 后者不做已开着的 Grok Build 读不到新写的配置。两步缺一，用户就会卡在「什么都没发生」。
 // 指南与中继页共用的 state/onboarding.js，这里对真源钉住。
-test("Cursor 接入步骤包含装证书与完全重开 Cursor", () => {
+test("Grok Build 接入步骤包含装证书与完全重开 Grok Build", () => {
   const text = source("src/state/onboarding.js");
-  assert.ok(text.includes("安装本机根证书"), "Cursor 路径缺「安装本机根证书」这一步");
-  assert.ok(text.includes("完全退出并重开 Cursor"), "Cursor 路径缺「完全退出并重开 Cursor」这一步");
+  assert.ok(text.includes("安装本机根证书"), "Grok Build 路径缺「安装本机根证书」这一步");
+  assert.ok(text.includes("完全退出并重开 Grok Build"), "Grok Build 路径缺「完全退出并重开 Grok Build」这一步");
   for (const path of ["src/views/Guide.vue", "src/components/onboarding/StartChecklist.vue"]) {
     assert.ok(source(path).includes("ToolPathSteps"), `${path} 没接共用的步骤组件，文案会各自走样`);
   }
@@ -143,7 +143,7 @@ test("证书提示和指南都说明会保留冲突配置，清理前检查归�
   assert.doesNotMatch(card, /包括你原来自己设置的值|会被写入并覆盖/);
 });
 
-test("装完证书弹窗提醒重开 Cursor,而不是只发一条 toast", () => {
+test("装完证书弹窗提醒重开 Grok Build,而不是只发一条 toast", () => {
   const text = source("src/components/cursor/CursorCertificateCard.vue");
   assert.ok(text.includes("证书已安装，还差最后一步"), "安装成功后没有重开提示弹窗");
 });

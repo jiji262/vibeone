@@ -24,30 +24,30 @@ const ROWS = [
   {
     key: "search",
     dest: "百度，失败时换 DuckDuckGo",
-    when: "Cursor Agent 调用联网搜索时",
+    when: "Grok Build Agent 调用联网搜索时",
     sends: "模型生成的搜索词（可能带代码标识符或项目名）",
     off: "目前不能",
   },
   {
     key: "fetch",
     dest: "目标网址",
-    when: "Cursor Agent 抓取网页时",
+    when: "Grok Build Agent 抓取网页时",
     sends: "对目标 URL 的普通 GET 请求",
     off: "目前不能",
   },
   {
     key: "cursor",
-    dest: "Cursor 官方",
+    dest: "Grok Build 官方",
     host: "*.cursor.sh",
     when: "Tab 补全、提交信息生成等不经过渠道的请求",
-    sends: "Cursor 原有的请求，但 Authorization 换成本机占位 token",
-    off: "关掉 Cursor 接入即可",
+    sends: "Grok Build 原有的请求，但 Authorization 换成本机占位 token",
+    off: "关掉 Grok Build 接入即可",
   },
   {
     key: "cursor-account",
     host: "api2.cursor.sh",
-    when: "在「Cursor 账号」卡里登录后，插件、Skills、MCP 的请求",
-    sends: "你的 Cursor 账号凭据",
+    when: "在「Grok Build 账号」卡里登录后，插件、Skills、MCP 的请求",
+    sends: "你的 Grok Build 账号凭据",
     off: "不登录就不会发",
   },
   {
@@ -146,7 +146,7 @@ const CELL = "px-4 py-3 align-top";
     </div>
     <div class="border-t border-hairline bg-well/40 px-6 py-4 xl:px-8">
       <p class="text-[12.5px] leading-[1.65] text-ink-2">
-        设置页「网络」里的出站代理作用于 VibeOne 自己发出的请求：渠道请求（含本机 Codex 账号）、模型列表与测速、联网搜索与网页抓取、转发给 Cursor 官方的请求、Cursor 账号的请求、检查更新与检查价格表、拉取社区价格表，以及转发到你原来配置的 OTel 导出地址。选「手动」时经由你填写的代理，选「直连」时一律直连，环境变量与系统里的代理都不用。本机地址始终直连；Cursor 未被本机接管、直接放行的连接不受这项设置影响。
+        设置页「网络」里的出站代理作用于 VibeOne 自己发出的请求：渠道请求（含本机 Codex 账号）、模型列表与测速、联网搜索与网页抓取、转发给 Grok Build 官方的请求、Grok Build 账号的请求、检查更新与检查价格表、拉取社区价格表，以及转发到你原来配置的 OTel 导出地址。选「手动」时经由你填写的代理，选「直连」时一律直连，环境变量与系统里的代理都不用。本机地址始终直连；Grok Build 未被本机接管、直接放行的连接不受这项设置影响。
       </p>
     </div>
   </section>

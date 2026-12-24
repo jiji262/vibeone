@@ -10,7 +10,7 @@ const { default: ProviderModelRow } = await import("../src/components/providers/
 const { default: Select } = await import("../src/components/ui/Select.vue");
 
 // C21：调参面板里「上下文窗口 / 最大输出」留空时显示自动值与来源；没传解析结果时与改动前逐字一致。
-const CURSOR_ONLY_NOTE = "自动值只用于 Cursor；Claude Code、Codex 经本机中继时不按它封顶。";
+const CURSOR_ONLY_NOTE = "自动值只用于 Grok Build；Claude Code、Codex 经本机中继时不按它封顶。";
 const familyLimits = {
   effectiveContextWindow: 400000, effectiveMaxOutput: 128000,
   contextSource: "family", maxOutputSource: "family", matchedKey: "gpt-5",
@@ -47,11 +47,11 @@ function selectComponents(vnode, found = []) {
 test("没传解析结果：两个输入框占位仍是「默认」，也没有新增说明", () => {
   const { root, unmount } = mountRow({});
   assert.deepEqual(tokenInputs(root).map((input) => input.props.placeholder), ["默认", "默认"]);
-  assert.doesNotMatch(textOf(root), /自动取值|只用于 Cursor/);
+  assert.doesNotMatch(textOf(root), /自动取值|只用于 Grok Build/);
   unmount();
 });
 
-test("有解析结果：占位写自动值，下方写来源并注明只对 Cursor 成立", () => {
+test("有解析结果：占位写自动值，下方写来源并注明只对 Grok Build 成立", () => {
   const { root, unmount } = mountRow({ autoLimits: familyLimits });
   assert.deepEqual(tokenInputs(root).map((input) => input.props.placeholder), ["自动 · 400K", "自动 · 128K"]);
   const text = textOf(root);

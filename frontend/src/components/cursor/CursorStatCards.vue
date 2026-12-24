@@ -56,7 +56,7 @@ async function handleToggleCacheScope() {
 <template>
   <div class="flex flex-col gap-3.5 pt-1">
     <div class="center-row gap-2.5">
-      <span class="font-num text-[11px] font-semibold tracking-[0.14em] text-ink-3">本机统计 · 仅 Cursor 流量</span>
+      <span class="font-num text-[11px] font-semibold tracking-[0.14em] text-ink-3">本机统计 · 仅 Grok Build 流量</span>
       <span class="h-px flex-1 bg-hairline"></span>
     </div>
 

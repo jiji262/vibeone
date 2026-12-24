@@ -33,7 +33,7 @@ func WriteUserProxySettings(proxyURL string, prepareSession func() (func() error
 		return err
 	}
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		return fmt.Errorf("创建 Cursor 配置目录失败: %w", err)
+		return fmt.Errorf("创建 Grok Build 配置目录失败: %w", err)
 	}
 	if len(missing) == 0 {
 		_, err := prepareSession()
@@ -67,7 +67,7 @@ func missingProxySettings(settings map[string]any, proxyURL string) (map[string]
 	for _, key := range injectedCursorSettingsKeys {
 		value, exists := settings[key]
 		if exists && (!owned || value != targets[key]) {
-			return nil, fmt.Errorf("Cursor 已有自定义设置 %s，已保留原配置，请先确认代理设置", key)
+			return nil, fmt.Errorf("Grok Build 已有自定义设置 %s，已保留原配置，请先确认代理设置", key)
 		}
 		if !exists {
 			missing[key] = targets[key]
@@ -86,7 +86,7 @@ func (doc *settingsDocument) save(path string, data []byte) error {
 		return err
 	}
 	if !bytes.Equal(current, doc.original) || doc.existed != (err == nil) {
-		return errors.New("Cursor 配置已更新，请重试")
+		return errors.New("Grok Build 配置已更新，请重试")
 	}
 	return writeSettingsFileAtomic(path, data)
 }

@@ -27,7 +27,7 @@ function clientRow(footprint, clientId, label) {
 }
 
 function cursorProxyRow(value) {
-  const label = "Cursor 代理设置";
+  const label = "Grok Build 代理设置";
   if (value === STATE_ON) return { id: "cursor-proxy", label, text: "仍指向本机中继", tone: "ok" };
   if (value === STATE_UNKNOWN) return { id: "cursor-proxy", label, text: "设置文件读不了，状态未知", tone: "warn" };
   return { id: "cursor-proxy", label, ...UNCHANGED };
@@ -46,7 +46,7 @@ export function footprintRows(footprint) {
     clientRow(value, CLIENT_CLAUDE_CODE, "Claude Code"),
     clientRow(value, CLIENT_CODEX, "Codex"),
     cursorProxyRow(value.cursorProxy),
-    flagRow("cursor-auth", "Cursor 登录缓存", Boolean(value.cursorAuthBackup), "已换成本机占位登录"),
+    flagRow("cursor-auth", "Grok Build 登录缓存", Boolean(value.cursorAuthBackup), "已换成本机占位登录"),
     flagRow("claude-vscode", "Claude Code VS Code 扩展", Boolean(value.claudeVSCode), "由 VibeOne 写入"),
     flagRow("claude-desktop", "Claude 桌面 App", Boolean(value.claudeDesktop), "由 VibeOne 写入"),
   ];
@@ -91,8 +91,8 @@ export function residueBanner(residue, { running = false, busy = false, dismisse
   return { kind: "warn", text: "上次 VibeOne 没有正常退出，留下的改动还在：部分工具可能仍指向本机中继，而中继现在没有运行。" };
 }
 
-const RESTORE_RUNNING = "会先停止服务（与点「停止服务」相同），再把 Claude Code、Codex 恢复成本次接管前的状态，删除 Cursor 设置里仍指向本机中继的代理项、换回 Cursor 原来的登录，并撤下 Claude 联动。\n\n接管开关保持不变，下次启动服务会重新接管。本机根证书不会移除。";
-const RESTORE_STOPPED = "会把 Claude Code、Codex 恢复成本次接管前的状态，删除 Cursor 设置里仍指向本机中继的代理项、换回 Cursor 原来的登录，并撤下 Claude 联动。\n\n接管开关保持不变，下次启动服务会重新接管。本机根证书不会移除。";
+const RESTORE_RUNNING = "会先停止服务（与点「停止服务」相同），再把 Claude Code、Codex 恢复成本次接管前的状态，删除 Grok Build 设置里仍指向本机中继的代理项、换回 Grok Build 原来的登录，并撤下 Claude 联动。\n\n接管开关保持不变，下次启动服务会重新接管。本机根证书不会移除。";
+const RESTORE_STOPPED = "会把 Claude Code、Codex 恢复成本次接管前的状态，删除 Grok Build 设置里仍指向本机中继的代理项、换回 Grok Build 原来的登录，并撤下 Claude 联动。\n\n接管开关保持不变，下次启动服务会重新接管。本机根证书不会移除。";
 const UNINSTALL_CLEANUP = "在「全部还原」之外，再关掉全部接管开关与 Claude 联动开关并保存，之后打开 VibeOne 也不会再接管。服务在运行时会先停止。\n\n本机根证书不会自动移除，请在本页单独移除；数据目录与界面缓存目录要在退出 VibeOne 后自己删除。";
 
 // 备份目录与接管页 StepApply 同一来源(appdata.UsageClientBackupsRootPath),路径不翻译,按平台插值。
@@ -125,8 +125,8 @@ export function restoreAllModal({ disableBindings = false, running = false, isWi
 }
 
 // 与 Cursor 页证书卡的移除确认逐字一致(同一翻译单元):Windows 的 Root 存储写入必须提权。
-const REMOVE_CERT_DARWIN = "移除后 Cursor 不再经过本机中继，Claude Code / Codex 不受影响。\n\n随时可以重新安装。";
-const REMOVE_CERT_WINDOWS = "移除后 Cursor 不再经过本机中继，Claude Code / Codex 不受影响。\n\n会弹出管理员授权（UAC）。\n\n随时可以重新安装。";
+const REMOVE_CERT_DARWIN = "移除后 Grok Build 不再经过本机中继，Claude Code / Codex 不受影响。\n\n随时可以重新安装。";
+const REMOVE_CERT_WINDOWS = "移除后 Grok Build 不再经过本机中继，Claude Code / Codex 不受影响。\n\n会弹出管理员授权（UAC）。\n\n随时可以重新安装。";
 
 // removeCertModal:证书只能由用户单独移除,确认框说明会弹系统授权。
 export function removeCertModal(isWindows) {

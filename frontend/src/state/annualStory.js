@@ -5,7 +5,7 @@ import { OTHER_TONE } from "../utils/annualPoster/palette.js";
 
 // 年度报告里的每一句话。每节的标题就是那张图的结论,note 只补一句看图要知道的事。
 
-const TOOL_NAMES = { "claude-code": "Claude Code", codex: "Codex", cursor: "Cursor", other: "其他工具" };
+const TOOL_NAMES = { "claude-code": "Claude Code", codex: "Codex", cursor: "Grok Build", other: "其他工具" };
 const PART_NAMES = { cacheRead: "缓存读取", cacheWrite: "缓存写入", input: "新输入", output: "输出" };
 const LEDGER_TOOLS = ["claude-code", "codex"];
 // 连着三天以上才值得当标题。
@@ -51,7 +51,7 @@ function hoursStory({ hours, hasCursor }, { locale }) {
   return {
     title: `${busiestHour}:00–${busiestHour + 1}:00 用得最多`,
     note: hasCursor
-      ? `一周里${weekday}用得最多。圆越大，那个时段用得越多；Cursor 不记录时段，没有算进来。`
+      ? `一周里${weekday}用得最多。圆越大，那个时段用得越多；Grok Build 不记录时段，没有算进来。`
       : `一周里${weekday}用得最多。圆越大，那个时段用得越多。`,
   };
 }
@@ -94,7 +94,7 @@ function costNotes({ totals, tools }, { locale }) {
   const approximate = costText({ ...totals.cost, microUsd: approximateMicroUsd }).replace("+", "");
   return [
     "费用按各模型的公开价折算，不是实际账单。",
-    tools.some(({ id, cost }) => id === "cursor" && cost.microUsd > 0) && "Cursor 的用量按今天的公开价折算。",
+    tools.some(({ id, cost }) => id === "cursor" && cost.microUsd > 0) && "Grok Build 的用量按今天的公开价折算。",
     pricedCalls < totalCalls && `有 ${percentText(totalCalls - pricedCalls, totalCalls, locale)} 的调用没有价格，没算进费用，所以金额后面带加号。`,
     approximate && `其中 ${approximate} 按社区价格表估算。`,
   ];
@@ -108,7 +108,7 @@ const SQUARE_ROOT_SCALE = {
 function sourceNotes({ days, tools, models, hasCursor }, { figure }) {
   return [
     tools.some(({ id }) => LEDGER_TOOLS.includes(id)) && "Claude Code、Codex 的数据来自这台电脑上的会话历史，日期按本机时区。",
-    hasCursor && "Cursor 的数据来自经过 VibeOne 的请求，日期按 UTC。",
+    hasCursor && "Grok Build 的数据来自经过 VibeOne 的请求，日期按 UTC。",
     models.some(({ name }) => !name) && "「其他模型」包括没有公开名字的、用得较少的，以及没有记下名字的模型。",
     days.length > 1 && SQUARE_ROOT_SCALE[figure],
   ];

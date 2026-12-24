@@ -1,8 +1,8 @@
-# Cursor Protocol Debugger
+# Grok Build Protocol Debugger
 
 [中文](README.md) | [English](README.en.md)
 
-This standalone local HTTPS debugging proxy captures Cursor's `BidiAppend` and `RunSSE` traffic. It does not modify Cursor, the system proxy, or the installed client.
+This standalone local HTTPS debugging proxy captures Grok Build's `BidiAppend` and `RunSSE` traffic. It does not modify Grok Build, the system proxy, or the installed client.
 
 ## Start
 
@@ -20,15 +20,15 @@ Default addresses:
 
 The debugging UI opens automatically after startup.
 
-## Configure Cursor
+## Configure Grok Build
 
-The tool does not modify Cursor automatically. After starting it, configure Cursor manually:
+The tool does not modify Grok Build automatically. After starting it, configure Grok Build manually:
 
-1. Open Cursor's proxy settings and set the proxy to the address printed by the tool. The default is `http://127.0.0.1:9090`.
-2. Open Cursor's Network settings and enable HTTP/1.1.
-3. Download the proxy CA certificate from `http://127.0.0.1:9091/api/ca.crt` and make sure Cursor trusts it.
+1. Open Grok Build's proxy settings and set the proxy to the address printed by the tool. The default is `http://127.0.0.1:9090`.
+2. Open Grok Build's Network settings and enable HTTP/1.1.
+3. Download the proxy CA certificate from `http://127.0.0.1:9091/api/ca.crt` and make sure Grok Build trusts it.
 
-Restore the original Cursor proxy and Network settings after debugging to avoid affecting normal network requests.
+Restore the original Grok Build proxy and Network settings after debugging to avoid affecting normal network requests.
 
 ## Build
 

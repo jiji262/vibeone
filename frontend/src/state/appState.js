@@ -69,7 +69,7 @@ const HOME_METRICS_MIN_LOADING_MS = 600;
 
 export const ROUTE_MODE_OPTIONS = [
   { label: "本地服务模式", value: "local" },
-  { label: "直连 Cursor 模式", value: "upstream" },
+  { label: "直连 Grok Build 模式", value: "upstream" },
 ];
 
 function asString(value) {

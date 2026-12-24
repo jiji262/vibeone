@@ -766,7 +766,7 @@ test("主壳层与中继控制台：侧栏全路由切换、明暗切换、启�
   // 根证书未安装提示横幅出现，且可复制监听端口
   assert.match(ctx.allText(), /还没安装本机根证书/);
   lastCopiedText = "";
-  clickButton(ctx.root, (label) => label.includes("Cursor 端口") && label.includes("127.0.0.1:18080"));
+  clickButton(ctx.root, (label) => label.includes("Grok Build 端口") && label.includes("127.0.0.1:18080"));
   await settle(2);
   assert.equal(lastCopiedText, "127.0.0.1:18080");
 
@@ -789,7 +789,7 @@ test("主壳层与中继控制台：侧栏全路由切换、明暗切换、启�
   const aside = () => findAll(ctx.root, (n) => n.tag === "aside")[0];
   for (const [navLabel, expectedPath] of [
     ["用量", "/usage"],
-    ["Cursor", "/clients/cursor"],
+    ["Grok Build", "/clients/cursor"],
     ["Claude Code", "/clients/claude-code"],
     ["Codex", "/clients/codex"],
     ["指南", "/guide"],
@@ -968,7 +968,7 @@ test("客户端接管页（Claude Code & Codex）：三步接管启用、自动�
 });
 
 test("证书已安装但代理设置冲突时，保留证书状态并说明接管未完成", async () => {
-  const reason = "Cursor 已有自定义设置 http.proxy，已保留原配置";
+  const reason = "Grok Build 已有自定义设置 http.proxy，已保留原配置";
   const backend = createMockBackend({
     proxy: { running: true, backendRunning: true, proxyRunning: true, relayRunning: true },
     cursorCAState: "untrusted",
@@ -983,7 +983,7 @@ test("证书已安装但代理设置冲突时，保留证书状态并说明接�
     resolveModal(true);
     await settle(6);
     assert.equal(modalState.visible, true);
-    assert.equal(modalState.title, "证书已安装，Cursor 接管未完成");
+    assert.equal(modalState.title, "证书已安装，Grok Build 接管未完成");
     assert.ok(String(modalState.content).includes(reason));
     assert.equal(appState.cursorCAStatus.trusted, true);
     assert.equal(appState.cursorCAState, "ok");
@@ -994,19 +994,22 @@ test("证书已安装但代理设置冲突时，保留证书状态并说明接�
   }
 });
 
-test("Cursor 专页：根证书安全确认与安装、账号登录退出、转发模式切换与 Cursor 用量面板 CSV 导出", async () => {
+test("Grok Build 专页：根证书安全确认与安装、账号登录退出、转发模式切换与 Grok Build 用量面板 CSV 导出", async () => {
   const backend = createMockBackend({
     proxy: { running: true, backendRunning: true, proxyRunning: true, relayRunning: true },
     cursorCAState: "untrusted",
   });
   const ctx = await mountFullApp("/clients/cursor", backend);
 
-  assert.match(ctx.allText(), /CLIENT PROXY · CURSOR/);
-  // 证书未安装时置顶引导安装：点击「安装证书」-> 安全告知弹窗确认 -> InstallCursorCA -> 重开 Cursor 提示弹窗确认
+  assert.match(ctx.allText(), /CLIENT PROXY · GROK BUILD/);
+  assert.doesNotMatch(ctx.allText(), /Cursor|CURSOR/);
+  // 证书未安装时置顶引导安装：点击「安装证书」-> 安全告知弹窗确认 -> InstallCursorCA -> 重开 Grok Build 提示弹窗确认
   clickButton(ctx.root, "安装证书");
   await settle(3);
   assert.equal(modalState.visible, true);
   assert.equal(modalState.title, "安装本机根证书");
+  assert.match(modalState.content, /Grok Build/);
+  assert.match(modalState.content, /\*\.cursor\.sh/);
   resolveModal(true);
   await settle(6);
   assert.equal(backend.calls.some((c) => c.name === "InstallCursorCA"), true);
@@ -1018,11 +1021,11 @@ test("Cursor 专页：根证书安全确认与安装、账号登录退出、转�
 
   // 转发模式切换（经本机中继 Switch：关闭 -> 确认弹窗 -> upstream；再打开 -> local）
   const relaySwitch = () => findAll(ctx.root, (n) => n.props?.role === "switch" && n.props["aria-label"] === "经本机中继")[0];
-  assert.ok(relaySwitch(), "Cursor 专页应渲染「经本机中继」开关");
+  assert.ok(relaySwitch(), "Grok Build 专页应渲染「经本机中继」开关");
   relaySwitch().props.onClick();
   await settle(3);
   assert.equal(modalState.visible, true);
-  assert.equal(modalState.title, "为 Cursor 关闭中继");
+  assert.equal(modalState.title, "为 Grok Build 关闭中继");
   resolveModal(true);
   await settle(5);
   assert.equal(appState.routingMode, "upstream");
@@ -1030,7 +1033,7 @@ test("Cursor 专页：根证书安全确认与安装、账号登录退出、转�
   await settle(5);
   assert.equal(appState.routingMode, "local");
 
-  // Cursor 可选账号登录与退出（退出需二次确认弹窗）
+  // Grok Build 可选账号登录与退出（退出需二次确认弹窗）
   clickButton(ctx.root, "登录");
   await settle(6);
   assert.equal(backend.calls.some((c) => c.name === "StartCursorAccountLogin"), true);
@@ -1043,7 +1046,7 @@ test("Cursor 专页：根证书安全确认与安装、账号登录退出、转�
   await settle(6);
   assert.equal(backend.calls.some((c) => c.name === "DisconnectCursorAccount"), true);
 
-  // 切换到 Cursor 用量页签 (/clients/cursor/usage)，展示 KPI、图表并支持复制 CSV
+  // 切换到 Grok Build 用量页签 (/clients/cursor/usage)，展示 KPI、图表并支持复制 CSV
   clickButton([ctx.root], (label, node) => label === "用量" && node.parent?.tag !== "nav");
   await settle(10);
   if (ctx.router.currentRoute.value.path !== "/clients/cursor/usage") {
@@ -1370,7 +1373,7 @@ test("指南页与设置页全功能：工具路径切换、四语切换、明�
   const backend = createMockBackend({ cursorCAState: "ok" });
   const ctx = await mountFullApp("/guide", backend);
 
-  // 指南页：切换 Cursor / Claude Code / Codex Beta 页签并同步 ?tab=
+  // 指南页：切换 Grok Build / Claude Code / Codex Beta 页签并同步 ?tab=
   assert.match(ctx.allText(), /接入你的工具/);
   clickButton(ctx.root, (label) => label.includes("Codex") && label.includes("Beta"));
   await settle(4);

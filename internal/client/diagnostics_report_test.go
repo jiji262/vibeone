@@ -264,11 +264,11 @@ func TestSaveDiagnosticReportRejectsUnpreviewedReport(t *testing.T) {
 	}
 }
 
-// 各段落齐全:版本与系统、服务与端口、用量 lastError、Cursor 证书状态;用量服务没接上时如实写明。
+// 各段落齐全:版本与系统、服务与端口、用量 lastError、Grok Build 证书状态;用量服务没接上时如实写明。
 func TestDiagnosticReportListsRuntimeSections(t *testing.T) {
 	fixture := newDiagnosticFixture(t)
 	report := buildDiagnosticReport(t, fixture.service, DiagnosticReportOptions{})
-	for _, section := range []string{"app", "service", "config", "recent failures", "usage", "cursor certificate", "app.log"} {
+	for _, section := range []string{"app", "service", "config", "recent failures", "usage", "Grok Build certificate", "app.log"} {
 		reportSection(t, report.Text, section)
 	}
 	if !strings.Contains(reportSection(t, report.Text, "app"), "os: ") {
@@ -280,8 +280,11 @@ func TestDiagnosticReportListsRuntimeSections(t *testing.T) {
 	if !strings.Contains(reportSection(t, report.Text, "usage"), "unavailable") {
 		t.Errorf("没接用量服务时应写明不可用")
 	}
-	if !strings.Contains(reportSection(t, report.Text, "cursor certificate"), "state=") {
-		t.Errorf("应写明 Cursor 证书状态")
+	if !strings.Contains(reportSection(t, report.Text, "recent failures"), "Grok Build: ") {
+		t.Errorf("诊断概览应使用工具的显示名称")
+	}
+	if !strings.Contains(reportSection(t, report.Text, "Grok Build certificate"), "state=") {
+		t.Errorf("应写明 Grok Build 证书状态")
 	}
 	if !strings.Contains(reportSection(t, report.Text, "app.log"), "not found") {
 		t.Errorf("app.log 不存在时应如实写明")

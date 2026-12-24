@@ -137,7 +137,7 @@ function setPositiveInteger(key, value) {
     <div v-if="expanded && model.enabled" class="mt-1 flex flex-col gap-3 rounded-md bg-well px-3.5 pb-4 pt-3.5">
       <div class="grid grid-cols-2 gap-3">
         <label class="flex flex-col gap-1.5">
-          <span class="text-[13px] text-ink-2">Cursor 显示名称</span>
+          <span class="text-[13px] text-ink-2">Grok Build 显示名称</span>
           <input
             v-model="model.displayName"
             class="h-[34px] rounded-sm bg-card px-3 text-[14px] outline-none transition focus:shadow-ring"
@@ -180,7 +180,7 @@ function setPositiveInteger(key, value) {
         </label>
         <p v-if="limitsHint" class="col-span-2 flex flex-col gap-0.5 text-[12px] leading-[1.5] text-ink-3">
           <span>{{ limitsHint }}</span>
-          <span>自动值只用于 Cursor；Claude Code、Codex 经本机中继时不按它封顶。</span>
+          <span>自动值只用于 Grok Build；Claude Code、Codex 经本机中继时不按它封顶。</span>
         </p>
       </div>
 

@@ -97,9 +97,9 @@ test("没有档位引用时直接停用当前列表", async () => {
   unmount();
 });
 
-test("批量启用后启用数超过 30 才提示 Cursor 模型列表会变长", async () => {
+test("批量启用后启用数超过 30 才提示 Grok Build 模型列表会变长", async () => {
   useClients(null);
-  const hint = /Cursor 的模型列表会跟着变长/;
+  const hint = /Grok Build 的模型列表会跟着变长/;
   const few = mountBatch(makeModels(Array.from({ length: 30 }, (_, index) => `few-${index}`)));
   await click(few.root, "启用当前列表");
   assert.doesNotMatch(textOf(few.root), hint, "正好 30 个不提示");
@@ -107,6 +107,6 @@ test("批量启用后启用数超过 30 才提示 Cursor 模型列表会变长",
   const many = mountBatch(makeModels(Array.from({ length: 31 }, (_, index) => `many-${index}`)));
   assert.doesNotMatch(textOf(many.root), hint, "没点批量启用就不提示");
   await click(many.root, "启用当前列表");
-  assert.match(textOf(many.root), /已启用 31 个模型，Cursor 的模型列表会跟着变长。/);
+  assert.match(textOf(many.root), /已启用 31 个模型，Grok Build 的模型列表会跟着变长。/);
   many.unmount();
 });

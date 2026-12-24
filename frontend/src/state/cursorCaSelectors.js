@@ -39,9 +39,9 @@ export function residueFingerprints(status) {
 
 function cursorCaDetail(state, status) {
   const s = status || {};
-  if (state === "unsupported") return "该平台暂不支持自动安装 CA，需手动导入后 Cursor 才能中继。";
+  if (state === "unsupported") return "该平台暂不支持自动安装 CA，需手动导入后 Grok Build 才能中继。";
   if (state === "error") return s.lastError || "证书状态探测失败。";
-  if (state === "untrusted") return "Cursor 需要一张本机签发的证书才能改用你自己的模型渠道。Claude Code / Codex 不受影响。";
+  if (state === "untrusted") return "Grok Build 需要一张本机签发的证书才能改用你自己的模型渠道。Claude Code / Codex 不受影响。";
   if (state === "needs_attention") {
     const count = residueFingerprints(status).length;
     return `信任库里还留着 ${count} 张旧证书，重新安装会一并清理。`;

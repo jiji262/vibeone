@@ -93,11 +93,11 @@ test("只用过一个月:有日历,没有月份图和小柱子;满一周才画�
   assert.ok(!has(render6, "ar-punch"));
 });
 
-test("只用 Cursor:不画时段,说明日期按 UTC", async () => {
+test("只用 Grok Build:不画时段,说明日期按 UTC", async () => {
   const cursorDays = datesOf("05", 9).map((date) => ({ date, providerCalls: 1, promptTokensTotal: 100, requestTokensTotal: 100, models: [] }));
   const html = await render({ summary: null, cursorDays });
   assert.ok(!has(html, "ar-punch"));
-  assert.match(html, /全部来自 Cursor/);
+  assert.match(html, /全部来自 Grok Build/);
   assert.match(html, /日期按 UTC/);
 });
 

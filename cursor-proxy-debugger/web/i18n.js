@@ -5,7 +5,7 @@ const SUPPORTED_LOCALES = [SOURCE_LOCALE, DEFAULT_LOCALE];
 
 const messages = {
   "zh-CN": {
-    "app.title": "Cursor 协议调试器",
+    "app.title": "Grok Build 协议调试器",
     "status.connecting": "正在连接",
     "status.running": "代理运行中",
     "status.stopped": "代理已停止",
@@ -32,7 +32,7 @@ const messages = {
     "table.status": "状态",
     "table.response": "响应",
     "table.duration": "耗时",
-    "empty.waitingForCursor": "等待来自 Cursor 的请求",
+    "empty.waitingForCursor": "等待来自 Grok Build 的请求",
     "splitter.resize": "调整详情区域高度",
     "selection.waiting": "等待选择",
     "selection.prompt": "选择一条请求查看详情",
@@ -64,7 +64,7 @@ const messages = {
     "state.error": "错误",
   },
   "en-US": {
-    "app.title": "Cursor Protocol Debugger",
+    "app.title": "Grok Build Protocol Debugger",
     "status.connecting": "Connecting",
     "status.running": "Proxy running",
     "status.stopped": "Proxy stopped",
@@ -91,7 +91,7 @@ const messages = {
     "table.status": "Status",
     "table.response": "Response",
     "table.duration": "Duration",
-    "empty.waitingForCursor": "Waiting for requests from Cursor",
+    "empty.waitingForCursor": "Waiting for requests from Grok Build",
     "splitter.resize": "Resize details area",
     "selection.waiting": "No selection",
     "selection.prompt": "Select a request to inspect its details",
