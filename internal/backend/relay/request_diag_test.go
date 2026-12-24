@@ -70,7 +70,9 @@ func TestRelayDiagWriterKeepsFlusherHijacker(t *testing.T) {
 func TestRelayDiagWriterHijacksRealConnection(t *testing.T) {
 	capture := &captureRecorder{}
 	host := &Host{diag: capture}
+	handled := make(chan struct{})
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		defer close(handled)
 		diag := host.beginDiag(w, r, reqdiag.ClientCodex)
 		defer diag.finish()
 		conn, buffered, err := newUsageResponseWriter(diag, nil, relayRequestIdentity{}).Hijack()
@@ -91,6 +93,12 @@ func TestRelayDiagWriterHijacksRealConnection(t *testing.T) {
 	response.Body.Close()
 	if string(body) != "hi" {
 		t.Fatalf("hijack 后的原始字节应到达客户端: %q", body)
+	}
+	// 摘要在 handler 返回时才记,客户端收满正文可能更早;接管走的连接 server.Close 也不等。
+	select {
+	case <-handled:
+	case <-time.After(transportTestDeadline):
+		t.Fatal("handler 悬挂未返回")
 	}
 	got := capture.only(t)
 	if got.Class != reqdiag.ClassOK || got.Status != http.StatusSwitchingProtocols {
