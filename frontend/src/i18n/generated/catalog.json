@@ -281,7 +281,7 @@
       "refs": [
         {
           "file": "src/components/usage/annual/AnnualFoot.vue",
-          "line": 39,
+          "line": 40,
           "column": 123
         }
       ]
@@ -1753,7 +1753,7 @@
       "refs": [
         {
           "file": "src/components/usage/annual/AnnualFoot.vue",
-          "line": 35,
+          "line": 36,
           "column": 12
         }
       ]
@@ -3385,7 +3385,7 @@
       "refs": [
         {
           "file": "src/components/usage/annual/AnnualFoot.vue",
-          "line": 14,
+          "line": 15,
           "column": 30
         }
       ]

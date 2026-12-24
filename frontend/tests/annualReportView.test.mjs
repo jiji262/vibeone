@@ -7,6 +7,7 @@ const { createSSRApp } = await import("vue");
 const { renderToString } = await import("vue/server-renderer");
 const { buildAnnualReview } = await import("../src/state/annualReview.js");
 const { default: AnnualReport } = await import("../src/components/usage/annual/AnnualReport.vue");
+const { BRAND_PATHS } = await import("../src/utils/brandMark.js");
 
 const MONTHS = 12;
 const PRIVATE_MODEL = "acme-secret-70b";
@@ -80,6 +81,11 @@ test("两种格式都写着仓库链接:长图结尾带二维码,PDF 封面和�
   assert.match(html, /github\.com\/jiji262\/vibeone/);
   assert.equal(has(html, "ar-code"), format === "image");
   assert.equal((html.match(/data-repo/g) ?? []).length, format === "pdf" ? 2 : 0);
+}));
+
+test("落款里的标志就是品牌图形,一个 1 加两道弧", () => inBoth((html) => {
+  const [mark] = /<svg class="ar-mark".*?<\/svg>/s.exec(html);
+  assert.deepEqual([...mark.matchAll(/ d="([^"]+)"/g)].map((match) => match[1]), Object.values(BRAND_PATHS));
 }));
 
 test("PDF 先是封面,正文从第 2 页编号;长图不编号", () => inBoth((html, format) => {

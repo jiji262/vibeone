@@ -2,6 +2,7 @@
 import { computed } from "vue";
 import { CODE_MODULES, CODE_QUIET, CODE_RUNS, REPO_LABEL } from "@/utils/annualPoster/repoCode.js";
 import { POSTER_THEMES } from "@/utils/annualPoster/palette.js";
+import { BRAND_BOX, BRAND_PATHS } from "@/utils/brandMark.js";
 
 // 报告的落款:长图结尾是名字、仓库链接和二维码;PDF 每页是一行页脚,二维码在封面上。
 const props = defineProps({
@@ -19,6 +20,7 @@ const box = computed(() => {
   const size = CODE_MODULES + 2 * quiet;
   return `${-quiet} ${-quiet} ${size} ${size}`;
 });
+const markBox = [BRAND_BOX.x, BRAND_BOX.y, BRAND_BOX.width, BRAND_BOX.height].join(" ");
 const code = CODE_RUNS.map(([x, y, length]) => `M${x} ${y}h${length}v1h${-length}z`).join("");
 </script>
 
@@ -26,9 +28,8 @@ const code = CODE_RUNS.map(([x, y, length]) => `M${x} ${y}h${length}v1h${-length
   <footer :class="pages ? 'ar-page-foot' : 'ar-colophon'">
     <div>
       <p class="ar-brand">
-        <svg class="ar-mark" viewBox="168 364 688 256" aria-hidden="true">
-          <path class="ar-mark-side" d="M168 564h200v56h-200zM656 564h200v56h-200z" />
-          <path class="ar-mark-beat" d="M368 364h288v256h-56v-200h-176v200h-56z" />
+        <svg class="ar-mark" :viewBox="markBox" aria-hidden="true">
+          <path v-for="(path, part) in BRAND_PATHS" :key="part" :class="`ar-mark-${part}`" :d="path" />
         </svg>VibeOne
       </p>
       <template v-if="!pages">

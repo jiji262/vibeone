@@ -7,6 +7,9 @@ import { SHEETS } from "../src/state/annualSections.js";
 import { POSTER_THEMES } from "../src/utils/annualPoster/palette.js";
 import { drawPoster, heroHeight, POSTER_FIGURES, POSTER_SIZE, REPO_AREA } from "../src/utils/annualPoster/poster.js";
 import { CODE_RUNS, REPO_LABEL } from "../src/utils/annualPoster/repoCode.js";
+import { BRAND_BOX, BRAND_PATHS } from "../src/utils/brandMark.js";
+
+globalThis.Path2D = class { constructor(d) { this.d = d; } };
 
 const DAY_MS = 86_400_000;
 const days = (count) => Array.from({ length: count }, (_, index) => ({
@@ -68,9 +71,10 @@ const CYRILLIC = /[\u0400-\u04ff]/;
 const glyphWidth = (glyph) => (CJK.test(glyph) ? 1 : CYRILLIC.test(glyph) ? 0.53 : 0.45);
 const widthOf = (text, size) => [...text].reduce((sum, glyph) => sum + glyphWidth(glyph), 0) * size;
 
-// 记录文字和色块的画布。
+// 记录文字、色块和整条路径的画布。路径带着当时的位移和缩放(图上没有旋转)。
 function recorder() {
-  const [texts, blocks] = [[], []];
+  const [texts, blocks, shapes, saved] = [[], [], [], []];
+  let at = { x: 0, y: 0, scale: 1 };
   const noop = () => {};
   const sizeOf = () => Number(/(\d+(?:\.\d+)?)px/.exec(context.font)[1]);
   const context = {
@@ -83,15 +87,20 @@ function recorder() {
     },
     fillRect: (...block) => { blocks.push([...block, context.fillStyle]); },
     createLinearGradient: () => ({ addColorStop: noop }),
+    fill: (path) => { if (path) shapes.push({ d: path.d, color: context.fillStyle, at }); },
+    save: () => saved.push(at),
+    restore: () => { at = saved.pop(); },
+    translate: (x, y) => { at = { ...at, x: at.x + x * at.scale, y: at.y + y * at.scale }; },
+    scale: (scale) => { at = { ...at, scale: at.scale * scale }; },
   };
-  for (const name of ["strokeText", "beginPath", "moveTo", "lineTo", "arcTo", "closePath", "fill", "stroke", "save", "restore", "translate", "scale"]) context[name] = noop;
-  return { canvas: { getContext: () => context }, texts, blocks };
+  for (const name of ["strokeText", "beginPath", "moveTo", "lineTo", "arcTo", "closePath", "stroke"]) context[name] = noop;
+  return { canvas: { getContext: () => context }, texts, blocks, shapes };
 }
 
 function draw(poster, options) {
-  const { canvas, texts, blocks } = recorder();
+  const { canvas, ...drawn } = recorder();
   drawPoster(canvas, poster, options);
-  return { canvas, texts, blocks };
+  return { canvas, ...drawn };
 }
 
 const LOCALES = ["zh-CN", "en-US", "ja-JP", "ru-RU"];
@@ -137,11 +146,29 @@ test("二维码完整画在标出的仓库区域里,点是整像素,深色底上
   assert.ok(POSTER_THEMES.night.plate && !POSTER_THEMES.day.plate);
 });
 
+test("品牌标志画在名字左边:不碰名字,不压说明,也没出标出的仓库区域", () => {
+  for (const theme of ["day", "night"]) for (const locale of LOCALES) {
+    const poster = inLocale(locale, { theme });
+    const { shapes, texts } = draw(poster);
+    assert.deepEqual(shapes.map(({ d }) => d), [BRAND_PATHS.one, BRAND_PATHS.near, BRAND_PATHS.far]);
+    const colors = shapes.map(({ color }) => color);
+    assert.ok(colors.every((color) => /^(#|rgba\()/.test(color)) && new Set(colors).size === colors.length, `三笔各有各的颜色: ${colors}`);
+    const [{ at }] = shapes;
+    const mark = { left: at.x + BRAND_BOX.x * at.scale, top: at.y + BRAND_BOX.y * at.scale };
+    Object.assign(mark, { right: mark.left + BRAND_BOX.width * at.scale, bottom: mark.top + BRAND_BOX.height * at.scale });
+    const [name, link, note] = ["VibeOne", REPO_LABEL, poster.notes[0]].map((label) => texts.find(({ text }) => text === label));
+    assert.ok(note.right < mark.left && mark.right < name.left, `${theme} ${locale}`);
+    assert.ok(mark.left >= REPO_AREA.left * POSTER_SIZE.width && mark.top >= REPO_AREA.top * POSTER_SIZE.height, "整块都能点开仓库");
+    assert.ok(mark.top < name.y && mark.bottom < link.y - link.size * 0.7, "和名字同一行,不碰下面的链接");
+  }
+});
+
 test("报告开头用的图案没有页脚,数字都画在裁剪线以上;放大时画布跟着放大", () => {
   for (const figure of POSTER_FIGURES) for (const showCost of [true, false]) {
-    const { canvas, texts } = draw(content({ figure, showCost }), { footer: false, scale: 1.5 });
+    const { canvas, texts, shapes } = draw(content({ figure, showCost }), { footer: false, scale: 1.5 });
     assert.deepEqual([canvas.width, canvas.height], [POSTER_SIZE.width * 1.5, heroHeight(figure) * 1.5]);
     assert.ok(!texts.some(({ text }) => text === REPO_LABEL));
+    assert.equal(shapes.length, 0, "品牌标志只在页脚里");
     const lowest = Math.max(...texts.map(({ y, size }) => y + size * 0.25));
     assert.ok(lowest <= heroHeight(figure), `${figure} 的数字画到了 ${lowest}`);
   }

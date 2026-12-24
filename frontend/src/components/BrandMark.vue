@@ -1,24 +1,14 @@
 <script setup>
-// 品牌标记「一道脉冲」：与应用图标同一个形，几何真源是 build/logo/build_logo.py，
-// 五个矩形的坐标从生成的 vibeone-icon.svg 原样抄过来（viewBox 1024）。
-// 一条信号线（canvas 色）上只有一个方波脉冲（accent 色）：Vibe = 脉冲，One = 唯一。
-// 界面里尺寸小，不画超椭圆底板，用 bg-ink 方块代替。
+// 品牌标记「一呼百应」：直接用应用图标本身，侧栏、Dock 和安装包里是同一张图，日夜也不变。
+// 图由 build/logo/build_logo.py 生成并裁到底板，换图标时重跑脚本，不在这里改。
+// 侧栏是窗口拖拽区，要关掉图片自带的拖拽，不然按住图标会拖出一张图。
+import icon from "@/assets/brand/vibeone-icon.svg";
+
 defineProps({
   size: { type: Number, default: 34 },
 });
 </script>
 
 <template>
-  <span
-    class="grid shrink-0 place-items-center rounded-md bg-ink shadow-soft"
-    :style="{ width: `${size}px`, height: `${size}px` }"
-  >
-    <svg :width="size * 0.76" :height="size * 0.76" viewBox="0 0 1024 1024" aria-hidden="true">
-      <rect x="168" y="564" width="200" height="56" rx="14" fill="currentColor" class="text-canvas" />
-      <rect x="656" y="564" width="200" height="56" rx="14" fill="currentColor" class="text-canvas" />
-      <rect x="368" y="364" width="56" height="256" rx="14" fill="currentColor" class="text-accent" />
-      <rect x="368" y="364" width="288" height="56" rx="14" fill="currentColor" class="text-accent" />
-      <rect x="600" y="364" width="56" height="256" rx="14" fill="currentColor" class="text-accent" />
-    </svg>
-  </span>
+  <img :src="icon" :width="size" :height="size" alt="" class="shrink-0" draggable="false" />
 </template>

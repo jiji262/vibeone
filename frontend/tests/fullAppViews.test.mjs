@@ -76,6 +76,7 @@ const canvasContext = new Proxy({}, {
   },
   set: () => true,
 });
+globalThis.Path2D = class {};
 globalThis.document.createElement = () => ({
   style: {},
   value: "",

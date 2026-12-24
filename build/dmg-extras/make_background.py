@@ -158,7 +158,7 @@ def draw_left_pill(d, xy_pt, text, f, bg, fg, border, pad_x_pt, pad_y_pt, s):
 
 
 def draw_drag_arrow(d, x0_pt, x1_pt, y_pt, s):
-    """居中信号流拖拽箭头：呼应 VibeOne 脉冲图形，渐进虚线 + 实心箭头。"""
+    """居中的拖拽箭头：渐进虚线 + 实心箭头。"""
     x0, x1, y = x0_pt * s, x1_pt * s, y_pt * s
     h = max(2, round(2.5 * s))
     head_len = 11 * s
@@ -232,7 +232,7 @@ def render(s):
     d.rounded_rectangle([v * s for v in drop_pad], 16 * s, fill=ACCENT_SEL)
     draw_dashed_rounded_rect(d, drop_pad, 16, ACCENT_BORDER, 1.5, 6, 4.5, s)
 
-    # 中间拖拽引导胶囊 + 脉冲箭头 + 副文案
+    # 中间拖拽引导胶囊 + 箭头 + 副文案
     mid_x = (APP_XY[0] + DROP_XY[0]) / 2
     draw_pill(d, (mid_x, 190), "拖到 Applications",
               font("cjk-medium", 11.5, s), ACCENT_TINT, ACCENT_INK, ACCENT_BORDER, 11, 4.5, s)

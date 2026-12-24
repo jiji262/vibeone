@@ -1,3 +1,4 @@
+import { BRAND_BOX, BRAND_PATHS } from "../brandMark.js";
 import { drawFeather } from "./feather.js";
 import { POSTER_THEMES } from "./palette.js";
 import { CODE_MODULES, CODE_QUIET, CODE_RUNS, REPO_LABEL } from "./repoCode.js";
@@ -12,15 +13,10 @@ const MARGIN = 60;
 const YEAR = { y: 100, size: 46 };
 const NOTE = { size: 24, lines: [1360, 1394], gap: 30 };
 const CODE = { size: 148, bottom: 1404, radius: 14, gap: 24 };
-const BRAND = { text: "VibeOne", size: 26, gap: 58, rise: 20 };
+// rise 是标志顶边高出文字基线多少,让它和名字的大写字母上下居中。
+const BRAND = { text: "VibeOne", size: 26, height: 28, gap: 11, rise: 23 };
 // 右下角写着仓库的那一块,占整张图的比例;PDF 封面上点这里会打开仓库。
 export const REPO_AREA = { left: 560 / 1080, top: 1256 / 1440, width: 460 / 1080, height: 148 / 1440 };
-// 品牌标志是一段脉冲:五个矩形,坐标取自 688 宽的图标原稿。
-const PULSE = {
-  left: 168, top: 364, scale: 44 / 688,
-  sides: [[168, 564, 200, 56], [656, 564, 200, 56]],
-  beat: [[368, 364, 56, 256], [368, 364, 288, 56], [600, 364, 56, 256]],
-};
 
 function drawRingsText(context, { tokens, tokenWord, cost }, colors) {
   const inner = RINGS.hole * RINGS.radius * 2 - 84;
@@ -85,14 +81,17 @@ function drawCode(context, colors) {
 function drawBrand(context, right, colors) {
   const baseline = NOTE.lines[0];
   const text = drawLabel(context, BRAND.text, { x: right, y: baseline, size: BRAND.size, color: colors.ink, align: "right", weight: 600 });
-  const [left, top] = [right - text - BRAND.gap, baseline - BRAND.rise];
-  const fillBars = (bars, color) => {
+  const scale = BRAND.height / BRAND_BOX.height;
+  const left = right - text - BRAND.gap - BRAND_BOX.width * scale;
+  context.save();
+  context.translate(left, baseline - BRAND.rise);
+  context.scale(scale, scale);
+  context.translate(-BRAND_BOX.x, -BRAND_BOX.y);
+  for (const [part, color] of Object.entries({ one: colors.ink, near: colors.accent, far: colors.accentSoft })) {
     context.fillStyle = color;
-    bars.forEach(([x, y, w, h]) => context.fillRect(
-      left + (x - PULSE.left) * PULSE.scale, top + (y - PULSE.top) * PULSE.scale, w * PULSE.scale, h * PULSE.scale));
-  };
-  fillBars(PULSE.sides, colors.soft);
-  fillBars(PULSE.beat, colors.pulse);
+    context.fill(new Path2D(BRAND_PATHS[part]));
+  }
+  context.restore();
   return left;
 }
 

@@ -140,14 +140,17 @@
   font-weight: 600;
 }
 .ar-mark {
-  width: 2.1em;
-  height: 0.78em;
+  width: 1.18em;
+  height: 1.09em;
 }
-.ar-mark-side {
-  fill: rgb(var(--atr-ink-2));
+.ar-mark-one {
+  fill: rgb(var(--atr-ink));
 }
-.ar-mark-beat {
+.ar-mark-near {
   fill: rgb(var(--atr-accent));
+}
+.ar-mark-far {
+  fill: rgb(var(--atr-accent) / 0.5);
 }
 .ar-colophon {
   display: flex;
