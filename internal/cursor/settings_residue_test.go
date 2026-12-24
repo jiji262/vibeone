@@ -23,7 +23,9 @@ const ourCursorSettings = `{
 // writeCursorSettingsFixture 在隔离 HOME 下写 Cursor 的 settings.json,返回路径。
 func writeCursorSettingsFixture(t *testing.T, content string) string {
 	t.Helper()
-	t.Setenv("HOME", t.TempDir())
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
 	t.Setenv("XDG_CONFIG_HOME", "")
 	t.Setenv("APPDATA", "")
 	path, err := resolveCursorSettingsPath()
@@ -60,7 +62,9 @@ func TestHasInjectedProxySettingsDetectsOwnLoopbackProxy(t *testing.T) {
 
 // 公司代理、本机其它端口的代理(如 Clash 7890)都是用户自己的设置,不是残留。
 func TestHasInjectedProxySettingsIgnoresUserOwnProxy(t *testing.T) {
-	for _, proxy := range []string{"http://proxy.corp.example:8080", "http://127.0.0.1:7890", "http://10.0.0.1:18080", "socks5://127.0.0.1:18080"} {
+	for _, proxy := range []string{"http://proxy.corp.example:8080", "http://127.0.0.1:7890", "http://10.0.0.1:18080", "socks5://127.0.0.1:18080",
+		"http://example@127.0.0.1:18080", "http://127.0.0.1:18080/path",
+		"http://127.0.0.1:18080?mode=custom", "http://127.0.0.1:18080/#custom"} {
 		writeCursorSettingsFixture(t, `{"http.proxy": "`+proxy+`", "http.proxySupport": "on"}`)
 		found, err := HasInjectedProxySettings(testProxyListenAddr)
 		if err != nil || found {
@@ -70,7 +74,9 @@ func TestHasInjectedProxySettingsIgnoresUserOwnProxy(t *testing.T) {
 }
 
 func TestHasInjectedProxySettingsMissingOrEmptyFileIsClean(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
 	t.Setenv("XDG_CONFIG_HOME", "")
 	if found, err := HasInjectedProxySettings(testProxyListenAddr); err != nil || found {
 		t.Fatalf("文件不存在应为无残留, got found=%t err=%v", found, err)
@@ -81,8 +87,7 @@ func TestHasInjectedProxySettingsMissingOrEmptyFileIsClean(t *testing.T) {
 	}
 }
 
-// 只读检测在非法 JSONC 下报错(状态未知),文件逐字节不变——WriteUserProxySettings 遇到非法文件会删掉它,
-// 检测路径绝不能走那条。
+// 只读检测在非法 JSONC 下报错，文件逐字节不变。
 func TestHasInjectedProxySettingsIsReadOnly(t *testing.T) {
 	for _, content := range []string{`{ "http.proxy": "http://127.0.0.1:18080", /* 未闭合`, ourCursorSettings} {
 		path := writeCursorSettingsFixture(t, content)

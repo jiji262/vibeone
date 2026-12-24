@@ -2,7 +2,6 @@ package cursor
 
 import (
 	"bytes"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net"
@@ -13,10 +12,8 @@ import (
 	"cursor/internal/logger"
 )
 
-// 本文件服务「启动残留检测」与「全部还原」:面对的是上次会话留下、此后可能被用户改过的 settings.json。
-// 与 ClearUserProxySettings(停服/退出时按键删,那时键必然是本次会话刚写的)不同,这里只认我方写入的值:
-// http.proxy 指向回环地址且端口等于中继监听端口才算残留,用户自己配的代理(公司代理、本机其它端口)
-// 不算残留,也绝不删。
+// 自动启动、停服、退出及显式还原都可能遇到用户修改过的文件。
+// 只有确认代理归属才清理，并保留用户修改过的独立字段。
 
 const cursorProxySupportOn = "on"
 
@@ -27,38 +24,38 @@ func HasInjectedProxySettings(listenAddr string) (bool, error) {
 	if err != nil || settings == nil {
 		return false, err
 	}
-	return isOwnProxyValue(settings["http.proxy"], listenAddr), nil
+	return ownsProxySettings(settings.values, ProxyURLFromListenAddr(listenAddr)), nil
 }
 
 // ClearInjectedProxySettings 只在 http.proxy 是我方值时动手,且只删取值等于我方写入值的键,
-// 返回是否改动了文件。解析失败返回错误、不写文件——WriteUserProxySettings 遇到非法文件会删掉它,
-// 这里绝不能那样做。
+// 解析失败时拒绝修改。
 func ClearInjectedProxySettings(listenAddr string) (bool, error) {
+	cursorSettingsMu.Lock()
+	defer cursorSettingsMu.Unlock()
 	settings, settingsPath, err := readCursorSettingsObject()
-	if err != nil || settings == nil || !isOwnProxyValue(settings["http.proxy"], listenAddr) {
+	expected := ProxyURLFromListenAddr(listenAddr)
+	if err != nil || settings == nil || !ownsProxySettings(settings.values, expected) {
 		return false, err
 	}
-	for _, key := range injectedCursorSettingsKeys {
-		if value, exists := settings[key]; exists && isOwnSettingValue(key, value, listenAddr) {
-			delete(settings, key)
-		}
+	remove := make(map[string]bool)
+	for key, value := range settings.values {
+		remove[key] = isOwnSettingValue(key, value, expected)
 	}
-	encoded, err := json.MarshalIndent(settings, "", "  ")
-	if err != nil {
-		return false, fmt.Errorf("序列化 Cursor 配置失败: %w", err)
-	}
-	if err := writeSettingsFileAtomic(settingsPath, append(encoded, '\n')); err != nil {
+	if err := settings.save(settingsPath, settings.remove(remove)); err != nil {
 		return false, err
 	}
 	logger.Infof("clearInjectedCursorProxySettings: path=%s", settingsPath)
 	return true, nil
 }
 
-// readCursorSettingsObject 读并解析 settings.json;不存在或为空时返回 nil 对象。
-func readCursorSettingsObject() (map[string]any, string, error) {
+// readCursorSettingsObject 读并解析 settings.json;不存在时返回 nil 对象。
+func readCursorSettingsObject() (*settingsDocument, string, error) {
 	settingsPath, err := resolveCursorSettingsPath()
 	if err != nil {
 		return nil, "", err
+	}
+	if info, err := os.Lstat(settingsPath); err == nil && !info.Mode().IsRegular() {
+		return nil, settingsPath, errors.New("Cursor 设置路径不是普通文件，已保留原状")
 	}
 	data, err := os.ReadFile(settingsPath)
 	if errors.Is(err, os.ErrNotExist) {
@@ -68,20 +65,21 @@ func readCursorSettingsObject() (map[string]any, string, error) {
 		return nil, settingsPath, fmt.Errorf("读取 Cursor 配置失败: %w", err)
 	}
 	if len(bytes.TrimSpace(data)) == 0 {
-		return nil, settingsPath, nil
+		return &settingsDocument{data: []byte("{}\n"), original: data, existed: true}, settingsPath, nil
 	}
 	settings, err := decodeCursorSettingsJSONC(data)
 	if err != nil {
 		return nil, settingsPath, fmt.Errorf("解析 Cursor 配置失败: %w", err)
 	}
+	settings.original, settings.existed = data, true
 	return settings, settingsPath, nil
 }
 
 // isOwnSettingValue 判定某个注入键的当前取值是否等于 WriteUserProxySettings 写入的值。
-func isOwnSettingValue(key string, value any, listenAddr string) bool {
+func isOwnSettingValue(key string, value any, expected string) bool {
 	switch key {
 	case "http.proxy", "http.proxyKerberosServicePrincipal":
-		return isOwnProxyValue(value, listenAddr)
+		return value == expected || matchesLocalProxy(value, expected)
 	case "http.proxySupport":
 		return value == cursorProxySupportOn
 	default:
@@ -89,18 +87,31 @@ func isOwnSettingValue(key string, value any, listenAddr string) bool {
 	}
 }
 
-// isOwnProxyValue:http 地址、主机是回环地址、端口等于 listenAddr 的端口。
-func isOwnProxyValue(value any, listenAddr string) bool {
+// 本机回环代理兼容旧版的 localhost 与 IPv6 写法。自定义主机必须同时
+// 匹配本应用写入的两条完整地址，不能单凭端口或单条代理项认领。
+func ownsProxySettings(settings map[string]any, expected string) bool {
+	proxy := settings["http.proxy"]
+	if matchesLocalProxy(proxy, expected) {
+		return true
+	}
+	return proxy == expected && settings["http.proxyKerberosServicePrincipal"] == expected
+}
+
+func matchesLocalProxy(value any, expected string) bool {
+	host, port, err := net.SplitHostPort(strings.TrimPrefix(expected, "http://"))
+	if err != nil || port == "" || !isLoopbackHost(host) {
+		return false
+	}
 	text, ok := value.(string)
 	if !ok {
 		return false
 	}
 	parsed, err := url.Parse(strings.TrimSpace(text))
-	if err != nil || parsed.Scheme != "http" || !isLoopbackHost(parsed.Hostname()) {
+	if err != nil || parsed.Scheme != "http" || parsed.User != nil {
 		return false
 	}
-	_, wantPort, err := net.SplitHostPort(strings.TrimSpace(listenAddr))
-	return err == nil && wantPort != "" && parsed.Port() == wantPort
+	return isLoopbackHost(parsed.Hostname()) && parsed.Port() == port &&
+		parsed.RequestURI() == "/" && parsed.Fragment == ""
 }
 
 func isLoopbackHost(host string) bool {

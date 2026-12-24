@@ -108,7 +108,7 @@ function restoreFilesNote(isWindows) {
 }
 
 // macOS 上与停止服务同一步(restore_all.go 的 restoreCursorFootprint),单独成段,不拼进上面的句子。
-const MAC_NODE_CA_NOTE = "macOS 上还会清除用户级环境变量 NODE_EXTRA_CA_CERTS，与停止服务时相同，包括你原来自己设置的值。";
+const MAC_NODE_CA_NOTE = "在 macOS 上，只有当 NODE_EXTRA_CA_CERTS 仍指向 VibeOne 证书时才会清除它。其他路径会保留。";
 
 function withNotes(content, isWindows) {
   const withFiles = `${content}\n\n${restoreFilesNote(isWindows)}`;

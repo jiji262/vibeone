@@ -1,13 +1,9 @@
-### 如何获取 token？
-**macos**
-```bash
-sqlite3 "$HOME/Library/Application Support/Cursor/User/globalStorage/state.vscdb" \
-  "SELECT value FROM ItemTable WHERE key = 'cursorAuth/accessToken';"
+# cursor-tab-server
 
-```
-**windows 获取方式**
-```bash
-sqlite3 "$env:APPDATA\Cursor\User\globalStorage\state.vscdb" "SELECT value FROM ItemTable WHERE key = 'cursorAuth/accessToken';"
+独立的可选组件，VibeOne 桌面版的构建和启动都不需要它。仅限在有权使用相关服务的环境中运行，请遵守服务提供方的条款。
 
+仓库只提供空白的 [config.example.yaml](config.example.yaml)。运行时从工作目录下的 `config.yaml` 读取配置，空值会停止启动。请限制配置文件的读取权限，勿将凭据放入镜像、版本库、日志或问题报告。
 
-```
+镜像内的工作目录是 `/app`。运行时将本地配置作为只读文件挂载到 `/app/config.yaml`。服务监听容器的 8041 端口，若需发布端口，只绑定本机回环地址（`127.0.0.1:8041:8041`）。请勿将此服务暴露在公共网络上。
+
+在本目录运行 `go test ./...` 可检查空白示例不会启用服务。镜像构建由仓库根目录的 `task cursor-tab-server:docker:amd64` 提供。

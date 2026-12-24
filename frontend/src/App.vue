@@ -1,6 +1,5 @@
 <template>
-  <Activation v-if="isActivationRoute" />
-  <MainLayout v-else />
+  <MainLayout />
   <MessageProvider />
   <Modal
 
@@ -43,7 +42,6 @@
 </template>
 <script setup>
 import MainLayout from "@/layouts/MainLayout.vue";
-import Activation from "@/views/Activation.vue";
 import Modal from "@/components/ui/Modal.vue";
 import MessageProvider from "@/components/ui/MessageProvider.vue";
 import { modalState, resolveModal } from "@/composables/useModal";
@@ -58,5 +56,4 @@ import { useRoute } from "vue-router";
 
 const route = useRoute();
 const showUpdatePrompt = computed(() => canHostUpdatePrompt(route, isSecondaryWindow));
-const isActivationRoute = computed(() => route.path === "/activate");
 </script>

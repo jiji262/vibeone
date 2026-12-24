@@ -191,7 +191,9 @@ func (s *ProxyService) EnsureCursorCATrust(ctx context.Context) (CursorCAStatus,
 	if !status.Trusted {
 		return status, fmt.Errorf("安装后未检测到当前证书，请重新安装。")
 	}
-	s.applyProxySettingsAfterInstall()
+	if err := s.applyProxySettingsAfterInstall(); err != nil {
+		status.LastError = err.Error()
+	}
 	return status, nil
 }
 
@@ -204,19 +206,19 @@ func (s *ProxyService) EnsureCursorCATrust(ctx context.Context) (CursorCAStatus,
 //
 // 服务没在跑时不写：那会让 settings.json 指向一个没在监听的端口。
 //
-// 失败不回滚信任——证书装好了是事实，只记日志。
+// 写入失败不回滚已安装的证书，通过本次返回值提示用户处理配置冲突。
 //
 // 锁序：本函数在 certMu 内调用，ApplyCursorProxySettings 只取 caFileMu
 // （已核实它不碰 lifecycleMu），与 EnsureCursorCATrust 自己的 certMu → caFileMu
 // 顺序一致，不构成新的锁序。
-func (s *ProxyService) applyProxySettingsAfterInstall() {
+func (s *ProxyService) applyProxySettingsAfterInstall() error {
 	if !trustOps.ProxyRunning(s) {
 		logger.Infof("证书已安装，但服务未运行：跳过写 Cursor 代理设置")
-		return
+		return nil
 	}
 	if err := trustOps.ApplyProxySettings(s); err != nil {
 		logger.Errorf("证书已安装，但注入 Cursor 代理设置失败: %v", err)
-		return
+		return err
 	}
 	// 与 syncCursorProxySettings 同一道门：设置写成功了才动登录缓存。
 	if err := trustOps.InjectCursorAccount(s); err != nil {
@@ -225,12 +227,14 @@ func (s *ProxyService) applyProxySettingsAfterInstall() {
 	// 停服不等 certMu：写到一半服务停了，停服那边的清理可能已经跑完，这里要自己撤掉，
 	// 否则 Cursor 指着没人监听的端口、登录停在占位账号上。停服先停代理再清理，所以写完后查一次就够。
 	if trustOps.ProxyRunning(s) {
-		return
+		return nil
 	}
 	logger.Infof("证书已安装，但服务在此期间停止：撤掉刚写的 Cursor 代理设置与登录缓存")
 	if err := errors.Join(trustOps.ClearCursorSettings(s), trustOps.RestoreCursorAccount(s)); err != nil {
 		logger.Errorf("撤掉 Cursor 代理设置与登录缓存失败: %v", err)
+		return err
 	}
+	return nil
 }
 
 // RemoveCursorCATrust 移除证书。顺序是硬要求：先清代理设置，再删信任。

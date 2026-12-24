@@ -18,7 +18,7 @@ const (
 	footprintUnknown = "unknown"
 )
 
-// ManagedFootprint 是「VibeOne 改过的地方」只读清单(设置页抽屉、激活页还原入口、启动残留检测共用)。
+// ManagedFootprint 是「VibeOne 改过的地方」只读清单(设置页抽屉和启动残留检测共用)。
 // 只汇总现有状态函数:不读 config.yaml、不开 sqlite、不跑外部命令,证书状态只取缓存值。
 type ManagedFootprint struct {
 	// Clients 是 Claude Code / Codex 的接管探测结果(不比对漂移,所以 Drift 恒为假);

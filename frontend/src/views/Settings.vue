@@ -1,10 +1,10 @@
 <script setup>
-import Badge from "@/components/ui/Badge.vue";
 import DiagnosticsSettingsRow from "@/components/diagnostics/DiagnosticsSettingsRow.vue";
 import FootprintSettingsRow from "@/components/footprint/FootprintSettingsRow.vue";
 import Button from "@/components/ui/Button.vue";
 import LocaleSelect from "@/components/LocaleSelect.vue";
 import ConfigBackupSection from "@/components/settings/ConfigBackupSection.vue";
+import OpenSourceNotices from "@/components/settings/OpenSourceNotices.vue";
 import FontLicenses from "@/components/settings/FontLicenses.vue";
 import NetworkProxySection from "@/components/settings/NetworkProxySection.vue";
 import UsageSettingsSection from "@/components/settings/UsageSettingsSection.vue";
@@ -13,33 +13,17 @@ import { showModal } from "@/composables/useModal";
 import {
   appState,
   checkForAppUpdates,
-  deactivateLicense,
   openConfigWindow,
   openLocalLogsDirectory,
-  refreshLicense,
   toUserError,
   updateViewState,
 } from "@/state/appState";
 import { currentTheme, setTheme } from "@/state/theme";
-import dayjs from "dayjs";
-import { computed, ref } from "vue";
+import { ref } from "vue";
 import { useRouter } from "vue-router";
 
 const router = useRouter();
 const message = useMessage();
-
-const license = computed(() => {
-  if (appState.licenseExpired) return { tone: "danger", text: "已到期" };
-  if (appState.licenseState !== "active") return { tone: "danger", text: "未激活" };
-  if (appState.licenseVerifySoon) return { tone: "warn", text: "待校验" };
-  // 中性色:accent 在侧栏表示「当前选中」,不兼职「状态正常」。
-  return { tone: "neutral", text: "已激活" };
-});
-
-const expiresText = computed(() => {
-  const seconds = Number(appState.licenseEntitlementExpiresAt) || 0;
-  return seconds > 0 ? dayjs(seconds * 1000).format("YYYY-MM-DD") : "";
-});
 
 async function showActionError(title, error) {
   await showModal({
@@ -47,41 +31,6 @@ async function showActionError(title, error) {
     content: String(error || "服务错误").trim() || "服务错误",
     showCancel: false,
   });
-}
-
-async function handleDeactivate() {
-  const confirmed = await showModal({
-    title: "解绑本机",
-    content: "解绑后本机将停止中继服务并回到激活页，激活码名额会归还。是否继续？",
-    confirmText: "解绑",
-    danger: true,
-  });
-  if (!confirmed) return;
-  const result = await deactivateLicense();
-  if (!result.ok) {
-    await showActionError("解绑失败", result.error);
-    return;
-  }
-  router.replace("/activate");
-}
-
-// 续期页尚未上线:用户在购买渠道续期后回到这里校验一次,结果用轻提示反馈。
-const renewalChecking = ref(false);
-
-async function handleVerifyRenewal() {
-  if (renewalChecking.value) return;
-  renewalChecking.value = true;
-  try {
-    const result = await refreshLicense();
-    if (result.ok && appState.licenseState === "active") {
-      message.success("校验通过，授权已恢复");
-      return;
-    }
-    message.error(result.error || appState.licenseError || "校验未通过，请稍后重试");
-    if (appState.licenseState !== "active") router.replace("/activate");
-  } finally {
-    renewalChecking.value = false;
-  }
 }
 
 async function handleOpenConfig() {
@@ -100,15 +49,14 @@ async function handleOpenLogs() {
   }
 }
 
-const activeAnchor = ref("sec-license");
+const activeAnchor = ref("sec-appearance");
 const SECTIONS = [
-  { id: "sec-license", num: "01", label: "授权" },
-  { id: "sec-appearance", num: "02", label: "外观" },
-  { id: "sec-files", num: "03", label: "本机文件" },
-  { id: "sec-backup", num: "04", label: "配置备份" },
-  { id: "sec-network", num: "05", label: "网络" },
-  { id: "sec-usage", num: "06", label: "用量" },
-  { id: "sec-about", num: "07", label: "关于" },
+  { id: "sec-appearance", num: "01", label: "外观" },
+  { id: "sec-files", num: "02", label: "本机文件" },
+  { id: "sec-backup", num: "03", label: "配置备份" },
+  { id: "sec-network", num: "04", label: "网络" },
+  { id: "sec-usage", num: "05", label: "用量" },
+  { id: "sec-about", num: "06", label: "关于" },
 ];
 
 function jumpToSection(id) {
@@ -133,7 +81,7 @@ async function handleCheckForUpdates() {
       <div class="mx-auto max-w-[1160px]">
         <div class="font-num text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-3">PREFERENCES & SYSTEM</div>
         <h1 class="mt-1 text-[28px] font-semibold tracking-[-0.025em] text-ink">设置</h1>
-        <p class="mt-1.5 text-[14px] text-ink-2">本机授权、明暗双色系外观、数据目录、网络代理与用量采集</p>
+        <p class="mt-1.5 text-[14px] text-ink-2">管理外观、本机文件、配置备份、网络与用量采集</p>
       </div>
     </header>
 
@@ -157,34 +105,10 @@ async function handleCheckForUpdates() {
       </nav>
 
       <div class="flex min-w-0 flex-col gap-5">
-        <!-- 授权 -->
-        <section id="sec-license" class="scroll-mt-6 overflow-hidden rounded-2xl border border-hairline bg-card shadow-soft">
-          <div class="flex items-center gap-2.5 border-b border-hairline bg-well/40 px-6 py-3.5">
-            <span class="font-num text-[11px] font-semibold tracking-[0.14em] text-ink-3">01</span>
-            <h2 class="text-[15px] font-semibold text-ink">授权</h2>
-          </div>
-          <div class="flex h-[54px] items-center gap-4 px-6">
-            <span class="text-[13.5px] text-ink-2">状态</span>
-            <Badge class="ml-auto" :tone="license.tone" size="sm">{{ license.text }}</Badge>
-          </div>
-          <div v-if="appState.licenseMaskedKey" class="flex h-[54px] items-center gap-4 border-t border-hairline px-6">
-            <span class="text-[13.5px] text-ink-2">激活码</span>
-            <span class="ml-auto font-num text-[13.5px] text-ink-1">{{ appState.licenseMaskedKey }}</span>
-          </div>
-          <div v-if="expiresText" class="flex h-[54px] items-center gap-4 border-t border-hairline px-6">
-            <span class="text-[13.5px] text-ink-2">有效期至</span>
-            <span class="ml-auto font-num text-[13.5px] text-ink-1">{{ expiresText }}</span>
-          </div>
-          <div class="flex items-center justify-end gap-3 border-t border-hairline bg-foot px-6 py-3.5">
-            <Button v-if="appState.licenseExpired" variant="primary" size="sm" :disabled="renewalChecking" @click="handleVerifyRenewal">我已续期，立即校验</Button>
-            <Button variant="secondary" size="sm" @click="handleDeactivate">解绑本机</Button>
-          </div>
-        </section>
-
         <!-- 外观 -->
         <section id="sec-appearance" class="scroll-mt-6 overflow-hidden rounded-2xl border border-hairline bg-card shadow-soft">
           <div class="flex items-center gap-2.5 border-b border-hairline bg-well/40 px-6 py-3.5">
-            <span class="font-num text-[11px] font-semibold tracking-[0.14em] text-ink-3">02</span>
+            <span class="font-num text-[11px] font-semibold tracking-[0.14em] text-ink-3">01</span>
             <h2 class="text-[15px] font-semibold text-ink">外观</h2>
           </div>
           <div class="px-6 py-5">
@@ -279,7 +203,7 @@ async function handleCheckForUpdates() {
         <!-- 本机文件 -->
         <section id="sec-files" class="scroll-mt-6 overflow-hidden rounded-2xl border border-hairline bg-card shadow-soft">
           <div class="flex items-center gap-2.5 border-b border-hairline bg-well/40 px-6 py-3.5">
-            <span class="font-num text-[11px] font-semibold tracking-[0.14em] text-ink-3">03</span>
+            <span class="font-num text-[11px] font-semibold tracking-[0.14em] text-ink-3">02</span>
             <h2 class="text-[15px] font-semibold text-ink">本机文件</h2>
           </div>
           <div class="flex min-h-[58px] items-center gap-4 px-6 py-3">
@@ -319,7 +243,7 @@ async function handleCheckForUpdates() {
         <!-- 关于 -->
         <section id="sec-about" class="scroll-mt-6 flex flex-col overflow-hidden rounded-2xl border border-hairline bg-card shadow-soft">
           <div class="flex items-center gap-2.5 border-b border-hairline bg-well/40 px-6 py-3.5">
-            <span class="font-num text-[11px] font-semibold tracking-[0.14em] text-ink-3">07</span>
+            <span class="font-num text-[11px] font-semibold tracking-[0.14em] text-ink-3">06</span>
             <h2 class="text-[15px] font-semibold text-ink">关于</h2>
           </div>
           <div v-if="updateViewState.footerDownloading" class="flex flex-col gap-2.5 px-6 py-4">
@@ -347,6 +271,7 @@ async function handleCheckForUpdates() {
             </span>
             <span class="ml-auto text-[14px] text-ink-3">→</span>
           </button>
+          <OpenSourceNotices />
           <FontLicenses class="border-t border-hairline px-6 py-3.5" />
           <p class="border-t border-hairline bg-well/35 px-6 py-3.5 text-[12.5px] leading-[1.6] text-ink-2">
             VibeOne 是独立产品，与 Cursor（Anysphere）、Anthropic、OpenAI 均无关联，也未获得它们的认可；相关名称与商标归各自所有者。

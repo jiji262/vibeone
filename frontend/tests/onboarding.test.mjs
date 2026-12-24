@@ -161,6 +161,7 @@ test("联网清单指向设置页的实时用量统计开关,GitHub 行包含检
   const readmeNetwork = readme.slice(readme.indexOf("## 联网清单"), readme.indexOf("## 完全卸载"));
   const vue = read("../src/components/guide/NetworkList.vue");
   for (const [name, text] of [["NetworkList", vue], ["README", readmeNetwork]]) {
+    assert.ok(text.includes("系统浏览器") && text.includes("项目或反馈链接"), `${name} 未说明项目链接的打开方式`);
     assert.equal(text.includes("界面上还没有开关"), false, `${name} 还说界面上没有开关`);
     assert.equal(text.split("在「设置 › 用量」关闭「实时用量统计」").length - 1, 2, `${name} 的两行 OTel 没指向设置页`);
   }

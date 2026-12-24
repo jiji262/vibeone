@@ -29,7 +29,7 @@ test("指南不承诺钥匙串加密", () => {
 
 // 装证书与重开 Cursor 都是硬门槛：前者不做后端会把 Cursor 踢回官方直连，
 // 后者不做已开着的 Cursor 读不到新写的配置。两步缺一，用户就会卡在「什么都没发生」。
-// 步骤已从激活页移到指南与中继页共用的 state/onboarding.js，这里对真源钉住。
+// 指南与中继页共用的 state/onboarding.js，这里对真源钉住。
 test("Cursor 接入步骤包含装证书与完全重开 Cursor", () => {
   const text = source("src/state/onboarding.js");
   assert.ok(text.includes("安装本机根证书"), "Cursor 路径缺「安装本机根证书」这一步");
@@ -123,18 +123,24 @@ test("证书卡不再说设置与登录都会自动还原，也不说回到官�
   assert.equal(/直连官方/.test(visible), false, "证书卡可见文案里又出现了未经真机验证的「直连官方」");
 });
 
-// 续期页还没上线（internal/license/keys.go 注释），按钮指过去就是死路。
-test("到期态不再跳转未上线的续期页", () => {
-  for (const path of ["src/views/Activation.vue", "src/views/Settings.vue"]) {
-    assert.equal(source(path).includes("openLicenseRenewalPage"), false, `${path} 又指向了未上线的续期页`);
+test("启动、设置和联网清单均没有商业授权入口", () => {
+  for (const path of ["src/services/clientApi.js", "src/state/appState.js", "src/router/index.js",
+    "src/layouts/MainLayout.vue", "src/views/Settings.vue", "src/components/guide/NetworkList.vue", "src/views/Guide.vue"]) {
+    assert.doesNotMatch(source(path), /GetLicenseStatus|ActivateLicense|syncLicenseStatus|licenseState|激活码|授权服务器|解绑本机|续期/, path);
   }
 });
 
-// 首屏 H1 必须是单个翻译单元：用 <br /> 拆句，ja / ru 就没法调语序。
-test("激活页 H1 讲三个工具且不拆句", () => {
-  const text = source("src/views/Activation.vue");
-  assert.ok(text.includes("接入 Cursor、Claude"), "激活页 H1 不再讲三个工具");
-  assert.equal(/<h1[^>]*>[^<]*<br/.test(text), false, "激活页 H1 又被 <br /> 拆成两句");
+test("证书提示和指南都说明会保留冲突配置，清理前检查归属", () => {
+  const card = source("src/components/cursor/CursorCertificateCard.vue");
+  assert.equal(card.match(/遇到冲突会保留原设置/g)?.length, 4);
+  assert.equal(card.match(/仍指向 VibeOne 证书/g)?.length, 2);
+  for (const isWindows of [true, false]) {
+    const changes = toolChanges("cursor", { isWindows }).map((c) => c.body).join("");
+    assert.match(changes, /遇到冲突会保留原设置/);
+    assert.match(changes, /仍指向本机中继/);
+    assert.equal(changes.includes("仍指向 VibeOne 证书"), !isWindows);
+  }
+  assert.doesNotMatch(card, /包括你原来自己设置的值|会被写入并覆盖/);
 });
 
 test("装完证书弹窗提醒重开 Cursor,而不是只发一条 toast", () => {
@@ -183,14 +189,6 @@ test("macOS 手动删除证书的说明都先撤信任设置", () => {
   }
 });
 
-// 设备被停用时后端会清掉本机凭据,前端落回首次态;不显示原因,用户只看到一张空白激活页。
-test("激活页在首次态也会说出授权为何没通过", () => {
-  const text = source("src/views/Activation.vue");
-  assert.ok(text.includes("授权没有通过校验"), "首次态缺授权未通过的说明框");
-  assert.equal(text.includes("弹出的列表"), false, "设备列表是内嵌的,不是弹窗");
-});
-
-// 「服务停了但接管开关开着」在侧栏、中继页、客户端页必须是同一个结论,只认 takeoverPaused 一个判据。
 test("停服暂停态三处共用 takeoverPaused", () => {
   for (const path of [
     "src/layouts/MainLayout.vue",
@@ -201,18 +199,17 @@ test("停服暂停态三处共用 takeoverPaused", () => {
   }
 });
 
-// WebView2 下裸 <button> 的默认焦点框是蓝色圆角,既破坏 radius 0,又让蓝色兼职;键盘用户也需要看得见焦点。
-test("激活页所有裸 button 都有可见焦点", () => {
-  const text = source("src/views/Activation.vue");
-  const big = text.match(/const BIG_BUTTON = "([^"]*)"/)?.[1] || "";
-  assert.ok(big.includes("focus-visible:shadow-ring"), "大按钮缺焦点样式");
-  for (const [tag] of text.matchAll(/<button\b[\s\S]*?>/g)) {
-    assert.ok(tag.includes("BIG_BUTTON") || tag.includes("focus-visible:shadow-ring"), `缺焦点样式: ${tag.slice(0, 80)}`);
+test("项目链接有键盘焦点，按用户点击打开固定项目地址", () => {
+  const text = source("src/components/settings/OpenSourceNotices.vue");
+  assert.ok(text.includes("https://github.com/jiji262/vibeone"));
+  assert.ok(text.includes("https://github.com/leookun/cursor-byok"));
+  const links = [...text.matchAll(/<button\b[\s\S]*?>/g)];
+  assert.equal(links.length, 3);
+  for (const [tag] of links) {
+    assert.ok(tag.includes("focus-visible:shadow-ring") && tag.includes('@click="openProjectLink('));
   }
 });
 
-// 卸载第 2 步指向「卸载前清理」(internal/client/restore_all.go,DisableBindings):按快照条目还原、不看开关、
-// 不经授权闸门,授权失效时也能从激活页打开。README 与指南页脚是同一步,两处逐字一致。
 test("卸载第 2 步指向卸载前清理,README 与指南页脚逐字一致", () => {
   const footer = source("src/components/guide/GuideFooter.vue");
   const readme = readFileSync(new URL("../../README.md", import.meta.url), "utf8");
@@ -222,9 +219,9 @@ test("卸载第 2 步指向卸载前清理,README 与指南页脚逐字一致", 
   for (const [name, text] of [["GuideFooter", footer], ["README", readme]]) {
     assert.equal(text.includes("页停用接管。"), false, `${name} 还在让用户逐个页面停用接管`);
   }
-  // 步骤里点名的入口必须真实存在:抽屉标题与按钮、激活页的链接。
+  // 步骤里点名的入口必须真实存在:抽屉标题、按钮和设置页的入口。
   const drawer = source("src/components/footprint/FootprintDrawer.vue");
   assert.ok(drawer.includes('title="VibeOne 改过的地方"') && drawer.includes("卸载前清理"), "抽屉里没有步骤点名的入口");
   assert.ok(source("src/components/footprint/FootprintSettingsRow.vue").includes("VibeOne 改过的地方"), "设置页没有步骤点名的入口");
-  assert.ok(source("src/views/Activation.vue").includes("<FootprintActivationLink />"), "激活页没有挂还原入口");
+  assert.ok(source("src/views/Settings.vue").includes("<FootprintSettingsRow"), "设置页没有挂还原入口");
 });

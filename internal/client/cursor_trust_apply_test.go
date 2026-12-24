@@ -109,8 +109,15 @@ func TestEnsureCursorCATrustKeepsTrustWhenProxySettingsFail(t *testing.T) {
 	swapTrustBackend(t, rec.backend())
 	service := &ProxyService{caCertPEM: loadTestCertPEM(t)}
 
-	if _, err := service.EnsureCursorCATrust(context.Background()); err != nil {
+	status, err := service.EnsureCursorCATrust(context.Background())
+	if err != nil {
 		t.Fatalf("写代理设置失败不应让整个安装失败: %v", err)
+	}
+	if !status.Trusted || status.ProbeFailed || status.LastError != rec.applyErr.Error() {
+		t.Fatalf("应同时返回证书已受信任和本次设置写入失败的原因: %#v", status)
+	}
+	if contains(rec.calls, "injectaccount") {
+		t.Fatal("配置冲突时不得更改登录缓存")
 	}
 	if firstIndexWithPrefix(rec.calls, "remove:") >= 0 && indexOf(rec.calls, "applysettings") <
 		firstIndexWithPrefix(rec.calls, "remove:") {

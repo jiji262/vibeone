@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 
 // SIL OFL 1.1 条款 2:随软件分发的每份字体副本都要带版权声明与许可正文,且用户能方便地看到。
 // 打包进来的 woff2 只在 name 表里留了 OFL 链接,所以许可原文另放在 fonts/,
-// 在设置 › 关于与激活页展示(未激活、授权到期的用户进不了设置页)。
+// 在设置 › 关于中始终可见。
 const { createSSRApp, h } = await import("vue");
 const { renderToString } = await import("vue/server-renderer");
 const { parse } = await import("vue/compiler-sfc");
@@ -69,13 +69,12 @@ test("许可组件渲染出每款字体的版权声明与正文", async () => {
   assert.ok(html.includes("NONINFRINGEMENT"), "界面没有展示许可正文的结尾");
 });
 
-for (const view of ["Settings.vue", "Activation.vue"]) {
-  test(`${view} 无条件接入字体许可`, () => {
-    const filename = `${srcDir}views/${view}`;
-    const { descriptor } = parse(readFileSync(filename, "utf8"), { filename });
-    assert.match(descriptor.scriptSetup.content, new RegExp(`import FontLicenses from "${FONT_LICENSES_IMPORT}";`));
-    const { found, hidden } = findUnconditional(descriptor.template.ast.children, false);
-    assert.ok(found, `${view} 模板里没有 <FontLicenses>`);
-    assert.equal(hidden, false, `${view} 的 <FontLicenses> 处在 v-if / v-show 之下`);
-  });
-}
+test("Settings.vue 无条件接入字体许可", () => {
+  const view = "Settings.vue";
+  const filename = `${srcDir}views/${view}`;
+  const { descriptor } = parse(readFileSync(filename, "utf8"), { filename });
+  assert.match(descriptor.scriptSetup.content, new RegExp(`import FontLicenses from "${FONT_LICENSES_IMPORT}";`));
+  const { found, hidden } = findUnconditional(descriptor.template.ast.children, false);
+  assert.ok(found, `${view} 模板里没有 <FontLicenses>`);
+  assert.equal(hidden, false, `${view} 的 <FontLicenses> 处在 v-if / v-show 之下`);
+});

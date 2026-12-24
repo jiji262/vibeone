@@ -11,8 +11,8 @@ test("主窗口的任意页面都能弹更新结果(设置页点了检查更新�
   }
 });
 
-test("激活页上不弹,延后到离开激活页之后", () => {
-  assert.equal(canHostUpdatePrompt(resolved("/activate"), false), false);
+test("旧版书签不会阻止主窗口显示手动更新结果", () => {
+  assert.equal(canHostUpdatePrompt(resolved("/activate"), false), true);
 });
 
 test("路由还没解析完(启动瞬间的 START_LOCATION)不弹,避免闪一下又消失", () => {

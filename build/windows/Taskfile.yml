@@ -27,7 +27,6 @@ tasks:
     summary: 使用 Go 原生交叉编译构建 Windows 程序
     internal: true
     deps:
-      - task: common:go:mod:tidy
       - task: common:build:frontend
         vars:
           BUILD_FLAGS:
@@ -94,7 +93,7 @@ tasks:
       USE_MSIX_TOOL: '{{.USE_MSIX_TOOL | default "false"}}'
 
   create:zip:
-    summary: 生成 Windows ZIP 包（包含 exe 与 certs）
+    summary: 生成只包含桌面程序的 Windows ZIP 包
     internal: true
     vars:
       ARCH: '{{.ARCH | default ARCH}}'
@@ -119,7 +118,8 @@ tasks:
       - rm -rf "{{.STAGING_DIR}}"
       - mkdir -p "{{.STAGING_DIR}}"
       - cp "{{.OUTPUT}}" "{{.STAGING_DIR}}/"
-      - (cd "{{.STAGING_DIR}}" && zip -qry "../{{.ZIP_NAME}}" .)
+      - (cd "{{.STAGING_DIR}}" && zip -qX package.zip *.exe)
+      - mv "{{.STAGING_DIR}}/package.zip" "{{.BIN_DIR}}/{{.ZIP_NAME}}"
       - rm -rf "{{.STAGING_DIR}}"
       - rm -f "{{.OUTPUT}}"
 

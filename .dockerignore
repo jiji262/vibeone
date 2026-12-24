@@ -7,3 +7,7 @@
 !gen/**
 !internal/
 !internal/**
+cursor-tab-server/config.yaml
+.env*
+*.key
+*.pem

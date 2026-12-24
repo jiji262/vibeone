@@ -199,13 +199,8 @@ tasks:
       - rm -rf "{{.RELEASE_DIR}}"
       - mkdir -p "{{.RELEASE_DIR}}"
 
-  release:ensure:dir:
-    internal: true
-    cmds:
-      - mkdir -p "{{.RELEASE_DIR}}"
-
   release:notes:
-    summary: 从 release-notes.md 生成当前版本的发布说明文件（README.md 仅用于公开仓库同步）
+    summary: 从 release-notes.md 生成当前版本的发布说明
     internal: true
     preconditions:
       - sh: test -f "{{.RELEASE_SOURCE_PATH}}"
@@ -227,7 +222,6 @@ tasks:
           SCAN: '{{.SCAN}}'
 
   release:build:macos:amd64:
-    internal: true
     cmds:
       - task: darwin:package:archive
         vars:
@@ -269,188 +263,38 @@ tasks:
     preconditions:
       - sh: '[ "{{OS}}" = "darwin" ] || [ "{{OS}}" = "linux" ]'
         msg: "release:prepare 仅支持在 macOS 或 Linux 上执行。"
-      - sh: wails3 version >/dev/null 2>&1
-        msg: "未检测到 wails3，请先安装 Wails v3 CLI。"
     cmds:
       - task: '{{if eq OS "darwin"}}release:prepare:darwin{{else}}release:prepare:linux{{end}}'
 
   release:prepare:darwin:
-    summary: 在 macOS 上生成 macOS/Windows/Linux 发布资产
+    summary: 在 macOS 上构建全部发布包（Linux 需要 Docker）
+    cmds:
+      - task: release:prepare:desktop
+      - task: release:build:linux:amd64
+
+  release:prepare:desktop:
+    summary: 在 macOS 上生成两种架构的 macOS 和 Windows x64 归档
     preconditions:
       - sh: '[ "{{OS}}" = "darwin" ]'
-        msg: "release:prepare:darwin 仅支持在 macOS 上执行。"
-      - sh: wails3 version >/dev/null 2>&1
-        msg: "未检测到 wails3，请先安装 Wails v3 CLI。"
+        msg: "release:prepare:desktop 仅支持在 macOS 上执行。"
     cmds:
-      - task: release:clean
       - task: release:notes
       - task: release:build:macos:arm64
       - task: release:build:macos:amd64
       - task: release:build:windows:amd64
-      - task: release:build:linux:amd64
 
   release:prepare:linux:
     summary: 在当前主机上生成 Linux 发布资产
     preconditions:
       - sh: '[ "{{OS}}" = "linux" ] || [ "{{OS}}" = "darwin" ]'
         msg: "release:prepare:linux 当前仅支持在 Linux 或 macOS 上执行。"
-      - sh: wails3 version >/dev/null 2>&1
-        msg: "未检测到 wails3，请先安装 Wails v3 CLI。"
     cmds:
-      - task: release:ensure:dir
       - task: release:notes
       - task: release:build:linux:amd64
 
-  release:verify:assets:
-    summary: 验证当前版本发布资产是否齐全
-    preconditions:
-      - sh: test -f "{{.RELEASE_NOTES_PATH}}"
-        msg: "未找到发布说明，请先执行对应的 release:prepare 任务。"
-      - sh: test -f "{{.RELEASE_DIR}}/{{.RELEASE_BASE_NAME}}-{{.APP_VERSION}}-macos-arm64.tar.gz"
-        msg: "缺少 macOS arm64 发布资产。"
-      - sh: test -f "{{.RELEASE_DIR}}/{{.RELEASE_BASE_NAME}}-{{.APP_VERSION}}-macos-amd64.tar.gz"
-        msg: "缺少 macOS amd64 发布资产。"
-      - sh: test -f "{{.RELEASE_DIR}}/{{.RELEASE_BASE_NAME}}-{{.APP_VERSION}}-windows-amd64.zip"
-        msg: "缺少 Windows amd64 发布资产。"
-      - sh: test -f "{{.RELEASE_DIR}}/{{.RELEASE_BASE_NAME}}-{{.APP_VERSION}}-linux-amd64.tar.gz"
-        msg: "缺少 Linux amd64 发布资产。"
+  release:bundle:
+    summary: 检查四个平台的归档并生成更新清单，发布由手动工作流创建草稿
     cmds:
-      - echo "release assets verified"
-
-  release:github:
-    summary: 发布当前版本到 GitHub Releases
-    env:
-      GH_PAGER: cat
-      GIT_PAGER: cat
-      PAGER: cat
-    preconditions:
-      - sh: gh --version >/dev/null 2>&1
-        msg: "未检测到 gh，请先安装 GitHub CLI。"
-      - sh: gh auth token >/dev/null 2>&1
-        msg: "gh 未登录，请先执行 gh auth login。"
-    cmds:
-      - task: release:verify:assets
+      - task: release:notes
       - task: release:manifest
-      - |
-        python3 - <<'PY'
-        import mimetypes
-        import json
-        import pathlib
-        import subprocess
-        import sys
-        import time
-
-        RETRYABLE_TOKENS = ("EOF", "timeout", "TLS", "temporarily unavailable", "connection reset", "connection refused")
-
-        def run_gh(cmd, *, input_text=None, allow_404=False, retries=4):
-            last = None
-            for attempt in range(1, retries + 1):
-                completed = subprocess.run(
-                    cmd,
-                    input=input_text,
-                    text=True,
-                    capture_output=True,
-                )
-                if completed.returncode == 0:
-                    return completed
-                stderr = (completed.stderr or "").strip()
-                stdout = (completed.stdout or "").strip()
-                combined = f"{stderr}\n{stdout}".strip()
-                if allow_404 and "404" in combined:
-                    return completed
-                last = completed
-                if not any(token.lower() in combined.lower() for token in RETRYABLE_TOKENS):
-                    return completed
-                if attempt < retries:
-                    time.sleep(min(2 ** (attempt - 1), 5))
-            return last
-
-        repo = "{{.RELEASE_REPO}}"
-        version = "{{.APP_VERSION}}"
-        tag = f"v{version}"
-        notes = pathlib.Path("{{.RELEASE_NOTES_PATH}}").read_text(encoding="utf-8")
-        assets = sorted([
-            pathlib.Path("{{.RELEASE_DIR}}/update.json"),
-            *pathlib.Path("{{.RELEASE_DIR}}").glob("*.tar.gz"),
-            *pathlib.Path("{{.RELEASE_DIR}}").glob("*.zip"),
-        ])
-
-        get_cmd = [
-            "gh", "api",
-            f"repos/{repo}/releases/tags/{tag}",
-        ]
-        result = run_gh(get_cmd, allow_404=True)
-
-        payload = {
-            "tag_name": tag,
-            "target_commitish": "main",
-            "name": tag,
-            "body": notes,
-            "draft": False,
-            "prerelease": False,
-        }
-
-        if result.returncode == 0:
-            release = json.loads(result.stdout)
-            release_id = release["id"]
-            edit_cmd = [
-                "gh", "api",
-                f"repos/{repo}/releases/{release_id}",
-                "--method", "PATCH",
-                "--input", "-",
-            ]
-            completed = run_gh(edit_cmd, input_text=json.dumps(payload))
-            if completed.returncode != 0:
-                if completed.stderr:
-                    sys.stderr.write(completed.stderr)
-                sys.exit(completed.returncode)
-            refreshed = run_gh(get_cmd)
-            if refreshed.returncode != 0:
-                if refreshed.stderr:
-                    sys.stderr.write(refreshed.stderr)
-                sys.exit(refreshed.returncode)
-            release = json.loads(refreshed.stdout)
-        else:
-            create_cmd = [
-                "gh", "api",
-                f"repos/{repo}/releases",
-                "--method", "POST",
-                "--input", "-",
-            ]
-            completed = run_gh(create_cmd, input_text=json.dumps(payload))
-            if completed.returncode != 0:
-                sys.stderr.write(completed.stderr)
-                sys.exit(completed.returncode)
-            release = json.loads(completed.stdout)
-
-        upload_url = release["upload_url"].split("{", 1)[0]
-        existing = {asset["name"]: asset["id"] for asset in release.get("assets", [])}
-
-        for asset in assets:
-            name = asset.name
-            if name in existing:
-                delete_cmd = [
-                    "gh", "api",
-                    f"repos/{repo}/releases/assets/{existing[name]}",
-                    "--method", "DELETE",
-                ]
-                deleted = run_gh(delete_cmd)
-                if deleted.returncode != 0:
-                    if deleted.stderr:
-                        sys.stderr.write(deleted.stderr)
-                    sys.exit(deleted.returncode)
-
-            content_type = mimetypes.guess_type(name)[0] or "application/octet-stream"
-            upload_cmd = [
-                "gh", "api",
-                f"{upload_url}?name={name}",
-                "--method", "POST",
-                "--header", f"Content-Type: {content_type}",
-                "--input", str(asset),
-            ]
-            uploaded = run_gh(upload_cmd)
-            if uploaded.returncode != 0:
-                if uploaded.stderr:
-                    sys.stderr.write(uploaded.stderr)
-                sys.exit(uploaded.returncode)
-        PY
+      - python3 scripts/check-release.py "{{.RELEASE_DIR}}"

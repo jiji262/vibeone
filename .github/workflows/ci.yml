@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-desktop
+      - name: Build frontend and verify generated files
+        working-directory: ${{ runner.temp }}/source
+        run: |
+          set -euo pipefail
+          task common:build:frontend
+          python3 scripts/third-party-licenses.py
+          go mod tidy -diff
+          for path in gen frontend/src/i18n frontend/yarn.lock go.mod go.sum THIRD_PARTY_LICENSES.txt; do
+            diff -ru "$GITHUB_WORKSPACE/$path" "$path"
+          done
+      - name: Frontend tests
+        working-directory: ${{ runner.temp }}/source/frontend
+        run: npm test
+      - name: Go build and tests
+        working-directory: ${{ runner.temp }}/source
+        run: |
+          go build ./...
+          go test ./...
+          GOOS=linux go build ./internal/usage/... ./internal/cursor/ ./internal/certs/
+          GOOS=windows go build ./internal/cursor/ ./internal/certs/
+      - name: Optional server
+        working-directory: ${{ runner.temp }}/source/cursor-tab-server
+        run: |
+          go build -o "$RUNNER_TEMP/cursor-tab-server" .
+          go test ./...

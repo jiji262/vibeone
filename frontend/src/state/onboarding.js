@@ -147,7 +147,7 @@ function cursorChanges(isWindows) {
     },
     {
       title: "Cursor 设置里的 5 个代理项",
-      body: "写入时会覆盖你原来的值；停止服务时会删除这 5 项，包括你原来自己设置的值。",
+      body: "遇到冲突会保留原设置并停止写入。停止服务时，只有代理仍指向本机中继，才会移除与写入值相符的项。",
     },
     {
       title: "Cursor 的登录缓存",
@@ -157,7 +157,7 @@ function cursorChanges(isWindows) {
   if (!isWindows) {
     changes.push({
       title: "用户级环境变量 NODE_EXTRA_CA_CERTS",
-      body: "这次登录会话里的 Node 应用都会读到它；停止服务时会清除它，包括你原来自己设置的值。",
+      body: "本次登录后新启动的 Node 应用可能读取该变量。已有的其他证书路径会保留，停止服务时只清除仍指向 VibeOne 证书的值。",
     });
   }
   changes.push({ title: "", body: "不改 Cursor 的程序文件，也不装插件。停止服务不会移除证书。" });

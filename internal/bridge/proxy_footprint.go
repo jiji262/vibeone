@@ -27,7 +27,7 @@ func (s *ProxyService) GetManagedFootprint() ManagedFootprint {
 	return s.core.GetManagedFootprint()
 }
 
-// RestoreAllManaged 全部还原;opts.DisableBindings 对应「卸载前清理」。不经授权闸门,从不移除证书。
+// RestoreAllManaged 全部还原;opts.DisableBindings 对应「卸载前清理」。不移除证书。
 func (s *ProxyService) RestoreAllManaged(opts RestoreAllOptions) (ManagedFootprint, error) {
 	return s.core.RestoreAllManaged(opts)
 }

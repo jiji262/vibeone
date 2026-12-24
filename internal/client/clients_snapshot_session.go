@@ -18,7 +18,7 @@ const (
 	restoreCauseDisable = "disable"
 	restoreCauseStop    = "stop"
 	restoreCauseQuit    = "quit"
-	// restoreCauseRestoreAll 是设置页 / 激活页的「全部还原」与「卸载前清理」。
+	// restoreCauseRestoreAll 是设置页的「全部还原」与「卸载前清理」。
 	restoreCauseRestoreAll = "restore-all"
 )
 

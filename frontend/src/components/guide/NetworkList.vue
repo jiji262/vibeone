@@ -6,7 +6,6 @@
 // 但用户用命令行 -c 或 profile 自己打开时仍会记录并被转发,所以不写「不含提示词原文」;
 // 工具参数来自 Claude 侧 OTEL_LOG_TOOL_DETAILS 与 Codex 的工具调用事件;
 // 用户原来配置过的导出地址会被冻结成快照、收到的数据原样转发过去(internal/usage/runtime/exporter_snapshot*.go)。
-// 授权服务器收到的 device.os 是「系统-架构」(internal/license/manager.go Activate)。
 // 引用的界面名以代码为准:本机 Codex 渠道叫「本机 Codex 账号」(LocalAccountCard);
 // 价格表检查(CheckUsagePriceCatalogUpdate)在设置页「用量」手动触发,访问 api.github.com 与 GitHub release 资源,
 // 所以 GitHub 行写「检查更新」与「检查价格表」两个入口。
@@ -59,17 +58,17 @@ const ROWS = [
     off: "不启用这个渠道就不会发",
   },
   {
-    key: "license",
-    dest: "授权服务器",
-    when: "激活、每次启动、定期校验",
-    sends: "激活码或授权凭据、设备标识、设备名、系统与架构、应用版本；服务器能看到你的 IP。服务器可以下发公告、要求升级、停用授权。",
-    off: "不能（这是授权制的前提）",
-  },
-  {
     key: "github",
     dest: "GitHub",
     when: "你点「检查更新」或「检查价格表」时",
     sends: "普通下载请求",
+    off: "不点就不会发",
+  },
+  {
+    key: "project-links",
+    dest: "GitHub",
+    when: "你点击项目或反馈链接时",
+    sends: "由系统浏览器打开对应页面，遵循浏览器的网络和登录设置",
     off: "不点就不会发",
   },
   {
@@ -147,7 +146,7 @@ const CELL = "px-4 py-3 align-top";
     </div>
     <div class="border-t border-hairline bg-well/40 px-6 py-4 xl:px-8">
       <p class="text-[12.5px] leading-[1.65] text-ink-2">
-        设置页「网络」里的出站代理作用于 VibeOne 自己发出的请求：渠道请求（含本机 Codex 账号）、模型列表与测速、联网搜索与网页抓取、转发给 Cursor 官方的请求、Cursor 账号的请求、授权校验、检查更新与检查价格表、拉取社区价格表，以及转发到你原来配置的 OTel 导出地址。选「手动」时经由你填写的代理，选「直连」时一律直连，环境变量与系统里的代理都不用。本机地址始终直连；Cursor 未被本机接管、直接放行的连接不受这项设置影响。
+        设置页「网络」里的出站代理作用于 VibeOne 自己发出的请求：渠道请求（含本机 Codex 账号）、模型列表与测速、联网搜索与网页抓取、转发给 Cursor 官方的请求、Cursor 账号的请求、检查更新与检查价格表、拉取社区价格表，以及转发到你原来配置的 OTel 导出地址。选「手动」时经由你填写的代理，选「直连」时一律直连，环境变量与系统里的代理都不用。本机地址始终直连；Cursor 未被本机接管、直接放行的连接不受这项设置影响。
       </p>
     </div>
   </section>

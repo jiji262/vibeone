@@ -1,0 +1,134 @@
+name: Create VibeOne release draft
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 已指向当前受保护 main 提交的版本标签，例如 v0.2.0
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vibeone-release
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.repository == 'jiji262/vibeone' && github.ref == 'refs/heads/main' && github.ref_protected
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: '1.26.3'
+      - name: Match tag, version and commit
+        id: check
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          version="$(go run ./scripts/release version)"
+          [[ "$TAG" == "v$version" ]]
+          [[ "$(git rev-parse --verify "refs/tags/$TAG^{commit}")" == "$GITHUB_SHA" ]]
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  test:
+    needs: verify
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    needs: [verify, test]
+    strategy:
+      matrix:
+        include:
+          - runner: macos-15
+            target: desktop
+          - runner: ubuntu-24.04
+            target: linux
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-desktop
+      - name: Build native packages
+        working-directory: ${{ runner.temp }}/source
+        run: task release:prepare:${{ matrix.target }}
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: archive-${{ matrix.target }}
+          path: ${{ runner.temp }}/source/bin/release/${{ needs.verify.outputs.version }}/vibeone-*
+          if-no-files-found: error
+          retention-days: 3
+
+  assemble:
+    needs: [verify, build]
+    runs-on: ubuntu-24.04
+    env:
+      VERSION: ${{ needs.verify.outputs.version }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: '1.26.3'
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          pattern: archive-*
+          path: bin/release/${{ env.VERSION }}
+          merge-multiple: true
+      - name: Verify archives and build update manifest
+        run: |
+          set -euo pipefail
+          go install github.com/go-task/task/v3/cmd/task@v3.52.0
+          task release:bundle
+          cd "bin/release/$VERSION"
+          mv .release-notes.md release-notes.md
+          sha256sum --check SHA256SUMS
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: verified-release
+          path: bin/release/${{ env.VERSION }}/
+          if-no-files-found: error
+          retention-days: 3
+
+  draft:
+    needs: [verify, assemble]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    environment: application-release
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: verified-release
+      - name: Create draft without changing tags or replacing assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          set -euo pipefail
+          tag="v$VERSION"
+          [[ "$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq '.sha')" == "$GITHUB_SHA" ]]
+          tags="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[].tag_name')"
+          if grep -Fxq "$tag" <<< "$tags"; then
+            echo "该标签已有发布或草稿，停止操作。" >&2
+            exit 1
+          fi
+          sha256sum --check SHA256SUMS
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --verify-tag --draft \
+            --title "VibeOne $tag" --notes-file release-notes.md \
+            "vibeone-$VERSION-macos-arm64.tar.gz" "vibeone-$VERSION-macos-amd64.tar.gz" \
+            "vibeone-$VERSION-windows-amd64.zip" "vibeone-$VERSION-linux-amd64.tar.gz" \
+            update.json SHA256SUMS

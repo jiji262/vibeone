@@ -1,6 +1,7 @@
 package client
 
 import (
+	"errors"
 	"fmt"
 	goruntime "runtime"
 
@@ -14,12 +15,7 @@ var (
 	cursorClearSystemNodeExtraCACerts = cursor.ClearSystemNodeExtraCACerts
 )
 
-// ApplyCursorProxySettings 是「会话态」单元：随服务 start / stop，不触碰信任库。
-//
-// 与 ClearCursorSettings 严格对称。NODE_EXTRA_CA_CERTS 归这里而不是信任单元，
-// 依据就是这个对称性：ClearCursorSettings 在每次退出无条件清它，
-// 若把 set 挪进「用户点击才跑」的信任单元，会形成「退出清、启动不设」的不对称，
-// 导致 Cursor 的 Node 侧丢掉 CA 而 Electron 侧仍正常 —— 半坏且极难归因。
+// 写入前先检查 Cursor 的用户设置。拒绝修改时不变更 macOS 登录会话。
 func (s *ProxyService) ApplyCursorProxySettings() error {
 	if s == nil || s.proxy == nil {
 		return fmt.Errorf("proxy is not initialized")
@@ -34,34 +30,21 @@ func (s *ProxyService) ApplyCursorProxySettings() error {
 		return fmt.Errorf("ensure ca cert file: %w", err)
 	}
 
-	if goruntime.GOOS == "darwin" {
-		// SetSystemNodeExtraCACerts 在 Windows 返回「不支持的系统」错误，
-		// 必须留在 darwin 分支内，不能提到外面。
-		if err := cursorSetSystemNodeExtraCACerts(caCertPath); err != nil {
-			return fmt.Errorf("set node extra ca certs: %w", err)
+	proxyURL := cursor.ProxyURLFromListenAddr(s.proxy.Snapshot().ListenAddr)
+	return cursor.WriteUserProxySettings(proxyURL, func() (func() error, error) {
+		if goruntime.GOOS == "darwin" {
+			return cursorSetSystemNodeExtraCACerts(caCertPath)
 		}
-	}
-
-	if err := cursor.WriteUserProxySettings(cursor.ProxyURLFromListenAddr(s.proxy.Snapshot().ListenAddr)); err != nil {
-		return err
-	}
-	return nil
+		return nil, nil
+	})
 }
 
-// ClearCursorSettings 用于处理与 ClearCursorSettings 相关的逻辑。
+// ClearCursorSettings 只撤销取值仍属于本应用的设置，启动、停服、退出和手动还原共用。
 func (s *ProxyService) ClearCursorSettings() error {
+	var envErr error
 	if goruntime.GOOS == "darwin" {
-		if err := cursorClearSystemNodeExtraCACerts(); err != nil {
-			return err
-		}
+		envErr = cursorClearSystemNodeExtraCACerts()
 	}
-	if err := cursor.ClearUserProxySettings(); err != nil {
-		return err
-	}
-	return nil
-}
-
-// GetDeviceID 用于处理与 GetDeviceID 相关的逻辑。
-func (s *ProxyService) GetDeviceID() (string, error) {
-	return cursor.GetDeviceID()
+	_, settingsErr := cursor.ClearInjectedProxySettings(s.cursorProxyListenAddr())
+	return errors.Join(envErr, settingsErr)
 }

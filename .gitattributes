@@ -1,0 +1,12 @@
+# 源码归档只提供构建、运行、测试和维护所需的文件。
+/.claude export-ignore
+/CLAUDE.md export-ignore
+/docs/research export-ignore
+/docs/superpowers export-ignore
+/docs/cursor-ca-real-machine-verification.md export-ignore
+/docs/spec/common-mistakes.md export-ignore
+/docs/spec/top-rules.md export-ignore
+/design_handoff_vibeone_atrium export-ignore
+/design_theme_v2/*.html export-ignore
+/design_theme_v2/build_doc.py export-ignore
+/build/dmg-extras export-ignore

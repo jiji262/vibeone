@@ -10,6 +10,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"time"
 
@@ -40,6 +41,8 @@ type assetSpec struct {
 	platform string
 	suffix   string
 }
+
+var versionPattern = regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+$`)
 
 var releaseAssets = []assetSpec{
 	{platform: "macos-arm64", suffix: ".tar.gz"},
@@ -149,7 +152,7 @@ func runManifest(args []string) {
 	for _, spec := range releaseAssets {
 		filename := fmt.Sprintf("%s-%s-%s%s", *baseName, version, spec.platform, spec.suffix)
 		fullpath := filepath.Join(*assetsDir, filename)
-		asset, err := buildManifestAsset(fullpath, *repo, version, filename)
+		asset, err := buildManifestAsset(fullpath, *repo, version)
 		if err != nil {
 			exitErr(err)
 		}
@@ -183,8 +186,8 @@ func readVersion(configPath string) (string, error) {
 	}
 
 	version := strings.TrimSpace(strings.TrimPrefix(cfg.Info.Version, "v"))
-	if version == "" {
-		return "", errors.New("build/config.yml info.version is empty")
+	if !versionPattern.MatchString(version) {
+		return "", errors.New("build/config.yml info.version must match X.Y.Z")
 	}
 	return version, nil
 }
@@ -207,12 +210,16 @@ func resolveReleaseNotes(sourcePath string) (string, error) {
 	return notes, nil
 }
 
-func buildManifestAsset(path, repo, version, filename string) (updateManifestAsset, error) {
-	info, err := os.Stat(path)
+func buildManifestAsset(path, repo, version string) (updateManifestAsset, error) {
+	info, err := os.Lstat(path)
 	if err != nil {
 		return updateManifestAsset{}, err
 	}
 
+	if !info.Mode().IsRegular() || info.Size() == 0 {
+		return updateManifestAsset{}, fmt.Errorf("invalid release asset %s", path)
+	}
+	filename := filepath.Base(path)
 	checksum, err := sha256File(path)
 	if err != nil {
 		return updateManifestAsset{}, err

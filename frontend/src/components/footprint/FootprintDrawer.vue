@@ -1,5 +1,5 @@
 <script setup>
-// 「VibeOne 改过的地方」抽屉:设置页、激活页、中继页提示条共用。状态由 Go 侧算好
+// 「VibeOne 改过的地方」抽屉:设置页和中继页提示条共用。状态由 Go 侧算好
 // (internal/client/footprint.go),打开时实时读一次,不读配置、不触发证书探针。
 // 证书移除会弹系统授权框,只放单独按钮,绝不随「全部还原」执行(internal/client/restore_all.go)。
 // 确认与结果都在抽屉里内联显示:全局 Modal(z-999)与提示条(z-1000)都压在抽屉(z-9999)下面。

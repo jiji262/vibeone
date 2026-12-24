@@ -29,7 +29,6 @@ tasks:
     summary: 使用本机构建 macOS 程序
     internal: true
     deps:
-      - task: common:go:mod:tidy
       - task: common:build:frontend
         vars:
           BUILD_FLAGS:
@@ -283,7 +282,7 @@ tasks:
       ARCHIVE_PATH: '{{.ARCHIVE_PATH | default (printf "%s/%s.tar.gz" .BIN_DIR .APP_NAME)}}'
     cmds:
       - rm -f "{{.ARCHIVE_PATH}}"
-      - env LC_ALL=C tar -C "{{.BIN_DIR}}" -czf "{{.ARCHIVE_PATH}}" "{{.APP_BUNDLE}}"
+      - env LC_ALL=C COPYFILE_DISABLE=1 tar -C "{{.BIN_DIR}}" -czf "{{.ARCHIVE_PATH}}" "{{.APP_BUNDLE}}"
 
   cleanup:package:artifacts:
     summary: 清理打包中间产物

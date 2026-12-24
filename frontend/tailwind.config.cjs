@@ -1,13 +1,8 @@
 const { addDynamicIconSelectors } = require("@iconify/tailwind");
 
 const iconSafelist = [
-  "icon-[ant-design--bilibili-outlined]",
-  "icon-[bxl--openai]",
-  "icon-[cil--badge]",
-  "icon-[dashicons--yes]",
   "icon-[ic--round-close]",
   "icon-[ic--round-minus]",
-  "icon-[logos--claude-icon]",
   "icon-[mdi--alert-circle]",
   "icon-[mdi--alert-circle-outline]",
   "icon-[mdi--api]",

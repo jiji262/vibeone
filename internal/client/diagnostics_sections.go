@@ -46,7 +46,7 @@ func (b *diagnosticBuilder) section(name string) {
 
 // scrub 先脱敏再换 host:host 先换掉会让嵌着 host 的凭据对不上精确替换。不截断,截断只在 redactedText 里做。
 func (b *diagnosticBuilder) scrub(value string) string {
-	return b.hosts.mask(b.redactor.Scrub(value))
+	return b.hosts.mask(maskLegacyKeys(b.redactor.Scrub(value)))
 }
 
 // quoted 脱敏、换 host 后再转义成一行带引号的值。
@@ -58,7 +58,7 @@ func (b *diagnosticBuilder) quoted(value string) string {
 func (b *diagnosticBuilder) redactedText() string {
 	lines := strings.Split(strings.TrimRight(b.text.String(), "\n"), "\n")
 	for index, line := range lines {
-		lines[index] = reqdiag.TruncateRunes(b.redactor.Scrub(line), diagnosticLineMaxRunes)
+		lines[index] = reqdiag.TruncateRunes(maskLegacyKeys(b.redactor.Scrub(line)), diagnosticLineMaxRunes)
 	}
 	return strings.Join(lines, "\n") + "\n"
 }

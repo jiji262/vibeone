@@ -14,7 +14,7 @@ import (
 const (
 	// modelTestStoreMaxFileBytes 是读盘上限;300 条正常远小于它,超出按损坏处理。
 	modelTestStoreMaxFileBytes = 4 << 20
-	// modelTestStoreFileMode 与 license.json 同级:只给本人读写。
+	// modelTestStoreFileMode 只给本人读写。
 	modelTestStoreFileMode = 0o600
 	// modelTestStoreDirMode 只在 data 目录缺失时用于新建。
 	modelTestStoreDirMode = 0o700

@@ -1,7 +1,6 @@
 <script setup>
 // 界面字体都按 SIL OFL 1.1 分发;条款 2 要求每份副本都带版权声明与许可正文,并且用户能方便地看到。
 // 许可原文取自两款字体的官方仓库(adobe-fonts/source-sans、IBM/plex),只把换行统一成 LF、去掉行尾空格。
-// 设置 › 关于与激活页都放一份:未激活、授权到期的用户进不了设置页,同样在用这些字体。
 // 外边框与内边距由调用方按所在位置给。
 import sourceSansLicense from "../../style/fonts/OFL-SourceSans3.txt?raw";
 import plexMonoLicense from "../../style/fonts/OFL-IBMPlexMono.txt?raw";

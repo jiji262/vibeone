@@ -1,2 +1,6 @@
 cursor-tab-server-linux-amd64.tar
 *.tar
+config.yaml
+.env*
+*.key
+*.pem

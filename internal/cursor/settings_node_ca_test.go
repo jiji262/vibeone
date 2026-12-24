@@ -8,6 +8,8 @@ import (
 	"runtime"
 	"slices"
 	"testing"
+
+	"cursor/internal/appdata"
 )
 
 type recordedCommand struct {
@@ -47,10 +49,10 @@ func TestSetSystemNodeExtraCACertsPassesExactLaunchctlArgs(t *testing.T) {
 	calls := recordCommands(t, nil, nil)
 	path := filepath.Join(t.TempDir(), "ca.crt")
 
-	if err := SetSystemNodeExtraCACerts("  " + path + "\n"); err != nil {
+	if _, err := SetSystemNodeExtraCACerts("  " + path + "\n"); err != nil {
 		t.Fatalf("SetSystemNodeExtraCACerts: %v", err)
 	}
-	assertSingleCommand(t, *calls, "launchctl", "setenv", "NODE_EXTRA_CA_CERTS", path)
+	assertNodeCommand(t, *calls, "setenv", "NODE_EXTRA_CA_CERTS", path)
 	if got := os.Getenv("NODE_EXTRA_CA_CERTS"); got != path {
 		t.Fatalf("进程环境变量 = %q, want %q", got, path)
 	}
@@ -58,12 +60,14 @@ func TestSetSystemNodeExtraCACertsPassesExactLaunchctlArgs(t *testing.T) {
 
 func TestClearSystemNodeExtraCACertsPassesExactLaunchctlArgs(t *testing.T) {
 	requireDarwinLaunchctl(t)
-	calls := recordCommands(t, nil, nil)
+	owned := appdata.CACertFilePath()
+	t.Setenv("NODE_EXTRA_CA_CERTS", owned)
+	calls := recordCommands(t, []byte(owned+"\n"), nil)
 
 	if err := ClearSystemNodeExtraCACerts(); err != nil {
 		t.Fatalf("ClearSystemNodeExtraCACerts: %v", err)
 	}
-	assertSingleCommand(t, *calls, "launchctl", "unsetenv", "NODE_EXTRA_CA_CERTS")
+	assertNodeCommand(t, *calls, "unsetenv", "NODE_EXTRA_CA_CERTS")
 	if _, ok := os.LookupEnv("NODE_EXTRA_CA_CERTS"); ok {
 		t.Fatal("进程环境变量应已清除")
 	}
@@ -71,14 +75,67 @@ func TestClearSystemNodeExtraCACertsPassesExactLaunchctlArgs(t *testing.T) {
 
 func TestNodeExtraCACertsLaunchctlFailureKeepsMessage(t *testing.T) {
 	requireDarwinLaunchctl(t)
-	recordCommands(t, []byte("  denied\n"), errors.New("exit status 1"))
+	var current string
+	swapCommandRunner(t, func(_ context.Context, _ string, args ...string) ([]byte, error) {
+		if args[0] == "getenv" {
+			return []byte(current), nil
+		}
+		return []byte("  denied\n"), errors.New("exit status 1")
+	})
 
-	if err := SetSystemNodeExtraCACerts("/tmp/ca.crt"); err == nil ||
+	if _, err := SetSystemNodeExtraCACerts("/tmp/ca.crt"); err == nil ||
 		err.Error() != "写入 macOS 用户环境变量失败: exit status 1: denied" {
 		t.Fatalf("setenv 失败文案 = %v", err)
 	}
+	if os.Getenv(nodeCAEnv) != "" {
+		t.Fatal("登录会话写入失败时不应修改进程变量")
+	}
+	current = appdata.CACertFilePath()
 	if err := ClearSystemNodeExtraCACerts(); err == nil ||
 		err.Error() != "清理 macOS 用户环境变量失败: exit status 1: denied" {
 		t.Fatalf("unsetenv 失败文案 = %v", err)
+	}
+}
+
+func assertNodeCommand(t *testing.T, calls []recordedCommand, args ...string) {
+	t.Helper()
+	if len(calls) != 2 {
+		t.Fatalf("应先检查再变更，实际命令 %+v", calls)
+	}
+	assertSingleCommand(t, calls[:1], "launchctl", "getenv", "NODE_EXTRA_CA_CERTS")
+	assertSingleCommand(t, calls[1:], "launchctl", args...)
+}
+
+func TestUndoNodeCAOnlyRevertsNewSessionValue(t *testing.T) {
+	requireDarwinLaunchctl(t)
+	owned := appdata.CACertFilePath()
+	for _, previous := range []string{"", owned} {
+		t.Run(filepath.Base(previous), func(t *testing.T) {
+			t.Setenv(nodeCAEnv, previous)
+			current := previous
+			writes := 0
+			swapCommandRunner(t, func(_ context.Context, _ string, args ...string) ([]byte, error) {
+				switch args[0] {
+				case "getenv":
+					return []byte(current), nil
+				case "setenv":
+					current = args[2]
+				case "unsetenv":
+					current = ""
+				}
+				writes++
+				return nil, nil
+			})
+			undo, err := SetSystemNodeExtraCACerts(owned)
+			if err != nil || current != owned || os.Getenv(nodeCAEnv) != owned {
+				t.Fatalf("准备失败: %v", err)
+			}
+			if err := undo(); err != nil || current != previous || os.Getenv(nodeCAEnv) != previous {
+				t.Fatalf("撤回没有恢复原值: %v", err)
+			}
+			if previous == owned && writes != 0 {
+				t.Fatal("已经设置的证书路径不应改写")
+			}
+		})
 	}
 }

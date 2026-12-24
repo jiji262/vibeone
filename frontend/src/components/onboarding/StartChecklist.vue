@@ -1,5 +1,5 @@
 <script setup>
-// 中继页「开始使用」清单(报告 §8.4),接住从激活页移出的上手步骤。
+// 中继页「开始使用」清单。
 // 只做导航:「选择工具」「收起」「我已在 Cursor 里用上了」只存前端 localStorage,
 // 不写 config.yaml,所以不破中继页「只读」的约定。完成判定全在 state/onboarding.js。
 import ToolPathSteps from "@/components/onboarding/ToolPathSteps.vue";
@@ -113,7 +113,7 @@ function showCursorConfirm(step, done) {
       :class="{ 'border-b border-hairline': !prefs.collapsed }"
     >
       <span class="rounded-badge border border-accent/25 bg-accent-tint px-2.5 py-0.5 font-num text-[11px] font-semibold tracking-[0.12em] text-accent-ink">ONBOARDING</span>
-      <h2 id="start-checklist-title" class="text-[15.5px] font-semibold text-ink">开始使用</h2>
+      <h2 id="start-checklist-title" class="text-[15.5px] font-semibold text-ink">{{ appState.providers.length ? "开始使用" : "欢迎使用 VibeOne" }}</h2>
       <span class="rounded-badge border border-hairline bg-card px-2.5 py-0.5 font-num text-[12px] font-medium text-ink-2">{{ progressText }}</span>
       <button
         type="button"
@@ -130,6 +130,9 @@ function showCursorConfirm(step, done) {
       </button>
     </header>
 
+    <p v-if="!prefs.collapsed && !appState.providers.length" class="px-6 pt-4 text-[13.5px] leading-relaxed text-ink-2">
+      VibeOne 免费开源，无需注册。使用自己的 API Key 时，模型服务商可能按用量收费。
+    </p>
     <ol v-if="!prefs.collapsed" class="divide-y divide-hairline">
       <li v-for="(row, index) in rows" :key="row.key" class="flex items-start gap-4 px-6 py-5">
         <span

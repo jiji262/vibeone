@@ -6,7 +6,6 @@ import ErrorBoundary from "@/components/ui/ErrorBoundary.vue";
 import { CLIENT_META } from "@/components/clients/clientMeta";
 import {
   appState,
-  syncLicenseStatus,
   syncServiceState,
 } from "@/state/appState";
 import { CLIENT_IDS } from "@/state/clientBindings";
@@ -130,15 +129,10 @@ const navGroups = computed(() => [
 ]);
 
 // 授权异常时在「设置」入口点一个红点，详情在设置页里看。
-const licenseBadge = computed(() => ({
-  alert: appState.licenseExpired || appState.licenseState !== "active" || appState.licenseVerifySoon,
-}));
-
-// 底部两项同一规格:激活页删掉上手步骤后,「指南」是它们的去处。
-const footerItems = computed(() => [
-  { label: "指南", path: "/guide", icon: "icon-[mdi--book-open-outline]", alert: false },
-  { label: "设置", path: "/settings", icon: "icon-[mdi--cog-outline]", alert: licenseBadge.value.alert },
-]);
+const footerItems = [
+  { label: "指南", path: "/guide", icon: "icon-[mdi--book-open-outline]" },
+  { label: "设置", path: "/settings", icon: "icon-[mdi--cog-outline]" },
+];
 
 function toggleTheme() {
   setTheme(currentTheme.value === "night" ? "day" : "night");
@@ -178,15 +172,6 @@ onMounted(() => {
   proxyStateTimer = window.setInterval(() => {
     void syncServiceState().catch(() => {});
     void refreshTakeoverStates();
-    // 后台心跳可能在运行期把授权作废（撤销 / 封禁 / 到期）。
-    // 不主动同步的话，界面会停在「已激活」而服务其实已被停掉。
-    void syncLicenseStatus()
-      .then(() => {
-        if (appState.licenseState !== "active") {
-          router.replace("/activate");
-        }
-      })
-      .catch(() => {});
   }, proxyStatePollIntervalMs);
 });
 
@@ -309,7 +294,6 @@ onUnmounted(() => {
           >
             <span :class="[item.icon, route.path === item.path ? 'text-accent-ink' : 'text-ink-3']" class="text-[15.5px]" aria-hidden="true"></span>
             <span>{{ item.label }}</span>
-            <span v-if="item.alert" class="size-[6px] rounded-full bg-danger"></span>
           </button>
         </div>
 

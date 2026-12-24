@@ -12,7 +12,7 @@ import (
 	"cursor/internal/cursor"
 )
 
-// residueTestService 构造一个不经 NewProxyService 的最小服务(不起 license 心跳、不建 backend)。
+// residueTestService 构造一个不经 NewProxyService 的最小服务(不建 backend)。
 func residueTestService(t *testing.T) (*ProxyService, string) {
 	t.Helper()
 	home := t.TempDir()

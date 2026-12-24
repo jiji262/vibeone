@@ -41,7 +41,7 @@ func TestRestoreAllNeverRemovesCertificate(t *testing.T) {
 	if err != nil {
 		t.Fatalf("RestoreAllManaged: %v", err)
 	}
-	assertFileContent(t, settingsPath, "{\n  \"editor.fontSize\": 14\n}\n")
+	assertFileContent(t, settingsPath, `{"editor.fontSize":14}`)
 	if !accountRestored {
 		t.Fatal("全部还原应还原 Cursor 登录缓存")
 	}
@@ -121,16 +121,15 @@ func TestRestoreAllKeepsUserOwnCursorProxy(t *testing.T) {
 	assertFileContent(t, settingsPath, content)
 }
 
-// 钉住旧行为:停止服务仍按键清理 Cursor 代理设置(那时键必然是本次会话刚写的),
-// 不随全部还原改成按值清理——抽出 stopLocked 后 StopProxy 的步骤逐一不变。
-func TestStopProxyStillClearsCursorProxyByKey(t *testing.T) {
+// 退出前用户可能修改了附属项，停服只能移除本机代理正在使用的值。
+func TestStopProxyKeepsEditedCursorSettings(t *testing.T) {
 	service, home := residueTestService(t)
 	settingsPath := writeCursorUserSettings(t, home, `{"editor.fontSize":14,"http.proxy":"http://127.0.0.1:18080","http.proxySupport":"fallback"}`)
 
 	if _, err := service.StopProxy(); err != nil {
 		t.Fatalf("StopProxy: %v", err)
 	}
-	assertFileContent(t, settingsPath, "{\n  \"editor.fontSize\": 14\n}\n")
+	assertFileContent(t, settingsPath, `{"editor.fontSize":14,"http.proxySupport":"fallback"}`)
 }
 
 // 确认框在 macOS 上声明会清除 NODE_EXTRA_CA_CERTS(frontend/src/state/managedFootprint.js):

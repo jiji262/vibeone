@@ -108,22 +108,14 @@ globalThis.document.documentElement.removeAttribute = (name) => {
 };
 
 const { createRenderer, h, nextTick } = await import("vue");
-const { createMemoryHistory, createRouter } = await import("vue-router");
+const { createMemoryHistory } = await import("vue-router");
 const { objectNames, setTransport } = await import("@wailsio/runtime");
 setTransport({ call: async () => null });
 const { default: App } = await import("../src/App.vue");
-const { default: Relay } = await import("../src/views/Relay.vue");
-const { default: Models } = await import("../src/views/Models.vue");
-const { default: CursorClient } = await import("../src/views/CursorClient.vue");
-const { default: TakeoverClient } = await import("../src/views/TakeoverClient.vue");
-const { default: Guide } = await import("../src/views/Guide.vue");
-const { default: UsageLocal } = await import("../src/views/UsageLocal.vue");
-const { default: AnnualReview } = await import("../src/views/AnnualReview.vue");
-const { default: Settings } = await import("../src/views/Settings.vue");
-const { default: Activation } = await import("../src/views/Activation.vue");
+const { createAppRouter } = await import("../src/router/index.js");
 const { default: FootprintDrawer } = await import("../src/components/footprint/FootprintDrawer.vue");
 const { default: DiagnosticsDrawer } = await import("../src/components/diagnostics/DiagnosticsDrawer.vue");
-const { appState, reloadUserConfig, syncCursorCAStatus, syncLicenseStatus, syncServiceState } = await import("../src/state/appState.js");
+const { appState, bootstrapAppState } = await import("../src/state/appState.js");
 const { currentTheme, setTheme } = await import("../src/state/theme.js");
 const { getLocale, setLocale } = await import("../src/i18n/runtime.js");
 const { modalState, resolveModal } = await import("../src/composables/useModal.js");
@@ -242,30 +234,7 @@ function mountFullApp(initialPath, backend) {
   const errors = [];
   const renderer = buildTestRenderer(bodyPortal);
 
-  const router = createRouter({
-    history: createMemoryHistory("/"),
-    routes: [
-      { path: "/activate", component: Activation },
-      { path: "/relay", component: Relay },
-      { path: "/models", component: Models },
-      { path: "/clients/cursor", component: CursorClient },
-      { path: "/clients/cursor/usage", component: CursorClient },
-      { path: "/clients/:clientId", component: TakeoverClient },
-      { path: "/guide", component: Guide },
-      { path: "/usage", component: UsageLocal },
-      { path: "/usage/annual", component: AnnualReview },
-      { path: "/settings", component: Settings },
-      { path: "/", redirect: "/relay" },
-    ],
-  });
-
-  router.beforeEach(async (to) => {
-    await syncLicenseStatus();
-    const active = appState.licenseState === "active";
-    if (active) return to.path === "/activate" ? "/relay" : true;
-    return to.path === "/activate" ? true : "/activate";
-  });
-
+  const router = createAppRouter(createMemoryHistory("/"));
   const app = renderer.createApp({ render: () => h(App) });
   app.config.warnHandler = (msg) => {
     // selectAttrs.test.mjs 已将 StepMapping.vue 的 <Select class="..."> 登记为 KNOWN_DROPPED（故意不转发 $attrs）
@@ -343,22 +312,6 @@ function clickButton(containers, matcher) {
 function createMockBackend(overrides = {}) {
   const utcToday = new Date().toISOString().slice(0, 10);
   const state = {
-    license: {
-      state: "active",
-      licenseKey: "VBON-8888-****-****-9999",
-      verifiedUntil: Math.floor(Date.now() / 1000) + 86400 * 7,
-      entitlementExpiresAt: Math.floor(Date.now() / 1000) + 86400 * 180,
-      verifySoon: false,
-      expired: false,
-      renewalUrl: "",
-      error: "",
-      ...overrides.license,
-    },
-    devices: [
-      { deviceId: "dev-macbook-01", hostname: "Studio-MacBook-Pro", os: "darwin/arm64", lastSeen: Date.now() - 3600_000 },
-      { deviceId: "dev-win-02", hostname: "Workstation-PC", os: "windows/amd64", lastSeen: Date.now() - 86400_000 * 3 },
-    ],
-    deviceLimitOnce: Boolean(overrides.deviceLimitOnce),
     proxy: {
       running: false,
       backendRunning: false,
@@ -465,39 +418,6 @@ function createMockBackend(overrides = {}) {
 
   const calls = [];
   const handlers = {
-    GetLicenseStatus: () => state.license,
-    ActivateLicense: ({ code }) => {
-      if (state.deviceLimitOnce) {
-        state.deviceLimitOnce = false;
-        return {
-          status: state.license,
-          error: "设备数量已达上限",
-          deviceLimitReached: true,
-          devices: state.devices,
-        };
-      }
-      state.license = {
-        ...state.license,
-        state: "active",
-        expired: false,
-        licenseKey: `${String(code).slice(0, 4)}-****-****-${String(code).slice(-4)}`,
-        error: "",
-      };
-      return { status: state.license, error: "", devices: [], deviceLimitReached: false };
-    },
-    ReleaseLicenseDevice: ({ deviceId }) => {
-      state.devices = state.devices.filter((d) => d.deviceId !== deviceId);
-      return {};
-    },
-    RefreshLicense: () => {
-      state.license = { ...state.license, state: "active", expired: false, verifySoon: false, error: "" };
-      return state.license;
-    },
-    DeactivateLicense: () => {
-      state.license = { ...state.license, state: "unactivated", licenseKey: "", expired: false };
-      state.proxy = { ...state.proxy, running: false, proxyRunning: false, relayRunning: false, backendRunning: false };
-      return state.license;
-    },
     GetState: () => state.proxy,
     StartProxy: () => {
       state.proxy = { ...state.proxy, running: true, backendRunning: true, proxyRunning: true, relayRunning: true };
@@ -796,83 +716,34 @@ function createMockBackend(overrides = {}) {
     state,
     calls,
     handlers,
-    async syncBootstrap() {
-      await syncLicenseStatus();
-      await reloadUserConfig();
-      await syncServiceState();
-      await syncCursorCAStatus();
-    },
+    syncBootstrap: bootstrapAppState,
   };
 }
 
-test("激活页：首次激活、设备名额超限解绑重放、到期续期校验与明暗主题切换全链路正常", async () => {
-  const backend = createMockBackend({
-    license: { state: "unactivated", licenseKey: "", expired: false },
-    deviceLimitOnce: true,
-  });
-  const ctx = await mountFullApp("/relay", backend);
-
-  // 未激活时路由守卫自动拦截到 /activate
-  assert.equal(ctx.router.currentRoute.value.path, "/activate");
-  assert.match(ctx.allText(), /激活并启动服务/);
-
-  // 激活页右上角切换夜幕与日光主题
-  setTheme("day");
-  await settle(2);
-  clickButton(ctx.root, (label) => label === "夜幕");
-  await settle(2);
-  assert.equal(currentTheme.value, "night");
-  assert.equal(dataThemeAttr, "night");
-  clickButton(ctx.root, (label) => label === "日光");
-  await settle(2);
-  assert.equal(currentTheme.value, "day");
-
-  // 输入不足 20 位时按钮保持禁用；输入合法激活码后可点击
-  const activateBtn = () => findButtons(ctx.root, (label) => label.includes("激活并启动服务"))[0];
-  assert.equal(activateBtn().props.disabled, true);
-  const input = findAll(ctx.root, (n) => n.tag === "input")[0];
-  setInput(input, "VBON-1234-5678-ABCD-EFGH");
-  await settle(3);
-  assert.equal(Boolean(activateBtn().props.disabled), false);
-
-  // 第一次点击命中设备名额上限，展示已绑定设备列表；点击「解绑」后自动释放并重放激活、启动服务、跳回 /relay
-  clickButton(ctx.root, (label) => label.includes("激活并启动服务"));
-  await settle(6);
-  assert.match(ctx.allText(), /已绑定设备/);
-  assert.match(ctx.allText(), /Studio-MacBook-Pro/);
-
-  clickButton(ctx.root, "解绑");
-  await settle(10);
-  assert.equal(backend.calls.some((c) => c.name === "ReleaseLicenseDevice"), true);
-  assert.equal(backend.calls.some((c) => c.name === "StartProxy"), true);
-  assert.equal(ctx.router.currentRoute.value.path, "/relay");
-  assert.equal(appState.serviceRunning, true);
-
-  ctx.unmount();
+test("首次启动和旧书签均直达中继，不依赖商业授权或触发更新", async () => {
+  const backend = createMockBackend({ providers: [] });
+  for (const path of ["/", "/activate"]) {
+    const ctx = await mountFullApp(path, backend);
+    assert.equal(ctx.router.currentRoute.value.path, "/relay");
+    assert.match(ctx.allText(), /中继控制台/);
+    assert.doesNotMatch(ctx.allText(), /激活码|续期|绑定设备/);
+    assert.match(ctx.allText(), /欢迎使用 VibeOne/);
+    assert.match(ctx.allText(), /添加一个渠道/);
+    ctx.unmount();
+  }
+  assert.deepEqual(backend.calls.filter(({ name }) => /License|GetDeviceID|CheckForUpdates|InstallCursorCA|ApplyClientTakeover|SaveUserConfig/.test(name)), []);
 });
 
-test("激活页回访态：授权到期展示续期指引弹窗与立即校验恢复流程", async () => {
-  const backend = createMockBackend({
-    license: { state: "unactivated", licenseKey: "VBON-8888-****-9999", expired: true },
-  });
-  const ctx = await mountFullApp("/activate", backend);
-  assert.match(ctx.allText(), /授权已到期/);
-  assert.match(ctx.allText(), /你的配置都还在/);
-
-  // 点击「如何续期」弹出说明框
-  clickButton(ctx.root, "如何续期");
-  await settle(2);
-  assert.equal(modalState.visible, true);
-  assert.equal(modalState.title, "如何续期");
-  resolveModal(true);
-  await settle(2);
-
-  // 点击「我已续期，立即校验」调用 RefreshLicense + StartProxy 并跳到 /relay
-  clickButton(ctx.root, "我已续期，立即校验");
-  await settle(8);
-  assert.equal(backend.calls.some((c) => c.name === "RefreshLicense"), true);
-  assert.equal(ctx.router.currentRoute.value.path, "/relay");
-
+test("开源版设置页可直接查看上游署名、第三方许可与卸载入口", async () => {
+  const ctx = await mountFullApp("/settings", createMockBackend());
+  const text = ctx.allText();
+  assert.doesNotMatch(text, /激活码|解绑本机|授权服务器|本机授权/);
+  for (const label of ["GitHub", "提交问题", "MIT License", "leookun", "第三方许可", "VibeOne 改过的地方",
+    "Copyright (c) 2026 leookun", "Apache License", "Pictogrammers", "github.com/wailsapp/wails/v3",
+    "BerriAI/litellm", "@vue/runtime-dom"]) {
+    assert.ok(text.includes(label), label);
+  }
+  assert.equal(findAll(ctx.root, (node) => node.props?.id?.startsWith("sec-")).length, 6);
   ctx.unmount();
 });
 
@@ -1094,6 +965,33 @@ test("客户端接管页（Claude Code & Codex）：三步接管启用、自动�
   assert.equal(appState.clients.codex.enabled, false);
 
   ctx.unmount();
+});
+
+test("证书已安装但代理设置冲突时，保留证书状态并说明接管未完成", async () => {
+  const reason = "Cursor 已有自定义设置 http.proxy，已保留原配置";
+  const backend = createMockBackend({
+    proxy: { running: true, backendRunning: true, proxyRunning: true, relayRunning: true },
+    cursorCAState: "untrusted",
+    handlers: {
+      InstallCursorCA: () => ({ platform: "darwin", supported: true, trusted: true, state: "ok", lastError: reason }),
+    },
+  });
+  const ctx = await mountFullApp("/clients/cursor", backend);
+  try {
+    clickButton(ctx.root, "安装证书");
+    await settle(3);
+    resolveModal(true);
+    await settle(6);
+    assert.equal(modalState.visible, true);
+    assert.equal(modalState.title, "证书已安装，Cursor 接管未完成");
+    assert.ok(String(modalState.content).includes(reason));
+    assert.equal(appState.cursorCAStatus.trusted, true);
+    assert.equal(appState.cursorCAState, "ok");
+  } finally {
+    resolveModal(true);
+    await settle(4);
+    ctx.unmount();
+  }
 });
 
 test("Cursor 专页：根证书安全确认与安装、账号登录退出、转发模式切换与 Cursor 用量面板 CSV 导出", async () => {
@@ -1468,7 +1366,7 @@ test("年度回顾页：读不出来时给出原因，重试成功后恢复；�
   firstScan.unmount();
 });
 
-test("指南页与设置页全功能：工具路径切换、四语切换、明暗预览卡片、代理保存、备份恢复与解绑本机", async () => {
+test("指南页与设置页全功能：工具路径切换、四语切换、明暗预览卡片、代理保存、备份恢复与手动更新", async () => {
   const backend = createMockBackend({ cursorCAState: "ok" });
   const ctx = await mountFullApp("/guide", backend);
 
@@ -1478,18 +1376,18 @@ test("指南页与设置页全功能：工具路径切换、四语切换、明�
   await settle(4);
   assert.equal(ctx.router.currentRoute.value.query.tab, "codex");
 
-  // 进入设置页验证全部 7 个分区交互
+  // 进入设置页验证全部 6 个分区交互
   await ctx.router.push("/settings");
   await settle(8);
   assert.match(ctx.allText(), /PREFERENCES & SYSTEM/);
 
   // 左侧分区锚点导航点击滚动
   scrolledIds.length = 0;
-  clickButton(ctx.root, (label) => label.includes("05") && label.includes("网络"));
+  clickButton(ctx.root, (label) => label.includes("04") && label.includes("网络"));
   await settle(2);
   assert.deepEqual(scrolledIds, ["sec-network"]);
 
-  // 02 外观：点击夜幕与日光可视化主题预览卡
+  // 01 外观：点击夜幕与日光可视化主题预览卡
   clickButton(ctx.root, (label) => label.includes("夜幕") && label.includes("深海曜石"));
   await settle(2);
   assert.equal(currentTheme.value, "night");
@@ -1504,7 +1402,7 @@ test("指南页与设置页全功能：工具路径切换、四语切换、明�
     assert.equal(getLocale(), loc);
   }
 
-  // 03 本机文件：打开数据目录与日志目录
+  // 02 本机文件：打开数据目录与日志目录
   const openBtns = findButtons(ctx.root, (label) => label.startsWith("打开"));
   assert.equal(openBtns.length, 2);
   openBtns[0].props.onClick();
@@ -1513,12 +1411,12 @@ test("指南页与设置页全功能：工具路径切换、四语切换、明�
   assert.equal(backend.calls.some((c) => c.name === "OpenConfigWindow"), true);
   assert.equal(backend.calls.some((c) => c.name === "OpenHistoryWindow"), true);
 
-  // 04 配置备份：导出配置
+  // 03 配置备份：导出配置
   clickButton(ctx.root, "导出…");
   await settle(4);
   assert.equal(backend.calls.some((c) => c.name === "ExportConfig"), true);
 
-  // 05 网络：切到「手动」填写代理地址并保存
+  // 04 网络：切到「手动」填写代理地址并保存
   clickButton(ctx.root, "手动");
   await settle(3);
   const proxyInput = findAll(ctx.root, (n) => n.tag === "input" && String(n.props.placeholder || "").includes("127.0.0.1:7890"))[0];
@@ -1529,24 +1427,17 @@ test("指南页与设置页全功能：工具路径切换、四语切换、明�
   assert.equal(backend.calls.some((c) => c.name === "SetNetworkProxySettings"), true);
   assert.equal(backend.state.netProxy.mode, "manual");
 
-  // 06 用量设置：检查价格表更新
+  // 05 用量设置：检查价格表更新
   clickButton(ctx.root, "检查价格表");
   await settle(6);
   assert.equal(backend.calls.some((c) => c.name === "CheckUsagePriceCatalogUpdate"), true);
 
-  // 07 关于：检查应用更新
+  // 06 关于：检查应用更新
   clickButton(ctx.root, "检查更新");
   await settle(6);
   assert.equal(backend.calls.some((c) => c.name === "CheckForUpdates"), true);
 
-  // 01 授权：解绑本机（确认弹窗后调 DeactivateLicense 并跳回 /activate）
-  clickButton(ctx.root, "解绑本机");
-  await settle(3);
-  assert.equal(modalState.visible, true);
-  resolveModal(true);
-  await settle(8);
-  assert.equal(backend.calls.some((c) => c.name === "DeactivateLicense"), true);
-  assert.equal(ctx.router.currentRoute.value.path, "/activate");
+  assert.equal(ctx.router.currentRoute.value.path, "/settings");
 
   ctx.unmount();
 });

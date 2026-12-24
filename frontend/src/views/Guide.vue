@@ -88,15 +88,13 @@ function isPathTitle(title) {
   return /^~\/\S+$/.test(String(title));
 }
 
-// 卡 2 不放插画:证书插画依赖「授权失效后也能在应用内移除证书」(C4)落地。
-// 先用中性线性图标占住同高的 well,三张卡的标题才对齐。
 const trustCards = computed(() => [
   {
     key: "key",
     art: keyStaysLocalArt,
-    alt: "本机抽屉里放着一把钥匙，授权服务器和钥匙之间没有连线",
+    alt: "钥匙存放在本机的抽屉里",
     title: "Key 只存在这台电脑上",
-    body: "API Key 保存在本机 ~/.vibeone/config.yaml（仅本人可读），只随模型请求发给你配置的渠道。VibeOne 的授权服务器负责激活、定期校验和停用授权，不接收 Key，也不接收对话内容。界面还会在本机的 WebView 存储里缓存一份配置。完整去向见下方「联网清单」。",
+    body: "API Key 保存在本机 ~/.vibeone/config.yaml（仅本人可读），只随模型请求发给你配置的渠道。界面还会在本机的 WebView 存储里缓存一份配置。完整去向见下方「联网清单」。",
   },
   {
     key: "patch",

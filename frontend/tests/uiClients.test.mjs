@@ -36,7 +36,7 @@ test("Cursor 状态文案与色阶一一对应", () => {
   assert.equal(cursorStatusText(true, "upstream"), "不经过中继");
 });
 
-// 只用 Claude Code / Codex 的用户从不装证书,激活后第一眼不该是黄色告警。
+// 只用 Claude Code / Codex 的用户从不装证书,启动后第一眼不该是黄色告警。
 test("证书未安装是 idle 灰「未接入」，优先于旁路判定且不复用旁路文案", () => {
   assert.equal(cursorStatusTone(true, "local", "untrusted"), "idle");
   assert.equal(cursorStatusText(true, "local", "untrusted"), "未接入");

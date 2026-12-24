@@ -57,12 +57,6 @@ func LogsRootPath() string {
 	return filepath.Join(RootDir(), "logs")
 }
 
-// LicenseFilePath 返回激活凭据文件路径。凭据独立存放，不混入 config.yaml，
-// 因为配置加载时会做归一化回写，未知字段会在往返中丢失。
-func LicenseFilePath() string {
-	return filepath.Join(DataRootPath(), "license.json")
-}
-
 // ModelTestResultsFilePath 返回模型测速结果文件路径。独立于 config.yaml:只存终态与元数据,
 // 删掉它就回到「重启后没有测速结果」的旧行为。
 func ModelTestResultsFilePath() string {

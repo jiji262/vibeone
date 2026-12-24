@@ -7,13 +7,11 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 	"time"
 
 	serverconfig "cursor/internal/backend/server/config"
 	clientsengine "cursor/internal/clients"
-	"cursor/internal/license"
 )
 
 // restoreAllTimeout 只是防止测试永久挂住的兜底,不参与任何断言的时序判断。
@@ -60,15 +58,13 @@ func assertNoSnapshotEntry(t *testing.T, clientID string) {
 	}
 }
 
-// 授权失效时 StartProxy 被闸门拦下,全部还原必须照样能做——这是崩溃后唯一的应用内出口。
-func TestRestoreAllWorksWithoutLicense(t *testing.T) {
+// 服务未启动时也能还原崩溃留下的改动。
+func TestRestoreAllWorksBeforeFirstStart(t *testing.T) {
 	service, home := residueTestService(t)
 	claudePath := takeOverClaude(t, service, home)
-	service.license = license.NewManager(filepath.Join(t.TempDir(), "license.json"), nil, "1.0.0")
-	if _, err := service.StartProxy(); err == nil || !strings.Contains(err.Error(), "激活") {
-		t.Fatalf("前提:未激活时 StartProxy 应被授权闸门拦下, got %v", err)
+	if service.GetState().Running {
+		t.Fatal("还原现场不应依赖正在运行的服务")
 	}
-
 	if _, err := runRestoreAll(t, service, RestoreAllOptions{}); err != nil {
 		t.Fatalf("RestoreAllManaged: %v", err)
 	}
@@ -273,10 +269,10 @@ func TestRestoreAllClearsStopRestoreErrorWhenStopped(t *testing.T) {
 	}
 }
 
-// 其它错误(例如自启被授权闸门拦下的原因)不归全部还原管:服务没在运行时照旧留着。
+// 其它错误(例如启动时端口被占用)不归全部还原管:服务没在运行时照旧留着。
 func TestRestoreAllKeepsUnrelatedLastErrorWhenStopped(t *testing.T) {
 	service, _ := residueTestService(t)
-	const startFailure = "尚未激活，请先输入激活码"
+	const startFailure = "无法监听中继地址：端口已被占用"
 	service.setLastError(errors.New(startFailure))
 
 	if _, err := runRestoreAll(t, service, RestoreAllOptions{}); err != nil {

@@ -3,12 +3,10 @@ package client
 import (
 	"errors"
 	"fmt"
-	goruntime "runtime"
 
 	"cursor/internal/appdata"
 	serverconfig "cursor/internal/backend/server/config"
 	clientsengine "cursor/internal/clients"
-	"cursor/internal/cursor"
 	"cursor/internal/logger"
 )
 
@@ -18,10 +16,10 @@ type RestoreAllOptions struct {
 	DisableBindings bool `json:"disableBindings,omitempty"`
 }
 
-// RestoreAllManaged 把 VibeOne 改过的地方全部还原(设置页「全部还原」/「卸载前清理」、激活页的还原入口)。
+// RestoreAllManaged 把 VibeOne 改过的地方全部还原(设置页「全部还原」/「卸载前清理」)。
 // 持 lifecycleMu,与启动、停止、退出串行;服务在运行时先走停止服务的同一套步骤。之后按快照条目逐个
 // 恢复客户端、不看接管开关;再按值清理 Cursor 代理设置、还原 Cursor 登录缓存与 Claude 联动。
-// 不经授权闸门,主路径不读 config.yaml。证书移除会弹系统授权框,从不在这里做。
+// 主路径不读 config.yaml。证书移除会弹系统授权框,从不在这里做。
 // 各步失败互不阻断,错误汇总返回;返回值是还原之后的托管清单。
 func (s *ProxyService) RestoreAllManaged(opts RestoreAllOptions) (ManagedFootprint, error) {
 	logger.Infof("restore all managed requested disable_bindings=%t", opts.DisableBindings)
@@ -100,18 +98,10 @@ func (s *ProxyService) restoreClientForAll(clientID string) error {
 	return err
 }
 
-// restoreCursorFootprint 清 NODE_EXTRA_CA_CERTS(与停服同一步)、按值清理代理设置、还原登录缓存。
+// restoreCursorFootprint 按值清理本应用的代理和证书变量，再还原登录缓存。
 // 登录缓存没有备份时是空操作。
 func (s *ProxyService) restoreCursorFootprint() error {
-	var finalErr error
-	if goruntime.GOOS == "darwin" {
-		if err := cursorClearSystemNodeExtraCACerts(); err != nil {
-			finalErr = fmt.Errorf("清理 NODE_EXTRA_CA_CERTS 失败: %w", err)
-		}
-	}
-	if _, err := cursor.ClearInjectedProxySettings(s.cursorProxyListenAddr()); err != nil {
-		finalErr = errors.Join(finalErr, fmt.Errorf("清理 Cursor 代理设置失败: %w", err))
-	}
+	finalErr := s.ClearCursorSettings()
 	if err := trustOps.RestoreCursorAccount(s); err != nil {
 		finalErr = errors.Join(finalErr, fmt.Errorf("还原 Cursor 登录缓存失败: %w", err))
 	}

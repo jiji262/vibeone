@@ -45,21 +45,6 @@ type CursorAccountStatus = client.CursorAccountStatus
 // ClientUIStatus 是客户端接入界面的安装探测与中继活跃度状态。
 type ClientUIStatus = client.ClientUIStatus
 
-// LicenseStatus 是暴露给界面的授权状态。
-type LicenseStatus = client.LicenseStatus
-
-// LicenseDeviceInfo 描述一台已绑定设备。
-type LicenseDeviceInfo = client.LicenseDeviceInfo
-
-// LicenseActivateRequest 是激活请求。
-type LicenseActivateRequest = client.LicenseActivateRequest
-
-// LicenseReleaseRequest 是设备解绑请求。
-type LicenseReleaseRequest = client.LicenseReleaseRequest
-
-// LicenseActivateResult 是激活结果。
-type LicenseActivateResult = client.LicenseActivateResult
-
 // ClientTakeoverState 是客户端接管状态 DTO。
 type ClientTakeoverState = client.ClientTakeoverState
 
@@ -167,41 +152,6 @@ func (s *ProxyService) ResolveModelCapabilities(queries []ModelCapabilityQuery) 
 // GetClientUIStatus 返回客户端接入界面所需的安装探测与中继活跃度。
 func (s *ProxyService) GetClientUIStatus() []ClientUIStatus {
 	return s.core.GetClientUIStatus()
-}
-
-// GetDeviceID 用于处理与 GetDeviceID 相关的逻辑。
-func (s *ProxyService) GetDeviceID() (string, error) {
-	return s.core.GetDeviceID()
-}
-
-// OpenLicenseRenewalPage 在系统浏览器中打开续期引导页。
-func (s *ProxyService) OpenLicenseRenewalPage() error {
-	return s.core.OpenLicenseRenewalPage()
-}
-
-// GetLicenseStatus 返回当前授权状态。
-func (s *ProxyService) GetLicenseStatus() (LicenseStatus, error) {
-	return s.core.GetLicenseStatus()
-}
-
-// ActivateLicense 用激活码激活本机。
-func (s *ProxyService) ActivateLicense(req LicenseActivateRequest) (LicenseActivateResult, error) {
-	return s.core.ActivateLicense(req)
-}
-
-// RefreshLicense 主动发起一次联网校验。
-func (s *ProxyService) RefreshLicense() (LicenseStatus, error) {
-	return s.core.RefreshLicense()
-}
-
-// DeactivateLicense 解绑本机并清空本地凭据。
-func (s *ProxyService) DeactivateLicense() (LicenseStatus, error) {
-	return s.core.DeactivateLicense()
-}
-
-// ReleaseLicenseDevice 解绑指定设备。
-func (s *ProxyService) ReleaseLicenseDevice(req LicenseReleaseRequest) (LicenseStatus, error) {
-	return s.core.ReleaseLicenseDevice(req)
 }
 
 // ClearCursorSettings 用于处理与 ClearCursorSettings 相关的逻辑。

@@ -65,18 +65,6 @@
         }
       ]
     },
-    "009145a204ec0521": {
-      "source": "API Key 保存在本机 ~/.vibeone/config.yaml（仅本人可读），只随模型请求发给你配置的渠道。VibeOne 的授权服务器负责激活、定期校验和停用授权，不接收 Key，也不接收对话内容。界面还会在本机的 WebView 存储里缓存一份配置。完整去向见下方「联网清单」。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Guide.vue",
-          "line": 99,
-          "column": 11
-        }
-      ]
-    },
     "00a4a34f6c0ff432": {
       "source": "Cursor 需要一张本机签发的证书才能改用你自己的模型渠道。Claude Code / Codex 不受影响。",
       "kind": "text",
@@ -185,7 +173,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1576,
+          "line": 1558,
           "column": 14
         }
       ]
@@ -199,18 +187,6 @@
           "file": "src/components/providers/ProviderDrawer.vue",
           "line": 363,
           "column": 49
-        }
-      ]
-    },
-    "02b7c4bcdb88674b": {
-      "source": "设备 {0}",
-      "kind": "template",
-      "placeholders": 1,
-      "refs": [
-        {
-          "file": "src/views/Activation.vue",
-          "line": 110,
-          "column": 15
         }
       ]
     },
@@ -233,25 +209,8 @@
       "refs": [
         {
           "file": "src/views/Guide.vue",
-          "line": 113,
+          "line": 111,
           "column": 12
-        }
-      ]
-    },
-    "0341aaf7db358715": {
-      "source": "如何续期",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Activation.vue",
-          "line": 159,
-          "column": 22
-        },
-        {
-          "file": "src/views/Activation.vue",
-          "line": 223,
-          "column": 116
         }
       ]
     },
@@ -286,7 +245,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 93,
+          "line": 92,
           "column": 11
         }
       ]
@@ -298,20 +257,8 @@
       "refs": [
         {
           "file": "src/views/Guide.vue",
-          "line": 233,
+          "line": 231,
           "column": 17
-        }
-      ]
-    },
-    "0423cd837d74b4b9": {
-      "source": "Windows 上的证书安装还是 Beta。如需手动删除：运行 certlm.msc，在「受信任的根证书颁发机构 › 证书」里删除 VibeOne Local Relay CA。\n\nCursor 用私有加密协议与官方服务器通信。要让它改用你自己的模型渠道，VibeOne 必须在本机充当中间人 —— 这需要一张由本机签发、且被系统信任的证书。\n\n只解密哪些流量：仅 *.cursor.sh（任意子域）。Cursor 的其余请求以 CONNECT 隧道原样转发，不解密、不落盘 —— VibeOne 只能看到目标主机名和字节数，看不到内容。\n\n会改动什么：不修改操作系统的全局代理设置。Cursor 设置里的 5 个代理项会被写入并覆盖你原来的值；停止服务时删除这 5 项，包括你原来自己设置的值。Cursor 的登录缓存会被改写：中继期间 Cursor 设置页会显示本机占位账号和 Ultra 字样，这不代表你获得了 Cursor 的付费权益；Cursor 的功能开关缓存也会换成本机的一份。停止服务后两者都恢复原样，完全退出并重开 Cursor 后生效。停止服务不会移除证书，要移除请点「移除证书」。注意 Cursor 的全部 HTTP 流量都会经由 127.0.0.1:18080，只是非 *.cursor.sh 的部分不解密。\n\n这张证书：每台设备首次使用时独立生成，私钥只存在 %USERPROFILE%\\.vibeone\\data\\ca.key（文件权限 600），不随安装包分发、不上传。\n\n能力边界：扩展密钥用法只有服务器认证（serverAuth），且 pathlen:0 不能再签发下级 CA；证书装进本机 Root 证书存储 —— 影响这台电脑的所有用户，安装与移除都需要管理员授权（UAC）。\n\n撤销：随时点「移除证书」，或按开头的方法在 certlm.msc 里手动删除。移除后 Cursor 不再经过本机中继。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 46,
-          "column": 31
         }
       ]
     },
@@ -382,7 +329,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 745,
+          "line": 739,
           "column": 14
         }
       ]
@@ -428,18 +375,6 @@
         }
       ]
     },
-    "05ab43624ad10104": {
-      "source": "日光主题",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Activation.vue",
-          "line": 93,
-          "column": 61
-        }
-      ]
-    },
     "05c8a9238c702efa": {
       "source": "直连 Cursor 模式",
       "kind": "text",
@@ -447,7 +382,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 78,
+          "line": 72,
           "column": 12
         }
       ]
@@ -459,7 +394,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 160,
+          "line": 167,
           "column": 29
         },
         {
@@ -582,18 +517,6 @@
         }
       ]
     },
-    "07f85665470c9a23": {
-      "source": "使用新的激活码",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Activation.vue",
-          "line": 233,
-          "column": 12
-        }
-      ]
-    },
     "082e47a33328375c": {
       "source": "无法读取，可能来自更新版本的 VibeOne",
       "kind": "text",
@@ -603,18 +526,6 @@
           "file": "src/state/configBackup.js",
           "line": 24,
           "column": 32
-        }
-      ]
-    },
-    "091388b615f03e0f": {
-      "source": "本机抽屉里放着一把钥匙，授权服务器和钥匙之间没有连线",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Guide.vue",
-          "line": 97,
-          "column": 10
         }
       ]
     },
@@ -637,7 +548,7 @@
       "refs": [
         {
           "file": "src/components/onboarding/StartChecklist.vue",
-          "line": 155,
+          "line": 158,
           "column": 18
         },
         {
@@ -661,30 +572,6 @@
           "file": "src/state/uiClients.js",
           "line": 66,
           "column": 34
-        }
-      ]
-    },
-    "09f12da9a77f2347": {
-      "source": "{0} 天前",
-      "kind": "template",
-      "placeholders": 1,
-      "refs": [
-        {
-          "file": "src/views/Activation.vue",
-          "line": 103,
-          "column": 10
-        }
-      ]
-    },
-    "09f53d0b4bf613bd": {
-      "source": "Cursor · Claude Code · Codex → 本机中继 → 你的渠道",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Activation.vue",
-          "line": 306,
-          "column": 69
         }
       ]
     },
@@ -719,7 +606,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 712,
+          "line": 706,
           "column": 14
         }
       ]
@@ -772,18 +659,6 @@
         }
       ]
     },
-    "0c184871f658375a": {
-      "source": "昨天",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Activation.vue",
-          "line": 102,
-          "column": 26
-        }
-      ]
-    },
     "0c1d98b95bb1d72b": {
       "source": "安装证书失败",
       "kind": "text",
@@ -791,7 +666,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 141,
+          "line": 148,
           "column": 40
         }
       ]
@@ -880,18 +755,6 @@
         }
       ]
     },
-    "0d4f54b597deab66": {
-      "source": "当前激活码 {0} 仍在本机。",
-      "kind": "template",
-      "placeholders": 1,
-      "refs": [
-        {
-          "file": "src/views/Activation.vue",
-          "line": 58,
-          "column": 29
-        }
-      ]
-    },
     "0d5d1c8c40443ed1": {
       "source": "早期版本记录的命中率约 {0}（{1} 次，仅供参考）",
       "kind": "template",
@@ -935,8 +798,20 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 199,
+          "line": 206,
           "column": 98
+        }
+      ]
+    },
+    "0d77ebb45fff710f": {
+      "source": "在 macOS 上，只有当 NODE_EXTRA_CA_CERTS 仍指向 VibeOne 证书时才会清除它。其他路径会保留。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/managedFootprint.js",
+          "line": 111,
+          "column": 26
         }
       ]
     },
@@ -947,7 +822,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 43,
+          "line": 42,
           "column": 11
         }
       ]
@@ -995,20 +870,8 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 61,
+          "line": 60,
           "column": 33
-        }
-      ]
-    },
-    "100002cc2b795d34": {
-      "source": "激活并启动服务",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Activation.vue",
-          "line": 283,
-          "column": 16
         }
       ]
     },
@@ -1036,15 +899,15 @@
         }
       ]
     },
-    "1073441d45b88225": {
-      "source": "重新输入原激活码即可恢复，你的渠道和接管设置都还在。重新激活可能会占用一个设备名额，旧的记录可以在下方列表里解绑。",
+    "106cf78111ea08f3": {
+      "source": "Windows 上的证书安装还是 Beta。如需手动删除：运行 certlm.msc，在「受信任的根证书颁发机构 › 证书」里删除 VibeOne Local Relay CA。\n\nCursor 用私有加密协议与官方服务器通信。要让它改用你自己的模型渠道，VibeOne 必须在本机充当中间人 —— 这需要一张由本机签发、且被系统信任的证书。\n\n只解密哪些流量：仅 *.cursor.sh（任意子域）。Cursor 的其余请求以 CONNECT 隧道原样转发，不解密、不落盘 —— VibeOne 只能看到目标主机名和字节数，看不到内容。\n\n会改动什么：不修改操作系统的全局代理设置。VibeOne 会写入 Cursor 的 5 个代理项。遇到冲突会保留原设置并停止写入。停止服务时，只有代理仍指向本机中继，才会移除与写入值相符的项。Cursor 的登录缓存会被改写：中继期间 Cursor 设置页会显示本机占位账号和 Ultra 字样，这不代表你获得了 Cursor 的付费权益；Cursor 的功能开关缓存也会换成本机的一份。停止服务后两者都恢复原样，完全退出并重开 Cursor 后生效。停止服务不会移除证书，要移除请点「移除证书」。注意 Cursor 的全部 HTTP 流量都会经由 127.0.0.1:18080，只是非 *.cursor.sh 的部分不解密。\n\n这张证书：每台设备首次使用时独立生成，私钥只存在 %USERPROFILE%\\.vibeone\\data\\ca.key（文件权限 600），不随安装包分发、不上传。\n\n能力边界：扩展密钥用法只有服务器认证（serverAuth），且 pathlen:0 不能再签发下级 CA；证书装进本机 Root 证书存储 —— 影响这台电脑的所有用户，安装与移除都需要管理员授权（UAC）。\n\n撤销：随时点「移除证书」，或按开头的方法在 certlm.msc 里手动删除。移除后 Cursor 不再经过本机中继。",
       "kind": "text",
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/Activation.vue",
-          "line": 52,
-          "column": 102
+          "file": "src/components/cursor/CursorCertificateCard.vue",
+          "line": 45,
+          "column": 31
         }
       ]
     },
@@ -1127,7 +990,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 44,
+          "line": 43,
           "column": 12
         }
       ]
@@ -1139,7 +1002,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 668,
+          "line": 662,
           "column": 16
         }
       ]
@@ -1317,7 +1180,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1920,
+          "line": 1902,
           "column": 46
         }
       ]
@@ -1440,7 +1303,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 87,
+          "line": 86,
           "column": 11
         }
       ]
@@ -1500,7 +1363,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 57,
+          "line": 56,
           "column": 11
         }
       ]
@@ -1536,7 +1399,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 354,
+          "line": 348,
           "column": 14
         }
       ]
@@ -1565,7 +1428,7 @@
         },
         {
           "file": "src/state/appState.js",
-          "line": 1553,
+          "line": 1535,
           "column": 47
         },
         {
@@ -1700,25 +1563,13 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 53,
+          "line": 52,
           "column": 32
         },
         {
           "file": "src/state/managedFootprint.js",
           "line": 129,
           "column": 29
-        }
-      ]
-    },
-    "1a9414e702633e2f": {
-      "source": "· 最后在线",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Activation.vue",
-          "line": 271,
-          "column": 43
         }
       ]
     },
@@ -1729,7 +1580,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 767,
+          "line": 761,
           "column": 12
         }
       ]
@@ -1787,18 +1638,6 @@
         }
       ]
     },
-    "1bce8a091f4e780d": {
-      "source": "夜幕主题",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Activation.vue",
-          "line": 94,
-          "column": 63
-        }
-      ]
-    },
     "1bd16b45b478a67c": {
       "source": "部分完成",
       "kind": "text",
@@ -1842,7 +1681,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 126,
+          "line": 125,
           "column": 74
         }
       ]
@@ -1854,7 +1693,7 @@
       "refs": [
         {
           "file": "src/views/Guide.vue",
-          "line": 112,
+          "line": 110,
           "column": 10
         }
       ]
@@ -1930,11 +1769,6 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/components/footprint/FootprintActivationLink.vue",
-          "line": 24,
-          "column": 7
-        },
-        {
           "file": "src/components/footprint/FootprintDrawer.vue",
           "line": 102,
           "column": 44
@@ -2002,7 +1836,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 141,
+          "line": 89,
           "column": 12
         }
       ]
@@ -2096,30 +1930,6 @@
         }
       ]
     },
-    "1faf17c708a75fca": {
-      "source": "授权服务器",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/guide/NetworkList.vue",
-          "line": 63,
-          "column": 11
-        }
-      ]
-    },
-    "2036369fe36fb4e0": {
-      "source": "重新激活",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Activation.vue",
-          "line": 283,
-          "column": 16
-        }
-      ]
-    },
     "206ea896472e87ef": {
       "source": "明细",
       "kind": "text",
@@ -2181,18 +1991,6 @@
           "file": "src/state/usagePricingView.js",
           "line": 16,
           "column": 13
-        }
-      ]
-    },
-    "20b064b0cbde499d": {
-      "source": "Cursor 用私有加密协议与官方服务器通信。要让它改用你自己的模型渠道，VibeOne 必须在本机充当中间人 —— 这需要一张由本机签发、且被系统信任的证书。\n\n只解密哪些流量：仅 *.cursor.sh（任意子域）。Cursor 的其余请求以 CONNECT 隧道原样转发，不解密、不落盘 —— VibeOne 只能看到目标主机名和字节数，看不到内容。\n\n会改动什么：不修改操作系统的全局代理设置。Cursor 设置里的 5 个代理项会被写入并覆盖你原来的值；停止服务时删除这 5 项，包括你原来自己设置的值。Cursor 的登录缓存会被改写：中继期间 Cursor 设置页会显示本机占位账号和 Ultra 字样，这不代表你获得了 Cursor 的付费权益；Cursor 的功能开关缓存也会换成本机的一份。停止服务后两者都恢复原样，完全退出并重开 Cursor 后生效。macOS 上还会设置用户级环境变量 NODE_EXTRA_CA_CERTS，这次登录会话里的 Node 应用都会读到它；停止服务时清除，包括你原来自己设置的值。停止服务不会移除证书，要移除请点「移除证书」。注意 Cursor 的全部 HTTP 流量都会经由 127.0.0.1:18080，只是非 *.cursor.sh 的部分不解密。\n\n这张证书：每台设备首次使用时独立生成，私钥只存在 ~/.vibeone/data/ca.key（文件权限 600），不随安装包分发、不上传。\n\n授权预告：检测到残留证书，本次会先清理再安装。macOS 上清理与安装可能连续弹出多次系统授权确认（每张证书各一次，系统限制无法合并）。\n\n能力边界：扩展密钥用法只有服务器认证（serverAuth），且 pathlen:0 不能再签发下级 CA；macOS 上信任策略只勾选 SSL。\n\n撤销：随时点「移除证书」。要手动删除：先在终端执行 security remove-trusted-cert -d ~/.vibeone/data/ca.crt 撤掉信任设置（需要管理员授权），再打开「钥匙串访问」，在「登录」钥匙串里删除 VibeOne Local Relay CA。移除后 Cursor 不再经过本机中继。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 44,
-          "column": 43
         }
       ]
     },
@@ -2305,7 +2103,7 @@
         },
         {
           "file": "src/state/appState.js",
-          "line": 380,
+          "line": 374,
           "column": 36
         }
       ]
@@ -2389,7 +2187,7 @@
       "refs": [
         {
           "file": "src/views/Guide.vue",
-          "line": 158,
+          "line": 156,
           "column": 1
         }
       ]
@@ -2519,12 +2317,12 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 91,
+          "line": 40,
           "column": 27
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 99,
+          "line": 48,
           "column": 27
         }
       ]
@@ -2688,25 +2486,13 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1537,
+          "line": 1519,
           "column": 12
         },
         {
           "file": "src/state/uiClients.js",
           "line": 36,
           "column": 31
-        }
-      ]
-    },
-    "26a728fb356c8487": {
-      "source": "这次登录会话里的 Node 应用都会读到它；停止服务时会清除它，包括你原来自己设置的值。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/state/onboarding.js",
-          "line": 160,
-          "column": 13
         }
       ]
     },
@@ -2741,7 +2527,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 160,
+          "line": 167,
           "column": 38
         }
       ]
@@ -2753,7 +2539,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 754,
+          "line": 748,
           "column": 14
         }
       ]
@@ -2772,23 +2558,6 @@
           "file": "src/views/Models.vue",
           "line": 575,
           "column": 198
-        }
-      ]
-    },
-    "2854598f453b701e": {
-      "source": "激活码",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Activation.vue",
-          "line": 248,
-          "column": 1
-        },
-        {
-          "file": "src/views/Settings.vue",
-          "line": 171,
-          "column": 52
         }
       ]
     },
@@ -2847,7 +2616,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 60,
+          "line": 59,
           "column": 31
         }
       ]
@@ -2873,30 +2642,6 @@
           "file": "src/state/updateErrors.js",
           "line": 11,
           "column": 20
-        }
-      ]
-    },
-    "29317e52918d2d64": {
-      "source": "授权已到期",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Activation.vue",
-          "line": 51,
-          "column": 21
-        }
-      ]
-    },
-    "2950771659e2ca99": {
-      "source": "在设置页打开「VibeOne 改过的地方」，点「卸载前清理」：还原 Claude Code、Codex 与 Cursor 的改动，并关掉全部接管开关。授权失效、进不了设置页时，从激活页底部的链接打开同一个清单。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/guide/GuideFooter.vue",
-          "line": 27,
-          "column": 11
         }
       ]
     },
@@ -2955,7 +2700,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 245,
+          "line": 230,
           "column": 16
         }
       ]
@@ -3272,7 +3017,7 @@
         },
         {
           "file": "src/state/appState.js",
-          "line": 1626,
+          "line": 1608,
           "column": 12
         },
         {
@@ -3361,25 +3106,8 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 192,
+          "line": 116,
           "column": 64
-        }
-      ]
-    },
-    "2e05fc15867af451": {
-      "source": "我已续期，立即校验",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Activation.vue",
-          "line": 221,
-          "column": 14
-        },
-        {
-          "file": "src/views/Settings.vue",
-          "line": 179,
-          "column": 137
         }
       ]
     },
@@ -3467,7 +3195,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 88,
+          "line": 87,
           "column": 12
         }
       ]
@@ -3532,7 +3260,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 94,
+          "line": 93,
           "column": 11
         }
       ]
@@ -3556,7 +3284,7 @@
       "refs": [
         {
           "file": "src/views/Guide.vue",
-          "line": 131,
+          "line": 129,
           "column": 11
         }
       ]
@@ -3568,7 +3296,12 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 649,
+          "line": 643,
+          "column": 16
+        },
+        {
+          "file": "src/state/appState.js",
+          "line": 720,
           "column": 16
         },
         {
@@ -3579,11 +3312,6 @@
         {
           "file": "src/state/appState.js",
           "line": 732,
-          "column": 16
-        },
-        {
-          "file": "src/state/appState.js",
-          "line": 738,
           "column": 16
         }
       ]
@@ -3624,6 +3352,18 @@
         }
       ]
     },
+    "32dd065d313c466a": {
+      "source": "在设置页打开「VibeOne 改过的地方」，点「卸载前清理」：还原 Claude Code、Codex 与 Cursor 的改动，并关掉全部接管开关。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/guide/GuideFooter.vue",
+          "line": 24,
+          "column": 11
+        }
+      ]
+    },
     "33a211a8d299a0f1": {
       "source": "Token 构成 · 每日",
       "kind": "text",
@@ -3655,7 +3395,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 34,
+          "line": 33,
           "column": 11
         }
       ]
@@ -3681,18 +3421,6 @@
           "file": "src/components/cursor/CursorStatCards.vue",
           "line": 117,
           "column": 113
-        }
-      ]
-    },
-    "35b5a7ab98c7605f": {
-      "source": "写入时会覆盖你原来的值；停止服务时会删除这 5 项，包括你原来自己设置的值。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/state/onboarding.js",
-          "line": 150,
-          "column": 13
         }
       ]
     },
@@ -3753,18 +3481,6 @@
           "file": "src/state/updateErrors.js",
           "line": 12,
           "column": 22
-        }
-      ]
-    },
-    "36931166c8f9de3e": {
-      "source": "待校验",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Settings.vue",
-          "line": 34,
-          "column": 64
         }
       ]
     },
@@ -3840,20 +3556,8 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 123,
+          "line": 122,
           "column": 74
-        }
-      ]
-    },
-    "37305ff55a34c607": {
-      "source": "激活码或授权凭据、设备标识、设备名、系统与架构、应用版本；服务器能看到你的 IP。服务器可以下发公告、要求升级、停用授权。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/guide/NetworkList.vue",
-          "line": 65,
-          "column": 12
         }
       ]
     },
@@ -3876,7 +3580,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 45,
+          "line": 44,
           "column": 10
         }
       ]
@@ -3888,7 +3592,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1618,
+          "line": 1600,
           "column": 14
         }
       ]
@@ -3999,18 +3703,6 @@
         }
       ]
     },
-    "39eae64cfc41ef37": {
-      "source": "开",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Activation.vue",
-          "line": 88,
-          "column": 27
-        }
-      ]
-    },
     "39f1a54a74ffdd86": {
       "source": "模型分布",
       "kind": "text",
@@ -4049,18 +3741,6 @@
           "file": "src/components/clients/AliasTranslatorStrip.vue",
           "line": 38,
           "column": 38
-        }
-      ]
-    },
-    "3a976330cb7a26cb": {
-      "source": "解绑中...",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Activation.vue",
-          "line": 275,
-          "column": 18
         }
       ]
     },
@@ -4146,23 +3826,6 @@
         }
       ]
     },
-    "3ba0a291df80b3bc": {
-      "source": "解绑",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Activation.vue",
-          "line": 275,
-          "column": 18
-        },
-        {
-          "file": "src/views/Settings.vue",
-          "line": 56,
-          "column": 18
-        }
-      ]
-    },
     "3bf54195bf1b4191": {
       "source": "证书已装好，但 Cursor 只在启动时读取配置，现在开着的这个读不到。\n\n请关掉 Cursor 的全部窗口彻底退出，再重新打开——你接入的模型才会出现在模型列表里。",
       "kind": "text",
@@ -4170,7 +3833,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 67,
+          "line": 66,
           "column": 32
         }
       ]
@@ -4194,7 +3857,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 77,
+          "line": 71,
           "column": 12
         }
       ]
@@ -4218,12 +3881,12 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 638,
+          "line": 632,
           "column": 14
         },
         {
           "file": "src/state/appState.js",
-          "line": 703,
+          "line": 697,
           "column": 14
         }
       ]
@@ -4372,7 +4035,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1574,
+          "line": 1556,
           "column": 5
         }
       ]
@@ -4430,7 +4093,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 110,
+          "line": 109,
           "column": 55
         }
       ]
@@ -4442,7 +4105,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 52,
+          "line": 51,
           "column": 10
         }
       ]
@@ -4548,17 +4211,12 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 343,
+          "line": 327,
           "column": 19
         },
         {
-          "file": "src/views/Activation.vue",
-          "line": 94,
-          "column": 83
-        },
-        {
           "file": "src/views/Settings.vue",
-          "line": 261,
+          "line": 185,
           "column": 68
         }
       ]
@@ -4594,7 +4252,7 @@
       "refs": [
         {
           "file": "src/components/guide/GuideFooter.vue",
-          "line": 37,
+          "line": 34,
           "column": 9
         }
       ]
@@ -4611,7 +4269,7 @@
         },
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 96,
+          "line": 95,
           "column": 16
         },
         {
@@ -4621,12 +4279,12 @@
         },
         {
           "file": "src/views/Guide.vue",
-          "line": 123,
+          "line": 121,
           "column": 12
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 110,
+          "line": 58,
           "column": 40
         }
       ]
@@ -4674,7 +4332,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 124,
+          "line": 123,
           "column": 61
         }
       ]
@@ -4840,7 +4498,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 288,
+          "line": 212,
           "column": 109
         }
       ]
@@ -4869,18 +4527,6 @@
         }
       ]
     },
-    "471795bfc24694d5": {
-      "source": "在 Cursor 页安装一张系统信任的本机根证书（需要管理员授权），再按 ⌘Q 完全退出并重开 Cursor，模型下拉里就是你自己的模型。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Activation.vue",
-          "line": 74,
-          "column": 9
-        }
-      ]
-    },
     "477581b84e505d10": {
       "source": "客户端",
       "kind": "text",
@@ -4905,7 +4551,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 108,
+          "line": 56,
           "column": 41
         }
       ]
@@ -4919,18 +4565,6 @@
           "file": "src/views/CursorClient.vue",
           "line": 87,
           "column": 89
-        }
-      ]
-    },
-    "4874fa5d4b3af61c": {
-      "source": "有效期至",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Settings.vue",
-          "line": 175,
-          "column": 52
         }
       ]
     },
@@ -4958,6 +4592,30 @@
         }
       ]
     },
+    "48b315d33477d55c": {
+      "source": "Cursor 用私有加密协议与官方服务器通信。要让它改用你自己的模型渠道，VibeOne 必须在本机充当中间人 —— 这需要一张由本机签发、且被系统信任的证书。\n\n只解密哪些流量：仅 *.cursor.sh（任意子域）。Cursor 的其余请求以 CONNECT 隧道原样转发，不解密、不落盘 —— VibeOne 只能看到目标主机名和字节数，看不到内容。\n\n会改动什么：不修改操作系统的全局代理设置。VibeOne 会写入 Cursor 的 5 个代理项。遇到冲突会保留原设置并停止写入。停止服务时，只有代理仍指向本机中继，才会移除与写入值相符的项。Cursor 的登录缓存会被改写：中继期间 Cursor 设置页会显示本机占位账号和 Ultra 字样，这不代表你获得了 Cursor 的付费权益；Cursor 的功能开关缓存也会换成本机的一份。停止服务后两者都恢复原样，完全退出并重开 Cursor 后生效。macOS 上还会设置用户级环境变量 NODE_EXTRA_CA_CERTS。本次登录后新启动的 Node 应用可能读取该变量。已有的其他证书路径会保留，停止服务时只清除仍指向 VibeOne 证书的值。停止服务不会移除证书，要移除请点「移除证书」。注意 Cursor 的全部 HTTP 流量都会经由 127.0.0.1:18080，只是非 *.cursor.sh 的部分不解密。\n\n这张证书：每台设备首次使用时独立生成，私钥只存在 ~/.vibeone/data/ca.key（文件权限 600），不随安装包分发、不上传。\n\n能力边界：扩展密钥用法只有服务器认证（serverAuth），且 pathlen:0 不能再签发下级 CA；macOS 上信任策略只勾选 SSL。\n\n撤销：随时点「移除证书」。要手动删除：先在终端执行 security remove-trusted-cert -d ~/.vibeone/data/ca.crt 撤掉信任设置（需要管理员授权），再打开「钥匙串访问」，在「登录」钥匙串里删除 VibeOne Local Relay CA。移除后 Cursor 不再经过本机中继。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/cursor/CursorCertificateCard.vue",
+          "line": 41,
+          "column": 30
+        }
+      ]
+    },
+    "490f3d44a6a6902b": {
+      "source": "遇到冲突会保留原设置并停止写入。停止服务时，只有代理仍指向本机中继，才会移除与写入值相符的项。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/onboarding.js",
+          "line": 150,
+          "column": 13
+        }
+      ]
+    },
     "4923eeb7bd75cccd": {
       "source": "{0} 的模型标识不能为空",
       "kind": "template",
@@ -4965,7 +4623,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 715,
+          "line": 709,
           "column": 14
         }
       ]
@@ -5066,7 +4724,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 231,
+          "line": 155,
           "column": 65
         }
       ]
@@ -5080,18 +4738,6 @@
           "file": "src/components/usage/ModelBreakdown.vue",
           "line": 92,
           "column": 1
-        }
-      ]
-    },
-    "4abfc9142b24842b": {
-      "source": "校验中...",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Activation.vue",
-          "line": 221,
-          "column": 14
         }
       ]
     },
@@ -5219,6 +4865,18 @@
         }
       ]
     },
+    "4ce030d067a08bb0": {
+      "source": "钥匙存放在本机的抽屉里",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Guide.vue",
+          "line": 95,
+          "column": 10
+        }
+      ]
+    },
     "4ced276a81124f6b": {
       "source": "去 Cursor 页调整",
       "kind": "text",
@@ -5238,18 +4896,13 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 146,
+          "line": 140,
           "column": 12
         },
         {
           "file": "src/state/usageFormat.js",
           "line": 96,
           "column": 35
-        },
-        {
-          "file": "src/views/Activation.vue",
-          "line": 99,
-          "column": 26
         }
       ]
     },
@@ -5260,7 +4913,7 @@
       "refs": [
         {
           "file": "src/views/Guide.vue",
-          "line": 193,
+          "line": 191,
           "column": 1
         }
       ]
@@ -5337,7 +4990,7 @@
       "refs": [
         {
           "file": "src/views/Guide.vue",
-          "line": 150,
+          "line": 148,
           "column": 48
         }
       ]
@@ -5363,18 +5016,6 @@
           "file": "src/views/Relay.vue",
           "line": 100,
           "column": 12
-        }
-      ]
-    },
-    "4ff9b074907e2d90": {
-      "source": "选一个协议匹配的渠道，VibeOne 改写它们的配置，指向本机中继。之后在托盘菜单里就能换渠道。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Activation.vue",
-          "line": 76,
-          "column": 89
         }
       ]
     },
@@ -5421,7 +5062,7 @@
       "refs": [
         {
           "file": "src/components/onboarding/StartChecklist.vue",
-          "line": 155,
+          "line": 158,
           "column": 18
         },
         {
@@ -5515,7 +5156,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 80,
+          "line": 79,
           "column": 12
         }
       ]
@@ -5527,7 +5168,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 138,
+          "line": 145,
           "column": 18
         }
       ]
@@ -5575,12 +5216,12 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 111,
+          "line": 59,
           "column": 40
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 323,
+          "line": 247,
           "column": 60
         }
       ]
@@ -5592,7 +5233,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 193,
+          "line": 117,
           "column": 52
         }
       ]
@@ -5698,7 +5339,7 @@
       "refs": [
         {
           "file": "src/views/Guide.vue",
-          "line": 106,
+          "line": 104,
           "column": 9
         }
       ]
@@ -5782,20 +5423,20 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1794,
+          "line": 1776,
           "column": 32
         }
       ]
     },
-    "55909c1fd4320d03": {
-      "source": "恢复授权后服务自动启动，按原来的开关重新接管。",
+    "559aca23ca3bdceb": {
+      "source": "提交问题 ↗",
       "kind": "text",
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/Activation.vue",
-          "line": 347,
-          "column": 63
+          "file": "src/components/settings/OpenSourceNotices.vue",
+          "line": 30,
+          "column": 1
         }
       ]
     },
@@ -6003,7 +5644,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 357,
+          "line": 351,
           "column": 12
         }
       ]
@@ -6039,7 +5680,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 108,
+          "line": 107,
           "column": 12
         },
         {
@@ -6073,7 +5714,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 28,
+          "line": 27,
           "column": 11
         }
       ]
@@ -6135,18 +5776,6 @@
           "file": "src/components/clients/ClientSummaryBar.vue",
           "line": 45,
           "column": 28
-        }
-      ]
-    },
-    "5c2efad66eef7357": {
-      "source": "用你自己的 Key，接入 Cursor、Claude Code 和 Codex",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Activation.vue",
-          "line": 47,
-          "column": 19
         }
       ]
     },
@@ -6218,7 +5847,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 81,
+          "line": 80,
           "column": 10
         }
       ]
@@ -6235,18 +5864,6 @@
         }
       ]
     },
-    "5d0ae622f61f8ebf": {
-      "source": "关",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Activation.vue",
-          "line": 88,
-          "column": 33
-        }
-      ]
-    },
     "5d2cf6e0c72aad27": {
       "source": "会改动什么",
       "kind": "text",
@@ -6254,7 +5871,7 @@
       "refs": [
         {
           "file": "src/views/Guide.vue",
-          "line": 229,
+          "line": 227,
           "column": 64
         }
       ]
@@ -6314,7 +5931,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 318,
+          "line": 302,
           "column": 11
         }
       ]
@@ -6362,7 +5979,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 335,
+          "line": 259,
           "column": 52
         }
       ]
@@ -6386,7 +6003,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 66,
+          "line": 65,
           "column": 31
         }
       ]
@@ -6398,7 +6015,7 @@
       "refs": [
         {
           "file": "src/views/Guide.vue",
-          "line": 152,
+          "line": 150,
           "column": 12
         }
       ]
@@ -6410,7 +6027,7 @@
       "refs": [
         {
           "file": "src/views/Guide.vue",
-          "line": 114,
+          "line": 112,
           "column": 11
         }
       ]
@@ -6475,13 +6092,25 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 156,
+          "line": 163,
           "column": 18
         },
         {
           "file": "src/state/managedFootprint.js",
           "line": 133,
           "column": 124
+        }
+      ]
+    },
+    "6197bdf520e2f79c": {
+      "source": "管理外观、本机文件、配置备份、网络与用量采集",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Settings.vue",
+          "line": 84,
+          "column": 50
         }
       ]
     },
@@ -6494,18 +6123,6 @@
           "file": "src/state/clientUiSelectors.js",
           "line": 28,
           "column": 45
-        }
-      ]
-    },
-    "61dbace466445d4f": {
-      "source": "解绑失败",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Settings.vue",
-          "line": 62,
-          "column": 27
         }
       ]
     },
@@ -6542,18 +6159,6 @@
           "file": "src/state/usagePricingView.js",
           "line": 82,
           "column": 47
-        }
-      ]
-    },
-    "62e8a477b4ad6b0b": {
-      "source": "改用其他激活码",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Activation.vue",
-          "line": 233,
-          "column": 12
         }
       ]
     },
@@ -6596,30 +6201,6 @@
         }
       ]
     },
-    "6319deec9e550320": {
-      "source": "这台电脑上的授权信息无法校验",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Activation.vue",
-          "line": 52,
-          "column": 21
-        }
-      ]
-    },
-    "6320b4a8722a851f": {
-      "source": "状态",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Settings.vue",
-          "line": 167,
-          "column": 52
-        }
-      ]
-    },
     "635787631fd2f752": {
       "source": "独立产品",
       "kind": "text",
@@ -6627,7 +6208,7 @@
       "refs": [
         {
           "file": "src/components/guide/GuideFooter.vue",
-          "line": 60,
+          "line": 57,
           "column": 59
         }
       ]
@@ -6639,7 +6220,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 698,
+          "line": 692,
           "column": 20
         }
       ]
@@ -6740,7 +6321,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 373,
+          "line": 367,
           "column": 14
         }
       ]
@@ -6841,7 +6422,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1535,
+          "line": 1517,
           "column": 14
         }
       ]
@@ -6853,12 +6434,12 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 644,
+          "line": 638,
           "column": 14
         },
         {
           "file": "src/state/appState.js",
-          "line": 709,
+          "line": 703,
           "column": 14
         }
       ]
@@ -6870,7 +6451,7 @@
       "refs": [
         {
           "file": "src/components/guide/GuideFooter.vue",
-          "line": 31,
+          "line": 28,
           "column": 9
         }
       ]
@@ -6920,18 +6501,6 @@
           "file": "src/components/clients/TakeoverControls.vue",
           "line": 121,
           "column": 23
-        }
-      ]
-    },
-    "6831f1efeaaeb5c6": {
-      "source": "Windows 上的证书安装还是 Beta。如需手动删除：运行 certlm.msc，在「受信任的根证书颁发机构 › 证书」里删除 VibeOne Local Relay CA。\n\nCursor 用私有加密协议与官方服务器通信。要让它改用你自己的模型渠道，VibeOne 必须在本机充当中间人 —— 这需要一张由本机签发、且被系统信任的证书。\n\n只解密哪些流量：仅 *.cursor.sh（任意子域）。Cursor 的其余请求以 CONNECT 隧道原样转发，不解密、不落盘 —— VibeOne 只能看到目标主机名和字节数，看不到内容。\n\n会改动什么：不修改操作系统的全局代理设置。Cursor 设置里的 5 个代理项会被写入并覆盖你原来的值；停止服务时删除这 5 项，包括你原来自己设置的值。Cursor 的登录缓存会被改写：中继期间 Cursor 设置页会显示本机占位账号和 Ultra 字样，这不代表你获得了 Cursor 的付费权益；Cursor 的功能开关缓存也会换成本机的一份。停止服务后两者都恢复原样，完全退出并重开 Cursor 后生效。停止服务不会移除证书，要移除请点「移除证书」。注意 Cursor 的全部 HTTP 流量都会经由 127.0.0.1:18080，只是非 *.cursor.sh 的部分不解密。\n\n这张证书：每台设备首次使用时独立生成，私钥只存在 %USERPROFILE%\\.vibeone\\data\\ca.key（文件权限 600），不随安装包分发、不上传。\n\n授权预告：检测到残留证书，本次会先清理再安装。Windows 上清理与安装合并成一次管理员授权（UAC）。\n\n能力边界：扩展密钥用法只有服务器认证（serverAuth），且 pathlen:0 不能再签发下级 CA；证书装进本机 Root 证书存储 —— 影响这台电脑的所有用户，安装与移除都需要管理员授权（UAC）。\n\n撤销：随时点「移除证书」，或按开头的方法在 certlm.msc 里手动删除。移除后 Cursor 不再经过本机中继。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 48,
-          "column": 44
         }
       ]
     },
@@ -7075,7 +6644,7 @@
         },
         {
           "file": "src/state/appState.js",
-          "line": 40,
+          "line": 34,
           "column": 31
         },
         {
@@ -7110,12 +6679,12 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 47,
+          "line": 31,
           "column": 30
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 47,
+          "line": 31,
           "column": 48
         }
       ]
@@ -7173,18 +6742,6 @@
         }
       ]
     },
-    "6bc6e1b3378d7a95": {
-      "source": "看清本机用量",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Activation.vue",
-          "line": 77,
-          "column": 62
-        }
-      ]
-    },
     "6c12081b2870d0c0": {
       "source": "添加一个 OpenAI 兼容的渠道",
       "kind": "text",
@@ -7206,6 +6763,18 @@
           "file": "src/views/AnnualReview.vue",
           "line": 75,
           "column": 16
+        }
+      ]
+    },
+    "6c37ddb45869a6a9": {
+      "source": "作用于 VibeOne 自己发出的请求：渠道请求（含本机 Codex 账号）、模型列表与测速、联网搜索与网页抓取、转发给 Cursor 官方的请求、Cursor 账号的请求、检查更新与检查价格表、拉取社区价格表，以及转发到你原来配置的 OTel 导出地址。选「手动」时经由你填写的代理，选「直连」时一律直连，环境变量与系统里的代理都不用。本机地址始终直连；Cursor 未被本机接管、直接放行的连接不受这项设置影响。暂不支持带账号密码的代理地址。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/NetworkProxySection.vue",
+          "line": 99,
+          "column": 1
         }
       ]
     },
@@ -7240,7 +6809,7 @@
       "refs": [
         {
           "file": "src/views/Guide.vue",
-          "line": 107,
+          "line": 105,
           "column": 9
         }
       ]
@@ -7254,47 +6823,6 @@
           "file": "src/components/clients/TakeoverControls.vue",
           "line": 101,
           "column": 19
-        }
-      ]
-    },
-    "6ce0118d77b384f5": {
-      "source": "Cursor 用私有加密协议与官方服务器通信。要让它改用你自己的模型渠道，VibeOne 必须在本机充当中间人 —— 这需要一张由本机签发、且被系统信任的证书。\n\n只解密哪些流量：仅 *.cursor.sh（任意子域）。Cursor 的其余请求以 CONNECT 隧道原样转发，不解密、不落盘 —— VibeOne 只能看到目标主机名和字节数，看不到内容。\n\n会改动什么：不修改操作系统的全局代理设置。Cursor 设置里的 5 个代理项会被写入并覆盖你原来的值；停止服务时删除这 5 项，包括你原来自己设置的值。Cursor 的登录缓存会被改写：中继期间 Cursor 设置页会显示本机占位账号和 Ultra 字样，这不代表你获得了 Cursor 的付费权益；Cursor 的功能开关缓存也会换成本机的一份。停止服务后两者都恢复原样，完全退出并重开 Cursor 后生效。macOS 上还会设置用户级环境变量 NODE_EXTRA_CA_CERTS，这次登录会话里的 Node 应用都会读到它；停止服务时清除，包括你原来自己设置的值。停止服务不会移除证书，要移除请点「移除证书」。注意 Cursor 的全部 HTTP 流量都会经由 127.0.0.1:18080，只是非 *.cursor.sh 的部分不解密。\n\n这张证书：每台设备首次使用时独立生成，私钥只存在 ~/.vibeone/data/ca.key（文件权限 600），不随安装包分发、不上传。\n\n能力边界：扩展密钥用法只有服务器认证（serverAuth），且 pathlen:0 不能再签发下级 CA；macOS 上信任策略只勾选 SSL。\n\n撤销：随时点「移除证书」。要手动删除：先在终端执行 security remove-trusted-cert -d ~/.vibeone/data/ca.crt 撤掉信任设置（需要管理员授权），再打开「钥匙串访问」，在「登录」钥匙串里删除 VibeOne Local Relay CA。移除后 Cursor 不再经过本机中继。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 42,
-          "column": 30
-        }
-      ]
-    },
-    "6cf2531ab1119b67": {
-      "source": "授权",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Settings.vue",
-          "line": 105,
-          "column": 42
-        },
-        {
-          "file": "src/views/Settings.vue",
-          "line": 164,
-          "column": 60
-        }
-      ]
-    },
-    "6d2bc93f56bec699": {
-      "source": "输入完整的激活码后可以点击。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Activation.vue",
-          "line": 285,
-          "column": 77
         }
       ]
     },
@@ -7319,18 +6847,6 @@
           "file": "src/components/cursor/CursorAccountCard.vue",
           "line": 29,
           "column": 16
-        }
-      ]
-    },
-    "6e359b4949ed9397": {
-      "source": "本机授权、明暗双色系外观、数据目录、网络代理与用量采集",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Settings.vue",
-          "line": 136,
-          "column": 50
         }
       ]
     },
@@ -7365,17 +6881,17 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 139,
+          "line": 133,
           "column": 12
         },
         {
           "file": "src/views/Guide.vue",
-          "line": 149,
+          "line": 147,
           "column": 83
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 345,
+          "line": 269,
           "column": 68
         }
       ]
@@ -7572,7 +7088,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 131,
+          "line": 138,
           "column": 40
         }
       ]
@@ -7644,7 +7160,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 79,
+          "line": 78,
           "column": 16
         }
       ]
@@ -7657,7 +7173,7 @@
         {
           "file": "src/components/onboarding/StartChecklist.vue",
           "line": 116,
-          "column": 83
+          "column": 86
         }
       ]
     },
@@ -7764,18 +7280,25 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 331,
+          "line": 315,
           "column": 19
         },
         {
-          "file": "src/views/Activation.vue",
-          "line": 93,
-          "column": 81
-        },
-        {
           "file": "src/views/Settings.vue",
-          "line": 223,
+          "line": 147,
           "column": 68
+        }
+      ]
+    },
+    "74b0057c10d9164f": {
+      "source": "欢迎使用 VibeOne",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/onboarding/StartChecklist.vue",
+          "line": 116,
+          "column": 86
         }
       ]
     },
@@ -7823,18 +7346,6 @@
         {
           "file": "src/components/settings/NetworkProxySection.vue",
           "line": 92,
-          "column": 11
-        }
-      ]
-    },
-    "766cf122a85c273d": {
-      "source": "激活、每次启动、定期校验",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/guide/NetworkList.vue",
-          "line": 64,
           "column": 11
         }
       ]
@@ -7894,7 +7405,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 22,
+          "line": 21,
           "column": 12
         }
       ]
@@ -7966,20 +7477,8 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 131,
+          "line": 138,
           "column": 49
-        }
-      ]
-    },
-    "79ae63d12ad17486": {
-      "source": "Cursor 本机根证书：已安装",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Activation.vue",
-          "line": 345,
-          "column": 84
         }
       ]
     },
@@ -8057,23 +7556,6 @@
           "file": "src/views/UsageLocal.vue",
           "line": 282,
           "column": 27
-        }
-      ]
-    },
-    "7a335a828b2123b9": {
-      "source": "解绑本机",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Settings.vue",
-          "line": 54,
-          "column": 12
-        },
-        {
-          "file": "src/views/Settings.vue",
-          "line": 180,
-          "column": 77
         }
       ]
     },
@@ -8166,7 +7648,7 @@
         },
         {
           "file": "src/state/appState.js",
-          "line": 243,
+          "line": 237,
           "column": 12
         }
       ]
@@ -8315,7 +7797,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 660,
+          "line": 654,
           "column": 14
         }
       ]
@@ -8327,12 +7809,12 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1595,
+          "line": 1577,
           "column": 16
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 337,
+          "line": 261,
           "column": 121
         }
       ]
@@ -8412,7 +7894,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 23,
+          "line": 22,
           "column": 10
         }
       ]
@@ -8450,18 +7932,6 @@
           "file": "src/state/onboarding.js",
           "line": 192,
           "column": 14
-        }
-      ]
-    },
-    "80d29c1052680e72": {
-      "source": "{0} 接管开关：{1}",
-      "kind": "template",
-      "placeholders": 2,
-      "refs": [
-        {
-          "file": "src/views/Activation.vue",
-          "line": 89,
-          "column": 22
         }
       ]
     },
@@ -8508,7 +7978,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 51,
+          "line": 50,
           "column": 12
         }
       ]
@@ -8534,6 +8004,18 @@
           "file": "src/views/UsageLocal.vue",
           "line": 252,
           "column": 18
+        }
+      ]
+    },
+    "8377a3b4cf11c1ae": {
+      "source": "证书已安装，Cursor 接管未完成",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/cursor/CursorCertificateCard.vue",
+          "line": 119,
+          "column": 16
         }
       ]
     },
@@ -8597,7 +8079,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 71,
+          "line": 63,
           "column": 11
         }
       ]
@@ -8754,18 +8236,6 @@
         }
       ]
     },
-    "86772409c4e84ba7": {
-      "source": "渠道（Provider）和模型在一处管理，按协议分给各个工具。Key 只存在这台电脑上，模型请求从这里直接发往你选的渠道。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Activation.vue",
-          "line": 211,
-          "column": 1
-        }
-      ]
-    },
     "867c9f10e8e26e9a": {
       "source": "正在向本机用量服务提交任务。",
       "kind": "text",
@@ -8785,12 +8255,12 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 106,
+          "line": 54,
           "column": 45
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 188,
+          "line": 112,
           "column": 60
         }
       ]
@@ -8802,7 +8272,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1532,
+          "line": 1514,
           "column": 14
         }
       ]
@@ -8826,7 +8296,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 41,
+          "line": 40,
           "column": 11
         }
       ]
@@ -8838,7 +8308,12 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 73,
+          "line": 65,
+          "column": 10
+        },
+        {
+          "file": "src/components/guide/NetworkList.vue",
+          "line": 72,
           "column": 10
         }
       ]
@@ -8963,7 +8438,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 85,
+          "line": 84,
           "column": 11
         }
       ]
@@ -9033,7 +8508,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 20,
+          "line": 19,
           "column": 11
         }
       ]
@@ -9047,18 +8522,6 @@
           "file": "src/state/usageScanModel.js",
           "line": 8,
           "column": 21
-        }
-      ]
-    },
-    "8ba4d93bac24e511": {
-      "source": "未知系统",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Activation.vue",
-          "line": 271,
-          "column": 20
         }
       ]
     },
@@ -9124,18 +8587,6 @@
           "file": "src/state/onboarding.js",
           "line": 202,
           "column": 13
-        }
-      ]
-    },
-    "8ca01a9ba438675d": {
-      "source": "未知设备",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Activation.vue",
-          "line": 110,
-          "column": 40
         }
       ]
     },
@@ -9247,30 +8698,6 @@
         }
       ]
     },
-    "8f1b1fc6f4dc2af7": {
-      "source": "你的配置都还在",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Activation.vue",
-          "line": 334,
-          "column": 89
-        }
-      ]
-    },
-    "8f3c822f08add583": {
-      "source": "已激活",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Settings.vue",
-          "line": 36,
-          "column": 35
-        }
-      ]
-    },
     "8f4de20ad6605c57": {
       "source": "扫描 Codex 历史",
       "kind": "text",
@@ -9302,7 +8729,7 @@
       "refs": [
         {
           "file": "src/components/guide/GuideFooter.vue",
-          "line": 28,
+          "line": 25,
           "column": 11
         }
       ]
@@ -9314,7 +8741,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 52,
+          "line": 51,
           "column": 31
         },
         {
@@ -9391,7 +8818,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 721,
+          "line": 715,
           "column": 14
         }
       ]
@@ -9434,6 +8861,18 @@
           "file": "src/components/providers/ProviderDrawer.vue",
           "line": 370,
           "column": 1
+        }
+      ]
+    },
+    "90ff6bd87a91b385": {
+      "source": "本次登录后新启动的 Node 应用可能读取该变量。已有的其他证书路径会保留，停止服务时只清除仍指向 VibeOne 证书的值。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/onboarding.js",
+          "line": 160,
+          "column": 13
         }
       ]
     },
@@ -9504,18 +8943,6 @@
           "file": "src/state/usageDashboard.js",
           "line": 127,
           "column": 38
-        }
-      ]
-    },
-    "928b6c5772a6e30d": {
-      "source": "在 Cursor 页安装一张系统信任的本机根证书（需要管理员授权），再关掉 Cursor 的全部窗口重新打开，模型下拉里就是你自己的模型。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Activation.vue",
-          "line": 73,
-          "column": 9
         }
       ]
     },
@@ -9591,7 +9018,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 29,
+          "line": 28,
           "column": 12
         }
       ]
@@ -9639,7 +9066,7 @@
       "refs": [
         {
           "file": "src/views/Guide.vue",
-          "line": 98,
+          "line": 96,
           "column": 12
         }
       ]
@@ -9687,7 +9114,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 121,
+          "line": 69,
           "column": 37
         }
       ]
@@ -9711,7 +9138,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 72,
+          "line": 64,
           "column": 12
         }
       ]
@@ -9723,7 +9150,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 79,
+          "line": 78,
           "column": 11
         }
       ]
@@ -9752,7 +9179,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 287,
+          "line": 211,
           "column": 68
         }
       ]
@@ -9764,7 +9191,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 2249,
+          "line": 2125,
           "column": 32
         }
       ]
@@ -9846,7 +9273,7 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 109,
+          "line": 57,
           "column": 42
         }
       ]
@@ -9882,12 +9309,12 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 2011,
+          "line": 1993,
           "column": 32
         },
         {
           "file": "src/state/appState.js",
-          "line": 2040,
+          "line": 2022,
           "column": 32
         }
       ]
@@ -9952,6 +9379,18 @@
         }
       ]
     },
+    "9977ab1778a98006": {
+      "source": "你点击项目或反馈链接时",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/guide/NetworkList.vue",
+          "line": 70,
+          "column": 11
+        }
+      ]
+    },
     "99d6d604ac4df5c4": {
       "source": "在浏览器完成后点右侧刷新",
       "kind": "text",
@@ -9972,18 +9411,6 @@
         {
           "file": "src/components/settings/ConfigBackupSection.vue",
           "line": 53,
-          "column": 14
-        }
-      ]
-    },
-    "9a908062f8ebf5c3": {
-      "source": "解绑后本机将停止中继服务并回到激活页，激活码名额会归还。是否继续？",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Settings.vue",
-          "line": 55,
           "column": 14
         }
       ]
@@ -10019,7 +9446,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 143,
+          "line": 150,
           "column": 12
         }
       ]
@@ -10151,7 +9578,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 653,
+          "line": 647,
           "column": 14
         }
       ]
@@ -10199,20 +9626,8 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1624,
+          "line": 1606,
           "column": 14
-        }
-      ]
-    },
-    "9de381063af31ced": {
-      "source": "联网校验一次即可继续",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Activation.vue",
-          "line": 53,
-          "column": 20
         }
       ]
     },
@@ -10223,7 +9638,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 758,
+          "line": 752,
           "column": 14
         }
       ]
@@ -10249,18 +9664,6 @@
           "file": "src/components/cursor/RelayModeCard.vue",
           "line": 29,
           "column": 48
-        }
-      ]
-    },
-    "9eeee257b39334a0": {
-      "source": "激活后可以做的三件事",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Activation.vue",
-          "line": 309,
-          "column": 89
         }
       ]
     },
@@ -10295,7 +9698,7 @@
       "refs": [
         {
           "file": "src/views/Guide.vue",
-          "line": 196,
+          "line": 194,
           "column": 43
         }
       ]
@@ -10307,12 +9710,12 @@
       "refs": [
         {
           "file": "src/components/guide/GuideFooter.vue",
-          "line": 65,
+          "line": 62,
           "column": 59
         },
         {
           "file": "src/views/Guide.vue",
-          "line": 179,
+          "line": 177,
           "column": 1
         }
       ]
@@ -10324,7 +9727,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 274,
+          "line": 198,
           "column": 52
         }
       ]
@@ -10425,7 +9828,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 742,
+          "line": 736,
           "column": 14
         }
       ]
@@ -10461,7 +9864,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 58,
+          "line": 57,
           "column": 12
         }
       ]
@@ -10490,12 +9893,12 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1562,
+          "line": 1544,
           "column": 12
         },
         {
           "file": "src/state/appState.js",
-          "line": 1613,
+          "line": 1595,
           "column": 87
         }
       ]
@@ -10603,7 +10006,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1954,
+          "line": 1936,
           "column": 14
         }
       ]
@@ -10615,7 +10018,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 95,
+          "line": 94,
           "column": 12
         }
       ]
@@ -10663,7 +10066,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 327,
+          "line": 251,
           "column": 21
         }
       ]
@@ -10694,18 +10097,6 @@
           "file": "src/state/modelTestFreshness.js",
           "line": 25,
           "column": 32
-        }
-      ]
-    },
-    "a4ab152013a013af": {
-      "source": "不能（这是授权制的前提）",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/guide/NetworkList.vue",
-          "line": 66,
-          "column": 10
         }
       ]
     },
@@ -10826,13 +10217,8 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/Activation.vue",
-          "line": 77,
-          "column": 78
-        },
-        {
           "file": "src/views/Guide.vue",
-          "line": 124,
+          "line": 122,
           "column": 11
         }
       ]
@@ -10933,12 +10319,12 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 136,
+          "line": 143,
           "column": 13
         },
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 154,
+          "line": 161,
           "column": 13
         },
         {
@@ -10955,7 +10341,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 113,
+          "line": 112,
           "column": 60
         },
         {
@@ -10982,18 +10368,6 @@
         }
       ]
     },
-    "a8e4cdb9d0ead86b": {
-      "source": "已绑定设备",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Activation.vue",
-          "line": 264,
-          "column": 63
-        }
-      ]
-    },
     "a8f6928191853aa0": {
       "source": "还没有读到价格表",
       "kind": "text",
@@ -11013,7 +10387,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 50,
+          "line": 49,
           "column": 11
         }
       ]
@@ -11083,6 +10457,18 @@
         }
       ]
     },
+    "a9e2969d522e2eb3": {
+      "source": "在 Cursor 页移除本机根证书。若无法打开应用，手动移除证书。先在终端执行 {0} 撤掉信任设置（需要管理员授权），再打开「钥匙串访问」，在「登录」钥匙串里删除 VibeOne Local Relay CA。",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/components/guide/GuideFooter.vue",
+          "line": 21,
+          "column": 13
+        }
+      ]
+    },
     "a9e83bba5e3eefb8": {
       "source": "token 含缓存读取，金额按公开价折算",
       "kind": "text",
@@ -11148,7 +10534,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 245,
+          "line": 230,
           "column": 16
         }
       ]
@@ -11189,7 +10575,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 172,
+          "line": 179,
           "column": 47
         },
         {
@@ -11223,7 +10609,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1591,
+          "line": 1573,
           "column": 16
         }
       ]
@@ -11271,6 +10657,18 @@
           "file": "src/components/usage/RecentEvents.vue",
           "line": 47,
           "column": 1
+        }
+      ]
+    },
+    "ad008c5894965adc": {
+      "source": "感谢上游项目",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/OpenSourceNotices.vue",
+          "line": 34,
+          "column": 13
         }
       ]
     },
@@ -11500,6 +10898,18 @@
         }
       ]
     },
+    "b07b9212b438ff48": {
+      "source": "开源协议与第三方许可",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/settings/OpenSourceNotices.vue",
+          "line": 40,
+          "column": 76
+        }
+      ]
+    },
     "b08f3e63a2470ef1": {
       "source": "配置接管 · 改写本机配置文件，命令行、桌面端与编辑器扩展同时生效",
       "kind": "text",
@@ -11624,13 +11034,8 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/Activation.vue",
-          "line": 304,
-          "column": 37
-        },
-        {
           "file": "src/views/Guide.vue",
-          "line": 210,
+          "line": 208,
           "column": 13
         }
       ]
@@ -11668,18 +11073,6 @@
           "file": "src/components/providers/LocalAccountCard.vue",
           "line": 38,
           "column": 21
-        }
-      ]
-    },
-    "b42f14be3c400ecc": {
-      "source": "激活码在购买凭据里，形如 VBON-XXXX-XXXX-XXXX-XXXX；可以直接粘贴，大小写和短横线都不影响。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Activation.vue",
-          "line": 257,
-          "column": 85
         }
       ]
     },
@@ -11724,15 +11117,15 @@
         }
       ]
     },
-    "b4724efe13a10b35": {
-      "source": "在 Cursor 页移除本机根证书。授权失效时：运行 certlm.msc，在「受信任的根证书颁发机构 › 证书」里删除 VibeOne Local Relay CA。",
+    "b4a11e5dd0f650d9": {
+      "source": "Windows 上的证书安装还是 Beta。如需手动删除：运行 certlm.msc，在「受信任的根证书颁发机构 › 证书」里删除 VibeOne Local Relay CA。\n\nCursor 用私有加密协议与官方服务器通信。要让它改用你自己的模型渠道，VibeOne 必须在本机充当中间人 —— 这需要一张由本机签发、且被系统信任的证书。\n\n只解密哪些流量：仅 *.cursor.sh（任意子域）。Cursor 的其余请求以 CONNECT 隧道原样转发，不解密、不落盘 —— VibeOne 只能看到目标主机名和字节数，看不到内容。\n\n会改动什么：不修改操作系统的全局代理设置。VibeOne 会写入 Cursor 的 5 个代理项。遇到冲突会保留原设置并停止写入。停止服务时，只有代理仍指向本机中继，才会移除与写入值相符的项。Cursor 的登录缓存会被改写：中继期间 Cursor 设置页会显示本机占位账号和 Ultra 字样，这不代表你获得了 Cursor 的付费权益；Cursor 的功能开关缓存也会换成本机的一份。停止服务后两者都恢复原样，完全退出并重开 Cursor 后生效。停止服务不会移除证书，要移除请点「移除证书」。注意 Cursor 的全部 HTTP 流量都会经由 127.0.0.1:18080，只是非 *.cursor.sh 的部分不解密。\n\n这张证书：每台设备首次使用时独立生成，私钥只存在 %USERPROFILE%\\.vibeone\\data\\ca.key（文件权限 600），不随安装包分发、不上传。\n\n授权预告：检测到残留证书，本次会先清理再安装。Windows 上清理与安装合并成一次管理员授权（UAC）。\n\n能力边界：扩展密钥用法只有服务器认证（serverAuth），且 pathlen:0 不能再签发下级 CA；证书装进本机 Root 证书存储 —— 影响这台电脑的所有用户，安装与移除都需要管理员授权（UAC）。\n\n撤销：随时点「移除证书」，或按开头的方法在 certlm.msc 里手动删除。移除后 Cursor 不再经过本机中继。",
       "kind": "text",
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/components/guide/GuideFooter.vue",
-          "line": 22,
-          "column": 15
+          "file": "src/components/cursor/CursorCertificateCard.vue",
+          "line": 47,
+          "column": 44
         }
       ]
     },
@@ -11743,7 +11136,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 135,
+          "line": 142,
           "column": 12
         },
         {
@@ -11801,18 +11194,6 @@
         }
       ]
     },
-    "b5d901e92cdab0b5": {
-      "source": "立即校验",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Activation.vue",
-          "line": 221,
-          "column": 14
-        }
-      ]
-    },
     "b5db25190c79f29d": {
       "source": "检测到残留证书",
       "kind": "text",
@@ -11820,7 +11201,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 194,
+          "line": 201,
           "column": 64
         },
         {
@@ -11902,7 +11283,7 @@
       "refs": [
         {
           "file": "src/views/Guide.vue",
-          "line": 137,
+          "line": 135,
           "column": 12
         }
       ]
@@ -12049,15 +11430,15 @@
         }
       ]
     },
-    "b9d8853e0ce7e6ea": {
-      "source": "已到期",
+    "b9ba585cd739ab3a": {
+      "source": "VibeOne 免费开源，无需注册。使用自己的 API Key 时，模型服务商可能按用量收费。",
       "kind": "text",
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/views/Settings.vue",
-          "line": 32,
-          "column": 63
+          "file": "src/components/onboarding/StartChecklist.vue",
+          "line": 134,
+          "column": 1
         }
       ]
     },
@@ -12162,7 +11543,7 @@
         },
         {
           "file": "src/components/onboarding/StartChecklist.vue",
-          "line": 161,
+          "line": 164,
           "column": 15
         }
       ]
@@ -12200,18 +11581,6 @@
           "file": "src/state/usageCostView.js",
           "line": 56,
           "column": 54
-        }
-      ]
-    },
-    "beb20f8aea31ed96": {
-      "source": "解绑其中一台即可在本机继续激活。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Activation.vue",
-          "line": 265,
-          "column": 58
         }
       ]
     },
@@ -12388,18 +11757,6 @@
         }
       ]
     },
-    "c1de1ade2fe4d164": {
-      "source": "在 Cursor 页移除本机根证书。授权失效时：先在终端执行 {0} 撤掉信任设置（需要管理员授权），再打开「钥匙串访问」，在「登录」钥匙串里删除 VibeOne Local Relay CA。",
-      "kind": "template",
-      "placeholders": 1,
-      "refs": [
-        {
-          "file": "src/components/guide/GuideFooter.vue",
-          "line": 24,
-          "column": 13
-        }
-      ]
-    },
     "c1fd812f81cab441": {
       "source": "处理中...",
       "kind": "text",
@@ -12407,7 +11764,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 182,
+          "line": 189,
           "column": 13
         },
         {
@@ -12431,18 +11788,6 @@
           "file": "src/views/Models.vue",
           "line": 309,
           "column": 30
-        }
-      ]
-    },
-    "c2380b37a970e532": {
-      "source": "作用于 VibeOne 自己发出的请求：渠道请求（含本机 Codex 账号）、模型列表与测速、联网搜索与网页抓取、转发给 Cursor 官方的请求、Cursor 账号的请求、授权校验、检查更新与检查价格表、拉取社区价格表，以及转发到你原来配置的 OTel 导出地址。选「手动」时经由你填写的代理，选「直连」时一律直连，环境变量与系统里的代理都不用。本机地址始终直连；Cursor 未被本机接管、直接放行的连接不受这项设置影响。暂不支持带账号密码的代理地址。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/settings/NetworkProxySection.vue",
-          "line": 99,
-          "column": 1
         }
       ]
     },
@@ -12501,7 +11846,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 665,
+          "line": 659,
           "column": 16
         }
       ]
@@ -12513,7 +11858,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 269,
+          "line": 193,
           "column": 65
         }
       ]
@@ -12542,7 +11887,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 153,
+          "line": 160,
           "column": 12
         },
         {
@@ -12603,18 +11948,6 @@
         }
       ]
     },
-    "c373b97f5f2e9eaf": {
-      "source": "接入 Cursor",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Activation.vue",
-          "line": 71,
-          "column": 12
-        }
-      ]
-    },
     "c3784c3818d6f38b": {
       "source": "未定价的模型",
       "kind": "text",
@@ -12646,7 +11979,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1777,
+          "line": 1759,
           "column": 32
         }
       ]
@@ -12694,7 +12027,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 125,
+          "line": 124,
           "column": 61
         }
       ]
@@ -12771,7 +12104,7 @@
       "refs": [
         {
           "file": "src/components/settings/FontLicenses.vue",
-          "line": 17,
+          "line": 16,
           "column": 37
         }
       ]
@@ -12822,18 +12155,6 @@
         }
       ]
     },
-    "c69660dca02ff58d": {
-      "source": "接入 Claude Code 与 Codex",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Activation.vue",
-          "line": 76,
-          "column": 57
-        }
-      ]
-    },
     "c69b6f431ab472a7": {
       "source": "自动判断",
       "kind": "text",
@@ -12860,18 +12181,6 @@
           "file": "src/components/usage/UsageCacheCard.vue",
           "line": 55,
           "column": 7
-        }
-      ]
-    },
-    "c6f8d86983ba4e8f": {
-      "source": "授权没有通过校验",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Activation.vue",
-          "line": 241,
-          "column": 52
         }
       ]
     },
@@ -12906,12 +12215,12 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 291,
+          "line": 215,
           "column": 1
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 300,
+          "line": 224,
           "column": 1
         }
       ]
@@ -12952,12 +12261,12 @@
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 107,
+          "line": 55,
           "column": 40
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 283,
+          "line": 207,
           "column": 60
         }
       ]
@@ -13042,37 +12351,37 @@
         },
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 88,
+          "line": 87,
           "column": 16
         },
         {
           "file": "src/state/appState.js",
-          "line": 1801,
+          "line": 1783,
           "column": 94
         },
         {
           "file": "src/state/appState.js",
-          "line": 1801,
+          "line": 1783,
           "column": 100
         },
         {
           "file": "src/state/appState.js",
-          "line": 1839,
+          "line": 1821,
           "column": 95
         },
         {
           "file": "src/state/appState.js",
-          "line": 1942,
+          "line": 1924,
           "column": 19
         },
         {
           "file": "src/state/appState.js",
-          "line": 1943,
+          "line": 1925,
           "column": 5
         },
         {
           "file": "src/state/appState.js",
-          "line": 1962,
+          "line": 1944,
           "column": 93
         },
         {
@@ -13123,7 +12432,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1551,
+          "line": 1533,
           "column": 51
         }
       ]
@@ -13219,7 +12528,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 27,
+          "line": 26,
           "column": 11
         }
       ]
@@ -13233,18 +12542,6 @@
           "file": "src/components/usage/local/ScanBanner.vue",
           "line": 29,
           "column": 41
-        }
-      ]
-    },
-    "ccd7bd5a1f0c0a38": {
-      "source": "续期后点「我已续期，立即校验」即可恢复，不用重新输入激活码；你的渠道和接管设置都还在。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Activation.vue",
-          "line": 51,
-          "column": 93
         }
       ]
     },
@@ -13279,7 +12576,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 346,
+          "line": 270,
           "column": 60
         }
       ]
@@ -13291,12 +12588,12 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 89,
+          "line": 88,
           "column": 10
         },
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 96,
+          "line": 95,
           "column": 10
         }
       ]
@@ -13308,7 +12605,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 349,
+          "line": 343,
           "column": 12
         }
       ]
@@ -13320,7 +12617,7 @@
       "refs": [
         {
           "file": "src/views/Guide.vue",
-          "line": 104,
+          "line": 102,
           "column": 12
         }
       ]
@@ -13363,18 +12660,6 @@
           "file": "src/components/usage/local/ScanBanner.vue",
           "line": 19,
           "column": 41
-        }
-      ]
-    },
-    "ce1c08b0d7b18a99": {
-      "source": "（服务未运行）",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Activation.vue",
-          "line": 343,
-          "column": 70
         }
       ]
     },
@@ -13534,7 +12819,7 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 76,
+          "line": 75,
           "column": 12
         }
       ]
@@ -13616,7 +12901,7 @@
       "refs": [
         {
           "file": "src/views/Guide.vue",
-          "line": 223,
+          "line": 221,
           "column": 71
         }
       ]
@@ -13630,18 +12915,6 @@
           "file": "src/state/usageDashboard.js",
           "line": 18,
           "column": 67
-        }
-      ]
-    },
-    "d1dca3031d887d74": {
-      "source": "{0} 个渠道 · {1} 个启用模型",
-      "kind": "template",
-      "placeholders": 2,
-      "refs": [
-        {
-          "file": "src/views/Activation.vue",
-          "line": 83,
-          "column": 10
         }
       ]
     },
@@ -13676,12 +12949,12 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 635,
+          "line": 629,
           "column": 14
         },
         {
           "file": "src/state/appState.js",
-          "line": 700,
+          "line": 694,
           "column": 14
         }
       ]
@@ -13732,18 +13005,6 @@
         }
       ]
     },
-    "d290a8c389ac3829": {
-      "source": "上次没有正常退出，查看并还原改动",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/footprint/FootprintActivationLink.vue",
-          "line": 24,
-          "column": 7
-        }
-      ]
-    },
     "d2a6b7ed58e0df1b": {
       "source": "测于 {0} 天前",
       "kind": "template",
@@ -13775,7 +13036,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1890,
+          "line": 1872,
           "column": 14
         }
       ]
@@ -13840,30 +13101,18 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 246,
+          "line": 240,
           "column": 38
         },
         {
           "file": "src/state/appState.js",
-          "line": 278,
+          "line": 272,
           "column": 50
         },
         {
           "file": "src/views/Models.vue",
           "line": 243,
           "column": 12
-        }
-      ]
-    },
-    "d3d32668a7a40339": {
-      "source": "设置页「网络」里的出站代理作用于 VibeOne 自己发出的请求：渠道请求（含本机 Codex 账号）、模型列表与测速、联网搜索与网页抓取、转发给 Cursor 官方的请求、Cursor 账号的请求、授权校验、检查更新与检查价格表、拉取社区价格表，以及转发到你原来配置的 OTel 导出地址。选「手动」时经由你填写的代理，选「直连」时一律直连，环境变量与系统里的代理都不用。本机地址始终直连；Cursor 未被本机接管、直接放行的连接不受这项设置影响。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/guide/NetworkList.vue",
-          "line": 150,
-          "column": 1
         }
       ]
     },
@@ -13927,7 +13176,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 363,
+          "line": 357,
           "column": 49
         }
       ]
@@ -13956,23 +13205,6 @@
         }
       ]
     },
-    "d5badd6d9e1a86ae": {
-      "source": "校验未通过，请稍后重试",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Activation.vue",
-          "line": 172,
-          "column": 66
-        },
-        {
-          "file": "src/views/Settings.vue",
-          "line": 80,
-          "column": 60
-        }
-      ]
-    },
     "d5f5a7a010731feb": {
       "source": "今天",
       "kind": "text",
@@ -13987,11 +13219,6 @@
           "file": "src/composables/useUsageData.js",
           "line": 23,
           "column": 12
-        },
-        {
-          "file": "src/views/Activation.vue",
-          "line": 101,
-          "column": 25
         }
       ]
     },
@@ -14002,7 +13229,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 183,
+          "line": 190,
           "column": 104
         },
         {
@@ -14021,6 +13248,18 @@
           "file": "src/components/providers/ProviderModelRow.vue",
           "line": 172,
           "column": 48
+        }
+      ]
+    },
+    "d68347824ad75d19": {
+      "source": "Cursor 用私有加密协议与官方服务器通信。要让它改用你自己的模型渠道，VibeOne 必须在本机充当中间人 —— 这需要一张由本机签发、且被系统信任的证书。\n\n只解密哪些流量：仅 *.cursor.sh（任意子域）。Cursor 的其余请求以 CONNECT 隧道原样转发，不解密、不落盘 —— VibeOne 只能看到目标主机名和字节数，看不到内容。\n\n会改动什么：不修改操作系统的全局代理设置。VibeOne 会写入 Cursor 的 5 个代理项。遇到冲突会保留原设置并停止写入。停止服务时，只有代理仍指向本机中继，才会移除与写入值相符的项。Cursor 的登录缓存会被改写：中继期间 Cursor 设置页会显示本机占位账号和 Ultra 字样，这不代表你获得了 Cursor 的付费权益；Cursor 的功能开关缓存也会换成本机的一份。停止服务后两者都恢复原样，完全退出并重开 Cursor 后生效。macOS 上还会设置用户级环境变量 NODE_EXTRA_CA_CERTS。本次登录后新启动的 Node 应用可能读取该变量。已有的其他证书路径会保留，停止服务时只清除仍指向 VibeOne 证书的值。停止服务不会移除证书，要移除请点「移除证书」。注意 Cursor 的全部 HTTP 流量都会经由 127.0.0.1:18080，只是非 *.cursor.sh 的部分不解密。\n\n这张证书：每台设备首次使用时独立生成，私钥只存在 ~/.vibeone/data/ca.key（文件权限 600），不随安装包分发、不上传。\n\n授权预告：检测到残留证书，本次会先清理再安装。macOS 上清理与安装可能连续弹出多次系统授权确认（每张证书各一次，系统限制无法合并）。\n\n能力边界：扩展密钥用法只有服务器认证（serverAuth），且 pathlen:0 不能再签发下级 CA；macOS 上信任策略只勾选 SSL。\n\n撤销：随时点「移除证书」。要手动删除：先在终端执行 security remove-trusted-cert -d ~/.vibeone/data/ca.crt 撤掉信任设置（需要管理员授权），再打开「钥匙串访问」，在「登录」钥匙串里删除 VibeOne Local Relay CA。移除后 Cursor 不再经过本机中继。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/cursor/CursorCertificateCard.vue",
+          "line": 43,
+          "column": 43
         }
       ]
     },
@@ -14084,7 +13323,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 384,
+          "line": 378,
           "column": 36
         }
       ]
@@ -14142,7 +13381,7 @@
       "refs": [
         {
           "file": "src/views/Guide.vue",
-          "line": 289,
+          "line": 287,
           "column": 75
         }
       ]
@@ -14166,7 +13405,7 @@
       "refs": [
         {
           "file": "src/components/onboarding/StartChecklist.vue",
-          "line": 180,
+          "line": 183,
           "column": 18
         }
       ]
@@ -14262,12 +13501,12 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 302,
+          "line": 296,
           "column": 18
         },
         {
           "file": "src/state/appState.js",
-          "line": 466,
+          "line": 460,
           "column": 49
         }
       ]
@@ -14349,7 +13588,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 718,
+          "line": 712,
           "column": 14
         }
       ]
@@ -14361,12 +13600,12 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 641,
+          "line": 635,
           "column": 14
         },
         {
           "file": "src/state/appState.js",
-          "line": 706,
+          "line": 700,
           "column": 14
         }
       ]
@@ -14426,7 +13665,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1573,
+          "line": 1555,
           "column": 5
         }
       ]
@@ -14438,7 +13677,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 59,
+          "line": 58,
           "column": 10
         }
       ]
@@ -14479,18 +13718,6 @@
         }
       ]
     },
-    "dcd9d0e4b2e67da5": {
-      "source": "激活中...",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Activation.vue",
-          "line": 283,
-          "column": 16
-        }
-      ]
-    },
     "dce6e572314e88ec": {
       "source": "导出中…",
       "kind": "text",
@@ -14510,7 +13737,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 21,
+          "line": 20,
           "column": 11
         }
       ]
@@ -14534,7 +13761,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 146,
+          "line": 153,
           "column": 18
         }
       ]
@@ -14563,6 +13790,18 @@
         }
       ]
     },
+    "de7affbe1b51a926": {
+      "source": "设置页「网络」里的出站代理作用于 VibeOne 自己发出的请求：渠道请求（含本机 Codex 账号）、模型列表与测速、联网搜索与网页抓取、转发给 Cursor 官方的请求、Cursor 账号的请求、检查更新与检查价格表、拉取社区价格表，以及转发到你原来配置的 OTel 导出地址。选「手动」时经由你填写的代理，选「直连」时一律直连，环境变量与系统里的代理都不用。本机地址始终直连；Cursor 未被本机接管、直接放行的连接不受这项设置影响。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/guide/NetworkList.vue",
+          "line": 149,
+          "column": 1
+        }
+      ]
+    },
     "de8cc4711ae6eb9f": {
       "source": "VibeOne 是独立产品，与 Cursor（Anysphere）、Anthropic、OpenAI 均无关联，也未获得它们的认可；相关名称与商标归各自所有者。",
       "kind": "text",
@@ -14570,12 +13809,12 @@
       "refs": [
         {
           "file": "src/components/guide/GuideFooter.vue",
-          "line": 61,
+          "line": 58,
           "column": 23
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 352,
+          "line": 277,
           "column": 1
         }
       ]
@@ -14611,12 +13850,12 @@
       "refs": [
         {
           "file": "src/layouts/MainLayout.vue",
-          "line": 140,
+          "line": 134,
           "column": 12
         },
         {
           "file": "src/views/Settings.vue",
-          "line": 135,
+          "line": 83,
           "column": 81
         }
       ]
@@ -14628,12 +13867,12 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 30,
+          "line": 29,
           "column": 10
         },
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 37,
+          "line": 36,
           "column": 10
         }
       ]
@@ -14804,6 +14043,18 @@
         }
       ]
     },
+    "e2a19f1f0ef8b224": {
+      "source": "在 Cursor 页移除本机根证书。若无法打开应用，手动移除证书。运行 certlm.msc，在「受信任的根证书颁发机构 › 证书」里删除 VibeOne Local Relay CA。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/guide/GuideFooter.vue",
+          "line": 19,
+          "column": 15
+        }
+      ]
+    },
     "e2a76ef1f12e147f": {
       "source": "终端",
       "kind": "text",
@@ -14934,7 +14185,7 @@
       "refs": [
         {
           "file": "src/views/Guide.vue",
-          "line": 165,
+          "line": 163,
           "column": 1
         }
       ]
@@ -14946,8 +14197,20 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 116,
+          "line": 115,
           "column": 23
+        }
+      ]
+    },
+    "e4b5ab10d23f73fb": {
+      "source": "由系统浏览器打开对应页面，遵循浏览器的网络和登录设置",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/guide/NetworkList.vue",
+          "line": 71,
+          "column": 12
         }
       ]
     },
@@ -14958,12 +14221,12 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 108,
+          "line": 107,
           "column": 82
         },
         {
           "file": "src/views/Guide.vue",
-          "line": 172,
+          "line": 170,
           "column": 1
         }
       ]
@@ -15076,6 +14339,18 @@
         }
       ]
     },
+    "e78f064db1022a0d": {
+      "source": "API Key 保存在本机 ~/.vibeone/config.yaml（仅本人可读），只随模型请求发给你配置的渠道。界面还会在本机的 WebView 存储里缓存一份配置。完整去向见下方「联网清单」。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/Guide.vue",
+          "line": 97,
+          "column": 11
+        }
+      ]
+    },
     "e7d41e0ecb696c23": {
       "source": "Cursor Agent 抓取网页时",
       "kind": "text",
@@ -15083,7 +14358,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 35,
+          "line": 34,
           "column": 11
         }
       ]
@@ -15251,7 +14526,7 @@
       "refs": [
         {
           "file": "src/views/Guide.vue",
-          "line": 138,
+          "line": 136,
           "column": 11
         }
       ]
@@ -15292,7 +14567,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 252,
+          "line": 246,
           "column": 10
         }
       ]
@@ -15340,7 +14615,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1593,
+          "line": 1575,
           "column": 16
         }
       ]
@@ -15388,7 +14663,7 @@
       "refs": [
         {
           "file": "src/views/Settings.vue",
-          "line": 296,
+          "line": 220,
           "column": 68
         }
       ]
@@ -15412,7 +14687,7 @@
       "refs": [
         {
           "file": "src/views/Guide.vue",
-          "line": 221,
+          "line": 219,
           "column": 86
         }
       ]
@@ -15501,18 +14776,6 @@
         }
       ]
     },
-    "f16ac25235dcf285": {
-      "source": "校验通过，授权已恢复",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Settings.vue",
-          "line": 77,
-          "column": 23
-        }
-      ]
-    },
     "f1ebf99067dd997c": {
       "source": "鉴权失败",
       "kind": "text",
@@ -15556,7 +14819,7 @@
       "refs": [
         {
           "file": "src/components/onboarding/StartChecklist.vue",
-          "line": 143,
+          "line": 146,
           "column": 35
         },
         {
@@ -15650,7 +14913,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 370,
+          "line": 364,
           "column": 14
         }
       ]
@@ -15674,7 +14937,7 @@
       "refs": [
         {
           "file": "src/components/guide/NetworkList.vue",
-          "line": 36,
+          "line": 35,
           "column": 12
         }
       ]
@@ -15686,7 +14949,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1553,
+          "line": 1535,
           "column": 38
         }
       ]
@@ -15831,12 +15094,12 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 748,
+          "line": 742,
           "column": 14
         },
         {
           "file": "src/state/appState.js",
-          "line": 751,
+          "line": 745,
           "column": 14
         }
       ]
@@ -15850,18 +15113,6 @@
           "file": "src/composables/useClientVerification.js",
           "line": 41,
           "column": 78
-        }
-      ]
-    },
-    "f6a753999bcd070a": {
-      "source": "macOS 上还会清除用户级环境变量 NODE_EXTRA_CA_CERTS，与停止服务时相同，包括你原来自己设置的值。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/state/managedFootprint.js",
-          "line": 111,
-          "column": 26
         }
       ]
     },
@@ -15884,7 +15135,7 @@
       "refs": [
         {
           "file": "src/components/guide/GuideFooter.vue",
-          "line": 36,
+          "line": 33,
           "column": 9
         }
       ]
@@ -16082,7 +15333,7 @@
         },
         {
           "file": "src/state/appState.js",
-          "line": 1620,
+          "line": 1602,
           "column": 12
         }
       ]
@@ -16187,7 +15438,7 @@
       "refs": [
         {
           "file": "src/state/appState.js",
-          "line": 1551,
+          "line": 1533,
           "column": 40
         }
       ]
@@ -16223,7 +15474,7 @@
       "refs": [
         {
           "file": "src/components/guide/GuideFooter.vue",
-          "line": 32,
+          "line": 29,
           "column": 9
         }
       ]
@@ -16283,7 +15534,7 @@
       "refs": [
         {
           "file": "src/views/Guide.vue",
-          "line": 197,
+          "line": 195,
           "column": 30
         },
         {
@@ -16302,18 +15553,6 @@
           "file": "src/components/settings/UsageSettingsSection.vue",
           "line": 145,
           "column": 126
-        }
-      ]
-    },
-    "fdc1183b68106c4e": {
-      "source": "未激活",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Settings.vue",
-          "line": 33,
-          "column": 74
         }
       ]
     },
@@ -16336,7 +15575,7 @@
       "refs": [
         {
           "file": "src/components/cursor/CursorCertificateCard.vue",
-          "line": 144,
+          "line": 151,
           "column": 13
         }
       ]
@@ -16379,18 +15618,6 @@
           "file": "src/components/clients/AliasTranslatorStrip.vue",
           "line": 104,
           "column": 96
-        }
-      ]
-    },
-    "ff0119658bd47e6d": {
-      "source": "续期请联系你购买激活码的渠道。续期完成后回到这里，点「我已续期，立即校验」。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/views/Activation.vue",
-          "line": 158,
-          "column": 19
         }
       ]
     },
@@ -16442,7 +15669,7 @@
       "refs": [
         {
           "file": "src/views/Guide.vue",
-          "line": 130,
+          "line": 128,
           "column": 12
         }
       ]

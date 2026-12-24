@@ -51,10 +51,6 @@ func (s *ProxyService) StartProxy() (ProxyState, error) {
 		s.emitState()
 		return s.GetState(), err
 	}
-	// 授权闸门：自启动、托盘、界面三个入口都汇聚到这里，只需拦这一处。
-	if s.license != nil && !s.license.Activated() {
-		return fail("license_gate", errors.New("尚未激活，请先输入激活码"), false)
-	}
 	cfg, err := s.LoadUserConfig()
 	if err != nil {
 		return fail("load_user_config", err, false)
@@ -143,7 +139,7 @@ func (s *ProxyService) StartProxy() (ProxyState, error) {
 //   - 未信任：必须**清**，不能只是跳过。上次会话被强杀会留下指向 127.0.0.1:18080 的
 //     settings.json，本次启动 CA 已轮换（或用户手删了证书）→ Cursor 指着一个根证书
 //     不被信任的 MITM，全部 TLS 失败且没有任何自愈路径，徽标只会说「未安装证书」。
-//     ClearUserProxySettings 只删自己注入的那几个 key，不会误伤用户配置。
+//     清理只触及仍指向本机中继的代理及值未被改动的附属字段。
 //
 // 清理失败只记日志：它是尽力而为的自愈，没有资格把启动判失败。
 //
@@ -164,7 +160,7 @@ func (s *ProxyService) syncCursorProxySettings(caStatus CursorCAStatus) error {
 		logger.Infof("CA 探测失败：既不写也不清 Cursor 代理设置，维持现状")
 		return nil
 	}
-	logger.Infof("CA 未信任：清理 Cursor 代理设置，强制回到直连官方（状态 =%s）", DeriveCursorCAState(caStatus))
+	logger.Infof("CA 未信任：检查并清理本机中继的代理残留（状态 =%s）", DeriveCursorCAState(caStatus))
 	if err := trustOps.ClearCursorSettings(s); err != nil {
 		logger.Errorf("清理 Cursor 代理设置失败: %v", err)
 	}

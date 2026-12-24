@@ -116,8 +116,8 @@ func staleEntryActions(clientID string) []struct {
 }
 
 // 这些入口与全部还原同一结论:陈旧条目只归档,live 一个字节不动。
-// 现场:旧版启用过 Codex 接管、停用后条目没删,开关仍开着;升级后本次会话服务没起来(自启被授权闸门
-// 拦下、端口被占),期间用户重新 codex login、改过 config.toml。拿旧快照恢复会把新登录换成接管前的旧凭据。
+// 现场:旧版启用过 Codex 接管、停用后条目没删,开关仍开着;升级后端口被占导致自启失败。
+// 期间用户重新 codex login、改过 config.toml。拿旧快照恢复会把新登录换成接管前的旧凭据。
 func TestStaleCodexEntryNeverOverwritesUserFiles(t *testing.T) {
 	for _, run := range staleEntryActions(serverconfig.ClientCodex) {
 		t.Run(run.name, func(t *testing.T) {

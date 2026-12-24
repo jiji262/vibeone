@@ -1,4 +1,4 @@
-// 「VibeOne 改过的地方」的共享状态:设置页、激活页、中继页提示条读同一份。
+// 「VibeOne 改过的地方」的共享状态:设置页和中继页提示条读同一份。
 // 接口由调用方注入(createFootprintStore),默认实例接真实绑定;逻辑可被 node --test 直接单测。
 import { reactive } from "vue";
 import { getLaunchResidue, getManagedFootprint, restoreAllManaged } from "../services/clientApi.js";

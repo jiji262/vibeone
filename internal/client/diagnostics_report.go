@@ -72,7 +72,8 @@ func (s *ProxyService) buildDiagnosticReport(options DiagnosticReportOptions, re
 	now := time.Now()
 	cfg, cfgErr := s.diagnosticConfig()
 	failures := recentFailuresUntruncated(recorder)
-	builder := &diagnosticBuilder{showHosts: options.ShowHosts, redactor: s.diagnosticRedactor(cfg, recorder),
+	legacy, logSafe := legacyReportSecrets()
+	builder := &diagnosticBuilder{showHosts: options.ShowHosts, redactor: s.diagnosticRedactor(cfg, recorder, legacy),
 		hosts: newDiagnosticHostMask(options.ShowHosts, cfg, failures)}
 	builder.writeHeader(now)
 	builder.writeApp()
@@ -81,7 +82,12 @@ func (s *ProxyService) buildDiagnosticReport(options DiagnosticReportOptions, re
 	builder.writeFailures(failures)
 	builder.writeUsage(s.diagnosticUsageHealth())
 	builder.writeCert(s.GetCursorCAStatus())
-	builder.writeAppLog(s.diagnosticAppLogPath())
+	if logSafe {
+		builder.writeAppLog(s.diagnosticAppLogPath())
+	} else {
+		builder.section("app.log")
+		builder.line("omitted: legacy log redaction unavailable")
+	}
 	report := DiagnosticReport{ID: rand.Text(), Text: builder.redactedText(), GeneratedAt: now.UTC().Format(time.RFC3339)}
 	s.diagnostics.mu.Lock()
 	s.diagnostics.last = &report

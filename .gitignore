@@ -1,28 +1,21 @@
-claude-server.tar
-dist
-.task
-bin
+dist/
+.task/
+bin/
 logs/
 logs.zip
-frontend/bindings
-dist
-node_modules
-cursor-server.tar
-server-node/cursor.tar
-server-go/cursor.tar
-server-go/log/
-.cursor-local-assistant
-.cursor-local-assistant-v2
+/server-go/log/
+/cmd/ads-server/data/
+/cmd/ads-server/ads-server
+frontend/bindings/
+node_modules/
+*.tar
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.syso
+.cursor-local-assistant*/
 .cursor-app-formatted/
-ads-server-linux-amd64.tar
-cmd/ads-server/*.db
-cmd/ads-server/*.db-*
-cmd/ads-server/*.sqlite
-cmd/ads-server/*.sqlite-*
-cmd/ads-server/data/
-cmd/ads-server/ads-server
-cmd/ads-server/ads-server-linux-amd64.tar
-cursor-tab-server/cursor-tab-server-linux-amd64.tar
 .DS_Store
 .playwright-mcp/
 
@@ -30,8 +23,24 @@ cursor-tab-server/cursor-tab-server-linux-amd64.tar
 design_theme_v2/shots/
 design_theme_v2/__pycache__/
 
-# CA 私钥只能落在用户数据目录，永远不进仓库
-internal/certs/*.key
-
 # EnterWorktree 建的隔离工作区，不进仓库
 .claude/worktrees/
+
+# 本机配置、扩展快照和打包时生成的第三方文件
+/proto/extensions-*/
+/proto/from_extensions/
+/cursor-tab-server/config.yaml
+/cursor-tab-server/cursor-tab-server
+/build/windows/nsis/MicrosoftEdgeWebview2Setup.exe
+/build/frontend/bindings/
+.env*
+*.key
+*.p12
+*.pfx
+*.pem
+*.har
+*.sqlite3
+*.sqlite3-*
+*.db-journal
+*.log
+/.vibeone/

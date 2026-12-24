@@ -2,7 +2,7 @@ import { createApp } from "vue";
 import ResizeObserver from "resize-observer-polyfill";
 import App from "@/App.vue";
 import { installI18nRuntime } from "@/i18n/runtime";
-import router from "@/router";
+import { createAppRouter } from "@/router";
 import { installErrorReporting } from "@/services/errorReport";
 import { bootstrapAppState } from "@/state/appState";
 import { initTheme } from "@/state/theme";
@@ -34,6 +34,7 @@ function updateFlexGapSupportClass() {
 
 updateFlexGapSupportClass();
 
+const router = createAppRouter();
 const app = createApp(App);
 installErrorReporting(app, { currentPath: () => router.currentRoute.value.path });
 installI18nRuntime(app);

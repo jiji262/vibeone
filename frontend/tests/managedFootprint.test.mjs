@@ -171,15 +171,15 @@ test("证书移除确认与 Cursor 页证书卡逐字一致,且需要单独确�
   assert.ok(removeCertModal(true).content.includes("UAC"));
 });
 
-// macOS 上全部还原与停止服务一样会清掉 NODE_EXTRA_CA_CERTS(internal/client/restore_all.go 的
-// restoreCursorFootprint),包括用户自己设置的值——确认框要说出来;Windows 不碰环境变量。
-test("确认框在 macOS 上说明会清除 NODE_EXTRA_CA_CERTS,Windows 上不说", () => {
+// 环境变量只在仍指向本机证书时移除。
+test("确认框区分 macOS 本机证书路径和用户自定义路径", () => {
   for (const disableBindings of [false, true]) {
     for (const running of [false, true]) {
       const mac = restoreAllModal({ disableBindings, running, isWindows: false });
       const windows = restoreAllModal({ disableBindings, running, isWindows: true });
       assert.ok(mac.content.includes("NODE_EXTRA_CA_CERTS"), "macOS 确认框没说清除环境变量");
-      assert.ok(mac.content.includes("包括你原来自己设置的值"));
+      assert.ok(mac.content.includes("仍指向 VibeOne 证书"));
+      assert.ok(mac.content.includes("其他路径会保留"));
       assert.equal(windows.content.includes("NODE_EXTRA_CA_CERTS"), false);
     }
   }

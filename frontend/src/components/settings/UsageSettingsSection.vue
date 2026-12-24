@@ -98,7 +98,7 @@ async function handleRemoveLegacy() {
 <template>
   <section class="overflow-hidden rounded-2xl border border-hairline bg-card shadow-soft">
     <div class="flex items-center gap-2.5 border-b border-hairline bg-well/40 px-6 py-3.5">
-      <span class="font-num text-[11px] font-semibold tracking-[0.14em] text-ink-3">06</span>
+      <span class="font-num text-[11px] font-semibold tracking-[0.14em] text-ink-3">05</span>
       <h2 class="text-[15px] font-semibold text-ink">用量</h2>
     </div>
     <p v-if="converting" class="border-b border-hairline bg-well/35 px-6 py-3 text-[12.5px] leading-[1.6] text-ink-1">

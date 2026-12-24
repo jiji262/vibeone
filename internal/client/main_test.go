@@ -33,7 +33,7 @@ func takeNodeCACertCalls() []string {
 
 func TestMain(m *testing.M) {
 	// testhome.Main 会 os.Exit,替换必须在它之前完成。
-	cursorSetSystemNodeExtraCACerts = func(path string) error { return recordNodeCACertCall("set " + path) }
+	cursorSetSystemNodeExtraCACerts = func(path string) (func() error, error) { return nil, recordNodeCACertCall("set " + path) }
 	cursorClearSystemNodeExtraCACerts = func() error { return recordNodeCACertCall("clear") }
 	testhome.Main(m)
 }

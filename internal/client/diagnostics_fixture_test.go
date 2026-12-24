@@ -15,7 +15,6 @@ import (
 	serverconfig "cursor/internal/backend/server/config"
 	"cursor/internal/codexauth"
 	"cursor/internal/cursoraccount"
-	"cursor/internal/license"
 	"cursor/internal/usage"
 	"cursor/internal/usage/otel"
 )
@@ -100,7 +99,7 @@ func newDiagnosticFixture(t *testing.T) diagnosticFixture {
 	dir := t.TempDir()
 	service := &ProxyService{logsRoot: dir}
 	service.backendHost = newDiagnosticBackendHost(t, dir, diagnosticFixtureConfig())
-	service.license = newDiagnosticLicense(t, dir)
+	writeLegacyDiagnosticFixture(t)
 	service.cursorAccount = newDiagnosticCursorAccount(t, dir)
 	writeDiagnosticCodexAuth(t, home)
 	exact := append([]diagnosticCredential(nil), exactDiagnosticCredentials...)
@@ -148,15 +147,14 @@ func diagnosticFixtureConfig() serverconfig.Config {
 	return cfg
 }
 
-func newDiagnosticLicense(t *testing.T, dir string) *license.Manager {
+func writeLegacyDiagnosticFixture(t *testing.T) {
 	t.Helper()
-	path := filepath.Join(dir, "license.json")
+	path := filepath.Join(appdata.DataRootPath(), "license.json")
 	writeDiagnosticJSON(t, path, map[string]any{
 		"licenseKey":  "VBON-ABCD-EFGH-JKMN-PQRS",
 		"longLicense": map[string]string{"payload": "lic-long-payload-DELTA-1357", "signature": "lic-long-sig-ECHO-8642"},
 		"shortToken":  map[string]string{"payload": "lic-short-payload-FOXTROT-97", "signature": "lic-short-sig-GOLF-3100"},
 	})
-	return license.NewManager(path, nil, "0.0.0-test")
 }
 
 func newDiagnosticCursorAccount(t *testing.T, dir string) *cursoraccount.Manager {
