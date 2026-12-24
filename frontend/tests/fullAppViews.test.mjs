@@ -1272,7 +1272,7 @@ function annualHandlers(overrides = {}) {
   };
 }
 
-test("年度回顾页：从本机用量进入，看到合计与报告，关掉费用后不剩金额，存图去掉数据前缀，取消不提示、失败说原因", async (t) => {
+test("年度回顾页：从本机用量进入，看到合计与报告，关掉费用后不剩金额，存分享图去掉数据前缀，取消不提示、失败说原因", async (t) => {
   useChinese(t);
   const answers = ["", "/tmp/annual.png", new Error("磁盘已满")];
   const backend = createMockBackend({ handlers: annualHandlers({
@@ -1287,9 +1287,11 @@ test("年度回顾页：从本机用量进入，看到合计与报告，关掉�
   clickButton(ctx.root, "年度回顾");
   await settle(10);
   assert.equal(ctx.router.currentRoute.value.path, "/usage/annual");
-  assert.match(ctx.allText(), /3万 token/);
-  assert.match(ctx.allText(), /用得最多的模型是 claude-opus-5-5/);
+  const plainText = () => ctx.allText().replaceAll("\u00a0", " ");
+  assert.match(plainText(), /有 2 天在用/);
+  assert.match(plainText(), /用得最多的模型是 claude-opus-5-5/);
   assert.match(ctx.allText(), /\$300/);
+  assert.match(ctx.allText(), /github\.com\/jiji262\/vibeone/);
 
   assert.ok(drawnTexts.some((text) => text.includes("$")), "费用默认画在图上");
 
@@ -1304,10 +1306,10 @@ test("年度回顾页：从本机用量进入，看到合计与报告，关掉�
   const [feather] = findAll(ctx.root, (node) => node.props.role === "radio" && textOf(node).trim() === "羽毛");
   feather.props.onClick();
   await settle(3);
-  const save = async () => { clickButton(ctx.root, "保存图片…"); await settle(6); };
+  const save = async () => { clickButton(ctx.root, "保存分享图…"); await settle(6); };
   await save();
   const [request] = backend.calls.filter((call) => call.name === "SaveUsageAnnualFile").at(-1).args;
-  assert.deepEqual([request.kind, request.content], ["feather", "UE5H"]);
+  assert.deepEqual([request.kind, request.images, request.links], ["feather", ["UE5H"], []]);
   assert.equal(modalState.visible, false, "取消保存不是失败");
   assert.doesNotMatch(ctx.allText(), /已保存到/);
 
@@ -1329,7 +1331,7 @@ test("年度回顾页：字体载入失败时照样画图，保存按钮可用",
   const ctx = await mountFullApp("/usage/annual", createMockBackend({ handlers: annualHandlers() }));
   await settle(10);
   assert.ok(drawnTexts.length > 0);
-  const saves = findAll(ctx.root, (node) => node.tag === "button" && /保存(图片|报告)…/.test(textOf(node)));
+  const saves = findAll(ctx.root, (node) => node.tag === "button" && /保存(分享图|报告)…/.test(textOf(node)));
   assert.deepEqual(saves.map((node) => Boolean(node.props.disabled)), [false, false]);
   ctx.unmount();
 });
@@ -1349,7 +1351,7 @@ test("年度回顾页：读不出来时给出原因，重试成功后恢复；�
   broken = false;
   clickButton(ctx.root, "重试");
   await settle(8);
-  assert.match(ctx.allText(), /3万 token/);
+  assert.match(ctx.allText(), /怎么算的/);
   ctx.unmount();
 
   const none = annualHandlers({ GetUsageAnnualSummary: ({ year }) => ({ year, firstYear: 0, lastYear: 0, days: [], weekdayHours: [], models: [], tools: [] }) });

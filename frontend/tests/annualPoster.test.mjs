@@ -1,7 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { posterContent } from "../src/state/annualPoster.js";
-import { drawPoster, POSTER_FIGURES, POSTER_SIZE } from "../src/utils/annualPoster/poster.js";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { posterContent, posterLabel } from "../src/state/annualPoster.js";
+import { SHEETS } from "../src/state/annualSections.js";
+import { POSTER_THEMES } from "../src/utils/annualPoster/palette.js";
+import { drawPoster, heroHeight, POSTER_FIGURES, POSTER_SIZE, REPO_AREA } from "../src/utils/annualPoster/poster.js";
+import { CODE_RUNS, REPO_LABEL } from "../src/utils/annualPoster/repoCode.js";
 
 const DAY_MS = 86_400_000;
 const days = (count) => Array.from({ length: count }, (_, index) => ({
@@ -42,6 +47,11 @@ test("第一行说明跟着图种走;全年只有一种颜色时不解释颜色"
   assert.doesNotMatch(first("feather", single), /颜色/);
 });
 
+test("图上的合计画在画布里,读屏软件读不到,所以图的名字里要带上;关掉费用后不提金额", () => {
+  assert.equal(posterLabel(REVIEW, { showCost: true, locale: "zh-CN" }), "2026 年度回顾分享图：1,235 亿 token，$23,456+");
+  assert.equal(posterLabel(REVIEW, { showCost: false, locale: "zh-CN" }), "2026 年度回顾分享图：1,235 亿 token");
+});
+
 test("传给画布的说明都是普通字符串,打包后的译文对象不会漏进去", () => {
   for (const note of content().notes) assert.equal(typeof note, "string");
 });
@@ -52,32 +62,106 @@ test("token 一词跟随界面语言", () => {
   assert.deepEqual(content({ locale: "en-US" }).tokens, ["123.5", "B"]);
 });
 
-// 只记录文字的画布:字宽按「字数 × 字号 × 0.6」估,够看出有没有越界。
-function textRecorder() {
-  const drawn = [];
+// 每个字多宽(占字号的比例),由浏览器里量出的平均值略微放宽:英文 0.40–0.44,俄文 0.51–0.53,中日文 1。
+const CJK = /[\u3000-\u9fff\uff00-\uffef]/;
+const CYRILLIC = /[\u0400-\u04ff]/;
+const glyphWidth = (glyph) => (CJK.test(glyph) ? 1 : CYRILLIC.test(glyph) ? 0.53 : 0.45);
+const widthOf = (text, size) => [...text].reduce((sum, glyph) => sum + glyphWidth(glyph), 0) * size;
+
+// 记录文字和色块的画布。
+function recorder() {
+  const [texts, blocks] = [[], []];
   const noop = () => {};
+  const sizeOf = () => Number(/(\d+(?:\.\d+)?)px/.exec(context.font)[1]);
   const context = {
     font: "", textAlign: "left",
-    measureText: (text) => ({ width: [...text].length * Number(/(\d+(?:\.\d+)?)px/.exec(context.font)[1]) * 0.6 }),
-    fillText(text, x) {
+    measureText: (text) => ({ width: widthOf(text, sizeOf()) }),
+    fillText(text, x, y) {
       const { width } = context.measureText(text);
       const left = { left: x, center: x - width / 2, right: x - width }[context.textAlign];
-      drawn.push({ text, left, right: left + width });
+      texts.push({ text, left, right: left + width, y, size: sizeOf() });
     },
+    fillRect: (...block) => { blocks.push([...block, context.fillStyle]); },
     createLinearGradient: () => ({ addColorStop: noop }),
   };
-  for (const name of ["fillRect", "strokeText", "beginPath", "moveTo", "lineTo", "closePath", "fill", "stroke", "save", "restore", "translate", "scale"]) context[name] = noop;
-  return { canvas: { getContext: () => context }, drawn };
+  for (const name of ["strokeText", "beginPath", "moveTo", "lineTo", "arcTo", "closePath", "fill", "stroke", "save", "restore", "translate", "scale"]) context[name] = noop;
+  return { canvas: { getContext: () => context }, texts, blocks };
 }
 
-test("四种语言、两种图案、有没有费用,每个字都在左右边距以内", () => {
+function draw(poster, options) {
+  const { canvas, texts, blocks } = recorder();
+  drawPoster(canvas, poster, options);
+  return { canvas, texts, blocks };
+}
+
+const LOCALES = ["zh-CN", "en-US", "ja-JP", "ru-RU"];
+const messages = Object.fromEntries(LOCALES.map((locale) => [locale, JSON.parse(readFileSync(new URL(`../src/i18n/locales/${locale}.json`, import.meta.url), "utf8"))]));
+const translated = (source, locale) => messages[locale][createHash("sha256").update(source).digest("hex").slice(0, 16)];
+const inLocale = (locale, options, review) => {
+  const poster = content({ locale, ...options }, review);
+  return { ...poster, notes: poster.notes.map((note) => translated(note, locale)) };
+};
+
+test("四种语言、两种图案、有没有费用,每个字都在左右边距以内,说明不碰右边的链接,也不缩到看不清", () => {
   const MARGIN = 60;
   const SLACK = 6;
-  for (const locale of ["zh-CN", "en-US", "ja-JP", "ru-RU"]) for (const figure of POSTER_FIGURES) for (const showCost of [true, false]) {
-    const { canvas, drawn } = textRecorder();
-    drawPoster(canvas, content({ locale, figure, showCost }));
-    assert.ok(drawn.length > 10);
-    const outside = drawn.filter(({ left, right }) => left < MARGIN - SLACK || right > POSTER_SIZE.width - MARGIN + SLACK);
+  const SMALLEST_NOTE = 21;
+  const single = { ...REVIEW, days: days(9) };
+  for (const locale of LOCALES) for (const figure of POSTER_FIGURES) for (const showCost of [true, false]) for (const review of [REVIEW, single]) {
+    const poster = inLocale(locale, { figure, showCost }, review);
+    const { texts } = draw(poster);
+    const outside = texts.filter(({ left, right }) => left < MARGIN - SLACK || right > POSTER_SIZE.width - MARGIN + SLACK);
     assert.deepEqual(outside, [], `${locale} ${figure}`);
+    const notes = poster.notes.map((note) => texts.find(({ text }) => text === note));
+    const rights = ["VibeOne", REPO_LABEL].map((label) => texts.find(({ text }) => text === label));
+    notes.forEach((note, line) => assert.ok(note.right < rights[line].left, `${locale} 第 ${line + 1} 行说明碰到了右边: ${note.text}`));
+    assert.equal(notes[0].size, notes[1].size, "两行说明字号相同");
+    assert.ok(notes[0].size >= SMALLEST_NOTE, `${locale} ${figure} 的说明缩到了 ${notes[0].size.toFixed(1)}`);
   }
+});
+
+test("二维码完整画在标出的仓库区域里,点是整像素,深色底上垫着浅色", () => {
+  const area = { left: REPO_AREA.left * POSTER_SIZE.width, top: REPO_AREA.top * POSTER_SIZE.height };
+  Object.assign(area, { right: area.left + REPO_AREA.width * POSTER_SIZE.width, bottom: area.top + REPO_AREA.height * POSTER_SIZE.height });
+  for (const theme of ["day", "night"]) {
+    const { blocks, texts } = draw(content({ theme }));
+    const code = blocks.filter((block) => block.at(-1) === POSTER_THEMES[theme].code).slice(-CODE_RUNS.length);
+    assert.equal(code.length, CODE_RUNS.length);
+    for (const [x, y, width, height] of code) {
+      assert.ok([x, y, width, height].every(Number.isInteger), `${theme} ${[x, y, width, height]}`);
+      assert.ok(x >= area.left && y >= area.top && x + width <= area.right && y + height <= area.bottom);
+    }
+    const link = texts.find(({ text }) => text === REPO_LABEL);
+    assert.ok(link.left >= area.left && link.y <= area.bottom, "链接文字也在可点区域里");
+  }
+  assert.ok(POSTER_THEMES.night.plate && !POSTER_THEMES.day.plate);
+});
+
+test("报告开头用的图案没有页脚,数字都画在裁剪线以上;放大时画布跟着放大", () => {
+  for (const figure of POSTER_FIGURES) for (const showCost of [true, false]) {
+    const { canvas, texts } = draw(content({ figure, showCost }), { footer: false, scale: 1.5 });
+    assert.deepEqual([canvas.width, canvas.height], [POSTER_SIZE.width * 1.5, heroHeight(figure) * 1.5]);
+    assert.ok(!texts.some(({ text }) => text === REPO_LABEL));
+    const lowest = Math.max(...texts.map(({ y, size }) => y + size * 0.25));
+    assert.ok(lowest <= heroHeight(figure), `${figure} 的数字画到了 ${lowest}`);
+  }
+});
+
+test("报告的底色就是分享图的底色,接起来看不出缝", () => {
+  const css = readFileSync(new URL("../src/style/global.css", import.meta.url), "utf8");
+  const [day, night] = [...css.matchAll(/--atr-canvas: [\d ]+; \/\* (#[0-9A-F]{6}) \*\//g)].map((match) => match[1]);
+  assert.deepEqual([POSTER_THEMES.day.background, POSTER_THEMES.night.background], [day, night]);
+});
+
+test("成品的像素数正好是 Go 侧保存前核对的,页面上排版的大小与样式一致", () => {
+  const go = readFileSync(new URL("../../internal/bridge/usage_annual.go", import.meta.url), "utf8");
+  const sizeOf = (name) => new RegExp(`${name}\\s*=\\s*image\\.Pt\\((\\d+), (\\d+)\\)`).exec(go).slice(1).map(Number);
+  const { image, pdf } = SHEETS;
+  assert.deepEqual(sizeOf("annualPosterSize"), [POSTER_SIZE.width, POSTER_SIZE.height]);
+  assert.equal(image.width * image.scale, sizeOf("annualPosterSize")[0]);
+  assert.deepEqual([Math.round(pdf.width * pdf.scale), Math.round(pdf.height * pdf.scale)], sizeOf("annualPageSize"));
+  const css = readFileSync(new URL("../src/components/usage/annual/annualReport.css", import.meta.url), "utf8");
+  const ruleOf = (selector) => new RegExp(`\\${selector} \\{([^}]*)\\}`).exec(css)[1];
+  assert.match(ruleOf(".ar-image"), new RegExp(`\\bwidth: ${image.width}px`));
+  assert.match(ruleOf(".ar-pdf"), new RegExp(`\\bwidth: ${pdf.width}px;\\s*height: ${pdf.height}px`));
 });

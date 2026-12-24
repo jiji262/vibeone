@@ -2,52 +2,60 @@
 import { computed } from "vue";
 import { monthColumns } from "@/state/annualCharts.js";
 import { compactText, costText, dayText, monthNames, usageTip } from "@/state/annualFormat.js";
+import { legend } from "@/state/annualStory.js";
 import { toneColor } from "@/utils/annualPoster/palette.js";
 
-// 每个月一根柱子,由这个月用过的日子摞成,最早的一天在最下面;颜色与分享图上的同一天一致。
+// 每个月一根横条,由这个月用过的日子接成,最早的一天在最左边;颜色与分享图上的同一天一致。
 const props = defineProps({
   review: { type: Object, required: true },
   view: { type: Object, required: true },
 });
 
-// 最高那根柱子的像素高度,与 annualCharts.css 里 .ar-month-stack 的算法一致。
-const TALLEST = 214;
-// 太薄的格子不描分隔线,否则几条线就把颜色盖没了。
-const MIN_CUT_HEIGHT = 4;
+// 最长那根横条大约有多少像素,由 annualCharts.css 里 .ar-month-stack 的宽度算出。
+const LONGEST = { image: 285, pdf: 470 };
+// 太窄的格子不描分隔线,否则几条线就把颜色盖没了。
+const MIN_CUT_WIDTH = 4;
+const LEGEND_LEVEL = 0.7;
 
-function cellOf(day, column) {
+function cellOf(day, { index, column }) {
   return {
     date: day.date,
-    cut: day.share * column.height * TALLEST >= MIN_CUT_HEIGHT,
+    cut: index > 0 && day.share * column.height * LONGEST[props.view.format] >= MIN_CUT_WIDTH,
     style: { flexGrow: day.share, background: toneColor(props.view, day.tone, day.level) },
     tip: usageTip(dayText(day.date, props.view.locale), day, props.view),
   };
 }
 
-const columns = computed(() => {
+const rows = computed(() => {
   const names = monthNames(props.view.locale);
   return monthColumns(props.review).map((column) => ({
     month: column.month,
     name: names[column.month],
     value: column.tokens ? compactText(column.tokens, props.view.locale) : "",
     cost: costText(column.cost),
-    height: column.height,
-    cells: column.days.map((day) => cellOf(day, column)),
+    share: column.height,
+    cells: column.days.map((day, index) => cellOf(day, { index, column })),
   }));
 });
+const colors = computed(() => legend(props.review).map(({ name, tone }) => ({ name, tone, background: toneColor(props.view, tone, LEGEND_LEVEL) })));
 </script>
 
 <template>
-  <div class="ar-months">
-    <div v-for="column in columns" :key="column.month" class="ar-month" :class="{ 'ar-idle': !column.value }">
-      <div class="ar-month-plot">
-        <span class="ar-month-value">{{ column.value }}</span>
-        <div class="ar-month-stack" :style="{ '--ar-share': column.height }">
-          <i v-for="cell in column.cells" :key="cell.date" :class="{ 'ar-cut': cell.cut }" :style="cell.style" :data-tip="cell.tip"></i>
+  <div>
+    <div class="ar-months">
+      <div v-for="row in rows" :key="row.month" class="ar-month" :class="{ 'ar-idle': !row.value }">
+        <span class="ar-month-name">{{ row.name }}</span>
+        <div class="ar-month-plot">
+          <div class="ar-month-stack" :style="{ '--ar-share': row.share }">
+            <i v-for="cell in row.cells" :key="cell.date" :class="{ 'ar-cut': cell.cut }" :style="cell.style" :data-tip="cell.tip"></i>
+          </div>
+          <span class="ar-month-value">{{ row.value }}</span>
         </div>
+        <span v-if="view.showCost" class="ar-month-cost">{{ row.cost }}</span>
       </div>
-      <span class="ar-month-name">{{ column.name }}</span>
-      <span v-if="view.showCost" class="ar-month-cost">{{ column.cost }}</span>
     </div>
+    <ul v-if="colors.length" class="ar-legend">
+      <li v-for="color in colors" :key="color.tone"><i class="ar-swatch" :style="{ background: color.background }"></i>{{ color.name }}</li>
+    </ul>
   </div>
 </template>

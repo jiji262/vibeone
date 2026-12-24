@@ -1,9 +1,11 @@
 import { compactText, costText, dayText, joinSentences, monthTitle, percentText, tokenWord, weekdayTitle } from "./annualFormat.js";
 import { punchCard } from "./annualCharts.js";
 import { manyTones } from "./annualPoster.js";
+import { monthlyBars } from "./annualSections.js";
 import { OTHER_TONE } from "../utils/annualPoster/palette.js";
 
-// 年度报告里的每一句话。每节的标题就是那张图的结论,note 只补一句看图要知道的事。
+// 年度报告里的每一句话,按节分开,节的名字见 annualSections.js。标题就是那张图的结论,note 只补一句看图要知道的事,
+// 空串表示没什么要补的。
 
 const TOOL_NAMES = { "claude-code": "Claude Code", codex: "Codex", cursor: "Grok Build", other: "其他工具" };
 const PART_NAMES = { cacheRead: "缓存读取", cacheWrite: "缓存写入", input: "新输入", output: "输出" };
@@ -13,6 +15,17 @@ const NOTABLE_STREAK = 3;
 
 export const toolName = (id) => TOOL_NAMES[id] ?? TOOL_NAMES.other;
 export const partName = (id) => PART_NAMES[id];
+
+// 长图开头的图案没有说明,由正文第一句后面补上;PDF 的封面自己带着。
+const FIGURE_CAPTIONS = {
+  rings: { plain: "一圈是一天，越宽用得越多", colored: "一圈是一天，越宽用得越多，颜色是当月用得最多的模型" },
+  feather: { plain: "一根羽枝是一天，越长用得越多", colored: "一根羽枝是一天，越长用得越多，颜色是当月用得最多的模型" },
+};
+
+function leadStory(review, { locale, figure, format }) {
+  const caption = FIGURE_CAPTIONS[figure][manyTones(review) ? "colored" : "plain"];
+  return { title: headLine(review, locale), note: format === "image" ? caption : "" };
+}
 
 function headLine({ days, firstDate, lastDate, totals }, locale) {
   const calls = totals.calls.toLocaleString(locale);
@@ -56,11 +69,12 @@ function hoursStory({ hours, hasCursor }, { locale }) {
   };
 }
 
-function toolsStory({ tools, totals }, { locale }) {
+function toolsStory(review, { locale, format }) {
+  const { tools, totals } = review;
   const [top] = tools;
   return {
     title: tools.length === 1 ? `全部来自 ${toolName(top.id)}` : `${toolName(top.id)} 占 ${percentText(top.tokens, totals.tokens, locale)}`,
-    note: "十二根小柱子是一月到十二月，每一行按自己最高的那个月画。",
+    note: monthlyBars(review, format) ? "十二根小柱子是一月到十二月，每一行按自己最高的那个月画。" : "",
   };
 }
 
@@ -71,12 +85,12 @@ function topModelTitle({ models, topModel }) {
   return named ? `有公开名字的模型里，用得最多的是 ${named.name}` : "没有能公开显示名字的模型";
 }
 
-function modelsStory(review, { locale }) {
-  const hasGrey = review.models.some((model) => model.tone === OTHER_TONE);
-  return {
-    title: topModelTitle(review),
-    note: manyTones(review) ? joinSentences(["颜色和上面的图对应。", hasGrey && "灰色是其余的模型。"], locale) : "",
-  };
+// legend 列出图上出现过的颜色各是哪个模型,从早到晚;只有一种颜色时不用解释,返回空表。
+export function legend(review) {
+  if (!manyTones(review)) return [];
+  const used = new Set(review.days.map((day) => day.tone));
+  const named = review.models.filter(({ tone }) => tone !== OTHER_TONE && used.has(tone)).sort((left, right) => left.tone - right.tone);
+  return [...named.map(({ name, tone }) => ({ name, tone })), ...(used.has(OTHER_TONE) ? [{ name: "其余的模型", tone: OTHER_TONE }] : [])];
 }
 
 function partsStory({ totals }, { locale, showCost }) {
@@ -114,17 +128,18 @@ function sourceNotes({ days, tools, models, hasCursor }, { figure }) {
   ];
 }
 
-// annualStory 返回报告的全部文字。showCost 关掉后,一个字都不提费用。
-export function annualStory(review, { locale, theme, figure, showCost }) {
-  const context = { locale, theme, figure, showCost, tokens: (value) => `${compactText(value, locale)} ${tokenWord(locale)}` };
+// annualStory 返回报告的全部文字。view 是 { locale, theme, figure, showCost, format };showCost 关掉后,一个字都不提费用。
+export function annualStory(review, view) {
+  const { locale, showCost } = view;
+  const context = { ...view, tokens: (value) => `${compactText(value, locale)} ${tokenWord(locale)}` };
   return {
-    head: headLine(review, locale),
+    lead: leadStory(review, context),
     months: monthsStory(review, context),
     calendar: calendarStory(review, context),
     hours: hoursStory(review, context),
     tools: toolsStory(review, context),
-    models: modelsStory(review, context),
+    models: { title: topModelTitle(review), note: "" },
     parts: partsStory(review, context),
-    notes: [...(showCost ? costNotes(review, context) : []), ...sourceNotes(review, context)].filter(Boolean),
+    notes: { title: "怎么算的", note: "", items: [...(showCost ? costNotes(review, context) : []), ...sourceNotes(review, context)].filter(Boolean) },
   };
 }

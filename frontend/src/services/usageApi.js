@@ -119,12 +119,17 @@ function annualResult(value) {
   return { ...result, ...Object.fromEntries(lists) };
 }
 
-// 只传内容与种类;文件名和保存路径都由 Go 侧决定。
+const ANNUAL_FILE_KINDS = ["rings", "feather", "report-image", "report-pdf"];
+
+// 只传图和种类;文件名、保存路径、PDF 里链接的地址都由 Go 侧决定。
 function annualFile(value) {
-  const file = requiredRecord(value, "annual file");
-  if (!["rings", "feather", "report"].includes(file.kind)) throw new TypeError("kind must be rings, feather or report");
-  if (typeof file.content !== "string" || !file.content) throw new TypeError("content must be a non-empty string");
-  return { kind: file.kind, year: file.year, content: file.content };
+  const { kind, year, images, links } = requiredRecord(value, "annual file");
+  if (!ANNUAL_FILE_KINDS.includes(kind)) throw new TypeError("kind is unknown");
+  if (!Array.isArray(images) || images.length === 0 || images.some((image) => typeof image !== "string" || !image)) {
+    throw new TypeError("images must be non-empty strings");
+  }
+  if (!Array.isArray(links)) throw new TypeError("links must be an array");
+  return { kind, year, images, links: links.map(({ page, left, top, width, height }) => ({ page, left, top, width, height })) };
 }
 
 export function createUsageApi(bindings = generatedUsageBindings) {

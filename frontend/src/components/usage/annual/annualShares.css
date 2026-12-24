@@ -1,53 +1,85 @@
 /* 年度报告里的工具与模型表、token 构成。写法上的约束见 annualReport.css 开头。 */
 
 /* ── 工具与模型 ── */
+/* 数字列定宽:工具表和模型表上下的列才对得齐。宽度够放最长的俄文单位和带加号的金额。 */
 .ar-shares {
   width: 100%;
-  border-collapse: collapse;
+  table-layout: fixed;
+  border-collapse: separate;
   border-spacing: 0;
   font-variant-numeric: tabular-nums;
 }
 .ar-shares th,
 .ar-shares td {
-  padding: 7px 0 7px 24px;
-  border-bottom: 1px solid rgb(var(--atr-grid));
+  padding: 0 0 0 16px;
   color: rgb(var(--atr-ink));
   font-weight: 400;
   text-align: right;
   vertical-align: bottom;
   white-space: nowrap;
 }
-.ar-shares thead th,
-.ar-shares thead td {
-  padding-bottom: 6px;
-  border-bottom-color: rgb(var(--atr-axis));
-  color: rgb(var(--atr-ink-2));
-  font-size: 12.5px;
-}
 .ar-shares tr > :first-child {
   padding-left: 0;
   text-align: left;
 }
+.ar-shares thead th {
+  padding-bottom: 6px;
+  color: rgb(var(--atr-ink-2));
+  font-size: 12px;
+}
 .ar-shares tbody th {
   font-weight: 500;
 }
-.ar-shares:not(.ar-shares-plain) tr > :nth-child(2) {
-  width: 62%;
+.ar-shares .ar-long {
+  white-space: normal;
 }
-.ar-shares-plain {
-  max-width: 560px;
+.ar-shares-token {
+  width: 94px;
 }
-.ar-shares tbody tr:last-child > * {
-  border-bottom-color: transparent;
+.ar-shares-percent {
+  width: 66px;
+}
+.ar-shares-cost {
+  width: 84px;
+}
+.ar-shares-months-column {
+  width: 268px;
+}
+
+/* 长图:名字和数字一行,下面一根横条按用量的比例画 */
+.ar-shares-bars tbody tr:not(.ar-share-line) > * {
+  padding-top: 11px;
+}
+.ar-share-line td {
+  padding-top: 5px;
+  line-height: 0;
+}
+.ar-share-line i {
+  height: 7px;
+  min-width: 2px;
+  border-radius: 0 3px 3px 0;
+}
+
+/* PDF:中间是十二个月的小柱子 */
+.ar-shares-months thead > tr > * {
+  border-bottom: 1px solid rgb(var(--atr-hairline-strong));
+}
+.ar-shares-months tbody > tr > * {
+  padding-top: 5px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid rgb(var(--atr-hairline));
+}
+.ar-shares-months tbody tr:last-child > * {
+  border-bottom: 0;
 }
 .ar-bars {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 5px;
+  gap: 4px;
   align-items: end;
 }
 .ar-shares tbody .ar-bars {
-  height: 30px;
+  height: 23px;
 }
 .ar-bars > span {
   display: flex;
@@ -65,7 +97,10 @@
 .ar-parts-bar {
   display: flex;
   gap: 2px;
-  height: 44px;
+  height: 36px;
+}
+.ar-pdf .ar-parts-bar {
+  height: 28px;
 }
 .ar-parts-bar i {
   flex: 0 1 0;
@@ -84,10 +119,13 @@
   background: rgb(var(--atr-chart-out));
 }
 .ar .ar-parts-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px 56px;
-  margin-top: 18px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 24px;
+  margin-top: 16px;
+}
+.ar-pdf .ar-parts-list {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 .ar-parts-list dt {
   display: flex;
@@ -95,73 +133,18 @@
   align-items: center;
   color: rgb(var(--atr-ink-2));
 }
-.ar-parts-list dt i {
-  width: 11px;
-  height: 11px;
-  border-radius: 3px;
-}
 .ar-parts-list dd {
   color: rgb(var(--atr-ink));
-  font-size: 21px;
+  font-size: 20px;
   font-weight: 600;
-  line-height: 1.45;
+  line-height: 1.4;
+}
+.ar-pdf .ar-parts-list dd {
+  font-size: 18px;
 }
 .ar-parts-list dd span {
-  margin-left: 9px;
+  margin-left: 8px;
   color: rgb(var(--atr-ink-2));
-  font-size: 14.5px;
+  font-size: 13.5px;
   font-weight: 400;
-}
-
-/* 放不下十二个月份名,隔两个月标一个 */
-@media (max-width: 1260px) {
-  .ar-shares thead .ar-bars > span:not(:nth-child(3n + 1)) {
-    visibility: hidden;
-  }
-}
-
-@media (max-width: 1080px) {
-  .ar-shares th,
-  .ar-shares td {
-    padding-left: 14px;
-  }
-  .ar-shares:not(.ar-shares-plain) tr > :nth-child(2) {
-    width: 48%;
-  }
-  .ar-shares .ar-long {
-    min-width: 130px;
-    white-space: normal;
-  }
-}
-
-@media (max-width: 860px) {
-  .ar-shares thead .ar-bars > span:not(:nth-child(6n + 1)) {
-    visibility: hidden;
-  }
-}
-
-@media (max-width: 640px) {
-  .ar-bars-note {
-    display: none;
-  }
-  .ar-shares:not(.ar-shares-plain) tr > :nth-child(2) {
-    display: none;
-  }
-  .ar-shares th,
-  .ar-shares td {
-    padding-left: 10px;
-  }
-  .ar-shares tbody th {
-    white-space: normal;
-    word-break: break-word;
-  }
-  .ar-toned::before {
-    display: inline-block;
-    width: 10px;
-    height: 10px;
-    margin-right: 8px;
-    border-radius: 3px;
-    background: var(--ar-tone);
-    content: "";
-  }
 }

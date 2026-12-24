@@ -1,15 +1,29 @@
-/* 年度报告的版面、开头与说明;图表在 annualCharts.css 与 annualShares.css。三份在页面里正常引入,存成网页时原文内嵌,所以:
-   颜色只取 --atr-* 变量(存文件时按当前主题写进 :root),不依赖 tailwind 与它的样式重置。 */
+/* 年度报告的成品版面:图片是一张 540 宽的长图(存成 1080 像素),PDF 是 794×1123 的 A4 页。
+   存下的文件由 utils/annualPaint.js 照着页面上排好的样子画,能用哪些样式见它的开头;悬停文字和预览的投影不进成品。
+   颜色只取 --atr-* 变量,深浅由 data-theme 定,不跟着应用的主题走。图表在 annualCharts.css 与 annualShares.css。 */
 .ar {
-  --ar-dot: 28px;
-  display: grid;
-  gap: 60px;
-  padding: 44px 48px 36px;
+  position: relative;
+  box-sizing: border-box;
+  flex: none;
+  background: rgb(var(--atr-canvas));
   color: rgb(var(--atr-ink-1));
-  font-size: 14.5px;
   line-height: 1.6;
+  overflow-wrap: anywhere;
 }
-.ar h2,
+.ar-image {
+  --ar-dot: 16px;
+  width: 540px;
+  font-size: 14.5px;
+}
+.ar-pdf {
+  --ar-dot: 20px;
+  display: flex;
+  flex-direction: column;
+  width: 794px;
+  height: 1123px;
+  padding: 56px 58px 0;
+  font-size: 13.5px;
+}
 .ar h3,
 .ar p,
 .ar ul,
@@ -17,78 +31,172 @@
 .ar dd {
   margin: 0;
   padding: 0;
+  list-style: none;
 }
 .ar i {
   display: block;
   font-style: normal;
 }
+/* 标题和开头那句,中文、日文只在标点处换行,一个词不拆到两行 */
+.ar h3,
+.ar .ar-lead {
+  word-break: keep-all;
+  text-wrap: balance;
+}
 .ar h3 {
   color: rgb(var(--atr-ink));
-  font-size: 23px;
+  font-size: 20px;
   font-weight: 600;
   line-height: 1.35;
   letter-spacing: -0.01em;
 }
-.ar section {
-  min-width: 0;
-}
-.ar section > :last-child {
-  margin-top: 24px;
-}
 .ar-note {
-  max-width: 46em;
   color: rgb(var(--atr-ink-2));
+  text-wrap: pretty;
 }
 .ar h3 + .ar-note {
-  margin-top: 5px;
+  margin-top: 4px;
+}
+.ar-chart {
+  margin-top: 18px;
 }
 
-/* ── 开头:年份、token、费用;分享图只在存下的网页里有 ── */
-.ar-head {
+/* ── 预览:几页竖着排开,投影和圆角只在页面上有 ── */
+.ar-sheets {
   display: flex;
-  gap: 48px;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
+  gap: 28px;
+  margin: 0 auto;
+  transform-origin: 0 0;
 }
-.ar .ar-year {
-  color: rgb(var(--atr-ink-2));
-  font-size: 23px;
-  font-weight: 600;
-  line-height: 1.3;
-}
-.ar .ar-totals {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 52px;
-  align-items: baseline;
-  margin: 2px 0 14px;
-  color: rgb(var(--atr-ink));
-  line-height: 1.15;
-}
-.ar-totals > span {
-  white-space: nowrap;
-}
-.ar-totals b {
-  font-size: 60px;
-  font-weight: 600;
-  letter-spacing: -0.025em;
-}
-.ar-totals small {
-  margin-left: 10px;
-  font-size: 25px;
-  font-weight: 500;
-}
-.ar-poster:empty {
-  display: none;
-}
-.ar-poster img {
-  display: block;
-  width: 300px;
-  border-radius: 14px;
+.ar-sheets > .ar {
+  border-radius: 12px;
   box-shadow: 0 0 0 1px rgb(var(--atr-hairline)), 0 18px 40px -18px rgb(var(--atr-shadow) / 0.35);
 }
+.ar-image > .ar-figure {
+  border-radius: 12px 12px 0 0;
+}
 
-/* ── 悬停文字:只用 CSS,存下的网页里一样能用 ── */
+/* ── 开头的图案:长图里只有图案和数字,PDF 里是整张分享图做封面 ── */
+.ar-figure {
+  display: block;
+  width: 100%;
+}
+/* 分享图是 3:4,比 A4 矮一点:底色相同,上下各留一条也看不出接缝。 */
+.ar-cover {
+  justify-content: center;
+  padding: 0;
+}
+.ar-cover-art {
+  position: relative;
+}
+.ar-cover-link {
+  position: absolute;
+}
+
+.ar-body {
+  display: flex;
+  flex-direction: column;
+}
+.ar-body > * {
+  flex: none;
+}
+.ar-image .ar-body {
+  gap: 46px;
+  padding: 14px 28px 44px;
+}
+.ar-pdf .ar-body {
+  flex: 1 1 0;
+  min-height: 0;
+}
+.ar-lead {
+  color: rgb(var(--atr-ink));
+  font-size: 20px;
+  line-height: 1.5;
+}
+.ar-lead + .ar-note {
+  margin-top: 10px;
+}
+
+/* ── 怎么算的 ── */
+.ar .ar-notes {
+  display: grid;
+  gap: 4px 40px;
+  margin-top: 10px;
+  color: rgb(var(--atr-ink-2));
+  font-size: 12.5px;
+}
+.ar-pdf .ar-notes {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  font-size: 11.5px;
+}
+
+/* ── 落款:长图的结尾、PDF 每页的页脚 ── */
+.ar-brand {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  color: rgb(var(--atr-ink));
+  font-weight: 600;
+}
+.ar-mark {
+  width: 2.1em;
+  height: 0.78em;
+}
+.ar-mark-side {
+  fill: rgb(var(--atr-ink-2));
+}
+.ar-mark-beat {
+  fill: rgb(var(--atr-accent));
+}
+.ar-colophon {
+  display: flex;
+  gap: 24px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 28px;
+  padding: 28px 0 34px;
+  border-top: 1px solid rgb(var(--atr-hairline-strong));
+  color: rgb(var(--atr-ink-2));
+}
+.ar-colophon .ar-brand {
+  font-size: 19px;
+}
+.ar-colophon p + p {
+  margin-top: 5px;
+}
+.ar-colophon .ar-repo {
+  color: rgb(var(--atr-ink));
+}
+/* 边长是「点数 × 整数」,存成图时每个点都落在整像素上。 */
+.ar-code {
+  flex: none;
+  width: 116px;
+  height: 116px;
+}
+[data-theme="night"] .ar-code {
+  width: 111px;
+  height: 111px;
+  border-radius: 10px;
+}
+.ar-page-foot {
+  display: flex;
+  flex: none;
+  gap: 16px;
+  align-items: center;
+  height: 68px;
+  color: rgb(var(--atr-ink-2));
+  font-size: 11.5px;
+}
+.ar-page-foot .ar-repo {
+  margin-left: auto;
+}
+.ar-page-number {
+  min-width: 2.6em;
+  text-align: right;
+}
+
+/* ── 悬停文字:只在页面上有,不进成品 ── */
 .ar [data-tip] {
   position: relative;
 }
@@ -116,75 +224,4 @@
   right: 0;
   left: auto;
   transform: none;
-}
-
-/* ── 怎么算的 ── */
-.ar-foot {
-  padding-top: 24px;
-  border-top: 1px solid rgb(var(--atr-hairline));
-  color: rgb(var(--atr-ink-2));
-  font-size: 13px;
-}
-.ar .ar-foot h3 {
-  margin-bottom: 8px;
-  font-size: 14.5px;
-}
-.ar-foot ul {
-  columns: 2;
-  column-gap: 56px;
-  list-style: none;
-}
-.ar-foot li {
-  margin-bottom: 4px;
-  break-inside: avoid;
-}
-
-@media (max-width: 1080px) {
-  .ar {
-    --ar-dot: 20px;
-    gap: 52px;
-    padding: 34px 30px 30px;
-  }
-  .ar-totals b {
-    font-size: 46px;
-  }
-}
-
-@media (max-width: 980px) {
-  .ar {
-    --ar-dot: 15px;
-  }
-}
-
-/* 存下的网页在手机上打开时 */
-@media (max-width: 640px) {
-  .ar {
-    --ar-dot: 12px;
-    gap: 44px;
-    padding: 26px 18px 24px;
-  }
-  .ar h3 {
-    font-size: 20px;
-  }
-  .ar-head {
-    flex-direction: column-reverse;
-    gap: 24px;
-    align-items: stretch;
-  }
-  .ar-poster img {
-    width: 100%;
-  }
-  .ar-foot ul {
-    columns: 1;
-  }
-}
-
-@media print {
-  .ar {
-    print-color-adjust: exact;
-    -webkit-print-color-adjust: exact;
-  }
-  .ar section {
-    break-inside: avoid;
-  }
 }

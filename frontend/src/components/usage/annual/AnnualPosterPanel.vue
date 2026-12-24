@@ -5,18 +5,19 @@ import SegmentedControl from "@/components/ui/SegmentedControl.vue";
 import Switch from "@/components/ui/Switch.vue";
 import { copySheet, usePosterSheets } from "@/composables/usePosterSheets";
 import { useLocale } from "@/i18n/runtime";
+import { posterLabel } from "@/state/annualPoster.js";
 import { POSTER_THEMES } from "@/utils/annualPoster/palette.js";
 
-// 分享图:左边是要存下的那张,右边选图案、底色、要不要带费用。
+// 分享图:左边是要存下的那张,右边选图案、底色、要不要带费用。这三样完整报告也跟着用。
 const props = defineProps({
   review: { type: Object, required: true },
-  // 选中的图案,rings 或 feather;报告的颜色也跟着它
-  figure: { type: String, required: true },
+  figure: { type: String, required: true }, // rings 或 feather
+  theme: { type: String, required: true }, // night 或 day,与应用的主题无关
   showCost: { type: Boolean, required: true },
-  // 正在保存的种类:rings、feather、report,空串表示没有
+  // 正在保存的种类,空串表示没有
   saving: { type: String, default: "" },
 });
-const emit = defineEmits(["update:figure", "update:showCost", "save-poster", "save-report"]);
+const emit = defineEmits(["update:figure", "update:theme", "update:showCost", "save"]);
 
 const FIGURE_OPTIONS = [
   { value: "rings", label: "年轮" },
@@ -31,11 +32,9 @@ const PREVIEW_WIDTH = 440;
 const THUMB_WIDTH = 132;
 
 const { locale } = useLocale();
-const theme = ref("night");
-const { sheets, version } = usePosterSheets(() => ({
-  review: props.review, theme: theme.value, showCost: props.showCost, locale: locale.value,
-}));
-const paper = computed(() => ({ background: POSTER_THEMES[theme.value].background }));
+const look = computed(() => ({ theme: props.theme, showCost: props.showCost, locale: locale.value }));
+const { sheets, version } = usePosterSheets(() => ({ review: props.review, ...look.value }));
+const paper = computed(() => ({ background: POSTER_THEMES[props.theme].background }));
 
 const previewRef = ref(null);
 const thumbs = {};
@@ -46,7 +45,7 @@ watch([version, () => props.figure], () => {
   for (const { value } of FIGURE_OPTIONS) copySheet(thumbs[value], sheets[value], THUMB_WIDTH);
 }, { flush: "post" });
 
-const picture = () => ({ figure: props.figure, dataUrl: sheets[props.figure].toDataURL("image/png") });
+const makeContent = () => ({ images: [sheets[props.figure].toDataURL("image/png").split(",")[1]], links: [] });
 </script>
 
 <template>
@@ -56,7 +55,7 @@ const picture = () => ({ figure: props.figure, dataUrl: sheets[props.figure].toD
         :key="`${figure}-${review.year}`"
         ref="previewRef"
         role="img"
-        :aria-label="`${review.year} 年度回顾分享图`"
+        :aria-label="posterLabel(review, look)"
         class="annual-poster block w-full"
         :class="`annual-poster-${figure}`"
       ></canvas>
@@ -87,21 +86,18 @@ const picture = () => ({ figure: props.figure, dataUrl: sheets[props.figure].toD
       <div class="flex max-w-[360px] flex-col gap-4 text-[14.5px] text-ink">
         <div class="flex min-h-[36px] items-center justify-between gap-6">
           <span>底色</span>
-          <SegmentedControl v-model="theme" :options="THEME_OPTIONS" aria-label="底色" />
+          <SegmentedControl :model-value="theme" :options="THEME_OPTIONS" aria-label="底色" @update:model-value="emit('update:theme', $event)" />
         </div>
         <div class="flex min-h-[36px] items-center justify-between gap-6">
-          <span>显示费用<span class="block text-[13px] text-ink-2">图片和报告都跟着变</span></span>
+          <span>显示费用</span>
           <Switch bare label="显示费用" :enabled="showCost" @change="emit('update:showCost', $event)" />
         </div>
       </div>
 
       <div class="flex flex-col gap-3.5">
-        <div class="flex flex-wrap gap-3">
-          <Button variant="primary" size="lg" :disabled="Boolean(saving) || !version" @click="emit('save-poster', picture())">
-            {{ saving === figure ? "保存中…" : "保存图片…" }}
-          </Button>
-          <Button size="lg" :disabled="Boolean(saving) || !version" @click="emit('save-report', picture())">
-            {{ saving === "report" ? "保存中…" : "保存报告…" }}
+        <div>
+          <Button variant="primary" size="lg" :disabled="Boolean(saving) || !version" @click="emit('save', { kind: figure, makeContent })">
+            {{ saving === figure ? "保存中…" : "保存分享图…" }}
           </Button>
         </div>
         <p class="max-w-[30em] text-[13px] leading-[1.65] text-ink-2">

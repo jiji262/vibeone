@@ -274,6 +274,18 @@
         }
       ]
     },
+    "0476c86834746bb6": {
+      "source": "项目二维码",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/annual/AnnualFoot.vue",
+          "line": 39,
+          "column": 123
+        }
+      ]
+    },
     "0488d8fddd952d28": {
       "source": "缓存写",
       "kind": "text",
@@ -546,7 +558,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 97,
+          "line": 111,
           "column": 75
         }
       ]
@@ -1062,7 +1074,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 98,
+          "line": 112,
           "column": 33
         }
       ]
@@ -1242,18 +1254,6 @@
           "file": "src/components/settings/ConfigBackupSection.vue",
           "line": 64,
           "column": 21
-        }
-      ]
-    },
-    "16ebf8d3114f6c6f": {
-      "source": "{0} 年度回顾分享图",
-      "kind": "template",
-      "placeholders": 1,
-      "refs": [
-        {
-          "file": "src/components/usage/annual/AnnualPosterPanel.vue",
-          "line": 59,
-          "column": 22
         }
       ]
     },
@@ -1746,6 +1746,18 @@
         }
       ]
     },
+    "1d9f1e74751e0cb1": {
+      "source": "免费开源，扫码看项目",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/annual/AnnualFoot.vue",
+          "line": 35,
+          "column": 12
+        }
+      ]
+    },
     "1dba0377e5bdf713": {
       "source": "Token 总量",
       "kind": "text",
@@ -1819,7 +1831,7 @@
         },
         {
           "file": "src/state/annualStory.js",
-          "line": 9,
+          "line": 11,
           "column": 33
         }
       ]
@@ -2307,18 +2319,6 @@
         }
       ]
     },
-    "236793b9cc0dd2a7": {
-      "source": "保存图片…",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/usage/annual/AnnualPosterPanel.vue",
-          "line": 101,
-          "column": 16
-        }
-      ]
-    },
     "2374e5d33f7e02ca": {
       "source": "接入方式",
       "kind": "text",
@@ -2365,7 +2365,7 @@
       "refs": [
         {
           "file": "src/views/AnnualReview.vue",
-          "line": 57,
+          "line": 42,
           "column": 71
         },
         {
@@ -2510,6 +2510,18 @@
         }
       ]
     },
+    "269533d57655c358": {
+      "source": "{0} 年度回顾分享图：{1}",
+      "kind": "template",
+      "placeholders": 2,
+      "refs": [
+        {
+          "file": "src/state/annualPoster.js",
+          "line": 19,
+          "column": 54
+        }
+      ]
+    },
     "26a3855aed1d8d17": {
       "source": "服务未启动",
       "kind": "text",
@@ -2599,7 +2611,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 19,
+          "line": 32,
           "column": 33
         }
       ]
@@ -2861,6 +2873,18 @@
         }
       ]
     },
+    "2b665336850e2b3a": {
+      "source": "报告格式",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/annual/AnnualReportPanel.vue",
+          "line": 39,
+          "column": 68
+        }
+      ]
+    },
     "2b8542d51b8aecb4": {
       "source": "私有端点未返回可用模型,请稍后重试。",
       "kind": "text",
@@ -2926,7 +2950,7 @@
       "refs": [
         {
           "file": "src/components/usage/annual/AnnualPosterPanel.vue",
-          "line": 108,
+          "line": 104,
           "column": 1
         }
       ]
@@ -3040,8 +3064,8 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/state/annualPoster.js",
-          "line": 7,
+          "file": "src/state/annualStory.js",
+          "line": 22,
           "column": 48
         }
       ]
@@ -3354,6 +3378,18 @@
         }
       ]
     },
+    "31eefb94d798456a": {
+      "source": "{0} 年度回顾",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/components/usage/annual/AnnualFoot.vue",
+          "line": 14,
+          "column": 30
+        }
+      ]
+    },
     "3275d7e70bbdc3d5": {
       "source": "{0} 的 {1}",
       "kind": "template",
@@ -3400,7 +3436,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 20,
+          "line": 33,
           "column": 10
         }
       ]
@@ -3424,7 +3460,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 54,
+          "line": 67,
           "column": 9
         }
       ]
@@ -3448,7 +3484,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 24,
+          "line": 37,
           "column": 28
         }
       ]
@@ -3710,6 +3746,18 @@
         }
       ]
     },
+    "38318cc69598c86e": {
+      "source": "完整报告",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/annual/AnnualReportPanel.vue",
+          "line": 35,
+          "column": 76
+        }
+      ]
+    },
     "3854a68c13c28b3c": {
       "source": "先确认对应关系",
       "kind": "text",
@@ -3741,7 +3789,7 @@
       "refs": [
         {
           "file": "src/components/usage/annual/AnnualPosterPanel.vue",
-          "line": 22,
+          "line": 23,
           "column": 28
         }
       ]
@@ -3787,7 +3835,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 40,
+          "line": 53,
           "column": 53
         }
       ]
@@ -4486,7 +4534,7 @@
       "refs": [
         {
           "file": "src/views/AnnualReview.vue",
-          "line": 85,
+          "line": 70,
           "column": 1
         }
       ]
@@ -4729,6 +4777,18 @@
         }
       ]
     },
+    "48b03d224672eb7a": {
+      "source": "其余的模型",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/annualStory.js",
+          "line": 93,
+          "column": 99
+        }
+      ]
+    },
     "490f3d44a6a6902b": {
       "source": "遇到冲突会保留原设置并停止写入。停止服务时，只有代理仍指向本机中继，才会移除与写入值相符的项。",
       "kind": "text",
@@ -4784,7 +4844,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 43,
+          "line": 56,
           "column": 11
         }
       ]
@@ -4873,7 +4933,7 @@
       "refs": [
         {
           "file": "src/views/AnnualReview.vue",
-          "line": 59,
+          "line": 44,
           "column": 87
         },
         {
@@ -5072,18 +5132,6 @@
         }
       ]
     },
-    "4ef373ebd7ba7ce9": {
-      "source": "图片和报告都跟着变",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/usage/annual/AnnualPosterPanel.vue",
-          "line": 93,
-          "column": 64
-        }
-      ]
-    },
     "4effa42bc05a8aef": {
       "source": "Grok Build 账号（可选）",
       "kind": "text",
@@ -5139,7 +5187,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 52,
+          "line": 65,
           "column": 12
         }
       ]
@@ -5269,7 +5317,7 @@
       "refs": [
         {
           "file": "src/views/AnnualReview.vue",
-          "line": 75,
+          "line": 60,
           "column": 16
         }
       ]
@@ -5536,7 +5584,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 9,
+          "line": 11,
           "column": 68
         }
       ]
@@ -5548,7 +5596,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 92,
+          "line": 106,
           "column": 58
         }
       ]
@@ -6097,8 +6145,20 @@
         },
         {
           "file": "src/state/annualStory.js",
-          "line": 9,
+          "line": 11,
           "column": 53
+        }
+      ]
+    },
+    "60f0d8b82f34ec16": {
+      "source": "一圈是一天，颜色是当月用得最多的模型",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/annualPoster.js",
+          "line": 6,
+          "column": 44
         }
       ]
     },
@@ -6111,6 +6171,18 @@
           "file": "src/components/clients/steps/StepApply.vue",
           "line": 40,
           "column": 7
+        }
+      ]
+    },
+    "6122ef8055a361be": {
+      "source": "保存分享图…",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/annual/AnnualPosterPanel.vue",
+          "line": 100,
+          "column": 16
         }
       ]
     },
@@ -6285,7 +6357,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 110,
+          "line": 124,
           "column": 58
         }
       ]
@@ -6564,7 +6636,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 42,
+          "line": 55,
           "column": 12
         }
       ]
@@ -6653,7 +6725,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 71,
+          "line": 85,
           "column": 53
         }
       ]
@@ -6795,6 +6867,18 @@
         }
       ]
     },
+    "6bbf22ad8b79bb1e": {
+      "source": "图案、底色和费用跟分享图选的一样。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/annual/AnnualReportPanel.vue",
+          "line": 36,
+          "column": 50
+        }
+      ]
+    },
     "6c12081b2870d0c0": {
       "source": "添加一个 OpenAI 兼容的渠道",
       "kind": "text",
@@ -6814,7 +6898,7 @@
       "refs": [
         {
           "file": "src/views/AnnualReview.vue",
-          "line": 75,
+          "line": 60,
           "column": 16
         }
       ]
@@ -6944,7 +7028,7 @@
       "refs": [
         {
           "file": "src/views/AnnualReview.vue",
-          "line": 77,
+          "line": 62,
           "column": 88
         }
       ]
@@ -7167,6 +7251,11 @@
           "file": "src/state/annualPoster.js",
           "line": 7,
           "column": 21
+        },
+        {
+          "file": "src/state/annualStory.js",
+          "line": 22,
+          "column": 21
         }
       ]
     },
@@ -7273,7 +7362,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 62,
+          "line": 76,
           "column": 33
         }
       ]
@@ -7427,7 +7516,7 @@
       "refs": [
         {
           "file": "src/views/AnnualReview.vue",
-          "line": 73,
+          "line": 58,
           "column": 95
         }
       ]
@@ -7932,8 +8021,8 @@
       "refs": [
         {
           "file": "src/components/usage/annual/AnnualShares.vue",
-          "line": 56,
-          "column": 41
+          "line": 59,
+          "column": 64
         },
         {
           "file": "src/components/usage/local/DonutCard.vue",
@@ -8305,8 +8394,8 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/state/annualPoster.js",
-          "line": 6,
+          "file": "src/state/annualStory.js",
+          "line": 21,
           "column": 44
         }
       ]
@@ -8566,7 +8655,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 96,
+          "line": 110,
           "column": 5
         }
       ]
@@ -8602,7 +8691,7 @@
       "refs": [
         {
           "file": "src/components/usage/annual/AnnualPosterPanel.vue",
-          "line": 23,
+          "line": 24,
           "column": 30
         }
       ]
@@ -8835,7 +8924,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 31,
+          "line": 44,
           "column": 7
         }
       ]
@@ -8883,7 +8972,7 @@
       "refs": [
         {
           "file": "src/views/AnnualReview.vue",
-          "line": 82,
+          "line": 67,
           "column": 1
         }
       ]
@@ -9244,15 +9333,15 @@
         }
       ]
     },
-    "95563d39478ae5e7": {
-      "source": "灰色是其余的模型。",
-      "kind": "text",
-      "placeholders": 0,
+    "951b3c5dd6d00b5a": {
+      "source": "{0} 年度回顾分享图：{1}，{2}",
+      "kind": "template",
+      "placeholders": 3,
       "refs": [
         {
-          "file": "src/state/annualStory.js",
-          "line": 78,
-          "column": 71
+          "file": "src/state/annualPoster.js",
+          "line": 19,
+          "column": 17
         }
       ]
     },
@@ -9391,8 +9480,8 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 63,
-          "column": 11
+          "line": 77,
+          "column": 41
         }
       ]
     },
@@ -9499,7 +9588,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 33,
+          "line": 46,
           "column": 28
         }
       ]
@@ -9667,7 +9756,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 29,
+          "line": 42,
           "column": 12
         }
       ]
@@ -9840,7 +9929,7 @@
       "refs": [
         {
           "file": "src/components/usage/annual/AnnualPosterPanel.vue",
-          "line": 66,
+          "line": 65,
           "column": 30
         }
       ]
@@ -9929,7 +10018,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 69,
+          "line": 83,
           "column": 24
         }
       ]
@@ -10071,7 +10160,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 62,
+          "line": 76,
           "column": 62
         }
       ]
@@ -10082,9 +10171,9 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/components/usage/annual/AnnualReport.vue",
-          "line": 82,
-          "column": 11
+          "file": "src/state/annualStory.js",
+          "line": 143,
+          "column": 21
         }
       ]
     },
@@ -10343,7 +10432,7 @@
       "refs": [
         {
           "file": "src/components/usage/annual/AnnualPosterPanel.vue",
-          "line": 26,
+          "line": 27,
           "column": 28
         }
       ]
@@ -10379,13 +10468,13 @@
       "refs": [
         {
           "file": "src/components/usage/annual/AnnualPosterPanel.vue",
-          "line": 89,
+          "line": 88,
           "column": 17
         },
         {
           "file": "src/components/usage/annual/AnnualPosterPanel.vue",
-          "line": 90,
-          "column": 70
+          "line": 89,
+          "column": 75
         }
       ]
     },
@@ -10488,7 +10577,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 99,
+          "line": 113,
           "column": 20
         }
       ]
@@ -10565,7 +10654,7 @@
       "refs": [
         {
           "file": "src/components/usage/annual/AnnualPosterPanel.vue",
-          "line": 27,
+          "line": 28,
           "column": 26
         }
       ]
@@ -10746,18 +10835,6 @@
           "file": "src/components/settings/OpenSourceNotices.vue",
           "line": 34,
           "column": 13
-        }
-      ]
-    },
-    "ad9747deab0974da": {
-      "source": "VibeOne {0} 年度回顾",
-      "kind": "template",
-      "placeholders": 1,
-      "refs": [
-        {
-          "file": "src/views/AnnualReview.vue",
-          "line": 40,
-          "column": 14
         }
       ]
     },
@@ -10951,6 +11028,18 @@
         }
       ]
     },
+    "b03bdec22f45fd90": {
+      "source": "一根羽枝是一天，颜色是当月用得最多的模型",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/annualPoster.js",
+          "line": 7,
+          "column": 48
+        }
+      ]
+    },
     "b06325c5660f0c29": {
       "source": "直连",
       "kind": "text",
@@ -11100,7 +11189,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 105,
+          "line": 119,
           "column": 12
         }
       ]
@@ -11401,7 +11490,7 @@
         },
         {
           "file": "src/views/AnnualReview.vue",
-          "line": 69,
+          "line": 54,
           "column": 35
         }
       ]
@@ -11733,7 +11822,7 @@
       "refs": [
         {
           "file": "src/views/AnnualReview.vue",
-          "line": 62,
+          "line": 47,
           "column": 72
         }
       ]
@@ -11759,18 +11848,6 @@
           "file": "src/state/clientUiSelectors.js",
           "line": 31,
           "column": 10
-        }
-      ]
-    },
-    "c0955172db1abc5d": {
-      "source": "颜色和上面的图对应。",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/state/annualStory.js",
-          "line": 78,
-          "column": 46
         }
       ]
     },
@@ -11805,7 +11882,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 39,
+          "line": 52,
           "column": 19
         }
       ]
@@ -12080,7 +12157,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 24,
+          "line": 37,
           "column": 52
         }
       ]
@@ -12360,7 +12437,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 71,
+          "line": 85,
           "column": 18
         }
       ]
@@ -12581,8 +12658,8 @@
       "refs": [
         {
           "file": "src/components/usage/annual/AnnualShares.vue",
-          "line": 55,
-          "column": 25
+          "line": 58,
+          "column": 51
         }
       ]
     },
@@ -12747,7 +12824,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 111,
+          "line": 125,
           "column": 18
         }
       ]
@@ -12800,7 +12877,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 104,
+          "line": 118,
           "column": 10
         }
       ]
@@ -13214,6 +13291,11 @@
           "file": "src/state/annualPoster.js",
           "line": 6,
           "column": 19
+        },
+        {
+          "file": "src/state/annualStory.js",
+          "line": 21,
+          "column": 19
         }
       ]
     },
@@ -13236,12 +13318,12 @@
       "refs": [
         {
           "file": "src/components/usage/annual/AnnualPosterPanel.vue",
-          "line": 93,
+          "line": 92,
           "column": 17
         },
         {
           "file": "src/components/usage/annual/AnnualPosterPanel.vue",
-          "line": 94,
+          "line": 93,
           "column": 24
         }
       ]
@@ -13439,6 +13521,18 @@
         }
       ]
     },
+    "d8ba70e233e6b7e4": {
+      "source": "长图",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/annual/AnnualReportPanel.vue",
+          "line": 17,
+          "column": 28
+        }
+      ]
+    },
     "d8dd1df683793bcb": {
       "source": "~/.codex/config.toml 的 [otel] 段（与接管无关）",
       "kind": "text",
@@ -13542,7 +13636,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 8,
+          "line": 10,
           "column": 97
         }
       ]
@@ -13606,9 +13700,9 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/components/usage/annual/AnnualPosterPanel.vue",
-          "line": 104,
-          "column": 16
+          "file": "src/components/usage/annual/AnnualReportPanel.vue",
+          "line": 41,
+          "column": 14
         }
       ]
     },
@@ -13706,7 +13800,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 86,
+          "line": 100,
           "column": 53
         }
       ]
@@ -13996,9 +14090,9 @@
       "placeholders": 0,
       "refs": [
         {
-          "file": "src/components/usage/annual/AnnualReport.vue",
-          "line": 28,
-          "column": 100
+          "file": "src/components/usage/annual/AnnualSection.vue",
+          "line": 22,
+          "column": 83
         }
       ]
     },
@@ -14735,7 +14829,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 112,
+          "line": 126,
           "column": 41
         }
       ]
@@ -14997,7 +15091,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 55,
+          "line": 68,
           "column": 9
         }
       ]
@@ -15021,7 +15115,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 86,
+          "line": 100,
           "column": 22
         }
       ]
@@ -15147,7 +15241,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 85,
+          "line": 99,
           "column": 12
         }
       ]
@@ -15411,7 +15505,7 @@
         },
         {
           "file": "src/state/annualStory.js",
-          "line": 9,
+          "line": 11,
           "column": 83
         },
         {
@@ -15652,13 +15746,13 @@
       "refs": [
         {
           "file": "src/components/usage/annual/AnnualPosterPanel.vue",
-          "line": 101,
+          "line": 100,
           "column": 16
         },
         {
-          "file": "src/components/usage/annual/AnnualPosterPanel.vue",
-          "line": 104,
-          "column": 16
+          "file": "src/components/usage/annual/AnnualReportPanel.vue",
+          "line": 41,
+          "column": 14
         }
       ]
     },

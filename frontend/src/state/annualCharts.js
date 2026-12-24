@@ -21,22 +21,31 @@ export function monthColumns(review) {
   }));
 }
 
-// calendarGrid 给出一年的日历格:每列一周、周一在最上。review.until 之后的日子还没到,不画;
-// 没有用量的日子 day 是 null。
-export function calendarGrid(review) {
-  const first = Date.UTC(review.year, 0, 1);
+const WHOLE_YEAR = [["01-01", "12-31"]];
+const HALVES = [["01-01", "06-30"], ["07-01", "12-31"]];
+
+function calendarPart(review, [from, to]) {
+  const first = Date.parse(`${review.year}-${from}`);
+  const last = Date.parse(`${review.year}-${to}`);
   const offset = (new Date(first).getUTCDay() + WEEKDAYS - 1) % WEEKDAYS;
   const used = new Map(review.days.map((day) => [day.date, day]));
   const cells = [];
-  for (let time = first; time <= Date.parse(review.until); time += DAY_MS) {
+  for (let time = first; time <= Math.min(last, Date.parse(review.until)); time += DAY_MS) {
     const date = new Date(time).toISOString().slice(0, 10);
     const day = used.get(date) ?? null;
     cells.push({ date, day, level: day ? levelOf(day.tokens, review) : 0 });
   }
   const months = cells.map(({ date }, index) => ({ date, month: monthOf(date), week: Math.floor((index + offset) / WEEKDAYS) }))
     .filter((item) => item.date.endsWith("-01")).map(({ month, week }) => ({ month, week }));
-  const yearDays = (Date.UTC(review.year + 1, 0, 1) - first) / DAY_MS;
-  return { offset, weeks: Math.ceil((yearDays + offset) / WEEKDAYS), cells, months };
+  return { offset, weeks: Math.ceil(((last - first) / DAY_MS + 1 + offset) / WEEKDAYS), cells, months };
+}
+
+// calendarParts 给出日历格:每列一周、周一在最上;split 时拆成上下半年两块。review.until 之后的日子还没到,
+// 不画,下半年还没开始就没有第二块;没有用量的日子 day 是 null。weeks 各块相同,上下的格子才一样大。
+export function calendarParts(review, split) {
+  const parts = (split ? HALVES : WHOLE_YEAR).map((range) => calendarPart(review, range));
+  const weeks = Math.max(...parts.map((part) => part.weeks));
+  return parts.filter((part) => part.cells.length > 0).map((part) => ({ ...part, weeks }));
 }
 
 // punchCard 把 7×24 的 token 数换成圆的直径比例,圆的面积与用量成正比。

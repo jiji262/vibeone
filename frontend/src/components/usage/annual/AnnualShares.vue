@@ -1,30 +1,34 @@
 <script setup>
 import { computed } from "vue";
 import { compactText, costText, monthNames, monthTitle, percentText, tokenWord, usageTip } from "@/state/annualFormat.js";
+import { monthlyBars } from "@/state/annualSections.js";
 import { OTHER_TONE, toneColor } from "@/utils/annualPoster/palette.js";
 
-// 工具或模型一行一个:十二个月的小柱子,加上 token、占比和费用。
-// 模型的柱子用它在分享图上的颜色,这张表因此就是图例;工具没有颜色,用灰色。
+// 工具或模型一行一个。PDF 里中间是十二个月的小柱子;长图放不下,改成每行下面一根按用量画的横条。
+// 模型用它在分享图上的颜色;工具没有颜色,用灰色。
 const props = defineProps({
   // [{ label, monthly, tokens, cost, tone? }],用得多的在前
   items: { type: Array, required: true },
-  total: { type: Number, required: true },
+  review: { type: Object, required: true },
   view: { type: Object, required: true },
-  // 只用过一个月时,小柱子没有可比的,不画
-  bars: { type: Boolean, default: true },
 });
 
 const BAR_LEVEL = 0.7;
-// 比这更长的名字在窄窗口里换行,不然会把小柱子挤没。
-const LONG_NAME = 20;
+// 比这更长的名字允许换行,不然会把旁边的数字挤没。
+const LONG_NAME = 24;
+// 月份名放不全,隔两个月标一个。
+const LABEL_EVERY = 3;
 
-const months = computed(() => monthNames(props.view.locale));
+const byMonth = computed(() => monthlyBars(props.review, props.view.format));
+const months = computed(() => monthNames(props.view.locale).map((name, month) => (month % LABEL_EVERY === 0 ? name : "")));
 // 一行费用都没有时,不留一整列「—」
 const showCost = computed(() => props.view.showCost && props.items.some((item) => costText(item.cost)));
 
+// 排第一的不一定最多:「其他模型」总在最后,加起来可能比谁都多。
+const most = computed(() => Math.max(...props.items.map((item) => item.tokens)));
 const colorOf = ({ tone }) => toneColor(props.view, tone ?? OTHER_TONE, BAR_LEVEL);
 
-function barsOf(item) {
+function monthlyOf(item) {
   const highest = Math.max(1, ...item.monthly);
   const background = colorOf(item);
   return item.monthly.map((tokens, month) => ({
@@ -36,38 +40,40 @@ function barsOf(item) {
 const rows = computed(() => props.items.map((item) => ({
   label: item.label,
   long: String(item.label).length > LONG_NAME,
-  // 手机上小柱子收起来,颜色改画在名字前面
-  swatch: props.bars && item.tone !== undefined ? { "--ar-tone": colorOf(item) } : null,
-  bars: barsOf(item),
+  line: { width: `${(item.tokens / most.value) * 100}%`, background: colorOf(item) },
+  bars: byMonth.value ? monthlyOf(item) : [],
   tokens: compactText(item.tokens, props.view.locale),
-  percent: percentText(item.tokens, props.total, props.view.locale),
+  percent: percentText(item.tokens, props.review.totals.tokens, props.view.locale),
   cost: costText(item.cost) || "—",
 })));
 </script>
 
 <template>
-  <table class="ar-shares" :class="{ 'ar-shares-plain': !bars }">
+  <table class="ar-shares" :class="byMonth ? 'ar-shares-months' : 'ar-shares-bars'">
     <thead>
       <tr>
         <td></td>
-        <th v-if="bars" scope="col"><span class="ar-bars"><span v-for="month in months" :key="month">{{ month }}</span></span></th>
-        <th scope="col">{{ tokenWord(view.locale) }}</th>
-        <th scope="col">占比</th>
-        <th v-if="showCost" scope="col">费用</th>
+        <th v-if="byMonth" scope="col" class="ar-shares-months-column"><span class="ar-bars"><span v-for="(month, index) in months" :key="index">{{ month }}</span></span></th>
+        <th scope="col" class="ar-shares-token">{{ tokenWord(view.locale) }}</th>
+        <th scope="col" class="ar-shares-percent">占比</th>
+        <th v-if="showCost" scope="col" class="ar-shares-cost">费用</th>
       </tr>
     </thead>
     <tbody>
-      <tr v-for="row in rows" :key="String(row.label)">
-        <th scope="row" :class="{ 'ar-toned': row.swatch, 'ar-long': row.long }" :style="row.swatch">{{ row.label }}</th>
-        <td v-if="bars">
-          <span class="ar-bars">
-            <span v-for="(bar, month) in row.bars" :key="month"><i v-if="bar.style" :style="bar.style" :data-tip="bar.tip"></i></span>
-          </span>
-        </td>
-        <td>{{ row.tokens }}</td>
-        <td>{{ row.percent }}</td>
-        <td v-if="showCost">{{ row.cost }}</td>
-      </tr>
+      <template v-for="row in rows" :key="String(row.label)">
+        <tr>
+          <th scope="row" :class="{ 'ar-long': row.long }">{{ row.label }}</th>
+          <td v-if="byMonth">
+            <span class="ar-bars">
+              <span v-for="(bar, month) in row.bars" :key="month"><i v-if="bar.style" :style="bar.style" :data-tip="bar.tip"></i></span>
+            </span>
+          </td>
+          <td>{{ row.tokens }}</td>
+          <td>{{ row.percent }}</td>
+          <td v-if="showCost">{{ row.cost }}</td>
+        </tr>
+        <tr v-if="!byMonth" class="ar-share-line" aria-hidden="true"><td :colspan="showCost ? 4 : 3"><i :style="row.line"></i></td></tr>
+      </template>
     </tbody>
   </table>
 </template>

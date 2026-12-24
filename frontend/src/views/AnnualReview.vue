@@ -5,41 +5,26 @@ import ownKeyArt from "@/assets/illustrations/own-key.png";
 import Button from "@/components/ui/Button.vue";
 import Select from "@/components/ui/Select.vue";
 import AnnualPosterPanel from "@/components/usage/annual/AnnualPosterPanel.vue";
-import AnnualReport from "@/components/usage/annual/AnnualReport.vue";
-import chartsCss from "../components/usage/annual/annualCharts.css?raw";
-import reportCss from "../components/usage/annual/annualReport.css?raw";
-import sharesCss from "../components/usage/annual/annualShares.css?raw";
+import AnnualReportPanel from "@/components/usage/annual/AnnualReportPanel.vue";
 import ConversionBanner from "@/components/usage/local/ConversionBanner.vue";
 import { useAnnualReview } from "@/composables/useAnnualReview";
 import { useAnnualSave } from "@/composables/useAnnualSave";
 import { useLocale } from "@/i18n/runtime";
-import { currentTheme } from "@/state/theme";
-import { saveableReport } from "@/utils/annualReportFile.js";
 
-// 年度回顾:上面是能存成图片的分享图,下面是能存成网页的完整报告。
+// 年度回顾:上面是分享图,下面是能存成长图或 PDF 的完整报告。
 const router = useRouter();
 const { locale } = useLocale();
 const { year, years, review, empty, cursorReadable, loading, error, converting, scanning, load } = useAnnualReview();
 const { saving, save } = useAnnualSave();
 
 const figure = ref("rings");
+const theme = ref("night");
 const showCost = ref(true);
-const reportRef = ref(null);
-const view = computed(() => ({ locale: locale.value, theme: currentTheme.value, figure: figure.value, showCost: showCost.value }));
+const view = computed(() => ({ locale: locale.value, theme: theme.value, figure: figure.value, showCost: showCost.value }));
 const yearOptions = computed(() => years.value.map((value) => ({ label: String(value), value: String(value) })));
 
-function savePoster({ figure: kind, dataUrl }) {
-  void save({ kind, year: review.value.year, makeContent: () => dataUrl.split(",")[1] });
-}
-
-function saveReport({ dataUrl }) {
-  void save({
-    kind: "report", year: review.value.year,
-    makeContent: () => saveableReport({
-      report: reportRef.value.querySelector(".ar"), poster: dataUrl, css: reportCss + chartsCss + sharesCss,
-      title: `VibeOne ${review.value.year} 年度回顾`, lang: locale.value, dark: currentTheme.value === "night",
-    }),
-  });
+function saveFile({ kind, makeContent }) {
+  void save({ kind, year: review.value.year, makeContent });
 }
 </script>
 
@@ -84,10 +69,8 @@ function saveReport({ dataUrl }) {
           <p v-if="!cursorReadable" class="rounded-xl border border-hairline bg-card px-5 py-3.5 text-[14px] text-ink-2">
             Grok Build 的历史没有读出来，这份回顾不含 Grok Build。
           </p>
-          <AnnualPosterPanel v-model:figure="figure" v-model:show-cost="showCost" :review="review" :saving="saving" @save-poster="savePoster" @save-report="saveReport" />
-          <div ref="reportRef" class="rounded-2xl border border-hairline bg-card shadow-soft">
-            <AnnualReport :review="review" :view="view" />
-          </div>
+          <AnnualPosterPanel v-model:figure="figure" v-model:theme="theme" v-model:show-cost="showCost" :review="review" :saving="saving" @save="saveFile" />
+          <AnnualReportPanel :review="review" :view="view" :saving="saving" @save="saveFile" />
         </template>
 
         <div v-else class="atr-surface-stage flex justify-center rounded-3xl border border-hairline p-10" aria-busy="true">

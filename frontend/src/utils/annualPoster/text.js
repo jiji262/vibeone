@@ -55,10 +55,14 @@ export function drawHeavy(context, [digits, unit = ""], { x, y, size, color, str
   return width;
 }
 
+export function labelWidth(context, text, { size, weight = 400 }) {
+  setFont(context, weight, size);
+  return context.measureText(text).width;
+}
+
 // drawLabel 画一行小字;给了 max 且放不下时缩小字号。返回实际宽度。
 export function drawLabel(context, text, { x, y, size, color, align = "left", weight = 400, max = Infinity }) {
-  setFont(context, weight, size);
-  let width = context.measureText(text).width;
+  let width = labelWidth(context, text, { size, weight });
   if (width > max) {
     setFont(context, weight, (size * max) / width);
     width = max;

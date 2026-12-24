@@ -1,70 +1,107 @@
 /* 年度报告里按日期排开的三张图。写法上的约束见 annualReport.css 开头。 */
 
-/* ── 每个月:一格是一天 ── */
+/* ── 每个月一根横条,一格是一天 ── */
 .ar-months {
   display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
+  row-gap: 7px;
 }
 .ar-month {
   display: grid;
-  justify-items: center;
+  grid-template-columns: 3.4em minmax(0, 1fr) auto;
+  align-items: center;
   color: rgb(var(--atr-ink-2));
   font-size: 13px;
-  line-height: 1.5;
+  line-height: 20px;
 }
-.ar-month-plot {
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  width: 100%;
-  height: 240px;
-  margin-bottom: 8px;
-  padding: 0 6px;
-  border-bottom: 1px solid rgb(var(--atr-axis));
+.ar-pdf .ar-months {
+  row-gap: 5px;
 }
-.ar-month-value {
-  height: 26px;
-  color: rgb(var(--atr-ink));
-  font-weight: 600;
-  text-align: center;
-  white-space: nowrap;
-}
-.ar-month-stack {
-  display: flex;
-  flex-direction: column-reverse;
-  height: calc((100% - 26px) * var(--ar-share));
-}
-.ar-month-stack i {
-  flex: 0 1 0;
-}
-.ar-month-stack .ar-cut {
-  box-shadow: inset 0 1px 0 rgb(var(--atr-card));
-}
-.ar-month-stack i:hover,
-.ar-calendar-days [data-tip]:hover {
-  box-shadow: 0 0 0 1.5px rgb(var(--atr-ink));
+.ar-pdf .ar-month {
+  font-size: 12.5px;
+  line-height: 18px;
 }
 .ar-month-name {
   color: rgb(var(--atr-ink));
   white-space: nowrap;
 }
 .ar-idle .ar-month-name {
-  color: rgb(var(--atr-ink-3));
+  color: rgb(var(--atr-ink-2));
+}
+.ar-month-plot {
+  display: flex;
+  align-items: stretch;
+  height: 20px;
+}
+.ar-pdf .ar-month-plot {
+  height: 18px;
+}
+/* 右边留给数字的宽度够放最长的俄文单位。 */
+.ar-month-stack {
+  display: flex;
+  width: calc((100% - 88px) * var(--ar-share));
+}
+.ar-month-stack i {
+  flex: 0 1 0;
+}
+.ar-month-stack .ar-cut {
+  border-left: 1px solid rgb(var(--atr-canvas));
+}
+.ar-month-stack i:hover,
+.ar-calendar-days [data-tip]:hover {
+  box-shadow: 0 0 0 1.5px rgb(var(--atr-ink));
+}
+.ar-month-value {
+  margin-left: 8px;
+  color: rgb(var(--atr-ink));
+  font-weight: 600;
+  white-space: nowrap;
 }
 .ar-month-cost {
-  min-height: 1.5em;
+  padding-left: 12px;
   white-space: nowrap;
 }
 
-/* ── 每一天 ── */
+/* ── 颜色代表哪个模型 ── */
+.ar .ar-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 18px;
+  margin-top: 16px;
+  color: rgb(var(--atr-ink-1));
+  font-size: 13px;
+}
+.ar-pdf .ar-legend {
+  margin-top: 13px;
+  font-size: 12.5px;
+}
+.ar-legend li {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+}
+.ar-swatch {
+  flex: none;
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+}
+
+/* ── 每一天:长图里拆成上下半年,格子大一倍 ── */
 .ar-calendar {
   --ar-gap: 3px;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 6px 10px;
+  gap: 18px;
   color: rgb(var(--atr-ink-2));
-  font-size: 12.5px;
+  font-size: 12px;
   line-height: 1;
+}
+.ar-calendar-part {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 9px;
+}
+.ar-pdf .ar-calendar {
+  --ar-gap: 2px;
 }
 .ar-calendar-months,
 .ar-calendar-days {
@@ -100,7 +137,7 @@
 .ar-calendar-days i {
   aspect-ratio: 1;
   border-radius: 22%;
-  background: rgb(var(--atr-track-2));
+  background: rgb(var(--atr-track));
 }
 
 /* ── 一周里的时段:悬停整格都有反应,小圆点也点得到 ── */
@@ -109,11 +146,11 @@
   grid-template-columns: auto repeat(24, minmax(0, 1fr));
   align-items: center;
   color: rgb(var(--atr-ink-2));
-  font-size: 12.5px;
+  font-size: 12px;
   line-height: 1;
 }
 .ar-punch-name {
-  padding-right: 10px;
+  padding-right: 9px;
   white-space: nowrap;
 }
 .ar-punch-cell {
@@ -121,7 +158,7 @@
   align-items: center;
   justify-content: center;
   height: calc(var(--ar-dot) + 3px);
-  border-bottom: 1px solid rgb(var(--atr-grid));
+  border-bottom: 1px solid rgb(var(--atr-hairline));
 }
 .ar-punch-cell i {
   width: var(--ar-dot);
@@ -136,71 +173,6 @@
 .ar-punch-hour {
   display: flex;
   justify-content: center;
-  padding-top: 9px;
+  padding-top: 8px;
   white-space: nowrap;
-}
-
-@media (max-width: 1080px) {
-  .ar-calendar {
-    --ar-gap: 2px;
-  }
-}
-
-/* 俄文的数字带单位最宽,不缩小会碰到旁边那根柱子的 */
-@media (min-width: 981px) and (max-width: 1160px) {
-  .ar-month-value:lang(ru) {
-    font-size: 11px;
-  }
-}
-
-/* 窄到一根柱子放不下自己的数字时,改成横条:月份、横条、token、费用 */
-@media (max-width: 980px) {
-  .ar-months {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 7px;
-  }
-  .ar-month {
-    grid-template-columns: 3.6em minmax(0, 1fr) auto;
-    align-items: center;
-    justify-items: start;
-  }
-  .ar-month-name {
-    grid-row: 1;
-    grid-column: 1;
-  }
-  .ar-month-plot {
-    flex-direction: row-reverse;
-    justify-content: flex-end;
-    align-items: center;
-    height: 20px;
-    margin: 0;
-    padding: 0;
-    border: 0;
-  }
-  .ar-month-value {
-    height: auto;
-    margin-left: 8px;
-  }
-  .ar-month-stack {
-    flex-direction: row;
-    width: calc((100% - 76px) * var(--ar-share));
-    height: 100%;
-  }
-  .ar-month-stack .ar-cut {
-    box-shadow: inset 1px 0 0 rgb(var(--atr-card));
-  }
-}
-
-/* 再窄时俄文的月份名会连在一起,隔一个月标一个 */
-@media (max-width: 860px) {
-  .ar-calendar-months span:nth-child(even) {
-    display: none;
-  }
-}
-
-@media (max-width: 640px) {
-  .ar-calendar {
-    --ar-gap: 1px;
-    font-size: 11px;
-  }
 }

@@ -60,7 +60,8 @@
    3) 彩色底上的字两个主题同一条规则 —— 一律近黑（--atr-on-*），
       晨光基色明度高，压白字会掉到 2 点几比一。
    本块由 design_theme_v2/emit_css.py 生成，改配色请改脚本重跑，不要手改。 */
-:root {
+:root,
+[data-theme="day"] {
   --atr-canvas: 245 247 250; /* #F5F7FA */
   --atr-sidebar: 237 240 246; /* #EDF0F6 */
   --atr-card: 255 255 255; /* #FFFFFF */

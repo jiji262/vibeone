@@ -64,6 +64,13 @@ export function joinSentences(sentences, locale) {
   return sentences.filter(Boolean).join(languageOf(locale) in STEPS ? "" : " ");
 }
 
+// keepClauses 让中文、日文的句子只在标点后面换行,要配合 word-break: keep-all:空格换成不断行的,
+// 标点后面补一个看不见的断点(WebKit 在 keep-all 下不把全角标点当断点)。
+export function keepClauses(text, locale) {
+  if (!(languageOf(locale) in STEPS)) return text;
+  return String(text).replaceAll(" ", "\u00a0").replace(/[，、。；]/g, "$&\u200b");
+}
+
 // percentText 不足 0.1% 写成「<0.1%」;差一点到全部时不写 100%。
 export function percentText(part, whole, locale) {
   const { format } = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 1 });

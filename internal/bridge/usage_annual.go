@@ -6,51 +6,58 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"image"
 	"image/png"
 	"io"
-	"regexp"
 	"strings"
-	"unicode/utf8"
 
 	"cursor/internal/usage"
 )
 
 const (
-	annualPosterWidth    = 1080
-	annualPosterHeight   = 1440
-	maxAnnualPosterBytes = 8 << 20
-	maxAnnualReportBytes = 16 << 20
+	maxAnnualPNGBytes     = 16 << 20
+	maxAnnualReportHeight = 16000
+	maxAnnualPages        = 12
 )
 
 var (
+	annualPosterSize = image.Pt(1080, 1440)
+	annualPageSize   = image.Pt(1985, 2808) // A4,约 240 dpi
+
 	errAnnualFileKind = errors.New("年度回顾文件类型无效")
 	errAnnualFileYear = errors.New("年度回顾年份无效")
-	errAnnualPoster   = errors.New("分享图内容无效")
-	errAnnualReport   = errors.New("报告内容无效")
-	// 报告开头固定是 frontend/src/utils/annualReportFile.js 写的这一段。脚本、事件属性和联网都由里面的策略禁止,
-	// 而策略只管它后面的内容,所以必须排在最前。
-	annualReportHead = regexp.MustCompile(`^<!doctype html><html lang="[A-Za-z-]+"><head><meta charset="utf-8">` +
-		`<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'">`)
-	// 跳转、表单和链接不归这份策略管,只能认标签;报告里本来就没有这些。
-	annualReportForbidden = regexp.MustCompile(`(?i)<(?:script|iframe|form|area|base|a)[\s/>]|http-equiv`)
+	errAnnualImage    = errors.New("年度回顾图片内容无效")
+	errAnnualLink     = errors.New("年度回顾链接区域无效")
 )
 
 // AnnualFileRequest 是年度回顾要存成文件的内容。
 type AnnualFileRequest struct {
-	Kind    string `json:"kind"` // rings、feather 是分享图,report 是报告
-	Year    int    `json:"year"`
-	Content string `json:"content"` // 分享图是 PNG 的 base64,报告是 HTML 原文
+	Kind   string       `json:"kind"` // rings、feather 是分享图,report-image、report-pdf 是报告
+	Year   int          `json:"year"`
+	Images []string     `json:"images"` // PNG 的 base64:图片只有一张,PDF 一页一张
+	Links  []AnnualLink `json:"links"`  // 只有 PDF 用
+}
+
+// AnnualLink 是 PDF 某一页上点了会打开项目仓库的区域,位置和大小都是占整页的比例。
+// 打开的地址由 Go 侧写死,前端给不了。
+type AnnualLink struct {
+	Page   int     `json:"page"` // 从 0 起
+	Left   float64 `json:"left"`
+	Top    float64 `json:"top"`
+	Width  float64 `json:"width"`
+	Height float64 `json:"height"`
 }
 
 type annualFileKind struct {
 	suffix string
-	encode func(content string) ([]byte, error)
+	encode func(request AnnualFileRequest) ([]byte, error)
 }
 
 var annualFileKinds = map[string]annualFileKind{
-	"rings":   {suffix: "rings.png", encode: encodeAnnualPoster},
-	"feather": {suffix: "feather.png", encode: encodeAnnualPoster},
-	"report":  {suffix: "report.html", encode: encodeAnnualReport},
+	"rings":        {suffix: "rings.png", encode: encodeAnnualPoster},
+	"feather":      {suffix: "feather.png", encode: encodeAnnualPoster},
+	"report-image": {suffix: "report.png", encode: encodeAnnualReportImage},
+	"report-pdf":   {suffix: "report.pdf", encode: encodeAnnualPDF},
 }
 
 func (service *UsageService) GetUsageAnnualSummary(query usage.AnnualSummaryQuery) (usage.AnnualSummary, error) {
@@ -70,7 +77,7 @@ func (service *UsageService) SaveUsageAnnualFile(request AnnualFileRequest) (str
 	if request.Year < usage.MinAnnualYear || request.Year > usage.MaxAnnualYear {
 		return "", errAnnualFileYear
 	}
-	content, err := kind.encode(request.Content)
+	content, err := kind.encode(request)
 	if err != nil {
 		return "", err
 	}
@@ -91,38 +98,45 @@ func (service *UsageService) SaveUsageAnnualFile(request AnnualFileRequest) (str
 	return path, nil
 }
 
-// encodeAnnualPoster 解码后重新编码:存下的图只有像素,浏览器写进 PNG 的附加信息一概不带出去。
-func encodeAnnualPoster(content string) ([]byte, error) {
-	if base64.StdEncoding.DecodedLen(len(content)) > maxAnnualPosterBytes {
-		return nil, errAnnualPoster
+func encodeAnnualPoster(request AnnualFileRequest) ([]byte, error) {
+	return encodeSingleImage(request.Images, func(size image.Point) bool { return size == annualPosterSize })
+}
+
+// encodeAnnualReportImage 存报告长图:与分享图同宽,高度随内容。
+func encodeAnnualReportImage(request AnnualFileRequest) ([]byte, error) {
+	return encodeSingleImage(request.Images, func(size image.Point) bool {
+		return size.X == annualPosterSize.X && size.Y <= maxAnnualReportHeight
+	})
+}
+
+func encodeSingleImage(images []string, fits func(size image.Point) bool) ([]byte, error) {
+	if len(images) != 1 {
+		return nil, errAnnualImage
+	}
+	return cleanAnnualPNG(images[0], fits)
+}
+
+// cleanAnnualPNG 解码后重新编码:存下的图只有像素,浏览器写进 PNG 的附加信息一概不带出去。
+// 先看大小再解码,不合要求的图不占内存。
+func cleanAnnualPNG(content string, fits func(size image.Point) bool) ([]byte, error) {
+	if base64.StdEncoding.DecodedLen(len(content)) > maxAnnualPNGBytes {
+		return nil, errAnnualImage
 	}
 	raw, err := base64.StdEncoding.DecodeString(content)
 	if err != nil {
-		return nil, errAnnualPoster
+		return nil, errAnnualImage
 	}
 	config, err := png.DecodeConfig(bytes.NewReader(raw))
-	if err != nil || config.Width != annualPosterWidth || config.Height != annualPosterHeight {
-		return nil, errAnnualPoster
+	if err != nil || !fits(image.Pt(config.Width, config.Height)) {
+		return nil, errAnnualImage
 	}
 	picture, err := png.Decode(bytes.NewReader(raw))
 	if err != nil {
-		return nil, errAnnualPoster
+		return nil, errAnnualImage
 	}
 	var output bytes.Buffer
 	if err := png.Encode(&output, picture); err != nil {
 		return nil, err
 	}
 	return output.Bytes(), nil
-}
-
-// encodeAnnualReport 只收开头带着安全策略、没有脚本也不会把人带走的网页:报告会被转发给别人打开。
-func encodeAnnualReport(content string) ([]byte, error) {
-	if len(content) > maxAnnualReportBytes || !utf8.ValidString(content) {
-		return nil, errAnnualReport
-	}
-	head := annualReportHead.FindString(content)
-	if head == "" || annualReportForbidden.MatchString(content[len(head):]) {
-		return nil, errAnnualReport
-	}
-	return []byte(content), nil
 }

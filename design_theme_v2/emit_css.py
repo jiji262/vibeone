@@ -131,7 +131,8 @@ def emit(tok, is_night):
 
 if __name__ == "__main__":
     assert PICK in PALETTES
-    print(":root {")
+    # 带上 data-theme="day":年度报告要在夜幕界面里排一页日光底色的成品。
+    print(':root,\n[data-theme="day"] {')
     print(emit(build_tokens(result[PICK]["day"], False), False))
     print("}")
     print()

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  compactParts, compactText, costText, dayText, joinSentences, monthNames, monthTitle, percentText, usageTip, weekdayNames, weekdayTitle,
+  compactParts, compactText, costText, dayText, joinSentences, keepClauses, monthNames, monthTitle, percentText, usageTip, weekdayNames, weekdayTitle,
 } from "../src/state/annualFormat.js";
 
 const cost = (dollars, pricedCalls = 1, totalCalls = 1) => ({ microUsd: Math.round(dollars * 1e6), pricedCalls, totalCalls });
@@ -78,6 +78,13 @@ test("句子里的月份、星期用全称,中文用短写", () => {
   assert.deepEqual([monthTitle(9, "zh-CN"), weekdayTitle(1, "zh-CN")], ["10月", "周二"]);
   assert.deepEqual([monthTitle(9, "en-US"), weekdayTitle(1, "en-US")], ["October", "Tuesday"]);
   assert.deepEqual([monthTitle(9, "ru-RU"), weekdayTitle(1, "ru-RU")], ["октябрь", "вторник"]);
+});
+
+test("中文、日文的标题只在标点后换行,数字和量词不拆开;别的语言原样", () => {
+  assert.equal(keepClauses("有 3 天在用，共 9 次。", "zh-CN"), "有\u00a03\u00a0天在用，\u200b共\u00a09\u00a0次。\u200b");
+  assert.equal(keepClauses("使った日は 3 日、計 9 回", "ja-JP"), "使った日は\u00a03\u00a0日、\u200b計\u00a09\u00a0回");
+  assert.equal(keepClauses("3 active days, 9 calls", "en-US"), "3 active days, 9 calls");
+  assert.equal(typeof keepClauses({ toString: () => "甲 乙" }, "zh-CN"), "string", "打包后的译文对象也要转成普通字符串");
 });
 
 test("悬停文字一行一项,关掉费用或没有费用时少一行", () => {

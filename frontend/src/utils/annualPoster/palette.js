@@ -3,9 +3,11 @@
 export const TONE_COUNT = 5;
 export const OTHER_TONE = TONE_COUNT;
 
+// background 与 global.css 的 --atr-canvas 相同,分享图和报告正文因此连成一片。
+// 二维码一律深点浅底:反过来有的扫码软件认不出,所以深色底上要垫一块浅色的 plate。
 export const POSTER_THEMES = {
-  day: { background: "#F5F7FA", ink: "#0F172A", soft: "#566275", pulse: "#0E8759", shaft: "#1E293B" },
-  night: { background: "#0B101B", ink: "#F1F5F9", soft: "#94A3B8", pulse: "#34D399", shaft: "#E6ECF3" },
+  day: { background: "#F5F7FA", ink: "#0F172A", soft: "#566275", pulse: "#0E8759", shaft: "#1E293B", code: "#0F172A", plate: "" },
+  night: { background: "#0B101B", ink: "#F1F5F9", soft: "#94A3B8", pulse: "#34D399", shaft: "#E6ECF3", code: "#0B101B", plate: "#F1F5F9" },
 };
 
 // 每个色两档 [用得少, 用得多]:深色底上越用越亮,浅色底上越用越深。两种图案各有一套,报告跟着所选的图案走。
