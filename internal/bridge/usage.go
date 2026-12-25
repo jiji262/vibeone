@@ -11,6 +11,8 @@ import (
 
 	"cursor/internal/appdata"
 	"cursor/internal/client"
+	"cursor/internal/logger"
+	"cursor/internal/sharelink"
 	"cursor/internal/usage"
 	"cursor/internal/usage/agent"
 	usageService "cursor/internal/usage/service"
@@ -75,6 +77,8 @@ type UsageServiceConfig struct {
 	Now             func() time.Time
 	// SaveDialog 弹系统保存框并阻塞到用户关闭;为空时用应用自己的保存框。
 	SaveDialog SaveDialogFunc
+	// Share 管年度报告的临时链接;为空时自己建一个,随 Context 结束而关。
+	Share AnnualSharer
 }
 
 // UsageService is the fixed Wails API for local usage data.
@@ -88,6 +92,7 @@ type UsageService struct {
 	emitter         Emitter
 	events          eventPumpOptions
 	saveDialog      SaveDialogFunc
+	share           AnnualSharer
 }
 
 // UsageUpdatedPayload is the registered Wails payload for usage:updated.
@@ -136,7 +141,7 @@ func newUsageService(config UsageServiceConfig, events eventPumpOptions) (*Usage
 		client: config.Client, agentControl: config.AgentControl, emitter: config.Emitter,
 		parent: config.Context, queryTimeout: config.QueryTimeout,
 		mutationTimeout: config.MutationTimeout, now: config.Now,
-		events: applyEventPumpDefaults(events), saveDialog: config.SaveDialog,
+		events: applyEventPumpDefaults(events), saveDialog: config.SaveDialog, share: config.Share,
 	}
 	if service.emitter != nil {
 		go service.pumpUsageEvents()
@@ -155,6 +160,9 @@ func applyUsageServiceDefaults(config *UsageServiceConfig) {
 	}
 	if config.SaveDialog == nil {
 		config.SaveDialog = client.PromptSavePath
+	}
+	if config.Share == nil {
+		config.Share = sharelink.NewManager(config.Context, logger.Errorf)
 	}
 }
 

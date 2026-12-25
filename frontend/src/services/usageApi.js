@@ -132,6 +132,19 @@ function annualFile(value) {
   return { kind, year, images, links: links.map(({ page, left, top, width, height }) => ({ page, left, top, width, height })) };
 }
 
+// 只传图和网页标题;链接的地址、网页内容都由 Go 侧决定。
+function annualShareRequest(value) {
+  const { image, title } = requiredRecord(value, "annual share");
+  if (typeof image !== "string" || !image) throw new TypeError("image must be a non-empty string");
+  if (typeof title !== "string" || !title) throw new TypeError("title must be a non-empty string");
+  return { image, title };
+}
+
+function annualShareResult(value) {
+  const { state = "", url = "", reach = "", expiresAt = "", problem = "" } = record(value);
+  return { state, url, reach, expiresAt, problem };
+}
+
 export function createUsageApi(bindings = generatedUsageBindings) {
   const invoke = createInvoker(bindings);
   return {
@@ -140,6 +153,9 @@ export function createUsageApi(bindings = generatedUsageBindings) {
     dailyRecords: (query) => invoke("ListUsageDailyRecords", listQuery(query)).then(recordsResult),
     annualSummary: async (query) => annualResult(await invoke("GetUsageAnnualSummary", annualQuery(query))),
     saveAnnualFile: (file) => invoke("SaveUsageAnnualFile", annualFile(file)),
+    shareAnnualReport: async (request) => annualShareResult(await invoke("ShareUsageAnnualReport", annualShareRequest(request))),
+    annualShare: async () => annualShareResult(await invoke("GetUsageAnnualShare")),
+    stopAnnualShare: async () => annualShareResult(await invoke("StopUsageAnnualShare")),
     session: (id) => invoke("GetUsageSession", id),
     requests: (query) => invoke("ListUsageRequests", listQuery(query, true)).then(listResult),
     request: (id) => invoke("GetUsageRequest", id),

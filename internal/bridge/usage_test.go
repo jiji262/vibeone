@@ -134,7 +134,7 @@ func newBridgeForTest(t *testing.T, client UsageAgentClient, control UsageAgentC
 	return service
 }
 
-func TestUsageServiceExportsExactlyTwentyFiveMethods(t *testing.T) {
+func TestUsageServiceExportsExactlyTwentyEightMethods(t *testing.T) {
 	typeOf := reflect.TypeOf((*UsageService)(nil))
 	methods := make([]string, 0, typeOf.NumMethod())
 	for index := 0; index < typeOf.NumMethod(); index++ {
@@ -142,10 +142,11 @@ func TestUsageServiceExportsExactlyTwentyFiveMethods(t *testing.T) {
 	}
 	sort.Strings(methods)
 	want := []string{
-		"CheckUsagePriceCatalogUpdate", "DeleteUsage", "ExportUsage", "GetUsageAnnualSummary", "GetUsageArtifact",
+		"CheckUsagePriceCatalogUpdate", "DeleteUsage", "ExportUsage", "GetUsageAnnualShare", "GetUsageAnnualSummary", "GetUsageArtifact",
 		"GetUsageCommunityPriceNotice", "GetUsageDashboard", "GetUsageHealth", "GetUsageRequest", "GetUsageScanStatus", "GetUsageSession",
 		"GetUsageSettings", "ListUsageDailyRecords", "ListUsageRequests", "ListUsageSessions", "RunUsageScan",
-		"RemoveUsageLegacyDatabase", "SaveUsageAnnualFile", "SaveUsageExport", "SearchUsage", "SetUsageAgentEnabled", "StopUsageScan", "SetUsageOTelEnabled",
+		"RemoveUsageLegacyDatabase", "SaveUsageAnnualFile", "SaveUsageExport", "SearchUsage", "SetUsageAgentEnabled", "ShareUsageAnnualReport",
+		"StopUsageAnnualShare", "StopUsageScan", "SetUsageOTelEnabled",
 		"UpdateUsageCommunityPrices", "UpdateUsageSettings",
 	}
 	sort.Strings(want)

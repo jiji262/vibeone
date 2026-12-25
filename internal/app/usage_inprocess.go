@@ -147,10 +147,15 @@ func (client *inProcessUsageClient) RemoveLegacyDatabase(ctx context.Context) (u
 	})
 }
 
+// GetHealth 在库里记的健康状态上补一项只有运行时知道的:扫描任务还在不在。
 func (client *inProcessUsageClient) GetHealth(ctx context.Context) (usage.Health, error) {
-	return inProcessCall(client, ctx, func(service agent.Service) (usage.Health, error) {
-		return service.GetHealth(ctx)
-	})
+	service, runtime, err := client.await(ctx)
+	if err != nil {
+		return usage.Health{}, err
+	}
+	health, err := service.GetHealth(ctx)
+	health.Scanning = runtime.Scanning()
+	return health, err
 }
 
 func (client *inProcessUsageClient) SetOTelEnabled(ctx context.Context, enabled bool) (usage.AgentControlResult, error) {

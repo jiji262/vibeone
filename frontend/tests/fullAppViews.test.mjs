@@ -81,6 +81,8 @@ const canvasContext = new Proxy({}, {
   },
 });
 globalThis.Path2D = class {};
+// 画报告时要问浏览器排好的版。这里只关心画完之后把图交给了谁,版面由 annualPaint.test.mjs 管,所以都给空的。
+globalThis.getComputedStyle = () => new Proxy({}, { get: () => "0px" });
 globalThis.document.createElement = () => ({
   style: {},
   value: "",
@@ -126,6 +128,7 @@ const { getLocale, setLocale } = await import("../src/i18n/runtime.js");
 const { modalState, resolveModal } = await import("../src/composables/useModal.js");
 const { MODAL_EXTRA } = await import("../src/state/restoreChoice.js");
 const { POSTER_THEMES } = await import("../src/utils/annualPoster/palette.js");
+const { annualLook } = await import("../src/state/annualLook.js");
 
 // 解析全部 4 个 Wails 桥接服务的 methodID -> 方法名映射。
 const SERVICE_FILES = [
@@ -152,6 +155,7 @@ function createNode(tag, text = "") {
     classList: { add() {}, remove() {}, contains: () => false },
     ownerDocument: globalThis.document,
     children: [],
+    childNodes: [],
     parent: null,
     scrollIntoView() {},
     focus() {},
@@ -653,8 +657,8 @@ function createMockBackend(overrides = {}) {
     GetUsageHealth: () => ({
       otelRunning: state.usageSettings.otelEnabled,
       sources: [
-        { id: "claude-code", enabled: true, lastScanAt: "2026-11-18T07:20:00Z", sessionCount: 8 },
-        { id: "codex", enabled: true, lastScanAt: "2026-11-18T07:20:00Z", sessionCount: 4 },
+        { id: "claude-code", sourceId: "claude-code", status: "complete", lastAttemptAt: "2026-11-18T07:20:00Z", lastSuccessAt: "2026-11-18T07:20:00Z", discovered: 8 },
+        { id: "codex", sourceId: "codex", status: "complete", lastAttemptAt: "2026-11-18T07:20:00Z", lastSuccessAt: "2026-11-18T07:20:00Z", discovered: 4 },
       ],
       gaps: [],
       scanProgress: overrides.scanProgress ?? [],
@@ -1258,8 +1262,11 @@ function useChinese(t) {
   t.after(() => setLocale(before));
 }
 
-// 一年里只有五月用过两天;模型名在公开价格表里。
+// 一年里只有五月用过两天;模型名在公开价格表里。图案、底色、费用会记到下一次打开,每个用例从默认的开始。
 function annualHandlers(overrides = {}) {
+  Object.assign(annualLook.figure, { value: "rings" });
+  Object.assign(annualLook.theme, { value: "night" });
+  Object.assign(annualLook.showCost, { value: true });
   const usage = (tokens, dollars) => ({
     tokens: { input: tokens, cacheRead: 0, cacheWrite: 0, output: 0 },
     cost: { knownMicroUsd: dollars * 1_000_000, approximateMicroUsd: 0, pricedCalls: 1, totalCalls: 1 },
@@ -1267,7 +1274,10 @@ function annualHandlers(overrides = {}) {
   const group = (key) => ({ key, ...usage(30000, 300), monthlyTokens: [0, 0, 0, 0, 30000, 0, 0, 0, 0, 0, 0, 0] });
   return {
     GetHomeMetricsSummary: () => ({ daily: [] }),
-    GetUsageSettings: () => ({ sources: {}, pricing: { officialModels: [{ model: "claude-opus-5-5" }] } }),
+    GetUsageSettings: () => ({
+      sources: { claudeCode: { enabled: true, roots: [] }, codex: { enabled: true, roots: [] } },
+      pricing: { officialModels: [{ model: "claude-opus-5-5" }] },
+    }),
     GetUsageAnnualSummary: ({ year }) => ({
       year, firstYear: year, lastYear: year,
       days: [{ date: `${year}-05-01`, calls: 3, ...usage(10000, 100) }, { date: `${year}-05-02`, calls: 4, ...usage(20000, 200) }],
@@ -1377,9 +1387,104 @@ test("年度回顾页：读不出来时给出原因，重试成功后恢复；�
   firstScan.unmount();
 });
 
+// Go 侧的临时链接:share、stop 改状态,requests 记下交过来的内容。
+function shareHandlers(share) {
+  const none = { state: "", url: "", reach: "", expiresAt: "0001-01-01T00:00:00Z", problem: "" };
+  share.now ??= none;
+  return {
+    GetUsageAnnualShare: () => share.now,
+    ShareUsageAnnualReport: (request) => {
+      share.requests.push(request);
+      if (!share.now.state) share.now = { ...none, ...share.after };
+      return share.now;
+    },
+    StopUsageAnnualShare: () => { share.now = none; return none; },
+  };
+}
+const OPEN_LINK = { state: "open", url: "https://quiet-paper-lantern.trycloudflare.com/abc", reach: "ok", expiresAt: "2026-12-26T01:20:00Z" };
+
+test("年度回顾页：点了才生成临时链接；复制、改了费用后提示旧内容并更新、停止", async (t) => {
+  useChinese(t);
+  const share = { requests: [], after: OPEN_LINK };
+  const handlers = { ...annualHandlers(), ...shareHandlers(share) };
+  const { GetUsageAnnualSummary: summaryOf } = handlers;
+  let dollars = 100;
+  handlers.GetUsageAnnualSummary = (query) => {
+    const summary = summaryOf(query);
+    summary.days[0].cost.knownMicroUsd = dollars * 1_000_000;
+    return summary;
+  };
+  const ctx = await mountFullApp("/usage/annual", createMockBackend({ handlers }));
+  await settle(10);
+  assert.match(ctx.allText(), /临时链接.*拿到链接的人都能看.*最多 24 小时/);
+  assert.deepEqual([share.requests.length, /trycloudflare/.test(ctx.allText())], [0, false], "没点之前不上网");
+
+  clickButton(ctx.root, "生成链接");
+  await settle(40);
+  assert.deepEqual(share.requests, [{ title: "2026 年度回顾", image: "UE5H" }]);
+  assert.match(ctx.allText(), /quiet-paper-lantern\.trycloudflare\.com\/abc/);
+  assert.match(ctx.allText(), /从这台电脑能打开/);
+  assert.doesNotMatch(ctx.allText(), /链接里还是之前的/);
+  clickButton(ctx.root, "复制链接");
+  assert.equal(lastCopiedText, OPEN_LINK.url);
+
+  const [cost] = findAll(ctx.root, (node) => node.props.role === "switch" && node.props["aria-label"] === "显示费用");
+  cost.props.onClick();
+  await settle(6);
+  assert.match(ctx.allText(), /这一页的报告变了，链接里还是之前的/);
+  clickButton(ctx.root, "更新链接里的内容");
+  await settle(40);
+  assert.equal(share.requests.length, 2);
+  assert.doesNotMatch(ctx.allText(), /链接里还是之前的/);
+
+  await ctx.router.push("/models");
+  await settle(6);
+  await ctx.router.push("/usage/annual");
+  await settle(10);
+  assert.match(ctx.allText(), /quiet-paper-lantern/, "离开再回来,链接还在");
+  assert.doesNotMatch(ctx.allText(), /\$300/, "隐藏了费用,回来还是隐藏的:要是变回显示,再更新一次就把费用发出去了");
+  assert.doesNotMatch(ctx.allText(), /链接里还是之前的/);
+
+  dollars = 700; // 价格表更新了:token 一个没变,费用变了
+  await ctx.router.push("/models");
+  await settle(6);
+  await ctx.router.push("/usage/annual");
+  await settle(10);
+  assert.match(ctx.allText(), /这一页的报告变了，链接里还是之前的/);
+  clickButton(ctx.root, "停止分享");
+  await settle(6);
+  assert.doesNotMatch(ctx.allText(), /trycloudflare/);
+  assert.ok(findButtons(ctx.root, "生成链接")[0]);
+  ctx.unmount();
+});
+
+test("年度回顾页：没装 cloudflared 时给出安装办法，其余原因各说各的，都能再试", async (t) => {
+  useChinese(t);
+  const share = { requests: [], after: { problem: "missing" } };
+  const ctx = await mountFullApp("/usage/annual", createMockBackend({ handlers: { ...annualHandlers(), ...shareHandlers(share) } }));
+  await settle(10);
+  for (const [problem, text] of [["missing", /还没有 cloudflared/], ["limited", /限制了这个网络开新链接的次数/], ["unreachable", /没连上 Cloudflare/], ["broken", /链接断开了/], ["expired", /满 24 小时/]]) {
+    share.after = { problem };
+    clickButton(ctx.root, "生成链接");
+    await settle(40);
+    assert.match(ctx.allText(), text);
+    assert.equal(findButtons(ctx.root, (label) => /下载页/.test(label)).length, problem === "missing" ? 1 : 0, "只有没装时才给下载页");
+  }
+  share.after = { state: "starting" };
+  clickButton(ctx.root, "生成链接");
+  await settle(40);
+  assert.match(ctx.allText(), /正在生成链接/);
+  assert.doesNotMatch(ctx.allText(), /满 24 小时，链接/, "重新开始以后,上一次的原因就不提了");
+  clickButton(ctx.root, "取消");
+  await settle(6);
+  assert.doesNotMatch(ctx.allText(), /正在生成链接/);
+  ctx.unmount();
+});
+
 // 横幅只在年底出现:把「今天」定下来,用例才不随运行的日子变。
 function useDate(t, now, apis = ["Date"]) {
   storageData.delete("vibeone.annualBanner");
+  storageData.delete("vibeone.firstScan");
   t.mock.timers.enable({ apis, now });
 }
 const findBanner = ({ root }) => findAll(root, (node) => node.tag === "section" && /年轮/.test(textOf(node)))[0];
@@ -1387,6 +1492,13 @@ const findBanner = ({ root }) => findAll(root, (node) => node.tag === "section" 
 function tap(node) {
   let stopped = false;
   for (let at = node; at && !stopped; at = at.parent) at.props.onClick?.({ preventDefault() {}, stopPropagation() { stopped = true; } });
+}
+// 这里的定时器最长只等 25 毫秒,过一轮就相当于应用里的五秒。
+async function passRounds(count) {
+  for (let round = 0; round < count; round += 1) {
+    await new Promise((resolve) => { setTimeout(resolve, 25); });
+    await settle(6);
+  }
 }
 const annualReads = (backend) => backend.calls.filter(({ name }) => name === "GetUsageAnnualSummary").length;
 
@@ -1406,11 +1518,17 @@ test("本机用量页：年底有年度回顾横幅，点哪里都能进；关�
   assert.deepEqual(canvases.map(({ width, props }) => [width, props.style.width, /(?:max-)?lg:hidden/.exec(props.class)[0]]),
     [[716, "716px", "max-lg:hidden"], [516, "516px", "lg:hidden"]], "宽窗口、窄窗口各露出一张,都画好了");
 
-  const entering = () => findBanner(ctx).props.class.includes("annual-banner-enter");
-  assert.equal(entering(), true);
-  canvases[0].props.onAnimationend();
+  const animating = () => ["annual-banner-enter", "annual-banner-grow"]
+    .filter((name) => findAll(findBanner(ctx), (node) => String(node.props.class).includes(name)).length > 0);
+  assert.deepEqual(animating(), ["annual-banner-enter", "annual-banner-grow"]);
+  // 浏览器里先撑开、后长完;年轮的结束事件不能冒泡上去。
+  findBanner(ctx).props.onAnimationend();
   await settle(2);
-  assert.equal(entering(), false, "放完就去掉,不然从明细切回来又放一遍");
+  assert.deepEqual(animating(), ["annual-banner-grow"], "撑开放完时年轮还没长完");
+  let bubbled = true;
+  canvases[0].props.onAnimationend({ stopPropagation() { bubbled = false; } });
+  await settle(2);
+  assert.deepEqual([animating(), bubbled], [[], false], "放完就去掉,不然从明细切回来又放一遍");
   const reads = () => annualReads(backend);
   const opened = reads();
   clickButton(ctx.root, "明细");
@@ -1433,7 +1551,7 @@ test("本机用量页：年底有年度回顾横幅，点哪里都能进；关�
     await push("/usage");
     await nextTick();
     assert.ok(findBanner(ctx), "回来时第一帧就在,不等重新读完");
-    assert.equal(entering(), false);
+    assert.deepEqual(animating(), []);
     await settle(6);
   }
 
@@ -1510,10 +1628,81 @@ test("本机用量页：旧用量库转换完、扫描收尾之后，横幅自�
   await settle(6);
   assert.match(total(), /\$300$/, "扫到一半不读");
   progress({ status: "complete", phase: "complete", completed: 400, eventCursor: "902" });
-  await settle(8);
-  assert.match(total(), /\$800$/);
+  await passRounds(3);
+  assert.match(total(), /\$800$/, "连着两次没在扫,才算扫完");
   ctx.unmount();
   clearLiveScanProgress();
+});
+
+// 第一次使用时的健康状态:来源还没有完整扫过(Go 给零值时间),正在扫的那个有进度。
+const firstScanHealth = (sourceId, completedCandidates, discovered) => ({
+  agent: {}, gaps: [], sources: [{ id: sourceId, sourceId, status: "partial", lastSuccessAt: "0001-01-01T00:00:00Z" }],
+  scanProgress: [{ sourceId, discovered, completedCandidates, imported: 3, pendingWork: true }], scanning: true,
+});
+
+test("中继页：年底打开应用就有年度回顾横幅，排在上手清单后面；点进回顾，关掉后用量页也不再出现", async (t) => {
+  useChinese(t);
+  useDate(t, new Date(2026, 11, 25, 12));
+  const backend = createMockBackend({ handlers: annualHandlers() });
+  const ctx = await mountFullApp("/relay", backend);
+  await settle(8);
+  const text = ctx.allText();
+  const order = [/中继控制台/, /开始使用|欢迎使用/, /你的 2026 年轮/, /信号转发拓扑/].map((part) => text.search(part)).filter((at) => at >= 0);
+  assert.deepEqual(order, [...order].sort((left, right) => left - right));
+  assert.ok(findBanner(ctx));
+
+  tap(findAll(findBanner(ctx), (node) => node.tag === "canvas")[0]);
+  await settle(6);
+  assert.equal(ctx.router.currentRoute.value.path, "/usage/annual");
+  await ctx.router.push("/relay");
+  await nextTick();
+  assert.ok(findBanner(ctx), "回来时第一帧就在");
+  await ctx.router.push("/usage");
+  await nextTick();
+  assert.ok(findBanner(ctx), "换到用量页也是第一帧就在,不重新等");
+  await ctx.router.push("/relay");
+  await settle(6);
+
+  tap(findButtons(ctx.root, (_, node) => /这一年不再显示/.test(node.props["aria-label"]))[0]);
+  await settle(4);
+  assert.equal(ctx.router.currentRoute.value.path, "/relay", "关掉不是进去");
+  assert.equal(findBanner(ctx), undefined);
+  await ctx.router.push("/usage");
+  await settle(8);
+  assert.equal(findBanner(ctx), undefined, "两页共用一个开关");
+  ctx.unmount();
+});
+
+test("中继页：第一次使用、用量还没扫完时提示扫完再看，这时点不进去；扫完原地换成年轮", async (t) => {
+  useChinese(t);
+  useDate(t, new Date(2026, 11, 25, 12));
+  let health = firstScanHealth("claude-code", 37, 100);
+  const backend = createMockBackend({ handlers: annualHandlers({ GetUsageHealth: () => health }) });
+  const ctx = await mountFullApp("/relay", backend);
+  await settle(8);
+  assert.match(textOf(findBanner(ctx)), /你的 2026 年轮.*正在扫描本机用量，​?扫完就能看.*37%.*Claude Code/);
+  const [progress] = findAll(findBanner(ctx), (node) => node.props.role === "progressbar");
+  assert.equal(progress.props["aria-valuenow"], 37);
+  assert.equal(findButtons(ctx.root, "打开年度回顾").length, 0);
+  tap(progress);
+  await settle(4);
+  assert.equal(ctx.router.currentRoute.value.path, "/relay", "没扫完时点不进去");
+  assert.equal(annualReads(backend), 0, "没扫完时不读全年的账本");
+
+  await ctx.router.push("/usage");
+  await settle(8);
+  assert.equal(findBanner(ctx), undefined, "用量页已经有扫描进度,不重复提示,也不拿不全的数字画年轮");
+  await ctx.router.push("/relay");
+  await nextTick();
+  assert.match(textOf(findBanner(ctx)), /扫完就能看/, "回来时第一帧就在");
+
+  health = { agent: {}, gaps: [], scanProgress: [], sources: ["claude-code", "codex"].map((sourceId) => ({ id: sourceId, sourceId, status: "complete", lastSuccessAt: "2026-12-25T04:00:00Z" })) };
+  await passRounds(3);
+  assert.match(textOf(findBanner(ctx)), /打开年度回顾/);
+  assert.equal(annualReads(backend), 1);
+  assert.equal(storageData.get("vibeone.firstScan"), "done");
+  tap(findButtons(ctx.root, (_, node) => /这一年不再显示/.test(node.props["aria-label"]))[0]);
+  ctx.unmount();
 });
 
 test("指南页与设置页全功能：工具路径切换、四语切换、明暗预览卡片、代理保存、备份恢复与手动更新", async () => {

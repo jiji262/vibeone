@@ -66,7 +66,7 @@ test("默认跟随系统:不显示地址框,没有改动时不能保存", async 
   assert.deepEqual(calls.map((call) => call.name), ["GetNetworkProxySettings"]);
   assert.equal(findInput(root), null);
   assert.equal(findByText(root, "保存").props.disabled, true);
-  assert.match(textOf(root), /选「直连」时一律直连[^]*直接放行的连接不受这项设置影响/);
+  assert.match(textOf(root), /选「直连」时一律直连[^]*直接放行的连接，以及临时链接用的 cloudflared，不受这项设置影响/);
 });
 
 test("选手动、填地址、保存:载荷带模式与地址,回填后端规整后的地址", async () => {

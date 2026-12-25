@@ -338,7 +338,10 @@ type Health struct {
 	// ScanProgress 是"进行中"的扫描快照:让新打开的页面不必等下一条节流事件
 	// 就能恢复进度横幅。终态由 Sources(collector_health)承载,这里只有未完成的。
 	ScanProgress []ScanProgressSnapshot `json:"scanProgress,omitempty"`
-	GeneratedAt  time.Time              `json:"generatedAt"` // UTC
+	// Scanning 是有没有扫描任务在跑或排队。列文件、预检时 ScanProgress 是空的,判断「扫完没有」得看这个;
+	// 第一次扫描的两轮交接时它会有一瞬间是 false,要连着几次都是 false 才算扫完。
+	Scanning    bool      `json:"scanning,omitempty"`
+	GeneratedAt time.Time `json:"generatedAt"` // UTC
 }
 
 // QuickTallyRow 是快速通道的一行:单文件×模型×30 分钟桶的轻解析 token 计数。

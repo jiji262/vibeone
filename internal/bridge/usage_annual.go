@@ -102,11 +102,13 @@ func encodeAnnualPoster(request AnnualFileRequest) ([]byte, error) {
 	return encodeSingleImage(request.Images, func(size image.Point) bool { return size == annualPosterSize })
 }
 
-// encodeAnnualReportImage 存报告长图:与分享图同宽,高度随内容。
 func encodeAnnualReportImage(request AnnualFileRequest) ([]byte, error) {
-	return encodeSingleImage(request.Images, func(size image.Point) bool {
-		return size.X == annualPosterSize.X && size.Y <= maxAnnualReportHeight
-	})
+	return encodeSingleImage(request.Images, fitsAnnualReport)
+}
+
+// fitsAnnualReport 是报告长图的尺寸:与分享图同宽,高度随内容。
+func fitsAnnualReport(size image.Point) bool {
+	return size.X == annualPosterSize.X && size.Y <= maxAnnualReportHeight
 }
 
 func encodeSingleImage(images []string, fits func(size image.Point) bool) ([]byte, error) {
@@ -117,8 +119,16 @@ func encodeSingleImage(images []string, fits func(size image.Point) bool) ([]byt
 }
 
 // cleanAnnualPNG 解码后重新编码:存下的图只有像素,浏览器写进 PNG 的附加信息一概不带出去。
-// 先看大小再解码,不合要求的图不占内存。
 func cleanAnnualPNG(content string, fits func(size image.Point) bool) ([]byte, error) {
+	picture, err := decodeAnnualPNG(content, fits)
+	if err != nil {
+		return nil, err
+	}
+	return encodeAnnualPNG(picture)
+}
+
+// decodeAnnualPNG 先看大小再解码,不合要求的图不占内存。
+func decodeAnnualPNG(content string, fits func(size image.Point) bool) (image.Image, error) {
 	if base64.StdEncoding.DecodedLen(len(content)) > maxAnnualPNGBytes {
 		return nil, errAnnualImage
 	}
@@ -134,6 +144,10 @@ func cleanAnnualPNG(content string, fits func(size image.Point) bool) ([]byte, e
 	if err != nil {
 		return nil, errAnnualImage
 	}
+	return picture, nil
+}
+
+func encodeAnnualPNG(picture image.Image) ([]byte, error) {
 	var output bytes.Buffer
 	if err := png.Encode(&output, picture); err != nil {
 		return nil, err

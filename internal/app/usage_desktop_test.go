@@ -252,6 +252,7 @@ func desktopUsageForLifecycleTest(t *testing.T) (*DesktopUsage, *desktopHookStub
 			config.Emitter = nil
 			return bridge.NewUsageService(config)
 		},
+		newShare: newAnnualShare,
 	}
 	return desktop, hook, captured
 }

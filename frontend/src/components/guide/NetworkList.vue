@@ -11,6 +11,8 @@
 // 所以 GitHub 行写「检查更新」与「检查价格表」两个入口。
 // 社区价格表(internal/usage/pricing/community_fetch.go)由定价维护 hook 拉取,地址写死、走 netproxy、只带通用 UA;
 // 成功后每天最多一次,失败(连不上或没通过校验)不记成功时间,每小时检查时会再拉,所以写明失败后每小时最多重试一次(community_refresh.go)。
+// 年度回顾的临时链接(internal/sharelink)由用户自己装的 cloudflared 连接,目的地照它启动日志里的连接检查逐个列出;
+// 点「生成链接」之前不起进程,停止分享、退出应用、满 24 小时都会结束它。VibeOne 自己只发一种请求:打开一次链接看通不通。
 // host 单独一行等宽显示;没有中文名的目的地(域名本身就是名字)只填 host。
 // 出站代理设置(手动 / 直连)只作用于经 internal/netproxy 的出站;Cursor 非白名单的 CONNECT 直通走 goproxy 的 ConnectDial,三种模式都管不到它。
 const ROWS = [
@@ -80,6 +82,14 @@ const ROWS = [
     off: "可以：在「设置 › 用量」关闭「自动更新社区价格」",
   },
   {
+    key: "annual-share",
+    dest: "Cloudflare",
+    host: "trycloudflare.com, *.trycloudflare.com, *.argotunnel.com, api.cloudflare.com",
+    when: "你在年度回顾里点「生成链接」之后，到停止分享、退出应用或满 24 小时为止",
+    sends: "年度报告的长图。拿到链接的人都能打开，他们的访问经 Cloudflare 转发到这台电脑。连接由你自己安装的 cloudflared 建立。",
+    off: "不点就不会发",
+  },
+  {
     key: "otel",
     dest: "本机",
     host: "127.0.0.1:18082",
@@ -146,7 +156,7 @@ const CELL = "px-4 py-3 align-top";
     </div>
     <div class="border-t border-hairline bg-well/40 px-6 py-4 xl:px-8">
       <p class="text-[12.5px] leading-[1.65] text-ink-2">
-        设置页「网络」里的出站代理作用于 VibeOne 自己发出的请求：渠道请求（含本机 Codex 账号）、模型列表与测速、联网搜索与网页抓取、转发给 Grok Build 官方的请求、Grok Build 账号的请求、检查更新与检查价格表、拉取社区价格表，以及转发到你原来配置的 OTel 导出地址。选「手动」时经由你填写的代理，选「直连」时一律直连，环境变量与系统里的代理都不用。本机地址始终直连；Grok Build 未被本机接管、直接放行的连接不受这项设置影响。
+        设置页「网络」里的出站代理作用于 VibeOne 自己发出的请求：渠道请求（含本机 Codex 账号）、模型列表与测速、联网搜索与网页抓取、转发给 Grok Build 官方的请求、Grok Build 账号的请求、检查更新与检查价格表、拉取社区价格表、确认年度回顾的临时链接能不能打开，以及转发到你原来配置的 OTel 导出地址。选「手动」时经由你填写的代理，选「直连」时一律直连，环境变量与系统里的代理都不用。本机地址始终直连；Grok Build 未被本机接管、直接放行的连接，以及临时链接用的 cloudflared，不受这项设置影响。
       </p>
     </div>
   </section>

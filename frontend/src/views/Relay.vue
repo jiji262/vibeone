@@ -4,6 +4,7 @@ import LaunchResidueBanner from "@/components/footprint/LaunchResidueBanner.vue"
 import StartChecklist from "@/components/onboarding/StartChecklist.vue";
 import Badge from "@/components/ui/Badge.vue";
 import Button from "@/components/ui/Button.vue";
+import AnnualBanner from "@/components/usage/annual/AnnualBanner.vue";
 import { CLIENT_META } from "@/components/clients/clientMeta";
 import { useMessage } from "@/composables/useMessage";
 import { showModal } from "@/composables/useModal";
@@ -172,6 +173,7 @@ onMounted(() => {
       <!-- 上手清单只做导航，选择与收起存 localStorage、不写 config，不破下面的只读铁律 -->
       <LaunchResidueBanner />
       <StartChecklist />
+      <AnnualBanner waiting />
 
       <!-- 只读铁律：这页不放任何开关，看到问题点进客户端页改 -->
       <section class="overflow-hidden rounded-2xl border border-hairline bg-card shadow-soft">

@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from "vue";
+import { computed } from "vue";
 import { useRouter } from "vue-router";
 import ownKeyArt from "@/assets/illustrations/own-key.png";
 import Button from "@/components/ui/Button.vue";
@@ -10,6 +10,7 @@ import ConversionBanner from "@/components/usage/local/ConversionBanner.vue";
 import { useAnnualReview } from "@/composables/useAnnualReview";
 import { useAnnualSave } from "@/composables/useAnnualSave";
 import { useLocale } from "@/i18n/runtime";
+import { annualLook } from "@/state/annualLook.js";
 
 // 年度回顾:上面是分享图,下面是能存成长图或 PDF 的完整报告。
 const router = useRouter();
@@ -17,9 +18,7 @@ const { locale } = useLocale();
 const { year, years, review, empty, cursorReadable, loading, error, converting, scanning, load } = useAnnualReview();
 const { saving, save } = useAnnualSave();
 
-const figure = ref("rings");
-const theme = ref("night");
-const showCost = ref(true);
+const { figure, theme, showCost } = annualLook;
 const view = computed(() => ({ locale: locale.value, theme: theme.value, figure: figure.value, showCost: showCost.value }));
 const yearOptions = computed(() => years.value.map((value) => ({ label: String(value), value: String(value) })));
 

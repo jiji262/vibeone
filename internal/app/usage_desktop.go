@@ -44,10 +44,12 @@ type DesktopUsage struct {
 	runtimeHealth   *usageRuntime.RuntimeHealth
 	reconcileAgent  func(context.Context) error
 	newUsageService func(bridge.UsageServiceConfig) (*bridge.UsageService, error)
+	newShare        func(context.Context) bridge.AnnualSharer
 
 	mu           sync.Mutex
 	usageService *bridge.UsageService
 	eventsCancel context.CancelFunc
+	share        bridge.AnnualSharer
 	relayStarted bool
 	shuttingDown bool
 }
@@ -78,6 +80,7 @@ func newDesktopUsage(config DesktopUsageConfig, deps desktopUsageDependencies) (
 		client: client, usageRuntime: holder, cleanup: cleanup,
 		reconcileAgent: func(ctx context.Context) error { return retireBackgroundAgent(ctx, cleanup) },
 		proxyOption:    bridge.AttachUsageOverlay(composer), newUsageService: deps.newUsageService,
+		newShare: newAnnualShare,
 	}
 	desktop.proxyOption = combineProxyOptions(desktop.proxyOption, desktop.diagnosticsProxyOption())
 	health := usageRuntime.NewRuntimeHealth()
@@ -207,15 +210,16 @@ func (desktop *DesktopUsage) BindUsageService(parent context.Context, emitter br
 	// Start 立即返回,重活在后台跑,首次 RPC 才等待就绪。
 	desktop.usageRuntime.Start(parent)
 	eventsContext, cancel := context.WithCancel(parent)
+	share := desktop.newShare(eventsContext)
 	service, err := desktop.newUsageService(bridge.UsageServiceConfig{
 		Client: desktop.healthClient(), AgentControl: desktop.cleanup,
-		Emitter: emitter, Context: eventsContext,
+		Emitter: emitter, Context: eventsContext, Share: share,
 	})
 	if err != nil {
 		cancel()
 		return nil, fmt.Errorf("create desktop usage bridge: %w", err)
 	}
-	desktop.usageService, desktop.eventsCancel = service, cancel
+	desktop.usageService, desktop.eventsCancel, desktop.share = service, cancel, share
 	return service, nil
 }
 
@@ -255,6 +259,9 @@ func (desktop *DesktopUsage) Shutdown(ctx context.Context) error {
 	desktop.mu.Lock()
 	defer desktop.mu.Unlock()
 	desktop.shuttingDown = true
+	if desktop.share != nil {
+		desktop.share.Stop() // 最多等两秒多,cloudflared 不肯退就强制结束
+	}
 	var err error
 	if desktop.relayStarted {
 		err = desktop.relayHook.Shutdown(ctx)

@@ -41,6 +41,7 @@ VibeOne is a local desktop relay for Grok Build, Claude Code and Codex. Connect 
 | Grok Build services | Requests outside the configured model route can go to Grok Build. Optional account integration uses account credentials for relevant requests. |
 | ChatGPT | The optional local Codex account provider uses OAuth and sends requests to ChatGPT. |
 | GitHub | Manual app and curated price checks contact GitHub. Project and feedback links open in your default browser using its network and sign-in settings. Community price updates fetch the LiteLLM price file from raw.githubusercontent.com. Automatic community price refresh is on by default, can be disabled and retries failures at most hourly. |
+| Cloudflare | Only after you create a temporary link in the annual review, until you stop sharing, quit the app or 24 hours pass. It publishes the report image to anyone who has the link, through the cloudflared you installed. cloudflared does not follow the outbound proxy setting. |
 | Local system and existing OpenTelemetry destinations | Optional live usage (off by default) receives data on 127.0.0.1:18082 and can forward it to your previously configured exporters. Data may include paths, commands, tool output and any prompt logging enabled elsewhere. |
 
 Settings also controls outbound proxy use. Localhost traffic stays local. Inspect and redact reports before sharing them. Configurations, recovery copies and WebView caches may contain plaintext keys.

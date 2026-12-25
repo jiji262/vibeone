@@ -101,7 +101,7 @@ const makeContent = () => ({ images: [sheets[props.figure].toDataURL("image/png"
           </Button>
         </div>
         <p class="max-w-[30em] text-[13px] leading-[1.65] text-ink-2">
-          里面没有项目名、文件路径、对话内容和渠道名。文件只存到你选的位置，不会上传。
+          里面没有项目名、文件路径、对话内容和渠道名。保存时只写到你选的位置，不会上传。
         </p>
       </div>
     </div>

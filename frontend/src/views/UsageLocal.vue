@@ -301,7 +301,7 @@ onBeforeUnmount(() => {
           </button>
         </div>
 
-        <AnnualBanner v-if="!converting" :shown="view === 'overview'" :scanning="bannerRows.length > 0" />
+        <AnnualBanner v-if="!converting" :shown="view === 'overview'" />
 
         <ConversionBanner v-if="converting" />
         <div v-else-if="view === 'overview' && usageEmpty" class="rounded-2xl border border-dashed border-dash bg-card px-8 py-14 text-center shadow-soft">
