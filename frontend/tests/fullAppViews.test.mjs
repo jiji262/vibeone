@@ -67,14 +67,18 @@ globalThis.document.getElementById = (id) => ({
   id,
   scrollIntoView() { scrolledIds.push(id); },
 });
-// 年度回顾的画布:认得所有绘图调用,只把写上去的文字记下来。
+// 年度回顾的画布:认得所有绘图调用,只把写上去的文字和用过的填充色记下来。
 const drawnTexts = [];
+const drawnFills = [];
 const canvasContext = new Proxy({}, {
   get: (_, name) => (text) => {
     if (name === "fillText" || name === "strokeText") drawnTexts.push(text);
     return { width: 1, addColorStop() {} };
   },
-  set: () => true,
+  set: (_, name, value) => {
+    if (name === "fillStyle") drawnFills.push(value);
+    return true;
+  },
 });
 globalThis.Path2D = class {};
 globalThis.document.createElement = () => ({
@@ -121,6 +125,7 @@ const { currentTheme, setTheme } = await import("../src/state/theme.js");
 const { getLocale, setLocale } = await import("../src/i18n/runtime.js");
 const { modalState, resolveModal } = await import("../src/composables/useModal.js");
 const { MODAL_EXTRA } = await import("../src/state/restoreChoice.js");
+const { POSTER_THEMES } = await import("../src/utils/annualPoster/palette.js");
 
 // 解析全部 4 个 Wails 桥接服务的 methodID -> 方法名映射。
 const SERVICE_FILES = [
@@ -1370,6 +1375,145 @@ test("年度回顾页：读不出来时给出原因，重试成功后恢复；�
   assert.match(firstScan.allText(), /正在扫描历史/);
   assert.doesNotMatch(firstScan.allText(), /先到本机用量页扫描一次/, "已经在扫了,不能再叫人去扫");
   firstScan.unmount();
+});
+
+// 横幅只在年底出现:把「今天」定下来,用例才不随运行的日子变。
+function useDate(t, now, apis = ["Date"]) {
+  storageData.delete("vibeone.annualBanner");
+  t.mock.timers.enable({ apis, now });
+}
+const findBanner = ({ root }) => findAll(root, (node) => node.tag === "section" && /年轮/.test(textOf(node)))[0];
+// 像浏览器那样点:从点中的地方一层层往外冒泡,直到有人拦下。
+function tap(node) {
+  let stopped = false;
+  for (let at = node; at && !stopped; at = at.parent) at.props.onClick?.({ preventDefault() {}, stopPropagation() { stopped = true; } });
+}
+const annualReads = (backend) => backend.calls.filter(({ name }) => name === "GetUsageAnnualSummary").length;
+
+test("本机用量页：年底有年度回顾横幅，点哪里都能进；关掉后这一年不再出现，按钮一直都在", async (t) => {
+  useChinese(t);
+  useDate(t, new Date(2026, 11, 25, 12));
+  const backend = createMockBackend({ handlers: annualHandlers() });
+  drawnTexts.length = drawnFills.length = 0;
+  const ctx = await mountFullApp("/usage", backend);
+  await settle(8);
+  assert.match(textOf(findBanner(ctx)), /你的 2026 年轮.*一圈是一天/);
+  assert.equal(drawnFills[0], POSTER_THEMES.night.background, "年轮和横幅是同一个深底,接起来看不出缝");
+  assert.ok(drawnTexts.includes("3") && drawnTexts.includes("$"), "合计画在年轮中间");
+  const [figure] = findAll(findBanner(ctx), (node) => node.props.role === "img");
+  assert.match(figure.props["aria-label"], /3 万 token\s\$300/, "画布里的合计,读屏软件也听得到");
+  const canvases = findAll(figure, (node) => node.tag === "canvas");
+  assert.deepEqual(canvases.map(({ width, props }) => [width, props.style.width, /(?:max-)?lg:hidden/.exec(props.class)[0]]),
+    [[716, "716px", "max-lg:hidden"], [516, "516px", "lg:hidden"]], "宽窗口、窄窗口各露出一张,都画好了");
+
+  const entering = () => findBanner(ctx).props.class.includes("annual-banner-enter");
+  assert.equal(entering(), true);
+  canvases[0].props.onAnimationend();
+  await settle(2);
+  assert.equal(entering(), false, "放完就去掉,不然从明细切回来又放一遍");
+  const reads = () => annualReads(backend);
+  const opened = reads();
+  clickButton(ctx.root, "明细");
+  await settle(4);
+  assert.equal(findBanner(ctx), undefined, "看明细时不占地方");
+  clickButton(ctx.root, "总览");
+  await settle(4);
+  assert.ok(findBanner(ctx));
+  assert.equal(reads(), opened, "切换视图不重读全年的账本");
+
+  const { push } = ctx.router;
+  let pushes = 0;
+  ctx.router.push = (...args) => { pushes += 1; return push(...args); };
+  const button = (label) => findButtons(ctx.root, label)[0];
+  for (const target of [() => button("打开年度回顾"), () => findAll(findBanner(ctx), (node) => node.tag === "canvas")[0], () => button("年度回顾")]) {
+    pushes = 0;
+    tap(target());
+    await settle(6);
+    assert.deepEqual([ctx.router.currentRoute.value.path, pushes], ["/usage/annual", 1]);
+    await push("/usage");
+    await nextTick();
+    assert.ok(findBanner(ctx), "回来时第一帧就在,不等重新读完");
+    assert.equal(entering(), false);
+    await settle(6);
+  }
+
+  tap(button((_, node) => /这一年不再显示/.test(node.props["aria-label"])));
+  await settle(4);
+  assert.equal(ctx.router.currentRoute.value.path, "/usage", "关掉不是进去");
+  assert.equal(findBanner(ctx), undefined);
+  ctx.unmount();
+
+  const before = reads();
+  const again = await mountFullApp("/usage", backend);
+  await settle(8);
+  assert.equal(findBanner(again), undefined);
+  assert.equal(reads(), before, "关掉以后不再去读全年的账本");
+  assert.equal(findButtons(again.root, "年度回顾").length, 1);
+  again.unmount();
+});
+
+test("本机用量页：不在年底、这一年没有记录、读不出来时都没有横幅，最多读一次，也不为它报错", async (t) => {
+  useChinese(t);
+  const none = ({ year }) => ({ year, firstYear: 2024, lastYear: 2024, days: [], weekdayHours: [], models: [], tools: [] });
+  const broken = () => { throw new Error("全年账本读不出来"); };
+  const cases = [
+    { now: new Date(2026, 5, 1), handlers: annualHandlers(), reads: 0 },
+    { now: new Date(2026, 11, 25), handlers: annualHandlers({ GetUsageAnnualSummary: none }), reads: 1 },
+    { now: new Date(2026, 11, 25), handlers: annualHandlers({ GetUsageAnnualSummary: broken }), reads: 1 },
+  ];
+  for (const { now, handlers, reads } of cases) {
+    useDate(t, now);
+    const backend = createMockBackend({ handlers });
+    const ctx = await mountFullApp("/usage", backend);
+    await settle(8);
+    assert.equal(findBanner(ctx), undefined);
+    assert.equal(annualReads(backend), reads);
+    assert.match(ctx.allText(), /\$4\.82/, "用量照常显示");
+    assert.doesNotMatch(ctx.allText(), /全年账本读不出来/);
+    ctx.unmount();
+    t.mock.timers.reset();
+  }
+});
+
+test("本机用量页：旧用量库转换完、扫描收尾之后，横幅自己换上新的数字", async (t) => {
+  const { clearLiveScanProgress } = await import("../src/state/usageScanCache.js");
+  useChinese(t);
+  useDate(t, new Date(2026, 11, 25, 12), ["Date", "setInterval"]);
+  clearLiveScanProgress();
+  let converting = true;
+  let dollars = 100;
+  const { GetUsageAnnualSummary: readable } = annualHandlers();
+  const healthy = createMockBackend().handlers.GetUsageHealth;
+  const backend = createMockBackend({ handlers: annualHandlers({
+    GetUsageHealth: () => (converting ? { agent: { action: "converting" }, sources: [], gaps: [] } : healthy()),
+    GetUsageAnnualSummary: (query) => {
+      if (converting) throw new Error("usage database is being converted");
+      const summary = readable(query);
+      summary.days[0].cost.knownMicroUsd = dollars * 1_000_000;
+      return summary;
+    },
+  }) });
+  const ctx = await mountFullApp("/usage", backend);
+  await settle(8);
+  assert.match(ctx.allText(), /正在转换用量库/);
+  assert.equal(findBanner(ctx), undefined);
+
+  converting = false;
+  t.mock.timers.tick(3000);
+  await settle(10);
+  const total = () => findAll(findBanner(ctx), (node) => node.props.role === "img")[0].props["aria-label"];
+  assert.match(total(), /\$300$/);
+
+  dollars = 600;
+  const progress = (data) => window._wails.dispatchWailsEvent({ name: "usage:scan-progress", data: { sourceID: "codex", total: 400, imported: 5, ...data } });
+  progress({ status: "partial", phase: "partial", completed: 5, pendingWork: true, eventCursor: "901" });
+  await settle(6);
+  assert.match(total(), /\$300$/, "扫到一半不读");
+  progress({ status: "complete", phase: "complete", completed: 400, eventCursor: "902" });
+  await settle(8);
+  assert.match(total(), /\$800$/);
+  ctx.unmount();
+  clearLiveScanProgress();
 });
 
 test("指南页与设置页全功能：工具路径切换、四语切换、明暗预览卡片、代理保存、备份恢复与手动更新", async () => {

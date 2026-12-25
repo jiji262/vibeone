@@ -105,6 +105,23 @@ function drawFooter(context, notes, colors) {
   notes.forEach((note, line) => drawLabel(context, note, { x: MARGIN, y: NOTE.lines[line], size, color: colors.soft }));
 }
 
+// 年轮正中的一条,给用量页的横幅用。宽度容得下最外圈的起伏,高度比横幅多一些,缩小显示时上下才不露底。
+export const BAND_SIZE = { width: 1432, height: 560 };
+// 圆孔里的几行字整体比圆心低一点,往上提这么多才在条里居中。
+const BAND_RISE = 16;
+
+// drawBand 从年轮正中横着切下一条:中间是圆孔和合计,两边是一圈一圈。poster 与 drawPoster 的相同。
+export function drawBand(canvas, poster) {
+  const { width, height } = Object.assign(canvas, BAND_SIZE);
+  const context = canvas.getContext("2d");
+  const colors = POSTER_THEMES[poster.theme];
+  context.fillStyle = colors.background;
+  context.fillRect(0, 0, width, height);
+  context.translate(width / 2 - RINGS.x, height / 2 - RINGS.y - BAND_RISE);
+  drawRings(context, poster.days, poster.theme);
+  drawRingsText(context, poster, colors);
+}
+
 // drawPoster 把分享图画到 canvas 上,原尺寸 1080×1440,scale 是放大倍数。
 // poster:{ figure, theme, year, days: [{ date, tokens, tone }] 升序且非空, tokens: [数字, 单位], tokenWord, cost, notes: [两行说明] }
 // cost 是已排好的金额文字,空串表示不显示费用。footer 为 false 时只画图案和数字,给报告开头用。

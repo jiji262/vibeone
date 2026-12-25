@@ -4,7 +4,7 @@ import "./wailsSetup.mjs";
 import { mount } from "./vueMount.mjs";
 
 const { watch } = await import("vue");
-const { useAnnualReview } = await import("../src/composables/useAnnualReview.js");
+const { readOneYear, useAnnualReview } = await import("../src/composables/useAnnualReview.js");
 
 const NOW = new Date(2026, 11, 23, 12);
 const settle = () => new Promise((resolve) => { setTimeout(resolve, 0); });
@@ -58,6 +58,15 @@ test("默认年份没有记录时,自动换成最近有记录的一年", async (
   assert.equal(annual.year.value, 2025);
   assert.deepEqual(annual.years.value, [2025, 2024]);
   unmount();
+});
+
+test("只要这一年时不退到别的年份,也就不多读一遍", async () => {
+  const asked = [];
+  const { review } = await readOneYear(2026, {
+    api: { annualSummary: async ({ year }) => { asked.push(year); return summaryOf(year, [], [2024, 2025]); }, settings: async () => ({}) },
+    readCursor: async () => ({ readable: true, days: [] }), clock: () => NOW,
+  });
+  assert.deepEqual([asked, review.year, review.days], [[2026], 2026, []]);
 });
 
 test("什么记录都没有时是空的一年,不是错误", async () => {

@@ -5,8 +5,9 @@ import { readFileSync } from "node:fs";
 import { posterContent, posterLabel } from "../src/state/annualPoster.js";
 import { SHEETS } from "../src/state/annualSections.js";
 import { POSTER_THEMES } from "../src/utils/annualPoster/palette.js";
-import { drawPoster, heroHeight, POSTER_FIGURES, POSTER_SIZE, REPO_AREA } from "../src/utils/annualPoster/poster.js";
+import { BAND_SIZE, drawBand, drawPoster, heroHeight, POSTER_FIGURES, POSTER_SIZE, REPO_AREA } from "../src/utils/annualPoster/poster.js";
 import { CODE_RUNS, REPO_LABEL } from "../src/utils/annualPoster/repoCode.js";
+import { RINGS } from "../src/utils/annualPoster/rings.js";
 import { BRAND_BOX, BRAND_PATHS } from "../src/utils/brandMark.js";
 
 globalThis.Path2D = class { constructor(d) { this.d = d; } };
@@ -71,7 +72,7 @@ const CYRILLIC = /[\u0400-\u04ff]/;
 const glyphWidth = (glyph) => (CJK.test(glyph) ? 1 : CYRILLIC.test(glyph) ? 0.53 : 0.45);
 const widthOf = (text, size) => [...text].reduce((sum, glyph) => sum + glyphWidth(glyph), 0) * size;
 
-// 记录文字、色块和整条路径的画布。路径带着当时的位移和缩放(图上没有旋转)。
+// 记录文字、色块和整条路径的画布。文字和路径带着当时的位移和缩放(图上没有旋转)。
 function recorder() {
   const [texts, blocks, shapes, saved] = [[], [], [], []];
   let at = { x: 0, y: 0, scale: 1 };
@@ -83,7 +84,7 @@ function recorder() {
     fillText(text, x, y) {
       const { width } = context.measureText(text);
       const left = { left: x, center: x - width / 2, right: x - width }[context.textAlign];
-      texts.push({ text, left, right: left + width, y, size: sizeOf() });
+      texts.push({ text, left, right: left + width, y, size: sizeOf(), at });
     },
     fillRect: (...block) => { blocks.push([...block, context.fillStyle]); },
     createLinearGradient: () => ({ addColorStop: noop }),
@@ -171,6 +172,29 @@ test("报告开头用的图案没有页脚,数字都画在裁剪线以上;放大
     assert.equal(shapes.length, 0, "品牌标志只在页脚里");
     const lowest = Math.max(...texts.map(({ y, size }) => y + size * 0.25));
     assert.ok(lowest <= heroHeight(figure), `${figure} 的数字画到了 ${lowest}`);
+  }
+});
+
+test("横幅是年轮正中的一条:数字都在圆孔里、上下留着空;重画时大小不变", () => {
+  const MARGIN = 30;
+  const VISIBLE = 400; // 横幅高 200px,宽窗口里按一半大小显示
+  const middle = BAND_SIZE.height / 2;
+  const hole = RINGS.hole * RINGS.radius;
+  const center = BAND_SIZE.width / 2;
+  assert.ok(BAND_SIZE.width / 2 > RINGS.radius, "最外圈也画得下");
+  for (const locale of LOCALES) for (const showCost of [true, false]) {
+    const { canvas, texts } = recorder();
+    for (let round = 0; round < 2; round += 1) drawBand(canvas, content({ locale, showCost, theme: "night" }));
+    assert.deepEqual([canvas.width, canvas.height], [BAND_SIZE.width, BAND_SIZE.height]);
+    const [first] = texts;
+    for (const { text, left, right, y, size, at } of texts.slice(0, texts.length / 2)) {
+      assert.deepEqual(at, first.at);
+      assert.ok(left + at.x >= center - hole && right + at.x <= center + hole, `${locale} 「${text}」压到了圈上`);
+      const [top, bottom] = [y + at.y - size * 0.7, y + at.y + size * 0.12];
+      assert.ok(top >= middle - VISIBLE / 2 + MARGIN && bottom <= middle + VISIBLE / 2 - MARGIN, `${locale} 「${text}」贴到了边上`);
+    }
+    assert.equal(texts.some(({ text }) => text.includes("$")), showCost);
+    assert.ok(!texts.some(({ text }) => text === "2026" || text === REPO_LABEL), "只有合计,没有年份和页脚");
   }
 });
 

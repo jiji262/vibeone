@@ -24,22 +24,31 @@ async function readCursorDays() {
   }
 }
 
-// readYear 读出一年的回顾;这一年没有记录时,改看最近有记录的一年。
-async function readYear(target, source) {
+const LOCAL = { api: usageApi, readCursor: readCursorDays, clock: () => new Date() };
+
+// readOneYear 读出一年的回顾;这一年没有记录时 review 是空的一年。
+export async function readOneYear(target, source = LOCAL) {
   const [summary, settings, cursor] = await Promise.all([
     source.api.annualSummary({ year: target, timezone: defaultUsageQuery().timezone }), source.api.settings(), source.readCursor(),
   ]);
-  const years = availableYears(summary, cursor.days);
-  if (years.length > 0 && !years.includes(target)) return readYear(years[0], source);
   const review = buildAnnualReview({
     year: target, today: localDate(source.clock()), summary, cursorDays: cursor.days, pricing: settings.pricing,
   });
-  return { year: target, years, review, cursorReadable: cursor.readable };
+  return { year: target, years: availableYears(summary, cursor.days), review, cursorReadable: cursor.readable };
+}
+
+// readYear 在这一年没有记录时,改看最近有记录的一年。
+async function readYear(target, source) {
+  const result = await readOneYear(target, source);
+  const [latest] = result.years;
+  return latest && !result.years.includes(target) ? readYear(latest, source) : result;
 }
 
 // useAnnualReview 载入一年的回顾。账本、价格、Cursor 历史都在本机,换年份时重读一遍;
 // 历史还在扫描时数字不全,由 useScanRefresh 定时重读,直到扫完。
-export function useAnnualReview({ api = usageApi, readCursor = readCursorDays, clock = () => new Date() } = {}) {
+export function useAnnualReview(overrides = {}) {
+  const source = { ...LOCAL, ...overrides };
+  const { api, clock } = source;
   const state = shallowReactive({
     year: defaultYear(clock()), years: [], review: null, cursorReadable: true, loading: true, error: "", health: null,
   });
@@ -57,7 +66,7 @@ export function useAnnualReview({ api = usageApi, readCursor = readCursorDays, c
     scan.readStarted();
     if (!quiet) Object.assign(state, { loading: true, error: "" });
     try {
-      const [result] = await Promise.all([readYear(picked || defaultYear(clock()), { api, readCursor, clock }), loadHealth()]);
+      const [result] = await Promise.all([readYear(picked || defaultYear(clock()), source), loadHealth()]);
       if (ticket !== latest) return;
       Object.assign(state, result, { error: "" });
       scan.noteHealth(state.health);

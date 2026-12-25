@@ -500,7 +500,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 305,
+          "line": 308,
           "column": 33
         }
       ]
@@ -714,7 +714,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 306,
+          "line": 309,
           "column": 84
         }
       ]
@@ -870,7 +870,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 308,
+          "line": 311,
           "column": 1
         }
       ]
@@ -1968,7 +1968,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 93,
+          "line": 94,
           "column": 12
         }
       ]
@@ -2370,7 +2370,7 @@
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 245,
+          "line": 246,
           "column": 89
         }
       ]
@@ -4932,14 +4932,14 @@
       "placeholders": 0,
       "refs": [
         {
+          "file": "src/components/usage/annual/AnnualButton.vue",
+          "line": 22,
+          "column": 1
+        },
+        {
           "file": "src/views/AnnualReview.vue",
           "line": 44,
           "column": 87
-        },
-        {
-          "file": "src/views/UsageLocal.vue",
-          "line": 257,
-          "column": 61
         }
       ]
     },
@@ -5762,6 +5762,18 @@
         }
       ]
     },
+    "59532cc24c71fb3c": {
+      "source": "你的 {0} 年轮",
+      "kind": "template",
+      "placeholders": 1,
+      "refs": [
+        {
+          "file": "src/components/usage/annual/AnnualBanner.vue",
+          "line": 30,
+          "column": 30
+        }
+      ]
+    },
     "59a2195a01a8b35b": {
       "source": "{0}必须是合法 JSON 对象",
       "kind": "template",
@@ -5948,7 +5960,7 @@
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 280,
+          "line": 281,
           "column": 27
         }
       ]
@@ -6470,7 +6482,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 256,
+          "line": 257,
           "column": 77
         }
       ]
@@ -7713,7 +7725,7 @@
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 282,
+          "line": 283,
           "column": 27
         }
       ]
@@ -9268,7 +9280,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 296,
+          "line": 297,
           "column": 69
         }
       ]
@@ -9684,7 +9696,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 252,
+          "line": 253,
           "column": 18
         }
       ]
@@ -10220,7 +10232,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 92,
+          "line": 93,
           "column": 12
         }
       ]
@@ -11709,6 +11721,18 @@
         }
       ]
     },
+    "bd38025e318b5995": {
+      "source": "打开年度回顾",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/annual/AnnualBanner.vue",
+          "line": 66,
+          "column": 8
+        }
+      ]
+    },
     "bd8f227e91baf408": {
       "source": "选择要接入的工具",
       "kind": "text",
@@ -12538,7 +12562,7 @@
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 281,
+          "line": 282,
           "column": 27
         }
       ]
@@ -14168,7 +14192,7 @@
       "refs": [
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 247,
+          "line": 248,
           "column": 23
         }
       ]
@@ -14209,7 +14233,7 @@
         },
         {
           "file": "src/views/UsageLocal.vue",
-          "line": 283,
+          "line": 284,
           "column": 27
         }
       ]
@@ -14903,6 +14927,23 @@
           "file": "src/components/providers/LocalAccountCard.vue",
           "line": 43,
           "column": 10
+        }
+      ]
+    },
+    "f1b1094df17d3a98": {
+      "source": "关闭，这一年不再显示",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/components/usage/annual/AnnualBanner.vue",
+          "line": 82,
+          "column": 7
+        },
+        {
+          "file": "src/components/usage/annual/AnnualBanner.vue",
+          "line": 83,
+          "column": 7
         }
       ]
     },

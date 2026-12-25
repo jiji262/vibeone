@@ -2,9 +2,10 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import ownKeyArt from "@/assets/illustrations/own-key.png";
-import Button from "@/components/ui/Button.vue";
 import SegmentedControl from "@/components/ui/SegmentedControl.vue";
 import FilterMenu from "@/components/usage/FilterMenu.vue";
+import AnnualBanner from "@/components/usage/annual/AnnualBanner.vue";
+import AnnualButton from "@/components/usage/annual/AnnualButton.vue";
 import ConversionBanner from "@/components/usage/local/ConversionBanner.vue";
 import DonutCard from "@/components/usage/local/DonutCard.vue";
 import HeatmapCard from "@/components/usage/local/HeatmapCard.vue";
@@ -254,7 +255,7 @@ onBeforeUnmount(() => {
             </div>
             <div class="flex flex-wrap items-center gap-2.5">
               <SegmentedControl :model-value="view" :options="VIEW_OPTIONS" aria-label="用量视图" @update:model-value="setView" />
-              <Button @click="router.push('/usage/annual')">年度回顾</Button>
+              <AnnualButton @click="router.push('/usage/annual')" />
               <UsageExportButton :query="store.query" />
               <button
                 type="button"
@@ -299,6 +300,8 @@ onBeforeUnmount(() => {
             <span class="icon-[ic--round-close] text-[15px]"></span>
           </button>
         </div>
+
+        <AnnualBanner v-if="!converting" :shown="view === 'overview'" :scanning="bannerRows.length > 0" />
 
         <ConversionBanner v-if="converting" />
         <div v-else-if="view === 'overview' && usageEmpty" class="rounded-2xl border border-dashed border-dash bg-card px-8 py-14 text-center shadow-soft">
