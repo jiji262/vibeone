@@ -73,79 +73,125 @@ func TestPublishingAgainKeepsTheAddressAndChangesTheContent(t *testing.T) {
 	}
 }
 
-// fakeOutside 假装外网:edge 是新域名生效没有,direct 是用新域名能不能打开,early 数生效之前就去查新域名的次数。
+// route 假装去外网的一条路:每 broken 个新连接里有一个打不开,1 是全打不开,0 是全打得开。tried 数来过几个。
+type route struct{ broken, tried atomic.Int64 }
+
+func (route *route) opens() bool {
+	count, broken := route.tried.Add(1), route.broken.Load()
+	return broken == 0 || count%broken != 0
+}
+
+// fakeOutside 假装外网:edge 是经主域名的路,direct 是用新域名的路,early 数主域名那条路还没全通就去查新域名的次数。
 type fakeOutside struct {
-	edge, direct       atomic.Bool
-	early              atomic.Int32
-	liveAt, firstUseAt atomic.Int64 // 看到生效、第一次用新域名的时刻
+	edge, direct                        route
+	early                               atomic.Int32
+	firstEdgeAt, lastEdgeAt, firstUseAt atomic.Int64 // 第一次、最后一次经主域名,第一次用新域名的时刻
 }
 
 func (outside *fakeOutside) probe(_ context.Context, _ string, throughPublicHost bool) bool {
 	now := time.Now().UnixNano()
 	if throughPublicHost {
-		live := outside.edge.Load()
-		if live {
-			outside.liveAt.CompareAndSwap(0, now)
-		}
-		return live
+		outside.firstEdgeAt.CompareAndSwap(0, now)
+		outside.lastEdgeAt.Store(now)
+		return outside.edge.opens()
 	}
-	if !outside.edge.Load() {
+	if outside.edge.broken.Load() != 0 {
 		outside.early.Add(1)
 	}
 	outside.firstUseAt.CompareAndSwap(0, now)
-	return outside.direct.Load()
+	return outside.direct.opens()
 }
 
-func TestSlowLinkIsHandedOverUnconfirmedAndConfirmedLater(t *testing.T) {
-	t.Parallel()
-	manager := newTestManager(t, fakeTool(t, openedOutput, staysOpen))
-	manager.timing.patience = 5 * time.Millisecond
-	outside := &fakeOutside{}
-	manager.probe = outside.probe
-	publish(t, manager, "回顾")
-	status := awaitStatus(t, manager, "等够了先给出链接", open)
-	if status.URL == "" || status.Reach != ReachChecking {
-		t.Fatalf("没生效时 = %+v", status)
-	}
-	outside.direct.Store(true)
-	outside.edge.Store(true)
-	after := awaitStatus(t, manager, "生效后确认能打开", func(status Status) bool { return status.Reach == ReachOK })
-	if after.URL != status.URL || after.ExpiresAt != status.ExpiresAt || outside.early.Load() != 0 {
-		t.Fatalf("确认后 = %+v, 原来 = %+v, 生效前查了新域名 %d 次", after, status, outside.early.Load())
+// enoughTries 是「一直在试」的意思:试过这么多个连接还没给出链接,就是真的不给。
+const enoughTries = 200
+
+func stillHidden(t *testing.T, manager *Manager, what string, tried *atomic.Int64) {
+	t.Helper()
+	from := tried.Load()
+	eventually(t, what+"时一直在试", func() bool { return tried.Load() > from+enoughTries })
+	if status := manager.Status(); status != (Status{State: StateStarting}) {
+		t.Fatalf("%s就给出了链接: %+v", what, status)
 	}
 }
 
-func TestLinkIsHandedOverOnlyAfterItOpensFromOutside(t *testing.T) {
+func TestLinkIsHandedOverOnlyAfterItReallyOpens(t *testing.T) {
 	t.Parallel()
 	manager := newTestManager(t, fakeTool(t, openedOutput, staysOpen))
-	manager.timing.settle = 60 * time.Millisecond
+	manager.timing.quiet, manager.timing.settle = 200*time.Millisecond, 60*time.Millisecond
 	outside := &fakeOutside{}
+	outside.edge.broken.Store(1)
+	outside.direct.broken.Store(1)
 	manager.probe = outside.probe
+	started := time.Now().UnixNano()
 	publish(t, manager, "回顾")
-	eventually(t, "连上", func() bool { return manager.Status().State == StateStarting })
-	time.Sleep(20 * time.Millisecond)
-	if status := manager.Status(); status.State != StateStarting || status.URL != "" {
-		t.Fatalf("还打不开就给出了链接: %+v", status)
+	stillHidden(t, manager, "新域名还没生效", &outside.edge.tried)
+	outside.edge.broken.Store(0)
+	stillHidden(t, manager, "用新域名还打不开", &outside.direct.tried)
+	outside.direct.broken.Store(0)
+	if status := awaitStatus(t, manager, "给出链接", open); status.URL == "" || status.Reach != ReachOK {
+		t.Fatalf("给出的链接 = %+v", status)
 	}
-	outside.edge.Store(true)
-	status := awaitStatus(t, manager, "给出链接", open)
-	if status.Reach != ReachChecking {
-		t.Fatalf("新域名还打不开时 = %+v", status)
-	}
-	outside.direct.Store(true)
-	awaitStatus(t, manager, "确认能打开", func(status Status) bool { return status.Reach == ReachOK })
 	if outside.early.Load() != 0 {
 		t.Fatalf("新域名生效前就去查过 %d 次", outside.early.Load())
 	}
-	if waited := time.Duration(outside.firstUseAt.Load() - outside.liveAt.Load()); waited < manager.timing.settle {
+	if waited := time.Duration(outside.firstEdgeAt.Load() - started); waited < manager.timing.quiet {
+		t.Fatalf("刚开始 %v 就去试, 说好等 %v", waited, manager.timing.quiet)
+	}
+	if waited := time.Duration(outside.firstUseAt.Load() - outside.lastEdgeAt.Load()); waited < manager.timing.settle {
 		t.Fatalf("刚生效 %v 就去查新域名, 说好等 %v", waited, manager.timing.settle)
 	}
+}
+
+// 新域名刚生效时,同一个链接这次能打开、下次又打不开。这时给出去,用户一点就是错误页。
+func TestLinkThatOnlySometimesOpensIsNotHandedOver(t *testing.T) {
+	t.Parallel()
+	for name, flaky := range map[string]func(*fakeOutside) (*route, int64){
+		"经主域名时好时坏": func(outside *fakeOutside) (*route, int64) { return &outside.edge, 14 },
+		"用新域名时好时坏": func(outside *fakeOutside) (*route, int64) { return &outside.direct, 4 },
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			manager := newTestManager(t, fakeTool(t, openedOutput, staysOpen))
+			outside := &fakeOutside{}
+			path, oneIn := flaky(outside)
+			path.broken.Store(oneIn)
+			manager.probe = outside.probe
+			publish(t, manager, "回顾")
+			stillHidden(t, manager, "时好时坏", &path.tried)
+			path.broken.Store(0)
+			if status := awaitStatus(t, manager, "稳定以后给出链接", open); status.Reach != ReachOK || outside.early.Load() != 0 {
+				t.Fatalf("稳定以后 = %+v, 提前用了新域名 %d 次", status, outside.early.Load())
+			}
+		})
+	}
+}
+
+// 已经有一个打不开了,其余几个连接不能拖着整轮等到各自超时。
+func TestRoundStopsAtTheFirstFailure(t *testing.T) {
+	t.Parallel()
+	manager := NewManager(context.Background(), t.Logf)
+	var failed atomic.Bool
+	manager.probe = func(ctx context.Context, _ string, _ bool) bool {
+		if failed.CompareAndSwap(false, true) {
+			return false
+		}
+		<-ctx.Done()
+		return false
+	}
+	finished := make(chan struct{})
+	go func() {
+		defer close(finished)
+		if manager.opens(context.Background(), newAddress, true) {
+			t.Error("有一个打不开,这一轮不能算通")
+		}
+	}()
+	awaitClosed(t, "一轮试完", finished)
 }
 
 func TestLinkThatNeverOpensFromHereSaysSo(t *testing.T) {
 	t.Parallel()
 	manager := newTestManager(t, fakeTool(t, openedOutput, staysOpen))
-	manager.timing.patience, manager.timing.edgeFor, manager.timing.recheckFor = 5*time.Millisecond, 5*time.Millisecond, 5*time.Millisecond
+	manager.timing.edgeFor, manager.timing.recheckFor = 5*time.Millisecond, 5*time.Millisecond
 	manager.probe = func(context.Context, string, bool) bool { return false }
 	publish(t, manager, "回顾")
 	if status := awaitStatus(t, manager, "试完一轮", func(status Status) bool { return status.Reach == ReachFailed }); status.URL == "" || status.State != StateOpen {

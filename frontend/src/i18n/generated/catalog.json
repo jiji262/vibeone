@@ -221,7 +221,7 @@
       "refs": [
         {
           "file": "src/components/usage/annual/AnnualShareLink.vue",
-          "line": 95,
+          "line": 94,
           "column": 36
         }
       ]
@@ -353,7 +353,7 @@
       "refs": [
         {
           "file": "src/components/usage/annual/AnnualShareLink.vue",
-          "line": 90,
+          "line": 89,
           "column": 35
         }
       ]
@@ -512,7 +512,7 @@
       "refs": [
         {
           "file": "src/components/usage/annual/AnnualShareLink.vue",
-          "line": 64,
+          "line": 63,
           "column": 84
         }
       ]
@@ -1151,18 +1151,6 @@
         }
       ]
     },
-    "130a9b491d38a753": {
-      "source": "还没确认能打开，过一两分钟再发",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/components/usage/annual/AnnualShareLink.vue",
-          "line": 39,
-          "column": 50
-        }
-      ]
-    },
     "131c53ead9b854fd": {
       "source": "满 24 小时，链接已经自动停止。",
       "kind": "text",
@@ -1623,7 +1611,7 @@
       "refs": [
         {
           "file": "src/components/usage/annual/AnnualShareLink.vue",
-          "line": 60,
+          "line": 59,
           "column": 56
         }
       ]
@@ -2290,7 +2278,7 @@
       "refs": [
         {
           "file": "src/components/usage/annual/AnnualShareLink.vue",
-          "line": 62,
+          "line": 61,
           "column": 168
         }
       ]
@@ -2608,12 +2596,12 @@
       "refs": [
         {
           "file": "src/components/usage/annual/AnnualShareLink.vue",
-          "line": 64,
+          "line": 63,
           "column": 84
         },
         {
           "file": "src/components/usage/annual/AnnualShareLink.vue",
-          "line": 96,
+          "line": 95,
           "column": 63
         }
       ]
@@ -3139,7 +3127,7 @@
         },
         {
           "file": "src/components/usage/annual/AnnualShareLink.vue",
-          "line": 65,
+          "line": 64,
           "column": 66
         },
         {
@@ -4657,7 +4645,7 @@
       "refs": [
         {
           "file": "src/components/usage/annual/AnnualShareLink.vue",
-          "line": 65,
+          "line": 64,
           "column": 66
         }
       ]
@@ -6335,7 +6323,7 @@
       "refs": [
         {
           "file": "src/components/usage/annual/AnnualShareLink.vue",
-          "line": 90,
+          "line": 89,
           "column": 59
         }
       ]
@@ -7153,7 +7141,7 @@
       "refs": [
         {
           "file": "src/components/usage/annual/AnnualShareLink.vue",
-          "line": 77,
+          "line": 76,
           "column": 45
         }
       ]
@@ -8021,7 +8009,7 @@
       "refs": [
         {
           "file": "src/components/usage/annual/AnnualShareLink.vue",
-          "line": 92,
+          "line": 91,
           "column": 54
         }
       ]
@@ -8381,7 +8369,7 @@
         {
           "file": "src/components/usage/annual/AnnualShareLink.vue",
           "line": 37,
-          "column": 41
+          "column": 31
         }
       ]
     },
@@ -9136,7 +9124,7 @@
       "refs": [
         {
           "file": "src/components/usage/annual/AnnualShareLink.vue",
-          "line": 77,
+          "line": 76,
           "column": 72
         }
       ]
@@ -9743,7 +9731,7 @@
         {
           "file": "src/components/usage/annual/AnnualShareLink.vue",
           "line": 38,
-          "column": 43
+          "column": 29
         }
       ]
     },
@@ -11008,7 +10996,7 @@
       "refs": [
         {
           "file": "src/components/usage/annual/AnnualShareLink.vue",
-          "line": 61,
+          "line": 60,
           "column": 46
         }
       ]
@@ -11020,7 +11008,7 @@
       "refs": [
         {
           "file": "src/components/usage/annual/AnnualShareLink.vue",
-          "line": 78,
+          "line": 77,
           "column": 46
         }
       ]
@@ -11622,7 +11610,7 @@
       "refs": [
         {
           "file": "src/components/usage/annual/AnnualShareLink.vue",
-          "line": 71,
+          "line": 70,
           "column": 15
         }
       ]
@@ -12060,7 +12048,7 @@
       "refs": [
         {
           "file": "src/components/usage/annual/AnnualShareLink.vue",
-          "line": 96,
+          "line": 95,
           "column": 63
         }
       ]

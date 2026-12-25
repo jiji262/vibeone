@@ -16,9 +16,10 @@ const (
 
 // probe 从外网打开一次 address,确实打到自己的分享页才算。
 //
-// 新域名多半几秒就生效,最久要两分钟;在那之前去查,路上的缓存会把「不存在」记一分钟,这段时间里它就一直打不开
-// (Cloudflare 自己的测试也按这两个数等,见 cloudflared 的 TUN-11509)。
-// throughPublicHost 为真时不查新域名:连的是主域名,只在请求里写明要新域名,所以可以放心反复试。
+// 新域名生效之前去查它,路上的 DNS 缓存会把「不存在」记一分钟,这段时间里它就一直打不开
+// (Cloudflare 自己的测试也按这个数等,见 cloudflared 的 TUN-11509)。
+// throughPublicHost 为真时不查新域名:连的是主域名,只在请求里写明要新域名。但实测试得太早,
+// 接下来半分多钟它都答 530(错误码 1016),所以同样不能一开始就试,见 defaultTiming。
 func probe(ctx context.Context, address string, throughPublicHost bool) bool {
 	return probeWith(ctx, &http.Transport{Proxy: netproxy.ProxyForRequest}, address, throughPublicHost)
 }
@@ -71,4 +72,16 @@ func retry(ctx context.Context, every, limit time.Duration, try func(context.Con
 		}
 	}
 	return false
+}
+
+// inARow 把 try 包一层:连着成 times 次才算成,中间断一次就从头数。
+func inARow(times int, try func(context.Context) bool) func(context.Context) bool {
+	streak := 0
+	return func(ctx context.Context) bool {
+		streak++
+		if !try(ctx) {
+			streak = 0
+		}
+		return streak >= times
+	}
 }

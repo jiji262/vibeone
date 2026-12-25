@@ -11,7 +11,7 @@ const { installCommand, problemText } = await import("../src/state/annualShare.j
 
 const NONE = { state: "", url: "", reach: "", expiresAt: "", problem: "" };
 const STARTING = { ...NONE, state: "starting" };
-const OPEN = { ...NONE, state: "open", url: "https://a-b.trycloudflare.com/xyz", expiresAt: "2026-12-26T01:20:00Z" };
+const OPEN = { ...NONE, state: "open", url: "https://a-b.trycloudflare.com/xyz", reach: "ok", expiresAt: "2026-12-26T01:20:00Z" };
 const flush = async () => { for (let turn = 0; turn < 20; turn += 1) await Promise.resolve(); };
 
 // 假的 Go 侧:now 是现在的状态,share、stop 改它;每次调用都记下来。visit 是进一次这个页面,同一个 store 可以进好几次。
@@ -44,7 +44,7 @@ test("一进来先问有没有链接;没有就不再问,有就接着看", async 
   assert.deepEqual([none.share.status.value, none.backend.calls], [NONE, ["status"]]);
   none.leave();
 
-  const kept = setup(context, { now: { ...OPEN, reach: "ok" } });
+  const kept = setup(context, { now: OPEN });
   await flush();
   assert.equal(kept.share.status.value.url, OPEN.url, "离开这一页再回来,链接还在");
   await kept.wait(5000);
@@ -58,12 +58,11 @@ test("生成链接:按下之后才画图;没定下来时每秒问一次,定下�
   await publish();
   assert.deepEqual(backend.images, [{ title: "2026 年度回顾", image: "图:深色" }]);
   assert.deepEqual([share.status.value.state, share.busy.value], ["starting", false]);
+  await wait(1000);
+  assert.deepEqual(share.status.value, STARTING);
   backend.now = OPEN;
   await wait(1000);
-  assert.equal(share.status.value.url, OPEN.url);
-  backend.now = { ...OPEN, reach: "ok" };
-  await wait(1000);
-  assert.equal(share.status.value.reach, "ok");
+  assert.deepEqual(share.status.value, OPEN);
   const asked = backend.calls.length;
   await wait(4999);
   assert.equal(backend.calls.length, asked);
@@ -88,7 +87,7 @@ test("停止之后才回来的旧状态不算数", async (context) => {
   await flush();
   assert.equal(share.status.value.url, OPEN.url);
   slow = true;
-  await wait(1000);
+  await wait(5000);
   await share.stop();
   answer(OPEN);
   await flush();
@@ -152,7 +151,7 @@ test("画到一半离开了页面:当没点过,不上网也不弹失败", async 
 test("一进来没问到就接着问,已经开着的链接不会看不见", async (context) => {
   let broken = true;
   const { share, wait, leave } = setup(context, { overrides: {
-    annualShare: async () => { if (broken) throw new Error("超时"); return { ...OPEN, reach: "ok" }; },
+    annualShare: async () => { if (broken) throw new Error("超时"); return OPEN; },
   } });
   await flush();
   assert.equal(share.status.value.state, "");
@@ -163,7 +162,7 @@ test("一进来没问到就接着问,已经开着的链接不会看不见", asyn
 });
 
 test("画图或请求出错时说明原因,按钮恢复,已有的链接照旧", async (context) => {
-  const { share, backend, wait, leave } = setup(context, { now: { ...OPEN, reach: "ok" } });
+  const { share, backend, wait, leave } = setup(context, { now: OPEN });
   await flush();
   const failed = share.publish({ title: "回顾", makeImage: async () => { throw new Error("画布太大"); } });
   await flush();
@@ -182,7 +181,7 @@ test("一时问不到状态就当没变,过一会儿再问;离开页面后不再
   let broken = false;
   let asked = 0;
   const { share, wait, leave } = setup(context, { overrides: {
-    annualShare: async () => { asked += 1; if (broken) throw new Error("超时"); return { ...OPEN, reach: "ok" }; },
+    annualShare: async () => { asked += 1; if (broken) throw new Error("超时"); return OPEN; },
   } });
   await flush();
   broken = true;

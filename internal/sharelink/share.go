@@ -20,24 +20,31 @@ import (
 const (
 	headerTimeout = 10 * time.Second
 	longestLogged = 300
+
+	// 新域名刚生效的几十秒里,同一个链接这次能打开、下次又是 530。
+	// 所以一轮同时开这么多个新连接,连着这么多轮全都打开,才算真的能打开。
+	connectionsPerRound = 6
+	steadyRounds        = 3
 )
 
 type timing struct {
 	connect      time.Duration // 多久没连上就算连不上
-	edgeEvery    time.Duration // 经主域名多久试一次
-	patience     time.Duration // 这么久还没生效,就先把链接交给界面,接着在后面试
-	edgeFor      time.Duration // 接着试多久
-	settle       time.Duration // 经主域名能打开之后,再等多久才第一次用新域名
-	recheckEvery time.Duration // 第一次用新域名没打开时,多久再试一次
+	quiet        time.Duration // 连上之后先等多久,才第一次去试
+	edgeEvery    time.Duration // 经主域名多久试一轮
+	edgeFor      time.Duration // 一共试多久
+	settle       time.Duration // 经主域名稳定能打开之后,再等多久才第一次用新域名
+	recheckEvery time.Duration // 第一次用新域名没打开时,多久再试一轮
 	recheckFor   time.Duration
 	lifetime     time.Duration // 忘了停也只开这么久
 	clockEvery   time.Duration // 多久看一次钟,到没到时间
 }
 
-// 新域名多半几秒就生效,最久要两分钟;recheckFor 要比「不存在」被缓存的一分钟长。
-// connect 加 patience 是最久多久给出链接,界面上说的是「一般不到一分钟」。
+// 按 2026-12-25 在一个网络上开了十来条的实测定的:新域名在连上之后 0～28 秒才有(Cloudflare 自己的测试按两分钟等);
+// 还没有就去试,接下来半分多钟都打不开;有了以后,别的地方可能还要再晚几秒,而对方那边通没通,这台电脑看不到。
+// 所以先等 quiet 再试,多半一次就通,从开始到给出链接四十多秒,界面上说的是「一般不到一分钟」。
+// recheckFor 要比「不存在」被 DNS 缓存的一分钟长。
 var defaultTiming = timing{
-	connect: 40 * time.Second, edgeEvery: time.Second, patience: 20 * time.Second, edgeFor: 130 * time.Second,
+	connect: 40 * time.Second, quiet: 30 * time.Second, edgeEvery: time.Second, edgeFor: 100 * time.Second,
 	settle: 2 * time.Second, recheckEvery: 10 * time.Second, recheckFor: 90 * time.Second,
 	lifetime: 24 * time.Hour, clockEvery: 30 * time.Second,
 }
@@ -206,33 +213,40 @@ func (manager *Manager) logEnd(err error, tunnel *tunnel, opened *share) {
 	manager.logf("临时链接停了: %v, cloudflared 最后一句 %q", err, line)
 }
 
-// confirm 弄清楚链接能不能打开,一边查一边告诉界面。能打开了、或者等得够久了,才把地址交出去。
+// confirm 等链接稳定能打开了才把地址交给界面:早交一步,用户一点就是错误页。
+// 一直打不开最后也会给,对方的网络不一定一样,界面上会写明从这台电脑打不开。
 func (manager *Manager) confirm(ctx context.Context, opened *share, address string) {
 	limits := manager.timing
-	through := func(ctx context.Context) bool { return manager.probe(ctx, address, true) }
-	direct := func(ctx context.Context) bool { return manager.probe(ctx, address, false) }
-	status := Status{State: StateOpen, URL: address, ExpiresAt: opened.expires}
+	through := func(ctx context.Context) bool { return manager.opens(ctx, address, true) }
+	direct := func(ctx context.Context) bool { return manager.opens(ctx, address, false) }
 
-	live := retry(ctx, limits.edgeEvery, limits.patience, through)
-	if !live {
-		manager.update(ctx, opened, status)
-		live = retry(ctx, limits.edgeEvery, limits.edgeFor, through)
+	pause(ctx, limits.quiet)
+	if retry(ctx, limits.edgeEvery, limits.edgeFor, inARow(steadyRounds, through)) {
+		pause(ctx, limits.settle)
 	}
-	if live && !pause(ctx, limits.settle) {
-		return
+	reach := ReachFailed
+	if direct(ctx) || retry(ctx, limits.recheckEvery, limits.recheckFor, direct) {
+		reach = ReachOK
 	}
-	if direct(ctx) {
-		status.Reach = ReachOK
+	manager.update(ctx, opened, Status{State: StateOpen, URL: address, Reach: reach, ExpiresAt: opened.expires})
+}
+
+// opens 试一轮:同时开几个新连接,全都打开了才算。有一个打不开就叫停其余的,等它们都收了才返回。
+func (manager *Manager) opens(ctx context.Context, address string, throughPublicHost bool) bool {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	results := make(chan bool)
+	for range connectionsPerRound {
+		go func() { results <- manager.probe(ctx, address, throughPublicHost) }()
 	}
-	manager.update(ctx, opened, status)
-	if status.Reach == ReachOK {
-		return
+	all := true
+	for range connectionsPerRound {
+		if !<-results {
+			all = false
+			cancel()
+		}
 	}
-	status.Reach = ReachFailed
-	if retry(ctx, limits.recheckEvery, limits.recheckFor, direct) {
-		status.Reach = ReachOK
-	}
-	manager.update(ctx, opened, status)
+	return all
 }
 
 // update 只写还开着的那条链接:已经停下、或者隧道已经断了,晚到的结果不算数。

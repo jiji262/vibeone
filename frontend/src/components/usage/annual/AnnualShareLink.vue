@@ -7,7 +7,7 @@ import { useAnnualShare } from "@/composables/useAnnualShare";
 import { useMessage } from "@/composables/useMessage";
 import { useLocale } from "@/i18n/runtime";
 import {
-  expiryTime, INSTALL_PAGE, installCommand, PROBLEM_MISSING, problemText, REACH_FAILED, REACH_OK, SHARE_OPEN, SHARE_STARTING, TERMS_PAGE,
+  expiryTime, INSTALL_PAGE, installCommand, PROBLEM_MISSING, problemText, REACH_OK, SHARE_OPEN, SHARE_STARTING, TERMS_PAGE,
 } from "@/state/annualShare.js";
 import { toUserError } from "@/state/appState";
 import { isWindows } from "@/utils/isWindows";
@@ -32,11 +32,10 @@ const command = computed(() => (status.value.problem === PROBLEM_MISSING
   ? installCommand({ windows: isWindows.value, platform: navigator.platform })
   : ""));
 const until = computed(() => `最晚到 ${expiryTime(status.value.expiresAt, locale.value)}`);
-const reach = computed(() => ({
-  // 只说得准这台电脑:它可能走了代理,对方的网络不一定一样
-  [REACH_OK]: { dot: "bg-accent", text: "从这台电脑能打开" },
-  [REACH_FAILED]: { dot: "bg-warn", text: "从这台电脑打不开，对方也可能打不开" },
-}[status.value.reach] ?? { dot: "bg-warn", text: "还没确认能打开，过一两分钟再发" }));
+// 只说得准这台电脑:它可能走了代理,对方的网络不一定一样
+const reach = computed(() => (status.value.reach === REACH_OK
+  ? { dot: "bg-accent", text: "从这台电脑能打开" }
+  : { dot: "bg-warn", text: "从这台电脑打不开，对方也可能打不开" }));
 
 const share = () => publish({ title: props.title, makeImage: props.makeImage });
 

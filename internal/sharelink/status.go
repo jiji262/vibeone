@@ -14,13 +14,12 @@ const (
 	StateOpen     State = "open"
 )
 
-// Reach 是从这台电脑走外网能不能打开链接,空串表示还在试。
+// Reach 是从这台电脑走外网能不能打开链接。给出链接时一定有结论,空串只出现在还没有链接的时候。
 type Reach string
 
 const (
-	ReachChecking Reach = ""
-	ReachOK       Reach = "ok"
-	ReachFailed   Reach = "failed"
+	ReachOK     Reach = "ok"
+	ReachFailed Reach = "failed"
 )
 
 // Problem 是链接没开成、或者自己断掉的原因。用户自己停的没有原因,是空串。

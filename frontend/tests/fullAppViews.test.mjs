@@ -1488,6 +1488,11 @@ test("年度回顾页：没装 cloudflared 时给出安装办法，其余原因�
   clickButton(ctx.root, "取消");
   await settle(6);
   assert.doesNotMatch(ctx.allText(), /正在生成链接/);
+  share.after = { ...OPEN_LINK, reach: "failed" };
+  clickButton(ctx.root, "生成链接");
+  await settle(40);
+  assert.match(ctx.allText(), /quiet-paper-lantern[^]*从这台电脑打不开，对方也可能打不开/, "从这台电脑打不开也给链接,但要说清楚");
+  assert.doesNotMatch(ctx.allText(), /从这台电脑能打开/);
   ctx.unmount();
 });
 

@@ -33,7 +33,7 @@ type AnnualShareRequest struct {
 }
 
 // ShareUsageAnnualReport 把报告长图放到网上,拿到链接的人都能看。已经有链接时换掉内容,地址不变。
-// 立刻返回,链接要过十几秒才好,进展用 GetUsageAnnualShare 看。
+// 立刻返回,链接要过大半分钟才好,进展用 GetUsageAnnualShare 看。
 func (service *UsageService) ShareUsageAnnualReport(request AnnualShareRequest) (sharelink.Status, error) {
 	title := strings.TrimSpace(request.Title)
 	if title == "" || utf8.RuneCountInString(title) > maxAnnualShareTitle {

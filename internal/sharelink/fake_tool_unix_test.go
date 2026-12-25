@@ -90,7 +90,7 @@ func alive(pid int) bool { return !errors.Is(syscall.Kill(pid, 0), syscall.ESRCH
 func groupAlive(pid int) bool { return !errors.Is(syscall.Kill(-pid, 0), syscall.ESRCH) }
 
 var quickTiming = timing{
-	connect: hangGuard, edgeEvery: time.Millisecond, patience: hangGuard, edgeFor: hangGuard, settle: time.Millisecond,
+	connect: hangGuard, quiet: time.Millisecond, edgeEvery: time.Millisecond, edgeFor: hangGuard, settle: time.Millisecond,
 	recheckEvery: time.Millisecond, recheckFor: hangGuard, lifetime: time.Hour, clockEvery: time.Millisecond,
 }
 
