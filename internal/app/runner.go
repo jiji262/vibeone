@@ -154,8 +154,16 @@ func prepareDesktopUsageServices(config desktopUsageBootstrap) (*DesktopUsage, *
 }
 
 func newWailsApplication(resources EmbeddedResources, desktop *desktopApplication) *application.App {
+	transport := newEventTransport()
+	app := application.New(desktopOptions(resources, desktop, transport))
+	// 和默认的传输一样用框架的日志,只是要等应用建好才拿得到。
+	application.HTTPTransportWithLogger(app.Logger)(transport.HTTPTransport)
+	return app
+}
+
+func desktopOptions(resources EmbeddedResources, desktop *desktopApplication, transport application.Transport) application.Options {
 	metrics := bridge.NewMetricsService()
-	app := application.New(application.Options{
+	return application.Options{
 		Name: appName, Description: appName,
 		Services: []application.Service{
 			application.NewService(desktop.proxy), application.NewService(metrics),
@@ -168,6 +176,7 @@ func newWailsApplication(resources EmbeddedResources, desktop *desktopApplicatio
 			ApplicationShouldTerminateAfterLastWindowClosed: false,
 		},
 		OnShutdown: desktop.shutdown,
+		Transport:  transport,
 		SingleInstance: &application.SingleInstanceOptions{
 			UniqueID: "com.vibeone.single-instance",
 			OnSecondInstanceLaunch: func(application.SecondInstanceData) {
@@ -177,8 +186,7 @@ func newWailsApplication(resources EmbeddedResources, desktop *desktopApplicatio
 				}
 			},
 		},
-	})
-	return app
+	}
 }
 
 func configureDesktopWindow(app *application.App, desktop *desktopApplication, resources EmbeddedResources) {
