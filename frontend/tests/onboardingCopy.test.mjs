@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import "./wailsSetup.mjs";
 import { readFileSync } from "node:fs";
+import { DATA_STAYS_LOCAL } from "../src/state/annualStory.js";
 import { toolChanges } from "../src/state/onboarding.js";
 
 // 这几条文案在模板/常量里，拿不到运行时值，只能对源文钉住。
@@ -48,6 +49,17 @@ test("指南不再承诺没有服务端、不过第三方、一键还原", () =>
     assert.equal(text.includes(phrase), false, `指南又出现了「${phrase}」`);
   }
   assert.ok(text.includes('id="network"'), "联网清单锚点丢了");
+});
+
+// 年度回顾读账本、存文件都只在本机(internal/bridge/usage_annual.go),往外传的只有临时链接里的长图
+// (internal/bridge/usage_annual_share.go)。承诺和这个例外要写在一起,页面与 README 同一句。
+test("年度回顾说数据都在本机,同时说清临时链接这个例外", () => {
+  const exception = "只有你生成临时链接时，报告的长图才会经 Cloudflare 传给打开链接的人";
+  const readme = source("../README.md").split("\n## 年度回顾\n")[1]?.split("\n## ")[0] ?? "";
+  assert.ok(readme.includes(DATA_STAYS_LOCAL), "README 的「年度回顾」没写数据都在本机,或与页面不是同一句");
+  assert.ok(readme.includes(exception), "README 的「年度回顾」没写临时链接这个例外");
+  assert.ok(source("src/views/AnnualReview.vue").includes(exception), "年度回顾页没写临时链接这个例外");
+  assert.match(source("src/components/guide/NetworkList.vue"), /key: "annual-share"[\s\S]*?年度报告的长图/, "联网清单里没有这个例外对应的一行");
 });
 
 // 快照按会话刷新(internal/client/clients_snapshot_session.go 恢复成功即丢弃,下次接管重拍),

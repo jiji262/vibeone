@@ -23,6 +23,14 @@ VibeOne is a local desktop relay for Grok Build, Claude Code and Codex. Connect 
 
 **Upgrading from an earlier build** — Disable any integrations you no longer want before stopping the relay and quitting the old version. Back up the data directory and client settings securely. If you cannot access the old interface, quit the process and make backups before installing the new archive directly. Keep the existing data directory. Stopping the service leaves integration switches on, so they take effect again on launch. Startup and relay operation ignore legacy activation files. Generating a diagnostic preview may read the old file locally to redact historical log entries. It never deletes the file.
 
+## Year in Review
+
+Open Usage and choose Year in Review to turn a year of tokens and estimated cost into one picture. Each ring or barb is one day, colored by the model you used most that month. Save it as an image, a long report or a PDF, or use cloudflared to create a temporary link that lasts up to 24 hours. You can hide costs before sharing.
+
+> **All data used in Year in Review stays on this computer and is never uploaded to a server.** The images contain no project names, file paths, conversations or provider names. The one exception: if you create a temporary link, the report’s long image goes through Cloudflare to anyone who opens it.
+
+![Year in Review with sample data](docs/screenshots/annual-review-en.png)
+
 ## What changes on your machine
 
 - On macOS and Windows, if the local certificate is trusted, starting the relay can update Grok Build proxy settings and the sign-in cache. Without trust, VibeOne tries to clear its own previous changes. On macOS it also checks for and tries to remove obsolete shared certificates. Signing in for plugins, Skills and MCP is optional.
@@ -69,3 +77,7 @@ A build needs no Grok Build installation, service credentials or VibeOne account
 ## Attribution
 
 VibeOne builds on the Go version of [leookun/cursor-byok](https://github.com/leookun/cursor-byok). The [MIT license](LICENSE) retains the original copyright and permission notice. See [third-party notices](THIRD_PARTY_NOTICES.md) and [dependency licenses](THIRD_PARTY_LICENSES.txt). This is an independent project. Trademarks and third-party services remain subject to their owners’ terms, including the [applicable service terms](https://cursor.com/terms-of-service).
+
+## Links
+
+- [LINUX DO](https://linux.do/), a Chinese-language tech community

@@ -606,7 +606,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 111,
+          "line": 114,
           "column": 75
         }
       ]
@@ -1122,7 +1122,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 112,
+          "line": 115,
           "column": 33
         }
       ]
@@ -1915,7 +1915,7 @@
         },
         {
           "file": "src/state/annualStory.js",
-          "line": 11,
+          "line": 14,
           "column": 33
         }
       ]
@@ -2473,7 +2473,7 @@
       "refs": [
         {
           "file": "src/views/AnnualReview.vue",
-          "line": 41,
+          "line": 42,
           "column": 71
         },
         {
@@ -2736,7 +2736,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 32,
+          "line": 35,
           "column": 33
         }
       ]
@@ -3183,7 +3183,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 22,
+          "line": 25,
           "column": 48
         }
       ]
@@ -3559,7 +3559,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 33,
+          "line": 36,
           "column": 10
         }
       ]
@@ -3583,7 +3583,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 67,
+          "line": 70,
           "column": 9
         }
       ]
@@ -3607,7 +3607,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 37,
+          "line": 40,
           "column": 28
         }
       ]
@@ -3958,7 +3958,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 53,
+          "line": 56,
           "column": 53
         }
       ]
@@ -4172,6 +4172,18 @@
           "file": "src/state/appState.js",
           "line": 697,
           "column": 14
+        }
+      ]
+    },
+    "3c8f5ba4801a8b55": {
+      "source": "只有你生成临时链接时，报告的长图才会经 Cloudflare 传给打开链接的人。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/views/AnnualReview.vue",
+          "line": 47,
+          "column": 119
         }
       ]
     },
@@ -4669,7 +4681,7 @@
       "refs": [
         {
           "file": "src/views/AnnualReview.vue",
-          "line": 69,
+          "line": 74,
           "column": 1
         }
       ]
@@ -4931,7 +4943,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 93,
+          "line": 96,
           "column": 99
         }
       ]
@@ -4991,7 +5003,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 56,
+          "line": 59,
           "column": 11
         }
       ]
@@ -5085,7 +5097,7 @@
         },
         {
           "file": "src/views/AnnualReview.vue",
-          "line": 43,
+          "line": 44,
           "column": 87
         }
       ]
@@ -5334,7 +5346,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 65,
+          "line": 68,
           "column": 12
         }
       ]
@@ -5464,7 +5476,7 @@
       "refs": [
         {
           "file": "src/views/AnnualReview.vue",
-          "line": 59,
+          "line": 64,
           "column": 16
         }
       ]
@@ -5724,6 +5736,18 @@
         }
       ]
     },
+    "56122e1d61adc6da": {
+      "source": "关于这些数据",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/annualStory.js",
+          "line": 146,
+          "column": 21
+        }
+      ]
+    },
     "56164cf0daa96ba9": {
       "source": "新输入",
       "kind": "text",
@@ -5731,7 +5755,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 11,
+          "line": 14,
           "column": 68
         }
       ]
@@ -5743,7 +5767,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 106,
+          "line": 109,
           "column": 58
         }
       ]
@@ -6328,7 +6352,7 @@
         },
         {
           "file": "src/state/annualStory.js",
-          "line": 11,
+          "line": 14,
           "column": 53
         }
       ]
@@ -6540,7 +6564,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 124,
+          "line": 127,
           "column": 58
         }
       ]
@@ -6831,7 +6855,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 55,
+          "line": 58,
           "column": 12
         }
       ]
@@ -6908,7 +6932,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 85,
+          "line": 88,
           "column": 53
         }
       ]
@@ -7081,7 +7105,7 @@
       "refs": [
         {
           "file": "src/views/AnnualReview.vue",
-          "line": 59,
+          "line": 64,
           "column": 16
         }
       ]
@@ -7223,7 +7247,7 @@
       "refs": [
         {
           "file": "src/views/AnnualReview.vue",
-          "line": 61,
+          "line": 66,
           "column": 88
         }
       ]
@@ -7449,7 +7473,7 @@
         },
         {
           "file": "src/state/annualStory.js",
-          "line": 22,
+          "line": 25,
           "column": 21
         }
       ]
@@ -7557,7 +7581,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 76,
+          "line": 79,
           "column": 33
         }
       ]
@@ -7711,7 +7735,7 @@
       "refs": [
         {
           "file": "src/views/AnnualReview.vue",
-          "line": 57,
+          "line": 62,
           "column": 95
         }
       ]
@@ -8626,7 +8650,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 21,
+          "line": 24,
           "column": 44
         }
       ]
@@ -8891,7 +8915,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 110,
+          "line": 113,
           "column": 5
         }
       ]
@@ -9184,7 +9208,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 44,
+          "line": 47,
           "column": 7
         }
       ]
@@ -9232,7 +9256,7 @@
       "refs": [
         {
           "file": "src/views/AnnualReview.vue",
-          "line": 66,
+          "line": 71,
           "column": 1
         }
       ]
@@ -9287,6 +9311,18 @@
           "file": "src/components/providers/ProviderDrawer.vue",
           "line": 370,
           "column": 1
+        }
+      ]
+    },
+    "90d42234ddb6a599": {
+      "source": "年度回顾用到的所有数据都保存在本机，不会上传到服务器。",
+      "kind": "text",
+      "placeholders": 0,
+      "refs": [
+        {
+          "file": "src/state/annualStory.js",
+          "line": 11,
+          "column": 33
         }
       ]
     },
@@ -9752,7 +9788,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 77,
+          "line": 80,
           "column": 41
         }
       ]
@@ -9860,7 +9896,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 46,
+          "line": 49,
           "column": 28
         }
       ]
@@ -10028,7 +10064,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 42,
+          "line": 45,
           "column": 12
         }
       ]
@@ -10290,7 +10326,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 83,
+          "line": 86,
           "column": 24
         }
       ]
@@ -10432,20 +10468,8 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 76,
+          "line": 79,
           "column": 62
-        }
-      ]
-    },
-    "a2f7e1d4281bf712": {
-      "source": "怎么算的",
-      "kind": "text",
-      "placeholders": 0,
-      "refs": [
-        {
-          "file": "src/state/annualStory.js",
-          "line": 143,
-          "column": 21
         }
       ]
     },
@@ -10849,7 +10873,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 113,
+          "line": 116,
           "column": 20
         }
       ]
@@ -11497,7 +11521,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 119,
+          "line": 122,
           "column": 12
         }
       ]
@@ -11810,7 +11834,7 @@
         },
         {
           "file": "src/views/AnnualReview.vue",
-          "line": 53,
+          "line": 58,
           "column": 35
         }
       ]
@@ -12178,7 +12202,7 @@
       "refs": [
         {
           "file": "src/views/AnnualReview.vue",
-          "line": 46,
+          "line": 51,
           "column": 72
         }
       ]
@@ -12238,7 +12262,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 52,
+          "line": 55,
           "column": 19
         }
       ]
@@ -12513,7 +12537,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 37,
+          "line": 40,
           "column": 52
         }
       ]
@@ -12817,7 +12841,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 85,
+          "line": 88,
           "column": 18
         }
       ]
@@ -13204,7 +13228,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 125,
+          "line": 128,
           "column": 18
         }
       ]
@@ -13257,7 +13281,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 118,
+          "line": 121,
           "column": 10
         }
       ]
@@ -13674,7 +13698,7 @@
         },
         {
           "file": "src/state/annualStory.js",
-          "line": 21,
+          "line": 24,
           "column": 19
         }
       ]
@@ -14028,7 +14052,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 10,
+          "line": 13,
           "column": 97
         }
       ]
@@ -14192,7 +14216,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 100,
+          "line": 103,
           "column": 53
         }
       ]
@@ -15221,7 +15245,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 126,
+          "line": 129,
           "column": 41
         }
       ]
@@ -15500,7 +15524,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 68,
+          "line": 71,
           "column": 9
         }
       ]
@@ -15524,7 +15548,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 100,
+          "line": 103,
           "column": 22
         }
       ]
@@ -15650,7 +15674,7 @@
       "refs": [
         {
           "file": "src/state/annualStory.js",
-          "line": 99,
+          "line": 102,
           "column": 12
         }
       ]
@@ -15914,7 +15938,7 @@
         },
         {
           "file": "src/state/annualStory.js",
-          "line": 11,
+          "line": 14,
           "column": 83
         },
         {

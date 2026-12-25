@@ -65,8 +65,8 @@
   border-bottom: 1px solid rgb(var(--atr-hairline-strong));
 }
 .ar-shares-months tbody > tr > * {
-  padding-top: 5px;
-  padding-bottom: 5px;
+  padding-top: 4px;
+  padding-bottom: 4px;
   border-bottom: 1px solid rgb(var(--atr-hairline));
 }
 .ar-shares-months tbody tr:last-child > * {

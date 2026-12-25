@@ -41,6 +41,20 @@ VibeOne 是装在你电脑上的模型中继（Local Relay）：用你自己的 
 | **Claude Code 接管** | **设置与双主题** |
 | ![Claude Code 接管](docs/screenshots/claude-code.png) | ![设置与双主题](docs/screenshots/settings.png) |
 
+## 年度回顾
+
+把这一年的 token 用量和费用画成一张图：一圈年轮或一根羽枝是一天，颜色是当月用得最多的模型。在「用量」页点「年度回顾」打开，能存成分享图、长图或 PDF，也能用 cloudflared 生成最长 24 小时的临时链接。费用可以先隐藏再分享。
+
+> **年度回顾用到的所有数据都保存在本机，不会上传到服务器。** 图里没有项目名、文件路径、对话内容和渠道名。只有你生成临时链接时，报告的长图才会经 Cloudflare 传给打开链接的人。
+
+截图使用示例数据。
+
+![年度回顾](docs/screenshots/annual-review.png)
+
+| 年轮 | 羽毛 | PDF 报告的一页 |
+| :---: | :---: | :---: |
+| ![年轮分享图](docs/screenshots/annual-rings.png) | ![羽毛分享图](docs/screenshots/annual-feather.png) | ![PDF 报告的一页](docs/screenshots/annual-report.png) |
+
 ## 功能
 
 - **渠道（Provider）/ 模型二层配置**：一份连接信息（Base URL + API Key）接入多个模型，支持从 `/v1/models` 拉取模型列表、逐模型调参（推理强度 / 上下文窗口 / 最大输出）
@@ -48,7 +62,7 @@ VibeOne 是装在你电脑上的模型中继（Local Relay）：用你自己的 
 - **Grok Build 接入**：本机代理 + 一张系统信任的本机根证书（安装需要管理员授权），把 Grok Build 的 Chat 与 Agent 模型请求转发到你配置的渠道；页内另有基于代理侧统计的用量标签
 - **Claude Code / Codex 接管**：Claude Code 改写 `~/.claude/settings.json`；Codex（Beta）改写 `~/.codex/config.toml` 与 `auth.json`。停止服务、停用接管或退出时，Claude Code 只把接管写入的几项（请求地址、密钥与模型别名）恢复成本次接管前的值，接管期间对 `settings.json` 的其它修改会保留；Codex 的 `config.toml` 只把接管改写和暂时移走的几项恢复成本次接管前的值，接管期间的其它修改会保留（写法不支持定向合并时整份恢复），`auth.json` 整份恢复成本次接管前的版本。Claude Code 可顺带把 Claude 桌面 App 与 VS Code 扩展一起切过来
 - **本机用量看板**：扫描 `~/.claude`、`~/.codex` 的本机会话历史并合并中继捕获，给出 token、费用估算、模型分布，以及按天、按工具 / 模型 / 项目的明细；只覆盖 Claude Code / Codex
-- **年度回顾**：从本机用量生成年度报告与分享图，保存前可以隐藏费用
+- **[年度回顾](#年度回顾)**：从本机用量生成年度报告与分享图，数据都保存在本机；保存前可以隐藏费用
 - **模型连通性测速**：单模型 / 单渠道 / 全部批量测试
 - **Grok Build 账号（可选）**：独立登录，用于插件、Skills 和 MCP；中继期间 Grok Build 窗口里显示的是本机占位账号
 - **双主题**：日光 / 夜幕，应用内切换
@@ -111,3 +125,7 @@ go test ./...
 ## 许可与致谢
 
 感谢 [leookun/cursor-byok](https://github.com/leookun/cursor-byok) 的开源工作。VibeOne 基于其 Go 版本继续开发，在 [MIT 许可](LICENSE) 下发布。协议定义与模板的来源、第三方权利边界及依赖许可见[第三方声明](THIRD_PARTY_NOTICES.md)与[许可全文](THIRD_PARTY_LICENSES.txt)。使用 Grok Build 等第三方产品仍需遵守各自适用的服务条款。
+
+## 友情链接
+
+- [LINUX DO](https://linux.do/)：新的理想型社区

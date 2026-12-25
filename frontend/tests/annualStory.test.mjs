@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { annualStory, legend } from "../src/state/annualStory.js";
+import { annualStory, DATA_STAYS_LOCAL, legend } from "../src/state/annualStory.js";
 import { OTHER_TONE } from "../src/utils/annualPoster/palette.js";
 
 const MONTHS = 12;
@@ -100,6 +100,14 @@ test("平方根的说明只提图上有的东西:选了羽毛才说羽枝", () =
 
 test("关掉费用后全文没有金额,也不解释价格", () => {
   assert.doesNotMatch(textOf(story({ hasCursor: true }, { showCost: false })), /\$|费用|金额|价格|公开价/);
+});
+
+test("最后一节第一句就说数据在哪,换格式、换图案、关掉费用都在", () => {
+  assert.equal(DATA_STAYS_LOCAL, "年度回顾用到的所有数据都保存在本机，不会上传到服务器。");
+  for (const options of [{}, { format: "image" }, { figure: "feather", theme: "day" }, { showCost: false }]) {
+    const { notes } = story({}, options);
+    assert.deepEqual([notes.title, notes.note], ["关于这些数据", DATA_STAYS_LOCAL]);
+  }
 });
 
 test("有「其他模型」这一行时,说明里面有哪几种", () => {

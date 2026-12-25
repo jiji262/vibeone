@@ -1288,6 +1288,13 @@ function annualHandlers(overrides = {}) {
   };
 }
 
+// 数据在哪要一直看得到:读不出来、还没有记录时也一样。说「不会上传」的地方必须同时说清例外。
+function assertDataNotice(ctx) {
+  const [header] = findAll(ctx.root, (node) => node.tag === "header");
+  assert.match(textOf(header), /年度回顾用到的所有数据都保存在本机，不会上传到服务器。/);
+  assert.match(textOf(header), /只有你生成临时链接时，报告的长图才会经 Cloudflare 传给打开链接的人。/);
+}
+
 test("年度回顾页：从本机用量进入，看到合计与报告，关掉费用后不剩金额，存分享图去掉数据前缀，取消不提示、失败说原因", async (t) => {
   useChinese(t);
   const answers = ["", "/tmp/annual.png", new Error("磁盘已满")];
@@ -1306,6 +1313,7 @@ test("年度回顾页：从本机用量进入，看到合计与报告，关掉�
   const plainText = () => ctx.allText().replaceAll("\u00a0", " ");
   assert.match(plainText(), /有 2 天在用/);
   assert.match(plainText(), /用得最多的模型是 claude-opus-5-5/);
+  assertDataNotice(ctx);
   assert.match(ctx.allText(), /\$300/);
   assert.match(ctx.allText(), /github\.com\/jiji262\/vibeone/);
 
@@ -1364,16 +1372,18 @@ test("年度回顾页：读不出来时给出原因，重试成功后恢复；�
   const ctx = await mountFullApp("/usage/annual", createMockBackend({ handlers }));
   await settle(8);
   assert.match(ctx.allText(), /本机用量服务没有响应/);
+  assertDataNotice(ctx);
   broken = false;
   clickButton(ctx.root, "重试");
   await settle(8);
-  assert.match(ctx.allText(), /怎么算的/);
+  assert.match(ctx.allText(), /关于这些数据/);
   ctx.unmount();
 
   const none = annualHandlers({ GetUsageAnnualSummary: ({ year }) => ({ year, firstYear: 0, lastYear: 0, days: [], weekdayHours: [], models: [], tools: [] }) });
   const empty = await mountFullApp("/usage/annual", createMockBackend({ handlers: none }));
   await settle(8);
   assert.match(empty.allText(), /年还没有用量.*先到本机用量页扫描一次/s);
+  assertDataNotice(empty);
   clickButton(empty.root, "去本机用量");
   await settle(4);
   assert.equal(empty.router.currentRoute.value.path, "/usage");

@@ -11,6 +11,7 @@ import { useAnnualReview } from "@/composables/useAnnualReview";
 import { useAnnualSave } from "@/composables/useAnnualSave";
 import { useLocale } from "@/i18n/runtime";
 import { annualLook } from "@/state/annualLook.js";
+import { DATA_STAYS_LOCAL } from "@/state/annualStory.js";
 
 // 年度回顾:上面是分享图,下面是能存成长图或 PDF 的完整报告。
 const router = useRouter();
@@ -31,8 +32,8 @@ function saveFile({ kind, makeContent }) {
   <div class="flex h-full min-h-0 flex-col">
     <div class="min-h-0 flex-1 overflow-y-auto">
       <div class="mx-auto flex w-full max-w-[1220px] flex-col gap-5 px-7 pb-10 pt-7 xl:px-10">
-        <header class="flex flex-wrap items-end justify-between gap-4">
-          <div>
+        <header class="flex flex-wrap items-end justify-between gap-x-10 gap-y-4">
+          <div class="min-w-0 flex-1 basis-[420px]">
             <button
               type="button"
               class="center-row -ml-1 cursor-pointer gap-1 rounded px-1 text-[14px] text-ink-2 outline-none transition hover:text-ink focus-visible:shadow-ring"
@@ -41,6 +42,10 @@ function saveFile({ kind, makeContent }) {
               <span class="icon-[mdi--arrow-left] text-[15px]"></span>本机用量
             </button>
             <h1 class="mt-1.5 text-[28px] font-semibold tracking-[-0.024em] text-ink">年度回顾</h1>
+            <p class="mt-2 flex items-start gap-2 text-[14px] leading-[1.65] text-ink-2">
+              <span class="icon-[mdi--shield-check-outline] mt-[3px] shrink-0 text-[17px] text-ink-1" aria-hidden="true"></span>
+              <span class="[text-wrap:pretty]"><strong class="font-semibold text-ink">{{ DATA_STAYS_LOCAL }}</strong> 只有你生成临时链接时，报告的长图才会经 Cloudflare 传给打开链接的人。</span>
+            </p>
           </div>
           <div v-if="years.length > 1" class="w-[112px]">
             <Select :model-value="String(year)" :options="yearOptions" aria-label="年份" :disabled="loading" @update:model-value="load(Number($event))" />

@@ -7,6 +7,9 @@ import { OTHER_TONE } from "../utils/annualPoster/palette.js";
 // 年度报告里的每一句话,按节分开,节的名字见 annualSections.js。标题就是那张图的结论,note 只补一句看图要知道的事,
 // 空串表示没什么要补的。
 
+// 页面标题下面和报告最后一节都用这一句,README 也照抄。读账本、存文件都只在本机;唯一的例外是临时链接里的长图,页面上另写一句。
+export const DATA_STAYS_LOCAL = "年度回顾用到的所有数据都保存在本机，不会上传到服务器。";
+
 const TOOL_NAMES = { "claude-code": "Claude Code", codex: "Codex", cursor: "Grok Build", other: "其他工具" };
 const PART_NAMES = { cacheRead: "缓存读取", cacheWrite: "缓存写入", input: "新输入", output: "输出" };
 const LEDGER_TOOLS = ["claude-code", "codex"];
@@ -140,6 +143,6 @@ export function annualStory(review, view) {
     tools: toolsStory(review, context),
     models: { title: topModelTitle(review), note: "" },
     parts: partsStory(review, context),
-    notes: { title: "怎么算的", note: "", items: [...(showCost ? costNotes(review, context) : []), ...sourceNotes(review, context)].filter(Boolean) },
+    notes: { title: "关于这些数据", note: DATA_STAYS_LOCAL, items: [...(showCost ? costNotes(review, context) : []), ...sourceNotes(review, context)].filter(Boolean) },
   };
 }
